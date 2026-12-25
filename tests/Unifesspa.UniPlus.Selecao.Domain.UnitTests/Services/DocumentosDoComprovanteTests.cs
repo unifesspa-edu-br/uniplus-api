@@ -215,9 +215,34 @@ public sealed class DocumentosDoComprovanteTests
         SituacaoDoDocumento situacao = atendido ? SituacaoDoDocumento.Satisfeita : SituacaoDoDocumento.Pendente;
         IReadOnlyList<DocumentoDoComprovante> itens = DocumentosDoComprovante.Compor(
             ComGrupo(grupo, atendido, (primeiro, situacao), (segundo, SituacaoDoDocumento.Pendente)), []);
-        itens[0].ConsequenciaDoDescumprimento.Should().Be("Sem os documentos exigidos (Atestado, Comprovante), ou se eles não forem aceitos, o seu resultado no processo seletivo não muda.");
-        if (atendido) itens[1].ConsequenciaDoDescumprimento.Should().BeNull();
+        if (!atendido) itens[0].ConsequenciaDoDescumprimento.Should().Be("Sem os documentos exigidos (Atestado, Comprovante), ou se eles não forem aceitos, o seu resultado no processo seletivo não muda.");
+        if (atendido) itens.Should().OnlyContain(static d => d.ConsequenciaDoDescumprimento == null);
         else itens[1].ConsequenciaDoDescumprimento.Should().Be(itens[0].ConsequenciaDoDescumprimento);
+    }
+
+    [Theory(DisplayName = "O documento enviado sai sem a frase da consequência")]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Compor_Enviado_SemConsequencia(bool obrigatorio)
+    {
+        DocumentoExigido titulo = Documento("Titulo de eleitor", "ELIMINA_DO_PROCESSO", obrigatorio);
+
+        DocumentoDoComprovante item = DocumentosDoComprovante.Compor(Avaliacao((titulo, SituacaoDoDocumento.Satisfeita, null)), [Arquivo(titulo, "aaa")]).Single();
+
+        item.ConsequenciaDoDescumprimento.Should().BeNull();
+    }
+
+    [Fact(DisplayName = "No grupo que pede dois documentos, o enviado sai sem frase e o que falta mantém a do grupo")]
+    public void Compor_GrupoDeDois_SoOQueFaltaTemFrase()
+    {
+        DocumentoExigido rg = Documento("RG"), cnh = Documento("CNH");
+        GrupoDeComprovacao grupo = new(Guid.CreateVersion7(), FormaDeComprovacao.QuantidadeMinimaDeItens, 2, null, "RETIRA_A_MODALIDADE");
+
+        IReadOnlyList<DocumentoDoComprovante> itens = DocumentosDoComprovante.Compor(
+            ComGrupo(grupo, false, (rg, SituacaoDoDocumento.Satisfeita), (cnh, SituacaoDoDocumento.Pendente)), []);
+
+        itens[0].ConsequenciaDoDescumprimento.Should().BeNull();
+        itens[1].ConsequenciaDoDescumprimento.Should().StartWith("Sem os documentos exigidos (RG, CNH), você perderá a modalidade");
     }
 
     [Fact(DisplayName = "No grupo que exige um item ainda não cumprido, a alternativa segue pendente e a consequência do grupo vale para todas")]
