@@ -5372,6 +5372,16 @@
       "titulo": "Integrante com horário coincidente em outra banca"
     },
     {
+      "codigo": "uniplus.selecao.cadastro_de_bancas.lista_de_conferencia_com_condicao",
+      "status": 422,
+      "titulo": "A lista de conferência tem item com condição"
+    },
+    {
+      "codigo": "uniplus.selecao.cadastro_de_bancas.lista_de_conferencia_indisponivel",
+      "status": 422,
+      "titulo": "A lista de conferência não está disponível"
+    },
+    {
       "codigo": "uniplus.selecao.cadastro_de_bancas.local_acima_do_limite",
       "status": 422,
       "titulo": "O local de trabalho da banca é longo demais"
