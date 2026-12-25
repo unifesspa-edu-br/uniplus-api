@@ -5,7 +5,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// a situação no instante do envio, a consequência de não atender escrita por extenso e, de cada arquivo,
 /// só o que o identifica sem o revelar. Entra no hash de integridade do comprovante.
 /// </summary>
-/// <param name="Situacao">O token de <see cref="Enums.SituacaoDoDocumento"/> (<c>SATISFEITA</c>, <c>PENDENTE</c>, ...) ou <c>DISPENSADA</c>: a alternativa que um grupo "um ou outro" já atendido dispensou.</param>
+/// <param name="Situacao">O token de <see cref="Enums.SituacaoDoDocumento"/> (<c>SATISFEITA</c>, <c>PENDENTE</c>, ...), <c>DISPENSADA</c>, a alternativa que um grupo "um ou outro" já atendido dispensou, ou <c>NAO_ENVIADO</c>, o documento facultativo que a pessoa não enviou.</param>
 /// <param name="ConsequenciaDoDescumprimento">O que acontece a quem não atende; nulo quando a exigência não declara consequência.</param>
 public sealed record DocumentoDoComprovante(
     Guid ExigenciaId,

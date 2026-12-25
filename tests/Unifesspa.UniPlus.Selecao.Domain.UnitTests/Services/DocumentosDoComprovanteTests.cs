@@ -81,6 +81,45 @@ public sealed class DocumentosDoComprovanteTests
         }
     }
 
+    [Fact(DisplayName = "No grupo que exige um item ainda não cumprido, o documento facultativo continua pendente")]
+    public void Compor_FacultativoEmGrupoNaoAtendido_ContinuaPendente()
+    {
+        DocumentoExigido rg = Documento("RG", obrigatorio: false);
+        GrupoDeComprovacao grupo = new(Guid.CreateVersion7(), FormaDeComprovacao.QuantidadeMinimaDeItens, 1, null, "RETIRA_A_MODALIDADE");
+
+        DocumentoDoComprovante item = DocumentosDoComprovante.Compor(ComGrupo(grupo, false, (rg, SituacaoDoDocumento.Pendente)), []).Single();
+
+        item.Situacao.Should().Be(SituacaoDoDocumento.Pendente.Codigo());
+    }
+
+    [Fact(DisplayName = "O facultativo sem arquivo sai como não enviado; com arquivo e a exigência ainda pendente, segue pendente")]
+    public void Compor_FacultativoAusenteOuComArquivo_RepresentaSituacao()
+    {
+        DocumentoExigido verificado = Documento("CadÚnico", "RETIRA_A_MODALIDADE", obrigatorio: false);
+        DocumentoExigido semAceite = Documento("Laudo", "RETIRA_A_MODALIDADE", obrigatorio: false);
+        DocumentoExigido ausente = Documento("Atestado", "RETIRA_A_MODALIDADE", obrigatorio: false);
+
+        IReadOnlyList<DocumentoDoComprovante> itens = DocumentosDoComprovante.Compor(
+            Avaliacao((verificado, SituacaoDoDocumento.Pendente, null), (semAceite, SituacaoDoDocumento.Pendente, null), (ausente, SituacaoDoDocumento.Pendente, null)),
+            [Arquivo(verificado, "aaa")], new HashSet<(Guid, string?)> { (semAceite.Id, null) });
+
+        itens.Should().OnlyContain(static d => d.ConsequenciaDoDescumprimento!.StartsWith("Sem o documento "));
+        itens.Select(static d => d.Situacao).Should().Equal(SituacaoDoDocumento.Pendente.Codigo(), SituacaoDoDocumento.Pendente.Codigo(), DocumentosDoComprovante.SituacaoNaoEnviada);
+    }
+
+    [Fact(DisplayName = "O arquivo sem aceite conta para a exigência que o recebe e para a pessoa que o anexou")]
+    public void Compor_ArquivoSemAceite_ConsideraExigenciaEPessoa()
+    {
+        DocumentoExigido historico = Documento("Histórico", obrigatorio: false);
+        DocumentoExigido escola = Documento("Escola", obrigatorio: false);
+        DocumentosDaInscricao avaliacao = Avaliacao((escola, SituacaoDoDocumento.Pendente, "membro-1"), (escola, SituacaoDoDocumento.Pendente, "membro-2"));
+        avaliacao = avaliacao with { Itens = [.. avaliacao.Itens.Select(i => i with { ExigenciaDeEnvio = historico })] };
+
+        IReadOnlyList<DocumentoDoComprovante> itens = DocumentosDoComprovante.Compor(avaliacao, [], new HashSet<(Guid, string?)> { (historico.Id, "membro-1") });
+
+        itens.Select(static d => d.Situacao).Should().Equal(SituacaoDoDocumento.Pendente.Codigo(), DocumentosDoComprovante.SituacaoNaoEnviada);
+    }
+
     [Fact]
     public void Compor_DocumentoSemEfeito_InformaSomenteNesseDocumento()
     {

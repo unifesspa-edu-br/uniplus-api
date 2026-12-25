@@ -27,6 +27,10 @@ public sealed record ApuracaoDoEnvio
 
     public DateOnly? ReferenciaDaFaixaEtaria { get; init; }
 
+    /// <summary>As exigências e pessoas com arquivo anexado ainda não aceito.</summary>
+    public IReadOnlySet<(Guid ExigenciaId, string? OcorrenciaId)> DocumentosAnexadosSemAceite { get; init; } =
+        new HashSet<(Guid, string?)>();
+
     /// <summary>A resposta sobre o vínculo ativo que a avaliação usou; nula sem resposta e no envio da inscrição.</summary>
     public VinculoVerificado? Vinculo { get; init; }
 
@@ -42,5 +46,5 @@ public sealed record ApuracaoDoEnvio
             DefinicoesDosDerivados, new Dictionary<string, IReadOnlySet<string>>());
 
     public IReadOnlyList<DocumentoDoComprovante> DocumentosDoComprovante() =>
-        Services.DocumentosDoComprovante.Compor(Avaliacao.Documentos, ArquivosConfirmados);
+        Services.DocumentosDoComprovante.Compor(Avaliacao.Documentos, ArquivosConfirmados, DocumentosAnexadosSemAceite);
 }

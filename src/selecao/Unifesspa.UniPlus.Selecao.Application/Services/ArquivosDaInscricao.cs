@@ -171,6 +171,13 @@ public sealed class ArquivosDaInscricao
         .SelectMany(grupo => grupo.OrderBy(static a => a.ConfirmadoEm).ThenBy(static a => a.Id)
             .Select((a, indice) => (Arquivo: a, Rotulo: $"Arquivo {indice + 1}")));
 
+    /// <summary>As exigências com arquivo anexado ainda não aceito.</summary>
+    public IReadOnlySet<(Guid ExigenciaId, string? OcorrenciaId)> AnexadosSemAceite() => ArquivosQueContam()
+        .Where(static a => a.Situacao is SituacaoDoArquivoDoCandidato.EmVerificacao
+            or SituacaoDoArquivoDoCandidato.Recusado or SituacaoDoArquivoDoCandidato.ReenvioNecessario)
+        .Select(ChaveDaApresentacao)
+        .ToHashSet();
+
     /// <summary>As exigências com arquivo em verificação e nenhum verificado: o envio espera o resultado (UNI-REQ-0028).</summary>
     public IReadOnlySet<(Guid ExigenciaId, string? OcorrenciaId)> EmVerificacao()
     {
