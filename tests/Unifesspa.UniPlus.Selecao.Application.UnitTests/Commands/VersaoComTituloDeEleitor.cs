@@ -40,7 +40,13 @@ internal sealed class VersaoComTituloDeEleitor
     private static readonly string[] BaixaRenda = ["LB_EP", "LB_PCD", "LB_PPI", "LB_Q"];
 
     /// <param name="limitesDoNascimento">O que se aceita no nascimento de quem é da família; sem nada, qualquer data.</param>
-    internal VersaoComTituloDeEleitor(params RestricaoValor[] limitesDoNascimento)
+    internal VersaoComTituloDeEleitor(params RestricaoValor[] limitesDoNascimento) : this(Idade, limitesDoNascimento)
+    {
+    }
+
+    /// <param name="idade">A idade que decide se a candidata deve o título de eleitor.</param>
+    /// <param name="limitesDoNascimento">O que se aceita no nascimento de quem é da família; sem nada, qualquer data.</param>
+    internal VersaoComTituloDeEleitor(string idade, params RestricaoValor[] limitesDoNascimento)
     {
         _limitesDoNascimento = limitesDoNascimento;
         EnvelopeReidratado simples = FormularioDaInscricaoDeTeste.EnvelopeCom(
@@ -49,7 +55,7 @@ internal sealed class VersaoComTituloDeEleitor
         FormularioProcesso habilitacao = FormularioProcesso.Criar(
             new FormularioDeclarado(CodigoDoFormulario.Criar(CenarioDoRascunhoDaConvocacao.Formulario).Value!, fases[^1].Id, true),
             CronogramaDoProcesso.Do(fases), null, FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.Habilitacao)).Value!;
-        DaCandidata = Exigencia(habilitacao, "TITULO_ELEITOR", Condicao(Nacionalidade, Operador.Diferente, "ESTRANGEIRO"), Condicao(Idade, Operador.MaiorIgual, 18));
+        DaCandidata = Exigencia(habilitacao, "TITULO_ELEITOR", Condicao(Nacionalidade, Operador.Diferente, "ESTRANGEIRO"), Condicao(idade, Operador.MaiorIgual, 18));
         DoMembro = Exigencia(habilitacao, "TITULO_ELEITOR_DO_MEMBRO",
             Condicao(ModalidadeDoCandidato.DadoDaConvocacao, Operador.AlgumDe, BaixaRenda),
             Condicao(IdadeDoMembro.Maioridade, Operador.Igual, true),
