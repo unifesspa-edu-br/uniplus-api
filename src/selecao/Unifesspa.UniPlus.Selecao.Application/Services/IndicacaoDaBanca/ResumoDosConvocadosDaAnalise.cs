@@ -1,9 +1,8 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services.IndicacaoDaBanca;
 
-using System.Globalization;
-
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+using Unifesspa.UniPlus.Kernel.Extensions;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.IndicacaoDaBanca;
@@ -15,8 +14,6 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 /// </summary>
 internal static class ResumoDosConvocadosDaAnalise
 {
-    private static readonly StringComparer PorNome = StringComparer.Create(CultureInfo.GetCultureInfo("pt-BR"), ignoreCase: true);
-
     internal static ResumoDasConvocacoesDaAnaliseDto De(
         IReadOnlyList<AnaliseNaChamada> chamadas, IReadOnlyList<ConvocacaoNaAnalise> linhas)
     {
@@ -54,7 +51,8 @@ internal static class ResumoDosConvocadosDaAnalise
             .DistinctBy(static modalidade => modalidade.Codigo, StringComparer.Ordinal)
             .Select(static modalidade => new ModalidadeNaAnaliseDto(modalidade.Codigo, modalidade.Nome))];
 
-    private static string[] Nomes(IEnumerable<string> nomes) => [.. nomes.Distinct(StringComparer.Ordinal).Order(PorNome)];
+    private static string[] Nomes(IEnumerable<string> nomes) =>
+        [.. nomes.Distinct(StringComparer.Ordinal).OrderBy(OrdemAlfabetica.Chave, StringComparer.Ordinal)];
 
     private static TipoDeDeficienciaNaAnaliseDto[]? TiposDeDeficiencia(AnaliseNaChamada[] recentes) =>
         !EhBiopsicossocial(recentes) ? null : [.. recentes.SelectMany(Declarados)
