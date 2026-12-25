@@ -67,13 +67,14 @@ public sealed class LeituraDosEnviosPelaBancaTests(InscricaoDbFixture fixture)
         Guid doRecurso = await GravarDocumentoAsync(inscricaoId, preenchimentoId);
         await _cenario.ExecutarAsync("UPDATE selecao.apresentacoes_de_documento SET recurso_id = gen_random_uuid() WHERE id = @id", doRecurso);
 
-        DocumentosDosEnvios documentos = await ListarDocumentosAsync(preenchimentoId);
+        DocumentosDosEnvios documentos = await ListarDocumentosAsync(inscricaoId, preenchimentoId);
         await _cenario.ExecutarAsync(
             "UPDATE selecao.preenchimentos_do_formulario SET recurso_id = gen_random_uuid() WHERE inscricao_id = @id AND convocacao_id IS NOT NULL",
             inscricaoId);
         EnviosDasInscricoes enviados = await ListarAsync(inscricaoId);
 
         documentos.Apresentacoes.Should().ContainSingle().Which.Id.Should().Be(daConvocacao);
+        documentos.Comprovados.Should().ContainSingle().Which.InscricaoId.Should().Be(inscricaoId);
         enviados.Formularios.Should().NotContain(formulario => formulario.PreenchimentoId == preenchimentoId);
     }
 
@@ -87,10 +88,11 @@ public sealed class LeituraDosEnviosPelaBancaTests(InscricaoDbFixture fixture)
         return documento.Id;
     }
 
-    private async Task<DocumentosDosEnvios> ListarDocumentosAsync(Guid preenchimentoId)
+    private async Task<DocumentosDosEnvios> ListarDocumentosAsync(Guid inscricaoId, Guid preenchimentoId)
     {
+        Guid comprovanteId = (await ListarAsync(inscricaoId)).Comprovantes.Single(static comprovante => comprovante.ConvocacaoId == null).Id;
         await using UniPlusDbContext contexto = _cenario.CriarDbContext();
-        return await new LeitorDosEnviosDasInscricoes(contexto).ListarDocumentosAsync([preenchimentoId], CancellationToken.None);
+        return await new LeitorDosEnviosDasInscricoes(contexto).ListarDocumentosAsync([preenchimentoId], [comprovanteId], CancellationToken.None);
     }
 
     private async Task<EnviosDasInscricoes> ListarAsync(Guid inscricaoId)

@@ -9,8 +9,8 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 
 /// <summary>
-/// Lê os envios das inscrições sem trazer resposta: do comprovante vêm só a identificação e o instante, porque o restante dele repete o
-/// que a pessoa respondeu.
+/// Lê os envios das inscrições sem trazer resposta: do comprovante vêm só a identificação, o instante e, com os documentos, a lista
+/// de documentos dele, porque o restante repete o que a pessoa respondeu.
 /// </summary>
 public sealed class LeitorDosEnviosDasInscricoes(UniPlusDbContext contexto) : ILeitorDosEnviosDasInscricoes
 {
@@ -26,7 +26,8 @@ public sealed class LeitorDosEnviosDasInscricoes(UniPlusDbContext contexto) : IL
         return new(formularios, comprovantes);
     }
 
-    public async Task<DocumentosDosEnvios> ListarDocumentosAsync(IReadOnlyCollection<Guid> preenchimentoIds, CancellationToken cancellationToken)
+    public async Task<DocumentosDosEnvios> ListarDocumentosAsync(
+        IReadOnlyCollection<Guid> preenchimentoIds, IReadOnlyCollection<Guid> comprovanteIds, CancellationToken cancellationToken)
     {
         List<ApresentacaoDeDocumento> apresentacoes = await contexto.ApresentacoesDeDocumento.AsNoTracking()
             .Where(d => d.RecursoId == null && preenchimentoIds.Contains(d.PreenchimentoId))
@@ -36,7 +37,11 @@ public sealed class LeitorDosEnviosDasInscricoes(UniPlusDbContext contexto) : IL
         List<ArquivoDaApresentacao> arquivos = await contexto.ArquivosDaApresentacao.AsNoTracking()
             .Where(a => a.ApresentacaoId != null && ids.Contains(a.ApresentacaoId.Value))
             .ToListAsync(cancellationToken).ConfigureAwait(false);
-        return new(apresentacoes, arquivos);
+        List<DocumentosComprovados> comprovados = await contexto.ComprovantesInscricao.AsNoTracking()
+            .Where(c => comprovanteIds.Contains(c.Id))
+            .Select(static c => new DocumentosComprovados(c.InscricaoId, c.Documentos))
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        return new(apresentacoes, arquivos, comprovados);
     }
 
     /// <summary>Os formulários enviados na inscrição e nas convocações dela; nem rascunho, nem formulário de recurso.</summary>

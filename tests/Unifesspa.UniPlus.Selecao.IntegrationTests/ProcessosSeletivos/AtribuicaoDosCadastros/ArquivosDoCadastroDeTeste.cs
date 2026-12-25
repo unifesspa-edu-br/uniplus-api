@@ -87,14 +87,21 @@ internal sealed class ArquivosDoCadastroDeTeste : IAsyncDisposable
     /// <summary>
     /// Convoca uma nova inscrição com um arquivo por situação informada e deixa o cadastro com a pessoa designada ou, sem ela, com ninguém.
     /// </summary>
-    internal async Task<CadastroComArquivos> NovoAsync(DesignacaoNaBanca? com, params SituacaoDoArquivoDoCandidato[] situacoes)
+    internal Task<CadastroComArquivos> NovoAsync(DesignacaoNaBanca? com, params SituacaoDoArquivoDoCandidato[] situacoes) =>
+        NovoAsync(com, comprovado: true, situacoes);
+
+    /// <summary>O cadastro com um arquivo verificado que o comprovante do envio não lista.</summary>
+    internal Task<CadastroComArquivos> NovoForaDoComprovanteAsync(DesignacaoNaBanca com) =>
+        NovoAsync(com, comprovado: false, [SituacaoDoArquivoDoCandidato.Verificado]);
+
+    private async Task<CadastroComArquivos> NovoAsync(DesignacaoNaBanca? com, bool comprovado, SituacaoDoArquivoDoCandidato[] situacoes)
     {
         InscricaoRecord inscricao = ApoioDaUnidadeDaFaseNaVersaoVigente.InscricaoSubmetida(Designacoes.ProcessoId, CenarioDeDesignacaoParaAutorizacao.Inicio);
         inscricao.VersaoFormularioId = Designacoes.VersaoId;
         Designacoes.Contexto.Add(inscricao);
         await Designacoes.Contexto.SaveChangesAsync();
         (Guid chamada, Guid convocacao) = await ConvocarAsync(inscricao.Id);
-        IReadOnlyList<ArquivoDaApresentacao> arquivos = await EnviarAsync(inscricao, convocacao, situacoes);
+        IReadOnlyList<ArquivoDaApresentacao> arquivos = await EnviarAsync(inscricao, convocacao, comprovado, situacoes);
         return new(await EncaminharAsync(chamada, convocacao, inscricao.Id, com), inscricao.Id, arquivos);
     }
 
@@ -159,41 +166,48 @@ internal sealed class ArquivosDoCadastroDeTeste : IAsyncDisposable
 
     // O documento pertence ao envio do formulário que o pede: o da inscrição ou, quando é o da habilitação, o da convocação.
     private async Task<IReadOnlyList<ArquivoDaApresentacao>> EnviarAsync(
-        InscricaoRecord inscricao, Guid convocacao, SituacaoDoArquivoDoCandidato[] situacoes)
+        InscricaoRecord inscricao, Guid convocacao, bool comprovado, SituacaoDoArquivoDoCandidato[] situacoes)
     {
         UniPlusDbContext contexto = Designacoes.Contexto;
-        PreenchimentoDoFormularioRecord envio = IncluirEnvioDaInscricao(inscricao);
-        if (!string.Equals(_exigencia.FormularioCodigo.Valor, envio.FormularioCodigo, StringComparison.Ordinal))
-        {
-            envio = IncluirEnvioDaConvocacao(inscricao, convocacao);
-        }
-
+        PreenchimentoDoFormularioRecord daInscricao = Envio(inscricao, FormulariosDoProcessoDeTeste.Inscricao, CenarioDeDesignacaoParaAutorizacao.Inicio.AddDays(1));
+        bool naInscricao = string.Equals(_exigencia.FormularioCodigo.Valor, daInscricao.FormularioCodigo, StringComparison.Ordinal);
+        PreenchimentoDoFormularioRecord envio = naInscricao ? daInscricao : EnvioDaConvocacao(inscricao, convocacao);
+        contexto.PreenchimentosDoFormulario.AddRange(naInscricao ? [daInscricao] : [daInscricao, envio]);
         ApresentacaoDeDocumento documento = ApresentacaoDeDocumento.Criar(inscricao.Id, envio.Id, _exigencia, null, null).Value!;
         ArquivoDaApresentacao[] arquivos = [.. situacoes.Select((situacao, posicao) => Arquivo(documento, situacao, posicao))];
         contexto.ApresentacoesDeDocumento.Add(documento);
         await contexto.SaveChangesAsync();
         contexto.ArquivosDaApresentacao.AddRange(arquivos);
+        EmitirComprovantes(inscricao, daInscricao, naInscricao ? null : envio, Comprovar([documento], comprovado ? arquivos : []));
         await contexto.SaveChangesAsync();
         return arquivos;
     }
 
-    private PreenchimentoDoFormularioRecord IncluirEnvioDaInscricao(InscricaoRecord inscricao)
+    /// <summary>Os documentos como o comprovante os lista: de cada um, os arquivos verificados.</summary>
+    internal static DocumentoDoComprovante[] Comprovar(
+        IReadOnlyCollection<ApresentacaoDeDocumento> documentos, IReadOnlyCollection<ArquivoDaApresentacao> arquivos) =>
+        [.. documentos.Select(documento => new DocumentoDoComprovante(documento.ExigenciaId, "DOCUMENTO", "Documento", true, "SATISFEITA",
+            documento.MembroId, null, [.. arquivos
+                .Where(arquivo => arquivo.ApresentacaoId == documento.Id && arquivo.Situacao == SituacaoDoArquivoDoCandidato.Verificado)
+                .Select(static arquivo => new ArquivoDoComprovante(arquivo.HashSha256!, arquivo.TamanhoBytes!.Value, "PDF"))]))];
+
+    // Os documentos vão no comprovante do envio que os trouxe: o da convocação ou, sem ele, o da inscrição.
+    private void EmitirComprovantes(InscricaoRecord inscricao, PreenchimentoDoFormularioRecord daInscricao,
+        PreenchimentoDoFormularioRecord? daConvocacao, DocumentoDoComprovante[] documentos)
     {
-        PreenchimentoDoFormularioRecord envio = Envio(inscricao, FormulariosDoProcessoDeTeste.Inscricao, CenarioDeDesignacaoParaAutorizacao.Inicio.AddDays(1));
-        Designacoes.Contexto.PreenchimentosDoFormulario.Add(envio);
-        Designacoes.Contexto.ComprovantesInscricao.Add(ComprovanteInscricao.Emitir(inscricao.Id, inscricao.NumeroInscricao!, envio.EnviadoEm!.Value,
-            SemRespostas(), CenarioDaInscricaoGravada.Respostas(), [], ModalidadesDoEnvio.DoComprovante(null, null)));
-        return envio;
+        Designacoes.Contexto.ComprovantesInscricao.Add(ComprovanteInscricao.Emitir(inscricao.Id, inscricao.NumeroInscricao!, daInscricao.EnviadoEm!.Value,
+            SemRespostas(), CenarioDaInscricaoGravada.Respostas(), daConvocacao is null ? documentos : [], ModalidadesDoEnvio.DoComprovante(null, null)));
+        if (daConvocacao is null) return;
+        ConvocacaoDoComprovante convocacao = new(daConvocacao.ConvocacaoId!.Value, daConvocacao.FormularioCodigo!, Designacoes.VersaoId,
+            new(daConvocacao.ModalidadeCodigo!, daConvocacao.ModalidadeNome!));
+        Designacoes.Contexto.ComprovantesInscricao.Add(ComprovanteInscricao.EmitirDaConvocacao(inscricao.Id, inscricao.NumeroInscricao!,
+            daConvocacao.EnviadoEm!.Value, SemRespostas(), CenarioDaInscricaoGravada.Respostas(), documentos, convocacao));
     }
 
-    private PreenchimentoDoFormularioRecord IncluirEnvioDaConvocacao(InscricaoRecord inscricao, Guid convocacao)
+    private PreenchimentoDoFormularioRecord EnvioDaConvocacao(InscricaoRecord inscricao, Guid convocacao)
     {
-        ModalidadeDoPreenchimento modalidade = new(Ampla, "Ampla concorrência");
         PreenchimentoDoFormularioRecord envio = Envio(inscricao, _exigencia.FormularioCodigo.Valor, EnvioNaConvocacao);
-        (envio.ConvocacaoId, envio.ModalidadeCodigo, envio.ModalidadeNome) = (convocacao, modalidade.Codigo, modalidade.Nome);
-        Designacoes.Contexto.PreenchimentosDoFormulario.Add(envio);
-        Designacoes.Contexto.ComprovantesInscricao.Add(ComprovanteInscricao.EmitirDaConvocacao(inscricao.Id, inscricao.NumeroInscricao!, EnvioNaConvocacao,
-            SemRespostas(), CenarioDaInscricaoGravada.Respostas(), [], new(convocacao, envio.FormularioCodigo!, Designacoes.VersaoId, modalidade)));
+        (envio.ConvocacaoId, envio.ModalidadeCodigo, envio.ModalidadeNome) = (convocacao, Ampla, "Ampla concorrência");
         return envio;
     }
 

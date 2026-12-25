@@ -198,13 +198,7 @@ internal sealed partial class CenarioDaConsultaDosCadastros
     internal void EntregarNaInscricao(DocumentoExigido exigencia)
     {
         Guid envio = _formularios.Single(static formulario => formulario.ConvocacaoId is null).PreenchimentoId;
-        ApresentacaoDeDocumento documento = ApresentacaoDeDocumento.Criar(Processo.InscricaoId, envio, exigencia, null, null).Value!;
-        RelogioFixo relogio = new(Instante);
-        ArquivoDaApresentacao arquivo = ArquivoDaApresentacao.IniciarPendente(DocumentoDoArquivo.DoPreenchimento(documento.Id),
-            Processo.InscricaoId, exigencia, "application/pdf", 2048, relogio, TimeSpan.FromMinutes(5)).Value!;
-        _ = arquivo.Confirmar("\"etag\"", relogio);
-        arquivo.RegistrarVerificado(2048, new string('b', 64), FormatoPermitido.Pdf);
-        Envios.ListarDocumentosAsync(default!, default).ReturnsForAnyArgs(new DocumentosDosEnvios([documento], [arquivo]));
+        _ = Documentos.Entregar(envio, exigencia, membro: null);
     }
 
     // O reenvio é do mesmo formulário, com um comprovante novo.
@@ -397,8 +391,8 @@ internal sealed partial class CenarioDaConsultaDosCadastros
     {
         EnvioDaInscricao = Enviar(convocacaoId: null, "INSCRICAO");
         Envios.ListarAsync(default!, default).ReturnsForAnyArgs(_ => new EnviosDasInscricoes([.. _formularios], [.. _comprovantes]));
-        Envios.ListarDocumentosAsync(default!, default).ReturnsForAnyArgs(
-            chamada => Documentos.Dos(chamada.Arg<IReadOnlyCollection<Guid>>()));
+        Envios.ListarDocumentosAsync(default!, default!, default).ReturnsForAnyArgs(
+            chamada => Documentos.Dos(chamada.ArgAt<IReadOnlyCollection<Guid>>(0), chamada.ArgAt<IReadOnlyCollection<Guid>>(1)));
         Processo.Respostas.LerDosEnviosAsync(default!, default!, default).ReturnsForAnyArgs(chamada => chamada
             .Arg<IReadOnlyCollection<RespostasDeEnvios>>().ToDictionary(static envio => envio.Chave,
                 envio => Processo.Lida(chamada.Arg<RespostasPedidas>(), _rendaPorEnvio

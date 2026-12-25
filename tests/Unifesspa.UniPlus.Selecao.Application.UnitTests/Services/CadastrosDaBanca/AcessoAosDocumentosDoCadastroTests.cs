@@ -31,7 +31,7 @@ public sealed class AcessoAosDocumentosDoCadastroTests
         _cenario.Verificador.WhenForAnyArgs(v => v.RegistrarParaCadaAsync(default!, default!, default!, default, default)).Do(_ => ordem.Add("registro"));
         _cenario.Processo.Inscricoes.WhenForAnyArgs(i => i.ObterResumosAsync(default, default!, default!, default)).Do(_ => ordem.Add("inscrição"));
         _cenario.Envios.WhenForAnyArgs(e => e.ListarAsync(default!, default)).Do(_ => ordem.Add("envios"));
-        _cenario.Envios.WhenForAnyArgs(e => e.ListarDocumentosAsync(default!, default)).Do(_ => ordem.Add("documentos"));
+        _cenario.Envios.WhenForAnyArgs(e => e.ListarDocumentosAsync(default!, default!, default)).Do(_ => ordem.Add("documentos"));
         _cenario.Processo.Respostas.WhenForAnyArgs(r => r.LerDosEnviosAsync(default!, default!, default)).Do(_ => ordem.Add("respostas"));
 
         await _cenario.ObterAsync(cadastro);

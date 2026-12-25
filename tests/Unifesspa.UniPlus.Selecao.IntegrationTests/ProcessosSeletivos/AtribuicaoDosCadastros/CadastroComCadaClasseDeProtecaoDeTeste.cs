@@ -97,6 +97,7 @@ internal sealed class CadastroComCadaClasseDeProtecaoDeTeste : IAsyncDisposable
         await contexto.SaveChangesAsync();
         ArquivoDaApresentacao[] arquivos = [.. documentos.Select((documento, posicao) => Arquivo(documento, _exigencias[posicao], posicao))];
         contexto.ArquivosDaApresentacao.AddRange(arquivos);
+        EmitirComprovante(inscricao, envio, ArquivosDoCadastroDeTeste.Comprovar(documentos, arquivos));
         await contexto.SaveChangesAsync();
         return [.. arquivos.Select(static arquivo => arquivo.Id)];
     }
@@ -105,11 +106,15 @@ internal sealed class CadastroComCadaClasseDeProtecaoDeTeste : IAsyncDisposable
     {
         PreenchimentoDoFormularioRecord envio = Envio(inscricao);
         Designacoes.Contexto.PreenchimentosDoFormulario.Add(envio);
+        return envio;
+    }
+
+    private void EmitirComprovante(InscricaoRecord inscricao, PreenchimentoDoFormularioRecord envio, DocumentoDoComprovante[] documentos)
+    {
         PreenchimentoDoCandidato semRespostas = PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(null, null),
             CenarioDaInscricaoGravada.Respostas(), CenarioDaInscricaoGravada.SemGrupos(), []);
         Designacoes.Contexto.ComprovantesInscricao.Add(ComprovanteInscricao.Emitir(inscricao.Id, inscricao.NumeroInscricao!, envio.EnviadoEm!.Value,
-            semRespostas, CenarioDaInscricaoGravada.Respostas(), [], ModalidadesDoEnvio.DoComprovante(null, null)));
-        return envio;
+            semRespostas, CenarioDaInscricaoGravada.Respostas(), documentos, ModalidadesDoEnvio.DoComprovante(null, null)));
     }
 
     private PreenchimentoDoFormularioRecord Envio(InscricaoRecord inscricao) => new()

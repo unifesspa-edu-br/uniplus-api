@@ -77,7 +77,7 @@ public sealed class LeituraDoCadastroParaADevolucaoTests
 
         resultado.Errors.Should().ContainSingle().Which.Error.Code.Should().Be(AvaliacaoDaConvocacaoErrorCodes.NaoEncontrada);
         await cenario.Envios.DidNotReceiveWithAnyArgs().ListarAsync(default!, default);
-        await cenario.Envios.DidNotReceiveWithAnyArgs().ListarDocumentosAsync(default!, default);
+        await cenario.Envios.DidNotReceiveWithAnyArgs().ListarDocumentosAsync(default!, default!, default);
     }
 
     /// <summary>Publica outra versão com a banca informada no lugar da banca do cenário.</summary>

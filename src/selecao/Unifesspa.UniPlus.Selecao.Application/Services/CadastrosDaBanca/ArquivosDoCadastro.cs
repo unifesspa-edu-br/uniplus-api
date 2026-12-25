@@ -9,8 +9,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Exigencias;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
-/// Os arquivos verificados de cada documento de uma inscrição, contando a exigência que usa o arquivo enviado em outra (ADR-0072,
-/// UNI-REQ-0665).
+/// Os arquivos verificados de cada documento de uma inscrição que constam do comprovante mais recente de algum envio dela
+/// (UNI-REQ-0030 e 0165), contando a exigência que usa o arquivo enviado em outra (ADR-0072, UNI-REQ-0665).
 /// </summary>
 internal sealed class ArquivosDoCadastro
 {
@@ -21,15 +21,31 @@ internal sealed class ArquivosDoCadastro
     {
         ApresentacaoDeDocumento[] documentos = [.. lidos.Apresentacoes.Where(documento => documento.InscricaoId == inscricaoId)];
         _envioDoDocumento = documentos.ToDictionary(static documento => documento.Id, static documento => documento.PreenchimentoId);
-        ArquivosDaInscricao daInscricao = ArquivosDaInscricao.Criar(
-            documentos.ToDictionary(static documento => documento.Id, static documento => (IDocumentoDaInscricao)documento),
-            [.. lidos.Arquivos.Where(arquivo => _envioDoDocumento.ContainsKey(arquivo.ApresentacaoId!.Value))],
-            correcoes: null, FrozenDictionary<Guid, string>.Empty, permissao: null);
-        _arquivos = daInscricao.VerificadosComRotulo().ToLookup(static arquivo => arquivo.Arquivo.ApresentacaoId!.Value,
-            static arquivo => new ArquivoDoCadastro(arquivo.Arquivo.Id, arquivo.Rotulo, arquivo.Arquivo.Formato,
-                arquivo.Arquivo.TamanhoBytes!.Value, arquivo.Arquivo.HashSha256!));
-        Apresentacoes = EnvioDasExigencias.ApresentacoesDeCadaExigencia(exigencias, daInscricao.ApresentacoesVerificadas());
+        ArquivoDaApresentacao[] entregues = [.. lidos.Arquivos.Where(arquivo => _envioDoDocumento.ContainsKey(arquivo.ApresentacaoId!.Value))];
+        HashSet<ArquivoDaApresentacao> comprovados = Comprovados(documentos, entregues, lidos.ComprovadosDe(inscricaoId));
+        // O rótulo conta todos os arquivos, para ser o mesmo que a pessoa candidata vê.
+        _arquivos = ComRotulo(Montar(documentos, entregues), comprovados);
+        Apresentacoes = EnvioDasExigencias.ApresentacoesDeCadaExigencia(
+            exigencias, Montar(documentos, [.. comprovados]).ApresentacoesVerificadas());
     }
+
+    private static HashSet<ArquivoDaApresentacao> Comprovados(
+        ApresentacaoDeDocumento[] documentos, ArquivoDaApresentacao[] arquivos, ArquivosDosComprovantes comprovantes)
+    {
+        Dictionary<Guid, ApresentacaoDeDocumento> porId = documentos.ToDictionary(static documento => documento.Id);
+        return [.. arquivos.Where(arquivo => comprovantes.Contem(porId[arquivo.ApresentacaoId!.Value], arquivo))];
+    }
+
+    private static ArquivosDaInscricao Montar(ApresentacaoDeDocumento[] documentos, ArquivoDaApresentacao[] arquivos) =>
+        ArquivosDaInscricao.Criar(
+            documentos.ToDictionary(static documento => documento.Id, static documento => (IDocumentoDaInscricao)documento),
+            arquivos, correcoes: null, FrozenDictionary<Guid, string>.Empty, permissao: null);
+
+    private static ILookup<Guid, ArquivoDoCadastro> ComRotulo(ArquivosDaInscricao daInscricao, HashSet<ArquivoDaApresentacao> comprovados) =>
+        daInscricao.VerificadosComRotulo().Where(item => comprovados.Contains(item.Arquivo)).ToLookup(
+            static item => item.Arquivo.ApresentacaoId!.Value,
+            static item => new ArquivoDoCadastro(item.Arquivo.Id, item.Rotulo, item.Arquivo.Formato,
+                item.Arquivo.TamanhoBytes!.Value, item.Arquivo.HashSha256!));
 
     /// <summary>O que foi entregue em cada exigência, pelo <c>DocumentoExigido.Id</c>.</summary>
     internal IReadOnlyDictionary<Guid, IReadOnlyList<ApresentacaoDocumento>> Apresentacoes { get; }
