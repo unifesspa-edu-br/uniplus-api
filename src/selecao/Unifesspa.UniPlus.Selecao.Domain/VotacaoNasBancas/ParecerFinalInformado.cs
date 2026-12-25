@@ -4,6 +4,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.AnaliseDosDocumentos;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// O parecer final de uma votação como chega de quem conduz a banca, antes de qualquer conferência. O sentido não vem: é o que a
@@ -14,6 +15,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.AnaliseDosDocum
 /// <param name="ItensDoEdital">Os itens do edital citados; nula ou vazia quando nenhum é citado.</param>
 public sealed record ParecerFinalInformado(Guid? MotivoId, string? Fundamentacao, IReadOnlyList<string?>? ItensDoEdital)
 {
+    private const string CampoDosItens = "itensDoEdital";
+
     /// <summary>As recusas que não dependem do sentido apurado: a fundamentação, os itens do edital e o motivo.</summary>
     /// <param name="motivosDoEdital">Os motivos que o edital da chamada dá à banca.</param>
     public IReadOnlyList<FieldError> Recusas(IReadOnlyCollection<MotivoDoParecer> motivosDoEdital)
@@ -22,21 +25,21 @@ public sealed record ParecerFinalInformado(Guid? MotivoId, string? Fundamentacao
         return
         [
             .. DaFundamentacao(TextoDoParecer.DaExplicacao(Fundamentacao)),
-            .. ConferenciaDosItensDoParecer.DosItensDoEdital(
-                ItensDoEdital ?? [], "itensDoEdital", ParecerDaBancaErrors.ItensDoEditalDaDecisaoAcimaDoLimite()),
+            .. ConferirItens().Errors,
             .. DoMotivo(motivosDoEdital),
         ];
     }
 
-    /// <summary>A recusa do motivo que é do edital, mas tem o sentido contrário ao apurado.</summary>
+    /// <summary>
+    /// O que o sentido apurado não admite: os itens do edital no resultado favorável e o motivo que é do edital, mas tem o sentido
+    /// contrário.
+    /// </summary>
     /// <param name="motivosDoEdital">Os motivos que o edital da chamada dá à banca.</param>
     /// <param name="apurado">O sentido que a votação apurou.</param>
     public IReadOnlyList<FieldError> RecusasPeloSentido(IReadOnlyCollection<MotivoDoParecer> motivosDoEdital, SentidoDoMotivo apurado)
     {
         ArgumentNullException.ThrowIfNull(motivosDoEdital);
-        return EstaNoEdital(motivosDoEdital) && !motivosDoEdital.Contains(new(MotivoId!.Value, apurado))
-            ? [new("motivoId", ParecerDaBancaErrors.MotivoInvalido())]
-            : [];
+        return [.. DosItensPeloSentido(apurado), .. DoMotivoPeloSentido(motivosDoEdital, apurado)];
     }
 
     /// <summary>
@@ -55,12 +58,24 @@ public sealed record ParecerFinalInformado(Guid? MotivoId, string? Fundamentacao
         ConteudoDoParecer conteudo = new(
             parecerId, apurado == SentidoDoMotivo.Favoravel, MotivoId, TextoDoParecer.DaExplicacao(Fundamentacao).Valor)
         {
-            ItensDoEdital = [.. (ItensDoEdital ?? []).Select(static item => TextoDoParecer.DoItemDoEdital(item).Valor)],
+            ItensDoEdital = ConferirItens().Value!.Itens,
         };
         return new(conteudo, [], new(parecerId, []));
     }
 
     public override string ToString() => nameof(ParecerFinalInformado);
+
+    private Result<ItensDoEditalDescumpridos> ConferirItens() => ItensDoEditalDescumpridos.Criar(ItensDoEdital, CampoDosItens);
+
+    private IEnumerable<FieldError> DosItensPeloSentido(SentidoDoMotivo apurado) =>
+        apurado == SentidoDoMotivo.Favoravel && ItensDoEdital is { Count: > 0 }
+            ? [new(CampoDosItens, ParecerDaBancaErrors.ItensDoEditalNaoAdmitidos())]
+            : [];
+
+    private IEnumerable<FieldError> DoMotivoPeloSentido(IReadOnlyCollection<MotivoDoParecer> motivosDoEdital, SentidoDoMotivo apurado) =>
+        EstaNoEdital(motivosDoEdital) && !motivosDoEdital.Contains(new(MotivoId!.Value, apurado))
+            ? [new("motivoId", ParecerDaBancaErrors.MotivoInvalido())]
+            : [];
 
     private static IEnumerable<FieldError> DaFundamentacao(TextoDoParecer fundamentacao) =>
         fundamentacao.Informado

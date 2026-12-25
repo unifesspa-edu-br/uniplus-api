@@ -5517,16 +5517,6 @@
       "titulo": "O item do edital não divulga o resultado da classificação"
     },
     {
-      "codigo": "uniplus.selecao.classificacao.itens_descumpridos_invalidos",
-      "status": 422,
-      "titulo": "Item do edital inválido"
-    },
-    {
-      "codigo": "uniplus.selecao.classificacao.itens_descumpridos_nao_admitidos",
-      "status": 422,
-      "titulo": "Itens do edital não admitidos"
-    },
-    {
       "codigo": "uniplus.selecao.classificacao.nota_da_etapa_ausente",
       "status": 422,
       "titulo": "Há inscrição sem nota em um curso escolhido"
@@ -8420,6 +8410,11 @@
       "codigo": "uniplus.selecao.parecer_da_banca.item_sem_decisao",
       "status": 422,
       "titulo": "Falta decidir um documento"
+    },
+    {
+      "codigo": "uniplus.selecao.parecer_da_banca.itens_do_edital_nao_admitidos",
+      "status": 422,
+      "titulo": "Itens do edital não admitidos"
     },
     {
       "codigo": "uniplus.selecao.parecer_da_banca.motivo_invalido",

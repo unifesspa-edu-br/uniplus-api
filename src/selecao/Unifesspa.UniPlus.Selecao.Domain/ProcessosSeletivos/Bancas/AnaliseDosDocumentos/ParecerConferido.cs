@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.AnaliseDosD
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>A decisão conferida sobre um documento, com o texto na forma em que é gravado.</summary>
 public sealed record DecisaoConferida(
@@ -108,7 +109,7 @@ public sealed record ParecerConferido
 
     private static DecisaoConferida Decidido(ItemDaAnalise item, DecisaoInformada decisao) =>
         new(item, decisao.ResultadoReconhecido!.Value, decisao.MotivoId, TextoOuNulo(decisao.Texto),
-            [.. (decisao.ItensDoEdital ?? []).Select(static itemDoEdital => TextoDoParecer.DoItemDoEdital(itemDoEdital).Valor)],
+            ItensDoEditalDescumpridos.Criar(decisao.ItensDoEdital, nameof(decisao.ItensDoEdital)).Value!.Itens,
             decisao.DataDeEmissao, decisao.DataDeVencimento);
 
     private static string? TextoOuNulo(string? texto) =>

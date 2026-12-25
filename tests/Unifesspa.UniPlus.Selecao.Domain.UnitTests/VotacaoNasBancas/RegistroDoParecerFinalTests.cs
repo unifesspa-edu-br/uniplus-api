@@ -91,6 +91,25 @@ public sealed class RegistroDoParecerFinalTests
             ParecerDaBancaErrorCodes.MotivoInvalido, Publicado.Error.Code, Codigos.NumeroEncerrado);
     }
 
+    [Fact]
+    public void ConferirParecerFinal_ResultadoFavoravelComTudoErrado_SaemTodasAsRecusas()
+    {
+        VotacoesDaAvaliacao votacoes = _teste.Decidida().Votacoes;
+        ParecerFinalInformado informado = Parecer(null, MotivoDesfavoravel, " ", new string('1', 21), "9\n2", "3.8 a)", "3.8 A)");
+
+        IReadOnlyList<FieldError> recusas = votacoes.RecusasParaRegistrarParecer(Pedido(votacoes, informado, daSituacao: Publicado));
+
+        recusas.Select(static recusa => (recusa.Field, recusa.Error.Code)).Should().Equal(
+            ("fundamentacao", CodigosDeValidacao.Obrigatorio),
+            ("itensDoEdital[0]", CodigosDeValidacao.Obrigatorio),
+            ("itensDoEdital[1]", CodigosDeValidacao.Tamanho),
+            ("itensDoEdital[2]", CodigosDeValidacao.Formato),
+            ("itensDoEdital[4]", ParecerDaBancaErrorCodes.ItemDoEditalRepetido),
+            (Publicado.Field, Publicado.Error.Code),
+            ("itensDoEdital", ParecerDaBancaErrorCodes.ItensDoEditalNaoAdmitidos),
+            ("motivoId", ParecerDaBancaErrorCodes.MotivoInvalido));
+    }
+
     [Theory]
     [InlineData(1, true)]
     [InlineData(2, false)]
@@ -120,11 +139,11 @@ public sealed class RegistroDoParecerFinalTests
     [Fact]
     public void ConferirParecerFinal_IgualAoVigente_Recusa()
     {
-        VotacoesDaAvaliacao votacoes = _teste.Decidida().Votacoes;
-        ParecerVigente vigente = Registrar(votacoes, Parecer(itensDoEdital: ["9.14", "10.2"]));
+        VotacoesDaAvaliacao votacoes = _teste.Decidida("DESFAVORAVEL").Votacoes;
+        ParecerVigente vigente = Registrar(votacoes, Indeferimento("9.14", "10.2"), SentidoDoMotivo.Desfavoravel);
 
         Result<VotacaoDaAvaliacao> conferido = votacoes.ConferirParecerFinal(
-            Pedido(votacoes, Parecer(itensDoEdital: ["10.2", "9.14"]), vigente: vigente));
+            Pedido(votacoes, Indeferimento("10.2", "9.14"), vigente: vigente));
 
         CodigosDe(conferido.Errors).Should().Equal(ParecerDaBancaErrorCodes.Repetido);
     }
@@ -134,9 +153,9 @@ public sealed class RegistroDoParecerFinalTests
     [InlineData("Os documentos atendem ao edital.", "9.14")]
     public void ConferirParecerFinal_ComTextoOuItemCorrigido_AceitaOutroParecerDaMesmaVotacao(string fundamentacao, string? item)
     {
-        VotacoesDaAvaliacao votacoes = _teste.Decidida().Votacoes;
-        ParecerVigente vigente = Registrar(votacoes, Parecer());
-        ParecerFinalInformado corrigido = Parecer(fundamentacao, itensDoEdital: item is null ? [] : [item]);
+        VotacoesDaAvaliacao votacoes = _teste.Decidida("DESFAVORAVEL").Votacoes;
+        ParecerVigente vigente = Registrar(votacoes, Indeferimento(), SentidoDoMotivo.Desfavoravel);
+        ParecerFinalInformado corrigido = Parecer(fundamentacao, MotivoDesfavoravel, item is null ? [] : [item]);
 
         votacoes.ConferirParecerFinal(Pedido(votacoes, corrigido, vigente: vigente)).IsSuccess.Should().BeTrue();
     }
@@ -174,9 +193,13 @@ public sealed class RegistroDoParecerFinalTests
         FluentActions.Invoking(() => votacoes.ConferirParecerFinal(semPreparo)).Should().Throw<InvalidOperationException>();
     }
 
-    private ParecerVigente Registrar(VotacoesDaAvaliacao votacoes, ParecerFinalInformado informado)
+    private static ParecerFinalInformado Indeferimento(params string?[] itensDoEdital) =>
+        Parecer(motivo: MotivoDesfavoravel, itensDoEdital: itensDoEdital);
+
+    private ParecerVigente Registrar(
+        VotacoesDaAvaliacao votacoes, ParecerFinalInformado informado, SentidoDoMotivo sentido = SentidoDoMotivo.Favoravel)
     {
-        ParecerFinalPreparado preparado = Preparado(informado, SentidoDoMotivo.Favoravel);
+        ParecerFinalPreparado preparado = Preparado(informado, sentido);
         ParecerDaBanca registro = _avaliacao.ConcluirPelaVotacao(votacoes.Encerradas.Single(), _teste.Presidencia, preparado,
             Comprovantes, null, CadastroConcluidoDeTeste.Instante);
         return new(registro, preparado.EmClaro);

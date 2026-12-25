@@ -51,18 +51,32 @@ public sealed class ParecerFinalInformadoTests
             ("itensDoEdital[3]", ParecerDaBancaErrorCodes.ItemDoEditalRepetido));
     }
 
-    [Theory]
-    [InlineData(20, false)]
-    [InlineData(21, true)]
-    public void Recusas_ItensDoEdital_SaoNoMaximoVinte(int quantidade, bool recusado)
+    [Fact]
+    public void Recusas_ItensDoEdital_NaoTemLimiteDeQuantidade()
     {
-        string[] itens = [.. Enumerable.Range(1, quantidade).Select(static numero => $"9.{numero}")];
+        string[] itens = [.. Enumerable.Range(1, 1_000).Select(static numero => $"9.{numero}")];
+        ParecerFinalInformado informado = Parecer(motivo: MotivoDesfavoravel, itensDoEdital: itens);
 
-        IReadOnlyList<FieldError> recusas = Parecer(itensDoEdital: itens).Recusas(Motivos);
-
-        Resumo(recusas).Should().Equal(recusado ? [("itensDoEdital", CodigosDeValidacao.Tamanho)] : []);
-        recusas.Select(static recusa => recusa.Error.Message).Should().NotContain(mensagem => mensagem.Contains("documento"));
+        informado.Recusas(Motivos).Should().BeEmpty();
+        informado.EmClaro(Motivos, SentidoDoMotivo.Desfavoravel).Conteudo.ItensDoEdital.Should().Equal(itens);
     }
+
+    [Fact]
+    public void RecusasPeloSentido_ItensDoEditalNoResultadoFavoravel_Recusa()
+    {
+        ParecerFinalInformado informado = Parecer(itensDoEdital: ["9.14"]);
+
+        informado.Recusas(Motivos).Should().BeEmpty();
+        Resumo(informado.RecusasPeloSentido(Motivos, SentidoDoMotivo.Favoravel))
+            .Should().Equal(("itensDoEdital", ParecerDaBancaErrorCodes.ItensDoEditalNaoAdmitidos));
+    }
+
+    [Fact]
+    public void RecusasPeloSentido_ItensEMotivoDoSentidoContrario_SaemJuntos() =>
+        Resumo(Parecer(motivo: MotivoDesfavoravel, itensDoEdital: ["9.14"]).RecusasPeloSentido(Motivos, SentidoDoMotivo.Favoravel))
+            .Should().Equal(
+                ("itensDoEdital", ParecerDaBancaErrorCodes.ItensDoEditalNaoAdmitidos),
+                ("motivoId", ParecerDaBancaErrorCodes.MotivoInvalido));
 
     [Fact]
     public void Recusas_MotivoForaDoEdital_RecusaSoPorIsso()
@@ -92,11 +106,13 @@ public sealed class ParecerFinalInformadoTests
     {
         Guid motivo = deferida ? MotivoFavoravel : MotivoDesfavoravel;
 
-        ParecerEmClaro claro = Parecer("  Fundamentação fictícia.  ", motivo, " 9.14 ").EmClaro(Motivos, apurado);
+        string[] itens = deferida ? [] : [" 9.14 "];
+
+        ParecerEmClaro claro = Parecer("  Fundamentação fictícia.  ", motivo, itens).EmClaro(Motivos, apurado);
 
         (claro.Conteudo.Deferida, claro.Conteudo.MotivoId, claro.Conteudo.Texto)
             .Should().Be((deferida, motivo, "Fundamentação fictícia."));
-        claro.Conteudo.ItensDoEdital.Should().Equal("9.14");
+        claro.Conteudo.ItensDoEdital.Should().Equal(itens.Select(static item => item.Trim()));
         claro.Documentos.Should().BeEmpty();
         claro.Marcacoes.Marcacoes.Should().BeEmpty();
         claro.Marcacoes.RegistroId.Should().Be(claro.Conteudo.ParecerId);

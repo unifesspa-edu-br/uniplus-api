@@ -27,7 +27,7 @@ public sealed class RecusasDosPareceresEndpointTests(CascadingFixture fixture)
             await banca.IntegranteAsync(), FavoravelComItensETexto(banca.Cenario, calculo, [pessoas[5], pessoas[7], desconhecida]));
 
         await ExigirRecusasAsync(resposta, HttpStatusCode.UnprocessableEntity,
-            ("itensDescumpridos", "itens_descumpridos_nao_admitidos"), ("textoComplementar", "texto_nao_admitido_no_deferimento"),
+            ("itensDescumpridos", "itens_do_edital_nao_admitidos"), ("textoComplementar", "texto_nao_admitido_no_deferimento"),
             ("inscricaoIds[2]", "inscricao_nao_disponivel"), ("inscricaoIds[0]", "motivo_com_sentido_incompativel"),
             ("inscricaoIds[1]", "motivo_com_sentido_incompativel"), ("inscricaoIds", "causas_diferentes"));
         (await resposta.Content.ReadAsStringAsync()).Should().NotContain(Texto).And.NotContain(desconhecida.ToString()).And.NotContain(pessoas[5].ToString());

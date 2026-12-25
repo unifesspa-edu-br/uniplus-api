@@ -40,7 +40,9 @@ public sealed record EncerrarVotacaoRequest([property: ObrigatorioNoContrato] in
 /// <param name="Fundamentacao">
 /// O texto que a pessoa avaliada recebe como fundamento, de até 2.000 caracteres. É guardado cifrado.
 /// </param>
-/// <param name="ItensDoEdital">Os itens do edital citados: até 20, cada um com até 20 caracteres, sem repetir.</param>
+/// <param name="ItensDoEdital">
+/// Os itens do edital citados, só no resultado desfavorável: cada um com 1 a 20 caracteres, numa só linha, sem repetir.
+/// </param>
 public sealed record RegistrarParecerDaVotacaoRequest(
     [property: ObrigatorioNoContrato] int? NumeroDaVotacao,
     [property: ObrigatorioNoContrato] Guid? MotivoId,

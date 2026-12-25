@@ -30,7 +30,7 @@ public sealed class ConteudoIgualDoParecerDaClassificacaoTests
         Parecer.TemOMesmoSentidoMotivoEItens(SentidoDoMotivo.Favoravel, Motivo, Itens("3.8", "9.2")).Should().BeFalse();
     }
 
-    private static ItensDoEditalDescumpridos Itens(params string[] itens) => ItensDoEditalDescumpridos.Criar(itens).Value!;
+    private static ItensDoEditalDescumpridos Itens(params string[] itens) => ItensDoEditalDescumpridos.Criar(itens, "itensDescumpridos").Value!;
 
     private static ParecerDaClassificacao Registrado(params string[] itens)
     {

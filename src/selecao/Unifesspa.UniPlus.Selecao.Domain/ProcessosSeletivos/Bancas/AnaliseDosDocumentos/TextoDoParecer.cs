@@ -13,10 +13,7 @@ public sealed record TextoDoParecer
     /// <summary>O máximo de caracteres do texto do documento não aceito e do texto do aceite.</summary>
     public const int ComprimentoMaximo = 2_000;
 
-    /// <summary>O máximo de caracteres de cada item do edital citado.</summary>
-    public const int ComprimentoMaximoDoItemDoEdital = 20;
-
-    private TextoDoParecer(string? texto, int comprimentoMaximo, DomainError recusaDoComprimento)
+    private TextoDoParecer(string? texto)
     {
         string aparado = (texto ?? string.Empty).Trim();
         bool normalizavel = TextoNormalizavel.TentarNormalizar(aparado, out string normalizado);
@@ -26,7 +23,7 @@ public sealed record TextoDoParecer
         bool temCaractereRecusado = !normalizavel || TextoNormalizavel.TemCaractereRecusadoEmVariasLinhas(texto ?? string.Empty);
         Recusas =
         [
-            .. RecusarSe(Valor.Length > comprimentoMaximo, recusaDoComprimento),
+            .. RecusarSe(Valor.Length > ComprimentoMaximo, ParecerDaBancaErrors.TextoAcimaDoLimite()),
             .. RecusarSe(temCaractereRecusado, ParecerDaBancaErrors.CaractereNaoAceito()),
         ];
     }
@@ -40,11 +37,7 @@ public sealed record TextoDoParecer
     public IReadOnlyList<DomainError> Recusas { get; }
 
     /// <summary>A explicação de um documento não aceito ou a justificativa do aceite.</summary>
-    public static TextoDoParecer DaExplicacao(string? texto) => new(texto, ComprimentoMaximo, ParecerDaBancaErrors.TextoAcimaDoLimite());
-
-    /// <summary>O número de um item do edital que o documento descumpre.</summary>
-    public static TextoDoParecer DoItemDoEdital(string? texto) =>
-        new(texto, ComprimentoMaximoDoItemDoEdital, ParecerDaBancaErrors.ItemDoEditalAcimaDoLimite());
+    public static TextoDoParecer DaExplicacao(string? texto) => new(texto);
 
     public override string ToString() => nameof(TextoDoParecer);
 

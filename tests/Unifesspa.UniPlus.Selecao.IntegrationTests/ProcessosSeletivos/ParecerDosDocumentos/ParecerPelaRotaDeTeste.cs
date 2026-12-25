@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.ParecerD
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text;
 using System.Text.Json;
 
 using AwesomeAssertions;
@@ -116,10 +117,14 @@ internal sealed class ParecerPelaRotaDeTeste(
 
     internal Task<HttpResponseMessage> RegistrarAsync(CadastroParaParecer cadastro, object corpo, string? etag, string? chave = null,
         WebApplicationFactory<HostAssemblyMarker>? host = null) =>
-        EnviarAsync(host ?? fixture.Factory, Pedido(cadastro, "pareceres", corpo), etag, chave);
+        EnviarAsync(host ?? fixture.Factory, Pedido(cadastro, "pareceres", JsonContent.Create(corpo)), etag, chave);
+
+    /// <summary>O parecer com o corpo já escrito, enviado com o tamanho declarado no cabeçalho.</summary>
+    internal Task<HttpResponseMessage> RegistrarTextoAsync(CadastroParaParecer cadastro, string json, string? etag) =>
+        EnviarAsync(fixture.Factory, Pedido(cadastro, "pareceres", new StringContent(json, Encoding.UTF8, "application/json")), etag, chave: null);
 
     internal Task<HttpResponseMessage> DevolverAsync(CadastroParaParecer cadastro, string? justificativa, string? etag, string? chave = null) =>
-        EnviarAsync(fixture.Factory, Pedido(cadastro, "devolucoes", new { justificativa }), etag, chave);
+        EnviarAsync(fixture.Factory, Pedido(cadastro, "devolucoes", JsonContent.Create(new { justificativa })), etag, chave);
 
     /// <summary>Registra o parecer que indefere o cadastro e devolve o <c>ETag</c> do cadastro concluído.</summary>
     internal async Task<string> ConcluirAsync(CadastroParaParecer cadastro, string texto = "O documento exigido não foi apresentado.")
@@ -224,11 +229,11 @@ internal sealed class ParecerPelaRotaDeTeste(
         await leitura.DisposeAsync();
     }
 
-    private HttpRequestMessage Pedido(CadastroParaParecer cadastro, string acao, object corpo)
+    private HttpRequestMessage Pedido(CadastroParaParecer cadastro, string acao, HttpContent conteudo)
     {
         string rota = leitura.Rota($"{LeituraPelaRotaDeTeste.Cadastro(cadastro.AvaliacaoId)}/{acao}");
         HttpRequestMessage pedido = new(HttpMethod.Post, new Uri(rota, UriKind.Relative));
-        pedido.Content = JsonContent.Create(corpo);
+        pedido.Content = conteudo;
         pedido.Headers.Authorization = new AuthenticationHeaderValue(TestAuthHandler.AuthorizationScheme, TestAuthHandler.TokenValue);
         pedido.Headers.TryAddWithoutValidation(TestAuthHandler.UserIdHeader, leitura.Pessoa.Conta);
         return pedido;

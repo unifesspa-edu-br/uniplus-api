@@ -17837,32 +17837,6 @@
       ]
     },
     {
-      "codigo": "uniplus.selecao.classificacao.itens_descumpridos_invalidos",
-      "requisitos": [],
-      "oQueAconteceu": [
-        "Um dos itens do edital informados está vazio, tem mais de 20 caracteres ou aparece mais de uma vez. Nenhum parecer do pedido foi registrado."
-      ],
-      "comoResolver": [
-        "Corrija ou retire o item na posição apontada e envie o pedido novamente. Informar itens do edital não é obrigatório."
-      ],
-      "ondeAparece": [
-        "Registro do parecer da banca sobre a classificação das inscrições"
-      ]
-    },
-    {
-      "codigo": "uniplus.selecao.classificacao.itens_descumpridos_nao_admitidos",
-      "requisitos": [],
-      "oQueAconteceu": [
-        "O pedido traz itens do edital descumpridos com um motivo favorável. Os itens só são permitidos no parecer desfavorável. Nenhum parecer do pedido foi registrado."
-      ],
-      "comoResolver": [
-        "Retire os itens do edital do pedido, ou escolha um motivo desfavorável se as pessoas foram eliminadas, e envie novamente."
-      ],
-      "ondeAparece": [
-        "Registro do parecer da banca sobre a classificação das inscrições"
-      ]
-    },
-    {
       "codigo": "uniplus.selecao.classificacao.nota_da_etapa_ausente",
       "requisitos": [],
       "oQueAconteceu": [
@@ -28018,13 +27992,15 @@
       "codigo": "uniplus.selecao.parecer_da_banca.item_do_edital_repetido",
       "requisitos": [],
       "oQueAconteceu": [
-        "O mesmo item do edital foi citado mais de uma vez na decisão de um documento. O parecer não foi registrado."
+        "O mesmo item do edital foi citado mais de uma vez na mesma lista, sem diferenciar acentos nem letras maiúsculas e minúsculas. O parecer não foi registrado."
       ],
       "comoResolver": [
         "Cite cada item do edital uma só vez."
       ],
       "ondeAparece": [
-        "Registro do parecer da banca sobre os documentos de um cadastro"
+        "Registro do parecer da banca sobre os documentos de um cadastro",
+        "Registro do parecer da votação de um cadastro",
+        "Registro do parecer da banca sobre a classificação das inscrições"
       ]
     },
     {
@@ -28064,6 +28040,20 @@
       ],
       "ondeAparece": [
         "Registro do parecer da banca sobre os documentos de um cadastro"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.parecer_da_banca.itens_do_edital_nao_admitidos",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O pedido traz itens do edital descumpridos com resultado favorável. Os itens só são permitidos no resultado desfavorável. Nenhum parecer foi registrado."
+      ],
+      "comoResolver": [
+        "Retire os itens do edital do pedido e envie novamente. No parecer sobre a classificação, o motivo escolhido define o resultado: se as pessoas foram eliminadas, escolha um motivo desfavorável."
+      ],
+      "ondeAparece": [
+        "Registro do parecer da votação de um cadastro",
+        "Registro do parecer da banca sobre a classificação das inscrições"
       ]
     },
     {

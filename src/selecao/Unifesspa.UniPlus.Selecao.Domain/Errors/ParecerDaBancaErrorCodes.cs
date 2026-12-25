@@ -16,6 +16,9 @@ public static class ParecerDaBancaErrorCodes
 
     public const string ItemDoEditalRepetido = "ParecerDaBanca.ItemDoEditalRepetido";
 
+    /// <summary>Itens do edital descumpridos informados com resultado favorável.</summary>
+    public const string ItensDoEditalNaoAdmitidos = "ParecerDaBanca.ItensDoEditalNaoAdmitidos";
+
     /// <summary>A data informada é de um prazo ou de uma validade que a exigência não tem.</summary>
     public const string DataNaoExigida = "ParecerDaBanca.DataNaoExigida";
 
