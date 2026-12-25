@@ -16,7 +16,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </summary>
 public sealed class AlterarCadastroDaBancaCommandHandler(
     AcessoAoCadastroDasBancas acesso, CadastroDaBancaSobTrava sobTrava, ICadastroDaBancaRepository cadastros,
-    LeituraDaDesignacao leitura, AutoriaDoAto autoria, IUnitOfWork unidade)
+    LeituraDaDesignacao leitura, IResolvedorFusoInstitucional fusos, AutoriaDoAto autoria, IUnitOfWork unidade)
 {
     public async Task<Result<RevisaoDoRegistro>> Handle(AlterarCadastroDaBancaCommand comando, CancellationToken cancellationToken)
     {
@@ -52,9 +52,10 @@ public sealed class AlterarCadastroDaBancaCommandHandler(
         AlterarCadastroDaBancaCommand comando, AnaliseComBancas analise, CadastroDaBanca cadastro, CancellationToken cancellationToken)
     {
         Result<IntegrantesDaBanca?> integrantes = await leitura.IntegrantesAsync(comando.Banca.ProcessoId, cadastro.Id, cancellationToken).ConfigureAwait(false);
-        return integrantes.IsFailure
-            ? Result.Failure(integrantes.Error!)
-            : cadastro.Alterar(comando.Dados with { FaseOrganizadaEmChamadas = analise.FaseOrganizadaEmChamadas, Integrantes = integrantes.Value },
+        Result<TimeZoneInfo> fuso = fusos.Resolver();
+        return integrantes.IsFailure || fuso.IsFailure
+            ? Result.Failure(integrantes.Error ?? fuso.Error!)
+            : cadastro.Alterar(comando.Dados.NaAnalise(analise, fuso.Value!) with { Integrantes = integrantes.Value },
                 autoria.AutoraComNome(), autoria.Agora());
     }
 }

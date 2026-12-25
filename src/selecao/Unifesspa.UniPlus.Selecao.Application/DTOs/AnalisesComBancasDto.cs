@@ -43,6 +43,15 @@ public sealed record AnaliseComBancasDto(
     /// <summary>O nome da etapa, como o edital o publicou; nulo quando a análise é da própria fase.</summary>
     public required string? NomeDaEtapa { get; init; }
 
+    /// <summary>
+    /// O início do período do cronograma em que as bancas da análise trabalham: o da etapa ou, sem ele, o da fase. Nulo quando nenhuma
+    /// das duas o declara.
+    /// </summary>
+    public required DateTimeOffset? InicioDoPeriodo { get; init; }
+
+    /// <summary>O término do período do cronograma, pela mesma regra do início; nulo quando nada o limita.</summary>
+    public required DateTimeOffset? FimDoPeriodo { get; init; }
+
     /// <summary>Se as bancas da análise julgam recurso, conforme o tipo de banca que o edital publicou.</summary>
     public required bool JulgaRecurso { get; init; }
 

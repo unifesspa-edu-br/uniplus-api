@@ -16,6 +16,7 @@ internal static class ErrosDoCadastroDaBanca
         new(CadastroDaBancaErrorCodes.NomeAcimaDoLimite, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.cadastro_de_bancas.nome_acima_do_limite", "O nome da banca é longo demais")),
         new(CadastroDaBancaErrorCodes.LocalAcimaDoLimite, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.cadastro_de_bancas.local_acima_do_limite", "O local de trabalho da banca é longo demais")),
         new(CadastroDaBancaErrorCodes.PeriodoDeTrabalhoInvalido, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.cadastro_de_bancas.periodo_de_trabalho_invalido", "O período de trabalho da banca é inválido")),
+        new(CadastroDaBancaErrorCodes.PeriodoDeTrabalhoForaDoCronograma, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.cadastro_de_bancas.periodo_de_trabalho_fora_do_cronograma", "O período de trabalho está fora do cronograma")),
         new(CadastroDaBancaErrorCodes.PeriodosDeTrabalhoSobrepostos, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.cadastro_de_bancas.periodos_de_trabalho_sobrepostos", "Dois períodos de trabalho da banca coincidem em parte")),
         new(CadastroDaBancaErrorCodes.IntegranteComHorarioCoincidente, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.cadastro_de_bancas.integrante_com_horario_coincidente", "Integrante com horário coincidente em outra banca")),
     ];

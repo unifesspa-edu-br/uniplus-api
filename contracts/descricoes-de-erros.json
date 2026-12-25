@@ -17420,6 +17420,22 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.cadastro_de_bancas.periodo_de_trabalho_fora_do_cronograma",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "Um período de trabalho novo ou alterado começa antes ou termina depois do período que o cronograma dá à análise: o da etapa ou, nas datas que ela não declara, o da fase. Nada foi gravado.",
+        "A mensagem da resposta diz os limites."
+      ],
+      "comoResolver": [
+        "Informe o período dentro dos limites da mensagem. Ele pode começar no instante em que o cronograma começa e terminar no instante em que ele termina.",
+        "O período que a banca já tinha e ficou fora depois de uma retificação continua gravado enquanto não for alterado.",
+        "Para quem integra: o campo apontado na resposta traz a posição do período em `periodosDeTrabalho`, a partir de zero, e os limites estão em `inicioDoPeriodo` e `fimDoPeriodo` da lista das análises com bancas."
+      ],
+      "ondeAparece": [
+        "Ao cadastrar uma banca ou mudar o cadastro dela"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.cadastro_de_bancas.periodo_de_trabalho_invalido",
       "requisitos": [],
       "oQueAconteceu": [

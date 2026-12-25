@@ -98,7 +98,11 @@ public sealed class SituacaoAtualDasBancasTests
         new SituacaoAtualDasBancas(_composicoes, _designacoes, _cadastros).LerAsync(_processo, _fase, analises, Agora, CancellationToken.None);
 
     private static AnaliseComBancas Analise(Guid? etapa, params BancaDaAnalise[] bancas) =>
-        new(etapa, bancas, AceitaFormaDeEncaminhamento: true) { NomeDaFase = "Habilitação" };
+        new(etapa, bancas, AceitaFormaDeEncaminhamento: true)
+        {
+            NomeDaFase = "Habilitação",
+            PeriodoDoCronograma = new(Agora.AddDays(-30), Agora.AddDays(30)),
+        };
 
     private BancaDaAnalise Completa()
     {

@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.CadastroDasBancas;
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.FormasDeEncaminhamento;
 
 using static Unifesspa.UniPlus.Selecao.Application.UnitTests.CadastroDasBancas.CenarioDoCadastroDasBancas;
 
@@ -52,6 +53,20 @@ public sealed class BancasNaListaDasAnalisesTests
         (await _cenario.Alterar(cadastrada, new("Banca B", null, null), Lida(daBanca))).IsSuccess.Should().BeTrue();
     }
 
+    [Fact(DisplayName = "A lista das análises do processo inteiro traz também a banca cadastrada, numerada depois das do edital")]
+    public async Task ListarDoProcesso_TrazACadastrada()
+    {
+        Guid cadastrada = await _cenario.CadastradaAsync();
+
+        AnaliseComBancasDoProcessoDto analise = (await _cenario.Processo.ListarDoProcesso()).Value!.Analises
+            .Single(analise => analise.BancaDeclaradaId == _cenario.Documental);
+
+        analise.Bancas.Should().Equal(
+            new BancaDaAnaliseNoProcessoDto(_cenario.Documental, 1),
+            new BancaDaAnaliseNoProcessoDto(_cenario.SegundaDocumental, 2),
+            new BancaDaAnaliseNoProcessoDto(cadastrada, 3));
+    }
+
     [Fact(DisplayName = "A lista traz as tolerâncias de atraso e a antecedência mínima do aviso que a unidade definiu")]
     public async Task Listar_ComParametros_TrazCadaUm()
     {
@@ -70,6 +85,18 @@ public sealed class BancasNaListaDasAnalisesTests
 
         (analise.DuracaoDaEntrevistaEmMinutos, analise.ToleranciaDeAtrasoDaPessoaCandidataEmMinutos, analise.ToleranciaDeAtrasoDaBancaEmMinutos,
             analise.AntecedenciaMinimaDeAvisoEmHoras, analise.EtagDosParametrosDaEntrevista).Should().Be((null, null, null, null, "\"0\""));
+    }
+
+    [Fact(DisplayName = "A lista traz o período do cronograma de cada análise, nulo onde nada o limita")]
+    public async Task Listar_TrazOPeriodoDoCronograma()
+    {
+        DateTimeOffset inicio = CenarioDaFormaDeEncaminhamento.Agora.AddDays(20);
+        CenarioDoCadastroDasBancas comPeriodo = new(periodoDaFase: (inicio, inicio.AddDays(20)));
+
+        (await comPeriodo.Processo.Listar()).Value!.Analises.Should().NotBeEmpty().And
+            .OnlyContain(analise => analise.InicioDoPeriodo == inicio && analise.FimDoPeriodo == inicio.AddDays(20));
+        (await _cenario.Processo.Listar()).Value!.Analises.Should()
+            .OnlyContain(static analise => analise.InicioDoPeriodo == null && analise.FimDoPeriodo == null);
     }
 
     private Task<AnaliseComBancasDto> DocumentalAsync() => AnaliseAsync(_cenario.Documental);

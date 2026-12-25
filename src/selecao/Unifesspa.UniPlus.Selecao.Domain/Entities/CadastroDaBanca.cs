@@ -87,7 +87,7 @@ public sealed class CadastroDaBanca : EntityBase
             return Result.Failure(CadastroDaBancaErrors.BancaEncerrada());
         }
 
-        Result<DadosConferidosDaBanca> conferidos = DadosConferidosDaBanca.Conferir(dados);
+        Result<DadosConferidosDaBanca> conferidos = DadosConferidosDaBanca.Conferir(dados, HorariosGravados());
         return conferidos.IsSuccess ? Aplicar(conferidos.Value!, autora, instante) : Result.ValidationFailure(conferidos.Errors);
     }
 
@@ -107,6 +107,9 @@ public sealed class CadastroDaBanca : EntityBase
         EncerradaPorContaId = autora.ContaId;
         return Result.Success();
     }
+
+    private PeriodoDeTrabalho[] HorariosGravados() =>
+        [.. _periodosDeTrabalho.Select(static periodo => new PeriodoDeTrabalho(periodo.IniciaEm, periodo.TerminaEm))];
 
     private static CadastroDaBanca Da(IdentidadeDaBanca banca, DateTimeOffset? cadastradaEm)
     {

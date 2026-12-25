@@ -22,7 +22,7 @@ public sealed class CadastroDasBancasEndpointTests(CascadingFixture fixture)
     private const string Erro = "uniplus.selecao.cadastro_de_bancas.";
 
     private static readonly object[] UmPeriodo =
-        [new { numeroDaChamada = 1, iniciaEm = "2027-01-29T08:00:00-03:00", terminaEm = "2027-01-29T12:00:00-03:00" }];
+        [new { numeroDaChamada = 1, iniciaEm = "2026-01-29T08:00:00-03:00", terminaEm = "2026-01-29T12:00:00-03:00" }];
 
     [Fact(DisplayName = "A banca cadastrada aparece ao lado das do edital, muda pela revisão recebida, encerra e continua na lista")]
     public async Task Cadastrar_Alterar_Encerrar()

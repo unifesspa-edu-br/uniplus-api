@@ -118,6 +118,18 @@ public sealed class CadastrarBancaCommandHandlerTests
         _cenario.Processo.Composicoes.DidNotReceiveWithAnyArgs().Adicionar(default!);
     }
 
+    [Fact(DisplayName = "O período de trabalho fora do cronograma da fase é recusado ao cadastrar e ao mudar a banca")]
+    public async Task CadastrarEAlterar_ForaDoCronograma_Recusa()
+    {
+        DateTimeOffset agora = CenarioDaFormaDeEncaminhamento.Agora;
+        CenarioDoCadastroDasBancas cenario = new(periodoDaFase: (agora, agora.AddDays(10)));
+        string[] recusa = [$"periodosDeTrabalho[0]: {CadastroDaBancaErrorCodes.PeriodoDeTrabalhoForaDoCronograma}"];
+
+        (await RecusasAsync(cenario.Cadastrar(cenario.Documental, Validos))).Should().Equal(recusa);
+        (await RecusasAsync(cenario.Alterar(cenario.SegundaDocumental, Validos, Lida("\"0\"")))).Should().Equal(recusa);
+        cenario.Processo.Cadastros.Gravados.Should().BeEmpty();
+    }
+
     private async Task<List<string[]>> TentarCorrigindoUmaRecusaPorVezAsync()
     {
         return
