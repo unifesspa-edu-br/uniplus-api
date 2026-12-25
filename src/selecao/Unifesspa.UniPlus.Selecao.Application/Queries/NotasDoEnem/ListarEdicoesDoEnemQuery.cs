@@ -76,7 +76,7 @@ public static class ListarEdicoesDoEnemQueryHandler
         ListarEdicoesDoEnemQuery query, EscopoDaEtapaDoEnem escopo, IVerificadorDeAcesso verificador, CancellationToken cancellationToken)
     {
         List<string> consultadas = [];
-        foreach (string codigo in CodigosDasEdicoes(escopo))
+        foreach (string codigo in escopo.Configuracao.Coleta.EdicoesDoEnemDeclaradas)
         {
             if (await PodeConsultarAsync(query, escopo, codigo, verificador, cancellationToken).ConfigureAwait(false))
             {
@@ -86,10 +86,6 @@ public static class ListarEdicoesDoEnemQueryHandler
 
         return [.. consultadas];
     }
-
-    private static IEnumerable<string> CodigosDasEdicoes(EscopoDaEtapaDoEnem escopo) =>
-        escopo.Configuracao.Coleta.OpcoesDeclaradas
-            .Where(o => string.Equals(o.DadoCodigo, EdicaoDoEnem.Dado, StringComparison.Ordinal)).Select(o => o.Codigo);
 
     private static async Task<bool> PodeConsultarAsync(
         ListarEdicoesDoEnemQuery query, EscopoDaEtapaDoEnem escopo, string codigo, IVerificadorDeAcesso verificador, CancellationToken cancellationToken)
