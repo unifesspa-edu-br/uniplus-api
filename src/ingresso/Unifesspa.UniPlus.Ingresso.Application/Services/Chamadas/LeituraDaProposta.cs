@@ -40,10 +40,26 @@ public sealed class LeituraDaProposta(
 
         return proposta.IsFailure
             ? Result<PropostaLida>.ValidationFailure(proposta.Errors)
-            : Result<PropostaLida>.Success(new PropostaLida(fase.Ofertas, fase.DadoDeElegibilidadeDoFada, proposta.Value!));
+            : Result<PropostaLida>.Success(new PropostaLida(fase, proposta.Value!));
     }
 }
 
-/// <summary>A proposta e o que a versão do edital de onde ela saiu diz dos cursos e do FADA.</summary>
-public sealed record PropostaLida(
-    IReadOnlyList<OfertaNaVersaoVigente> Ofertas, string? DadoDeElegibilidadeDoFada, PropostaDaChamada Proposta);
+/// <summary>A proposta e a fase na versão do edital de onde ela saiu.</summary>
+public sealed record PropostaLida(FaseNaVersaoVigente Fase, PropostaDaChamada Proposta)
+{
+    /// <summary>O curso no edital; falha quando ele não é do processo.</summary>
+    public Result<OfertaNaVersaoVigente> Curso(Guid ofertaCursoId) =>
+        Fase.Ofertas.SingleOrDefault(item => item.OfertaCursoId == ofertaCursoId) is { } oferta
+            ? Result<OfertaNaVersaoVigente>.Success(oferta)
+            : Result<OfertaNaVersaoVigente>.Failure(ChamadaErrors.CursoNaoEncontrado());
+
+    /// <summary>Quem o curso convocaria, pela ordem de classificação.</summary>
+    public IReadOnlyList<ConvocadoNaProposta> ConvocadosDoCurso(Guid ofertaCursoId) =>
+    [
+        .. Proposta.Cursos
+            .Where(curso => curso.OfertaCursoId == ofertaCursoId)
+            .SelectMany(static curso => curso.Convocados)
+            .OrderBy(static convocado => convocado.Desempenho.OrdemDeClassificacao)
+            .ThenBy(static convocado => convocado.InscricaoId),
+    ];
+}

@@ -63,6 +63,7 @@ public static class IngressoModuleRegistration
         services.AddScoped<ConsultaDaProposta>();
         services.AddScoped<DadosDosConvocados>();
         services.AddScoped<ConsultaDosConvocadosDaProposta>();
+        services.AddScoped<ConsultaDosVinculosDaProposta>();
     }
 
     // O documento OpenAPI 3.1 em /openapi/ingresso.json (ADR-0030) e os erros de domínio, que o host registra uma vez.

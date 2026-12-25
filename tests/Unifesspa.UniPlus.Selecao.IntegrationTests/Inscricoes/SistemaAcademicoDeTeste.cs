@@ -19,7 +19,7 @@ internal sealed class SistemaAcademicoDeTeste : IConsultaDoVinculoAtivo
     public async Task<ResultadoDaConsultaDoVinculo> ConsultarAsync(IReadOnlyCollection<Cpf> cpfs, CancellationToken cancellationToken)
     {
         Interlocked.Increment(ref _consultas);
-        await DuranteAEspera();
+        await DuranteAEspera().WaitAsync(cancellationToken);
         return PossuiVinculo is { } possui
             ? new VinculosObtidos(cpfs.ToDictionary(static c => c, _ => possui))
             : new VinculosNaoObtidos(MotivoDaConsultaNaoObtida.Desligada);

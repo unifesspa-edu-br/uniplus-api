@@ -4,7 +4,6 @@ using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Authorization.Projecao;
 using Unifesspa.UniPlus.Ingresso.Application.DTOs.Administrativos;
 using Unifesspa.UniPlus.Ingresso.Application.Permissoes;
-using Unifesspa.UniPlus.Ingresso.Domain.Errors;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Contracts;
@@ -26,16 +25,16 @@ public sealed class ConsultaDosConvocadosDaProposta(
             return Result<ConvocadosDaPropostaDto>.ValidationFailure(lida.Errors);
         }
 
-        OfertaNaVersaoVigente? oferta = lida.Value!.Ofertas.SingleOrDefault(item => item.OfertaCursoId == ofertaCursoId);
-        return oferta is null
-            ? Result<ConvocadosDaPropostaDto>.Failure(ChamadaErrors.CursoNaoEncontrado())
-            : await RegistrarEEntregarAsync(pedido, lida.Value, oferta, cancellationToken).ConfigureAwait(false);
+        Result<OfertaNaVersaoVigente> oferta = lida.Value!.Curso(ofertaCursoId);
+        return oferta.IsFailure
+            ? Result<ConvocadosDaPropostaDto>.Failure(oferta.Error!)
+            : await RegistrarEEntregarAsync(pedido, lida.Value, oferta.Value!, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<Result<ConvocadosDaPropostaDto>> RegistrarEEntregarAsync(
         PedidoDaProposta pedido, PropostaLida lida, OfertaNaVersaoVigente oferta, CancellationToken cancellationToken)
     {
-        ConvocadoNaProposta[] convocados = PelaClassificacao(lida.Proposta, oferta.OfertaCursoId);
+        ConvocadoNaProposta[] convocados = [.. lida.ConvocadosDoCurso(oferta.OfertaCursoId)];
         DecisoesDaProjecao decisoes = await DecidirClassesAsync(pedido, lida, cancellationToken).ConfigureAwait(false);
         AcessoNaFase acesso = await RegistrarAsync(pedido, convocados, decisoes, cancellationToken).ConfigureAwait(false);
 
@@ -50,7 +49,7 @@ public sealed class ConsultaDosConvocadosDaProposta(
     {
         DadosLidosDosConvocados lidos = await dados
             .LerAsync(
-                pedido.ProcessoSeletivoId, oferta.OfertaCursoId, lida.DadoDeElegibilidadeDoFada, Ids(convocados), decisoes,
+                pedido.ProcessoSeletivoId, oferta.OfertaCursoId, lida.Fase.DadoDeElegibilidadeDoFada, Ids(convocados), decisoes,
                 cancellationToken)
             .ConfigureAwait(false);
         return Result<ConvocadosDaPropostaDto>.Success(new ConvocadosDaPropostaDto(
@@ -66,7 +65,7 @@ public sealed class ConsultaDosConvocadosDaProposta(
     // exercida nem registrada.
     private static IEnumerable<(NaturezaDoItem Natureza, ClassificacaoDeProtecao Classificacao)> ClassesDaLista(PropostaLida lida) =>
         ProtecaoDeclaradaNoDto.Pares<ConvocadoDaPropostaDto>()
-            .Where(par => lida.DadoDeElegibilidadeDoFada is not null || par.Classificacao != ClassificacaoDeProtecao.Sensivel);
+            .Where(par => lida.Fase.DadoDeElegibilidadeDoFada is not null || par.Classificacao != ClassificacaoDeProtecao.Sensivel);
 
     // Cada inscrição tem um registro só, com a classe mais alta que a linha mostra.
     private Task<AcessoNaFase> RegistrarAsync(
@@ -74,15 +73,6 @@ public sealed class ConsultaDosConvocadosDaProposta(
         acessos.RegistrarInscricoesExibidasAsync(
             PortaDosDadosDosConvocados.PermissaoExercida(decisoes), pedido.ProcessoSeletivoId, pedido.FaseId, Ids(convocados),
             cancellationToken);
-
-    private static ConvocadoNaProposta[] PelaClassificacao(PropostaDaChamada proposta, Guid ofertaCursoId) =>
-    [
-        .. proposta.Cursos
-            .Where(curso => curso.OfertaCursoId == ofertaCursoId)
-            .SelectMany(static curso => curso.Convocados)
-            .OrderBy(static convocado => convocado.Desempenho.OrdemDeClassificacao)
-            .ThenBy(static convocado => convocado.InscricaoId),
-    ];
 
     private static Guid[] Ids(ConvocadoNaProposta[] convocados) =>
         [.. convocados.Select(static convocado => convocado.InscricaoId)];

@@ -590,6 +590,147 @@
         ]
       }
     },
+    "/api/ingresso/processos-seletivos/{processoSeletivoId}/fases/{faseId}/chamadas/proposta/convocados/vinculo-ativo": {
+      "get": {
+        "tags": [
+          "Chamadas"
+        ],
+        "operationId": "ConsultarVinculosDaProposta",
+        "parameters": [
+          {
+            "name": "processoSeletivoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "faseId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "numero",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "ofertaCursoId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/vnd.uniplus.vinculos-da-proposta.v1\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/VinculosDaPropostaDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "Not Acceptable",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
     "/api/ingresso/processos-seletivos/{processoSeletivoId}/fases/{faseId}/chamadas/{chamadaId}": {
       "get": {
         "tags": [
@@ -2014,6 +2155,35 @@
           "timestamp": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "VinculoDoConvocadoDto": {
+        "type": "object",
+        "properties": {
+          "numeroInscricao": {
+            "type": "string"
+          },
+          "vinculoAtivo": {
+            "$ref": "#/components/schemas/SituacaoDoVinculoAtivo"
+          }
+        }
+      },
+      "VinculosDaPropostaDto": {
+        "required": [
+          "resumoDaProposta",
+          "convocados"
+        ],
+        "type": "object",
+        "properties": {
+          "resumoDaProposta": {
+            "type": "string"
+          },
+          "convocados": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VinculoDoConvocadoDto"
+            }
           }
         }
       }
