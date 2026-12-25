@@ -13,7 +13,16 @@ using Unifesspa.UniPlus.Ingresso.Contracts;
 public sealed record FormularioDaChamada(FormularioProcesso Formulario, JanelaDeTempo Prazo);
 
 /// <summary>A versão do edital fixada numa chamada: os bytes congelados e o que se lê deles.</summary>
-public sealed record VersaoDaChamada(VersaoConfiguracao Congelada, EnvelopeReidratado Lida);
+public sealed record VersaoDaChamada(VersaoConfiguracao Congelada, EnvelopeReidratado Lida)
+{
+    /// <summary>Dos formulários que a chamada pede, os que têm documento que depende do vínculo ativo de graduação.</summary>
+    public IReadOnlyList<FormularioDaChamada> QueDependemDoVinculo(IReadOnlyList<FormularioDaChamada> pedidos)
+    {
+        IReadOnlyList<CodigoDoFormulario> queCitam = ExigenciasDoVinculoAtivo.FormulariosQueCitam(
+            Lida.Configuracao.Exigencias.DocumentosExigidos, pedidos.Select(static f => f.Formulario.Codigo));
+        return [.. pedidos.Where(f => queCitam.Contains(f.Formulario.Codigo))];
+    }
+}
 
 /// <summary>O que decide quais formulários uma chamada pede e até quando: a fase, a versão do edital que ela fixou e o período de envio.</summary>
 public sealed record PedidoDaChamada(string FaseChave, Guid VersaoConfiguracaoId, JanelaDeTempo PeriodoDeEnvio)
@@ -47,14 +56,6 @@ public sealed record ConvocacaoDaPessoa(
 
     /// <summary>A chamada para a qual se verifica o vínculo ativo de graduação da pessoa.</summary>
     public ChamadaDaVerificacao Chamada => new(Convocacao.FaseChave, Convocacao.NumeroDaChamada);
-
-    /// <summary>Dos formulários pedidos, os que têm documento que depende do vínculo ativo de graduação, na versão fixada.</summary>
-    public IReadOnlyList<FormularioDaChamada> FormulariosQueDependemDoVinculo()
-    {
-        IReadOnlyList<CodigoDoFormulario> queCitam = ExigenciasDoVinculoAtivo.FormulariosQueCitam(
-            Versao.Lida.Configuracao.Exigencias.DocumentosExigidos, Formularios.Select(static f => f.Formulario.Codigo));
-        return [.. Formularios.Where(f => queCitam.Contains(f.Formulario.Codigo))];
-    }
 
     /// <summary>
     /// O curso pelo qual a pessoa foi convocada, como a versão fixada na chamada o nomeia: a mudança de nome numa versão

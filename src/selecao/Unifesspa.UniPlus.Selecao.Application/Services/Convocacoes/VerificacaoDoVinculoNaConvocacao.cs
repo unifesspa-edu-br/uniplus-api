@@ -25,7 +25,8 @@ public sealed class VerificacaoDoVinculoNaConvocacao(
     {
         ArgumentNullException.ThrowIfNull(pedido);
 
-        IReadOnlyList<FormularioDaChamada> dependentes = pedido.Convocacao.FormulariosQueDependemDoVinculo();
+        IReadOnlyList<FormularioDaChamada> dependentes = pedido.Convocacao.Versao
+            .QueDependemDoVinculo(pedido.Convocacao.Formularios);
         if (dependentes.Count == 0)
         {
             return Resposta(VinculoNaConvocacao.SemAplicacao, prazoAberto: false);

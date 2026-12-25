@@ -1372,6 +1372,16 @@
           },
           "tipo": {
             "$ref": "#/components/schemas/TipoDaConvocacao"
+          },
+          "vinculoAtivo": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SituacaoDoVinculoAtivo"
+              }
+            ]
           }
         }
       },
@@ -1853,6 +1863,31 @@
             "$ref": "#/components/schemas/AtoDaChamadaRequest"
           }
         }
+      },
+      "SituacaoDoVinculoAtivo": {
+        "required": [
+          "codigo",
+          "rotulo"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "$ref": "#/components/schemas/SituacaoDoVinculoAtivoCodigo"
+          },
+          "rotulo": {
+            "type": "string"
+          }
+        }
+      },
+      "SituacaoDoVinculoAtivoCodigo": {
+        "enum": [
+          "NAO_SE_APLICA",
+          "PENDENTE",
+          "COM_VINCULO",
+          "SEM_VINCULO"
+        ],
+        "type": "string",
+        "description": "- \u0060NAO_SE_APLICA\u0060: N\u00E3o se aplica\n- \u0060PENDENTE\u0060: Ainda n\u00E3o verificado\n- \u0060COM_VINCULO\u0060: Com v\u00EDnculo\n- \u0060SEM_VINCULO\u0060: Sem v\u00EDnculo"
       },
       "StatusConvocacao": {
         "required": [

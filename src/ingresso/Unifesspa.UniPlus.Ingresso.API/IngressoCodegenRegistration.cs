@@ -19,6 +19,7 @@ public static class IngressoCodegenRegistration
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IAcessoNaFaseDoProcesso>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IVerificadorDeAcesso>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<INumerosDasInscricoes>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IVinculoDosConvocados>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IChamadasDaFaseReader>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IClassificacaoDefinitivaPublicada>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IIdentificacaoDasInscricoes>();

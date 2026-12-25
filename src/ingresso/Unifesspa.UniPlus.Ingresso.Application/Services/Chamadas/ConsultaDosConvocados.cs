@@ -18,6 +18,7 @@ public sealed class ConsultaDosConvocados(
     ConsultaDasChamadas chamadas,
     IChamadasDaFaseReader leitor,
     INumerosDasInscricoes numeros,
+    IVinculoDosConvocados vinculosDosConvocados,
     IAcessoNaFaseDoProcesso acessos)
 {
     public async Task<Result<PaginaDeConvocacoesDto>> ListarAsync(ListarConvocacoesDaChamadaQuery pedido, CancellationToken cancellationToken)
@@ -49,8 +50,24 @@ public sealed class ConsultaDosConvocados(
         AcessoNaFase acesso = await RegistrarAsync(pedido, inscricoes, decisoes, cancellationToken).ConfigureAwait(false);
 
         return acesso.Resultado == ResultadoDoAcesso.Permitido
-            ? Result<PaginaDeConvocacoesDto>.Success(Montar(pagina, lidos, decisoes))
+            ? Montar(pagina, lidos, await VinculosAsync(pedido, inscricoes, decisoes, cancellationToken).ConfigureAwait(false), decisoes)
             : Result<PaginaDeConvocacoesDto>.Failure(acesso.Recusa!);
+    }
+
+    // O vínculo só é lido depois do registro do acesso e para quem pode vê-lo; para os demais é nulo, e a linha sai sem ele.
+    private async Task<Result<IReadOnlyDictionary<Guid, SituacaoDoVinculoAtivo>?>> VinculosAsync(
+        ListarConvocacoesDaChamadaQuery pedido, Guid[] inscricoes, DecisoesDaProjecao decisoes, CancellationToken cancellationToken)
+    {
+        if (inscricoes.Length == 0 || !decisoes.PermitePropriedade<ConvocacaoDaChamadaDto>(nameof(ConvocacaoDaChamadaDto.VinculoAtivo)))
+        {
+            return Result<IReadOnlyDictionary<Guid, SituacaoDoVinculoAtivo>?>.Success(null);
+        }
+
+        Result<IReadOnlyDictionary<Guid, SituacaoDoVinculoAtivo>> lidos = await vinculosDosConvocados
+            .LerAsync(pedido.ProcessoSeletivoId, pedido.ChamadaId, inscricoes, cancellationToken).ConfigureAwait(false);
+        return lidos.IsFailure
+            ? Result<IReadOnlyDictionary<Guid, SituacaoDoVinculoAtivo>?>.Failure(lidos.Error!)
+            : Result<IReadOnlyDictionary<Guid, SituacaoDoVinculoAtivo>?>.Success(lidos.Value);
     }
 
     private Task<DecisoesDaProjecao> DecidirClassesAsync(ListarConvocacoesDaChamadaQuery pedido, CancellationToken cancellationToken) =>
@@ -66,9 +83,13 @@ public sealed class ConsultaDosConvocados(
             cancellationToken);
 
     // Só se convoca inscrição enviada, que tem número: faltar um é erro de programa.
-    private static PaginaDeConvocacoesDto Montar(
-        PaginaDeConvocados pagina, IReadOnlyDictionary<Guid, string> numeros, DecisoesDaProjecao decisoes) => new(
-        [.. pagina.Itens.Select(convocado => ConvocacaoDaChamadaDto.De(convocado, numeros[convocado.InscricaoId], decisoes))],
-        pagina.Anterior,
-        pagina.Proximo);
+    private static Result<PaginaDeConvocacoesDto> Montar(PaginaDeConvocados pagina, IReadOnlyDictionary<Guid, string> numeros,
+        Result<IReadOnlyDictionary<Guid, SituacaoDoVinculoAtivo>?> vinculos, DecisoesDaProjecao decisoes) =>
+        vinculos.IsFailure
+            ? Result<PaginaDeConvocacoesDto>.Failure(vinculos.Error!)
+            : Result<PaginaDeConvocacoesDto>.Success(new(
+                [.. pagina.Itens.Select(convocado => ConvocacaoDaChamadaDto.De(convocado, numeros[convocado.InscricaoId],
+                    vinculos.Value?[convocado.InscricaoId], decisoes))],
+                pagina.Anterior,
+                pagina.Proximo));
 }

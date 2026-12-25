@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Registro;
 
+using Contracts;
+
 using Microsoft.Extensions.DependencyInjection;
 
 using Services.Comprovantes;
@@ -30,6 +32,7 @@ public static class RegistroDasConvocacoesNaApplication
     {
         services.AddScoped<ConsultaDoVinculoPorChamada>();
         services.AddScoped<VerificacaoDoVinculoNaConvocacao>();
+        services.AddScoped<IVinculoDosConvocados, VinculoDosConvocados>();
         return services;
     }
 
