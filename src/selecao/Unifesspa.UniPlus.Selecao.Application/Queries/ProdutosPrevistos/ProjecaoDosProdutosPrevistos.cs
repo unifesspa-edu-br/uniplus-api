@@ -91,7 +91,11 @@ internal static class ProjecaoDosProdutosPrevistos
             .Select(static produto => produto.Item)];
 
     /// <summary>Os itens que a lista mostra a quem tem este alcance.</summary>
-    internal static IReadOnlyList<IdentidadeDoItemDoEdital> ItensAlcancados(ConfiguracaoPublicada configuracao, AlcanceDasPublicacoes alcance)
+    internal static IReadOnlyList<IdentidadeDoItemDoEdital> ItensAlcancados(ConfiguracaoPublicada configuracao, AlcanceDasPublicacoes alcance) =>
+        [.. DeclaradosAlcancados(configuracao, alcance).Select(static item => item.Item).Distinct()];
+
+    /// <summary>Os produtos declarados que a lista mostra a quem tem este alcance.</summary>
+    internal static IEnumerable<Declarado> DeclaradosAlcancados(ConfiguracaoPublicada configuracao, AlcanceDasPublicacoes alcance)
     {
         ILookup<string?, Declarado> dasEtapas = configuracao.Avaliacao.Etapas
             .SelectMany(static etapa => etapa.Produtos, static (etapa, produto) => (etapa.FaseCodigo, Item: DeclaradoDaEtapa(etapa, produto)))
@@ -99,7 +103,7 @@ internal static class ProjecaoDosProdutosPrevistos
         IEnumerable<Declarado> dasFases = configuracao.Cronograma.CronogramaFases.SelectMany(fase => fase.Produtos
             .Select(produto => DeclaradoDaFase(fase, produto)).Concat(dasEtapas[fase.Codigo])
             .Where(item => alcance.VeOItemPrevisto(fase.Id, item.DecideClassificacao)));
-        return [.. dasFases.Concat(alcance.AlcancaOProcessoInteiro ? dasEtapas[null] : []).Select(static item => item.Item).Distinct()];
+        return dasFases.Concat(alcance.AlcancaOProcessoInteiro ? dasEtapas[null] : []);
     }
 
     private static Declarado DeclaradoDaFase(FaseCronograma fase, ProdutoDaFase produto) =>
@@ -183,8 +187,13 @@ internal static class ProjecaoDosProdutosPrevistos
             impedimento,
             CicloNovoNaRetificacao(produto, contexto),
             PrazoDeRecurso(ciclo, leitura.Recursos.PrazosPorAto),
-            produto.DecideClassificacao);
+            produto.DecideClassificacao, PublicadoComCalculo(produto, leitura));
     }
+
+    private static bool? PublicadoComCalculo(Declarado produto, LeituraDosProdutosPrevistos leitura) =>
+        produto.DecideClassificacao && leitura.Ciclos.AtoVigenteDe(OcorrenciaDaPublicacao.DoItem(produto.Item.Chave)) is { } ato
+            ? leitura.AtosComCalculo.Contains(ato.Id)
+            : null;
 
     private static CicloNovoNaRetificacaoDto? CicloNovoNaRetificacao(Declarado produto, Contexto contexto) =>
         contexto.PreliminaresComCicloAberto.Contains(produto.Item)

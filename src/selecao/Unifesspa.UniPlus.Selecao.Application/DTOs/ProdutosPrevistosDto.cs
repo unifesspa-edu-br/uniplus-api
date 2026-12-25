@@ -102,6 +102,9 @@ public sealed record PrazoDeRecursoAbertoDto(
 /// <param name="DecideClassificacao">
 /// Se o item publica o resultado da classificação, e por isso tem cálculo. Não garante que um pedido de cálculo seja aceito agora.
 /// </param>
+/// <param name="PublicadoComCalculo">
+/// Se a publicação do ciclo vigente tem cálculo ligado; nulo quando o item não decide a classificação ou ainda não foi publicado no ciclo.
+/// </param>
 public sealed record ProdutoPrevistoDto(
     Guid Id,
     string TipoCodigo,
@@ -119,7 +122,9 @@ public sealed record ProdutoPrevistoDto(
     [property: Description("Prazo de recurso aberto pela publicação do ciclo vigente, como foi gravado; a correção do ato e a retificação posterior não o alteram. Nulo quando o item ainda não foi publicado no ciclo, quando não cabe recurso contra ele e quando o resultado foi publicado antes de o sistema registrar os prazos.")]
     PrazoDeRecursoAbertoDto? PrazoDeRecurso,
     [property: Description("Se o item publica o resultado da classificação. Não garante que um pedido de cálculo seja aceito agora.")]
-    bool DecideClassificacao);
+    bool DecideClassificacao,
+    [property: Description("true: a publicação do ciclo vigente tem cálculo ligado. false: foi publicada sem cálculo ligado. Nulo: o item não decide a classificação, ou ainda não foi publicado no ciclo vigente.")]
+    bool? PublicadoComCalculo);
 
 /// <summary>Os itens previstos de uma etapa.</summary>
 public sealed record EtapaComProdutosPrevistosDto(

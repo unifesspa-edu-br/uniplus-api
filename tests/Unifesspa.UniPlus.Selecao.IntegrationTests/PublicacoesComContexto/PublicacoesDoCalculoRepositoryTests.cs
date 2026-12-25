@@ -32,6 +32,22 @@ public sealed class PublicacoesDoCalculoRepositoryTests(BancoDasPublicacoesComCo
     [Fact(DisplayName = "O ato que não publicou cálculo responde nulo")]
     public async Task ObterDoAto_SemCalculo_Nulo() => (await LerAsync((await CriarAsync()).Ato)).Should().BeNull();
 
+    [Fact(DisplayName = "Dos atos informados voltam só os que publicaram cálculo, e nenhum dos que ficaram fora da pergunta")]
+    public async Task ListarAtosComCalculo_EntreOsInformados()
+    {
+        CenarioDaPublicacaoDoCalculo cenario = await CriarAsync();
+        AtoDoProcesso original = cenario.NovoAto();
+        PublicacaoDoCalculo daOriginal = PublicacaoDoCalculo.Registrar(original, cenario.Calculo, cenario.ItemDoCalculo);
+        AtoDoProcesso correcao = cenario.NovoAto(atoCorrigido: original.Id);
+        await GravarAsync(original, daOriginal);
+        await GravarAsync(correcao, PublicacaoDoCalculo.Repetir(correcao, daOriginal));
+
+        await using MonolitoDbContext contexto = Contexto();
+        IReadOnlySet<Guid> comCalculo = await new PublicacoesDoCalculoRepository(contexto).ListarAtosComCalculoAsync([original.Id, cenario.Ato]);
+
+        comCalculo.Should().BeEquivalentTo([original.Id]);
+    }
+
     private async Task<CenarioDaPublicacaoDoCalculo> CriarAsync()
     {
         await using NpgsqlConnection conexao = await banco.AbrirAsync();

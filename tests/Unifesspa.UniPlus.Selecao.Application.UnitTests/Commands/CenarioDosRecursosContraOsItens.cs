@@ -78,7 +78,8 @@ internal sealed class CenarioDosRecursosContraOsItens
         return new ListarProdutosPrevistosDoProcessoQueryHandler(
             new ConfiguracaoVigenteDoProcesso(_publicacao.Processos, _publicacao.Codecs),
             new LeituraDosCiclosDosItens(_publicacao.Atos, new DeclaracoesDeCicloNovoDasVersoes(_publicacao.Processos, _publicacao.Codecs)),
-            _publicacao.Documentos, _publicacao.Divulgados, _publicacao.Tipos, RecursoDosItens(),
+            new LeituraDoQueOsAtosMostram(_publicacao.Documentos, _publicacao.Divulgados), _publicacao.PublicacoesDoCalculo,
+            _publicacao.Tipos, RecursoDosItens(),
             new LeituraDoInstanteDoComando(new RelogioFixo(Agora), new ResolvedorFusoDeTeste()))
             .Handle(
                 new ListarProdutosPrevistosDoProcessoQuery(_publicacao.ProcessoId),

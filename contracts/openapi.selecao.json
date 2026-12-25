@@ -54739,7 +54739,8 @@
           "impedimento",
           "cicloNovoNaRetificacao",
           "prazoDeRecurso",
-          "decideClassificacao"
+          "decideClassificacao",
+          "publicadoComCalculo"
         ],
         "type": "object",
         "properties": {
@@ -54833,6 +54834,13 @@
           "decideClassificacao": {
             "type": "boolean",
             "description": "Se o item publica o resultado da classifica\u00E7\u00E3o. N\u00E3o garante que um pedido de c\u00E1lculo seja aceito agora."
+          },
+          "publicadoComCalculo": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "true: a publica\u00E7\u00E3o do ciclo vigente tem c\u00E1lculo ligado. false: foi publicada sem c\u00E1lculo ligado. Nulo: o item n\u00E3o decide a classifica\u00E7\u00E3o, ou ainda n\u00E3o foi publicado no ciclo vigente."
           }
         }
       },

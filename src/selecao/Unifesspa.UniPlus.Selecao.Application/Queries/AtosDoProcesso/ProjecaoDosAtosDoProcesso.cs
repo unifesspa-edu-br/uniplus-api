@@ -20,13 +20,8 @@ internal static class ProjecaoDosAtosDoProcesso
         ICertameDivulgadoRepository certameDivulgadoRepository,
         CancellationToken cancellationToken)
     {
-        // O histórico de envios do processo inclui documentos que nenhum ato usou.
-        Guid[] idsDosDocumentos =
-        [
-            .. atos.SelectMany(static a => a.Anexos.Select(static x => x.DocumentoAPublicarId).Append(a.DocumentoPrincipalId)).Distinct(),
-        ];
         IReadOnlyList<DocumentoAPublicar> documentos = await documentoAPublicarRepository
-            .ListarDoProcessoAsync(processoSeletivoId, idsDosDocumentos, cancellationToken)
+            .ListarDoProcessoAsync(processoSeletivoId, IdsDosDocumentosDe(atos), cancellationToken)
             .ConfigureAwait(false);
 
         Dictionary<Guid, DocumentoAPublicar> documentosPorId = documentos.ToDictionary(static d => d.Id);
@@ -35,6 +30,10 @@ internal static class ProjecaoDosAtosDoProcesso
         Dictionary<Guid, AtoDivulgado> divulgados = IndexarDivulgados(divulgado);
         return [.. atos.Select(a => Projetar(a, documentosPorId, divulgados))];
     }
+
+    /// <summary>Os documentos que os atos referenciam. O histórico de envios do processo inclui outros, que nenhum ato usou.</summary>
+    internal static Guid[] IdsDosDocumentosDe(IEnumerable<AtoDoProcesso> atos) =>
+        [.. atos.SelectMany(static a => a.Anexos.Select(static x => x.DocumentoAPublicarId).Append(a.DocumentoPrincipalId)).Distinct()];
 
     internal static Dictionary<Guid, AtoDivulgado> IndexarDivulgados(CertameDivulgado? divulgado) =>
         (divulgado?.AtosDivulgados ?? []).ToDictionary(static a => a.AtoId);
