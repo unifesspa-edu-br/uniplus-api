@@ -14657,7 +14657,8 @@
         "Não há o que reenviar: depois de publicado o resultado, o cálculo dele não recebe apontamento."
       ],
       "ondeAparece": [
-        "Apontamento de erro da banca sobre a classificação"
+        "Apontamento de erro da banca sobre a classificação",
+        "Consulta da situação dos pareceres da banca sobre a classificação"
       ]
     },
     {

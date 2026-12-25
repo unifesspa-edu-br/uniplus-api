@@ -65,6 +65,8 @@ internal sealed class SituacaoDosResultadosDaBanca(LeituraDaOcorrenciaDoItem oco
             resultado.ProdutoId, resultado.Nome, CodigoComRotulo<SituacaoDaClassificacaoDoItem>.De(Situacao(ultimo)),
             ultimo is null ? null : new(ultimo.Id, ultimo.NumeroDoCalculo, ultimo.CalculadoEm), publicado,
             doCalculo is { Recusa: null }, doCalculo?.Recusa is { } recusa ? new(recusa.Code, recusa.Message) : null,
+            doCalculo is { RecusaDoApontamento: null },
+            doCalculo?.RecusaDoApontamento is { } doApontamento ? new(doApontamento.Code, doApontamento.Message) : null,
             doCalculo?.Totais, doCalculo?.Grupos ?? [],
             [.. oferecidos.Where(motivo => motivo.Tipo == TipoMotivoDeDecisao.Classificacao && motivo.Lugar == resultado.Lugar)
                 .OrderBy(static motivo => motivo.Sentido).ThenBy(static motivo => motivo.Descricao, StringComparer.CurrentCulture)

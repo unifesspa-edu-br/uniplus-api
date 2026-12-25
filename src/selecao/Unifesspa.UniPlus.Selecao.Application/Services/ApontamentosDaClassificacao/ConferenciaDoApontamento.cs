@@ -22,7 +22,7 @@ internal sealed class ConferenciaDoApontamento(DisponibilidadeDasInscricoes disp
     private static readonly FieldError Repetido = new("textoDoErro", new DomainError(
         ApontamentoDaClassificacaoErrorCodes.Repetido, "Este erro já foi apontado neste cálculo, com o mesmo texto."));
 
-    private static readonly DomainError JaPublicado = new(
+    internal static DomainError JaPublicado { get; } = new(
         ApontamentoDaClassificacaoErrorCodes.ResultadoJaPublicado, "O resultado deste cálculo já foi publicado e não aceita apontamento.");
 
     internal async Task<ApontamentoConferido> ConferirAsync(

@@ -9,6 +9,8 @@ using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
 /// <param name="Calculo">O cálculo mais recente; nulo quando não há.</param>
 /// <param name="AceitaParecer">A mesma conferência do registro do parecer.</param>
 /// <param name="MotivoDeNaoAceitar">O erro que o registro do parecer daria; nulo quando aceita e quando não há cálculo.</param>
+/// <param name="AceitaApontamento">Se a banca pode apontar erro no cálculo. O que parou num empate aceita apontamento e não aceita parecer.</param>
+/// <param name="MotivoDeNaoAceitarApontamento">O erro que o registro do apontamento daria; nulo quando aceita e quando não há cálculo.</param>
 /// <param name="Totais">Só das inscrições que a banca alcança; nulo quando não há cálculo.</param>
 /// <param name="GruposDeCausas">As pessoas eliminadas, reunidas pelas mesmas causas, do maior grupo ao menor.</param>
 /// <param name="Motivos">Os que o edital em vigor oferece neste resultado.</param>
@@ -20,6 +22,8 @@ public sealed record SituacaoDosPareceresDto(
     bool ResultadoPublicado,
     bool AceitaParecer,
     MotivoDeNaoAceitarParecerDto? MotivoDeNaoAceitar,
+    bool AceitaApontamento,
+    MotivoDeNaoAceitarApontamentoDto? MotivoDeNaoAceitarApontamento,
     TotaisDosPareceresDto? Totais,
     IReadOnlyList<GrupoDeCausasDto> GruposDeCausas,
     IReadOnlyList<MotivoDoParecerDto> Motivos);
@@ -29,6 +33,9 @@ public sealed record CalculoAvaliadoDto(Guid Id, int NumeroDoCalculo, DateTimeOf
 
 /// <summary>O erro que o registro do parecer daria.</summary>
 public sealed record MotivoDeNaoAceitarParecerDto(string Codigo, string Mensagem);
+
+/// <summary>O erro que o registro do apontamento daria.</summary>
+public sealed record MotivoDeNaoAceitarApontamentoDto(string Codigo, string Mensagem);
 
 /// <summary>Quantas inscrições há em cada situação; as três últimas somam a primeira.</summary>
 public sealed record TotaisDosPareceresDto(int Inscricoes, int ComParecerQueVale, int SemParecer, int ParecerDeixouDeValer);

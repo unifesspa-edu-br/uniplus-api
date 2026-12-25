@@ -147,7 +147,7 @@ internal sealed class CenarioDaConsultaDosPareceres
         Abertura(), Inscricoes(), Detalhes(), Parecer.Pareceres, Projetor(), new LeituraDireta(), Parecer.Cifrador);
 
     internal Task<PareceresDoCalculo> SituacaoAsync(bool publicado = false) =>
-        new SituacaoDosPareceresDoCalculo(Parecer.Calculos, Parecer.ConferenciaDoCalculo(), Inscricoes(), Detalhes())
+        new SituacaoDosPareceresDoCalculo(Parecer.Calculos, Parecer.ConferenciaDoCalculo(), Parecer.ConferenciaDoCalculoDaBanca(), Inscricoes(), Detalhes())
             .ObterAsync(Parecer.ProcessoId, Parecer.Calculo.Id, Parecer.Ato, Parecer.Vigente, publicado, default);
 
     private ProjetorDosPareceres Projetor() => new(new ProjetorDeItens(Acesso, Decisoes), new AcessoAsInscricoesExibidas(Acesso),
