@@ -63,7 +63,7 @@ public sealed class ConferenciaDoEstadoDoCadastro(DesignacaoDeQuemAvaliaSobTrava
     private Task<Result<SituacaoDaBancaNaChamada>> LerSituacaoAsync(PedidoSobreOCadastro pedido, CadastroRelido relido,
         BancaDaEtapa banca, DateTimeOffset instante, CancellationToken cancellationToken) =>
         banca.Tipo.Papel == PapelDaBanca.AvaliaOMerito
-            ? situacaoDaBanca.LerAsync(pedido.AtoAutorizado, relido.Encaminhamento, instante, cancellationToken)
+            ? situacaoDaBanca.LerAsync(pedido.AtoAutorizado, pedido.ProcessoSeletivoId, relido.Encaminhamento.ChamadaId, instante, cancellationToken)
             : situacaoDaBanca.LerSemResultadoAsync(pedido.AtoAutorizado, pedido.ProcessoSeletivoId, instante, cancellationToken);
 
     private static IReadOnlyList<DomainError> RecusasDeQuemMarca(CadastroLiberado cadastro, CadastroRelido relido) =>
