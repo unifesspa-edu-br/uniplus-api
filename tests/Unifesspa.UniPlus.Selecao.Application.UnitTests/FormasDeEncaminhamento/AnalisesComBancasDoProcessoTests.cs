@@ -148,7 +148,7 @@ public sealed class AnalisesComBancasDoProcessoTests
         cenario.Registros.Should().ContainSingle().Which.Should().Equal((Cga.OrigemId, ResultadoDoAcesso.Permitido));
     }
 
-    [Theory(DisplayName = "A banca que não recebe convocados aparece na lista do processo e continua fora da lista da fase")]
+    [Theory(DisplayName = "A banca que não recebe convocados aparece na lista do processo e na lista da fase")]
     [InlineData(true, TipoDeBanca.AnaliseDeRecursos)]
     [InlineData(false, TipoDeBanca.AnaliseDocumental)]
     public async Task Listar_SemConvocados_Aparece(bool organizadaEmChamadas, TipoDeBanca tipo)
@@ -158,7 +158,8 @@ public sealed class AnalisesComBancasDoProcessoTests
 
         (await cenario.ListarDoProcesso()).Value!.Analises.Select(static analise => analise.BancaDeclaradaId)
             .Should().Equal(bancas.DaFase("banca"));
-        (await cenario.Listar()).Value!.Analises.Should().BeEmpty();
+        (await cenario.Listar()).Value!.Analises.Select(static analise => analise.BancaDeclaradaId)
+            .Should().Equal(bancas.DaFase("banca"));
     }
 
     private static CenarioDaFormaDeEncaminhamento SemVersao(bool existe)

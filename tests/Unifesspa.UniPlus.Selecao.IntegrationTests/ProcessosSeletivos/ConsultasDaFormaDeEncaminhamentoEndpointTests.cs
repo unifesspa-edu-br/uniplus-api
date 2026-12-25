@@ -31,16 +31,26 @@ public sealed class ConsultasDaFormaDeEncaminhamentoEndpointTests(CascadingFixtu
         ConferirAnaliseSemDefinicao(Documental(lista, cenario), cenario);
     }
 
+    private static void ConferirBancasSemIntegrantes(JsonElement analise, CenarioDasFormasDeEncaminhamento cenario)
+    {
+        analise.GetProperty("bancas").EnumerateArray().Select(static banca =>
+                (banca.GetProperty("bancaId").GetGuid(), banca.GetProperty("numero").GetInt32(), banca.GetProperty("prontaParaReceber").GetBoolean()))
+            .Should().Equal((cenario.PrimeiraDocumental, 1, false), (cenario.SegundaDocumental, 2, false));
+        analise.GetProperty("bancas").EnumerateArray().Should().OnlyContain(static banca => banca.GetProperty("integrantes").GetArrayLength() == 0);
+    }
+
     private static void ConferirAnaliseSemDefinicao(JsonElement analise, CenarioDasFormasDeEncaminhamento cenario)
     {
         analise.GetProperty("etapaId").ValueKind.Should().Be(JsonValueKind.Null);
         analise.GetProperty("nomeDaEtapa").ValueKind.Should().Be(JsonValueKind.Null);
         analise.GetProperty("nomeDaFase").GetString().Should().NotBeNullOrWhiteSpace();
         analise.GetProperty("modalidades").EnumerateArray().Select(static item => item.GetString()).Should().Equal("AC");
-        analise.GetProperty("bancas").EnumerateArray().Select(static banca =>
-                (banca.GetProperty("bancaId").GetGuid(), banca.GetProperty("numero").GetInt32(), banca.GetProperty("prontaParaReceber").GetBoolean()))
-            .Should().Equal((cenario.PrimeiraDocumental, 1, false), (cenario.SegundaDocumental, 2, false));
-        analise.GetProperty("bancas").EnumerateArray().Should().OnlyContain(static banca => banca.GetProperty("integrantes").GetArrayLength() == 0);
+        ConferirBancasSemIntegrantes(analise, cenario);
+        analise.GetProperty("aceitaOutraBanca").GetBoolean().Should().BeTrue();
+        analise.GetProperty("temEntrevista").GetBoolean().Should().BeFalse();
+        analise.GetProperty("faltaSegundaBanca").GetBoolean().Should().BeFalse();
+        analise.GetProperty("bancas").EnumerateArray().Select(static banca => banca.GetProperty("localDoEdital").ValueKind)
+            .Should().OnlyContain(static tipo => tipo == JsonValueKind.Null);
         analise.GetProperty("formaDeEncaminhamento").GetProperty("etag").GetString().Should().Be("\"0\"");
         analise.GetProperty("formaDeEncaminhamento").GetProperty("aviso").GetString().Should().NotBeNullOrWhiteSpace();
     }

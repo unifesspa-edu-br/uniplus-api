@@ -5,8 +5,8 @@ using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 
 /// <summary>
-/// As análises da fase e das etapas dela em que a unidade define o modo de distribuição das pessoas entre as bancas, e as que julgam
-/// recurso, só das unidades em que quem consulta tem a permissão.
+/// Todas as análises com bancas da fase e das etapas dela, recebam ou não pessoas convocadas em chamada, só das unidades em que quem
+/// consulta tem a permissão.
 /// </summary>
 /// <param name="Analises">As análises da fase e, em seguida, as de cada etapa dela.</param>
 public sealed record AnalisesComBancasDto(IReadOnlyList<AnaliseComBancasDto> Analises);
@@ -22,7 +22,9 @@ public sealed record AnalisesComBancasDto(IReadOnlyList<AnaliseComBancasDto> Ana
 /// <param name="Tipo">O tipo das bancas da análise.</param>
 /// <param name="Modalidades">Os códigos das modalidades que as bancas atendem; vazia quando o edital não as declara.</param>
 /// <param name="Bancas">As bancas da análise: as do edital, na ordem dele, e depois as que a unidade cadastrou, inclusive as encerradas.</param>
-/// <param name="FormaDeEncaminhamento">O modo de distribuição das pessoas que vale agora; nulo na análise que não o tem, como a de recursos.</param>
+/// <param name="FormaDeEncaminhamento">
+/// O modo de distribuição das pessoas que vale agora; nulo na análise que não o tem: a que não recebe pessoas convocadas em chamada.
+/// </param>
 public sealed record AnaliseComBancasDto(
     bool PodeAlterar,
     Guid BancaDeclaradaId,
@@ -41,6 +43,18 @@ public sealed record AnaliseComBancasDto(
 
     /// <summary>Se as bancas da análise julgam recurso, conforme o tipo de banca que o edital publicou.</summary>
     public required bool JulgaRecurso { get; init; }
+
+    /// <summary>Se a unidade pode cadastrar outra banca nesta análise.</summary>
+    public required bool AceitaOutraBanca { get; init; }
+
+    /// <summary>
+    /// Se o tipo de banca pede duas ou mais bancas e a fase ou etapa tem só uma aberta desse tipo, contando as do edital e as cadastradas.
+    /// É só aviso, e não impede nada.
+    /// </summary>
+    public required bool FaltaSegundaBanca { get; init; }
+
+    /// <summary>Se alguma banca da análise recebe as pessoas em entrevista, e por isso a unidade informa quanto dura cada uma.</summary>
+    public required bool TemEntrevista { get; init; }
 
     /// <summary>Quantos minutos dura cada entrevista da análise; nulo enquanto a unidade não informou.</summary>
     public required int? DuracaoDaEntrevistaEmMinutos { get; init; }
@@ -64,8 +78,14 @@ public sealed record BancaDaAnaliseDto(Guid BancaId, int Numero, bool ProntaPara
     /// <summary>O nome que a unidade deu à banca; nulo na banca do edital que ainda não o recebeu.</summary>
     public required string? Nome { get; init; }
 
-    /// <summary>O local guardado no cadastro da banca; nulo quando a unidade não o informou.</summary>
+    /// <summary>O local guardado no cadastro da banca, que vale sobre o do edital; nulo quando a unidade não o informou.</summary>
     public required string? Local { get; init; }
+
+    /// <summary>
+    /// O local da sessão que o edital declara para a banca, que vale enquanto a unidade não informa outro; na banca cadastrada, o da banca
+    /// de origem. Nulo quando o edital não declara local.
+    /// </summary>
+    public required string? LocalDoEdital { get; init; }
 
     /// <summary>Os períodos em que a banca trabalha, em ordem de início; vazia quando a unidade não informou nenhum.</summary>
     public required IReadOnlyList<PeriodoDeTrabalhoDaBancaDto> PeriodosDeTrabalho { get; init; }

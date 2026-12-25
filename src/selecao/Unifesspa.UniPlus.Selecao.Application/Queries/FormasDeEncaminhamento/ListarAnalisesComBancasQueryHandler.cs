@@ -20,7 +20,7 @@ public sealed class ListarAnalisesComBancasQueryHandler(
     {
         ArgumentNullException.ThrowIfNull(query);
         AnalisesAlcancadas alcancadas = await acesso.ExigirAsync(
-            verificador, (query.ProcessoId, query.FaseId), static analise => analise.ApareceNaLista, PermissaoSelecao.BancasConsultar,
+            verificador, (query.ProcessoId, query.FaseId), static _ => true, PermissaoSelecao.BancasConsultar,
             unidade => AcessoAoProcesso.ResourceDaFase(unidade, query.ProcessoId), cancellationToken).ConfigureAwait(false);
 
         return alcancadas.Resultado == ResultadoDoAcesso.Permitido
@@ -33,14 +33,15 @@ public sealed class ListarAnalisesComBancasQueryHandler(
     {
         AnaliseComBancas[] analises = [.. alcancadas.Select(static item => item.Analise)];
         IReadOnlyDictionary<Guid, FormaEmVigor> emVigor = await formas.ObterEmVigorAsync(
-            query.ProcessoId, [.. analises.Select(static analise => analise.PrimeiraBancaId)], cancellationToken).ConfigureAwait(false);
+            query.ProcessoId, [.. analises.Where(static analise => analise.AceitaFormaDeEncaminhamento).Select(static analise => analise.PrimeiraBancaId)],
+            cancellationToken).ConfigureAwait(false);
         HashSet<UnidadeDaFase> ondeAltera = await OndePodeAlterarAsync(query.ProcessoId, alcancadas, cancellationToken).ConfigureAwait(false);
         IReadOnlyDictionary<Guid, SituacaoDaBancaAgora> situacoes = await bancas.LerAsync(
             query.ProcessoId, query.FaseId, analises, relogio.GetUtcNow(), cancellationToken).ConfigureAwait(false);
         CadastrosDasAnalises daUnidade = await cadastros.LerAsync(query.ProcessoId, analises, cancellationToken).ConfigureAwait(false);
 
         return new([.. alcancadas.Select(item => ProjecaoDaFormaDeEncaminhamento.NaLista(
-            item.Analise, emVigor[item.Analise.PrimeiraBancaId], ondeAltera.Contains(item.Unidade), situacoes, daUnidade))]);
+            item.Analise, emVigor.GetValueOrDefault(item.Analise.PrimeiraBancaId), ondeAltera.Contains(item.Unidade), situacoes, daUnidade, analises))]);
     }
 
     private async Task<HashSet<UnidadeDaFase>> OndePodeAlterarAsync(

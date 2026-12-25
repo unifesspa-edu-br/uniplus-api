@@ -28,13 +28,11 @@ public sealed class FormasDeEncaminhamentoController(ICommandBus comandos, IQuer
     private const string DescricaoDoETag =
         "A revisão do modo de distribuição das pessoas em vigor, a enviar no If-Match ao definir o modo. Vale \"0\" enquanto a unidade não o definiu.";
 
-    /// <summary>
-    /// Lista as análises da fase e das etapas dela em que a unidade define o modo de distribuição das pessoas entre as bancas, e as que
-    /// julgam recurso, com as bancas de cada uma.
-    /// </summary>
+    /// <summary>Lista todas as análises da fase e das etapas dela, com as bancas de cada uma.</summary>
     /// <remarks>
-    /// Fora as que julgam recurso, só aparecem as análises que recebem pessoas convocadas em chamada. Cada análise é identificada pela
-    /// primeira banca que o edital declara para ela. As bancas do edital e as que a unidade cadastrou vêm juntas, inclusive as encerradas.
+    /// Vêm só as análises das unidades em que quem consulta tem a permissão. O modo de distribuição das pessoas só vem nas análises que
+    /// recebem pessoas convocadas em chamada; nas demais, é nulo. Cada análise é identificada pela primeira banca que o edital declara
+    /// para ela. As bancas do edital e as que a unidade cadastrou vêm juntas, inclusive as encerradas.
     /// </remarks>
     [HttpGet("analises-com-bancas")]
     [EndpointName("ListarAnalisesComBancas")]

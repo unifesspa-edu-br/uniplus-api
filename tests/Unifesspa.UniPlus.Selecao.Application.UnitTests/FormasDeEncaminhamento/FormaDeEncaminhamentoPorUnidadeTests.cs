@@ -95,11 +95,25 @@ public sealed class FormaDeEncaminhamentoPorUnidadeTests
         cenario.Roteiro.Should().NotContain("lê a forma em vigor");
     }
 
-    [Fact(DisplayName = "Na fase sem análise que tenha modo, vale a unidade da fase")]
+    [Fact(DisplayName = "A análise que não tem modo também só aparece para a unidade que cuida das bancas dela")]
+    public async Task Listar_AnaliseSemModo_SoAUnidadeDela()
+    {
+        ConfiguracaoComBancasDeTeste bancas = new ConfiguracaoComBancasDeTeste(organizadaEmChamadas: false)
+            .ComEtapa(1, TipoDeBanca.Heteroidentificacao, Modalidades, ["hetero"]).ComUnidadeDasBancas("hetero", DaEtapa);
+        CenarioDaFormaDeEncaminhamento cenario = new(bancas);
+
+        cenario.SoNaUnidade(DaEtapa, PermissaoSelecao.BancasConsultar);
+        AnaliseComBancasDto analise = (await cenario.Listar()).Value!.Analises.Should().ContainSingle().Which;
+        cenario.SoNaUnidade(DaFase, PermissaoSelecao.BancasConsultar);
+
+        (analise.BancaDeclaradaId, analise.FormaDeEncaminhamento).Should().Be((bancas.DaEtapa("hetero"), null));
+        (await cenario.Listar()).IsFailure.Should().BeTrue();
+    }
+
+    [Fact(DisplayName = "Na fase sem análise com banca, vale a unidade da fase")]
     public async Task Listar_SemAnalise_DecideNaUnidadeDaFase()
     {
-        CenarioDaFormaDeEncaminhamento cenario = new(new ConfiguracaoComBancasDeTeste(organizadaEmChamadas: false)
-            .ComEtapa(1, TipoDeBanca.Heteroidentificacao, Modalidades, ["hetero"]).ComUnidadeDasBancas("hetero", DaEtapa));
+        CenarioDaFormaDeEncaminhamento cenario = new(new ConfiguracaoComBancasDeTeste());
 
         cenario.SoNaUnidade(DaFase, PermissaoSelecao.BancasConsultar);
         (await cenario.Listar()).Value!.Analises.Should().BeEmpty();

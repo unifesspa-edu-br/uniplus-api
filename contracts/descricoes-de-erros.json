@@ -16706,7 +16706,7 @@
       ],
       "comoResolver": [
         "Confira os identificadores do processo, da fase, da etapa e da banca.",
-        "Para o modo de distribuição das pessoas, use a banca que a lista de análises da fase indica."
+        "Para o modo de distribuição das pessoas, use a banca que identifica a análise na lista de análises da fase. Só as análises que recebem pessoas convocadas em chamada têm o modo."
       ],
       "ondeAparece": [
         "Ao consultar a composição da banca",

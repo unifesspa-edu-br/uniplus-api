@@ -28,9 +28,6 @@ internal sealed record AnaliseComBancas(Guid? EtapaId, IReadOnlyList<BancaDaAnal
     /// <summary>Se a fase da análise é organizada em chamadas.</summary>
     internal bool FaseOrganizadaEmChamadas { get; init; }
 
-    /// <summary>Se a lista das análises com bancas a mostra: as que têm modo de distribuição das pessoas e as que julgam recurso.</summary>
-    internal bool ApareceNaLista => AceitaFormaDeEncaminhamento || Tipo.JulgaRecurso;
-
     /// <summary>
     /// A primeira banca que o edital declara identifica a análise. A retificação que muda as modalidades mantém essa banca; a que
     /// a retira faz a seguinte identificar a análise, ainda sem modo definido.
@@ -63,6 +60,18 @@ internal sealed record AnaliseComBancas(Guid? EtapaId, IReadOnlyList<BancaDaAnal
     /// <summary>A recusa de informar a duração da entrevista; vazia quando alguma banca da análise recebe as pessoas em sessão.</summary>
     internal IReadOnlyList<FieldError> RecusasDaDuracaoDaEntrevista() =>
         Bancas.Any(static banca => banca.TemSessao) ? [] : [new(null, CadastroDaBancaErrors.AnaliseSemEntrevista())];
+
+    /// <summary>
+    /// Se a fase ou etapa desta análise tem uma só banca aberta do tipo, e a cópia do tipo nessa banca pede duas ou mais. É só aviso: a
+    /// unidade trabalha com uma banca se quiser.
+    /// </summary>
+    /// <param name="daFase">Todas as análises da fase e das etapas dela.</param>
+    /// <param name="estaEncerrada">Se a unidade encerrou a banca dada.</param>
+    internal bool FaltaSegundaBanca(IEnumerable<AnaliseComBancas> daFase, Func<Guid, bool> estaEncerrada) =>
+        daFase.Where(outra => outra.EtapaId == EtapaId && outra.Tipo.Codigo == Tipo.Codigo)
+            .SelectMany(static outra => outra.Bancas)
+            .Where(banca => !estaEncerrada(banca.Id))
+            .ToArray() is [{ Tipo.ExigeDuasOuMaisBancas: true }];
 
     /// <summary>Todas as recusas de definir a forma dada para a análise, na ordem em que se conferem; vazia quando a definição é possível.</summary>
     /// <param name="forma">A forma pedida; nula quando não foi informada ou não existe.</param>
@@ -124,10 +133,10 @@ internal sealed record AnaliseComBancas(Guid? EtapaId, IReadOnlyList<BancaDaAnal
         [.. fase.BancasRequeridas.Select(banca =>
             new BancaDaAnalise(banca.Id, banca.Tipo, banca.ChaveDosCandidatosAtendidos(), conferencias.FiltroDaBanca(banca.Chave),
                 ComposicaoDeclarada.De(banca.Tipo.Papel, banca.RegraDeDeliberacao))
-            { Chave = banca.Chave, TemSessao = banca.Sessao is not null })];
+            { Chave = banca.Chave, Sessao = banca.Sessao })];
 
     private static BancaDaAnalise[] DaEtapa(EtapaProcesso etapa, ConferenciasDasBancasPorChave conferencias) =>
         [.. etapa.Bancas.Select(banca => new BancaDaAnalise(banca.Id, banca.Tipo, [], conferencias.FiltroDaBanca(banca.Chave),
             ComposicaoDeclarada.De(banca.Tipo.Papel, banca.RegraDeDeliberacao))
-        { Chave = banca.Chave, TemSessao = banca.Sessao is not null })];
+        { Chave = banca.Chave, Sessao = banca.Sessao })];
 }

@@ -8,7 +8,11 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 /// <param name="PorBanca">O cadastro de cada banca que tem um.</param>
 /// <param name="Duracoes">A duração da entrevista das análises que têm uma, pela primeira banca da análise.</param>
 internal sealed record CadastrosDasAnalises(
-    IReadOnlyDictionary<Guid, CadastroNaRevisao> PorBanca, IReadOnlyDictionary<Guid, DefinicaoDaDuracaoDaEntrevista> Duracoes);
+    IReadOnlyDictionary<Guid, CadastroNaRevisao> PorBanca, IReadOnlyDictionary<Guid, DefinicaoDaDuracaoDaEntrevista> Duracoes)
+{
+    /// <summary>Se a unidade encerrou a banca.</summary>
+    internal bool EstaEncerrada(Guid bancaId) => PorBanca.GetValueOrDefault(bancaId)?.Cadastro.EstaEncerrada() == true;
+}
 
 /// <summary>O que a unidade mantém das bancas de várias análises, em duas consultas, seja qual for a quantidade de bancas.</summary>
 public sealed class LeituraDoCadastroDasBancas(ICadastroDaBancaRepository cadastros, IDuracaoDaEntrevistaRepository duracoes)
