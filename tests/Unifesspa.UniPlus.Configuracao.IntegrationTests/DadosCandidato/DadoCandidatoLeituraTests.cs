@@ -58,7 +58,7 @@ public sealed class DadoCandidatoLeituraTests
         IReadOnlyList<DadoCandidatoView> views =
             [.. (await new DadoCandidatoReader(ctx).ListarAsync()).Where(static v => DadoCandidatoSeed.Itens.Any(i => i.Codigo == v.Codigo))];
 
-        views.Should().HaveCount(84);
+        views.Should().HaveCount(85);
         DadoCandidatoSementeDosEixosTests.ConferirDadosDaValidade(await ctx.DadosCandidato.AsNoTracking().ToListAsync());
         ConferirDadosDaValidade(views);
         views.Select(v => v.Codigo).Should().BeInAscendingOrder(StringComparer.Ordinal);

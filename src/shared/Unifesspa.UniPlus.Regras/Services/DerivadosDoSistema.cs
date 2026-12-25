@@ -15,6 +15,7 @@ public static class DerivadosDoSistema
         {
             ["FAIXA_ETARIA"] = ["DATA_NASCIMENTO"],
             ["IDADE_NA_DATA_DO_ENVIO"] = ["DATA_NASCIMENTO"],
+            ["IDADE_NO_ENVIO_DA_HABILITACAO"] = ["DATA_NASCIMENTO"],
             ["IDADE_MEMBRO_FAMILIA"] = ["DATA_NASCIMENTO_MEMBRO_FAMILIA"],
             ["MAIOR_IDADE_MEMBRO_FAMILIA"] = ["IDADE_MEMBRO_FAMILIA"],
             ["MODALIDADE_SEGUNDA_OPCAO"] = ["MODALIDADE"],
