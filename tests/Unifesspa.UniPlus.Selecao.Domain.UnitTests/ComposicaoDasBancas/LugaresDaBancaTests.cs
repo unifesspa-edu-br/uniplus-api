@@ -114,16 +114,18 @@ public sealed class LugaresDaBancaTests
     }
 
     [Fact]
-    public void DaPessoa_SuplenteDoViceEnquantoOViceExerceAPresidencia_NaoVota()
+    public void DaPessoa_SuplenteDoViceEnquantoOViceExerceAPresidencia_VotaPeloLugarDaPresidenciaComoIntegrante()
     {
         _banca.Substituir(_vice, _suplente, 1, 5);
         _banca.Substituir(_presidencia, _vice, 1, 5);
 
         LugaresDaBanca lugares = _banca.LugaresNoDia(2);
 
-        lugares.DaPessoa(_suplente.Pessoa).Should().BeNull();
+        lugares.DaPessoa(_suplente.Pessoa).Should().Be(new LugarDeVoto(_presidencia.Id, _suplente.Id, FuncaoNaBanca.Integrante));
         lugares.DaPessoa(_vice.Pessoa).Should().Be(ProprioLugar(_vice));
-        lugares.ComQuemVote.Select(static lugar => lugar.LugarId).Should().BeEquivalentTo([_vice.Id, _integrante.Id]);
+        lugares.DaPessoa(_presidencia.Pessoa).Should().BeNull();
+        lugares.LugarDeQuemExerceAPresidencia.Should().Be(_vice.Id);
+        lugares.ComQuemVote.Select(static lugar => lugar.LugarId).Should().BeEquivalentTo([_presidencia.Id, _vice.Id, _integrante.Id]);
     }
 
     [Fact]

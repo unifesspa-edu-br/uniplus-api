@@ -91,6 +91,57 @@ public sealed class IntegrantesDaVotacaoTests
         ]);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Encerrar_SuplenteCompletandoABanca_OcupaOLugarDaPresidenciaVoteOuNao(bool suplenteVota)
+    {
+        AvaliacaoEmVotacaoDeTeste teste = new(QuorumDois);
+        teste.Banca.Substituir(teste.Presidencia, teste.Vice, 1, 5);
+        teste.Banca.Substituir(teste.Vice, teste.Suplente, 1, 5);
+        teste.Votar(teste.Vice);
+        teste.Votar(teste.Integrante);
+        if (suplenteVota) { teste.Votar(teste.Suplente).IsSuccess.Should().BeTrue(); }
+
+        VotacaoDaAvaliacao encerrada = teste.Encerrar(teste.Vice, dia: 3).Value!;
+
+        Ocupacao(encerrada).Should().BeEquivalentTo(
+        [
+            Linha(teste.Vice, teste.Vice, (2, 3), true), Linha(teste.Integrante, teste.Integrante, (2, 3), true),
+            Linha(teste.Presidencia, teste.Suplente, (2, 3), suplenteVota), Linha(teste.Presidencia, teste.Presidencia, (2, 3), false),
+        ]);
+    }
+
+    [Fact]
+    public void Encerrar_SuplenteDoViceQueSaiuQuandoOViceAssumiu_FicaNoLugarDoVice()
+    {
+        AvaliacaoEmVotacaoDeTeste teste = new(QuorumDois);
+        teste.Banca.Substituir(teste.Vice, teste.Suplente, 1, 3);
+        teste.Banca.Substituir(teste.Presidencia, teste.Vice, 3, 5);
+        teste.Votar(teste.Integrante);
+        teste.Votar(teste.Vice, dia: 4);
+
+        VotacaoDaAvaliacao encerrada = teste.Encerrar(teste.Vice, dia: 4).Value!;
+
+        Ocupacao(encerrada).Should().Contain(Linha(teste.Vice, teste.Suplente, (2, 3), false));
+    }
+
+    [Fact]
+    public void Encerrar_SegundoSuplenteDoViceDepoisDaTrocaDeLugares_FicaNoLugarDoVice()
+    {
+        AvaliacaoEmVotacaoDeTeste teste = new(QuorumDois);
+        DesignacaoNaBanca segundo = teste.Banca.Suplente("segundo-suplente");
+        teste.Banca.Substituir(teste.Vice, teste.Suplente, 1, 3);
+        teste.Votar(teste.Suplente);
+        teste.Banca.Substituir(teste.Presidencia, teste.Vice, 3, 5);
+        teste.Banca.Substituir(teste.Vice, segundo, 3, 5);
+        teste.Votar(teste.Vice, dia: 4);
+
+        VotacaoDaAvaliacao encerrada = teste.Encerrar(teste.Vice, dia: 4).Value!;
+
+        Ocupacao(encerrada).Should().Contain(Linha(teste.Vice, segundo, (3, 4), false));
+    }
+
     [Fact]
     public void Encerrar_SuplenteEmDuasSubstituicoes_GuardaDuasLinhasESoADoVotoComoVotada()
     {

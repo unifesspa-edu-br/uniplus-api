@@ -23,9 +23,18 @@ internal static class IntegrantesDoEncerramento
         [
             .. ocupantes.Select(ocupacao => lugarDoVoto.TryGetValue(ocupacao, out Guid lugarId)
                 ? (ocupacao with { LugarId = lugarId }, true)
-                : (ocupacao, false)),
+                : (ocupacao with { LugarId = LugarDeQuemNaoVotou(lugares, registros, ocupacao) }, false)),
         ];
     }
+
+    // Quem substitui o vice que exerce a presidência completa a banca pelo lugar dela, salvo quando os dois trocam de lugar:
+    // o vice vota pela presidência, ou outra pessoa já votou pelo lugar dele.
+    private static Guid LugarDeQuemNaoVotou(LugaresDaBanca lugares, IReadOnlyList<VotoDaAvaliacao> registros, LugarOcupado ocupacao) =>
+        lugares.PresidenciaDoViceSubstituidoEm(ocupacao) is { } presidencia
+        && !VotosDaVotacao.QueContam(registros).Any(voto => voto.LugarId
+            == (voto.DesignacaoDeQuemVotouId == presidencia.DesignacaoId ? presidencia.LugarId : ocupacao.LugarId))
+            ? presidencia.LugarId
+            : ocupacao.LugarId;
 
     private static LugarOcupado OcupacaoEmQueVotou(IReadOnlyList<LugarOcupado> ocupantes, VotoDaAvaliacao voto) =>
         ocupantes.Where(o => o.DesignacaoId == voto.DesignacaoDeQuemVotouId && o.IntegrouDe <= voto.RegistradoEm)

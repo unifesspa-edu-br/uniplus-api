@@ -9,9 +9,12 @@ using NSubstitute;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.VotacaoNasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries.CadastrosDaBanca;
+using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.Votacao;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 public sealed class ConsultaDaVotacaoTests
 {
@@ -119,6 +122,41 @@ public sealed class ConsultaDaVotacaoTests
 
         antes.Select(static lugar => lugar.Funcao.Codigo).Should().Equal("PRESIDENCIA", "VICE_PRESIDENCIA", "INTEGRANTE");
         decidida.Lugares.Should().Equal(antes);
+    }
+
+    [Theory]
+    [InlineData(true, 2, 0)]
+    [InlineData(false, 1, 1)]
+    public async Task Consultar_SuplenteCompletandoABanca_TrazUmLugarPorQuemVota(bool suplenteVota, int registrados, int faltam)
+    {
+        CenarioDeVotacaoDeTeste caso = CenarioDeVotacaoDeTeste.Criar();
+        DesignacaoNaBanca suplente = ComSuplenteNoLugarDoViceQueExerceAPresidencia(caso.Cenario);
+        await VotarAsync(caso, caso.Cenario.Integrante, "FAVORAVEL");
+        if (suplenteVota) { await VotarAsync(caso, suplente, "FAVORAVEL"); }
+        caso.Cenario.AtuarComo(caso.Cenario.Integrante);
+
+        VotacaoDaAvaliacaoDto votacao = await ConsultarAsync(caso);
+
+        votacao.Lugares.Select(static lugar => (lugar.Funcao.Codigo, lugar.Nome)).Should().BeEquivalentTo(
+            [("VICE_PRESIDENCIA", "Pessoa vice"), ("INTEGRANTE", caso.Cenario.Integrante.Pessoa.Nome), ("INTEGRANTE", "Pessoa suplente")]);
+        (votacao.VotosRegistrados, votacao.Faltam).Should().Be((registrados, faltam));
+    }
+
+    private static DesignacaoNaBanca ComSuplenteNoLugarDoViceQueExerceAPresidencia(CenarioDaConsultaDosCadastros cenario)
+    {
+        DesignacaoNaBanca suplente = cenario.Suplente();
+        Guid banca = suplente.BancaId;
+        ComposicaoDaBanca composicao = new(banca, [cenario.Integrante, cenario.Presidencia, cenario.Vice, suplente],
+            [Substituicao(banca, cenario.Presidencia, cenario.Vice), Substituicao(banca, cenario.Vice, suplente)]);
+        cenario.Composicoes.ObterDaBancaAsync(banca, Arg.Any<CancellationToken>()).Returns(composicao);
+        return suplente;
+    }
+
+    private static SubstituicaoNaBanca Substituicao(Guid banca, DesignacaoNaBanca substituida, DesignacaoNaBanca substituta)
+    {
+        DateTimeOffset inicio = substituta.DesignadaEm!.Value;
+        return SubstituicaoNaBanca.Criar(banca, substituida.Id, substituta.Id, PeriodoDaSubstituicao.Criar(inicio, inicio.AddDays(30)),
+            substituta.Pessoa, TextoSensivelCifrado.Reidratar([1]), inicio);
     }
 
     [Fact]
