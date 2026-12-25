@@ -25,6 +25,17 @@ internal sealed class ConferenciaDosPeriodosDeTrabalho(IReadOnlyList<PeriodoDeTr
     /// <summary>Os períodos em ordem de início, quando nenhum foi recusado.</summary>
     internal IReadOnlyList<PeriodoConferido> EmOrdem() => [.. _lidos.Select(static lido => lido.Periodo!).OrderBy(static periodo => periodo.IniciaEm)];
 
+    /// <summary>
+    /// Os períodos sem recusa própria, para comparar com os de outras bancas; vazio quando nenhum período foi informado, e nulo quando
+    /// todos os informados foram recusados.
+    /// </summary>
+    internal IReadOnlyList<PeriodoDeTrabalho>? Comparaveis()
+    {
+        PeriodoDeTrabalho[] semRecusa = [.. _lidos.Select(static lido => lido.Periodo).OfType<PeriodoConferido>()
+            .Select(static periodo => new PeriodoDeTrabalho(periodo.IniciaEm, periodo.TerminaEm))];
+        return semRecusa.Length == 0 && _lidos.Length > 0 ? null : semRecusa;
+    }
+
     // Em ordem de início, um período coincide com algum anterior quando começa antes do maior término já visto.
     private IEnumerable<int> PosicoesSobrepostas()
     {

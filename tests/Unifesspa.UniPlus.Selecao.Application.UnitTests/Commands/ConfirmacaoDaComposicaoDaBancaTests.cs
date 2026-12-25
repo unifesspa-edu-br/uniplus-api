@@ -18,6 +18,7 @@ using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -40,6 +41,7 @@ public sealed class ConfirmacaoDaComposicaoDaBancaTests
         Result resultado = await c.Confirmar();
         resultado.Error!.Code.Should().Be(ComposicaoDaBancaErrorCodes.ComposicaoNaoEncontrada);
         await c.Repositorio.DidNotReceiveWithAnyArgs().ObterParaAlterarDesignacoesESubstituicoesAsync(default, default, default, default, default);
+        await c.Repositorio.DidNotReceiveWithAnyArgs().TravarParaEncaminharAsync(default, default!, default);
         await c.Processos.DidNotReceiveWithAnyArgs().ObterVersaoAtualAsync(default, default);
         await c.Inscricoes.DidNotReceiveWithAnyArgs().TemInscricaoEnviadaAsync(default!, default!, default, default);
         await c.Repositorio.DidNotReceiveWithAnyArgs().GarantirPortariaAsync(default!, default, default);
@@ -60,7 +62,8 @@ public sealed class ConfirmacaoDaComposicaoDaBancaTests
         Cenario c = await Cenario.CriarAsync();
         c.Repositorio.ObterParaAlterarDesignacoesESubstituicoesAsync(default, default, default, default, default).ReturnsForAnyArgs((ComposicaoDaBanca?)null);
         (await c.Confirmar()).Error!.Code.Should().Be(ComposicaoDaBancaErrorCodes.ComposicaoNaoEncontrada);
-        await c.Processos.DidNotReceiveWithAnyArgs().ObterVersaoAtualAsync(default, default);
+        await c.Inscricoes.DidNotReceiveWithAnyArgs().TemInscricaoEnviadaAsync(default!, default!, default, default);
+        await c.Atuacoes.DidNotReceiveWithAnyArgs().ObterTitularesEmOutrasBancasAsync(default, default, default!, default);
     }
 
     [Fact]
@@ -125,11 +128,11 @@ public sealed class ConfirmacaoDaComposicaoDaBancaTests
     }
 
     [Fact]
-    public async Task Confirmar_ConfiguracaoLidaUmaVez_ESemPessoaNemInscricaoConsultadaDeOutraBanca()
+    public async Task Confirmar_ConfiguracaoLidaAntesEDepoisDoBloqueio_EAsOutrasBancasDeUmaVez()
     {
         Cenario c = await Cenario.CriarAsync();
         (await c.Confirmar()).IsSuccess.Should().BeTrue();
-        await c.Processos.Received(1).ObterVersaoAtualAsync(c.Processo, Arg.Any<CancellationToken>());
+        await c.Processos.Received(2).ObterVersaoAtualAsync(c.Processo, Arg.Any<CancellationToken>());
         await c.Atuacoes.Received(1).ObterTitularesEmOutrasBancasAsync(c.Processo, c.Banca, Arg.Is<IReadOnlyCollection<PessoaDaBanca>>(p => p.Count == 3), Arg.Any<CancellationToken>());
     }
 
@@ -161,6 +164,37 @@ public sealed class ConfirmacaoDaComposicaoDaBancaTests
         Cenario c = await Cenario.CriarAsync();
         c.ComTitularEmBancaParalela(c.Linhas[1].Pessoa, inicioEmDias: -30, fimEmDias: -1);
         (await c.Confirmar()).IsSuccess.Should().BeTrue();
+    }
+
+    [Theory(DisplayName = "O titular de outra banca da mesma análise é aceito quando os horários das duas não coincidem")]
+    [InlineData(12, true)]
+    [InlineData(11, false)]
+    public async Task Confirmar_TitularEmBancaParalela_ConfereOsHorarios(int inicioDaOutra, bool aceita)
+    {
+        Cenario c = await Cenario.CriarAsync();
+        DateTimeOffset dia = c.Agora.AddDays(10);
+        c.ComTitularEmBancaParalela(c.Linhas[1].Pessoa);
+        c.Cadastros.Devolver((c.Banca, dia.AddHours(8), dia.AddHours(12)), (c.OutraBanca, dia.AddHours(inicioDaOutra), dia.AddHours(16)));
+        (await c.Confirmar()).Errors.Select(e => e.Error.Code).Should().Equal(aceita ? [] : [ComposicaoDaBancaErrorCodes.TitularEmBancaParalela]);
+        await c.Cadastros.Received(1).ListarParaLeituraAsync(c.Processo, Arg.Is<IReadOnlyCollection<Guid>>(b => b.SequenceEqual(new[] { c.Banca, c.OutraBanca })), Arg.Any<CancellationToken>());
+    }
+
+    [Fact(DisplayName = "Todas as bancas da análise são bloqueadas numa só chamada, antes de ler designações e horários")]
+    public async Task Confirmar_BloqueiaAsParalelasAntesDeLer()
+    {
+        Cenario c = await Cenario.CriarAsync();
+        c.ComTitularEmBancaParalela(c.Linhas[1].Pessoa);
+        await c.Confirmar();
+        Received.InOrder(() =>
+        {
+            _ = c.Processos.ObterVersaoAtualAsync(c.Processo, Arg.Any<CancellationToken>());
+            _ = c.Repositorio.TravarParaEncaminharAsync(c.Processo, Arg.Is<IReadOnlyCollection<Guid>>(b => b.SequenceEqual(new[] { c.Banca, c.OutraBanca })), Arg.Any<CancellationToken>());
+            _ = c.Repositorio.ObterParaAlterarDesignacoesESubstituicoesAsync(c.Processo, c.Fase, null, c.Banca, Arg.Any<CancellationToken>());
+            _ = c.Processos.ObterVersaoAtualAsync(c.Processo, Arg.Any<CancellationToken>());
+            _ = c.Atuacoes.ObterTitularesEmOutrasBancasAsync(c.Processo, c.Banca, Arg.Any<IReadOnlyCollection<PessoaDaBanca>>(), Arg.Any<CancellationToken>());
+            _ = c.Cadastros.ListarParaLeituraAsync(c.Processo, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>());
+        });
+        await c.Repositorio.ReceivedWithAnyArgs(1).TravarParaEncaminharAsync(default, default!, default);
     }
 
     [Fact]
@@ -222,6 +256,7 @@ public sealed class ConfirmacaoDaComposicaoDaBancaTests
         public IRegistroCodecsEnvelope Codecs { get; } = Substitute.For<IRegistroCodecsEnvelope>();
         public IInscricaoDoSujeitoNoProcesso Inscricoes { get; } = Substitute.For<IInscricaoDoSujeitoNoProcesso>();
         public IAtuacoesDaPessoaNasBancas Atuacoes { get; } = Substitute.For<IAtuacoesDaPessoaNasBancas>();
+        public ICadastroDaBancaRepository Cadastros { get; } = Substitute.For<ICadastroDaBancaRepository>();
         public IUnitOfWork Unidade { get; } = Substitute.For<IUnitOfWork>();
         private ConfirmacaoDaComposicaoHandler Servico { get; set; } = null!;
         private int _pessoas;
@@ -266,7 +301,8 @@ public sealed class ConfirmacaoDaComposicaoDaBancaTests
             Repositorio.GarantirPortariaAsync(default!, default, default).ReturnsForAnyArgs(PortariaId);
             Atuacoes.ObterTitularesEmOutrasBancasAsync(default, default, default!, default).ReturnsForAnyArgs([]);
             Comando = new(Processo, Fase, null, Banca, "portaria 01/2026");
-            Servico = new(Acesso, fases, Repositorio, new LeituraDaDesignacao(Processos, Codecs, Inscricoes, Atuacoes),
+            LeituraDaDesignacao leitura = new(Processos, Codecs, Inscricoes, Atuacoes, Cadastros);
+            Servico = new(Acesso, fases, Repositorio, new BloqueioDasBancasParalelas(leitura, Repositorio), leitura,
                 new AutoriaDoAto(usuario, new RelogioFixo(Agora)), Unidade);
         }
 

@@ -17,7 +17,8 @@ using BancaResolvida = Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas.Atua
 /// publicada declara e, sem nenhuma recusa, designa todas pela mesma portaria, no mesmo instante e pela mesma versão.
 /// </summary>
 public sealed class ConfirmacaoDaComposicaoHandler(IVerificadorDeAcesso acesso, IUnidadeDasBancasNaVersaoVigente fases,
-    IComposicaoDaBancaRepository repositorio, LeituraDaDesignacao leitura, AutoriaDoAto autoria, IUnitOfWork unidade)
+    IComposicaoDaBancaRepository repositorio, BloqueioDasBancasParalelas bloqueio, LeituraDaDesignacao leitura, AutoriaDoAto autoria,
+    IUnitOfWork unidade)
 {
     private sealed record Preparada(PortariaDeDesignacao Portaria, Guid VersaoConfiguracaoId, DateTimeOffset Instante);
 
@@ -28,6 +29,7 @@ public sealed class ConfirmacaoDaComposicaoHandler(IVerificadorDeAcesso acesso, 
             (acesso, fases), (comando.ProcessoId, comando.FaseId, comando.EtapaId, comando.BancaId), PermissaoSelecao.BancasDesignar,
             ComposicaoDaBancaErrors.ComposicaoNaoEncontrada(comando.BancaId), cancellationToken).ConfigureAwait(false);
         if (resultadoDoAcesso.IsFailure) { return resultadoDoAcesso; }
+        await bloqueio.BloquearAsync(comando.ProcessoId, comando.BancaId, cancellationToken).ConfigureAwait(false);
         ComposicaoDaBanca? composicao = await repositorio.ObterParaAlterarDesignacoesESubstituicoesAsync(comando.ProcessoId, comando.FaseId,
             comando.EtapaId, comando.BancaId, cancellationToken).ConfigureAwait(false);
         return composicao is null ? Result.Failure(ComposicaoDaBancaErrors.ComposicaoNaoEncontrada(comando.BancaId)) :

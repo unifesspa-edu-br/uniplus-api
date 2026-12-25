@@ -42,6 +42,11 @@ internal sealed class BancasResolvidasDaConfiguracao
     internal BancaResolvida? NoLugar(Guid bancaId, Guid faseId, Guid? etapaId) =>
         Buscar(bancaId) is { } banca && banca.FaseId == faseId && banca.EtapaId == etapaId ? banca : null;
 
+    /// <summary>As outras bancas que fazem a mesma análise que a informada; vazio quando a configuração não tem a banca.</summary>
+    internal IReadOnlyList<Guid> ParalelasA(Guid bancaId) => Buscar(bancaId) is { } banca
+        ? [.. _bancas.Values.Where(outra => AtuacaoEmBancaParalela.EhParalela(banca, outra)).Select(static outra => outra.BancaId)]
+        : [];
+
     /// <summary>A atuação lida com a banca resolvida, ou nulo quando a banca dela não é da configuração.</summary>
     internal Atuacao? AtuacaoNaBanca(AtuacaoDaPessoaEmBanca lida)
     {
@@ -53,11 +58,13 @@ internal sealed class BancasResolvidasDaConfiguracao
     private static IEnumerable<BancaResolvida> DasFases(IReadOnlyList<FaseCronograma> fases, ConferenciasDasBancasPorChave conferencias) =>
         fases.SelectMany(fase => fase.BancasRequeridas.Select(banca =>
             new BancaResolvida(banca.Id, fase.Id, null, banca.Tipo.Codigo, conferencias.FiltroDaBanca(banca.Chave),
-                ComposicaoDeclarada.De(banca.Tipo.Papel, banca.RegraDeDeliberacao))));
+                ComposicaoDeclarada.De(banca.Tipo.Papel, banca.RegraDeDeliberacao))
+            { Chave = banca.Chave, Categorias = banca.ChaveDosCandidatosAtendidos() }));
 
     private static IEnumerable<BancaResolvida> DasEtapas(IReadOnlyList<FaseCronograma> fases, AvaliacaoDeclarada avaliacao) =>
         avaliacao.Etapas.SelectMany(etapa => fases.Where(fase => string.Equals(fase.Codigo, etapa.FaseCodigo, StringComparison.Ordinal))
             .SelectMany(fase => etapa.Bancas.Select(banca =>
                 new BancaResolvida(banca.Id, fase.Id, etapa.Id, banca.Tipo.Codigo, avaliacao.ConferenciasDasBancas.FiltroDaBanca(banca.Chave),
-                    ComposicaoDeclarada.De(banca.Tipo.Papel, banca.RegraDeDeliberacao)))));
+                    ComposicaoDeclarada.De(banca.Tipo.Papel, banca.RegraDeDeliberacao))
+                { Chave = banca.Chave })));
 }

@@ -18,6 +18,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -36,6 +37,7 @@ public sealed class RegistroDaSubstituicaoNaBancaTests
         Result<Guid> resultado = await c.Registrar();
         resultado.Error!.Code.Should().Be(ComposicaoDaBancaErrorCodes.ComposicaoNaoEncontrada);
         await c.Repositorio.DidNotReceiveWithAnyArgs().ObterParaAlterarDesignacoesESubstituicoesAsync(default, default, default, default, default);
+        await c.Repositorio.DidNotReceiveWithAnyArgs().TravarParaEncaminharAsync(default, default!, default);
         await c.Atuacoes.DidNotReceiveWithAnyArgs().ObterEmOutrasBancasAsync(default, default, default!, default!, default);
     }
 
@@ -114,11 +116,34 @@ public sealed class RegistroDaSubstituicaoNaBancaTests
     }
 
     [Fact]
-    public async Task Registrar_BancaSemOutraAtuacao_NaoLeAConfiguracaoPublicada()
+    public async Task Registrar_SubstitutaSemOutraAtuacao_LeAConfiguracaoSoParaBloquearENaoLeHorarios()
     {
         Cenario c = new(comSuplente: true);
         (await c.Registrar()).IsSuccess.Should().BeTrue();
-        await c.Processos.DidNotReceiveWithAnyArgs().ObterVersaoAtualAsync(default, default);
+        await c.Processos.ReceivedWithAnyArgs(1).ObterVersaoAtualAsync(default, default);
+        await c.Cadastros.DidNotReceiveWithAnyArgs().ListarParaLeituraAsync(default, default!, default);
+    }
+
+    /// <summary>A banca trabalha das 8h às 12h da data da substituição, que é futura.</summary>
+    [Theory(DisplayName = "A substituição futura é aceita quando os horários das bancas não coincidem, nas duas formas de informar a substituta")]
+    [InlineData(false, 12, true)]
+    [InlineData(false, 11, false)]
+    [InlineData(true, 12, true)]
+    [InlineData(true, 11, false)]
+    public async Task Registrar_SubstitutaEmBancaParalela_ConfereOsHorarios(bool daPortaria, int inicioDaOutra, bool aceita)
+    {
+        Cenario c = await Cenario.ComBancaParaleraAsync(comSuplente: true, suplentesDeclarados: 2);
+        DateTimeOffset dia = c.Comando.Dados.Inicio.AddHours(20);
+        c.Repositorio.GarantirPortariaAsync(default!, default, default).ReturnsForAnyArgs(chamada => chamada.Arg<PortariaDeDesignacao>().Id);
+        c.Cadastros.Devolver((c.Comando.BancaId, dia.AddHours(8), dia.AddHours(12)), (c.OutraBanca, dia.AddHours(inicioDaOutra), dia.AddHours(16)));
+        c.Comando = (daPortaria ? c.ComSuplenteDaPortaria(c.Comando.SubstituidaId, "outra", "portaria 1") : c.Comando) with
+        {
+            Dados = c.Comando.Dados with { Inicio = dia, Fim = dia.AddHours(24) },
+        };
+
+        (await c.Registrar()).Errors.Select(e => e.Error.Code).Should().Equal(aceita ? [] : [ComposicaoDaBancaErrorCodes.AtuaEmBancaParalelaNoPeriodo]);
+        await c.Repositorio.Received(1).TravarParaEncaminharAsync(c.Comando.ProcessoId,
+            Arg.Is<IReadOnlyCollection<Guid>>(b => b.SequenceEqual(new[] { c.Comando.BancaId, c.OutraBanca })), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -292,6 +317,7 @@ public sealed class RegistroDaSubstituicaoNaBancaTests
         public IAtuacoesDaPessoaNasBancas Atuacoes { get; } = Substitute.For<IAtuacoesDaPessoaNasBancas>();
         public IProcessoSeletivoRepository Processos { get; } = Substitute.For<IProcessoSeletivoRepository>();
         public IRegistroCodecsEnvelope Codecs { get; } = Substitute.For<IRegistroCodecsEnvelope>();
+        public ICadastroDaBancaRepository Cadastros { get; } = Substitute.For<ICadastroDaBancaRepository>();
         public Guid OutraBanca { get; private set; }
         public RegistrarSubstituicaoNaBancaCommand Comando { get; set; }
         public IInscricaoDoSujeitoNoProcesso Inscricoes { get; } = Substitute.For<IInscricaoDoSujeitoNoProcesso>();
@@ -317,8 +343,10 @@ public sealed class RegistroDaSubstituicaoNaBancaTests
             _usuario.Issuer.Returns("emissor");
             _usuario.UserId.Returns("conta");
             AutoriaDoAto autoria = new(_usuario, TimeProvider.System);
-            return new(Acesso, _fases, Repositorio, new SubstituicaoComDesignacaoExistente(new AtuacoesDaSubstitutaNasBancas(Processos, Codecs, Atuacoes), Cifrador, autoria),
-                new SubstituicaoComSuplenteDaPortaria(Repositorio, new LeituraDaDesignacao(Processos, Codecs, Inscricoes, Atuacoes), autoria, Cifrador), Unidade);
+            LeituraDaDesignacao leitura = new(Processos, Codecs, Inscricoes, Atuacoes, Cadastros);
+            return new(Acesso, _fases, Repositorio, new BloqueioDasBancasParalelas(leitura, Repositorio),
+                new SubstituicaoComDesignacaoExistente(new AtuacoesDaSubstitutaNasBancas(Atuacoes, leitura), Cifrador, autoria),
+                new SubstituicaoComSuplenteDaPortaria(Repositorio, leitura, autoria, Cifrador), Unidade);
         }
 
         public static async Task<Cenario> ComBancaParaleraAsync(bool comSuplente, int suplentesDeclarados = 0)

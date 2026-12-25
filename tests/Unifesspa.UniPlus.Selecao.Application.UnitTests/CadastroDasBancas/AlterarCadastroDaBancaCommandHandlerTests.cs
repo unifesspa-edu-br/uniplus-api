@@ -45,13 +45,13 @@ public sealed class AlterarCadastroDaBancaCommandHandlerTests
         cadastro.PeriodosDeTrabalho.Should().BeEmpty("o que não vem no pedido é apagado");
     }
 
-    [Fact(DisplayName = "A banca é bloqueada antes de ler o cadastro, e a revisão se confere depois")]
+    [Fact(DisplayName = "As bancas da análise são bloqueadas antes de ler o cadastro, e a revisão se confere depois")]
     public async Task Alterar_BloqueiaAntesDeLer()
     {
         (await _cenario.Alterar(_cenario.SegundaDocumental, Validos, Lida("\"0\""))).IsSuccess.Should().BeTrue();
 
         _cenario.Processo.Roteiro.Should().Equal(
-            "trava o processo", "lê a versão vigente", "trava a banca", "lê o cadastro", "inclui o cadastro", "salva");
+            "trava o processo", "lê a versão vigente", "trava as bancas da análise", "lê o cadastro", "lê quem atua na banca", "inclui o cadastro", "salva");
     }
 
     [Fact(DisplayName = "A mudança recusada na banca do edital não cria o cadastro dela")]

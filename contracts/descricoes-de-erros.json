@@ -15918,10 +15918,12 @@
       "codigo": "uniplus.selecao.banca.atua_em_banca_paralela_no_periodo",
       "requisitos": [],
       "oQueAconteceu": [
-        "A pessoa que entraria como substituta é titular, ou já substitui, em outra banca paralela no período informado. Bancas paralelas são as do mesmo tipo e da mesma competência, na mesma fase ou na mesma etapa."
+        "A pessoa que entraria como substituta é titular, ou já substitui, em outra banca que faz a mesma análise, no período informado. Bancas que fazem a mesma análise são do mesmo tipo, estão na mesma fase ou na mesma etapa e atendem os mesmos candidatos.",
+        "Ela pode atuar nas duas quando os períodos de trabalho das bancas não coincidem no período da substituição. Se uma das bancas não tem períodos de trabalho cadastrados, a substituição é recusada."
       ],
       "comoResolver": [
-        "Escolha outra pessoa para substituir, ou outro período em que ela não atue em banca paralela."
+        "Escolha outra pessoa para substituir, ou outro período em que ela não atue na outra banca.",
+        "Se as bancas trabalham em horários diferentes, cadastre os períodos de trabalho das duas e registre a substituição de novo."
       ],
       "ondeAparece": [
         "Ao registrar a substituição na banca"
@@ -17094,10 +17096,12 @@
         "UNI-REQ-0477"
       ],
       "oQueAconteceu": [
-        "A pessoa já é titular, inclusive na presidência ou na vice-presidência, de outra banca do mesmo tipo e da mesma competência, na mesma fase ou na mesma etapa. A mesma pessoa não pode ser titular de duas bancas paralelas. A pessoa pode ser suplente em várias, e pode ser titular em bancas de tipo ou competência diferentes."
+        "A pessoa já atua, como titular ou como substituta, em outra banca que faz a mesma análise. Bancas que fazem a mesma análise são do mesmo tipo, estão na mesma fase ou na mesma etapa e atendem os mesmos candidatos.",
+        "Ela pode ser titular das duas, inclusive na presidência ou na vice-presidência, quando os períodos de trabalho das bancas não coincidem enquanto ela atua em ambas. Se uma das bancas não tem períodos de trabalho cadastrados, a confirmação é recusada. A pessoa pode ser suplente em várias bancas."
       ],
       "comoResolver": [
-        "Escolha outra pessoa como titular, ou retire a designação da pessoa na outra banca antes de confirmar."
+        "Se as bancas trabalham em horários diferentes, cadastre os períodos de trabalho das duas e confirme de novo.",
+        "Se os horários coincidem, escolha outra pessoa como titular, ou revogue a designação dela na outra banca antes de confirmar."
       ],
       "ondeAparece": [
         "Ao confirmar a composição da banca"
@@ -17364,6 +17368,21 @@
       ],
       "ondeAparece": [
         "Ao informar a duração das entrevistas de uma análise"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.cadastro_de_bancas.integrante_com_horario_coincidente",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "Alguém atua nesta banca e em outra da mesma análise, como titular ou como substituta, inclusive em substituição com data futura. Com os períodos de trabalho informados, as duas bancas trabalhariam no mesmo horário enquanto a pessoa atua em ambas, ou uma delas ficaria sem períodos. Nada foi gravado.",
+        "A recusa não diz quem é a pessoa nem qual é a outra banca."
+      ],
+      "comoResolver": [
+        "Informe períodos que não coincidam com os das outras bancas da análise em que haja pessoa em comum. Um período pode começar no instante em que o da outra banca termina.",
+        "Se os horários precisam coincidir, troque antes a pessoa em uma das bancas."
+      ],
+      "ondeAparece": [
+        "Ao mudar o cadastro de uma banca"
       ]
     },
     {

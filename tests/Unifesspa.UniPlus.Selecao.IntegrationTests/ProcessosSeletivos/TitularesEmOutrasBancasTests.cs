@@ -28,6 +28,23 @@ public sealed class TitularesEmOutrasBancasTests(ProcessoSeletivoDbFixture fixtu
         lidas.Should().ContainSingle();
     }
 
+    [Fact(DisplayName = "Quem atua na banca vem como titular e como substituta, sem as pessoas das outras bancas nem as designações revogadas")]
+    public async Task ObterNaBanca_TitularesESubstitutas()
+    {
+        await using CenarioDeDesignacaoParaAutorizacao cenario = await CenarioDeDesignacaoParaAutorizacao.CriarAsync(fixture);
+        await cenario.SubstituirAsync(CenarioDeDesignacaoParaAutorizacao.Inicio);
+        await cenario.DesignarNaEtapaAsync();
+        cenario.Presidencia.Revogar(CenarioDeDesignacaoParaAutorizacao.Presidente, CenarioDeDesignacaoParaAutorizacao.Inicio.AddDays(1)).IsSuccess.Should().BeTrue();
+        await cenario.Contexto.SaveChangesAsync();
+
+        IReadOnlyList<AtuacaoDeTitularEmBanca> lidas = await new AtuacoesDaPessoaNasBancas(cenario.Contexto)
+            .ObterNaBancaAsync(cenario.ProcessoId, cenario.Banca.BancaId, default);
+
+        lidas.Should().OnlyContain(lida => lida.Pessoa.ContaId == "vice" && lida.Atuacao.BancaId == cenario.Banca.BancaId);
+        lidas.Select(static lida => lida.Atuacao.Inicio).Should().BeEquivalentTo(
+            [CenarioDeDesignacaoParaAutorizacao.Inicio, CenarioDeDesignacaoParaAutorizacao.Inicio.AddDays(2)]);
+    }
+
     private static Task<IReadOnlyList<AtuacaoDeTitularEmBanca>> LerAsync(CenarioDeDesignacaoParaAutorizacao cenario, VinculosDaBanca bancaAtual) =>
         new AtuacoesDaPessoaNasBancas(cenario.Contexto).ObterTitularesEmOutrasBancasAsync(cenario.ProcessoId, bancaAtual.BancaId,
             [CenarioDeDesignacaoParaAutorizacao.Vice], default);
