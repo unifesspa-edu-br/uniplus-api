@@ -2,13 +2,15 @@ namespace Unifesspa.UniPlus.Selecao.Application.Services.AgendaDasBancas;
 
 using Unifesspa.UniPlus.Selecao.Application.DTOs.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Queries.AgendaDasBancas;
+using Unifesspa.UniPlus.Selecao.Application.Services.CadastroDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 
-/// <summary>Lê uma página das sessões da banca, com o número e o nome das pessoas.</summary>
+/// <summary>Lê uma página das sessões da banca, com o número e o nome das pessoas. A banca encerrada não traz ações.</summary>
 public sealed class ListagemDasSessoes(
-    IAgendaDasBancasReader reader, LeituraDasRegrasDaChamada chamadas, NomesNaAgenda nomes, TimeProvider relogio)
+    IAgendaDasBancasReader reader, LeituraDasRegrasDaChamada chamadas, NomesNaAgenda nomes, TimeProvider relogio,
+    ICadastroDaBancaRepository cadastros)
 {
     internal async Task<PaginaDaAgenda<SessaoAgendadaDto>> ListarAsync(ListarSessoesDaBancaQuery query, CancellationToken cancellationToken)
     {
@@ -18,7 +20,9 @@ public sealed class ListagemDasSessoes(
             query.ProcessoSeletivoId, pagina.Itens.Select(static item => item.Sessao.ChamadaId), cancellationToken).ConfigureAwait(false);
         IReadOnlyDictionary<Guid, string> daPagina = await nomes.RegistrarELerAsync(query.Acesso, query.ProcessoSeletivoId,
             [.. pagina.Itens.SelectMany(static item => item.Vigentes).Select(static vigente => vigente.InscricaoId).Distinct()], cancellationToken).ConfigureAwait(false);
-        ProjecaoDaSessao projecao = new(daPagina, query.Acesso.PodeAgendar, relogio.GetUtcNow());
+        bool comAcoes = query.Acesso.PodeAgendar && await RecusaDaBancaEncerrada
+            .LerAsync(cadastros, query.ProcessoSeletivoId, bancaId, cancellationToken).ConfigureAwait(false) is null;
+        ProjecaoDaSessao projecao = new(daPagina, comAcoes, relogio.GetUtcNow());
         return new([.. pagina.Itens.Select(item => projecao.Projetar(item, primeirosDias[item.Sessao.ChamadaId]))], pagina.Anterior, pagina.Proximo);
     }
 }

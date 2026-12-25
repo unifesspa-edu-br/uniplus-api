@@ -149,6 +149,11 @@ internal sealed class CenarioDaAgendaDeTeste
             .Returns(new Dictionary<Guid, CadastroNaRevisao> { [Banca.BancaId] = new(cadastro, new(1)) });
     }
 
+    /// <summary>A unidade encerra a banca.</summary>
+    internal void EncerrarABanca() => Cadastros
+        .ListarEncerradasAsync(Banca.ProcessoSeletivoId, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+        .Returns(new HashSet<Guid> { Banca.BancaId });
+
     /// <summary>Uma convocação da chamada encaminhada à banca, ainda sem sessão.</summary>
     internal ParticipantePedido NovaPessoa()
     {
@@ -209,7 +214,7 @@ internal sealed class CenarioDaAgendaDeTeste
 
     private TravasDaAgenda Travas() => new(Composicoes, Agenda, Avaliacoes);
 
-    private AcessoAAgendaSobTrava SobTrava() => new(Verificador, Processos);
+    private AcessoAAgendaSobTrava SobTrava() => new(Verificador, Processos, Cadastros);
 
     private (SessaoAgendada Sessao, IReadOnlyList<ParticipanteDaSessao> Participantes) Agendada(
         DadosDaSessaoNoPedido dados, ParticipantePedido pessoa, AvaliacaoNaAgenda avaliacao)
@@ -238,6 +243,7 @@ internal sealed class CenarioDaAgendaDeTeste
             .Returns(chamada => LinkDaSala.DeBytes(chamada.Arg<LinkDaSalaCifrado>().ParaBytes()[1..]));
         PrepararChamadas();
         Cadastros.ListarParaLeituraAsync(default, default!, default).ReturnsForAnyArgs(new Dictionary<Guid, CadastroNaRevisao>());
+        Cadastros.ListarEncerradasAsync(default, default!, default).ReturnsForAnyArgs(new HashSet<Guid>());
         PrepararAgenda();
     }
 

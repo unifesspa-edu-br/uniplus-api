@@ -20,13 +20,14 @@ public static class ObterCapacidadesNaBancaQueryHandler
         ResolvedorDoAtoDaBancaDoInep contextos,
         BancasEmQueAPessoaEmiteParecer parecer,
         BancasEmQueAPessoaAvalia avaliacao,
-        ResolvedorDoAtoDaAgendaDasBancas agenda,
+        CapacidadesNaAgendaDasBancas agenda,
         IVerificadorDeAcesso verificador,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
         ArgumentNullException.ThrowIfNull(parecer);
         ArgumentNullException.ThrowIfNull(avaliacao);
+        ArgumentNullException.ThrowIfNull(agenda);
 
         Guid processoId = query.ProcessoSeletivoId;
         Result<CapacidadesNaBancaDto> doInep = await DoInepAsync(contextos, verificador, processoId, cancellationToken).ConfigureAwait(false);
@@ -36,8 +37,7 @@ public static class ObterCapacidadesNaBancaQueryHandler
         Result<IReadOnlyList<BancaDeAvaliacaoDto>> deAvaliacao = await avaliacao.ConsultarAsync(processoId, cancellationToken).ConfigureAwait(false);
         if (deAvaliacao.IsFailure) return Result<CapacidadesNaBancaDto>.Failure(deAvaliacao.Error!);
         Result<CapacidadesNaBancaDto> semAsSessoes = Combinar(doInep.Value!, deHomologacao.Value!, deAvaliacao.Value!, await parecer.DaClassificacaoAsync(processoId, cancellationToken).ConfigureAwait(false));
-        return ComAsSessoes(semAsSessoes,
-            await CapacidadesNaAgendaDasBancas.ConsultarAsync(agenda, verificador, processoId, cancellationToken).ConfigureAwait(false));
+        return ComAsSessoes(semAsSessoes, await agenda.ConsultarAsync(processoId, cancellationToken).ConfigureAwait(false));
     }
 
     private static Result<CapacidadesNaBancaDto> ComAsSessoes(

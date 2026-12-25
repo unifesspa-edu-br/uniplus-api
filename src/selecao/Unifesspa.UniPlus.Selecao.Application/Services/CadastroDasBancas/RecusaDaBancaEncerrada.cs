@@ -5,8 +5,8 @@ using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
 /// <summary>
-/// Diz se a banca já foi encerrada e, por isso, não aceita mudança na composição nem devolução de cadastro. A gravação lê com a banca
-/// bloqueada; a consulta lê sem bloqueio, para avisar antes.
+/// Diz se a banca já foi encerrada e, por isso, não aceita mudança na composição, devolução de cadastro nem marcação ou alteração de
+/// sessões. A gravação lê com a banca bloqueada; a consulta lê sem bloqueio, para avisar antes.
 /// </summary>
 internal static class RecusaDaBancaEncerrada
 {

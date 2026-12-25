@@ -44,7 +44,7 @@ public sealed record SessaoAgendadaDto
     /// <summary>As pessoas que estão na sessão; vazia quando todas passaram para outras.</summary>
     public required IReadOnlyList<ParticipanteDaSessaoDto> Participantes { get; init; }
 
-    /// <summary>O que se pode fazer agora com a sessão; só vem para quem a pode alterar, por conduzir a banca ou pela unidade.</summary>
+    /// <summary>O que se pode fazer agora com a sessão; só vem para quem a pode alterar, por conduzir a banca ou pela unidade, e não vem na banca encerrada.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public AcoesDaSessaoDto? Acoes { get; init; }
 }
