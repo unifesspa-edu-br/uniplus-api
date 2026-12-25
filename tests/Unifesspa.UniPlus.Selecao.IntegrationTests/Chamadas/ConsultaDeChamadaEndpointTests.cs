@@ -28,7 +28,7 @@ public sealed class ConsultaDeChamadaEndpointTests(CascadingFixture fixture)
 
     private static readonly DateTimeOffset NovoFim = Agora.AddDays(28);
     private static readonly string[] CamposDoConvocado =
-        ["id", "numeroInscricao", "curso", "modalidadeCodigo", "modalidadeNome", "posicao", "situacao", "tipo"];
+        ["id", "numeroInscricao", "curso", "modalidadeCodigo", "modalidadeNome", "posicao", "situacao", "tipo", "vinculoAtivo"];
 
     [Fact(DisplayName = "A lista e o detalhe trazem o total e o fim do envio adiado, sem dizer quem adiou")]
     public async Task Get_ChamadaAdiada_TrazOFimNovoEOAdiamento()
@@ -58,6 +58,7 @@ public sealed class ConsultaDeChamadaEndpointTests(CascadingFixture fixture)
         JsonElement deCima = await ConvocadoUnicoAsync(primeira);
         deCima.GetProperty("numeroInscricao").GetString().Should().Be(SegundoNumero);
         deCima.EnumerateObject().Select(campo => campo.Name).Should().BeEquivalentTo(CamposDoConvocado);
+        deCima.GetProperty("vinculoAtivo").GetProperty("codigo").GetString().Should().Be("NAO_SE_APLICA");
         (await ConvocadoUnicoAsync(segunda)).GetProperty("numeroInscricao").GetString().Should().Be(PrimeiroNumero);
         primeira.Headers.CacheControl!.NoStore.Should().BeTrue();
         string corpo = await primeira.Content.ReadAsStringAsync();

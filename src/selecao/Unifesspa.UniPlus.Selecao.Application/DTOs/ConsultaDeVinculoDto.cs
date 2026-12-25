@@ -1,6 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Application.DTOs;
 
-using Domain.Enums;
+using Contracts;
 
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 

@@ -1,11 +1,11 @@
-namespace Unifesspa.UniPlus.Selecao.Domain.Enums;
+namespace Unifesspa.UniPlus.Selecao.Contracts;
 
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 
 /// <summary>O que se sabe do vínculo ativo de graduação da pessoa convocada na Unifesspa.</summary>
 public enum SituacaoDoVinculoAtivo
 {
-    /// <summary>Nenhum documento do formulário depende do vínculo.</summary>
+    /// <summary>Nenhum documento pedido depende do vínculo.</summary>
     [CodigoDeContrato("NAO_SE_APLICA", "Não se aplica")]
     NaoSeAplica = 1,
 

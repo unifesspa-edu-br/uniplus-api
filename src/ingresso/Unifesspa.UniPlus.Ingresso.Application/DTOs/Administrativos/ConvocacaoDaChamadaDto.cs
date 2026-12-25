@@ -7,10 +7,12 @@ using Unifesspa.UniPlus.Authorization.Projecao;
 using Unifesspa.UniPlus.Ingresso.Domain.Enums;
 using Unifesspa.UniPlus.Ingresso.Domain.Interfaces;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Contracts;
 
 /// <summary>
 /// Uma convocação de quem a unidade vê pelo número da inscrição, sem nome, CPF nem documento. A modalidade é dado
-/// interno (ADR-0154): vem para quem tem a permissão dessa classe, e sai sem indicação para quem não a tem (ADR-0153).
+/// interno (ADR-0154), e o vínculo ativo de graduação é dado pessoal: cada um vem para quem tem a permissão da classe dele, e
+/// sai sem indicação para quem não a tem (ADR-0153).
 /// </summary>
 public sealed record ConvocacaoDaChamadaDto(
     Guid Id,
@@ -24,10 +26,13 @@ public sealed record ConvocacaoDaChamadaDto(
     string? ModalidadeNome,
     int Posicao,
     CodigoComRotulo<StatusConvocacao> Situacao,
-    CodigoComRotulo<TipoDaConvocacao> Tipo)
+    CodigoComRotulo<TipoDaConvocacao> Tipo,
+    [property: ProtegidoComo(ClassificacaoDeProtecao.Pessoal, Fonte = "selecao.consultas_de_vinculo.possui_vinculo")]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    CodigoComRotulo<SituacaoDoVinculoAtivo>? VinculoAtivo)
 {
     internal static ConvocacaoDaChamadaDto De(
-        ConvocadoDaChamada convocado, string numeroInscricao, IPermissoesDaProjecao permissoes) => new(
+        ConvocadoDaChamada convocado, string numeroInscricao, SituacaoDoVinculoAtivo? vinculo, IPermissoesDaProjecao permissoes) => new(
         convocado.Id,
         numeroInscricao,
         new CursoDaConvocacaoDto(convocado.OfertaCursoId, convocado.CodigoDaOferta, convocado.NomeDoCurso),
@@ -35,9 +40,10 @@ public sealed record ConvocacaoDaChamadaDto(
         permissoes.PermitePropriedade<ConvocacaoDaChamadaDto>(nameof(ModalidadeNome)) ? convocado.ModalidadeNome : null,
         convocado.Posicao,
         CodigoComRotulo<StatusConvocacao>.De(convocado.Situacao),
-        CodigoComRotulo<TipoDaConvocacao>.De(convocado.Tipo));
+        CodigoComRotulo<TipoDaConvocacao>.De(convocado.Tipo),
+        vinculo is { } situacao ? CodigoComRotulo<SituacaoDoVinculoAtivo>.De(situacao) : null);
 
-    // A modalidade da pessoa não pode chegar a log pela representação em texto do registro.
+    // A modalidade e o vínculo da pessoa não podem chegar a log pela representação em texto do registro.
     public override string ToString() => nameof(ConvocacaoDaChamadaDto);
 }
 

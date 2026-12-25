@@ -91,7 +91,7 @@ public sealed class AcessoAConvocacao(
         ConvocacaoDeQuemChama pedido, FormularioDaChamada formulario, CancellationToken cancellationToken)
     {
         FormularioDeUmaConvocacao aberto = new(pedido.Inscricao, pedido.Convocacao, formulario);
-        if (!pedido.Convocacao.FormulariosQueDependemDoVinculo().Contains(formulario))
+        if (!pedido.Convocacao.Versao.QueDependemDoVinculo(pedido.Convocacao.Formularios).Contains(formulario))
         {
             return aberto;
         }

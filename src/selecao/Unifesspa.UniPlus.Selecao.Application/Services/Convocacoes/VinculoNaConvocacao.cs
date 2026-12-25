@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services.Convocacoes;
 
-using Domain.Enums;
+using Contracts;
+
 using Domain.ValueObjects;
 
 using DTOs;

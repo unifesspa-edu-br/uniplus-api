@@ -7,7 +7,10 @@ using System.Text.Json;
 using AwesomeAssertions;
 
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
+using Unifesspa.UniPlus.Ingresso.Contracts;
+using Unifesspa.UniPlus.Selecao.Contracts;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
@@ -143,6 +146,27 @@ public sealed class VerificacaoDoVinculoEndpointTests(CascadingFixture fixture)
 
         (await candidata.ConsultarAsync(db => new ConsultasDeVinculoRepository(db)
             .ObterAsync(new(FaseDaChamada, 2), [candidata.InscricaoId], CancellationToken.None))).Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "Quem conduz a chamada vê a resposta guardada para ela; na segunda chamada, ainda não verificado")]
+    public async Task Ler_DosConvocados_CadaChamadaComASuaResposta()
+    {
+        await using CandidataInscritaDeTeste candidata = await InscreverAsync(nameof(Ler_DosConvocados_CadaChamadaComASuaResposta));
+        await ConvocarAsync(candidata);
+        await candidata.ConvocarNaSegundaChamadaAsync("AC");
+        await GuardarAsync(candidata, new(FaseDaChamada, 1), possui: true, FimDoEnvio);
+
+        (await SituacaoNaChamadaAsync(candidata, 1)).Should().Be(SituacaoDoVinculoAtivo.ComVinculo);
+        (await SituacaoNaChamadaAsync(candidata, 2)).Should().Be(SituacaoDoVinculoAtivo.Pendente);
+    }
+
+    private async Task<SituacaoDoVinculoAtivo> SituacaoNaChamadaAsync(CandidataInscritaDeTeste candidata, int numero)
+    {
+        await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
+        ChamadaPublicadaView chamada = (await escopo.ServiceProvider.GetRequiredService<IChamadasPublicadasReader>()
+            .DoProcessoAsync(candidata.Processo.Id, CancellationToken.None)).Single(publicada => publicada.Numero == numero);
+        return (await escopo.ServiceProvider.GetRequiredService<IVinculoDosConvocados>()
+            .LerAsync(candidata.Processo.Id, chamada.ChamadaId, [candidata.InscricaoId])).Value![candidata.InscricaoId];
     }
 
     private Task<CandidataInscritaDeTeste> InscreverAsync(string nome) =>

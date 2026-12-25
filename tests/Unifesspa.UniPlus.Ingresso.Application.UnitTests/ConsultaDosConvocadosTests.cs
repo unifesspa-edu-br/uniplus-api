@@ -44,6 +44,7 @@ public sealed class ConsultaDosConvocadosTests
     private readonly IFaseNaVersaoVigente _fases = Substitute.For<IFaseNaVersaoVigente>();
     private readonly IChamadasDaFaseReader _leitor = Substitute.For<IChamadasDaFaseReader>();
     private readonly INumerosDasInscricoes _numeros = Substitute.For<INumerosDasInscricoes>();
+    private readonly IVinculoDosConvocados _vinculos = Substitute.For<IVinculoDosConvocados>();
     private readonly IAcessoNaFaseDoProcesso _acessos = Substitute.For<IAcessoNaFaseDoProcesso>();
 
     public ConsultaDosConvocadosTests()
@@ -56,7 +57,9 @@ public sealed class ConsultaDosConvocadosTests
             .Returns(new PaginaDeConvocados([Convocado], null, null));
         _numeros.LerAsync(Processo, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, string> { [Convocado.InscricaoId] = "000901" });
-        _acessos.Permitindo(ClassificacaoDeProtecao.Interno);
+        ComVinculo(Result<IReadOnlyDictionary<Guid, SituacaoDoVinculoAtivo>>.Success(
+            new Dictionary<Guid, SituacaoDoVinculoAtivo> { [Convocado.InscricaoId] = SituacaoDoVinculoAtivo.Pendente }));
+        _acessos.Permitindo(ClassificacaoDeProtecao.Interno, ClassificacaoDeProtecao.Pessoal);
         Registrando(new AcessoNaFase(ResultadoDoAcesso.Permitido, null));
     }
 
@@ -90,8 +93,52 @@ public sealed class ConsultaDosConvocadosTests
         await _acessos.Received(1).DecidirClassesAsync(
             Arg.Any<PortaDosDadosDosConvocados>(),
             Arg.Is<IEnumerable<(NaturezaDoItem Natureza, ClassificacaoDeProtecao Classificacao)>>(
-                pares => pares.Single().Equals(ValueTuple.Create(NaturezaDoItem.Dado, ClassificacaoDeProtecao.Interno))),
+                pares => pares.Select(static par => par.Classificacao).Order()
+                    .SequenceEqual(new[] { ClassificacaoDeProtecao.Interno, ClassificacaoDeProtecao.Pessoal }.Order())),
             Processo, Fase, Arg.Any<CancellationToken>());
+    }
+
+    [Fact(DisplayName = "O vínculo ainda não verificado sai como não verificado, lido depois do registro do acesso")]
+    public async Task Listar_ComOPessoal_TrazOVinculoDepoisDoRegistro()
+    {
+        ConvocacaoDaChamadaDto item = (await ListarAsync(Chamada)).Value!.Itens.Single();
+
+        (item.VinculoAtivo!.Codigo, item.VinculoAtivo.Rotulo).Should().Be(("PENDENTE", "Ainda não verificado"));
+        Received.InOrder(() =>
+        {
+            _ = _acessos.RegistrarInscricoesExibidasAsync(Arg.Any<PermissionRequirement>(), Processo, Fase, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>());
+            _ = _vinculos.LerAsync(Processo, Chamada, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>());
+        });
+        await ConferirRegistroUnicoAsync(PermissaoIngresso.ConvocacoesConsultar);
+    }
+
+    [Fact(DisplayName = "Sem a permissão do dado pessoal, o vínculo não é lido e a linha sai sem ele")]
+    public async Task Listar_SemOPessoal_NaoLeOVinculo()
+    {
+        _acessos.Permitindo(ClassificacaoDeProtecao.Interno);
+
+        (await ListarAsync(Chamada)).Value!.Itens.Single().VinculoAtivo.Should().BeNull();
+
+        _vinculos.ReceivedCalls().Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "A versão do edital que não pode ser lida é falha da consulta, e não falta de vínculo")]
+    public async Task Listar_VinculoIlegivel_Falha()
+    {
+        DomainError ilegivel = new("Versao.Ilegivel", "A versão não pôde ser lida.");
+        ComVinculo(Result<IReadOnlyDictionary<Guid, SituacaoDoVinculoAtivo>>.Failure(ilegivel));
+
+        (await ListarAsync(Chamada)).Error.Should().Be(ilegivel);
+    }
+
+    [Fact(DisplayName = "O convocado que a leitura do vínculo não devolve é erro de programa, e não campo em branco")]
+    public async Task Listar_VinculoSemOConvocado_Lanca()
+    {
+        ComVinculo(Result<IReadOnlyDictionary<Guid, SituacaoDoVinculoAtivo>>.Success(new Dictionary<Guid, SituacaoDoVinculoAtivo>()));
+
+        Func<Task> listar = () => ListarAsync(Chamada);
+
+        await listar.Should().ThrowAsync<KeyNotFoundException>();
     }
 
     [Theory(DisplayName = "Cada classe de dado do convocado tem a permissão que o módulo prevê")]
@@ -124,6 +171,7 @@ public sealed class ConsultaDosConvocadosTests
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be("ProcessoSeletivo.NaoEncontrado");
+        _vinculos.ReceivedCalls().Should().BeEmpty();
     }
 
     [Fact(DisplayName = "O registro que não se grava interrompe a consulta")]
@@ -135,6 +183,7 @@ public sealed class ConsultaDosConvocadosTests
         Func<Task> listar = () => ListarAsync(Chamada);
 
         await listar.Should().ThrowAsync<InvalidOperationException>().WithMessage("registro fora");
+        _vinculos.ReceivedCalls().Should().BeEmpty();
     }
 
     [Fact(DisplayName = "A chamada que a fase não tem é recusada antes de ler qualquer convocado")]
@@ -147,6 +196,9 @@ public sealed class ConsultaDosConvocadosTests
         _numeros.ReceivedCalls().Should().BeEmpty();
         _acessos.ReceivedCalls().Should().BeEmpty();
     }
+
+    private void ComVinculo(Result<IReadOnlyDictionary<Guid, SituacaoDoVinculoAtivo>> lidos) =>
+        _vinculos.LerAsync(default, default, default!, default).ReturnsForAnyArgs(lidos);
 
     private async Task ConferirRegistroUnicoAsync(PermissaoIngresso registrada)
     {
@@ -163,7 +215,7 @@ public sealed class ConsultaDosConvocadosTests
 
     private Task<Result<PaginaDeConvocacoesDto>> ListarAsync(Guid chamadaId) =>
         new ConsultaDosConvocados(
-                new ConsultaDasChamadas(_fases, _leitor, new FakeTimeProvider(Agora)), _leitor, _numeros, _acessos)
+                new ConsultaDasChamadas(_fases, _leitor, new FakeTimeProvider(Agora)), _leitor, _numeros, _vinculos, _acessos)
             .ListarAsync(
                 new ListarConvocacoesDaChamadaQuery(Processo, Fase, chamadaId, null, null, 20, PaginationDirection.Next),
                 CancellationToken.None);
