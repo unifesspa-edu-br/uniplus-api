@@ -72,3 +72,13 @@ Na designação, a unidade registra a portaria e anexa o PDF preenchido e assina
 **Consequências.** Um modelo em branco pertence à configuração congelada da banca. Cada PDF assinado é um documento de uma designação. A prova cobre os dois caminhos, inclusive ausência de cópia pública após ativação, reativação ou acréscimo de formato, leitura autorizada do modelo de uma versão anterior e recusa de designação com arquivo pendente.
 
 **Referências e alcance.** Rege a cópia na [api#3710](https://github.com/unifesspa-edu-br/uniplus-api/issues/3710) e a guarda do termo assinado na [api#3698](https://github.com/unifesspa-edu-br/uniplus-api/issues/3698). UNI-REQ-0650 e ADRs-0061, 0132, 0146, 0153, 0172 e 0183. O leitor atual filtra pelo acervo público. A entrega precisa ampliar a capacidade do cadastro e do leitor antes de usar o modelo protegido na Seleção. [Leitor de modelos ativos](/home/jeferson/Projects/workspaces/uniplus/repositories/uniplus-api/src/configuracao/Unifesspa.UniPlus.Configuracao.Infrastructure/Readers/ModeloDeDocumentoAtivoReader.cs:9) · [Listagem pública](/home/jeferson/Projects/workspaces/uniplus/repositories/uniplus-api/src/configuracao/Unifesspa.UniPlus.Configuracao.Application/Queries/ModelosDeDocumento/ListarModelosPublicos.cs:24) · [Reconferência antes do congelamento](/home/jeferson/Projects/workspaces/uniplus/repositories/uniplus-api/src/selecao/Unifesspa.UniPlus.Selecao.Application/Commands/ProcessosSeletivos/RecopiaAoCongelar.cs:51)
+
+## Emenda 2 (2026-12-24) — portaria cadastrada com as pessoas e os termos
+
+**Contexto.** A mesma portaria fundamenta várias bancas, e a mesma pessoa pode integrar mais de uma. Anexar o termo em cada designação repetiria o arquivo.
+
+**Decisão.** A unidade que cuida das bancas cadastra a portaria no processo, com número, data, análises a que se aplica e pessoas. Cada pessoa entra com conta no Uni+, e-mail institucional e o PDF do termo de confidencialidade assinado no gov.br. A unidade informa o telefone e o e-mail de contato, que não mudam a conta. As bancas e as substituições usam só pessoas de portaria cadastrada e com o arquivo verificado. O termo fica ligado à pessoa na portaria e serve a todas as bancas que a usam; outra portaria do mesmo processo o aproveita para o mesmo tipo de banca.
+
+O termo é obrigatório desde 24/12/2026, em todos os processos, sem depender de declaração no edital. Nenhuma designação é confirmada sem ele. A cópia do modelo em branco no edital continua como na Emenda 1.
+
+**Consequências.** Quem cadastra a pessoa confere a assinatura; o Uni+ verifica só o arquivo. Retirar a pessoa da portaria mantém o registro de quem já foi designado. Só se apaga quem nunca foi designado.
