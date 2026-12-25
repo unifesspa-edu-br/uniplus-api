@@ -13,7 +13,6 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
-using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
@@ -103,17 +102,14 @@ internal sealed class CenarioDoParecerSobreOCalculo(UniPlusDbContext contexto) :
 
     private async Task<Guid> OferecerMotivoAsync(SentidoDoMotivo sentido)
     {
-        MotivoDeDecisao motivo = MotivoDeDecisao.Criar(new CamposDoMotivo(TipoMotivoDeDecisao.Classificacao.Codigo(),
-            $"PARECER_{Guid.NewGuid():N}".ToUpperInvariant(), "Condições do edital conferidas pela banca", null, sentido)).Value!;
-        Contexto.MotivosDeDecisao.Add(motivo);
-        await Contexto.SaveChangesAsync();
+        Guid motivoId = await MotivoDoParecerDeTeste.GravarAsync(Contexto, sentido);
         await Contexto.Database.ExecuteSqlAsync($"""
             INSERT INTO selecao.motivos_de_decisao_do_processo (id, processo_seletivo_id, motivo_de_decisao_origem_id, tipo, codigo, descricao,
                 subclassificacao, sentido, etapa_processo_id, versao_do_edital_de_entrada, created_at)
             SELECT gen_random_uuid(), {ProcessoId}, id, tipo, codigo, descricao, subclassificacao, sentido, {EtapaId}, 1, now()
-            FROM selecao.motivos_de_decisao WHERE id = {motivo.Id}
+            FROM selecao.motivos_de_decisao WHERE id = {motivoId}
             """);
-        return motivo.Id;
+        return motivoId;
     }
 
     /// <summary>Inscrições enviadas, concorrendo na ampla concorrência.</summary>

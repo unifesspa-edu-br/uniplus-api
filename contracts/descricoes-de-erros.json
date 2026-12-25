@@ -18070,6 +18070,20 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.classificacao.inscricoes_sem_parecer",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O processo tem banca avaliadora da classificação, e o resultado preliminar só é publicado quando há parecer dela sobre cada inscrição do último cálculo, inclusive de quem foi eliminado. O parecer dado num cálculo anterior não vale para o novo. A mensagem informa quantas inscrições estão sem parecer e, quando há, quantas delas não são atendidas por nenhuma banca."
+      ],
+      "comoResolver": [
+        "Peça a quem integra a banca que confira as pendentes na consulta dos pareceres da classificação, com o filtro das que ainda precisam de parecer. Depois, publique o resultado preliminar.",
+        "Se a mensagem disser que há inscrições não atendidas por nenhuma banca, corrija por retificação as modalidades que as bancas atendem, para que alguma banca possa dar o parecer."
+      ],
+      "ondeAparece": [
+        "Publicação de item do edital"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.classificacao.item_sem_decisao_de_classificacao",
       "requisitos": [],
       "oQueAconteceu": [

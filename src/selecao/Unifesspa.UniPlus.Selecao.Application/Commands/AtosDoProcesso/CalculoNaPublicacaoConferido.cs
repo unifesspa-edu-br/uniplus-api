@@ -10,7 +10,10 @@ internal sealed record CalculoAPublicar(Guid CalculoId, OcorrenciaDoItemDoEdital
 
 /// <summary>O que a publicação concluiu sobre o cálculo da classificação.</summary>
 /// <param name="Recusas">O que impede publicar.</param>
-/// <param name="Calculo">Nulo quando há recusa e quando a publicação não exige cálculo.</param>
+/// <param name="Calculo">
+/// Nulo quando a publicação não exige cálculo e quando o cálculo não existe, está desatualizado ou não chegou ao fim. Quando só faltam
+/// pareceres ele vem preenchido, para o documento do resultado conferir o que mais há nele.
+/// </param>
 internal sealed record CalculoNaPublicacaoConferido(IReadOnlyList<FieldError> Recusas, CalculoAPublicar? Calculo = null)
 {
     public static CalculoNaPublicacaoConferido SemCalculo { get; } = new([]);

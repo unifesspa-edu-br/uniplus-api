@@ -67,6 +67,7 @@ public static class RegistroDasInscricoesNaApplication
     private static void AddConsultaDosPareceres(IServiceCollection services)
     {
         services.AddScoped<AberturaDaConsulta>();
+        services.AddScoped<PareceresDasInscricoesNoCalculo>();
         services.AddScoped<InscricoesDaBancaNoCalculo>();
         services.AddScoped<DetalheDasInscricoesDaBanca>();
         services.AddScoped<SituacaoDosPareceresDoCalculo>();

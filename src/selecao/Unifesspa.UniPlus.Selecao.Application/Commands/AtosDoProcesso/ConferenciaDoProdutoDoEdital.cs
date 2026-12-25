@@ -64,6 +64,9 @@ internal sealed record ProdutoDoEditalConferido(
 
     /// <summary>O item como a versão vigente o declara; nulo quando não foi lido.</summary>
     public ItemDeclaradoPelaVersaoVigente? Declarado { get; init; }
+
+    /// <summary>Se o item não pode ter agora a primeira publicação do ciclo; o tipo do ato e o prazo de recurso não entram.</summary>
+    public bool PublicacaoNoCicloRecusada { get; init; }
 }
 
 /// <summary>
@@ -141,7 +144,7 @@ public sealed class ConferenciaDoProdutoDoEdital(
         return new(
             [.. tipo.Errors, .. primeiraPublicacao, .. prazo.Errors], politica.Recusas, [.. doAtoCorrigido, .. correcaoDoItem],
             PublicacaoDoItem(item, correcao), tipo.Value, politica.ContaId, prazo.Value, item.SiglaDaUnidadeDaFase())
-        { Declarado = item };
+        { Declarado = item, PublicacaoNoCicloRecusada = primeiraPublicacao.Count > 0 };
     }
 
     /// <summary>O ato corrigido é conferido sem depender do item: a conferência não lê o que o item declara.</summary>

@@ -12,6 +12,13 @@ public enum SituacaoDoParecerNoCalculo
     DeixouDeValer,
 }
 
+/// <summary>A regra única de quando uma inscrição ainda precisa de parecer, usada pela consulta da banca e pela publicação.</summary>
+internal static class NecessidadeDeParecer
+{
+    /// <param name="parecer">Nulo quando a inscrição não tem parecer neste resultado.</param>
+    internal static bool AindaPrecisaDeParecer(this SituacaoDoParecerNoCalculo? parecer) => parecer is not SituacaoDoParecerNoCalculo.Vale;
+}
+
 /// <summary>Por que um parecer dado antes deixou de valer.</summary>
 public enum MotivoDeOParecerNaoValer
 {

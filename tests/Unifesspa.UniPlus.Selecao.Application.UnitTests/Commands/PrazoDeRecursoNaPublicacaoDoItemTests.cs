@@ -77,6 +77,27 @@ public sealed class PrazoDeRecursoNaPublicacaoDoItemTests
         _gravados.Should().BeEmpty();
     }
 
+    [Fact(DisplayName = "O calendário que não cobre o prazo é recusado junto com o que impede publicar a classificação, e nada é publicado")]
+    public async Task CalendarioSemCoberturaEClassificacao_SaemJuntos()
+    {
+        ProdutoDaFase preliminar = PreliminarDaClassificacaoSemCobertura();
+
+        IReadOnlyList<FieldError> recusas = await _cenario.Recusas(_cenario.Comando(preliminar.Id));
+
+        recusas.Select(static r => r.Error.Code).Should().Equal(
+            ContagemDoPrazoDeRecursoErrorCodes.CalendarioSemCobertura, PreenchimentoDasVagasErrorCodes.PreenchimentoNaoDeclarado);
+        _gravados.Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "O preliminar da classificação já publicado no ciclo é recusado só por isso, sem conferir o cálculo")]
+    public async Task PreliminarDaClassificacaoJaPublicado_NaoConfereOCalculo()
+    {
+        ProdutoDaFase preliminar = PreliminarDaClassificacaoSemCobertura();
+        _cenario.Publicado(Materia, preliminar.Id);
+
+        await _cenario.DeveRecusar(_cenario.Comando(preliminar.Id), AtoDoProcessoErrorCodes.ProdutoJaPublicado);
+    }
+
     [Fact(DisplayName = "O preliminar já publicado no ciclo é recusado só por isso, sem conferir o prazo que não seria aberto")]
     public async Task PreliminarJaPublicado_NaoConfereOPrazo()
     {
@@ -85,5 +106,14 @@ public sealed class PrazoDeRecursoNaPublicacaoDoItemTests
 
         await _cenario.DeveRecusar(_cenario.Comando(preliminar.Id), AtoDoProcessoErrorCodes.ProdutoJaPublicado);
         _gravados.Should().BeEmpty();
+    }
+
+    // O calendário só vai até o dia da publicação, e a versão publicada não declara como preencher as vagas.
+    private ProdutoDaFase PreliminarDaClassificacaoSemCobertura()
+    {
+        (ProdutoDaFase preliminar, ProdutoDaFase definitivo) = _cenario.ParComRecurso(DataDoAto);
+        FaseCronograma comRecurso = _cenario.Recursos.FaseComRecurso(preliminar, definitivo);
+        _cenario.Cronograma(FaseDaClassificacao(comRecurso.RegraRecurso, preliminar, definitivo));
+        return preliminar;
     }
 }
