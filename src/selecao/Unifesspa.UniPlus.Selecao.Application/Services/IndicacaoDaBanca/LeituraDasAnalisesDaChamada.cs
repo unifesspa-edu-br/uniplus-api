@@ -27,7 +27,7 @@ public sealed class LeituraDasAnalisesDaChamada(ConfiguracaoVigenteDoProcesso co
         ConfiguracaoPublicada configuracao = lida.Value!.Configuracao;
         IReadOnlyList<LugarQueRecebeConvocados> lugares = LugarQueRecebeConvocados.Da(
             FaseDaChamada.Na(configuracao, fase.FaseChave), configuracao);
-        return Result<AnalisesDaChamada>.Success(new(lida.Value.NumeroDaVersao,
+        return Result<AnalisesDaChamada>.Success(new(lida.Value,
             [.. lugares.SelectMany(static lugar => lugar.Analises.Select(analise => new AnaliseNoLugar(lugar, analise)))
                 .Where(analise => Alcanca(fase, analise.Id))]));
     }

@@ -20,9 +20,9 @@ public sealed class LeituraDosConvocadosNaIndicacao(IConvocacaoReader convocacoe
         Guid[] ids = [.. convocados.Select(static convocado => convocado.Id)];
         IReadOnlyList<SituacaoDoPreenchimentoDaConvocacao> envios = await preenchimentos
             .ListarSituacoesDasConvocacoesAsync(ids, cancellationToken).ConfigureAwait(false);
-        ILookup<Guid, Guid> encaminhadas = await encaminhamentos
-            .ListarAnalisesJaEncaminhadasDasConvocacoesAsync(ids, cancellationToken).ConfigureAwait(false);
-        return new(envios.ToLookup(static envio => envio.ConvocacaoId), encaminhadas);
+        IReadOnlyDictionary<(Guid ConvocacaoId, Guid PrimeiraBancaDaAnaliseId), Guid> bancas = await encaminhamentos
+            .ListarBancasDasConvocacoesAsync(ids, cancellationToken).ConfigureAwait(false);
+        return new(envios.ToLookup(static envio => envio.ConvocacaoId), bancas);
     }
 
     /// <summary>

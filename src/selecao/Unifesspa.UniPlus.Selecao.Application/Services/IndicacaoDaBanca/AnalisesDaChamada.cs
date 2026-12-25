@@ -17,7 +17,9 @@ internal sealed record AnaliseNoLugar(LugarQueRecebeConvocados Lugar, AnaliseCom
 }
 
 /// <summary>As análises da fase da chamada, na versão do edital que a chamada fixou.</summary>
-internal sealed record AnalisesDaChamada(int NumeroDaVersao, IReadOnlyList<AnaliseNoLugar> Analises)
+internal sealed record AnalisesDaChamada(ConfiguracaoVigente Versao, IReadOnlyList<AnaliseNoLugar> Analises)
 {
+    internal int NumeroDaVersao => Versao.NumeroDaVersao;
+
     internal AnaliseNoLugar? Com(Guid analiseId) => Analises.FirstOrDefault(analise => analise.Id == analiseId);
 }
