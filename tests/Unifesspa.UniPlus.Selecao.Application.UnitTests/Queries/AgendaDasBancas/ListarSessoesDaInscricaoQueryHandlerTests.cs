@@ -13,6 +13,8 @@ using Unifesspa.UniPlus.Selecao.Application.Queries.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.AgendaDasBancas;
+using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -28,6 +30,7 @@ public sealed class ListarSessoesDaInscricaoQueryHandlerTests
     private readonly IUserContext _usuario = Substitute.For<IUserContext>();
     private readonly IAgendaDasBancasReader _reader = Substitute.For<IAgendaDasBancasReader>();
     private readonly CenarioDaAgendaDeTeste _agenda = new("VIDEOCONFERENCIA");
+    private readonly IParametrosDaEntrevistaRepository _parametros = Substitute.For<IParametrosDaEntrevistaRepository>();
 
     public ListarSessoesDaInscricaoQueryHandlerTests()
     {
@@ -36,6 +39,7 @@ public sealed class ListarSessoesDaInscricaoQueryHandlerTests
         _processoId = _agenda.Banca.ProcessoSeletivoId;
         _inscricoes.ObterDonoDaAtivaPorProcessoECpfAsync(_processoId, PersonasDeTeste.FernandaDrumond, Arg.Any<CancellationToken>())
             .Returns(new DonoDaInscricao(_inscricaoId, Conta));
+        _agenda.DefinirVigente(_agenda.VersaoDaChamada);
         Participar();
     }
 
@@ -74,12 +78,12 @@ public sealed class ListarSessoesDaInscricaoQueryHandlerTests
     {
         JsonElement lida = JsonSerializer.SerializeToElement(PorVideo(null), Json);
 
-        lida.EnumerateObject().Select(campo => campo.Name).Should().Equal("iniciaEm", "terminaEm", "forma", "local", "linkDaEntrevista", "bancaId", "versaoConfiguracaoId");
+        lida.EnumerateObject().Select(campo => campo.Name).Should().Equal("iniciaEm", "terminaEm", "forma", "local", "linkDaEntrevista", "bancaId", "versaoConfiguracaoId", "agendadaEm");
     }
 
     [Fact]
     public void ToString_RespostaComLink_NaoImprimeOLink() =>
-        new SessaoDaInscricaoDto("Entrevista", default, default, null!, CenarioDaAgendaDeTeste.LinkDaEntrevista, null).ToString().Should().NotContain("example.org");
+        new SessaoDaInscricaoDto("Entrevista", default, default, null!, CenarioDaAgendaDeTeste.LinkDaEntrevista, null, null).ToString().Should().NotContain("example.org");
 
     [Fact(DisplayName = "Cada sessão traz o nome da etapa da sua banca na versão que a chamada segue, lida uma só vez")]
     public async Task Handle_DuasSessoesDaMesmaVersao_TrazemAEtapaComUmaLeitura()
@@ -90,6 +94,37 @@ public sealed class ListarSessoesDaInscricaoQueryHandlerTests
 
         sessoes.Select(sessao => sessao.NomeDaEtapa).Should().Equal("ENTREVISTA", "ENTREVISTA");
         await _agenda.Processos.Received(1).ObterVersaoDoProcessoAsync(_processoId, _agenda.VersaoDaChamada.Id, Arg.Any<CancellationToken>());
+    }
+
+    [Fact(DisplayName = "A pessoa vê a tolerância de atraso que valia quando a sessão foi marcada")]
+    public async Task Handle_ComTolerancia_TrazAQueValiaAoMarcar()
+    {
+        DefinirTolerancia(15);
+        Participar(PorVideo(null));
+
+        (await ListarAsync()).Value!.Single().ToleranciaDeAtrasoDaPessoaCandidataEmMinutos.Should().Be(15);
+        await _agenda.Processos.Received(1).ObterVersaoVigenteAsync(_processoId, CenarioDaAgendaDeTeste.Instante, Arg.Any<CancellationToken>());
+    }
+
+    [Fact(DisplayName = "Sem tolerância informada até a marcação, o campo não vem")]
+    public async Task Handle_SemTolerancia_OmiteOCampo()
+    {
+        DefinirTolerancia(null);
+        Participar(PorVideo(null));
+
+        (await UnicaEmJsonAsync()).EnumerateObject().Select(campo => campo.Name).Should().NotContain("toleranciaDeAtrasoDaPessoaCandidataEmMinutos");
+    }
+
+    [Fact(DisplayName = "A sessão de banca cadastrada usa a tolerância definida para a primeira banca do edital na análise")]
+    public async Task Handle_BancaCadastrada_UsaADaPrimeiraBancaDoEdital()
+    {
+        Guid cadastrada = Guid.CreateVersion7();
+        _agenda.Processos.ListarBancasNoCadastroDaUnidadeAsync(_processoId, Arg.Any<CancellationToken>())
+            .Returns([new BancaNoCadastroDaUnidade(cadastrada, _agenda.Banca.BancaId, "Banca da tarde")]);
+        DefinirTolerancia(10);
+        Participar(PorVideo(null) with { BancaId = cadastrada });
+
+        (await ListarAsync()).Value!.Single().ToleranciaDeAtrasoDaPessoaCandidataEmMinutos.Should().Be(10);
     }
 
     [Fact]
@@ -122,7 +157,16 @@ public sealed class ListarSessoesDaInscricaoQueryHandlerTests
         Sessao(FormaDaSessao.Videoconferencia, null, link is null ? null : CenarioDaAgendaDeTeste.Cifrar(link));
 
     private SessaoDaPessoaConvocada Sessao(FormaDaSessao forma, string? local, LinkDaSalaCifrado? link) => new(
-        CenarioDaAgendaDeTeste.Inicio, CenarioDaAgendaDeTeste.Termino, forma, local, link, _agenda.Banca.BancaId, _agenda.VersaoDaChamada.Id);
+        CenarioDaAgendaDeTeste.Inicio, CenarioDaAgendaDeTeste.Termino, forma, local, link, _agenda.Banca.BancaId, _agenda.VersaoDaChamada.Id)
+    {
+        AgendadaEm = CenarioDaAgendaDeTeste.Instante,
+    };
+
+    // A unidade definiu os parâmetros da análise, que a primeira banca do edital identifica, antes de a sessão ser marcada.
+    private void DefinirTolerancia(int? minutos) => _parametros
+        .ObterVigenteEmAsync(_processoId, _agenda.Banca.BancaId, CenarioDaAgendaDeTeste.Instante, Arg.Any<CancellationToken>())
+        .Returns(DefinicaoDosParametrosDaEntrevista.Registrar(_processoId, _agenda.Banca.BancaId, null,
+            ParametrosDaEntrevista.Conferir(30, minutos, null, null).Value!, CenarioDaAgendaDeTeste.Presidencia, CenarioDaAgendaDeTeste.Instante));
 
     private void Participar(params SessaoDaPessoaConvocada[] sessoes) =>
         _reader.ListarDaInscricaoAsync(_inscricaoId, Arg.Any<CancellationToken>()).Returns(sessoes);
@@ -131,5 +175,5 @@ public sealed class ListarSessoesDaInscricaoQueryHandlerTests
         JsonSerializer.SerializeToElement((await ListarAsync()).Value!.Single(), Json);
 
     private Task<Result<IReadOnlyList<SessaoDaInscricaoDto>>> ListarAsync() => ListarSessoesDaInscricaoQueryHandler.Handle(
-        new(_processoId), new InscricaoDoDono(_inscricoes, _usuario), new(_reader, _agenda.Configuracoes(), _agenda.Cifrador), CancellationToken.None);
+        new(_processoId), new InscricaoDoDono(_inscricoes, _usuario), new(_reader, _agenda.Configuracoes(), _agenda.Cifrador, new(_agenda.Configuracoes(), _parametros)), CancellationToken.None);
 }

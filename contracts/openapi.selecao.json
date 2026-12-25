@@ -58241,6 +58241,13 @@
               "null",
               "string"
             ]
+          },
+          "toleranciaDeAtrasoDaPessoaCandidataEmMinutos": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },
