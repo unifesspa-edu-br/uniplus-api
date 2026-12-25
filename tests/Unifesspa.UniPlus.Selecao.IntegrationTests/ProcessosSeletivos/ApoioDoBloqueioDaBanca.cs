@@ -14,6 +14,7 @@ using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
@@ -43,31 +44,41 @@ internal static class ApoioDoBloqueioDaBanca
     {
         VinculosDaBanca banca = VinculosDaBanca.From(comando.FaseId, comando.BancaId, comando.EtapaId).Value!;
         (IVerificadorDeAcesso acessoPadrao, IUnidadeDasBancasNaVersaoVigente fases, IUserContext usuario, IUnitOfWork unidade) = Colaboradores(t, banca);
-        AtuacoesDaPessoaNasBancas leituraDasAtuacoes = new(t.Contexto);
-        (ProcessoSeletivoRepository processos, LeituraDaDesignacao leitura) = MontarLeituraDaDesignacao(t, leituraDasAtuacoes);
-        AtuacoesDaSubstitutaNasBancas atuacoes = new(processos, ExemploDeProcessoSeletivo.Registro, leituraDasAtuacoes);
+        LeituraDaDesignacao leitura = MontarLeituraDaDesignacao(t);
+        AtuacoesDaSubstitutaNasBancas atuacoes = new(new AtuacoesDaPessoaNasBancas(t.Contexto), leitura);
         ComposicaoDaBancaRepository repositorio = new(t.Contexto, Options.Create(new TravaDoProcessoOptions { EsperaMaxima = EsperaMaxima }));
         AutoriaDoAto autoria = new(usuario, new FakeTimeProvider(CenarioDeDesignacaoParaAutorizacao.Inicio.AddDays(1)));
         CifradorDeTextoSensivel cifrador = new(cifra);
-        return new(acesso ?? acessoPadrao, fases, repositorio, new(atuacoes, cifrador, autoria), new(repositorio, leitura, autoria, cifrador), unidade);
+        return new(acesso ?? acessoPadrao, fases, repositorio, new(leitura, repositorio), new(atuacoes, cifrador, autoria),
+            new(repositorio, leitura, autoria, cifrador), unidade);
     }
 
-    internal static Task<Result> ConfirmarAsync(TransacaoQueRetemBloqueios t, CenarioDeDesignacaoParaAutorizacao c, VinculosDaBanca b, DateTimeOffset instante)
+    internal static Task<Result> ConfirmarAsync(TransacaoQueRetemBloqueios t, CenarioDeDesignacaoParaAutorizacao c, VinculosDaBanca b, DateTimeOffset instante,
+        IVerificadorDeAcesso? acesso = null)
     {
-        (IVerificadorDeAcesso acesso, IUnidadeDasBancasNaVersaoVigente fases, IUserContext usuario, IUnitOfWork unidade) = Colaboradores(t, b);
-        (_, LeituraDaDesignacao leitura) = MontarLeituraDaDesignacao(t, new AtuacoesDaPessoaNasBancas(t.Contexto));
-        ConfirmacaoDaComposicaoHandler handler = new(acesso, fases, Repositorio(t, EsperaMaxima), leitura,
+        (IVerificadorDeAcesso acessoPadrao, IUnidadeDasBancasNaVersaoVigente fases, IUserContext usuario, IUnitOfWork unidade) = Colaboradores(t, b);
+        LeituraDaDesignacao leitura = MontarLeituraDaDesignacao(t);
+        ComposicaoDaBancaRepository repositorio = Repositorio(t, EsperaMaxima);
+        ConfirmacaoDaComposicaoHandler handler = new(acesso ?? acessoPadrao, fases, repositorio, new(leitura, repositorio), leitura,
             new AutoriaDoAto(usuario, new FakeTimeProvider(instante)), unidade);
         return handler.Handle(new(c.ProcessoId, b.FaseId, b.EtapaId, b.BancaId, "portaria concorrente"), default);
     }
 
-    private static (ProcessoSeletivoRepository, LeituraDaDesignacao) MontarLeituraDaDesignacao(
-        TransacaoQueRetemBloqueios t, AtuacoesDaPessoaNasBancas leituraDasAtuacoes)
+    internal static LeituraDaDesignacao MontarLeituraDaDesignacao(TransacaoQueRetemBloqueios t) =>
+        new(ProcessoSeletivoRepositoryDeTeste.Criar(t.Contexto), ExemploDeProcessoSeletivo.Registro, Substitute.For<IInscricaoDoSujeitoNoProcesso>(),
+            new AtuacoesDaPessoaNasBancas(t.Contexto), new CadastroDaBancaRepository(t.Contexto));
+
+    /// <summary>Permite o acesso às operações só quando todas as participantes chegaram até ele.</summary>
+    internal static IVerificadorDeAcesso AcessoSincronizado(int participantes)
     {
-        ProcessoSeletivoRepository processos = ProcessoSeletivoRepositoryDeTeste.Criar(t.Contexto);
-        LeituraDaDesignacao leitura = new(processos, ExemploDeProcessoSeletivo.Registro,
-            Substitute.For<IInscricaoDoSujeitoNoProcesso>(), leituraDasAtuacoes);
-        return (processos, leitura);
+        IVerificadorDeAcesso acesso = Substitute.For<IVerificadorDeAcesso>();
+        InicioSimultaneoDeTeste inicio = new(participantes);
+        acesso.ExigirAsync(default!, default, default).ReturnsForAnyArgs(async _ =>
+        {
+            await inicio.AguardarOsOutrosAsync().WaitAsync(EsperaMaxima);
+            return ResultadoDoAcesso.Permitido;
+        });
+        return acesso;
     }
 
     internal static Task<Result> AnteciparAsync(TransacaoQueRetemBloqueios t, CenarioDeDesignacaoParaAutorizacao c, Guid id)

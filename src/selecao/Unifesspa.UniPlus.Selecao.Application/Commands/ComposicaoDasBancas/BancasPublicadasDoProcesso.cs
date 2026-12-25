@@ -8,6 +8,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
+using AtuacaoDeTitular = Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas.AtuacaoEmBancaParalela.AtuacaoDeTitular;
 using BancaResolvida = Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas.AtuacaoEmBancaParalela.BancaResolvida;
 
 /// <summary>
@@ -29,6 +30,11 @@ internal sealed record BancasPublicadas(
 
     /// <summary>A unidade que cada etapa declara para as bancas dela, pelo identificador da etapa; a etapa sem declaração não aparece.</summary>
     internal required IReadOnlyDictionary<Guid, UnidadeResponsavelSnapshot> UnidadesDeclaradasNasEtapas { get; init; }
+
+    /// <summary>As atuações lidas com a banca resolvida; a de banca que não é da configuração fica de fora.</summary>
+    internal IEnumerable<AtuacaoDeTitular> Resolver(IEnumerable<AtuacaoDeTitularEmBanca> lidas) =>
+        lidas.Select(lida => Bancas.AtuacaoNaBanca(lida.Atuacao) is { } atuacao ? new AtuacaoDeTitular(lida.Pessoa, atuacao) : null)
+            .OfType<AtuacaoDeTitular>();
 
     private Guid? DeclaradaNaEtapa(Guid? etapaId) =>
         etapaId is { } etapa ? UnidadesDeclaradasNasEtapas.GetValueOrDefault(etapa)?.OrigemId : null;

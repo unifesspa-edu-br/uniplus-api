@@ -207,15 +207,15 @@ public sealed class AutorizacaoDaComposicaoDaBancaTests
                 .Handle(new(Processo, Fase, etapa, Banca, Guid.NewGuid()), CancellationToken.None);
 
         private Task<Result> Confirmar(Guid? etapa) =>
-            new ConfirmacaoDaComposicaoHandler(Acesso, Fases, Repositorio, LeituraDaDesignacaoSemDados(), AutoriaSemUsuario(), UnidadeDeTrabalho)
+            new ConfirmacaoDaComposicaoHandler(Acesso, Fases, Repositorio, Bloqueio(), LeituraDaDesignacaoSemDados(), AutoriaSemUsuario(), UnidadeDeTrabalho)
                 .Handle(new(Processo, Fase, etapa, Banca, "portaria 01/2026"), CancellationToken.None);
 
         private async Task<string?> Substituir(Guid? etapa)
         {
             AutoriaDoAto autoria = AutoriaSemUsuario();
             ICifradorDeTextoSensivel cifrador = Substitute.For<ICifradorDeTextoSensivel>();
-            AtuacoesDaSubstitutaNasBancas atuacoes = new(Substitute.For<IProcessoSeletivoRepository>(), Substitute.For<IRegistroCodecsEnvelope>(), Substitute.For<IAtuacoesDaPessoaNasBancas>());
-            RegistroDaSubstituicaoNaBancaHandler handler = new(Acesso, Fases, Repositorio,
+            AtuacoesDaSubstitutaNasBancas atuacoes = new(Substitute.For<IAtuacoesDaPessoaNasBancas>(), LeituraDaDesignacaoSemDados());
+            RegistroDaSubstituicaoNaBancaHandler handler = new(Acesso, Fases, Repositorio, Bloqueio(),
                 new SubstituicaoComDesignacaoExistente(atuacoes, cifrador, autoria),
                 new SubstituicaoComSuplenteDaPortaria(Repositorio, LeituraDaDesignacaoSemDados(), autoria, cifrador), UnidadeDeTrabalho);
             DateTimeOffset inicio = DateTimeOffset.UtcNow;
@@ -223,9 +223,12 @@ public sealed class AutorizacaoDaComposicaoDaBancaTests
                 new SubstitutaIndicada(Guid.NewGuid(), null), new DadosDaSubstituicao(inicio, inicio.AddDays(5), "motivo fictício")), CancellationToken.None)).Error?.Code;
         }
 
+        private BloqueioDasBancasParalelas Bloqueio() => new(LeituraDaDesignacaoSemDados(), Repositorio);
+
         private static AutoriaDoAto AutoriaSemUsuario() => new(Substitute.For<IUserContext>(), TimeProvider.System);
 
         private static LeituraDaDesignacao LeituraDaDesignacaoSemDados() => new(Substitute.For<IProcessoSeletivoRepository>(),
-            Substitute.For<IRegistroCodecsEnvelope>(), Substitute.For<IInscricaoDoSujeitoNoProcesso>(), Substitute.For<IAtuacoesDaPessoaNasBancas>());
+            Substitute.For<IRegistroCodecsEnvelope>(), Substitute.For<IInscricaoDoSujeitoNoProcesso>(), Substitute.For<IAtuacoesDaPessoaNasBancas>(),
+            Substitute.For<ICadastroDaBancaRepository>());
     }
 }

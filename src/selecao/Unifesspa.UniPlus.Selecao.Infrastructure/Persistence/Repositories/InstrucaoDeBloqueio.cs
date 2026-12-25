@@ -42,6 +42,10 @@ internal sealed class InstrucaoDeBloqueio
     public static InstrucaoDeBloqueio BancaExclusivaQueAceitaLinhasFilhas { get; } =
         new("SELECT 1 FROM selecao.bancas WHERE id = {1} AND processo_seletivo_id = {2} FOR NO KEY UPDATE");
 
+    /// <summary>As linhas das bancas, na ordem do identificador, sem impedir a inserção de linha com chave estrangeira para elas.</summary>
+    public static InstrucaoDeBloqueio BancasExclusivasQueAceitamLinhasFilhas { get; } =
+        new("SELECT 1 FROM selecao.bancas WHERE id = ANY({1}) AND processo_seletivo_id = {2} ORDER BY id FOR NO KEY UPDATE");
+
     /// <summary>A linha da banca, exclusiva: quem retira sua declaração.</summary>
     public static InstrucaoDeBloqueio BancaExclusiva { get; } =
         new("SELECT 1 FROM selecao.bancas WHERE id = {1} FOR UPDATE");

@@ -2,12 +2,8 @@ namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
 
 using AwesomeAssertions;
 
-using NSubstitute;
-
 using Unifesspa.UniPlus.Authorization.Abstractions;
-using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
-using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
@@ -18,7 +14,6 @@ using static Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.Apoio
 public sealed class SubstituicaoNaBancaConcorrenciaTests(ProcessoSeletivoDbFixture fixture) : IClassFixture<ProcessoSeletivoDbFixture>
 {
     private const int RepeticoesPadrao = 20;
-    private static readonly TimeSpan PrazoDaLargada = TimeSpan.FromSeconds(20);
 
     [Theory]
     [InlineData(5, 7)]
@@ -39,7 +34,7 @@ public sealed class SubstituicaoNaBancaConcorrenciaTests(ProcessoSeletivoDbFixtu
         await using TransacaoQueRetemBloqueios primeira = await TransacaoQueRetemBloqueios.IniciarAsync(fixture);
         await using TransacaoQueRetemBloqueios segunda = await TransacaoQueRetemBloqueios.IniciarAsync(fixture);
         IUniPlusEncryptionService cifra = Cifra();
-        IVerificadorDeAcesso acesso = CriarAcessoSincronizado();
+        IVerificadorDeAcesso acesso = AcessoSincronizado(2);
         RegistrarSubstituicaoNaBancaCommand comando1 = Comando(cenario, 2, 4);
         RegistrarSubstituicaoNaBancaCommand comando2 = Comando(cenario, inicio, fim);
         Result<Guid>[] resultados = await Task.WhenAll(RegistrarAsync(primeira, cifra, acesso, comando1),
@@ -47,18 +42,6 @@ public sealed class SubstituicaoNaBancaConcorrenciaTests(ProcessoSeletivoDbFixtu
         resultados.Count(r => r.IsSuccess).Should().Be(sobrepostos ? 1 : 2);
         if (sobrepostos) { resultados.Single(r => r.IsFailure).Error!.Code.Should().Be(ComposicaoDaBancaErrorCodes.PeriodoSobreposto); }
         (await cenario.SubstituicoesDaBancaAsync(cenario.Banca.BancaId)).Should().Be(sobrepostos ? 1 : 2);
-    }
-
-    private static IVerificadorDeAcesso CriarAcessoSincronizado()
-    {
-        IVerificadorDeAcesso acesso = Substitute.For<IVerificadorDeAcesso>();
-        InicioSimultaneoDeTeste inicio = new(2);
-        acesso.ExigirAsync(default!, default, default).ReturnsForAnyArgs(async _ =>
-        {
-            await inicio.AguardarOsOutrosAsync().WaitAsync(PrazoDaLargada);
-            return ResultadoDoAcesso.Permitido;
-        });
-        return acesso;
     }
 
     private static async Task<Result<Guid>> RegistrarAsync(TransacaoQueRetemBloqueios transacao, IUniPlusEncryptionService cifra,
@@ -73,5 +56,4 @@ public sealed class SubstituicaoNaBancaConcorrenciaTests(ProcessoSeletivoDbFixtu
         new(cenario.ProcessoId, cenario.Banca.FaseId, null, cenario.Banca.BancaId, cenario.Presidencia.Id,
             new(cenario.VicePresidencia.Id, null), new(CenarioDeDesignacaoParaAutorizacao.Inicio.AddDays(inicio),
                 CenarioDeDesignacaoParaAutorizacao.Inicio.AddDays(fim), "motivo"));
-
 }

@@ -23,11 +23,11 @@ internal sealed class TransacaoQueRetemBloqueios : IAsyncDisposable
 
     public RascunhoDeProcessoSeletivoRepository Repositorio { get; }
 
-    public static async Task<TransacaoQueRetemBloqueios> IniciarAsync(ProcessoSeletivoDbFixture fixture)
-    {
-        UniPlusDbContext contexto = fixture.CreateDbContext();
-        return new TransacaoQueRetemBloqueios(contexto, await contexto.Database.BeginTransactionAsync());
-    }
+    public static Task<TransacaoQueRetemBloqueios> IniciarAsync(ProcessoSeletivoDbFixture fixture) => IniciarAsync(fixture.CreateDbContext());
+
+    /// <summary>Abre a transação no contexto dado, que passa a ser descartado com ela.</summary>
+    public static async Task<TransacaoQueRetemBloqueios> IniciarAsync(UniPlusDbContext contexto) =>
+        new(contexto, await contexto.Database.BeginTransactionAsync());
 
     public Task ConfirmarAsync() => _transacao.CommitAsync();
 

@@ -69,9 +69,8 @@ internal sealed class ComposicaoDaBancaRepository(UniPlusDbContext contexto, IOp
     {
         ArgumentNullException.ThrowIfNull(bancas);
         if (contexto.Database.CurrentTransaction is null)
-            throw new InvalidOperationException("O encaminhamento às bancas exige transação aberta.");
-        foreach (Guid banca in bancas.Distinct().Order())
-            await _bloqueio.AdquirirAsync(InstrucaoDeBloqueio.BancaExclusivaQueAceitaLinhasFilhas, banca, processoId, cancellationToken).ConfigureAwait(false);
+            throw new InvalidOperationException("O bloqueio das bancas exige transação aberta.");
+        await _bloqueio.AdquirirAsync(InstrucaoDeBloqueio.BancasExclusivasQueAceitamLinhasFilhas, bancas, processoId, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task TravarParaRetiradaAsync(IReadOnlyCollection<Guid> bancas, CancellationToken cancellationToken)

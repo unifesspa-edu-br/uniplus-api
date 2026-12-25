@@ -21,6 +21,11 @@ public static class CadastroDaBancaErrorCodes
     /// <summary>Dois períodos de trabalho da mesma banca coincidem em parte.</summary>
     public const string PeriodosDeTrabalhoSobrepostos = "CadastroDaBanca.PeriodosDeTrabalhoSobrepostos";
 
+    /// <summary>
+    /// Com os períodos informados, alguém atuaria em duas bancas da mesma análise no mesmo horário, ou uma delas ficaria sem períodos.
+    /// </summary>
+    public const string IntegranteComHorarioCoincidente = "CadastroDaBanca.IntegranteComHorarioCoincidente";
+
     /// <summary>A duração da entrevista não foi informada ou é menor que um minuto.</summary>
     public const string DuracaoDaEntrevistaInvalida = "CadastroDaBanca.DuracaoDaEntrevistaInvalida";
 

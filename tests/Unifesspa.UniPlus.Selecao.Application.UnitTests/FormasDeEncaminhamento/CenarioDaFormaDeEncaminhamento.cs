@@ -180,6 +180,7 @@ internal sealed class CenarioDaFormaDeEncaminhamento
         Processos.TravarParaLeituraAsync(ProcessoId, Arg.Any<CancellationToken>()).Returns(Task.CompletedTask).AndDoes(_ => Roteiro.Add("trava o processo"));
         Processos.ObterVersaoVigenteAsync(ProcessoId, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
             .Returns(versao).AndDoes(_ => Roteiro.Add("lê a versão vigente"));
+        Processos.ObterVersaoAtualAsync(ProcessoId, Arg.Any<CancellationToken>()).Returns(versao).AndDoes(_ => Roteiro.Add("lê a última versão"));
     }
 
     private void PrepararAcesso(ConfiguracaoPublicada configuracao)

@@ -114,7 +114,8 @@ internal sealed class CenarioDaConsultaDeConta
         Processos.ObterVersaoAtualAsync(default, default).ReturnsForAnyArgs(versao);
         Codecs.Reidratar(default!).ReturnsForAnyArgs(Result<EnvelopeReidratado>.Success(documento));
 
-        return new(Processos, Codecs, Substitute.For<IInscricaoDoSujeitoNoProcesso>(), Substitute.For<IAtuacoesDaPessoaNasBancas>());
+        return new(Processos, Codecs, Substitute.For<IInscricaoDoSujeitoNoProcesso>(), Substitute.For<IAtuacoesDaPessoaNasBancas>(),
+            Substitute.For<ICadastroDaBancaRepository>());
     }
 
     private static (EnvelopeReidratado DocumentoPublicado, (Guid Fase, Guid Banca)[] Bancas) ProcessoNaUnidade(UnidadeResponsavelSnapshot unidade)

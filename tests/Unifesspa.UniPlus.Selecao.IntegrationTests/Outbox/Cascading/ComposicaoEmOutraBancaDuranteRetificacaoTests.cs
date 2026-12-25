@@ -8,13 +8,17 @@ using AwesomeAssertions;
 [Collection(CascadingCollection.Name)]
 public sealed class ComposicaoEmOutraBancaDuranteRetificacaoTests(CascadingFixture fixture)
 {
+    // A confirmação bloqueia todas as bancas da mesma análise; só a banca de outra análise a deixa concluir durante a retificação.
+    private const string BancaDeOutraAnalise = "BANCA_HOMOLOGACAO_INSCRICOES";
+
     [Fact]
     public async Task Confirmar_RetificacaoRetidaEmOutraBanca_ConcluiSemBloqueio()
     {
         await using CenarioDaRetificacaoConcorrenteComAComposicao retificacao = new(fixture);
         await using CenarioDaComposicaoConcorrenteComARetirada composicao = new(fixture);
         (_, Guid processo, Guid fase, Guid mantida, _, JsonObject vigente, _) = await new CenarioDeProcessoComDuasBancas(fixture)
-            .PublicarComDuasBancasAsync(nameof(Confirmar_RetificacaoRetidaEmOutraBanca_ConcluiSemBloqueio), retificacao.Cliente);
+            .PublicarComDuasBancasAsync(nameof(Confirmar_RetificacaoRetidaEmOutraBanca_ConcluiSemBloqueio), retificacao.Cliente,
+                tipoBancaRetirada: BancaDeOutraAnalise);
         await composicao.PrepararComposicaoAsync(processo, mantida);
         (Task<HttpResponseMessage> operacao, _) = await retificacao.ReterRetificacaoAsync(processo, vigente);
         await ConfirmarSemEsperaAsync(retificacao, composicao, processo, fase, mantida);

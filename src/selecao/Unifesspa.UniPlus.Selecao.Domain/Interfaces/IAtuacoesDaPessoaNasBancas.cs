@@ -11,7 +11,7 @@ public sealed record AtuacaoDaPessoaEmBanca(Guid BancaId, DateTimeOffset Inicio,
 /// <summary>Uma pessoa e o período em que ela é titular ou substituta de uma banca.</summary>
 public sealed record AtuacaoDeTitularEmBanca(PessoaDaBanca Pessoa, AtuacaoDaPessoaEmBanca Atuacao);
 
-/// <summary>Lê o que uma pessoa faz nas bancas de um processo seletivo.</summary>
+/// <summary>Lê o que uma pessoa faz nas bancas de um processo seletivo. A banca encerrada fica de fora: nela ninguém mais atua.</summary>
 public interface IAtuacoesDaPessoaNasBancas
 {
     /// <summary>
@@ -27,4 +27,10 @@ public interface IAtuacoesDaPessoaNasBancas
     /// </summary>
     Task<IReadOnlyList<AtuacaoDeTitularEmBanca>> ObterTitularesEmOutrasBancasAsync(Guid processoId, Guid bancaAtualId,
         IReadOnlyCollection<PessoaDaBanca> pessoas, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Quem atua na banca, como titular de designação registrada e não revogada ou como substituta, de qualquer período, inclusive
+    /// futuro. Uma única consulta.
+    /// </summary>
+    Task<IReadOnlyList<AtuacaoDeTitularEmBanca>> ObterNaBancaAsync(Guid processoId, Guid bancaId, CancellationToken cancellationToken);
 }

@@ -38,7 +38,7 @@ public sealed record RegistrarSubstituicaoNaBancaCommand(Guid ProcessoId, Guid F
 }
 
 public sealed class RegistroDaSubstituicaoNaBancaHandler(IVerificadorDeAcesso acesso, IUnidadeDasBancasNaVersaoVigente fases,
-    IComposicaoDaBancaRepository repositorio, SubstituicaoComDesignacaoExistente designacaoExistente,
+    IComposicaoDaBancaRepository repositorio, BloqueioDasBancasParalelas bloqueio, SubstituicaoComDesignacaoExistente designacaoExistente,
     SubstituicaoComSuplenteDaPortaria suplenteDaPortaria, IUnitOfWork unidade)
 {
     public async Task<Result<Guid>> Handle(RegistrarSubstituicaoNaBancaCommand comando, CancellationToken cancellationToken)
@@ -48,6 +48,7 @@ public sealed class RegistroDaSubstituicaoNaBancaHandler(IVerificadorDeAcesso ac
             (acesso, fases), (comando.ProcessoId, comando.FaseId, comando.EtapaId, comando.BancaId), PermissaoSelecao.BancasDesignar,
             ComposicaoDaBancaErrors.ComposicaoNaoEncontrada(comando.BancaId), cancellationToken).ConfigureAwait(false);
         if (resultadoDoAcesso.IsFailure) { return Result<Guid>.Failure(resultadoDoAcesso.Error!); }
+        await bloqueio.BloquearAsync(comando.ProcessoId, comando.BancaId, cancellationToken).ConfigureAwait(false);
         ComposicaoDaBanca? composicao = await repositorio.ObterParaAlterarDesignacoesESubstituicoesAsync(comando.ProcessoId, comando.FaseId,
             comando.EtapaId, comando.BancaId, cancellationToken).ConfigureAwait(false);
         if (composicao is null) { return Result<Guid>.Failure(ComposicaoDaBancaErrors.ComposicaoNaoEncontrada(comando.BancaId)); }

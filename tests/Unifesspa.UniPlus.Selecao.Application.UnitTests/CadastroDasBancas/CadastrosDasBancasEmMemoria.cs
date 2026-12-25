@@ -25,9 +25,12 @@ internal sealed class CadastrosDasBancasEmMemoria(List<string> roteiro, IEnumera
         Task.FromResult(Bancas.SingleOrDefault(banca => banca.Id == bancaId && banca.ProcessoSeletivoId == processoId && !banca.EstaRetirada()));
 
     public Task<IReadOnlyDictionary<Guid, CadastroNaRevisao>> ListarParaLeituraAsync(
-        Guid processoId, IReadOnlyCollection<Guid> bancas, CancellationToken cancellationToken) =>
-        Task.FromResult<IReadOnlyDictionary<Guid, CadastroNaRevisao>>(Gravados.Where(cadastro => bancas.Contains(cadastro.Id))
+        Guid processoId, IReadOnlyCollection<Guid> bancas, CancellationToken cancellationToken)
+    {
+        roteiro.Add("lê os horários");
+        return Task.FromResult<IReadOnlyDictionary<Guid, CadastroNaRevisao>>(Gravados.Where(cadastro => bancas.Contains(cadastro.Id))
             .ToDictionary(static cadastro => cadastro.Id, cadastro => new CadastroNaRevisao(cadastro, ObterRevisao(cadastro))));
+    }
 
     public Task<IReadOnlySet<Guid>> ListarEncerradasAsync(Guid processoId, IReadOnlyCollection<Guid> bancas, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlySet<Guid>>(Gravados.Where(cadastro => bancas.Contains(cadastro.Id) && cadastro.EstaEncerrada())

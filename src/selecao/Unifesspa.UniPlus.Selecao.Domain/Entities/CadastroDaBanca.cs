@@ -76,7 +76,7 @@ public sealed class CadastroDaBanca : EntityBase
     /// <summary>
     /// Substitui o nome, o local e os períodos pelos informados e registra o que mudou. O pedido que repete o cadastro não muda nada.
     /// </summary>
-    /// <returns>A recusa da banca encerrada, sozinha; ou todas as recusas do nome, do local e dos períodos, sem mudar o cadastro.</returns>
+    /// <returns>A recusa da banca encerrada, sozinha; ou todas as recusas do nome, do local, dos períodos e dos horários de quem integra a banca, sem mudar o cadastro.</returns>
     public Result Alterar(DadosDoCadastroDaBanca dados, PessoaDaBanca autora, DateTimeOffset instante)
     {
         ArgumentNullException.ThrowIfNull(dados);

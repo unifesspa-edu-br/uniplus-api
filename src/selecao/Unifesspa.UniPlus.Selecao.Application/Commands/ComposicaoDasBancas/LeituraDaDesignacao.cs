@@ -15,11 +15,11 @@ using Contexto = Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas.AtuacaoEmB
 using ContextoDosTitulares = Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas.AtuacaoEmBancaParalela.ContextoDosTitulares;
 
 /// <summary>
-/// Lê o que as designações precisam saber fora da composição: a configuração publicada vigente, as inscrições enviadas e o
-/// que cada pessoa faz nas outras bancas do processo. Cada leitura serve só à conferência que depende dela.
+/// Lê o que as designações precisam saber fora da composição: a configuração publicada vigente, as inscrições enviadas, o
+/// que cada pessoa faz nas outras bancas do processo e os horários delas. Cada leitura serve só à conferência que depende dela.
 /// </summary>
 public sealed class LeituraDaDesignacao(IProcessoSeletivoRepository processos, IRegistroCodecsEnvelope codecs,
-    IInscricaoDoSujeitoNoProcesso inscricoes, IAtuacoesDaPessoaNasBancas atuacoes)
+    IInscricaoDoSujeitoNoProcesso inscricoes, IAtuacoesDaPessoaNasBancas atuacoes, ICadastroDaBancaRepository cadastros)
 {
     internal Task<Result<BancasPublicadas?>> BancasPublicadasAsync(Guid processoId, CancellationToken cancellationToken) =>
         BancasPublicadasDoProcesso.LerAsync(processos, codecs, processoId, cancellationToken);
@@ -40,15 +40,25 @@ public sealed class LeituraDaDesignacao(IProcessoSeletivoRepository processos, I
         return impedidas;
     }
 
-    /// <summary>As titularidades, nas outras bancas do processo, das pessoas das linhas dadas, numa só consulta.</summary>
-    internal async Task<ContextoDosTitulares> TitularesEmOutrasBancasAsync(Guid processoId, BancasPublicadas publicadas,
-        BancaResolvida banca, IReadOnlyList<DesignacaoNaBanca> linhas, CancellationToken cancellationToken)
+    /// <summary>O que as pessoas das linhas dadas fazem nas outras bancas do processo e os horários das que são paralelas.</summary>
+    internal Task<ContextoDosTitulares> TitularesEmOutrasBancasAsync(Guid processoId, BancasPublicadas publicadas,
+        BancaResolvida banca, IReadOnlyList<DesignacaoNaBanca> linhas, CancellationToken cancellationToken) =>
+        EmOutrasBancasAsync(processoId, publicadas, banca, [.. linhas.Select(static linha => linha.Pessoa)], cancellationToken);
+
+    /// <summary>
+    /// Quem atua na banca e o que essas pessoas fazem nas outras, para conferir a mudança dos períodos dela; nulo quando ninguém atua na
+    /// banca. A configuração é lida aqui, depois do bloqueio de quem chama, e já traz a banca cadastrada durante a espera.
+    /// </summary>
+    internal async Task<Result<IntegrantesDaBanca?>> IntegrantesAsync(Guid processoId, Guid bancaId, CancellationToken cancellationToken)
     {
-        IReadOnlyList<AtuacaoDeTitularEmBanca> lidas = linhas.Count == 0 ? [] : await atuacoes.ObterTitularesEmOutrasBancasAsync(
-            processoId, banca.BancaId, [.. linhas.Select(l => l.Pessoa)], cancellationToken).ConfigureAwait(false);
-        return new(banca, [.. lidas
-            .Select(t => publicadas.Bancas.AtuacaoNaBanca(t.Atuacao) is { } atuacao ? new AtuacaoDeTitular(t.Pessoa, atuacao) : null)
-            .OfType<AtuacaoDeTitular>()]);
+        IReadOnlyList<AtuacaoDeTitularEmBanca> naBanca = await atuacoes.ObterNaBancaAsync(processoId, bancaId, cancellationToken).ConfigureAwait(false);
+        if (naBanca.Count == 0) { return Result<IntegrantesDaBanca?>.Success(null); }
+        Result<BancasPublicadas?> lida = await BancasPublicadasAsync(processoId, cancellationToken).ConfigureAwait(false);
+        if (lida.IsFailure) { return Result<IntegrantesDaBanca?>.Failure(lida.Error!); }
+        return Result<IntegrantesDaBanca?>.Success(lida.Value is { } publicadas && publicadas.Bancas.Buscar(bancaId) is { } banca
+            ? new([.. publicadas.Resolver(naBanca)], await EmOutrasBancasAsync(
+                processoId, publicadas, banca, [.. naBanca.Select(static integrante => integrante.Pessoa)], cancellationToken).ConfigureAwait(false))
+            : null);
     }
 
     /// <summary>O que a pessoa substituta faz em outras bancas no período; nulo quando não atua em nenhuma.</summary>
@@ -58,6 +68,37 @@ public sealed class LeituraDaDesignacao(IProcessoSeletivoRepository processos, I
         IReadOnlyList<AtuacaoDaPessoaEmBanca> lidas = await atuacoes.ObterEmOutrasBancasAsync(processoId, banca.BancaId,
             substituta.Pessoa, substituta.Periodo, cancellationToken).ConfigureAwait(false);
         return lidas.Count == 0 ? null :
-            new Contexto(banca, [.. lidas.Select(publicadas.Bancas.AtuacaoNaBanca).OfType<Atuacao>()]);
+            await ContextoDaSubstitutaAsync(processoId, publicadas, banca, lidas, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>As atuações lidas da pessoa substituta, com as bancas resolvidas e os horários das que são paralelas.</summary>
+    internal async Task<Contexto> ContextoDaSubstitutaAsync(Guid processoId, BancasPublicadas publicadas, BancaResolvida banca,
+        IReadOnlyList<AtuacaoDaPessoaEmBanca> lidas, CancellationToken cancellationToken)
+    {
+        Atuacao[] emOutras = [.. lidas.Select(publicadas.Bancas.AtuacaoNaBanca).OfType<Atuacao>()];
+        return new(banca, emOutras) { Horarios = await HorariosAsync(processoId, banca, emOutras, cancellationToken).ConfigureAwait(false) };
+    }
+
+    private async Task<ContextoDosTitulares> EmOutrasBancasAsync(Guid processoId, BancasPublicadas publicadas, BancaResolvida banca,
+        IReadOnlyCollection<PessoaDaBanca> pessoas, CancellationToken cancellationToken)
+    {
+        IReadOnlyList<AtuacaoDeTitularEmBanca> lidas = pessoas.Count == 0 ? [] :
+            await atuacoes.ObterTitularesEmOutrasBancasAsync(processoId, banca.BancaId, pessoas, cancellationToken).ConfigureAwait(false);
+        AtuacaoDeTitular[] emOutras = [.. publicadas.Resolver(lidas)];
+        return new(banca, emOutras)
+        {
+            Horarios = await HorariosAsync(processoId, banca, emOutras.Select(static titular => titular.Atuacao), cancellationToken).ConfigureAwait(false),
+        };
+    }
+
+    // Uma só consulta traz os horários da banca e das paralelas em que alguém atua; sem nenhuma, não há horário a comparar.
+    private async Task<HorariosDeTrabalhoDasBancas> HorariosAsync(Guid processoId, BancaResolvida banca, IEnumerable<Atuacao> emOutras,
+        CancellationToken cancellationToken)
+    {
+        Guid[] paralelas = [.. emOutras.Select(static atuacao => atuacao.Banca).Where(outra => AtuacaoEmBancaParalela.EhParalela(banca, outra))
+            .Select(static outra => outra.BancaId).Distinct()];
+        return paralelas.Length == 0 ? HorariosDeTrabalhoDasBancas.NaoInformados : HorariosDeTrabalhoDasBancas.Dos(
+            (await cadastros.ListarParaLeituraAsync(processoId, [banca.BancaId, .. paralelas], cancellationToken).ConfigureAwait(false))
+                .Values.Select(static lido => lido.Cadastro));
     }
 }

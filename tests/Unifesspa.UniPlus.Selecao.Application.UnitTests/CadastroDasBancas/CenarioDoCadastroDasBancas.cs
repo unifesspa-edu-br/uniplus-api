@@ -4,6 +4,7 @@ using AwesomeAssertions;
 
 using NSubstitute;
 
+using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
@@ -41,8 +42,9 @@ internal sealed class CenarioDoCadastroDasBancas
             .ComSessao("hetero");
         if (unidadeDaEtapa is not null) _bancas.ComUnidadeDasBancas("hetero", unidadeDaEtapa);
         Processo = new(_bancas);
-        Processo.Composicoes.TravarParaEncaminharAsync(default, default!, default).ReturnsForAnyArgs(Task.CompletedTask)
-            .AndDoes(chamada => Processo.Roteiro.Add(chamada.Arg<IReadOnlyCollection<Guid>>().Single() == Documental ? "trava a primeira banca" : "trava a banca"));
+        Processo.Composicoes.TravarParaEncaminharAsync(default, default!, default)
+            .ReturnsForAnyArgs(chamada => TravarAsync(chamada.Arg<IReadOnlyCollection<Guid>>()));
+        Atuacoes = new(Processo.Roteiro);
         Acesso = new(Processo.Acesso, Processo.Fases, Processo.Processos, Processo.Analises);
         SobTrava = new(Processo.Composicoes, Processo.Cadastros);
     }
@@ -61,6 +63,14 @@ internal sealed class CenarioDoCadastroDasBancas
     internal CenarioDaFormaDeEncaminhamento Processo { get; }
 
     internal IAvaliacoesDaConvocacaoRepository Avaliacoes { get; } = Substitute.For<IAvaliacoesDaConvocacaoRepository>();
+
+    internal AtuacoesNasBancasEmMemoria Atuacoes { get; }
+
+    /// <summary>As bancas do último bloqueio.</summary>
+    internal IReadOnlyCollection<Guid> Travadas { get; private set; } = [];
+
+    /// <summary>O que outra pessoa faz, uma vez, enquanto a próxima operação espera o bloqueio.</summary>
+    internal Func<Task>? DuranteAEspera { get; set; }
 
     internal Guid Documental => _bancas.DaFase("documental");
 
@@ -95,7 +105,9 @@ internal sealed class CenarioDoCadastroDasBancas
     }
 
     internal Task<Result<RevisaoDoRegistro>> Alterar(Guid banca, DadosDoCadastroDaBanca dados, PrecondicaoIfMatch lida, Guid? etapa = null) =>
-        new AlterarCadastroDaBancaCommandHandler(Acesso, SobTrava, Processo.Cadastros, CenarioDaFormaDeEncaminhamento.Autoria(), Processo.Unidade())
+        new AlterarCadastroDaBancaCommandHandler(Acesso, SobTrava, Processo.Cadastros,
+                new(Processo.Processos, Processo.Codecs, Substitute.For<IInscricaoDoSujeitoNoProcesso>(), Atuacoes, Processo.Cadastros),
+                CenarioDaFormaDeEncaminhamento.Autoria(), Processo.Unidade())
             .Handle(new(NoLugar(banca, etapa), dados, lida), CancellationToken.None);
 
     internal Task<Result<RevisaoDoRegistro>> DefinirDuracao(Guid declarada, int? minutos, PrecondicaoIfMatch lida, Guid? etapa = null) =>
@@ -106,6 +118,11 @@ internal sealed class CenarioDoCadastroDasBancas
     internal Task<Result> Encerrar(Guid banca, Guid? etapa = null) =>
         new EncerrarBancaCommandHandler(Acesso, SobTrava, Avaliacoes, CenarioDaFormaDeEncaminhamento.Autoria(), Processo.Unidade())
             .Handle(new(NoLugar(banca, etapa)), CancellationToken.None);
+
+    /// <summary>A revisão do cadastro que a unidade leria agora.</summary>
+    internal RevisaoDoRegistro RevisaoDa(Guid banca) =>
+        Processo.Cadastros.Gravados.SingleOrDefault(cadastro => cadastro.Id == banca) is { } cadastro
+            ? Processo.Cadastros.ObterRevisao(cadastro) : RevisaoDoRegistro.SemRegistro;
 
     internal void DeixarSemResultado(Guid banca, int pessoas) =>
         Avaliacoes.ContarSemResultadoNaBancaAsync(banca, Arg.Any<CancellationToken>()).Returns(pessoas);
@@ -125,6 +142,18 @@ internal sealed class CenarioDoCadastroDasBancas
 
     private static string[] Recusas(IEnumerable<FieldError> erros) =>
         [.. erros.Select(static erro => erro.Field is null ? erro.Error.Code : $"{erro.Field}: {erro.Error.Code}")];
+
+    private async Task TravarAsync(IReadOnlyCollection<Guid> bancas)
+    {
+        if (DuranteAEspera is { } outraOperacao)
+        {
+            DuranteAEspera = null;
+            await outraOperacao();
+        }
+
+        Travadas = bancas;
+        Processo.Roteiro.Add(bancas.Count > 1 ? "trava as bancas da análise" : bancas.Single() == Documental ? "trava a primeira banca" : "trava a banca");
+    }
 
     private BancaNoLugar NoLugar(Guid banca, Guid? etapa) => new(Processo.ProcessoId, Processo.FaseId, etapa, banca);
 }

@@ -31,6 +31,10 @@ public static class CadastroDaBancaErrors
     public static DomainError PeriodosDeTrabalhoSobrepostos() => new(CadastroDaBancaErrorCodes.PeriodosDeTrabalhoSobrepostos,
         "O período de trabalho coincide em parte com outro da mesma banca.");
 
+    public static DomainError IntegranteComHorarioCoincidente() => new(CadastroDaBancaErrorCodes.IntegranteComHorarioCoincidente,
+        "Há pessoa que atua nesta banca e em outra da mesma análise. As duas precisam ter períodos de trabalho, e eles não podem coincidir "
+        + "enquanto ela atuar em ambas.");
+
     public static DomainError DuracaoDaEntrevistaInvalida() => new(CadastroDaBancaErrorCodes.DuracaoDaEntrevistaInvalida,
         "Informe a duração da entrevista em minutos, a partir de 1.");
 

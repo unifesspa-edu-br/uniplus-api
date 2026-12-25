@@ -8,6 +8,9 @@ public sealed record DadosDoCadastroDaBanca(string? Nome, string? Local, IReadOn
 {
     /// <summary>Se a fase é organizada em chamadas: nela, cada período diz de que chamada é; nas outras, nenhum diz.</summary>
     public bool FaseOrganizadaEmChamadas { get; init; } = true;
+
+    /// <summary>Quem já atua na banca e em outras, para conferir os horários; nulo quando ninguém atua nas duas.</summary>
+    internal IntegrantesDaBanca? Integrantes { get; init; }
 }
 
 /// <summary>Um período de trabalho informado pela unidade, ainda sem conferir.</summary>
