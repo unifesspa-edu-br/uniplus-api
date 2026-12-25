@@ -194,14 +194,16 @@ public sealed class ConsultasDaFormaDeEncaminhamentoTests
             .Should().Equal((false, true), (true, false), (false, true));
     }
 
-    [Fact(DisplayName = "Fora de fase organizada em chamadas, a lista vem vazia e a análise não é encontrada")]
-    public async Task FaseSemChamadas_NadaAMostrar()
+    [Fact(DisplayName = "Fora de fase organizada em chamadas, a lista traz a análise sem modo, e a consulta do modo não a encontra")]
+    public async Task FaseSemChamadas_AnaliseSemModo()
     {
         ConfiguracaoComBancasDeTeste bancas = new ConfiguracaoComBancasDeTeste(organizadaEmChamadas: false)
             .ComBancaNaFase("primeira", TipoDeBanca.AnaliseDocumental, Modalidades);
         CenarioDaFormaDeEncaminhamento cenario = new(bancas);
 
-        (await cenario.Listar()).Value!.Analises.Should().BeEmpty();
+        AnaliseComBancasDto analise = (await cenario.Listar()).Value!.Analises.Should().ContainSingle().Which;
+
+        (analise.BancaDeclaradaId, analise.FormaDeEncaminhamento).Should().Be((bancas.DaFase("primeira"), null));
         (await cenario.Obter(bancas.DaFase("primeira"))).Error!.Code.Should().Be(ComposicaoDaBancaErrorCodes.ComposicaoNaoEncontrada);
     }
 

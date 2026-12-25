@@ -15,7 +15,7 @@ internal static class ProjecaoDoCadastroDasBancas
     internal static IReadOnlyList<BancaDaAnaliseDto> Bancas(
         AnaliseComBancas analise, IReadOnlyDictionary<Guid, SituacaoDaBancaAgora> situacoes, CadastrosDasAnalises cadastros) =>
         [.. analise.Bancas.Select((banca, posicao) => Banca(
-            (banca.Id, posicao + 1), situacoes[banca.Id], analise.OrigemDa(banca), cadastros.PorBanca.GetValueOrDefault(banca.Id)))];
+            banca, posicao + 1, situacoes[banca.Id], analise.OrigemDa(banca), cadastros.PorBanca.GetValueOrDefault(banca.Id)))];
 
     /// <summary>A duração da entrevista da análise e a revisão dela.</summary>
     internal static (int? Minutos, string ETag) Duracao(AnaliseComBancas analise, CadastrosDasAnalises cadastros)
@@ -24,11 +24,12 @@ internal static class ProjecaoDoCadastroDasBancas
         return (ultima?.Minutos, (ultima?.ComoRevisao() ?? RevisaoDoRegistro.SemRegistro).ETag);
     }
 
-    private static BancaDaAnaliseDto Banca((Guid Id, int Numero) banca, SituacaoDaBancaAgora agora, Guid? origem, CadastroNaRevisao? lido) =>
-        new(banca.Id, banca.Numero, agora.Pronta, Integrantes(agora))
+    private static BancaDaAnaliseDto Banca(BancaDaAnalise banca, int numero, SituacaoDaBancaAgora agora, Guid? origem, CadastroNaRevisao? lido) =>
+        new(banca.Id, numero, agora.Pronta, Integrantes(agora))
         {
             Nome = lido?.Cadastro.Nome,
             Local = lido?.Cadastro.Local,
+            LocalDoEdital = banca.Sessao?.Local,
             PeriodosDeTrabalho = [.. (lido?.Cadastro.PeriodosDeTrabalho ?? [])
                 .Select(static periodo => new PeriodoDeTrabalhoDaBancaDto(periodo.NumeroDaChamada, periodo.IniciaEm, periodo.TerminaEm))],
             Situacao = CodigoComRotulo<SituacaoDoFuncionamentoDaBanca>.De(lido?.Cadastro.EstaEncerrada() == true
