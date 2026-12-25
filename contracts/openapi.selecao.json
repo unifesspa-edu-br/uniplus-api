@@ -27733,6 +27733,31 @@
           }
         }
       },
+      "ApuracaoDaVotacaoDto": {
+        "required": [
+          "sentido",
+          "formaDoResultado",
+          "favoraveis",
+          "desfavoraveis"
+        ],
+        "type": "object",
+        "properties": {
+          "sentido": {
+            "$ref": "#/components/schemas/SentidoDoMotivo"
+          },
+          "formaDoResultado": {
+            "$ref": "#/components/schemas/FormaDoResultado"
+          },
+          "favoraveis": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "desfavoraveis": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "AreaDoEnemNoCalculoDto": {
         "required": [
           "codigo",
@@ -39594,6 +39619,42 @@
         "type": "string",
         "description": "- \u0060TODOS_OS_TITULARES\u0060: Todos os titulares votam\n- \u0060PRESIDENCIA_NO_QUORUM\u0060: A presid\u00EAncia encerra ao atingir o qu\u00F3rum"
       },
+      "EncerramentoDaVotacaoDto": {
+        "required": [
+          "votacaoId",
+          "numeroDaVotacao"
+        ],
+        "type": "object",
+        "properties": {
+          "votacaoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "numeroDaVotacao": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "novaVotacao": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "EncerrarVotacaoRequest": {
+        "required": [
+          "numeroDaVotacao"
+        ],
+        "type": "object",
+        "properties": {
+          "numeroDaVotacao": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "EnvioDeFormulario": {
         "required": [
           "formularioCodigo",
@@ -40986,6 +41047,31 @@
         "type": "string",
         "description": "- \u0060PARA_BAIXAR\u0060: Para baixar \u2014 O navegador baixa o arquivo.\n- \u0060PARA_VER\u0060: Para ver \u2014 O navegador exibe PDF, JPEG e PNG; qualquer outro tipo \u00E9 baixado."
       },
+      "FormaDoResultado": {
+        "required": [
+          "codigo",
+          "rotulo"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "$ref": "#/components/schemas/FormaDoResultadoCodigo"
+          },
+          "rotulo": {
+            "type": "string"
+          }
+        }
+      },
+      "FormaDoResultadoCodigo": {
+        "enum": [
+          "UNANIMIDADE",
+          "MAIORIA",
+          "VOTO_DE_DESEMPATE",
+          "REGRA_SEM_UNANIMIDADE"
+        ],
+        "type": "string",
+        "description": "- \u0060UNANIMIDADE\u0060: Unanimidade \u2014 Todos os votos foram no mesmo sentido.\n- \u0060MAIORIA\u0060: Maioria \u2014 O sentido vencedor teve a maioria que o edital exige.\n- \u0060VOTO_DE_DESEMPATE\u0060: Voto de desempate \u2014 Sem a maioria exigida, decidiu o voto da presid\u00EAncia.\n- \u0060REGRA_SEM_UNANIMIDADE\u0060: Regra do edital sem unanimidade \u2014 Os votos se dividiram, e valeu o resultado que o edital declara para quando n\u00E3o h\u00E1 unanimidade."
+      },
       "FormaDoValorDoItem": {
         "required": [
           "codigo",
@@ -42278,6 +42364,21 @@
           }
         }
       },
+      "ImpedimentoDoAtoDto": {
+        "required": [
+          "codigo",
+          "mensagem"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "string"
+          },
+          "mensagem": {
+            "type": "string"
+          }
+        }
+      },
       "ImpedimentoDoParecerDto": {
         "required": [
           "codigo",
@@ -43481,6 +43582,7 @@
         "required": [
           "exigencia",
           "formularioCodigo",
+          "formatosAceitos",
           "obrigatoria",
           "dispensada",
           "indefinida",
@@ -43517,6 +43619,12 @@
           },
           "formularioCodigo": {
             "type": "string"
+          },
+          "formatosAceitos": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
           "obrigatoria": {
             "type": "boolean"
@@ -44250,6 +44358,32 @@
           }
         }
       },
+      "LugarNaVotacaoDto": {
+        "required": [
+          "lugarId",
+          "funcao",
+          "souEu"
+        ],
+        "type": "object",
+        "properties": {
+          "lugarId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "funcao": {
+            "$ref": "#/components/schemas/FuncaoNaBanca"
+          },
+          "souEu": {
+            "type": "boolean"
+          },
+          "nome": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "ManifestacaoDeInteresse": {
         "required": [
           "codigo",
@@ -44319,6 +44453,28 @@
           },
           "resposta": {
             "$ref": "#/components/schemas/RespostaDaConferenciaCodigo"
+          }
+        }
+      },
+      "MeuVotoDto": {
+        "required": [
+          "sentido",
+          "marcacoes",
+          "observacao"
+        ],
+        "type": "object",
+        "properties": {
+          "sentido": {
+            "$ref": "#/components/schemas/SentidoDoMotivo"
+          },
+          "marcacoes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MarcacaoDoParecerDto"
+            }
+          },
+          "observacao": {
+            "type": "string"
           }
         }
       },
@@ -44399,6 +44555,60 @@
               "integer"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "MinhaParticipacaoDto": {
+        "required": [
+          "podeVotar",
+          "impedimentosDoVoto",
+          "conduz",
+          "podeEncerrar",
+          "impedimentosDoEncerramento",
+          "podeRegistrarParecer",
+          "impedimentosDoParecer"
+        ],
+        "type": "object",
+        "properties": {
+          "meuVoto": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MeuVotoDto"
+              }
+            ]
+          },
+          "podeVotar": {
+            "type": "boolean"
+          },
+          "impedimentosDoVoto": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImpedimentoDoAtoDto"
+            }
+          },
+          "conduz": {
+            "type": "boolean"
+          },
+          "podeEncerrar": {
+            "type": "boolean"
+          },
+          "impedimentosDoEncerramento": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImpedimentoDoAtoDto"
+            }
+          },
+          "podeRegistrarParecer": {
+            "type": "boolean"
+          },
+          "impedimentosDoParecer": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImpedimentoDoAtoDto"
+            }
           }
         }
       },
@@ -45535,6 +45745,27 @@
               "object"
             ],
             "additionalProperties": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ObservacoesDosVotosDto": {
+        "required": [
+          "favoraveis",
+          "desfavoraveis"
+        ],
+        "type": "object",
+        "properties": {
+          "favoraveis": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "desfavoraveis": {
+            "type": "array",
+            "items": {
               "type": "string"
             }
           }
@@ -46780,6 +47011,28 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "ParecerDaVotacaoRegistradoDto": {
+        "required": [
+          "parecerId",
+          "numeroDaVotacao",
+          "registradoEm"
+        ],
+        "type": "object",
+        "properties": {
+          "parecerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "numeroDaVotacao": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "registradoEm": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -50038,6 +50291,64 @@
           }
         }
       },
+      "RegistrarParecerDaVotacaoRequest": {
+        "required": [
+          "numeroDaVotacao",
+          "motivoId",
+          "fundamentacao"
+        ],
+        "type": "object",
+        "properties": {
+          "numeroDaVotacao": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "motivoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fundamentacao": {
+            "type": "string"
+          },
+          "itensDoEdital": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "RegistrarVotoRequest": {
+        "required": [
+          "numeroDaVotacao",
+          "sentido",
+          "marcacoes",
+          "observacao"
+        ],
+        "type": "object",
+        "properties": {
+          "numeroDaVotacao": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sentido": {
+            "$ref": "#/components/schemas/SentidoDoMotivoCodigo"
+          },
+          "marcacoes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MarcacaoDaConferenciaRequest"
+            },
+            "description": "Obrigat\u00F3rio; envie [] quando a banca n\u00E3o tem lista de confer\u00EAncia."
+          },
+          "observacao": {
+            "type": "string"
+          }
+        }
+      },
       "RegraAvaliadaDto": {
         "required": [
           "regraId",
@@ -51924,6 +52235,30 @@
         ],
         "type": "string",
         "description": "- \u0060CONCORRE\u0060: Concorre \u2014 As respostas indicam modalidades ofertadas.\n- \u0060NAO_CONCORRE\u0060: N\u00E3o concorre \u2014 Nenhuma modalidade ofertada se aplica.\n- \u0060FALTA_RESPONDER\u0060: Falta responder \u2014 Faltam respostas necess\u00E1rias para determinar as modalidades."
+      },
+      "SituacaoDaVotacao": {
+        "required": [
+          "codigo",
+          "rotulo"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "$ref": "#/components/schemas/SituacaoDaVotacaoCodigo"
+          },
+          "rotulo": {
+            "type": "string"
+          }
+        }
+      },
+      "SituacaoDaVotacaoCodigo": {
+        "enum": [
+          "ABERTA",
+          "AGUARDA_PARECER",
+          "CONCLUIDA"
+        ],
+        "type": "string",
+        "description": "- \u0060ABERTA\u0060: Aberta \u2014 A vota\u00E7\u00E3o que decide o cadastro ainda n\u00E3o terminou.\n- \u0060AGUARDA_PARECER\u0060: Aguarda parecer \u2014 Os votos foram contados e falta registrar o parecer.\n- \u0060CONCLUIDA\u0060: Conclu\u00EDda \u2014 O parecer da vota\u00E7\u00E3o est\u00E1 registrado."
       },
       "SituacaoDoArquivoDoCandidato": {
         "required": [
@@ -53975,313 +54310,6 @@
           }
         }
       },
-      "ApuracaoDaVotacaoDto": {
-        "required": [
-          "sentido",
-          "formaDoResultado",
-          "favoraveis",
-          "desfavoraveis"
-        ],
-        "type": "object",
-        "properties": {
-          "sentido": {
-            "$ref": "#/components/schemas/SentidoDoMotivo"
-          },
-          "formaDoResultado": {
-            "$ref": "#/components/schemas/FormaDoResultado"
-          },
-          "favoraveis": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "desfavoraveis": {
-            "type": "integer",
-            "format": "int32"
-          }
-        }
-      },
-      "EncerramentoDaVotacaoDto": {
-        "required": [
-          "votacaoId",
-          "numeroDaVotacao"
-        ],
-        "type": "object",
-        "properties": {
-          "votacaoId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "numeroDaVotacao": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "novaVotacao": {
-            "type": [
-              "null",
-              "integer"
-            ],
-            "format": "int32"
-          }
-        }
-      },
-      "EncerrarVotacaoRequest": {
-        "required": [
-          "numeroDaVotacao"
-        ],
-        "type": "object",
-        "properties": {
-          "numeroDaVotacao": {
-            "type": "integer",
-            "format": "int32"
-          }
-        }
-      },
-      "FormaDoResultado": {
-        "required": [
-          "codigo",
-          "rotulo"
-        ],
-        "type": "object",
-        "properties": {
-          "codigo": {
-            "$ref": "#/components/schemas/FormaDoResultadoCodigo"
-          },
-          "rotulo": {
-            "type": "string"
-          }
-        }
-      },
-      "FormaDoResultadoCodigo": {
-        "enum": [
-          "UNANIMIDADE",
-          "MAIORIA",
-          "VOTO_DE_DESEMPATE",
-          "REGRA_SEM_UNANIMIDADE"
-        ],
-        "type": "string",
-        "description": "- \u0060UNANIMIDADE\u0060: Unanimidade \u2014 Todos os votos foram no mesmo sentido.\n- \u0060MAIORIA\u0060: Maioria \u2014 O sentido vencedor teve a maioria que o edital exige.\n- \u0060VOTO_DE_DESEMPATE\u0060: Voto de desempate \u2014 Sem a maioria exigida, decidiu o voto da presid\u00EAncia.\n- \u0060REGRA_SEM_UNANIMIDADE\u0060: Regra do edital sem unanimidade \u2014 Os votos se dividiram, e valeu o resultado que o edital declara para quando n\u00E3o h\u00E1 unanimidade."
-      },
-      "ImpedimentoDoAtoDto": {
-        "required": [
-          "codigo",
-          "mensagem"
-        ],
-        "type": "object",
-        "properties": {
-          "codigo": {
-            "type": "string"
-          },
-          "mensagem": {
-            "type": "string"
-          }
-        }
-      },
-      "LugarNaVotacaoDto": {
-        "required": [
-          "lugarId",
-          "funcao",
-          "souEu"
-        ],
-        "type": "object",
-        "properties": {
-          "lugarId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "funcao": {
-            "$ref": "#/components/schemas/FuncaoNaBanca"
-          },
-          "souEu": {
-            "type": "boolean"
-          },
-          "nome": {
-            "type": [
-              "null",
-              "string"
-            ]
-          }
-        }
-      },
-      "MeuVotoDto": {
-        "required": [
-          "sentido",
-          "marcacoes",
-          "observacao"
-        ],
-        "type": "object",
-        "properties": {
-          "sentido": {
-            "$ref": "#/components/schemas/SentidoDoMotivo"
-          },
-          "marcacoes": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/MarcacaoDoParecerDto"
-            }
-          },
-          "observacao": {
-            "type": "string"
-          }
-        }
-      },
-      "MinhaParticipacaoDto": {
-        "required": [
-          "podeVotar",
-          "impedimentosDoVoto",
-          "conduz",
-          "podeEncerrar",
-          "impedimentosDoEncerramento",
-          "podeRegistrarParecer",
-          "impedimentosDoParecer"
-        ],
-        "type": "object",
-        "properties": {
-          "meuVoto": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/MeuVotoDto"
-              }
-            ]
-          },
-          "podeVotar": {
-            "type": "boolean"
-          },
-          "impedimentosDoVoto": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ImpedimentoDoAtoDto"
-            }
-          },
-          "conduz": {
-            "type": "boolean"
-          },
-          "podeEncerrar": {
-            "type": "boolean"
-          },
-          "impedimentosDoEncerramento": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ImpedimentoDoAtoDto"
-            }
-          },
-          "podeRegistrarParecer": {
-            "type": "boolean"
-          },
-          "impedimentosDoParecer": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ImpedimentoDoAtoDto"
-            }
-          }
-        }
-      },
-      "ParecerDaVotacaoRegistradoDto": {
-        "required": [
-          "parecerId",
-          "numeroDaVotacao",
-          "registradoEm"
-        ],
-        "type": "object",
-        "properties": {
-          "parecerId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "numeroDaVotacao": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "registradoEm": {
-            "type": "string",
-            "format": "date-time"
-          }
-        }
-      },
-      "RegistrarParecerDaVotacaoRequest": {
-        "required": [
-          "numeroDaVotacao",
-          "motivoId",
-          "fundamentacao"
-        ],
-        "type": "object",
-        "properties": {
-          "numeroDaVotacao": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "motivoId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "fundamentacao": {
-            "type": "string"
-          },
-          "itensDoEdital": {
-            "type": [
-              "null",
-              "array"
-            ],
-            "items": {
-              "type": "string"
-            }
-          }
-        }
-      },
-      "RegistrarVotoRequest": {
-        "required": [
-          "numeroDaVotacao",
-          "sentido",
-          "marcacoes",
-          "observacao"
-        ],
-        "type": "object",
-        "properties": {
-          "numeroDaVotacao": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "sentido": {
-            "$ref": "#/components/schemas/SentidoDoMotivoCodigo"
-          },
-          "marcacoes": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/MarcacaoDaConferenciaRequest"
-            },
-            "description": "Obrigat\u00F3rio; envie [] quando a banca n\u00E3o tem lista de confer\u00EAncia."
-          },
-          "observacao": {
-            "type": "string"
-          }
-        }
-      },
-      "SituacaoDaVotacao": {
-        "required": [
-          "codigo",
-          "rotulo"
-        ],
-        "type": "object",
-        "properties": {
-          "codigo": {
-            "$ref": "#/components/schemas/SituacaoDaVotacaoCodigo"
-          },
-          "rotulo": {
-            "type": "string"
-          }
-        }
-      },
-      "SituacaoDaVotacaoCodigo": {
-        "enum": [
-          "ABERTA",
-          "AGUARDA_PARECER",
-          "CONCLUIDA"
-        ],
-        "type": "string",
-        "description": "- \u0060ABERTA\u0060: Aberta \u2014 A vota\u00E7\u00E3o que decide o cadastro ainda n\u00E3o terminou.\n- \u0060AGUARDA_PARECER\u0060: Aguarda parecer \u2014 Os votos foram contados e falta registrar o parecer.\n- \u0060CONCLUIDA\u0060: Conclu\u00EDda \u2014 O parecer da vota\u00E7\u00E3o est\u00E1 registrado."
-      },
       "VotacaoDaAvaliacaoDto": {
         "required": [
           "numeroDaVotacao",
@@ -54400,27 +54428,6 @@
               "integer"
             ],
             "format": "int32"
-          }
-        }
-      },
-      "ObservacoesDosVotosDto": {
-        "required": [
-          "favoraveis",
-          "desfavoraveis"
-        ],
-        "type": "object",
-        "properties": {
-          "favoraveis": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "desfavoraveis": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
           }
         }
       }

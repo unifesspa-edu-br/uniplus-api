@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services.CadastrosDaBanca;
 
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.CadastrosDaBanca;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -80,6 +81,7 @@ public sealed class ItensDoCadastroAberto(DocumentosDoCadastro documentos)
         Exigencia = new(documento.Exigencia.Id, documento.Exigencia.TipoDocumentoNome),
         Pessoa = documento.Pessoa,
         FormularioCodigo = documento.Exigencia.FormularioCodigo.Valor,
+        FormatosAceitos = [.. documento.Exigencia.FormatosPermitidos.Restricao().Select(static formato => formato.Codigo())],
         Obrigatoria = documento.Exigencia.Obrigatorio,
         Dispensada = documento.Dispensada,
         Indefinida = documento.Indefinida,
