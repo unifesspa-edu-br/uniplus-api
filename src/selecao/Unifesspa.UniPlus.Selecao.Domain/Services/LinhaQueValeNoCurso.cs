@@ -15,4 +15,7 @@ public enum DestinoDaLinhaNoCurso
     NenhumaConcorre = 4
 }
 
+/// <param name="NumeroDaLinha">
+/// Quando nenhuma linha concorre, é só a linha de onde saem as notas e a causa registradas da eliminação: ela não concorre no curso.
+/// </param>
 public sealed record LinhaQueValeNoCurso(int? NumeroDaLinha, DestinoDaLinhaNoCurso Destino);

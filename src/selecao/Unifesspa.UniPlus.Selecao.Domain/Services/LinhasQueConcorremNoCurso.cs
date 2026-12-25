@@ -71,7 +71,7 @@ public sealed class LinhasQueConcorremNoCurso
         ArgumentNullException.ThrowIfNull(conflito);
         IReadOnlyList<LinhaNoCurso> linhas = Apurar(conflito, cursoId);
         if (linhas.Count == 0) return new(null, DestinoDaLinhaNoCurso.SemLinha);
-        if (linhas.All(static linha => linha.Eliminada)) return new(null, DestinoDaLinhaNoCurso.NenhumaConcorre);
+        if (linhas.All(static linha => linha.Eliminada)) return new(LinhaDasNotasRegistradas(conflito, cursoId, linhas), DestinoDaLinhaNoCurso.NenhumaConcorre);
         return LinhaConcorrenteDecidida(conflito, cursoId, linhas) is int decidida
             ? new(decidida, DestinoDaLinhaNoCurso.Vale)
             : new(null, DestinoDaLinhaNoCurso.AguardaDecisao);
@@ -90,9 +90,16 @@ public sealed class LinhasQueConcorremNoCurso
         return linhas.Any(static linha => !linha.Eliminada) && LinhaConcorrenteDecidida(conflito, cursoId, linhas) is null;
     }
 
+    // A linha que a banca escolheu antes de a regra a eliminar; sem escolha, a que a indicação aponta entre todas (ADR-0149).
+    private int? LinhaDasNotasRegistradas(ConflitoDoRetornoDoInep conflito, Guid cursoId, IReadOnlyList<LinhaNoCurso> eliminadas) =>
+        LinhaDecidida(conflito, cursoId, eliminadas)
+        ?? IndicacaoDaLinhaPorCurso.Indicar([.. eliminadas.Select(static linha => linha.Valor)], AreasDoDesempate).NumeroDaLinhaIndicada;
+
     private static int? LinhaConcorrenteDecidida(ConflitoDoRetornoDoInep conflito, Guid cursoId, IReadOnlyList<LinhaNoCurso> linhas) =>
-        conflito.Decisoes.Where(decisao => decisao.OfertaCursoId == cursoId &&
-            linhas.Any(linha => !linha.Eliminada && linha.Valor.NumeroDaLinha == decisao.NumeroDaLinha))
+        LinhaDecidida(conflito, cursoId, [.. linhas.Where(static linha => !linha.Eliminada)]);
+
+    private static int? LinhaDecidida(ConflitoDoRetornoDoInep conflito, Guid cursoId, IReadOnlyList<LinhaNoCurso> linhas) =>
+        conflito.Decisoes.Where(decisao => decisao.OfertaCursoId == cursoId && linhas.Any(linha => linha.Valor.NumeroDaLinha == decisao.NumeroDaLinha))
             .Select(static decisao => (int?)decisao.NumeroDaLinha).FirstOrDefault();
 
     public bool ConflitoPendente(ConflitoDoRetornoDoInep conflito)

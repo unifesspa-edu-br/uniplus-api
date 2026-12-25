@@ -53,9 +53,10 @@ public sealed class LeituraDoContextoDasNotas(
     {
         HashSet<int> semResultado = [.. evidencias.SelectMany(e => e.Evidencias)
             .Where(e => e.Forma == FormaDaEvidenciaDoInep.SemResultado).Select(e => e.EdicaoDoExame)];
+        HashSet<(Guid, EdicaoDoEnemDaNota)> eliminados = [.. notas.CursosSemLinhaConcorrente.Select(static c => (c.OfertaCursoOrigemId, c.Edicao))];
         return notas with
         {
-            Avaliacoes = [.. notas.Avaliacoes.Where(a => a.VeioDeRecurso || !semResultado.Contains(a.Edicao.Ano))],
+            Avaliacoes = [.. notas.Avaliacoes.Where(a => a.VeioDeRecurso || (!semResultado.Contains(a.Edicao.Ano) && !eliminados.Contains((a.OfertaCursoId, a.Edicao))))],
             CursosSemLinhaConcorrente = [.. notas.CursosSemLinhaConcorrente.Where(c => !semResultado.Contains(c.Edicao.Ano))],
         };
     }

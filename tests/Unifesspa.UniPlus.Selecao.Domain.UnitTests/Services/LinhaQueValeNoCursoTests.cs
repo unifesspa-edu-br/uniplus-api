@@ -43,19 +43,31 @@ public sealed class LinhaQueValeNoCursoTests
             .Should().Be(new LinhaQueValeNoCurso(null, DestinoDaLinhaNoCurso.AguardaDecisao));
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void LinhaQueVale_TodasEliminadasComOuSemDecisao_NenhumaConcorre(bool decidida)
+    [Theory(DisplayName = "Com todas as linhas eliminadas, as notas saem da linha escolhida pela banca; sem escolha, da linha de maior nota")]
+    [InlineData(false, 2)]
+    [InlineData(true, 1)]
+    public void LinhaQueVale_TodasEliminadasComOuSemDecisao_NenhumaConcorre(bool decidida, int linhaDasNotas)
     {
         Guid curso = Guid.NewGuid();
         LinhaDoConflito primeira = Linha(curso, Guid.NewGuid());
-        LinhaDoConflito segunda = primeira with { NumeroDaLinha = 2, Notas = [new("REDACAO", 200, SituacaoDaProvaNoEnem.Presente)] };
+        LinhaDoConflito segunda = primeira with { NumeroDaLinha = 2, Avaliacoes = [new(curso, "A", 5, 1)] };
         ConflitoDoRetornoDoInep conflito = Conflito(primeira, curso, curso) with { Linhas = [primeira, segunda] };
-        if (decidida) conflito = ComDecisao(conflito, segunda, curso);
+        if (decidida) conflito = ComDecisao(conflito, primeira, curso);
         LinhasQueConcorremNoCurso apuracao = Criar(new ParametrosEliminacaoPorCorteEmAreaDoEnem("REDACAO", 400), Guid.Empty);
-        apuracao.LinhaQueVale(conflito, curso).Should().Be(new LinhaQueValeNoCurso(null, DestinoDaLinhaNoCurso.NenhumaConcorre));
+        apuracao.LinhaQueVale(conflito, curso).Should().Be(new LinhaQueValeNoCurso(linhaDasNotas, DestinoDaLinhaNoCurso.NenhumaConcorre));
         apuracao.Pendente(conflito, curso).Should().BeFalse();
+    }
+
+    [Fact(DisplayName = "Com todas eliminadas, a escolha da banca em outro curso não vale neste")]
+    public void LinhaQueVale_TodasEliminadasEDecisaoEmOutroCurso_SegueAIndicacao()
+    {
+        Guid curso = Guid.NewGuid(), outro = Guid.NewGuid();
+        LinhaDoConflito primeira = Linha(curso, outro);
+        LinhaDoConflito segunda = primeira with { NumeroDaLinha = 2, Avaliacoes = [new(curso, "A", 5, 1), new(outro, "B", 8, 1)] };
+        ConflitoDoRetornoDoInep conflito = ComDecisao(Conflito(primeira, curso, outro) with { Linhas = [primeira, segunda] }, primeira, outro);
+        LinhasQueConcorremNoCurso apuracao = Criar(new ParametrosEliminacaoPorCorteEmAreaDoEnem("REDACAO", 400), Guid.Empty);
+        apuracao.LinhaQueVale(conflito, curso).NumeroDaLinha.Should().Be(2);
+        apuracao.LinhaQueVale(conflito, outro).NumeroDaLinha.Should().Be(1);
     }
 
     [Fact]
@@ -81,7 +93,7 @@ public sealed class LinhaQueValeNoCursoTests
         Guid etapa = Guid.NewGuid(), primeiro = Guid.NewGuid(), segundo = Guid.NewGuid();
         ConflitoDoRetornoDoInep conflito = Conflito(Linha(primeiro, segundo), primeiro, segundo);
         LinhasQueConcorremNoCurso apuracao = Criar(new ParametrosEliminacaoPorNotaMinimaNaEtapa(etapa, 5), etapa);
-        apuracao.LinhaQueVale(conflito, primeiro).Should().Be(new LinhaQueValeNoCurso(null, DestinoDaLinhaNoCurso.NenhumaConcorre));
+        apuracao.LinhaQueVale(conflito, primeiro).Should().Be(new LinhaQueValeNoCurso(1, DestinoDaLinhaNoCurso.NenhumaConcorre));
         apuracao.LinhaQueVale(conflito, segundo).Should().Be(new LinhaQueValeNoCurso(null, DestinoDaLinhaNoCurso.AguardaDecisao));
     }
 

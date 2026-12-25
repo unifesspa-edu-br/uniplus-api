@@ -11,8 +11,10 @@ using Outbox.Cascading;
 
 using Unifesspa.UniPlus.Host;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem.ApoioDaImportacaoDeNotasDeTeste;
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem.ApoioDoCalculoPelaRota;
@@ -77,15 +79,18 @@ public sealed class CalcularClassificacaoEndpointTests(CascadingFixture fixture)
         (await _apoio.GravadosAsync(cenario)).Should().BeEmpty();
     }
 
-    [Fact(DisplayName = "Com todas as linhas do INEP de uma inscrição eliminadas, o cálculo é recusado por essa causa, e nada é gravado")]
-    public async Task Calcular_LinhasDoInepEliminadas_NaoGrava()
+    [Fact(DisplayName = "Com todas as linhas do INEP de uma inscrição eliminadas, ela sai eliminada, com as notas da linha indicada e a causa")]
+    public async Task Calcular_LinhasDoInepEliminadas_GravaAEliminacao()
     {
         Cenario cenario = await _apoio.PrepararComLinhasDoInepEliminadasAsync();
 
-        string recusa = (await CorpoAsync(await PedirAsync(_host, cenario), HttpStatusCode.UnprocessableEntity)).GetRawText();
+        JsonElement calculo = await CorpoAsync(await PedirAsync(_host, cenario), HttpStatusCode.Created);
 
-        recusa.Should().Contain("uniplus.selecao.notas_do_enem.linhas_do_inep_eliminadas").And.NotContain("UNI-");
-        (await _apoio.GravadosAsync(cenario)).Should().BeEmpty();
+        calculo.GetProperty("totais").GetProperty("eliminadas").GetInt32().Should().Be(1);
+        EdicaoComparadaNaNota edicao = (await _apoio.EdicoesComparadasAsync(cenario)).Should().ContainSingle().Which;
+        (edicao.Situacao, edicao.Usada, edicao.ValorComparado).Should().Be((SituacaoDaEdicaoComparada.Eliminada, false, 200m));
+        edicao.NotasDasAreas!.PorArea().Should().OnlyContain(static area => area.Nota == 200m);
+        edicao.Eliminacoes.Should().ContainSingle().Which.RegraCodigo.Should().Be(RegraDeEliminacaoPorCalculo.CorteEmAreaDoEnem.Codigo());
     }
 
     [Fact(DisplayName = "Dois pedidos ao mesmo tempo gravam um cálculo só")]

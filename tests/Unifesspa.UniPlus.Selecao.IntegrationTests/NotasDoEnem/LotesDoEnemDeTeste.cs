@@ -60,7 +60,7 @@ internal static class LotesDoEnemDeTeste
         [.. cruzamento.Conflitos.SelectMany(conflito => conflito.Linhas.SelectMany(linha =>
             avaliacoes.Where(a => a.InscricaoId == conflito.InscricaoId && a.Situacao == SituacaoDaAvaliacao.EmConflito)
                 .Select(a => new AvaliacaoDaLinhaEmConflito(conflito.InscricaoId, linha.NumeroDaLinha,
-                    a.OfertaCursoId, a.GrupoAreaEnemCodigo, new MediaPonderada(600m, 1m)))))];
+                    a.OfertaCursoId, a.GrupoAreaEnemCodigo, new MediaPonderada(linha.Areas.Average(static area => area.Nota), 1m)))))];
 
     public static ResultadoDoCruzamento ComNota(params (Guid Inscricao, string NumeroEnem, decimal Nota)[] inscritos) =>
         new([.. inscritos.Select(i => new InscritoComNota(i.Inscricao, i.NumeroEnem, Areas(i.Nota)))], [], []);

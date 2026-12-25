@@ -8,7 +8,7 @@ using Domain.ValueObjects;
 
 using Unifesspa.UniPlus.Regras.Services;
 
-/// <param name="CursosSemLinhaConcorrente">Os cursos em que o edital elimina todas as linhas divergentes do arquivo do INEP: não têm avaliação.</param>
+/// <param name="CursosSemLinhaConcorrente">Os cursos em que o edital elimina todas as linhas divergentes do arquivo do INEP. A avaliação deles só registra a eliminação e não recebe nota de recurso.</param>
 /// <param name="CursosAguardandoDecisao">Os cursos em que a banca ainda precisa decidir o conflito, mesmo quando há nota de recurso.</param>
 /// <param name="ConflitosPorAno">Os conflitos do retorno do INEP lidos em cada edição; a edição sem conflito vigente não aparece.</param>
 public sealed record AvaliacoesVigentesLidas(IReadOnlyList<AvaliacaoVigente> Avaliacoes, IReadOnlyList<PendenciaNoCurso> CursosSemLinhaConcorrente,
@@ -28,12 +28,13 @@ public sealed class AvaliacoesVigentesDaEtapa(
         Dictionary<int, IReadOnlyList<ConflitoDoRetornoDoInep>> conflitosPorAno = await LerConflitosAsync(processoSeletivoId, etapaProcessoId, lidas.Conflitos, cancellationToken).ConfigureAwait(false);
         CursoComConflito[] cursos = [.. lidas.Conflitos.GroupBy(static chave => chave.Edicao).SelectMany(grupo => CursosDaEdicao(
             conflitosPorAno[grupo.Key.Ano], grupo, LinhasQueConcorremNoCurso.De(configuracao, etapaProcessoId, grupo.Key.Ano)))];
-        IEnumerable<AvaliacaoVigente> dosConflitos = cursos.Where(static curso => curso.Linha.Destino is DestinoDaLinhaNoCurso.Vale or DestinoDaLinhaNoCurso.AguardaDecisao).Select(Criar);
-        IEnumerable<PendenciaNoCurso> pendencias = cursos.Where(static curso => curso.Linha.Destino == DestinoDaLinhaNoCurso.NenhumaConcorre)
+        // A linha eliminada também sai apurada: o cálculo aplica as mesmas regras, elimina a pessoa no curso e registra as notas e a causa.
+        IEnumerable<AvaliacaoVigente> dosConflitos = cursos.Where(static curso => curso.Linha.NumeroDaLinha is not null || curso.Linha.Destino == DestinoDaLinhaNoCurso.AguardaDecisao).Select(Criar);
+        IEnumerable<PendenciaNoCurso> semLinha = cursos.Where(static curso => curso.Linha.Destino == DestinoDaLinhaNoCurso.NenhumaConcorre)
             .Select(static curso => new PendenciaNoCurso(curso.Conflito.Inscricao.Id, curso.CursoId, curso.Edicao));
         PendenciaNoCurso[] aguardando = [.. cursos.Where(static curso => curso.Linha.Destino == DestinoDaLinhaNoCurso.AguardaDecisao)
             .Select(static curso => new PendenciaNoCurso(curso.Conflito.Inscricao.Id, curso.CursoId, curso.Edicao))];
-        (IReadOnlyList<AvaliacaoVigente> Avaliacoes, IReadOnlyList<PendenciaNoCurso> Pendencias) escolhidas = lidas.AplicarPrecedenciaDoRecurso(dosConflitos, pendencias);
+        (IReadOnlyList<AvaliacaoVigente> Avaliacoes, IReadOnlyList<PendenciaNoCurso> Pendencias) escolhidas = lidas.AplicarPrecedenciaDoRecurso(dosConflitos, semLinha);
         return new(EmOrdem(escolhidas.Avaliacoes), escolhidas.Pendencias, conflitosPorAno, aguardando);
     }
 

@@ -104,12 +104,23 @@ public sealed class AvaliacoesVigentesDaEtapaTestsCenarios
         else { resultado.Media.Should().NotBeNull(); resultado.Areas.Single().Nota.Should().Be(500); }
     }
 
-    [Theory]
-    [InlineData(0)]
-    [InlineData(1)]
-    public async Task ListarAsync_TodasEliminadasComOuSemDecisao_SoInformaOCurso(int decisao)
+    [Theory(DisplayName = "Com todas as linhas eliminadas, a avaliação sai apurada com as notas da linha escolhida ou, sem escolha, da indicada")]
+    [InlineData(0, 200)]
+    [InlineData(1, 100)]
+    public async Task ListarAsync_TodasEliminadasComOuSemDecisao_SaiApurada(int decisao, int nota)
     {
-        ConflitoDoRetornoDoInep conflito = CriarConflito(100, 200, decisao);
+        AvaliacoesVigentesLidas resultado = await ListarAsync(CriarConflito(100, 200, decisao), Configuracao(400));
+        resultado.CursosSemLinhaConcorrente.Should().ContainSingle();
+        AvaliacaoVigente avaliacao = resultado.Avaliacoes.Should().ContainSingle().Which;
+        avaliacao.Situacao.Should().Be(SituacaoDaAvaliacao.Apurada);
+        avaliacao.Media!.Valor.Should().Be(nota);
+        avaliacao.Areas.Single().Nota.Should().Be(nota);
+    }
+
+    [Fact]
+    public async Task ListarAsync_TodasEliminadasEEmpatadas_SoInformaOCurso()
+    {
+        ConflitoDoRetornoDoInep conflito = CriarConflito(100, 100, 0);
         AvaliacoesVigentesLidas resultado = await ListarAsync(conflito, Configuracao(400));
         resultado.Avaliacoes.Should().BeEmpty();
         resultado.CursosSemLinhaConcorrente.Should().Equal(new PendenciaNoCurso(conflito.Inscricao.Id, conflito.CursosAtuais[0], EdicaoDoEnemDaNota.De("2024")));

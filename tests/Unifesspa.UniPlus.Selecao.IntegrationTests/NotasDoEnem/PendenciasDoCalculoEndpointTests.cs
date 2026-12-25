@@ -80,20 +80,16 @@ public sealed class PendenciasDoCalculoEndpointTests(CascadingFixture fixture) :
         resposta.Headers.GetValues("X-Total-Count").Should().Equal("1");
     }
 
-    [Fact(DisplayName = "Com todas as linhas do INEP eliminadas, a inscrição aparece só na causa própria, com os dois cursos")]
-    public async Task Listar_LinhasDoInepEliminadas_SoNaCausaPropria()
+    [Fact(DisplayName = "Com todas as linhas do INEP eliminadas, a inscrição não tem pendência de nota")]
+    public async Task Listar_LinhasDoInepEliminadas_SemPendenciaDeNota()
     {
-        (ApoioDaImportacaoDeNotasDeTeste.Cenario cenario, _) = await ApoioDoConflito.PrepararConflitoAsync(fixture, comEliminacao: true, notaDaSegundaLinha: "200");
+        (ApoioDaImportacaoDeNotasDeTeste.Cenario cenario, _) = await ApoioDoConflito.PrepararConflitoAsync(fixture, comEliminacao: true, semSegundaOpcao: true, notaDaSegundaLinha: "200");
         await ConcederAsync(Betina, UnidadesDeTeste.Cga.OrigemId);
 
-        using HttpResponseMessage resposta = await GetAsync(Betina, Rota(cenario.Processo, "LINHAS_DO_INEP_ELIMINADAS") + "&include_total=true");
-
-        DeveTrazerSoOsDadosDaPendencia(await UnicaLinhaAsync(resposta), "Medicina", "Pedagogia");
-        resposta.Headers.GetValues("X-Total-Count").Should().Equal("1");
-        foreach (string outraCausa in new[] { "CONFLITO_DO_INEP", "NOTA_AUSENTE", "NOTA_DIVERGENTE" })
+        foreach (string causa in new[] { "LINHAS_DO_INEP_ELIMINADAS", "CONFLITO_DO_INEP", "NOTA_AUSENTE", "NOTA_DIVERGENTE" })
         {
-            using HttpResponseMessage vazia = await GetAsync(Betina, Rota(cenario.Processo, outraCausa));
-            (await CorpoAsync(vazia, HttpStatusCode.OK)).GetArrayLength().Should().Be(0, outraCausa);
+            using HttpResponseMessage vazia = await GetAsync(Betina, Rota(cenario.Processo, causa));
+            (await CorpoAsync(vazia, HttpStatusCode.OK)).GetArrayLength().Should().Be(0, causa);
         }
     }
 

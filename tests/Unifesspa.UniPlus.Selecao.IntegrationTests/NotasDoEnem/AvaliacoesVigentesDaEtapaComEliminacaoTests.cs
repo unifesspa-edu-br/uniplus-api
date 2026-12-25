@@ -46,17 +46,17 @@ public sealed class AvaliacoesVigentesDaEtapaComEliminacaoTests(InscricaoDbFixtu
         avaliacao.Areas.Should().BeEmpty();
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task ListarAsync_TodasEliminadasComOuSemDecisao_SoInformaOsCursos(bool decidida)
+    [Theory(DisplayName = "Com todas as linhas eliminadas, cada curso sai com a linha escolhida pela banca nele ou, sem escolha, com a de maior nota")]
+    [InlineData(false, 300)]
+    [InlineData(true, 200)]
+    public async Task ListarAsync_TodasEliminadasComOuSemDecisao_SaiApurada(bool decidida, int notaNoPrimeiroCurso)
     {
         Cenario cenario = await PrepararAsync(200m, 300m);
         if (decidida) await DecidirAsync(cenario, cenario.PrimeiroCurso, 1);
         AvaliacoesVigentesLidas lidas = await ListarAsync(cenario);
-        lidas.Avaliacoes.Should().BeEmpty();
-        lidas.CursosSemLinhaConcorrente.Should().BeEquivalentTo(new[] { cenario.PrimeiroCurso, cenario.SegundoCurso }
-            .Select(curso => new PendenciaNoCurso(cenario.Inscricao, curso, EdicaoDoEnemDaNota.De(Edicao))));
+        lidas.CursosSemLinhaConcorrente.Should().HaveCount(2);
+        ConferirApurada(lidas.Avaliacoes.Single(a => a.OfertaCursoId == cenario.PrimeiroCurso), notaNoPrimeiroCurso);
+        ConferirApurada(lidas.Avaliacoes.Single(a => a.OfertaCursoId == cenario.SegundoCurso), 300m);
     }
 
     private async Task<Cenario> PrepararAsync(decimal primeiraNota, decimal segundaNota)
