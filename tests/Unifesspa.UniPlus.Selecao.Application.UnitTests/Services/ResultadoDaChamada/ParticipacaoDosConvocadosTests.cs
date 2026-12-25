@@ -130,6 +130,16 @@ public sealed class ParticipacaoDosConvocadosTests
             .Which.Should().BeEquivalentTo(new MotivoDaAnaliseDto("NAO_ATENDE", "Não atende ao edital", []));
     }
 
+    [Fact(DisplayName = "No parecer de votação, o motivo sai com os itens do edital que o parecer cita")]
+    public async Task Motivos_DoParecerDeVotacao_ComOsItensDoEdital()
+    {
+        Guid motivo = _cenario.Escolher(DaFase, "AUTODECLARACAO", "Autodeclaração não confirmada");
+        _cenario.ConcluirPorVotacao(_cenario.QueEnviou(_chamada), _documental.Id, motivo, "9.4", "9.7");
+
+        (await ObterAsync()).Analises!.Single().Motivos.Should().ContainSingle()
+            .Which.ItensDoEdital.Should().Equal("9.4", "9.7");
+    }
+
     [Fact(DisplayName = "O resultado da etapa só mostra a análise dela")]
     public async Task Produto_DaEtapa_SoAAnaliseDela()
     {
