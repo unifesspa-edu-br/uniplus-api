@@ -30,7 +30,7 @@ public sealed class OrdemDaLeituraDaVotacaoTests(CascadingFixture fixture)
         CadastroEmVotacao cadastro = await banca.NovoCadastroAsync();
         await banca.VotarComSucessoAsync(banca.Integrante, cadastro);
         await banca.VotarComSucessoAsync(banca.Presidencia, cadastro);
-        AcaoAposAPrimeiraConsulta ultimoVoto = new(() => banca.VotarComSucessoAsync(banca.Vice, cadastro));
+        AcaoDepoisDosEncerramentos ultimoVoto = new(() => banca.VotarComSucessoAsync(banca.Vice, cadastro));
 
         VotacoesDaAvaliacao durante = await LerAsync(cadastro.AvaliacaoId, pelaListagem, ultimoVoto);
         VotacoesDaAvaliacao depois = await LerAsync(cadastro.AvaliacaoId, pelaListagem: false);
@@ -60,15 +60,16 @@ public sealed class OrdemDaLeituraDaVotacaoTests(CascadingFixture fixture)
             : await repositorio.ObterAsync(avaliacaoId, CancellationToken.None);
     }
 
-    /// <summary>Executa a ação uma única vez, depois da primeira consulta da leitura e antes da seguinte.</summary>
-    private sealed class AcaoAposAPrimeiraConsulta(Func<Task> acao) : DbCommandInterceptor
+    /// <summary>Executa a ação uma única vez, depois da consulta dos encerramentos e antes da consulta dos votos.</summary>
+    private sealed class AcaoDepoisDosEncerramentos(Func<Task> acao) : DbCommandInterceptor
     {
         private int _executada;
 
         public override async ValueTask<DbDataReader> ReaderExecutedAsync(
             DbCommand command, CommandExecutedEventData eventData, DbDataReader result, CancellationToken cancellationToken = default)
         {
-            if (Interlocked.Exchange(ref _executada, 1) == 0)
+            if (command.CommandText.Contains("votacoes_da_avaliacao", StringComparison.Ordinal)
+                && Interlocked.Exchange(ref _executada, 1) == 0)
             {
                 await acao();
             }

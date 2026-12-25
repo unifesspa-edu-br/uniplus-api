@@ -120,7 +120,7 @@ public sealed class EncerramentoDaVotacaoTests
 
         (segunda.Numero, segunda.Resultado).Should().Be((2, Resultado(Desfavoravel, FormaDoResultado.Maioria, 1, 3)));
         teste.Votacoes.NumeroAtual.Should().Be(2);
-        VotacoesDaAvaliacao foraDeOrdem = new(teste.Id, [], [segunda, teste.Votacoes.Encerradas[0]]);
+        VotacoesDaAvaliacao foraDeOrdem = new(teste.Id, [], [segunda, teste.Votacoes.Encerradas[0]], []);
         foraDeOrdem.Encerradas.Select(static votacao => (votacao.Numero, votacao.AbreNovaVotacao))
             .Should().Equal((1, true), (2, false));
     }
@@ -131,7 +131,7 @@ public sealed class EncerramentoDaVotacaoTests
         AvaliacaoEmVotacaoDeTeste teste = new(QuatroVotamComNovaVotacao);
         VotacaoDaAvaliacao encerrada = EmpatarAsQuatro(teste);
 
-        FluentActions.Invoking(() => new VotacoesDaAvaliacao(Guid.CreateVersion7(), [], [encerrada]))
+        FluentActions.Invoking(() => new VotacoesDaAvaliacao(Guid.CreateVersion7(), [], [encerrada], []))
             .Should().Throw<ArgumentException>().WithParameterName("encerradas");
     }
 
@@ -141,7 +141,7 @@ public sealed class EncerramentoDaVotacaoTests
         AvaliacaoEmVotacaoDeTeste teste = new(QuatroVotamComNovaVotacao);
         VotacaoDaAvaliacao encerrada = EmpatarAsQuatro(teste);
 
-        FluentActions.Invoking(() => new VotacoesDaAvaliacao(teste.Id, [], [encerrada, encerrada]))
+        FluentActions.Invoking(() => new VotacoesDaAvaliacao(teste.Id, [], [encerrada, encerrada], []))
             .Should().Throw<ArgumentException>().WithParameterName("encerradas");
     }
 

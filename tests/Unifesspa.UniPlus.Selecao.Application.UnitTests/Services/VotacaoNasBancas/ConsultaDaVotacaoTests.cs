@@ -51,6 +51,19 @@ public sealed class ConsultaDaVotacaoTests
         JsonSerializer.Serialize(votacao, JsonSerializerOptions.Web).Should().NotContain("\"FAVORAVEL\"");
     }
 
+    [Fact]
+    public async Task Consultar_ParecerDevolvido_AbreNovaVotacaoSemDizerQueAAnteriorFicouSemDecisao()
+    {
+        CenarioDeVotacaoDeTeste caso = await CenarioDeVotacaoDeTeste.Criar().DecididaAsync();
+        caso.Cenario.DevolverParecerDaVotacao(caso.Cadastro);
+
+        VotacaoDaAvaliacaoDto votacao = await ConsultarAsync(caso);
+
+        (votacao.Situacao.Codigo, votacao.NumeroDaVotacao, votacao.VotosRegistrados, votacao.VotacaoAnteriorSemDecisao)
+            .Should().Be(("ABERTA", 2, 0, null));
+        votacao.Apuracao.Should().BeNull();
+    }
+
     // Antecipar a falta do voto da presidência revelaria o empate.
     [Fact]
     public async Task Consultar_Empate_NaoAnunciaQueFaltaOVotoDaPresidencia()
