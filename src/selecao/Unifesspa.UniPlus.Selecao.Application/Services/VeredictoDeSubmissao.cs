@@ -165,7 +165,9 @@ public static class VeredictoDeSubmissao
             yield return Independente(Recusa(campo, InscricaoErrorCodes.Impedimento, $"A resposta de '{item.DadoCodigo}' impede o envio."));
         if (item.RestricoesVioladas.Count > 0)
             yield return new RecusaDaSubmissao(RecusaDaResposta.De(campo, item, diaDoEnvio), classificador.RestricaoViolada(item));
-        if (dados.TryGetValue(item.DadoCodigo, out DadoResolvido? resolvido) && resolvido.Estado == EstadoDado.Indeterminado)
+        // A resposta que viola uma restrição foi dada: não se acrescenta que o campo está sem resposta.
+        if (item.RestricoesVioladas.Count == 0
+            && dados.TryGetValue(item.DadoCodigo, out DadoResolvido? resolvido) && resolvido.Estado == EstadoDado.Indeterminado)
             yield return new RecusaDaSubmissao(
                 Recusa(campo, InscricaoErrorCodes.ItemObrigatorioAusente, $"O item '{item.DadoCodigo}' é obrigatório e está sem resposta."),
                 classificador.ItemObrigatorioAusente(item, campo));

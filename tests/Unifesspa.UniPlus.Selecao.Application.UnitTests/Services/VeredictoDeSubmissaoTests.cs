@@ -93,6 +93,72 @@ public sealed class VeredictoDeSubmissaoTests
         recusas.Should().ContainSingle(r => r.Field == "APELIDO" && r.Error.Code == "Inscricao.RespostaInvalida");
     }
 
+    public static TheoryData<RestricaoValor, string> RestricoesVioladas => new()
+    {
+        { new TamanhoTexto(1, 5), "Inscricao.RespostaInvalida" },
+        { new FaixaNumerica(1, 5), "Inscricao.RespostaInvalida" },
+        { new FormatoDeTexto("CPF"), "Inscricao.RespostaInvalida" },
+        { new FormatoDeTexto("EMAIL"), "Inscricao.RespostaInvalida" },
+        { new FormatoDeTexto("TELEFONE"), "Inscricao.RespostaInvalida" },
+        { new FormatoDeTexto("CEP"), "Inscricao.RespostaInvalida" },
+        { new FormatoDeTexto("NOME_PESSOA"), "Inscricao.RespostaInvalida" },
+        { new FaixaDeData(minima: null, LimiteDeData.NoEnvio(anos: 0, dias: 0)), "Inscricao.DataForaDaFaixa" },
+    };
+
+    [Theory(DisplayName = "Campo com restrição violada recusa só pela restrição, sem esconder o campo vazio nem o de outra ocorrência")]
+    [MemberData(nameof(RestricoesVioladas))]
+    public void Avaliar_ObrigatorioComRestricaoViolada_RecusaSoPelaRestricao(RestricaoValor restricao, string codigo)
+    {
+        AvaliacaoFormulario avaliacao = AvaliacaoCom(
+            SemValor("CAMPO", "VAZIO"),
+            itens: [ItemVisivelObrigatorio("CAMPO", [restricao]), ItemVisivelObrigatorio("VAZIO")],
+            grupos: [GrupoCom(Ocorrencia("1", [restricao]), Ocorrencia("2", []))]);
+
+        IReadOnlyList<FieldError> recusas = VeredictoDeSubmissao.Avaliar(avaliacao, SemTermos, SemAceites, DiaDoEnvio);
+
+        recusas.Select(static r => (r.Field, r.Error.Code)).Should().Equal(
+            ("CAMPO", codigo),
+            ("VAZIO", "Inscricao.ItemObrigatorioAusente"),
+            ("GRUPO.1.CAMPO", codigo),
+            ("GRUPO.2.CAMPO", "Inscricao.ItemObrigatorioAusente"));
+    }
+
+    [Theory(DisplayName = "Com o Geo fora do ar, o campo com restrição violada continua com uma só recusa, dependente do Geo só se a restrição citar o dado dele")]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AvaliarDistinguindoOGeo_RestricaoViolada_UmaRecusa(bool citaODerivado)
+    {
+        RestricaoValor restricao = citaODerivado ? new MunicipiosDaUf("RESIDE_NA_REGIAO") : new TamanhoTexto(1, 5);
+        AvaliacaoFormulario avaliacao = AvaliacaoCom(SemValor("CAMPO"), itens: [ItemVisivelObrigatorio("CAMPO", [restricao])]);
+
+        IReadOnlyList<RecusaDaSubmissao> recusas = VeredictoDeSubmissao.AvaliarDistinguindoOGeo(
+            avaliacao, SemTermos, SemAceites, DiaDoEnvio, GeoComGrupoCondicional());
+
+        recusas.Select(static r => (r.Recusa.Error.Code, r.DependeDoGeo)).Should().Equal(("Inscricao.RespostaInvalida", citaODerivado));
+    }
+
+    private static Dictionary<string, DadoResolvido> SemValor(params string[] dados) =>
+        dados.ToDictionary(static dado => dado, static _ => DadoResolvido.Indeterminado(), StringComparer.Ordinal);
+
+    private static AvaliacaoOcorrencia Ocorrencia(string id, IReadOnlyList<RestricaoValor> violadas) =>
+        new(id, [ItemVisivelObrigatorio("CAMPO", violadas)], SemValor("CAMPO"), EstadoDado.Indeterminado);
+
+    private static AvaliacaoGrupo GrupoCom(params AvaliacaoOcorrencia[] ocorrencias) => new(
+        "GRUPO", "DADOS", Ternario.Verdadeiro, Ternario.Falso, EstadoDado.Resolvido,
+        ContagemValida: true, OcorrenciaDoCandidatoValida: true, Ocorrencias: ocorrencias);
+
+    [Fact(DisplayName = "Campo que impede o envio e viola restrição recusa pelas duas razões, nessa ordem")]
+    public void Avaliar_ImpedimentoComRestricaoViolada_RecusaAsDuas()
+    {
+        AvaliacaoFormulario avaliacao = AvaliacaoCom(
+            new Dictionary<string, DadoResolvido>(StringComparer.Ordinal) { ["CAMPO"] = DadoResolvido.Indeterminado() },
+            itens: [ItemVisivelObrigatorio("CAMPO", [new TamanhoTexto(1, 5)], Ternario.Verdadeiro)]);
+
+        IReadOnlyList<FieldError> recusas = VeredictoDeSubmissao.Avaliar(avaliacao, SemTermos, SemAceites, DiaDoEnvio);
+
+        recusas.Select(static r => r.Error.Code).Should().Equal("Inscricao.Impedimento", "Inscricao.RespostaInvalida");
+    }
+
     [Fact(DisplayName = "Resposta que impede a inscrição recusa a submissão")]
     public void Avaliar_Impedimento_Recusa()
     {

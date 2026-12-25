@@ -79,7 +79,8 @@ public sealed class DiaDoEnvioNaAvaliacaoDaConvocacaoTests
         (await SituacaoNaTelaAsync()).Should().Be(PodeSerExigido);
         (await SituacaoNaAberturaAsync()).Should().Be(PodeSerExigido);
         (await _cenario.Convocacao.SalvarAsync()).Errors.Select(static e => e.Field).Should().Contain(campo);
-        (await _cenario.EnviarAsync()).Errors.Select(static e => e.Field).Should().Contain(campo);
+        (await _cenario.EnviarAsync()).Errors.Where(e => e.Field == campo).Select(static e => e.Error.Code)
+            .Should().Equal(InscricaoErrorCodes.DataForaDaFaixa);
     }
 
     [Fact(DisplayName = "Se o dia vira entre a abertura e o envio, vale o dia do envio")]
