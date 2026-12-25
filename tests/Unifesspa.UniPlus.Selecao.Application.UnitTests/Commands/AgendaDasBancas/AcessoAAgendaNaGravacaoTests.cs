@@ -53,6 +53,18 @@ public sealed class AcessoAAgendaNaGravacaoTests
         await ConferirSemGravarAsync(cenario, await PedirAsync(cenario, operacao), (null, AtoDaBancaErrorCodes.DesignacaoMudou));
     }
 
+    [Fact(DisplayName = "O acesso dado por outra designação é conferido com a permissão que o deu, e não com a de conduzir")]
+    public async Task Handle_AcessoPorOutraDesignacaoPerdida_Recusa()
+    {
+        PermissaoSelecao consultar = PermissaoSelecao.SessoesDaBancaConsultar;
+        CenarioDaAgendaDeTeste cenario = new();
+        cenario.Conceder(consultar);
+        cenario.EntrarPor(consultar);
+        cenario.Perder(consultar);
+
+        await ConferirSemGravarAsync(cenario, await PedirAsync(cenario, Operacao.Incluir), (null, AtoDaBancaErrorCodes.DesignacaoMudou));
+    }
+
     [Theory(DisplayName = "A banca encerrada não marca, não altera e não recebe pessoa")]
     [InlineData(Operacao.Agendar)]
     [InlineData(Operacao.Alterar)]

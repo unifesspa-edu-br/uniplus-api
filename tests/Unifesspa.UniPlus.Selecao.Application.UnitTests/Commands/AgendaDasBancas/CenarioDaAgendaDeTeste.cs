@@ -110,6 +110,9 @@ internal sealed class CenarioDaAgendaDeTeste
             permissao.Requisito, Ato.Recurso(Banca.ProcessoSeletivoId, permissao.Requisito.Sensibilidade).Value!),
     };
 
+    /// <summary>Quem pede passa a estar designado à banca, com a permissão informada, sem ainda ter entrado por ela.</summary>
+    internal void Conceder(PermissaoSelecao permissao) => _permissoes.DesignadaA(Banca.BancaId).Conceder(permissao);
+
     /// <summary>Depois de a rota dar o acesso, a permissão deixa de valer, como quando a designação termina.</summary>
     internal void Perder(PermissaoSelecao permissao) => _permissoes.Retirar(permissao);
 
