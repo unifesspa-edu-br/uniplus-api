@@ -28,6 +28,19 @@ public sealed class ConsultaDasConvocacoesDaAnalise(LeituraDaAnaliseNasChamadas 
             .ConfigureAwait(false);
     }
 
+    /// <summary>Lê as mesmas situações da relação, sem ler quem é cada pessoa e sem registro por inscrição.</summary>
+    internal async Task<Result<ResumoDasConvocacoesDaAnaliseDto>> ResumirAsync(
+        ObterResumoDasConvocacoesDaAnaliseQuery query, CancellationToken cancellationToken)
+    {
+        PedidoDasConvocacoesDaAnalise pedido = PedidoDasConvocacoesDaAnalise.De(query.Filtros);
+        Result<IReadOnlyList<AnaliseNaChamada>> chamadas = await ChamadasAsync(
+            query.Fase, query.Filtros.AnaliseId, pedido, cancellationToken).ConfigureAwait(false);
+        if (chamadas.IsFailure) return Result<ResumoDasConvocacoesDaAnaliseDto>.ValidationFailure(chamadas.Errors);
+        IReadOnlyList<ConvocacaoNaAnalise> linhas = await apuracao
+            .ApurarAsync(chamadas.Value!, pedido.Filtro, cancellationToken).ConfigureAwait(false);
+        return Result<ResumoDasConvocacoesDaAnaliseDto>.Success(ResumoDosConvocadosDaAnalise.De(chamadas.Value!, linhas));
+    }
+
     // As recusas do pedido e a da análise saem juntas.
     private async Task<Result<IReadOnlyList<AnaliseNaChamada>>> ChamadasAsync(
         FaseNaIndicacao fase, Guid? analiseId, PedidoDasConvocacoesDaAnalise pedido, CancellationToken cancellationToken)

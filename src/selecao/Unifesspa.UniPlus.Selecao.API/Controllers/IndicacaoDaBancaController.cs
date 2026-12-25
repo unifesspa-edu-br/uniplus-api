@@ -62,6 +62,30 @@ public sealed class IndicacaoDaBancaController(IQueryBus queryBus, ICommandBus c
                 cancellationToken).ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// As quantidades por situação das pessoas convocadas de uma análise e o que os filtros da relação oferecem. Segue a chamada, a
+    /// banca, a modalidade, o curso e a cidade; não segue a situação.
+    /// </summary>
+    [HttpGet("convocacoes-da-analise/resumo")]
+    [EndpointName("ObterResumoDasConvocacoesDaAnalise")]
+    [ExigeIndicacaoDeBanca]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [VendorMediaType(Resource = "resumo-das-convocacoes-da-analise", Versions = [1])]
+    [ProducesResponseType(typeof(ResumoDasConvocacoesDaAnaliseDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status406NotAcceptable)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> Resumir(Guid processoSeletivoId, Guid faseId,
+        [FromQuery] PedidoDoResumoDasConvocacoes pedido, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(pedido);
+        Result<ResumoDasConvocacoesDaAnaliseDto> resumo = await queryBus.Send(new ObterResumoDasConvocacoesDaAnaliseQuery(
+            ExigeIndicacaoDeBancaAttribute.FaseAutorizada(HttpContext), pedido.ComoFiltros()), cancellationToken).ConfigureAwait(false);
+        return resumo.IsSuccess ? Ok(resumo.Value) : resumo.ToActionResult(mapper);
+    }
+
     /// <summary>Indica a banca de uma ou várias pessoas numa análise, todas ou nenhuma. Não troca a banca de quem já tem.</summary>
     [HttpPost("chamadas/{chamadaId:guid}/indicacoes-de-banca")]
     [EndpointName("IndicarBanca")]
