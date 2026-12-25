@@ -13,8 +13,6 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Etapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
-using BancaResolvida = Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas.AtuacaoEmBancaParalela.BancaResolvida;
-
 /// <summary>
 /// O contexto em que a banca atua num ato: a versão da configuração que o rege, a fase com a unidade que a conduz
 /// nessa versão e os vínculos da banca. A decisão de acesso e o ato leem a mesma versão, e quem grava a confronta com a
@@ -135,6 +133,13 @@ public sealed record AtoAutorizadoDaBanca
     {
         ArgumentNullException.ThrowIfNull(vigente);
         return DasBancasDeEtapa(vigente, BancaQueAnalisaCadastros.QueAnalisam(vigente.Configuracao));
+    }
+
+    /// <summary>Os contextos das bancas de etapa que fazem a avaliação biopsicossocial, um por banca.</summary>
+    internal static IReadOnlyList<AtoAutorizadoDaBanca> ContextosDaAvaliacaoBiopsicossocial(ConfiguracaoVigente vigente)
+    {
+        ArgumentNullException.ThrowIfNull(vigente);
+        return DasBancasDeEtapa(vigente, BancaQueAnalisaCadastros.QueFazemAvaliacaoBiopsicossocial(vigente.Configuracao));
     }
 
     private static IReadOnlyList<AtoAutorizadoDaBanca> DasBancasDeEtapa(ConfiguracaoVigente vigente, IEnumerable<BancaDaEtapa> daEtapa)

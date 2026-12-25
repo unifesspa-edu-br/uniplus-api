@@ -33,6 +33,8 @@ internal sealed class ConvocadosParaAsBancasDeTeste(CascadingFixture fixture, Pr
     private int _chamadas;
     private Guid? _portaria;
 
+    internal Guid ProcessoId => processo.Id;
+
     internal Guid[] Bancas { get; } = ProcessoComBancasNaHabilitacaoDeTeste.Bancas(processo);
 
     internal static async Task<ConvocadosParaAsBancasDeTeste> CriarAsync(
@@ -150,7 +152,14 @@ internal sealed class ConvocadosParaAsBancasDeTeste(CascadingFixture fixture, Pr
     }
 
     /// <summary>Designa à banca a presidência, que é a única titular exigida: ela fica pronta.</summary>
-    internal Task DesignarAsync(Guid banca, PessoaDaBanca? presidencia = null) => NoBancoAsync(async db =>
+    internal Task DesignarAsync(Guid banca, PessoaDaBanca? presidencia = null) => DesignarAsync(DesignacaoNaBanca.Criar(
+        banca, presidencia ?? new("emissor", $"presidencia-{banca:N}"), TitularidadeNaBanca.Titular, FuncaoNaBanca.Presidencia,
+        Designacao));
+
+    /// <summary>Designa e grava a designação informada.</summary>
+    /// <param name="designacao">A designação, ainda em montagem.</param>
+    /// <param name="revogadaEm">O instante em que ela é revogada, quando é.</param>
+    internal Task DesignarAsync(DesignacaoNaBanca designacao, DateTimeOffset? revogadaEm = null) => NoBancoAsync(async db =>
     {
         if (_portaria is null)
         {
@@ -159,10 +168,9 @@ internal sealed class ConvocadosParaAsBancasDeTeste(CascadingFixture fixture, Pr
             _portaria = portaria.Id;
         }
 
-        Guid versao = await VersaoAsync(db);
-        PessoaDaBanca pessoa = presidencia ?? new("emissor", $"presidencia-{banca:N}");
-        DesignacaoNaBanca designacao = DesignacaoNaBanca.Criar(banca, pessoa, TitularidadeNaBanca.Titular, FuncaoNaBanca.Presidencia, Designacao);
-        designacao.Designar(_portaria.Value, versao, pessoa, Designacao);
+        PessoaDaBanca autora = new("emissor", "autora");
+        designacao.Designar(_portaria.Value, await VersaoAsync(db), autora, Designacao);
+        if (revogadaEm is { } instante) designacao.Revogar(autora, instante);
         db.Add(designacao);
         return await db.SaveChangesAsync();
     });

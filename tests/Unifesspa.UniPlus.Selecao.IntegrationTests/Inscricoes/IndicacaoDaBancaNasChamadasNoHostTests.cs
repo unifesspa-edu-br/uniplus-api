@@ -11,17 +11,11 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 using Unifesspa.UniPlus.Host;
-using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
-using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
-using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
-using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
-using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.AtribuicaoDosCadastros;
-using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.AtribuicaoDosCadastros.AssuncaoPelaRotaDeTeste;
@@ -173,7 +167,7 @@ public sealed class IndicacaoDaBancaNasChamadasNoHostTests(CascadingFixture fixt
         ConvocadosParaAsBancasDeTeste convocados = await PrepararAsync(
             nameof(Consultar_FiltroDeDeficiencia_SemCidNemLaudo), UnidadesDeTeste.Cga.OrigemId, biopsicossocial: true);
         List<EnvioAConferir> pessoas = await convocados.ConvocarAsync(2);
-        await InformarDeficienciaAsync(convocados, pessoas[0], "VISUAL");
+        await RespostasDaInscricaoGravadasDeTeste.GravarAsync(fixture, convocados, pessoas[0], nome: null, "VISUAL");
         object filtro = new { analiseId = convocados.Bancas[0], tipoDeDeficiencia = "VISUAL" };
 
         using HttpResponseMessage resposta = await _pedidos.EnviarAsync(HttpMethod.Post, await RotaDaConsultaAsync(convocados, pessoas[0]), filtro);
@@ -207,21 +201,12 @@ public sealed class IndicacaoDaBancaNasChamadasNoHostTests(CascadingFixture fixt
         (await ErrosAsync(daOutraUnidade)).Should().Be(await ErrosAsync(daInexistente));
     }
 
-    private static Task<int> InformarDeficienciaAsync(ConvocadosParaAsBancasDeTeste convocados, EnvioAConferir pessoa, string codigo)
-    {
-        RespostaDaInscricaoRecord resposta = RespostaDaInscricaoDeTeste.Informada(
-            pessoa.InscricaoId, Guid.CreateVersion7(), "TIPO_DEFICIENCIA", TipoDoValorDeResposta.Opcao);
-        resposta.Posicao = 0;
-        resposta.ValorCodigo = codigo;
-        return GravarNaInscricaoAsync(convocados, resposta);
-    }
-
     private async Task<List<EnvioAConferir>> TresNomeadasAsync(ConvocadosParaAsBancasDeTeste convocados)
     {
         List<EnvioAConferir> pessoas = await convocados.ConvocarAsync(3);
-        await NomearAsync(convocados, pessoas[0], PersonasDeTeste.NomeKevinCarvalho);
-        await NomearAsync(convocados, pessoas[1], PersonasDeTeste.NomeKevinCarvalho);
-        await NomearAsync(convocados, pessoas[2], PersonasDeTeste.NomeFernandaDrumond);
+        await RespostasDaInscricaoGravadasDeTeste.GravarAsync(fixture, convocados, pessoas[0], PersonasDeTeste.NomeKevinCarvalho);
+        await RespostasDaInscricaoGravadasDeTeste.GravarAsync(fixture, convocados, pessoas[1], PersonasDeTeste.NomeKevinCarvalho);
+        await RespostasDaInscricaoGravadasDeTeste.GravarAsync(fixture, convocados, pessoas[2], PersonasDeTeste.NomeFernandaDrumond);
         return pessoas;
     }
 
@@ -231,27 +216,6 @@ public sealed class IndicacaoDaBancaNasChamadasNoHostTests(CascadingFixture fixt
         Guid chamadaId = Guid.Parse((await convocados.RotaDaChamadaAsync(daChamada.ConvocacaoId)).Split('/')[^1]);
         return await _pedidos.EnviarAsync(HttpMethod.Post, rota, new { analiseId = convocados.Bancas[0], chamadaId });
     }
-
-    // O nome é gravado cifrado, como na inscrição.
-    private async Task NomearAsync(ConvocadosParaAsBancasDeTeste convocados, EnvioAConferir pessoa, string nome)
-    {
-        RespostaDaInscricaoRecord resposta = RespostaDaInscricaoDeTeste.Informada(
-            pessoa.InscricaoId, Guid.CreateVersion7(), "NOME", TipoDoValorDeResposta.Texto);
-        await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
-        ValorGravadoDaResposta valores = new(escopo.ServiceProvider.GetRequiredService<IUniPlusEncryptionService>(), new RespostasCifradasLidas());
-        await valores.GravarAsync(resposta, JsonSerializer.SerializeToElement(nome),
-            new DefinicaoDaResposta(TipoDoValorDeResposta.Texto, Multivalorado: false, Identificador: true), municipio: null, CancellationToken.None);
-        await GravarNaInscricaoAsync(convocados, resposta);
-    }
-
-    private static Task<int> GravarNaInscricaoAsync(ConvocadosParaAsBancasDeTeste convocados, RespostaDaInscricaoRecord resposta) =>
-        convocados.NoBancoAsync(db =>
-        {
-            db.PreenchimentosDoFormulario.Add(
-                RespostaDaInscricaoDeTeste.Preenchimento(resposta.PreenchimentoId, resposta.InscricaoId, Guid.CreateVersion7()));
-            db.RespostasDaInscricao.Add(resposta);
-            return db.SaveChangesAsync();
-        });
 
     private async Task<ConvocadosParaAsBancasDeTeste> PrepararAsync(
         string nome, Guid? unidadeDaPermissao = null, bool biopsicossocial = false)

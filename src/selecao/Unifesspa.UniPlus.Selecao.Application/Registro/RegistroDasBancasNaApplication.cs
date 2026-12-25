@@ -7,6 +7,7 @@ using Services.AcessoPelaBanca;
 using Services.AnaliseDosCadastros;
 using Services.AtribuicaoDosCadastros;
 using Services.CadastrosDaBanca;
+using Services.ConvocadosDaBiopsicossocial;
 using Services.EncaminhamentoAsBancas;
 using Services.IndicacaoDaBanca;
 using Services.VotacaoNasBancas;
@@ -25,6 +26,7 @@ internal static class RegistroDasBancasNaApplication
         AddComposicaoDasBancas(services);
         AddEncaminhamentoAsBancas(services);
         AddIndicacaoDaBanca(services);
+        AddConvocadosDaBiopsicossocial(services);
         AddAtribuicaoDosCadastros(services);
         AddVotacaoDasBancas(services);
     }
@@ -49,6 +51,15 @@ internal static class RegistroDasBancasNaApplication
         services.AddScoped<ConsultaDasConvocacoesDaAnalise>();
         services.AddScoped<ConferenciaDaIndicacao>();
         services.AddScoped<IndicacaoDaBancaPelaUnidade>();
+    }
+
+    private static void AddConvocadosDaBiopsicossocial(IServiceCollection services)
+    {
+        services.AddScoped<ChamadasDaBiopsicossocial>();
+        services.AddScoped<AcessoAosConvocadosDaBiopsicossocial>();
+        services.AddScoped<ApuracaoDosConvocadosDaBiopsicossocial>();
+        services.AddScoped<ConsultaDosConvocadosDaBiopsicossocial>();
+        services.AddScoped<ResumoDosConvocadosDaBiopsicossocial>();
     }
 
     private static void AddAtribuicaoDosCadastros(IServiceCollection services)

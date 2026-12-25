@@ -1,9 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services.IndicacaoDaBanca;
 
 using Unifesspa.UniPlus.Kernel.Results;
-using Unifesspa.UniPlus.Selecao.Application.Services.Convocacoes;
-using Unifesspa.UniPlus.Selecao.Application.Services.EncaminhamentoAsBancas;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
@@ -24,11 +21,7 @@ public sealed class LeituraDasAnalisesDaChamada(ConfiguracaoVigenteDoProcesso co
             fase.ProcessoSeletivoId, versaoConfiguracaoId, cancellationToken).ConfigureAwait(false);
         if (lida.IsFailure) return Result<AnalisesDaChamada>.Failure(lida.Error!);
 
-        ConfiguracaoPublicada configuracao = lida.Value!.Configuracao;
-        IReadOnlyList<LugarQueRecebeConvocados> lugares = LugarQueRecebeConvocados.Da(
-            FaseDaChamada.Na(configuracao, fase.FaseChave), configuracao);
-        return Result<AnalisesDaChamada>.Success(new(lida.Value,
-            [.. lugares.SelectMany(static lugar => lugar.Analises.Select(analise => new AnaliseNoLugar(lugar, analise)))
-                .Where(analise => Alcanca(fase, analise.Id))]));
+        AnalisesDaChamada todas = AnalisesDaChamada.Na(lida.Value!, fase.FaseChave);
+        return Result<AnalisesDaChamada>.Success(todas with { Analises = [.. todas.Analises.Where(analise => Alcanca(fase, analise.Id))] });
     }
 }

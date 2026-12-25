@@ -49,7 +49,7 @@ internal sealed class CenarioDaIndicacao
     private readonly List<SituacaoDoPreenchimentoDaConvocacao> _envios = [];
     private readonly HashSet<Guid> _semComposicao = [];
     private readonly Dictionary<Guid, string> _corOuRaca = [];
-    private readonly Dictionary<Guid, string> _deficiencias = [];
+    private readonly Dictionary<Guid, string[]> _deficiencias = [];
     private readonly Dictionary<Guid, string> _nomes = [];
     private readonly List<ChamadaPublicadaView> _chamadas = [];
     private readonly HashSet<Guid> _bancasDeclaradas = [];
@@ -131,10 +131,12 @@ internal sealed class CenarioDaIndicacao
     /// <summary>A análise da banca passa a ser de uma unidade em que quem pede não tem a permissão.</summary>
     internal void ForaDoAlcance(Guid banca) => _foraDoAlcance.Add(banca);
 
-    internal BancaDaEtapa Banca(string chave, TipoDeBanca tipo, params string[] modalidades)
+    internal BancaDaEtapa Banca(string chave, TipoDeBanca tipo, params string[] modalidades) =>
+        Declarar(BancasDaChamadaDeTeste.Banca(chave, tipo), modalidades);
+
+    internal BancaDaEtapa Declarar(BancaDaEtapa banca, params string[] modalidades)
     {
-        _dados.ModalidadesDasBancas[chave] = modalidades;
-        BancaDaEtapa banca = BancasDaChamadaDeTeste.Banca(chave, tipo);
+        _dados.ModalidadesDasBancas[banca.Chave.Valor] = modalidades;
         _bancasDeclaradas.Add(banca.Id);
         return banca;
     }
@@ -182,7 +184,7 @@ internal sealed class CenarioDaIndicacao
 
     internal void ComNome(ConvocacaoView convocacao, string nome) => _nomes[convocacao.InscricaoId] = nome;
 
-    internal void ComDeficiencia(ConvocacaoView convocacao, string tipo) => _deficiencias[convocacao.InscricaoId] = tipo;
+    internal void ComDeficiencia(ConvocacaoView convocacao, params string[] tipos) => _deficiencias[convocacao.InscricaoId] = tipos;
 
     internal void CorOuRacaPassaASer(ConvocacaoView convocacao, string corOuRaca) => _corOuRaca[convocacao.InscricaoId] = corOuRaca;
 
@@ -228,8 +230,11 @@ internal sealed class CenarioDaIndicacao
         Guid? analiseId, FiltrosPedidosDasConvocacoes? filtros = null) =>
         Consulta().ResumirAsync(new(Fase, (filtros ?? new()) with { AnaliseId = analiseId }), CancellationToken.None);
 
-    private ConsultaDasConvocacoesDaAnalise Consulta() => new(new(Chamadas, Analises()), new(Convocados(), Cabem()),
-        new(Numeros, Identificacao, _dados.Respostas), new PaginadorEmMemoria(), new(Verificador), Verificador);
+    internal ApuracaoDasConvocacoesDaAnalise Apuracao() => new(Convocados(), Cabem());
+
+    internal DadosDasPessoasNaAnalise DadosDasPessoas() => new(Numeros, Identificacao, _dados.Respostas);
+
+    private ConsultaDasConvocacoesDaAnalise Consulta() => new(new(Chamadas, Analises()), Apuracao(), DadosDasPessoas(), new PaginadorEmMemoria(), new(Verificador), Verificador);
 
     internal Task<Result<BancaIndicadaDto>> IndicarAsync(Guid? analiseId, Guid? bancaId, params Guid[] convocacaoIds)
     {
@@ -277,8 +282,10 @@ internal sealed class CenarioDaIndicacao
     {
         Dictionary<string, string> respondidas = [];
         Responder(respondidas, pedidas, CenarioDosDadosAnalisados.CorOuRaca, _corOuRaca.GetValueOrDefault(inscricaoId));
-        Responder(respondidas, pedidas, CenarioDosDadosAnalisados.Deficiencia, _deficiencias.GetValueOrDefault(inscricaoId));
-        return _dados.Lida(pedidas, respondidas) with { InscricaoId = inscricaoId };
+        Dictionary<string, string[]>? comVariosValores = _deficiencias.TryGetValue(inscricaoId, out string[]? tipos)
+            ? new() { [CenarioDosDadosAnalisados.Deficiencia] = tipos }
+            : null;
+        return _dados.Lida(pedidas, respondidas, comVariosValores) with { InscricaoId = inscricaoId };
     }
 
     private static void Responder(Dictionary<string, string> respondidas, RespostasPedidas pedidas, string dado, string? resposta)
