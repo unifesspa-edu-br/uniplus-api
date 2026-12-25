@@ -51,7 +51,6 @@ internal sealed class CenarioDaAgendaDeTeste
     internal static readonly DateTimeOffset Instante = InstanteEmBelem.Em(2027, 2, 1, 12);
     internal static readonly DateTimeOffset Inicio = InstanteEmBelem.Em(2027, 2, 3, 9);
     internal static readonly DateTimeOffset Termino = InstanteEmBelem.Em(2027, 2, 3, 10);
-    private readonly IRegistroCodecsEnvelope _codecs = Substitute.For<IRegistroCodecsEnvelope>();
     private readonly IUserContext _usuario = Substitute.For<IUserContext>();
     private readonly DecisoesDeAcessoDeTeste _permissoes = new("presidencia", PermissaoSelecao.SessoesDaBancaConduzir, PermissaoSelecao.SessoesDaBancaAgendar,
         PermissaoSelecao.SessoesDaBancaConsultar, PermissaoSelecao.BancasIndicar);
@@ -69,7 +68,7 @@ internal sealed class CenarioDaAgendaDeTeste
         Ato = AtoNaVersao(vigente.Id);
         _permissoes.DesignadaA(Banca.BancaId);
         EntrarPor(PermissaoSelecao.SessoesDaBancaAgendar);
-        DivulgacaoDeTeste.ConfigurarVersao(Processos, _codecs, VersaoDaChamada, BancaQueAvaliaCadastrosDeTeste.Configuracao(daEtapa));
+        DivulgacaoDeTeste.ConfigurarVersao(Processos, Codecs, VersaoDaChamada, BancaQueAvaliaCadastrosDeTeste.Configuracao(daEtapa));
         Processos.ObterVersaoDoProcessoAsync(Banca.ProcessoSeletivoId, VersaoDaChamada.Id, Arg.Any<CancellationToken>()).Returns(VersaoDaChamada);
         DefinirVigente(vigente);
         PassarOTempoAte(Instante);
@@ -91,6 +90,7 @@ internal sealed class CenarioDaAgendaDeTeste
     internal AtoAutorizadoDaBanca Ato { get; }
     internal AcessoAAgendaDasBancas Acesso { get; private set; } = null!;
     internal IVerificadorDeAcesso Verificador => _permissoes.Verificador;
+    internal IRegistroCodecsEnvelope Codecs { get; } = Substitute.For<IRegistroCodecsEnvelope>();
 
     internal static DadosDaSessaoNoPedido Presencial { get; } = new(Inicio, Termino, Local);
     internal static DadosDaSessaoNoPedido Videoconferencia { get; } = new(Inicio, Termino, null);
@@ -147,10 +147,10 @@ internal sealed class CenarioDaAgendaDeTeste
         return sessao;
     }
 
-    internal ConfiguracaoVigenteDoProcesso Configuracoes() => new(Processos, _codecs);
+    internal ConfiguracaoVigenteDoProcesso Configuracoes() => new(Processos, Codecs);
 
     internal LeituraDasRegrasDaChamada Chamadas(IResolvedorFusoInstitucional? fuso = null) =>
-        new(Agenda, Configuracoes(), new InicioDaAnaliseDaConvocacao(ChamadasPublicadas, Processos, _codecs, fuso ?? new ResolvedorFusoDeTeste()));
+        new(Agenda, Configuracoes(), new InicioDaAnaliseDaConvocacao(ChamadasPublicadas, Processos, Codecs, fuso ?? new ResolvedorFusoDeTeste()));
 
     /// <summary>A unidade passa a ter no cadastro da banca o local informado; nulo, o cadastro fica sem local.</summary>
     internal void CadastrarOLocal(string? local)

@@ -14,12 +14,12 @@ internal sealed class ParametrosDaEntrevistaRepository(UniPlusDbContext contexto
             .OrderByDescending(definicao => definicao.Numero)
             .FirstOrDefaultAsync(cancellationToken);
 
-    public Task<DefinicaoDosParametrosDaEntrevista?> ObterVigenteEmAsync(
-        Guid processoId, Guid primeiraBancaId, DateTimeOffset instante, CancellationToken cancellationToken) =>
-        Definicoes(processoId)
-            .Where(definicao => definicao.BancaId == primeiraBancaId && definicao.DefinidaEm <= instante)
-            .OrderByDescending(definicao => definicao.Numero)
-            .FirstOrDefaultAsync(cancellationToken);
+    public async Task<IReadOnlyList<DefinicaoDosParametrosDaEntrevista>> ListarHistoricoAsync(
+        Guid processoId, IReadOnlyCollection<Guid> primeirasBancas, CancellationToken cancellationToken) =>
+        await Definicoes(processoId)
+            .Where(definicao => primeirasBancas.Contains(definicao.BancaId))
+            .OrderBy(definicao => definicao.BancaId).ThenBy(definicao => definicao.Numero)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
 
     public async Task<IReadOnlyDictionary<Guid, DefinicaoDosParametrosDaEntrevista>> ListarUltimasAsync(
         Guid processoId, IReadOnlyCollection<Guid> primeirasBancas, CancellationToken cancellationToken)

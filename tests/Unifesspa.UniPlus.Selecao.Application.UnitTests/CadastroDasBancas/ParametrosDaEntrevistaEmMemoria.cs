@@ -14,10 +14,13 @@ internal sealed class ParametrosDaEntrevistaEmMemoria(List<string> roteiro) : IP
         return Task.FromResult(Ultima(processoId, primeiraBancaId));
     }
 
-    public Task<DefinicaoDosParametrosDaEntrevista?> ObterVigenteEmAsync(
-        Guid processoId, Guid primeiraBancaId, DateTimeOffset instante, CancellationToken cancellationToken) =>
-        Task.FromResult(Definicoes.Where(definicao => definicao.ProcessoSeletivoId == processoId
-            && definicao.BancaId == primeiraBancaId && definicao.DefinidaEm <= instante).MaxBy(static definicao => definicao.Numero));
+    public Task<IReadOnlyList<DefinicaoDosParametrosDaEntrevista>> ListarHistoricoAsync(
+        Guid processoId, IReadOnlyCollection<Guid> primeirasBancas, CancellationToken cancellationToken)
+    {
+        roteiro.Add("lê o histórico dos parâmetros");
+        return Task.FromResult<IReadOnlyList<DefinicaoDosParametrosDaEntrevista>>([.. Definicoes
+            .Where(definicao => definicao.ProcessoSeletivoId == processoId && primeirasBancas.Contains(definicao.BancaId))]);
+    }
 
     public Task<IReadOnlyDictionary<Guid, DefinicaoDosParametrosDaEntrevista>> ListarUltimasAsync(
         Guid processoId, IReadOnlyCollection<Guid> primeirasBancas, CancellationToken cancellationToken) =>

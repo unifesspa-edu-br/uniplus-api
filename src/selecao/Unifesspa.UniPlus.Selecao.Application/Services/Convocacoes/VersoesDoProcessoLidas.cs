@@ -28,6 +28,14 @@ internal sealed class VersoesDoProcessoLidas(
         versoes.FirstOrDefault(v => v.Id == versaoConfiguracaoId)
             ?? throw new InvalidOperationException($"A versão {versaoConfiguracaoId}, fixada numa chamada, não existe entre as versões do processo.");
 
+    /// <summary>
+    /// A versão que vigorava no instante: a de maior vigência já iniciada, desempatada pelo número, como na leitura da versão vigente no
+    /// banco. Nula quando nenhuma tinha começado a vigorar.
+    /// </summary>
+    public VersaoConfiguracao? VigenteEm(DateTimeOffset instante) =>
+        versoes.Where(v => v.VigenteAPartirDe <= instante)
+            .OrderByDescending(v => v.VigenteAPartirDe).ThenByDescending(v => v.NumeroVersao).FirstOrDefault();
+
     /// <summary>As versões publicadas depois da informada.</summary>
     public IEnumerable<VersaoConfiguracao> Posteriores(VersaoConfiguracao versao) =>
         versoes.Where(v => v.NumeroVersao > versao.NumeroVersao);
