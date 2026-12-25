@@ -221,6 +221,8 @@ O armazenamento administrativo usa SSE-KMS, com chave própria no KES sob custó
 
 **Consequências.** Dezembro reserva as duas colunas da referência do termo sem efeito operacional. A declaração admite liberação por data. O modelo privado do termo, a exigência do PDF assinado e a liberação da declaração por marco pertencem ao incremento de fevereiro. O pipeline provisiona chave, buckets, credenciais e filas antes da habilitação. A prova cobre TLS, isolamento, falta da chave, reentrega, falha entre a gravação do PDF e a confirmação e validação pública sem cache ou indexação, com limite de tentativas e alternativa digitável ao QR. O provisionamento de HML ainda tem etapa manual. A integração ao pipeline é decisão técnica do LT.
 
+O PDF assinado é recebido no cadastro da pessoa na portaria e é sempre exigido, conforme a Emenda 2 da ADR-0188. O envio e a verificação não mudam.
+
 ## Emenda 2 (2026-12-26) — arquivos do resultado gerados pela API
 
 **Contexto.** Esta ADR determina que «o definitivo só recebe o que o verificador promoveu» e que a API, nesse armazenamento, só assina a leitura e remove. A regra protege contra arquivo enviado por pessoa, que pode trazer ameaça ou formato falso. O sistema passa a gerar as listas de resultado publicadas como anexo: as da classificação, a partir do cálculo ([api#3932](https://github.com/unifesspa-edu-br/uniplus-api/issues/3932)), e depois as da habilitação, a partir das decisões das bancas. Esses arquivos não vêm de pessoa e precisam ficar em armazenamento privado até a publicação.

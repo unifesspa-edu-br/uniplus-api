@@ -64,3 +64,7 @@ Quem só existe no LDAP ou só no gov.br, e nunca teve conta disponível no Keyc
 ## Mais informações
 
 Complementa a ADR-0016 (a API deixa de ser só servidor de recursos), a ADR-0020 e a ADR-0193. O limite de consultas está na ADR-0195; a projeção do CPF completo, na emenda de 17/12/2026 da ADR-0153.
+
+## Emenda 1 (2026-12-24) — e-mail da conta e consulta no cadastro da portaria
+
+A operação devolve também o e-mail da conta, para a API conferir se é institucional. A API não o grava, não o mostra e não o registra. A consulta passa a ser feita no cadastro da pessoa na portaria, e não mais na banca.
