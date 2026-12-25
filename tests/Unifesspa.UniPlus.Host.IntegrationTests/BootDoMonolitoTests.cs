@@ -5,9 +5,14 @@ using System.Diagnostics.CodeAnalysis;
 using AwesomeAssertions;
 
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
+using OpenTelemetry.Metrics;
+using OpenTelemetry.Trace;
+
 using Unifesspa.UniPlus.Host.IntegrationTests.Infrastructure;
+using Unifesspa.UniPlus.Infrastructure.Core.Observability;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 
@@ -61,6 +66,17 @@ public sealed class BootDoMonolitoTests
 
         schemas.Should().Contain(["configuracao", "organizacao", "selecao", "ingresso", "publicacoes"],
             "os 5 módulos compartilham o banco `uniplus`, isolados por schema (não por banco)");
+    }
+
+    [Fact]
+    public void Boot_ObservabilidadeDesligada_NaoRegistraProvedores()
+    {
+        IServiceProvider servicos = _fixture.Factory.Services;
+        IConfiguration configuracao = servicos.GetRequiredService<IConfiguration>();
+
+        configuracao.GetValue<bool?>(OpenTelemetryConfiguration.EnabledConfigurationKey).Should().BeFalse();
+        servicos.GetService<TracerProvider>().Should().BeNull();
+        servicos.GetService<MeterProvider>().Should().BeNull();
     }
 
     private async Task<IReadOnlyCollection<string>> ListarSchemasAsync()

@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Infrastructure;
 
+using AcessoAoGoogle;
+
 using ApiAcademica;
 
 using Authorization;
@@ -328,11 +330,16 @@ public static class SelecaoInfrastructureRegistration
         services.AddApiAcademicaClient();
         GeradorDePdf.GeradorDePdfRegistration.AddGeradorDePdf(services);
         services.AddSingleton<IGeradorDePlanilha, GeradorDePlanilha.GeradorDePlanilhaOds>();
+        services.AddAcessoAoGoogle();
         services.AddScoped<IGovBrAuthService, GovBrAuthService>();
+        services.AddAcervoPublico();
+    }
 
-        // Acervo público (ADR-0132): a escrita, pela materialização da divulgação, e o endereço que
-        // os contratos públicos divulgam. As opções vêm de AddUniPlusAcervoPublico, ligado no host
-        // junto do storage.
+    // Acervo público (ADR-0132): a escrita, pela materialização da divulgação, e o endereço que
+    // os contratos públicos divulgam. As opções vêm de AddUniPlusAcervoPublico, ligado no host
+    // junto do storage.
+    private static void AddAcervoPublico(this IServiceCollection services)
+    {
         services.AddScoped<IAcervoPublico>(sp => new AcervoPublicoService(
             () => sp.GetRequiredService<IStorageService>(),
             sp.GetRequiredService<IOptions<ArquivosVerificadosOptions>>(),
