@@ -11,7 +11,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 internal sealed class GravacaoDosPareceres(ICifradorDeTextoSensivel cifrador, IPareceresDaClassificacaoRepository pareceres, IUserContext usuario)
 {
     internal async Task<ReciboDosPareceresDto> GravarAsync(
-        EmitirPareceresDaClassificacaoCommand command, ParecerConferido conferido, DateTimeOffset instante, CancellationToken ct)
+        EmitirPareceresDaClassificacaoCommand command, ParecerDaClassificacaoConferido conferido, DateTimeOffset instante, CancellationToken ct)
     {
         CalculoDaClassificacao calculo = conferido.Calculo ?? throw new ArgumentException("Só se grava o parecer sobre um cálculo conferido.", nameof(conferido));
         ConteudoDoParecerDaClassificacao conteudo = await ConteudoAsync(command.Pedido, ct).ConfigureAwait(false);

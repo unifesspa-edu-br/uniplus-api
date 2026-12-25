@@ -7,7 +7,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
-internal sealed record PessoasConferidas(IReadOnlyDictionary<Guid, ParecerVigente> Vigentes, IReadOnlyList<FieldError> Recusas);
+internal sealed record PessoasConferidas(IReadOnlyDictionary<Guid, ParecerVigenteDaClassificacao> Vigentes, IReadOnlyList<FieldError> Recusas);
 
 /// <summary>
 /// Confere cada inscrição do pedido contra o que o cálculo concluiu sobre ela e contra o parecer que ela já tem. As recusas apontam a
@@ -21,7 +21,7 @@ internal sealed class ConferenciaDasPessoasDoParecer(IPareceresDaClassificacaoRe
         PedidoDoParecer pedido, CalculoDaClassificacao calculo, SentidoDoMotivo? sentidoDoMotivo, CancellationToken ct)
     {
         Dictionary<Guid, SentidoDoMotivo> sentidos = calculo.Inscricoes.ToDictionary(static i => i.InscricaoId, static i => i.Sentido);
-        IReadOnlyDictionary<Guid, ParecerVigente> vigentes = await pareceres.ObterVigentesAsync(calculo.OcorrenciaDoItem(), sentidos.Keys, ct).ConfigureAwait(false);
+        IReadOnlyDictionary<Guid, ParecerVigenteDaClassificacao> vigentes = await pareceres.ObterVigentesAsync(calculo.OcorrenciaDoItem(), sentidos.Keys, ct).ConfigureAwait(false);
         IReadOnlySet<Guid> repetidas = await comparacao.RepetidasAsync(pedido, calculo, vigentes.Values, ct).ConfigureAwait(false);
         return new(vigentes,
         [

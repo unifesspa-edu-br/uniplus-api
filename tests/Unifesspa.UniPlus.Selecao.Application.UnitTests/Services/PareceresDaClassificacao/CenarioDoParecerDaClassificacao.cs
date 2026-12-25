@@ -150,11 +150,11 @@ internal sealed class CenarioDoParecerDaClassificacao
         Inscricoes.ObterResumosAsync(ProcessoId, Arg.Any<IReadOnlyList<Guid>>(), Arg.Any<DadosPessoaisLidosNaListagem>(), Arg.Any<CancellationToken>())
             .Returns(c => [.. c.Arg<IReadOnlyList<Guid>>().Distinct().Intersect(inscricoes).Select(InscricoesDaApuracaoTests.Resumo)]);
 
-    internal void ComVigentes(params ParecerVigente[] vigentes) =>
+    internal void ComVigentes(params ParecerVigenteDaClassificacao[] vigentes) =>
         Pareceres.ObterVigentesAsync(Arg.Any<OcorrenciaDoItemDoEdital>(), Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(vigentes.ToDictionary(static vigente => vigente.Parecer.InscricaoId));
 
-    internal ParecerVigente ParecerAnterior(CalculoDaClassificacao calculo, int pessoa, string[]? itens = null, string? texto = null, Guid? motivo = null)
+    internal ParecerVigenteDaClassificacao ParecerAnterior(CalculoDaClassificacao calculo, int pessoa, string[]? itens = null, string? texto = null, Guid? motivo = null)
     {
         SituacaoDaPessoaNoCalculo situacao = SituacaoDaPessoaNoCalculo.DasPessoas(calculo, [Pessoas[pessoa]]).Single();
         ConteudoDoParecerDaClassificacao conteudo = new(motivo ?? (situacao.Sentido == SentidoDoMotivo.Favoravel ? MotivoFavoravel : MotivoDesfavoravel),

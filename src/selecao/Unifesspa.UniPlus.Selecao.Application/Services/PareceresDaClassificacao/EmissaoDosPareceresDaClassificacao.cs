@@ -21,7 +21,7 @@ internal sealed class EmissaoDosPareceresDaClassificacao(ConferenciaDaVersaoDoAt
             PermissaoSelecao.InscricoesEmitirParecerDeClassificacao.Requisito, ct).ConfigureAwait(false))
             return Result<ReciboDosPareceresDto>.ValidationFailure([new(null, AtoAutorizadoDaBanca.DesignacaoMudou)]);
         List<FieldError> recusas = RecusasDaDeclaracao(command);
-        ParecerConferido? conferido = await ConferirAsync(command, instante, recusas, ct).ConfigureAwait(false);
+        ParecerDaClassificacaoConferido? conferido = await ConferirAsync(command, instante, recusas, ct).ConfigureAwait(false);
         return recusas.Count > 0 || conferido is null
             ? Result<ReciboDosPareceresDto>.ValidationFailure(recusas)
             : Result<ReciboDosPareceresDto>.Success(await gravacao.GravarAsync(command, conferido, instante, ct).ConfigureAwait(false));
@@ -33,7 +33,7 @@ internal sealed class EmissaoDosPareceresDaClassificacao(ConferenciaDaVersaoDoAt
             : [.. command.Pedido.RecusasDaDeclaracao()];
 
     // Com outra versão em vigor, o cálculo, o motivo e as inscrições seriam conferidos contra um edital que não é o do acesso decidido.
-    private async Task<ParecerConferido?> ConferirAsync(
+    private async Task<ParecerDaClassificacaoConferido?> ConferirAsync(
         EmitirPareceresDaClassificacaoCommand command, DateTimeOffset instante, List<FieldError> recusas, CancellationToken ct)
     {
         Result<ConfiguracaoVigente> versao = await conferenciaDaVersao
@@ -43,7 +43,7 @@ internal sealed class EmissaoDosPareceresDaClassificacao(ConferenciaDaVersaoDoAt
             recusas.Add(new(null, versao.Error!));
             return null;
         }
-        ParecerConferido conferido = await conferencia.ConferirAsync(command, versao.Value!, ct).ConfigureAwait(false);
+        ParecerDaClassificacaoConferido conferido = await conferencia.ConferirAsync(command, versao.Value!, ct).ConfigureAwait(false);
         recusas.AddRange(conferido.Recusas);
         return conferido;
     }

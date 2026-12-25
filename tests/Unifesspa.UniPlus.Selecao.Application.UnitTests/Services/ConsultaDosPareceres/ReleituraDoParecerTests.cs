@@ -76,9 +76,9 @@ public sealed class ReleituraDoParecerTests
             Arg.Is<DadosPessoaisLidosNaListagem>(static dados => dados.Nome), Arg.Any<CancellationToken>());
     }
 
-    private static ParecerVigente ParecerDeOutraBanca(CenarioDaConsultaDosPareceres c)
+    private static ParecerVigenteDaClassificacao ParecerDeOutraBanca(CenarioDaConsultaDosPareceres c)
     {
-        ParecerVigente meu = c.Parecer.ParecerAnterior(c.Parecer.Calculo, Eliminada, texto: CenarioDoParecerDaClassificacao.Texto);
+        ParecerVigenteDaClassificacao meu = c.Parecer.ParecerAnterior(c.Parecer.Calculo, Eliminada, texto: CenarioDoParecerDaClassificacao.Texto);
         ConteudoDoParecerDaClassificacao conteudo = new(meu.Parecer.MotivoId, ItensDoEditalDescumpridos.Criar(null).Value!, meu.Parecer.TextoComplementar);
         return new(ParecerDaClassificacao.Registrar(c.Parecer.Calculo,
             SituacaoDaPessoaNoCalculo.DasPessoas(c.Parecer.Calculo, [c.Parecer.Pessoas[Eliminada]]).Single(), Guid.CreateVersion7(), conteudo,

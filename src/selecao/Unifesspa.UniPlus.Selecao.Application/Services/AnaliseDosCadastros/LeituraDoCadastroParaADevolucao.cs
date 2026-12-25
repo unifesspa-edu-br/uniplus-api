@@ -72,7 +72,7 @@ public sealed class LeituraDoCadastroParaADevolucao(QuemLeOsCadastros quemLe, IC
     {
         Guid inscricaoId = cadastro.Encaminhamento.InscricaoId;
         // Contados antes da leitura: um envio durante ela também aparece como mudança.
-        EnviosVistos vistos = new(inscricaoId, await envios.ContarAsync(inscricaoId, cancellationToken).ConfigureAwait(false));
+        EnviosVistos vistos = await envios.LerAsync(inscricaoId, cancellationToken).ConfigureAwait(false);
         Result<ItensDoCadastro> lidos = await documentos
             .ListarAsync(avaliacaoId, cadastro, leitor, cancellationToken).ConfigureAwait(false);
         return lidos.IsFailure

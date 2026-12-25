@@ -6,9 +6,6 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.AnaliseDosDocum
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.VotacaoNasBancas;
 
-// A classificação tem um tipo com o mesmo nome; aqui é o parecer da banca sobre o cadastro.
-using ParecerVigente = Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.AnaliseDosDocumentos.ParecerVigente;
-
 /// <summary>Um parecer final fictício, com um motivo de cada sentido no edital.</summary>
 internal static class ParecerFinalDeTeste
 {

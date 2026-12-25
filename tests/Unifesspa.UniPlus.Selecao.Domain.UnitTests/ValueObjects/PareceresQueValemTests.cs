@@ -17,7 +17,7 @@ public sealed class PareceresQueValemTests
     [Fact(DisplayName = "O parecer dado no próprio cálculo vale, e quem não tem parecer fica de fora")]
     public void Para_ParecerDoMesmoCalculo_Vale()
     {
-        ParecerVigente vigente = Parecer(Primeiro, Fernanda);
+        ParecerVigenteDaClassificacao vigente = Parecer(Primeiro, Fernanda);
 
         PareceresQueValem.Para(Primeiro, [vigente]).Should().ContainSingle()
             .Which.Should().Be(new KeyValuePair<Guid, ParecerDaClassificacao>(Identidade(Fernanda), vigente.Parecer));
@@ -36,7 +36,7 @@ public sealed class PareceresQueValemTests
     public void Para_InscricaoForaDoCalculo_FicaDeFora() =>
         PareceresQueValem.Para(Registrar(Interrompida(), numero: 2), [Parecer(Primeiro, SemEdicaoValida)]).Should().BeEmpty();
 
-    private static ParecerVigente Parecer(CalculoDaClassificacao calculo, int pessoa) => new(
+    private static ParecerVigenteDaClassificacao Parecer(CalculoDaClassificacao calculo, int pessoa) => new(
         ParecerDaClassificacao.Registrar(calculo, calculo.Situacao(pessoa), Identidade(9101),
             new(Identidade(9102), ItensDoEditalDescumpridos.Criar(null).Value!, null), new("conta-da-banca", "Avaliador de Teste", Instante), null),
         calculo.Inscricoes.Single(inscricao => inscricao.InscricaoId == Identidade(pessoa)));
