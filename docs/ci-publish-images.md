@@ -28,7 +28,21 @@ Tags pré-release (`v1.0.0-rc1`), tags com sufixos (`v1.0.0+meta`) ou genéricas
 
 Pré-requisito: o commit alvo já está em `main` (mergeado via PR). A correção de uma versão publicada também pode sair da branch `release/v<X>.<Y>.x`, se ela partir da tag `v<X>.<Y>.0`, que precisa estar na `main`, não tiver merge e só trouxer commits com a mesma mudança de commits da `main` (emenda de 2026-12-24 da [ADR-0050](adrs/0050-registry-ghcr-e-tagging.md)).
 
-Na correção pela branch da versão, o CI e a verificação de segurança não disparam sozinhos. Antes de criar a tag, acione os dois na branch e espere que passem. A branch criada antes de 24/12/2026 precisa receber também a mudança do `publish-images.yml` que aceita essa correção, porque o GitHub executa o arquivo do commit da tag:
+Se a cópia de um commit der conflito, ela pode ser adaptada (emenda de 2026-12-25 da mesma ADR). Antes da tag, a adaptação precisa ser aprovada em PR na `main`. O arquivo sai do commit adaptado e leva o nome do commit original:
+
+```bash
+PASTA=.github/adaptacoes-de-versao/v<X>.<Y>
+mkdir -p "$PASTA"
+git diff-tree --no-commit-id --full-index -p <commit adaptado> > "$PASTA/<commit original, 40 caracteres>.patch"
+```
+
+O PR explica cada diferença. Quem revisa compara com o original:
+
+```bash
+diff <(git diff-tree --no-commit-id --full-index -p <commit original>) "$PASTA/<commit original>.patch"
+```
+
+Na correção pela branch da versão, o CI e a verificação de segurança não disparam sozinhos. Antes de criar a tag, acione os dois na branch e espere que passem. A branch criada antes dessas emendas precisa receber também, como cópias iguais, as mudanças do `publish-images.yml` que elas trouxeram, porque o GitHub executa o arquivo do commit da tag:
 
 ```bash
 gh workflow run ci.yml --ref release/v<X>.<Y>.x
