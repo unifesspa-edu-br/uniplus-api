@@ -2,6 +2,8 @@ namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.AgendaDasBanc
 
 using System.Diagnostics.CodeAnalysis;
 
+using AwesomeAssertions;
+
 using NSubstitute;
 
 using Unifesspa.UniPlus.Application.Abstractions.Authentication;
@@ -9,6 +11,8 @@ using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Ingresso.Contracts;
+using Unifesspa.UniPlus.Kernel.Domain.Entities;
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Commands.AgendaDasBancas;
@@ -21,6 +25,7 @@ using Unifesspa.UniPlus.Selecao.Application.Services.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.AgendaDasBancas;
+using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -39,6 +44,7 @@ using InicioDaAnaliseDaConvocacao = Unifesspa.UniPlus.Selecao.Application.Servic
 internal sealed class CenarioDaAgendaDeTeste
 {
     internal const string Local = "Sala 3 do prédio de teste";
+    internal const string LocalDoEdital = "Auditório do edital de teste";
     internal const string LinkDaEntrevista = "https://salas.example.org/entrevista";
     internal const string LinkDaDiscussao = "https://salas.example.org/discussao";
     internal static readonly PessoaDaBanca Presidencia = new("emissor-de-teste", "presidencia");
@@ -74,6 +80,7 @@ internal sealed class CenarioDaAgendaDeTeste
     internal IProcessoSeletivoRepository Processos { get; } = Substitute.For<IProcessoSeletivoRepository>();
     internal IComposicaoDaBancaRepository Composicoes { get; } = Substitute.For<IComposicaoDaBancaRepository>();
     internal IAgendaDasBancasRepository Agenda { get; } = Substitute.For<IAgendaDasBancasRepository>();
+    internal ICadastroDaBancaRepository Cadastros { get; } = Substitute.For<ICadastroDaBancaRepository>();
     internal IAvaliacoesDaConvocacaoRepository Avaliacoes { get; } = Substitute.For<IAvaliacoesDaConvocacaoRepository>();
     internal IChamadasPublicadasReader ChamadasPublicadas { get; } = Substitute.For<IChamadasPublicadasReader>();
     internal ICifradorDeLinkDaSala Cifrador { get; } = Substitute.For<ICifradorDeLinkDaSala>();
@@ -112,11 +119,11 @@ internal sealed class CenarioDaAgendaDeTeste
     internal Task<Result<SessaoDaBancaGravadaDto>> AgendarNaChamadaAsync(
         Guid? chamadaId, DadosDaSessaoNoPedido dados, params ParticipantePedido[]? participantes) =>
         AgendarSessaoDaBancaCommandHandler.Handle(new(Banca.ProcessoSeletivoId, Acesso, chamadaId, dados, participantes), Travas(),
-            new(SobTrava(), Agenda, Chamadas(), new(Unidade)), new AutoriaDoAto(_usuario, Relogio), CancellationToken.None);
+            new(SobTrava(), Agenda, Chamadas(), Locais(), new(Unidade)), new AutoriaDoAto(_usuario, Relogio), CancellationToken.None);
 
     internal Task<Result<SessaoDaBancaGravadaDto>> AlterarAsync(SessaoAgendada sessao, DadosDaSessaoNoPedido dados, PrecondicaoIfMatch? precondicao = null) =>
         AlterarSessaoDaBancaCommandHandler.Handle(new(Alvo(sessao, precondicao), dados), Travas(),
-            new(new(SobTrava(), Agenda), Chamadas(), Agenda, new(Unidade)), new AutoriaDoAto(_usuario, Relogio), CancellationToken.None);
+            new(new(SobTrava(), Agenda), Chamadas(), Locais(), Agenda, new(Unidade)), new AutoriaDoAto(_usuario, Relogio), CancellationToken.None);
 
     internal Task<Result<SessaoDaBancaGravadaDto>> IncluirAsync(SessaoAgendada sessao, params ParticipantePedido[]? participantes) =>
         IncluirComPrecondicaoAsync(sessao, null, participantes);
@@ -130,6 +137,17 @@ internal sealed class CenarioDaAgendaDeTeste
 
     internal LeituraDasRegrasDaChamada Chamadas(IResolvedorFusoInstitucional? fuso = null) =>
         new(Agenda, Configuracoes(), new InicioDaAnaliseDaConvocacao(ChamadasPublicadas, Processos, _codecs, fuso ?? new ResolvedorFusoDeTeste()));
+
+    /// <summary>A unidade passa a ter no cadastro da banca o local informado; nulo, o cadastro fica sem local.</summary>
+    internal void CadastrarOLocal(string? local)
+    {
+        IdentidadeDaBanca banca = IdentidadeDaBanca.Criar(Banca.BancaId, ChaveLocal.Criar("banca").Value!, LugarDaBanca.Etapa);
+        ((IParteDoProcesso)banca).VincularProcesso(Banca.ProcessoSeletivoId);
+        CadastroDaBanca cadastro = CadastroDaBanca.AbrirParaDeclarada(banca);
+        cadastro.Alterar(new("Banca de teste", local, []), Presidencia, Instante).IsSuccess.Should().BeTrue();
+        Cadastros.ListarParaLeituraAsync(Banca.ProcessoSeletivoId, Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Single() == Banca.BancaId), Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<Guid, CadastroNaRevisao> { [Banca.BancaId] = new(cadastro, new(1)) });
+    }
 
     /// <summary>Uma convocação da chamada encaminhada à banca, ainda sem sessão.</summary>
     internal ParticipantePedido NovaPessoa()
@@ -182,7 +200,7 @@ internal sealed class CenarioDaAgendaDeTeste
     private static SessaoDaBanca? FormaDeclarada(string? forma) => forma switch
     {
         null => null,
-        "PRESENCIAL" => SessaoDaBanca.Criar(forma, Local, null, "banca").Value!,
+        "PRESENCIAL" => SessaoDaBanca.Criar(forma, LocalDoEdital, null, "banca").Value!,
         _ => SessaoDaBanca.Criar(forma, null, "https://salas.example.org/banca", "banca").Value!,
     };
 
@@ -219,6 +237,7 @@ internal sealed class CenarioDaAgendaDeTeste
         Cifrador.DecifrarAsync(Arg.Any<LinkDaSalaCifrado>(), Arg.Any<CancellationToken>())
             .Returns(chamada => LinkDaSala.DeBytes(chamada.Arg<LinkDaSalaCifrado>().ParaBytes()[1..]));
         PrepararChamadas();
+        Cadastros.ListarParaLeituraAsync(default, default!, default).ReturnsForAnyArgs(new Dictionary<Guid, CadastroNaRevisao>());
         PrepararAgenda();
     }
 
@@ -230,6 +249,8 @@ internal sealed class CenarioDaAgendaDeTeste
         ChamadasPublicadas.DoProcessoAsync(Banca.ProcessoSeletivoId, Arg.Any<CancellationToken>()).Returns(_ =>
             [Publicada(outra, _fimDoEnvio.AddDays(30)), .. _chamadasPublicadas.Select(id => Publicada(id, _fimDoEnvio))]);
     }
+
+    private LocalDaSessaoPresencial Locais() => new(Cadastros, Configuracoes());
 
     private void PrepararAgenda()
     {

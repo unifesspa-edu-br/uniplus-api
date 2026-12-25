@@ -45,6 +45,7 @@ internal sealed class ComandosDaAgendaNaTransacao
     private readonly TravasDaAgenda _travas;
     private readonly GravacaoDaAgenda _gravacao;
     private readonly LeituraDasRegrasDaChamada _chamadas;
+    private readonly LocalDaSessaoPresencial _locais;
 
     /// <param name="transacao">A transação dos comandos.</param>
     /// <param name="cenario">A banca e a chamada das sessões.</param>
@@ -66,6 +67,7 @@ internal sealed class ComandosDaAgendaNaTransacao
         _gravacao = new(unidade);
         _chamadas = new(_agenda, _configuracoes, new InicioDaAnaliseDaConvocacao(
             Chamadas(cenario, _agenda), _processos, ExemploDeProcessoSeletivo.Registro, CenarioDeInscricaoPublicada.Fuso()));
+        _locais = new(new CadastroDaBancaRepository(transacao.Contexto), _configuracoes);
     }
 
     private static (PermissaoSelecao DaEntrada, PermissaoSelecao DaLeitura) Permissoes(PessoaDaBanca? quemConduz, PessoaDaBanca? quemConsulta)
@@ -81,11 +83,11 @@ internal sealed class ComandosDaAgendaNaTransacao
     internal async Task<Result<SessaoDaBancaGravadaDto>> AgendarAsync(DadosDaSessaoNoPedido dados, params ParticipantePedido[] pessoas) =>
         await AgendarSessaoDaBancaCommandHandler.Handle(
             new(_cenario.Banca.ProcessoSeletivoId, await AcessoAsync(), _cenario.Banca.ChamadaId, dados, pessoas), _travas,
-            new(_acesso, _agenda, _chamadas, _gravacao), Autoria, CancellationToken.None);
+            new(_acesso, _agenda, _chamadas, _locais, _gravacao), Autoria, CancellationToken.None);
 
     internal async Task<Result<SessaoDaBancaGravadaDto>> AlterarAsync(Guid sessaoId, int versao, DadosDaSessaoNoPedido dados) =>
         await AlterarSessaoDaBancaCommandHandler.Handle(new(await AlvoAsync(sessaoId, versao), dados), _travas,
-            new(new(_acesso, _agenda), _chamadas, _agenda, _gravacao), Autoria, CancellationToken.None);
+            new(new(_acesso, _agenda), _chamadas, _locais, _agenda, _gravacao), Autoria, CancellationToken.None);
 
     internal async Task<Result<SessaoDaBancaGravadaDto>> IncluirAsync(Guid sessaoId, int versao, params ParticipantePedido[] pessoas) =>
         await IncluirParticipantesNaSessaoCommandHandler.Handle(new(await AlvoAsync(sessaoId, versao), pessoas), _travas,

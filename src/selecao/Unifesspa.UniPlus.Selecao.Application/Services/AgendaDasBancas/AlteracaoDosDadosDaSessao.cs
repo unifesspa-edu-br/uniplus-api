@@ -13,7 +13,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// Confere e grava a alteração de uma sessão e o registro de como ela estava, com os bloqueios já tomados (<see cref="TravasDaAgenda"/>).
 /// </summary>
 public sealed class AlteracaoDosDadosDaSessao(
-    SessaoParaAlterar sessoes, LeituraDasRegrasDaChamada chamadas, IAgendaDasBancasRepository agenda, GravacaoDaAgenda gravacao)
+    SessaoParaAlterar sessoes, LeituraDasRegrasDaChamada chamadas, LocalDaSessaoPresencial locais, IAgendaDasBancasRepository agenda,
+    GravacaoDaAgenda gravacao)
 {
     internal async Task<Result<SessaoDaBancaGravadaDto>> AlterarAsync(
         PedidoDeAlteracao pedido, PessoaDaBanca autora, DateTimeOffset instante, CancellationToken cancellationToken)
@@ -24,11 +25,20 @@ public sealed class AlteracaoDosDadosDaSessao(
             return Result<SessaoDaBancaGravadaDto>.ValidationFailure(obtida.Errors);
         }
 
-        PrimeiroDiaPermitido primeiroDia = await chamadas.PrimeiroDiaAsync(sessao, cancellationToken).ConfigureAwait(false);
-        Result<AlteracaoConferida> conferida = sessao.ConferirAlteracao(pedido.Sessao, primeiroDia, pedido.Recusas, instante);
+        Result<AlteracaoConferida> conferida = await ConferirAsync(sessao, pedido, instante, cancellationToken).ConfigureAwait(false);
         return conferida.IsSuccess
             ? await GravarAsync(sessao, conferida.Value!, autora, cancellationToken).ConfigureAwait(false)
             : Result<SessaoDaBancaGravadaDto>.ValidationFailure(conferida.Errors);
+    }
+
+    private async Task<Result<AlteracaoConferida>> ConferirAsync(
+        SessaoAgendada sessao, PedidoDeAlteracao pedido, DateTimeOffset instante, CancellationToken cancellationToken)
+    {
+        PrimeiroDiaPermitido primeiroDia = await chamadas.PrimeiroDiaAsync(sessao, cancellationToken).ConfigureAwait(false);
+        BancaNaChamada banca = new(sessao.ProcessoSeletivoId, sessao.BancaId, sessao.ChamadaId);
+        SessaoPedida pedida = await locais
+            .CompletarAsync(pedido.Sessao, sessao.Forma, banca, sessao.VersaoConfiguracaoId, cancellationToken).ConfigureAwait(false);
+        return sessao.ConferirAlteracao(pedida, primeiroDia, pedido.Recusas, instante);
     }
 
     private Task<Result<SessaoDaBancaGravadaDto>> GravarAsync(

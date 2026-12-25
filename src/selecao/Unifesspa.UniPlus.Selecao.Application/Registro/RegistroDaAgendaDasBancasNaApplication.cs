@@ -12,6 +12,7 @@ internal static class RegistroDaAgendaDasBancasNaApplication
         services.AddScoped<TravasDaAgenda>();
         services.AddScoped<AcessoAAgendaSobTrava>();
         services.AddScoped<LeituraDasRegrasDaChamada>();
+        services.AddScoped<LocalDaSessaoPresencial>();
         services.AddScoped<SessaoParaAlterar>();
         services.AddScoped<GravacaoDaAgenda>();
         services.AddScoped<AgendamentoDaSessao>();
