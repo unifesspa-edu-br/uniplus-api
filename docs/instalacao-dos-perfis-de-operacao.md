@@ -75,7 +75,7 @@ antes de a versão sem essa permissão entrar em vigor, e continua dependendo de
 Os perfis «Publicação de chamadas», «Conferência da lista de convocados», «Publicação de documentos da fase», «Banca de avaliação», «Classificação das inscrições», «Análise dos convocados» e «Indicação da banca dos convocados» são perfis novos: o roteiro
 `criar` os cria como os demais. Conceda a «Classificação das inscrições» na unidade responsável pela fase que publica o resultado da
 classificação, que pode não ser a proprietária do processo.
-Quem publica chamadas precisa dos dois primeiros perfis, na unidade responsável pela fase: sem o de conferência, a publicação é recusada
+Quem publica chamadas precisa dos três primeiros perfis, na unidade responsável pela fase: sem qualquer um deles, a publicação é recusada
 e a resposta diz qual permissão falta. Quem só confere a lista recebe apenas o de conferência. Ele libera nome, CPF mascarado
 e o pedido do FADA, que é dado sensível, e por isso o perfil e cada concessão dele exigem também a aprovação do Representante do controlador.
 A «Banca de avaliação» e a «Classificação das inscrições» têm permissão pessoal e por isso também exigem a aprovação do Representante do controlador. Num ambiente em
