@@ -11,9 +11,6 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 internal sealed class FaseNaVersaoVigenteDoProcesso(
     ConfiguracaoVigenteDoProcesso configuracaoVigente, IProcessoSeletivoRepository processos) : IFaseNaVersaoVigente
 {
-    public Task TravarProcessoAsync(Guid processoSeletivoId, CancellationToken cancellationToken = default) =>
-        processos.TravarParaLeituraAsync(processoSeletivoId, cancellationToken);
-
     public Task TravarProcessoComExclusividadeAsync(Guid processoSeletivoId, CancellationToken cancellationToken = default) =>
         processos.TravarSemImpedirLinhasFilhasAsync(processoSeletivoId, cancellationToken);
 

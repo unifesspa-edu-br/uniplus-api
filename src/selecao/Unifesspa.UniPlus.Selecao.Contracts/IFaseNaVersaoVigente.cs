@@ -6,15 +6,9 @@ using Unifesspa.UniPlus.Kernel.Results;
 public interface IFaseNaVersaoVigente
 {
     /// <summary>
-    /// Impede que o processo seja retificado, ou que o prazo de uma chamada dele mude, até o fim da transação; vem antes das
-    /// leituras que decidem a gravação. Convive com outra trava igual.
-    /// </summary>
-    Task TravarProcessoAsync(Guid processoSeletivoId, CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Trava de quem muda o que os outros já leram, como o prazo de uma chamada publicada: espera por quem travou com
-    /// <see cref="TravarProcessoAsync"/> e faz essas pessoas esperarem. Precisa ser a primeira trava da transação sobre o
-    /// processo: passar de uma para a outra, em duas transações ao mesmo tempo, trava as duas.
+    /// Impede, até o fim da transação, que o processo seja retificado e que outra gravação mude o que esta leu, como o prazo
+    /// de uma chamada publicada; quem lê o processo para gravar também espera. Precisa ser a primeira trava da transação sobre
+    /// o processo: começar por uma mais fraca e passar a esta, em duas transações ao mesmo tempo, trava as duas.
     /// </summary>
     Task TravarProcessoComExclusividadeAsync(Guid processoSeletivoId, CancellationToken cancellationToken = default);
 

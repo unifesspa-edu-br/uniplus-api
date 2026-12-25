@@ -187,7 +187,7 @@ public sealed class ProrrogacaoDeChamadaEndpointTests(CascadingFixture fixture)
     {
         await using CenarioDaPublicacaoDeChamada cenario = await CriarComResultadoAsync(fixture, "publicação durante adiamento");
         Guid segunda = await cenario.SemearChamadaAsync(2, cenario.SegundaInscricaoId);
-        object pedido = CenarioDaPublicacaoDeChamada.Pedido(1, await cenario.ResumoAsync());
+        object pedido = cenario.Pedido(1, await cenario.ResumoAsync());
         cenario.Retencao.Armar();
         Task<HttpResponseMessage> adiamento = cenario.ProrrogarAsync(segunda, Pedido(NovoFim));
         int pid = await cenario.Retencao.AguardarRetidaAsync();

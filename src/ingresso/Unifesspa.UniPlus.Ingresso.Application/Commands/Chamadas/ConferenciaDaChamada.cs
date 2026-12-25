@@ -7,8 +7,8 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Contracts;
 
 /// <summary>
-/// Soma as recusas na ordem da fase, da chamada, dos formulários e do resultado. Só a lista que passou por todas é
-/// comparada com a que foi consultada, e só a igual é convocada. Não lê nem grava.
+/// Soma as recusas na ordem da fase, da chamada, dos formulários, do resultado e do ato de convocação. Só a lista que
+/// passou por todas é comparada com a que foi consultada, e só a igual é convocada. Não lê nem grava.
 /// </summary>
 internal static class ConferenciaDaChamada
 {
@@ -16,7 +16,8 @@ internal static class ConferenciaDaChamada
         string? resumoConsultado,
         Result<Chamada> chamada,
         IReadOnlyList<FormularioSemPrazoDeEnvio> semPrazo,
-        Result<PropostaDaChamada> proposta)
+        Result<PropostaDaChamada> proposta,
+        IReadOnlyList<FieldError> doAto)
     {
         List<FieldError> recusas =
         [
@@ -24,6 +25,7 @@ internal static class ConferenciaDaChamada
             .. chamada.Errors,
             .. semPrazo.Select(RecusaDoFormulario),
             .. proposta.Errors.Where(EhDoResultado),
+            .. doAto,
         ];
 
         return recusas.Count > 0

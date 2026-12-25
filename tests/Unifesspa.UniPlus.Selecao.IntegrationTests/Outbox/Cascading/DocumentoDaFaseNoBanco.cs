@@ -11,7 +11,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
-/// <summary>O arquivo confirmado de uma fase qualquer do processo, gravado direto no banco, para o teste do que não é da fase da rota.</summary>
+/// <summary>O arquivo confirmado de uma fase do processo, gravado direto no banco, para o teste que não percorre o envio.</summary>
 internal static class DocumentoDaFaseNoBanco
 {
     public static async Task<Guid> GravarConfirmadoAsync(IServiceProvider servicos, Guid processoId, Guid faseId)

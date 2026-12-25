@@ -10,17 +10,21 @@ using Unifesspa.UniPlus.Ingresso.Domain.Interfaces;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Contracts;
 
-/// <summary>Lê o que decide a chamada, grava-a inteira e traduz a disputa pelo mesmo número.</summary>
+/// <summary>
+/// Lê o que decide a chamada, grava-a inteira junto com o ato de convocação e traduz os conflitos da gravação.
+/// </summary>
 public sealed class PublicacaoDaChamada(
     IFaseNaVersaoVigente fases,
     MontagemDaProposta montagem,
     IChamadaRepository chamadas,
+    ConvocacaoDaChamada convocacao,
     IUnitOfWork unitOfWork,
     TimeProvider relogio)
 {
     private const string IndiceDoNumero = "ux_chamadas_processo_fase_numero";
 
-    public async Task<Result<ChamadaPublicadaDto>> PublicarAsync(PublicarChamadaCommand command, CancellationToken cancellationToken)
+    public async Task<(Result<ChamadaPublicadaDto> Resposta, IEnumerable<object> Eventos)> PublicarAsync(
+        PublicarChamadaCommand command, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
         DateTimeOffset agora = relogio.GetUtcNow();
@@ -29,25 +33,26 @@ public sealed class PublicacaoDaChamada(
             .ConfigureAwait(false);
 
         return fase.IsFailure
-            ? Result<ChamadaPublicadaDto>.Failure(fase.Error!)
+            ? (Result<ChamadaPublicadaDto>.Failure(fase.Error!), [])
             : await PublicarNaFaseAsync(command, fase.Value!, agora, cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task<Result<ChamadaPublicadaDto>> PublicarNaFaseAsync(
+    private async Task<(Result<ChamadaPublicadaDto> Resposta, IEnumerable<object> Eventos)> PublicarNaFaseAsync(
         PublicarChamadaCommand command, FaseNaVersaoVigente fase, DateTimeOffset agora, CancellationToken cancellationToken)
     {
         if (await chamadas.ExisteNumeroAsync(command.ProcessoSeletivoId, fase.Chave, command.Numero, cancellationToken)
             .ConfigureAwait(false))
         {
-            return NumeroJaUsado();
+            return (Result<ChamadaPublicadaDto>.Failure(ChamadaErrors.NumeroJaUsado()), []);
         }
 
         Result<Chamada> chamada = await ConferirAsync(command, fase, agora, cancellationToken).ConfigureAwait(false);
         return chamada.IsFailure
-            ? Result<ChamadaPublicadaDto>.ValidationFailure(chamada.Errors)
-            : await GravarAsync(chamada.Value!, cancellationToken).ConfigureAwait(false);
+            ? (Result<ChamadaPublicadaDto>.ValidationFailure(chamada.Errors), [])
+            : await GravarComOAtoAsync(command, chamada.Value!, cancellationToken).ConfigureAwait(false);
     }
 
+    // Falha do servidor ao conferir o ato não é recusa do pedido: responde sozinha, sem as demais causas.
     private async Task<Result<Chamada>> ConferirAsync(
         PublicarChamadaCommand command, FaseNaVersaoVigente fase, DateTimeOffset agora, CancellationToken cancellationToken)
     {
@@ -60,7 +65,11 @@ public sealed class PublicacaoDaChamada(
             .MontarAsync(Pedido(command), fase, agora, cancellationToken)
             .ConfigureAwait(false);
 
-        return ConferenciaDaChamada.Conferir(command.ResumoDaProposta, chamada, semPrazo, proposta);
+        Result<IReadOnlyList<FieldError>> doAto = await convocacao.ConferirAsync(command, cancellationToken).ConfigureAwait(false);
+
+        return doAto.IsFailure
+            ? Result<Chamada>.Failure(doAto.Error!)
+            : ConferenciaDaChamada.Conferir(command.ResumoDaProposta, chamada, semPrazo, proposta, doAto.Value!);
     }
 
     private static PedidoDaProposta Pedido(PublicarChamadaCommand command) =>
@@ -85,6 +94,21 @@ public sealed class PublicacaoDaChamada(
         return lidos.Value ?? throw new InvalidOperationException("A fase da chamada deixou de ser encontrada sob a trava.");
     }
 
+    // O ato é registrado antes de a chamada entrar na gravação: a recusa dele não pode deixar uma chamada por gravar.
+    private async Task<(Result<ChamadaPublicadaDto> Resposta, IEnumerable<object> Eventos)> GravarComOAtoAsync(
+        PublicarChamadaCommand command, Chamada chamada, CancellationToken cancellationToken)
+    {
+        Result<IReadOnlyList<object>> ato = await convocacao.RegistrarAsync(command, chamada, cancellationToken).ConfigureAwait(false);
+        if (ato.IsFailure)
+        {
+            unitOfWork.DescartarAlteracoesNaoSalvas();
+            return (Result<ChamadaPublicadaDto>.ValidationFailure(ato.Errors), []);
+        }
+
+        Result<ChamadaPublicadaDto> gravada = await GravarAsync(chamada, cancellationToken).ConfigureAwait(false);
+        return (gravada, gravada.IsSuccess ? ato.Value! : []);
+    }
+
     private async Task<Result<ChamadaPublicadaDto>> GravarAsync(Chamada chamada, CancellationToken cancellationToken)
     {
         await chamadas.AdicionarAsync(chamada, cancellationToken).ConfigureAwait(false);
@@ -92,15 +116,17 @@ public sealed class PublicacaoDaChamada(
         {
             await unitOfWork.SalvarAlteracoesAsync(cancellationToken).ConfigureAwait(false);
         }
-        catch (Exception excecao) when (ConstraintVioladaNaGravacao.NomeDaConstraintDeUnicidadeViolada(excecao) == IndiceDoNumero)
+        catch (Exception excecao) when (ConflitoDaGravacao(excecao) is { } recusa)
         {
             unitOfWork.DescartarAlteracoesNaoSalvas();
-            return NumeroJaUsado();
+            return Result<ChamadaPublicadaDto>.Failure(recusa);
         }
 
         return Result<ChamadaPublicadaDto>.Success(ChamadaPublicadaDto.De(chamada));
     }
 
-    private static Result<ChamadaPublicadaDto> NumeroJaUsado() =>
-        Result<ChamadaPublicadaDto>.Failure(ChamadaErrors.NumeroJaUsado());
+    private DomainError? ConflitoDaGravacao(Exception excecao) =>
+        ConstraintVioladaNaGravacao.NomeDaConstraintDeUnicidadeViolada(excecao) == IndiceDoNumero
+            ? ChamadaErrors.NumeroJaUsado()
+            : convocacao.TraduzirConflitoDaGravacao(excecao);
 }

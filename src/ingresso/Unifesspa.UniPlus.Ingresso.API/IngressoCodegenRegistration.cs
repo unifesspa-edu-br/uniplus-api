@@ -15,6 +15,7 @@ public static class IngressoCodegenRegistration
 
         // Portas da Seleção e da autorização, implementadas por tipos internos.
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IFaseNaVersaoVigente>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IAtoDaChamada>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IAcessoNaFaseDoProcesso>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IVerificadorDeAcesso>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<INumerosDasInscricoes>();

@@ -5,6 +5,7 @@ using AwesomeAssertions;
 using Microsoft.Extensions.Time.Testing;
 
 using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Ingresso.Application.Commands.Chamadas;
@@ -26,6 +27,7 @@ public sealed class PublicacaoDaChamadaTests
     private readonly IChamadaRepository _chamadas = Substitute.For<IChamadaRepository>();
     private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
     private Chamada? _gravada;
+    private IEnumerable<object> _mensagens = [];
 
     public PublicacaoDaChamadaTests()
     {
@@ -176,6 +178,83 @@ public sealed class PublicacaoDaChamadaTests
         _cenario.Classificacoes.ReceivedCalls().Should().BeEmpty();
     }
 
+    [Fact(DisplayName = "O ato de convocação é registrado ligado à chamada antes de ela entrar na gravação, que é uma só")]
+    public async Task Publicar_ListaConsultada_RegistraOAtoAntesDaChamada()
+    {
+        await PublicarAsync(Comando(await ResumoConsultadoAsync()));
+
+        PedidoDoAtoDaChamada pedido = new(Processo, Fase, Ato.Numero, Ato.DataDoAto, Ato.Assinante, Ato.DocumentoPrincipalId, Ato.Anexos);
+        Received.InOrder(() =>
+        {
+            _ = _cenario.Atos.ConferirAsync(pedido, Arg.Any<CancellationToken>());
+            _ = _cenario.Atos.RegistrarAsync(pedido, _gravada!.Id, _cenario.Versao, Arg.Any<CancellationToken>());
+            _ = _chamadas.AdicionarAsync(_gravada!, Arg.Any<CancellationToken>());
+            _ = _unitOfWork.SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
+        });
+        _mensagens.Should().Equal(MensagemDoAto);
+    }
+
+    [Fact(DisplayName = "As recusas do ato saem depois das da chamada, com o campo dentro de «ato», e o resumo só se compara sem elas")]
+    public async Task Publicar_AtoRecusado_SomaNoFimComOCampoDoAto()
+    {
+        _cenario.SemResultado(SituacaoDoDefinitivo.SemDefinitivo);
+        _cenario.Atos.ConferirAsync(Arg.Any<PedidoDoAtoDaChamada>(), Arg.Any<CancellationToken>()).Returns(
+            Result<IReadOnlyList<FieldError>>.Success(
+            [
+                new FieldError(null, new DomainError("Ato.SemItem", "Sem item.")),
+                new FieldError("anexos[0].nome", new DomainError("Ato.Nome", "Nome.")),
+            ]));
+
+        Result<ChamadaPublicadaDto> resultado = await PublicarAsync(Comando(null));
+
+        Recusas(resultado).Should().Equal(
+            (null, ChamadaErrorCodes.ClassificacaoNaoPublicada), (null, "Ato.SemItem"), ("ato.anexos[0].nome", "Ato.Nome"));
+        await NaoGravouAsync();
+    }
+
+    [Fact(DisplayName = "Ato recusado no registro não deixa chamada nem mensagem, e descarta o que já estava por gravar")]
+    public async Task Publicar_RegistroDoAtoRecusado_NaoGravaAChamada()
+    {
+        _cenario.Atos.RegistrarAsync(Arg.Any<PedidoDoAtoDaChamada>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(Result<IReadOnlyList<object>>.ValidationFailure([new("documentoPrincipalId", new DomainError("Ato.Documento", "Documento."))]));
+
+        Result<ChamadaPublicadaDto> resultado = await PublicarAsync(Comando(await ResumoConsultadoAsync()));
+
+        Recusas(resultado).Should().Equal(("ato.documentoPrincipalId", "Ato.Documento"));
+        _mensagens.Should().BeEmpty();
+        _gravada.Should().BeNull();
+        _unitOfWork.Received(1).DescartarAlteracoesNaoSalvas();
+        await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact(DisplayName = "O conflito que a gravação encontra no ato vira a recusa dele, sem mensagem e com tudo descartado")]
+    public async Task Publicar_ConflitoDoAtoNaGravacao_Recusa()
+    {
+        InvalidOperationException conflito = new("Conflito.");
+        DomainError recusa = new("Ato.JaPublicado", "Já publicado.");
+        _unitOfWork.SalvarAlteracoesAsync(Arg.Any<CancellationToken>()).ThrowsAsync(conflito);
+        _cenario.Atos.TraduzirConflitoDaGravacao(conflito).Returns(recusa);
+
+        Result<ChamadaPublicadaDto> resultado = await PublicarAsync(Comando(await ResumoConsultadoAsync()));
+
+        resultado.Error.Should().Be(recusa);
+        _mensagens.Should().BeEmpty();
+        _unitOfWork.Received(1).DescartarAlteracoesNaoSalvas();
+    }
+
+    [Fact(DisplayName = "A falha da gravação que não é conflito conhecido continua como falha")]
+    public async Task Publicar_FalhaDesconhecidaNaGravacao_Propaga()
+    {
+        InvalidOperationException falha = new("Banco fora.");
+        _unitOfWork.SalvarAlteracoesAsync(Arg.Any<CancellationToken>()).ThrowsAsync(falha);
+        _cenario.Atos.TraduzirConflitoDaGravacao(falha).Returns((DomainError?)null);
+        string resumo = await ResumoConsultadoAsync();
+
+        Func<Task> publicar = () => PublicarAsync(Comando(resumo));
+
+        (await publicar.Should().ThrowAsync<InvalidOperationException>()).Which.Should().BeSameAs(falha);
+    }
+
     private static readonly (Guid, int, string, TipoDaConvocacao)[] Esperadas =
     [
         (TerceiraInscricao, 1, "AC", TipoDaConvocacao.Vaga),
@@ -184,7 +263,7 @@ public sealed class PublicacaoDaChamadaTests
     ];
 
     private static PublicarChamadaCommand Comando(string? resumo) =>
-        new(Processo, Fase, 1, Agora.AddDays(3), Agora.AddDays(8), resumo);
+        new(Processo, Fase, 1, Agora.AddDays(3), Agora.AddDays(8), resumo, Ato);
 
     private static (Guid, int, string, TipoDaConvocacao) Gravada(Convocacao convocacao) => (
         convocacao.InscricaoId, convocacao.Posicao, convocacao.GrupoDeVagasDeOrigem.Modalidade.Codigo, convocacao.Tipo);
@@ -223,9 +302,14 @@ public sealed class PublicacaoDaChamadaTests
         return proposta.Value!.ResumoDaProposta;
     }
 
-    private Task<Result<ChamadaPublicadaDto>> PublicarAsync(PublicarChamadaCommand comando) =>
-        new PublicacaoDaChamada(_cenario.Fases, Montagem(), _chamadas, _unitOfWork, Relogio())
+    private async Task<Result<ChamadaPublicadaDto>> PublicarAsync(PublicarChamadaCommand comando)
+    {
+        (Result<ChamadaPublicadaDto> resposta, _mensagens) = await new PublicacaoDaChamada(
+            _cenario.Fases, Montagem(), _chamadas, new ConvocacaoDaChamada(_cenario.Atos), _unitOfWork, Relogio())
             .PublicarAsync(comando, CancellationToken.None);
+
+        return resposta;
+    }
 
     private MontagemDaProposta Montagem() => new(_cenario.Fases, _cenario.Classificacoes);
 
@@ -233,6 +317,8 @@ public sealed class PublicacaoDaChamadaTests
 
     private async Task NaoGravouAsync()
     {
+        _mensagens.Should().BeEmpty();
+        await _cenario.Atos.DidNotReceiveWithAnyArgs().RegistrarAsync(default!, default, default);
         await _chamadas.DidNotReceive().AdicionarAsync(Arg.Any<Chamada>(), Arg.Any<CancellationToken>());
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
