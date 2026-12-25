@@ -84,6 +84,8 @@ public static class SelecaoDbSets
         /// <summary>Só inclusão: as mudanças do cadastro das bancas, gravadas com ele.</summary>
         public DbSet<AlteracaoDaBanca> AlteracoesDasBancas => contexto.Set<AlteracaoDaBanca>();
 
+        public DbSet<EscolhaDaListaDeConferencia> EscolhasDaListaDeConferencia => contexto.Set<EscolhaDaListaDeConferencia>();
+
         public DbSet<ApresentacaoDeDocumento> ApresentacoesDeDocumento => contexto.Set<ApresentacaoDeDocumento>();
 
         public DbSet<ArquivoAApagar> ArquivosAApagar => contexto.Set<ArquivoAApagar>();

@@ -17386,6 +17386,39 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.cadastro_de_bancas.lista_de_conferencia_com_condicao",
+      "requisitos": [
+        "UNI-REQ-0652",
+        "UNI-REQ-0668"
+      ],
+      "oQueAconteceu": [
+        "A lista escolhida tem item que só vale para parte das pessoas. A lista que a unidade escolhe para uma análise vale por inteiro para todas as pessoas dela. Nada foi gravado."
+      ],
+      "comoResolver": [
+        "Escolha uma lista sem condição nos itens."
+      ],
+      "ondeAparece": [
+        "Ao escolher a lista de conferência de uma análise"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.cadastro_de_bancas.lista_de_conferencia_indisponivel",
+      "requisitos": [
+        "UNI-REQ-0652",
+        "UNI-REQ-0668"
+      ],
+      "oQueAconteceu": [
+        "A lista de conferência não foi informada, não existe ou está desativada no cadastro. Nada foi gravado."
+      ],
+      "comoResolver": [
+        "Escolha uma lista de conferência ativa.",
+        "Para quem integra: envie em `listaDeConferenciaId` o identificador de uma lista ativa do cadastro."
+      ],
+      "ondeAparece": [
+        "Ao escolher a lista de conferência de uma análise"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.cadastro_de_bancas.local_acima_do_limite",
       "requisitos": [],
       "oQueAconteceu": [
