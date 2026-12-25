@@ -440,3 +440,9 @@ Os testes cobrem:
 8. Quem indica a banca vê, pelo número da inscrição, as pessoas que esperam a indicação. Na avaliação biopsicossocial, vê também o tipo de deficiência, o CID, o laudo médico e o laudo psicológico, e nenhum outro dado.
 
 Nas ações sobre as bancas de uma etapa, a unidade é a definida na [ADR-0159](0159-acao-interna-da-fase-decidida-na-unidade-responsavel-pela-fase.md), Emenda 3.
+
+## Emenda (2026-12-24) — relação das pessoas de cada análise para quem indica a banca
+
+**Decisão.** O item 8 da emenda de 24/12/2026 sobre o que as bancas da habilitação veem passa a ser: «Quem tem a permissão de indicar a banca, na unidade que cuida dela, vê a relação das pessoas de cada análise, inclusive de quem ainda não concluiu o envio: número da inscrição, nome, modalidade, curso, cidade do local de oferta, chamada, situação e a banca de cada uma. Para quem não pode ser encaminhado por faltar um dado na inscrição, vê esse motivo, sem o dado que falta. A relação tem busca por nome ou número. Na avaliação biopsicossocial, a relação mostra também as deficiências informadas na inscrição, de todas as pessoas dela, com filtro por deficiência. O CID e os laudos não abrem para quem só indica a banca. Não vê outro dado.»
+
+**Referências.** [api#4271](https://github.com/unifesspa-edu-br/uniplus-api/issues/4271).
