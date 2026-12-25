@@ -147,7 +147,6 @@ internal static class CausasQueImpedemCongelar
             .. CondicoesObrigatorias(etapas, ausentes, configuracao.Avaliacao.Etapas),
             .. etapas.RecusasDasDeclaracoes().Where(static causa => causa.Error.Code == BancaErrorCodes.PapelIncompativelComEtapaDeConferencia),
             .. Conjunto(configuracao, cronograma, etapas, PrecedenciasDosCadastros.NaoLidas),
-            .. ConferenciaDasBancas.ConferirMinimoDeBancasPorTipo(cronograma, etapas, configuracao.Cronograma.ConferenciasDasBancas, configuracao.Avaliacao.ConferenciasDasBancas),
             .. CausasDoPreenchimentoDasVagas.CausasDoMomento(configuracao, ausentes, momentoEnviado),
             .. ConferenciaDosAssinantesDasFases.Conferir(configuracao.Cronograma.CronogramaFases, CadastroDosAssinantes.NaoLido)];
     }
@@ -209,7 +208,6 @@ internal static class CausasQueImpedemCongelar
         .. QuemJulgaORecurso.SemBanca(contexto.Cronograma, contexto.Etapas),
         .. QuemJulgaORecurso.InstanciaSuperiorNaoAdmitida(contexto.Cronograma, contexto.Etapas),
         .. ConferenciaDaSegundaInstancia.Conferir(contexto.Cronograma, contexto.Etapas),
-        .. ConferenciaDasBancas.ConferirMinimoDeBancasPorTipo(contexto.Cronograma, contexto.Etapas, contexto.Configuracao.Cronograma.ConferenciasDasBancas, contexto.Configuracao.Avaliacao.ConferenciasDasBancas),
         .. ExigenciaDasBancasDaHomologacao.BancaDeHomologacaoDasInscricoes(contexto.Configuracao.Identidade.OrigemCandidatos, contexto.Cronograma, contexto.Etapas).Causas,
         .. BancaDaConsultaDoInep.Conferir(contexto.Cronograma, contexto.Etapas).Causas,
         .. ExigenciaDasBancasDaHomologacao.BancaDeImportacaoDeCandidatos(contexto.Configuracao.Identidade.OrigemCandidatos, contexto.Cronograma, contexto.Etapas).Causas,

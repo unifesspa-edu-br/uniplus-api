@@ -40,7 +40,7 @@ public sealed record AtuacaoDoTipoDeBanca
     /// <summary>O papel do tipo.</summary>
     public PapelDaBanca Papel { get; }
 
-    /// <summary>O tipo só vale com duas ou mais bancas no mesmo lugar.</summary>
+    /// <summary>O tipo pede duas ou mais bancas no mesmo lugar; o cadastro das bancas avisa quando há só uma.</summary>
     public bool ExigeDuasOuMaisBancas { get; }
 
     /// <summary>O recurso do que o tipo avalia termina na primeira instância.</summary>
@@ -99,7 +99,7 @@ public sealed record AtuacaoDoTipoDeBanca
     {
         if (declaracao.ExigeDuasOuMaisBancas is null)
         {
-            yield return Recusa("exigeDuasOuMaisBancas", CodigosDeValidacao.Obrigatorio, "Informe se o tipo de banca só vale com duas ou mais bancas no mesmo lugar.");
+            yield return Recusa("exigeDuasOuMaisBancas", CodigosDeValidacao.Obrigatorio, "Informe se o tipo de banca pede duas ou mais bancas no mesmo lugar.");
         }
 
         if (declaracao.EncerraRecursoNaPrimeiraInstancia is null)

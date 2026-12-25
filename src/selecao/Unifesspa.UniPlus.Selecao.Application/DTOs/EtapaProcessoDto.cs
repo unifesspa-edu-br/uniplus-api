@@ -125,7 +125,7 @@ public sealed record NivelDeAtendimentoDto(string Rotulo, decimal Fracao, int Or
 /// <param name="Codigo">O código do tipo de banca, com o rótulo que a tela mostra.</param>
 /// <param name="Nome">Nome do tipo de banca congelado na declaração: o cliente o exibe como veio.</param>
 /// <param name="Papel">O papel do tipo de banca congelado na declaração: o que a banca faz no processo.</param>
-/// <param name="ExigeDuasOuMaisBancas">Se o tipo exige duas ou mais bancas congeladas na declaração.</param>
+/// <param name="ExigeDuasOuMaisBancas">A marca de duas ou mais bancas que o tipo tinha no cadastro; não impede a publicação.</param>
 /// <param name="EncerraRecursoNaPrimeiraInstancia">Se o recurso julgado por essa banca termina na 1ª instância.</param>
 /// <param name="TiposDeDecisaoJulgados">As decisões que a banca julga, congeladas na declaração; vazia quando o papel não avalia o mérito.</param>
 /// <param name="RegraDeDeliberacao">Nula enquanto o rascunho não a declara; a publicação a exige.</param>

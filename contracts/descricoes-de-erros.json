@@ -17052,25 +17052,6 @@
       ]
     },
     {
-      "codigo": "uniplus.selecao.banca.tipo_exige_mais_de_uma_banca",
-      "requisitos": [
-        "UNI-REQ-0470",
-        "UNI-REQ-0476"
-      ],
-      "oQueAconteceu": [
-        "O tipo da banca exige duas ou mais bancas na mesma fase ou etapa para cada competência. Na fase, a competência também depende das categorias de documento atendidas; na fase e na etapa, depende do conjunto de modalidades da convocação.",
-        "A exigência é a registrada na cópia do tipo de cada banca. Outra banca da mesma competência conta mesmo que sua cópia não traga a exigência. Uma lista de modalidades omitida atende todas; uma lista vazia não atende nenhuma.",
-        "O rascunho pode permanecer incompleto. Na publicação ou na retificação, a resposta informa a banca e seu campo em `errors[]`, inclusive quando essa é a única causa com campo."
-      ],
-      "comoResolver": [
-        "Acrescente outra banca do mesmo tipo que atenda as mesmas modalidades e, na fase, as mesmas categorias de documento.",
-        "Consulte o item `cronograma_tipo_de_banca_com_o_minimo_de_bancas` no painel de conformidade."
-      ],
-      "ondeAparece": [
-        "- Publicação inicial do processo seletivo\n- Retificação em ato único"
-      ]
-    },
-    {
       "codigo": "uniplus.selecao.banca.tipo_nao_admite_instancia_superior",
       "requisitos": [
         "UNI-REQ-0454",

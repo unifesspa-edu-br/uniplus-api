@@ -61,7 +61,7 @@ public sealed class FalhaDeLeituraERecusasEstruturaisTests
     }
 
     [Fact]
-    public async Task Retificacao_UnidadeRemovidaEMinimoDeBancas_AcumulaNaOrdem()
+    public async Task Retificacao_UnidadeRemovidaEBancaUnicaDeTipoMarcadoComDuas_RecusaSomenteAUnidade()
     {
         ProcessoSeletivo processo = DadoCitadoDeTeste.ProcessoQueColetaODado(false);
         EtapaProcesso etapa = AcrescentarEtapa(processo);
@@ -73,9 +73,7 @@ public sealed class FalhaDeLeituraERecusasEstruturaisTests
         DeclararModalidadeNasBancas(processo, cenario.Servicos);
         (Result resultado, _) = await cenario.RetificarAsync();
         resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
-            ("/cronograma/fases/0/unidadeResponsavelCodigo", "FaseCronograma.UnidadeResponsavelNaoEncontrada"),
-            ("/cronograma/fases/0/bancasRequeridas/0", "Banca.TipoExigeMaisDeUmaBanca"),
-            ("/etapas/1/bancas/0", "Banca.TipoExigeMaisDeUmaBanca"));
+            ("/cronograma/fases/0/unidadeResponsavelCodigo", "FaseCronograma.UnidadeResponsavelNaoEncontrada"));
     }
 
     private static BancaRequerida PrepararBancaDaFase(ProcessoSeletivo processo)

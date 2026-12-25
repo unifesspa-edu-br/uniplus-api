@@ -22,7 +22,7 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using Xunit;
 
-using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.FasesEEtapas.ApoioDoMinimoDeBancas;
+using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.FasesEEtapas.ApoioDasCompetenciasDasBancas;
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.FasesEEtapas.CenarioDeProcesso;
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.FasesEEtapas.DeclaracoesAdotadasDeTeste;
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.FasesEEtapas.RecursosParaQuemJulga;
@@ -286,8 +286,8 @@ public sealed class DeliberacaoEMinimoDeQuemJulgaTests
     }
 
     // Uma fase com dois recursos (um sem banca, outro sobre item que se encerra na 1ª instância), uma banca sem regra de
-    // deliberação e duas etapas: a primeira tem a avaliadora de tipo que exige duas bancas, abaixo dos corretores; a segunda tem
-    // regra de consolidação que o catálogo não confirmou.
+    // deliberação e duas etapas: a primeira tem a única avaliadora de tipo marcado com duas ou mais bancas, que não é recusada
+    // por isso, abaixo dos corretores; a segunda tem regra de consolidação que o catálogo não confirmou.
     private static ContextoDaConferencia ContextoComUmaCausaDeCadaAssunto()
     {
         TipoDeBancaCopiado queEncerra = AvaliadoraComMarcas(TipoDeBanca.Heteroidentificacao, true, true, TipoMotivoDeDecisao.Heteroidentificacao);
@@ -305,7 +305,7 @@ public sealed class DeliberacaoEMinimoDeQuemJulgaTests
         return ContextoDaConferencia.De(configuracao, CadastrosDeTeste.Com(corretores: TresCorretores));
     }
 
-    [Fact(DisplayName = "As causas das bancas saem na ordem única: sem banca, instância superior, mínimo por tipo, deliberação, mínimo de integrantes e consolidação")]
+    [Fact(DisplayName = "As causas das bancas saem na ordem única: sem banca, instância superior, deliberação, mínimo de integrantes e consolidação")]
     public void CausasDasBancas_SaemNaOrdemUnica()
     {
         IEnumerable<FieldError> causas = CausasQueImpedemCongelar.Assuntos
@@ -315,7 +315,6 @@ public sealed class DeliberacaoEMinimoDeQuemJulgaTests
         Causas(causas).Should().Equal(
             ("fases[0].bancasRequeridas", "Cronograma.RecursoSemBanca"),
             ("fases[0].regraRecurso.admiteInstanciaSuperior", "Banca.TipoNaoAdmiteInstanciaSuperior"),
-            ("etapas[0].bancas[0]", "Banca.TipoExigeMaisDeUmaBanca"),
             ("fases[0].bancasRequeridas[0]", "Banca.RegraDeDeliberacaoObrigatoria"),
             ("etapas[0].bancas[0]", "Banca.IntegrantesAbaixoDoMinimo"),
             ("etapas[1].bancas[0]", "EtapaProcesso.RegraDeConsolidacaoNaoResolvida"));

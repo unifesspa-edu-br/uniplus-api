@@ -25,20 +25,15 @@ public sealed class BancasAcrescentadasNaRetificacaoTests
     private const string Votacao = """{"modo":"COLEGIADA_COM_VOTACAO","integrantes":3,"suplentes":1,"quorum":2,"criterio":"MAIORIA_ABSOLUTA","desempate":"VOTO_DA_PRESIDENCIA","encerramento":"PRESIDENCIA_NO_QUORUM"}""";
 
     [Fact]
-    public async Task Retificar_TipoQueExigeDuasBancasComUmaSo_RecusaSemGravar()
+    public async Task Retificar_TipoMarcadoComDuasBancasEUmaSo_Aceita()
     {
         CenarioDeRetificacaoPublicada cenario = Cenario();
         cenario.Servicos.CadastrosDaRetificacao.TiposDeBanca.ListarVivosPorCodigosAsync(default!, default).ReturnsForAnyArgs(
             [Tipo(TipoDeBanca.Heteroidentificacao) with { ExigeDuasOuMaisBancas = true }]);
         JsonObject enviado = Documento();
-        JsonObject banca = Banca("hetero", "BANCA_HETEROIDENTIFICACAO");
-        banca["modalidadesDaConvocacao"] = new JsonArray("LB_PPI");
-        enviado["cronograma"]!["fases"]![0]!["bancasRequeridas"]!.AsArray().Add(banca);
-        CadastrosDasVagasDoRascunhoDeTeste.CadastrarModalidades(cenario.Servicos.CadastrosDaRetificacao, [CadastrosVivos.Modalidade("LB_PPI")]);
-        (Result resposta, IEnumerable<object> eventos) = await RetificarAsync(cenario, enviado);
-        resposta.Errors.Should().Contain(e => e.Error.Code == "Banca.TipoExigeMaisDeUmaBanca" && e.Field == "/cronograma/fases/0/bancasRequeridas/0");
-        eventos.Should().BeEmpty();
-        await cenario.Servicos.NadaFoiGravadoAsync();
+        enviado["cronograma"]!["fases"]![0]!["bancasRequeridas"]!.AsArray().Add(Banca("hetero", "BANCA_HETEROIDENTIFICACAO"));
+        (Result resposta, _) = await RetificarAsync(cenario, enviado);
+        resposta.IsSuccess.Should().BeTrue(string.Join(", ", resposta.Errors.Select(e => e.Error.Message)));
     }
 
     [Fact]

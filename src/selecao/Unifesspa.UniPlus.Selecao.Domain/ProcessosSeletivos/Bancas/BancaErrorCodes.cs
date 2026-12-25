@@ -29,7 +29,6 @@ public static class BancaErrorCodes
     public const string RegraDeDeliberacaoObrigatoria = "Banca.RegraDeDeliberacaoObrigatoria";
     public const string IntegrantesAbaixoDoMinimo = "Banca.IntegrantesAbaixoDoMinimo";
     public const string CandidatosAtendidosEmBancaDeRecursos = "Banca.CandidatosAtendidosEmBancaDeRecursos";
-    public const string TipoExigeMaisDeUmaBanca = "Banca.TipoExigeMaisDeUmaBanca";
     public const string TipoNaoAdmiteInstanciaSuperior = "Banca.TipoNaoAdmiteInstanciaSuperior";
     public const string FaseSemBancaDaSegundaInstancia = "Banca.FaseSemBancaDaSegundaInstancia";
     public const string EtapaSemBancaDaSegundaInstancia = "Banca.EtapaSemBancaDaSegundaInstancia";
