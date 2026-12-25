@@ -55,8 +55,9 @@ public sealed class SubmeterInscricaoInstanteDoEnvioTests
         // 23:59:59,9 de 15/01 em Belém; cada leitura seguinte do relógio já cai em 16/01.
         Result<ReciboDaInscricaoDto> resultado = await cenario.SubmeterAsync(RequestComDataDoEvento(cenario.Cpf, cenario.Termo, cenario.Configuracao, "2026-01-16"), relogio: new RelogioQueAvanca(new DateTimeOffset(2026, 1, 16, 2, 59, 59, 900, TimeSpan.Zero), TimeSpan.FromMilliseconds(200)));
 
-        resultado.Errors.Should().ContainSingle(static e => e.Field == "DATA_DO_EVENTO" && e.Error.Code == InscricaoErrorCodes.DataForaDaFaixa)
-            .Which.Error.Message.Should().Be("Informe uma data até 15/01/2026.");
+        FieldError recusa = resultado.Errors.Should().ContainSingle(static e => e.Field == "DATA_DO_EVENTO").Which;
+        recusa.Error.Code.Should().Be(InscricaoErrorCodes.DataForaDaFaixa);
+        recusa.Error.Message.Should().Be("Informe uma data até 15/01/2026.");
         await cenario.UnitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
