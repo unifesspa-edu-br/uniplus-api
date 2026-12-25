@@ -50,7 +50,7 @@ public sealed class ParecerComMotivoDeFaltaDeEnvioTests
     {
         (LeituraDosCadastros envios, ApuracaoDosCadastros apuracao) = cenario.LeituraDosEnvios();
         AcessoAoConteudoDoCadastro acesso = cenario.Conteudo();
-        ConteudoLidoPelaBanca conteudos = new(cenario.Motivos, new ItensDeConferenciaDoCadastro(envios, apuracao, acesso),
+        ConteudoLidoPelaBanca conteudos = new(cenario.Motivos, new ItensDeConferenciaDoCadastro(envios, apuracao, acesso, cenario.Escolhas),
             new ItensDoCadastroAberto(new(acesso, envios, apuracao)));
         LeituraDoCadastroParaOParecer leitura = new(new(cenario.Verificador, cenario.Designacoes, cenario.Autoria()), cenario.Reader,
             cenario.Cadastros(), conteudos, new(cenario.Comprovantes));

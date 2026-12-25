@@ -74,7 +74,11 @@ public sealed record ItemDoParecerVigenteDto(
     public override string ToString() => nameof(ItemDoParecerVigenteDto);
 }
 
-public sealed record MarcacaoDoParecerDto(string Chave, [property: AceitaCodigosDe<RespostaDaConferencia>] string Resposta)
+/// <summary>Um item de conferência respondido.</summary>
+/// <param name="Chave">O identificador do item na lista.</param>
+/// <param name="Texto">O que se conferia, como estava na lista que a pessoa leu.</param>
+/// <param name="Resposta">O código da resposta.</param>
+public sealed record MarcacaoDoParecerDto(string Chave, string Texto, [property: AceitaCodigosDe<RespostaDaConferencia>] string Resposta)
 {
     public override string ToString() => nameof(MarcacaoDoParecerDto);
 }
