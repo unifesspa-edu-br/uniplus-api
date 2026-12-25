@@ -81,7 +81,7 @@ internal sealed record ResultadoGravado(int Sentido, int Forma, int Favoraveis, 
 /// <summary>Escreve e lê o cabeçalho em JSON. Mudar o nome de uma propriedade impede ler o que já está gravado.</summary>
 internal static class JsonDoCabecalho
 {
-    // Sem o escape de acentos, um caractere ocupa no máximo três bytes, e o maior parecer cabe na coluna.
+    // Sem o escape de acentos, um caractere ocupa no máximo três bytes no conteúdo cifrado.
     private static readonly JsonSerializerOptions Opcoes = OpcoesJsonDeDocumento.Criar(new(JsonSerializerDefaults.Web)
     {
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,

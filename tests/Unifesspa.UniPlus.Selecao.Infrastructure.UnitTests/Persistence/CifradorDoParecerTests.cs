@@ -29,6 +29,9 @@ public sealed class CifradorDoParecerTests
         DataDeVencimento = new(2036, 11, 3),
     };
 
+    // Quebra de linha, repetição sem diferenciar maiúscula, item vazio e item longo demais.
+    private static readonly string[] ItensForaDaRegra = ["9.1\n9.2", "3.8 a)", "3.8 A)", "", "123456789012345678901"];
+
     private readonly IUniPlusEncryptionService _cifra = Substitute.For<IUniPlusEncryptionService>();
     private readonly CifradorDoParecer _cifrador;
     private byte[] _emClaro = [];
@@ -96,17 +99,47 @@ public sealed class CifradorDoParecerTests
     }
 
     [Fact]
-    public async Task ParecerDeVotacao_ComOMaiorTextoEOsMaisItensDoEdital_CabeNaColuna()
+    public async Task ParecerDeVotacao_ComOMaiorTextoEMilItensDoEdital_VoltaInteiroENaOrdem()
     {
-        ConteudoDoParecer original = new(Id, Deferida: true, MotivoId, new string('€', TextoDoParecer.ComprimentoMaximo))
+        ConteudoDoParecer original = new(Id, Deferida: false, MotivoId, new string('€', TextoDoParecer.ComprimentoMaximo))
         {
-            ItensDoEdital = [.. Enumerable.Range(10, 20).Select(static numero => numero + new string('€', TextoDoParecer.ComprimentoMaximoDoItemDoEdital - 2))],
+            ItensDoEdital = MilItensDoEdital(),
         };
 
         ConteudoCifradoDoParecer cifrado = await _cifrador.CifrarAsync(original, CancellationToken.None);
 
-        (await _cifrador.DecifrarParecerAsync(Id, cifrado, CancellationToken.None)).Should().BeEquivalentTo(original);
+        ConteudoDoParecer lido = await _cifrador.DecifrarParecerAsync(Id, cifrado, CancellationToken.None);
+        cifrado.ParaBytes().Length.Should().BeGreaterThan(16_384);
+        lido.ItensDoEdital.Should().Equal(original.ItensDoEdital);
+        lido.Should().BeEquivalentTo(original);
     }
+
+    // A conferência dos itens é de quem registra: o conteúdo já gravado é lido como está.
+    [Fact]
+    public async Task Parecer_GravadoComItensForaDaRegra_ContinuaLidoComoFoiGravado()
+    {
+        ConteudoDoParecer gravado = new(Id, Deferida: true, MotivoId, "Texto fictício.") { ItensDoEdital = ItensForaDaRegra };
+        ConteudoCifradoDoParecer cifrado = await _cifrador.CifrarAsync(gravado, CancellationToken.None);
+
+        ConteudoDoParecer lido = await _cifrador.DecifrarParecerAsync(Id, cifrado, CancellationToken.None);
+
+        lido.ItensDoEdital.Should().Equal(ItensForaDaRegra);
+    }
+
+    [Fact]
+    public async Task Item_GravadoComItensForaDaRegra_ContinuaLidoComoFoiGravado()
+    {
+        ConteudoCifradoDoParecer cifrado = await _cifrador.CifrarAsync(
+            NaoAceito with { ItensDoEdital = ItensForaDaRegra }, CancellationToken.None);
+
+        ConteudoDoItemDoParecer lido = await _cifrador.DecifrarItemAsync(Id, cifrado, CancellationToken.None);
+
+        lido.ItensDoEdital.Should().Equal(ItensForaDaRegra);
+    }
+
+    /// <summary>Mil itens diferentes, cada um com o maior comprimento aceito e caracteres de três bytes.</summary>
+    private static string[] MilItensDoEdital() =>
+        [.. Enumerable.Range(1_000, 1_000).Select(static numero => numero + new string('€', ItensDoEditalDescumpridos.TamanhoMaximoDoItem - 4))];
 
     private static ParecerEmClaro Inteiro(int documentos) => new(
         new(Id, false, null, null),
@@ -256,13 +289,22 @@ public sealed class CifradorDoParecerTests
     }
 
     [Fact]
-    public async Task Item_ComOMaiorTextoEOsMaisItensDoEdital_CabeNaColuna() =>
-        await ConferirItemAsync(NaoAceito with
+    public async Task Item_ComOMaiorTextoEMilItensDoEdital_VoltaInteiroENaOrdem()
+    {
+        ConteudoDoItemDoParecer original = NaoAceito with
         {
             Texto = new('€', TextoDoParecer.ComprimentoMaximo),
-            ItensDoEdital = [.. Enumerable.Range(10, 20).Select(static numero => numero + new string('€', TextoDoParecer.ComprimentoMaximoDoItemDoEdital - 2))],
+            ItensDoEdital = MilItensDoEdital(),
             Arquivos = new(int.MaxValue, new string('a', 64)),
-        });
+        };
+
+        ConteudoCifradoDoParecer cifrado = await _cifrador.CifrarAsync(original, CancellationToken.None);
+
+        ConteudoDoItemDoParecer lido = await _cifrador.DecifrarItemAsync(Id, cifrado, CancellationToken.None);
+        cifrado.ParaBytes().Length.Should().BeGreaterThan(16_384);
+        lido.ItensDoEdital.Should().Equal(original.ItensDoEdital);
+        lido.Should().BeEquivalentTo(original);
+    }
 
     [Fact]
     public async Task Parecer_ComOMaiorTexto_CabeNaColuna()

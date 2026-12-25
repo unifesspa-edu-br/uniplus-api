@@ -34,7 +34,7 @@ public sealed class ParecerDaBancaConfiguration : IEntityTypeConfiguration<Parec
             tabela.HasCheckConstraint("ck_pareceres_da_banca_atribuicao_ou_votacao", "num_nonnulls(atribuicao_id, votacao_id) = 1");
             tabela.HasCheckConstraint("ck_pareceres_da_banca_primeiro", "(numero = 1) = (parecer_substituido_id IS NULL)");
             tabela.HasCheckConstraint("ck_pareceres_da_banca_substituido", "parecer_substituido_id <> id");
-            tabela.HasCheckConstraint("ck_pareceres_da_banca_cifra", RestricaoDoTextoCifrado.TamanhoDoParecer("conteudo_cifrado"));
+            tabela.HasCheckConstraint("ck_pareceres_da_banca_cifra", RestricaoDoTextoCifrado.NaoVazio("conteudo_cifrado"));
             tabela.HasCheckConstraint("ck_pareceres_da_banca_marcacoes_cifra",
                 RestricaoDoTextoCifrado.TamanhoDasMarcacoes("marcacoes_cifradas"));
             tabela.HasCheckConstraint("ck_pareceres_da_banca_comprovantes",

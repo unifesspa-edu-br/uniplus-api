@@ -10,7 +10,8 @@ public static class RestricaoDoTextoCifrado
     public static string Tamanho(string coluna, int limiteEmBytes = LimitePadraoEmBytes) =>
         $"octet_length({coluna}) > 0 AND octet_length({coluna}) <= {limiteEmBytes}";
 
-    public static string TamanhoDoParecer(string coluna) => Tamanho(coluna, ConteudoCifradoDoParecer.TamanhoMaximoEmBytes);
+    /// <summary>Para o conteúdo do parecer, que não tem tamanho máximo.</summary>
+    public static string NaoVazio(string coluna) => $"octet_length({coluna}) > 0";
 
     public static string TamanhoDasMarcacoes(string coluna) => Tamanho(coluna, ConteudoCifradoDasMarcacoes.TamanhoMaximoEmBytes);
 }

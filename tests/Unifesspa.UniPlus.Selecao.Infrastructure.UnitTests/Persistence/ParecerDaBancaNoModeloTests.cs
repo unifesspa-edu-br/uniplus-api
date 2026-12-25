@@ -73,11 +73,11 @@ public sealed class ParecerDaBancaNoModeloTests
             .Should().Equal("ck_avaliacoes_da_convocacao_quem_avalia");
 
     [Fact]
-    public void ConteudosCifrados_TemOTetoDoTipoDeles()
+    public void ConteudosCifrados_DoParecerSemTeto_EOsDemaisComOTetoDoTipoDeles()
     {
-        string doParecer = RestricaoDoTextoCifrado.TamanhoDoParecer("conteudo_cifrado");
+        string doParecer = RestricaoDoTextoCifrado.NaoVazio("conteudo_cifrado");
 
-        doParecer.Should().Be("octet_length(conteudo_cifrado) > 0 AND octet_length(conteudo_cifrado) <= 16384");
+        doParecer.Should().Be("octet_length(conteudo_cifrado) > 0");
         ModeloDaSelecao.SqlDaRestricao(typeof(ParecerDaBanca), "ck_pareceres_da_banca_cifra").Should().Be(doParecer);
         ModeloDaSelecao.SqlDaRestricao(typeof(ItemDoParecer), "ck_itens_do_parecer_cifra").Should().Be(doParecer);
         ModeloDaSelecao.SqlDaRestricao(typeof(ParecerDaBanca), "ck_pareceres_da_banca_marcacoes_cifra")

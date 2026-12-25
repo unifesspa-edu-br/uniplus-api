@@ -15,6 +15,7 @@ public sealed class ParecerDaBancaRestricoesTests(ProcessoSeletivoDbFixture fixt
     // Cada comando inclui a cópia de uma linha válida com os campos informados trocados, para violar uma restrição de cada vez.
     private const string CopiarParecer = "INSERT INTO selecao.pareceres_da_banca SELECT (jsonb_populate_record(t, to_jsonb(t) || {1}::jsonb)).* FROM selecao.pareceres_da_banca t WHERE t.id = {0}";
     private const string CopiarItem = "INSERT INTO selecao.itens_do_parecer SELECT (jsonb_populate_record(t, to_jsonb(t) || {1}::jsonb)).* FROM selecao.itens_do_parecer t WHERE t.id = {0}";
+    private const int BytesDeUmConteudoGrande = 256 * 1024;
     private const string CopiarDevolucao = "INSERT INTO selecao.devolucoes_da_avaliacao SELECT (jsonb_populate_record(t, to_jsonb(t) || {1}::jsonb)).* FROM selecao.devolucoes_da_avaliacao t WHERE t.id = {0}";
 
     [Theory]
@@ -25,7 +26,6 @@ public sealed class ParecerDaBancaRestricoesTests(ProcessoSeletivoDbFixture fixt
     [InlineData("""{"numero":-2147483648,"parecer_substituido_id":"$vigente"}""", "ck_pareceres_da_banca_sequencia")]
     [InlineData("""{"numero":3,"parecer_substituido_id":"$aleatorio"}""", "ck_pareceres_da_banca_sequencia")]
     [InlineData("""{"numero":3,"parecer_substituido_id":"$vigente","conteudo_cifrado":"\\x"}""", "ck_pareceres_da_banca_cifra")]
-    [InlineData("""{"numero":3,"parecer_substituido_id":"$vigente","conteudo_cifrado":"$acimaDoParecer"}""", "ck_pareceres_da_banca_cifra")]
     [InlineData("""{"numero":3,"parecer_substituido_id":"$vigente","marcacoes_cifradas":"\\x"}""", "ck_pareceres_da_banca_marcacoes_cifra")]
     [InlineData("""{"numero":3,"parecer_substituido_id":"$vigente","marcacoes_cifradas":"$acimaDasMarcacoes"}""", "ck_pareceres_da_banca_marcacoes_cifra")]
     [InlineData("""{"numero":3,"parecer_substituido_id":"$vigente","comprovantes_conferidos":[]}""", "ck_pareceres_da_banca_comprovantes")]
@@ -47,7 +47,6 @@ public sealed class ParecerDaBancaRestricoesTests(ProcessoSeletivoDbFixture fixt
     [Theory]
     [InlineData("{}", "ux_itens_do_parecer_exigencia_ocorrencia")]
     [InlineData("""{"exigencia_id":"$aleatorio","conteudo_cifrado":"\\x"}""", "ck_itens_do_parecer_cifra")]
-    [InlineData("""{"exigencia_id":"$aleatorio","conteudo_cifrado":"$acimaDoParecer"}""", "ck_itens_do_parecer_cifra")]
     [InlineData("""{"exigencia_id":"$aleatorio","comprovante_id":"$aleatorio"}""", "ck_itens_do_parecer_comprovante")]
     [InlineData("""{"exigencia_id":"$aleatorio","parecer_id":"$aleatorio"}""", "ck_itens_do_parecer_comprovante")]
     [InlineData("""{"exigencia_id":"$aleatorio","comprovante_id":"$comprovanteDeOutraInscricao"}""", "ck_itens_do_parecer_comprovante")]
@@ -58,6 +57,18 @@ public sealed class ParecerDaBancaRestricoesTests(ProcessoSeletivoDbFixture fixt
         Guid semPessoaDaFamilia = registros.Vigente.Itens.Single(i => i.OcorrenciaId is null).Id;
 
         await ConferirRecusaAsync(cenario, CopiarItem, semPessoaDaFamilia, registros.Trocar(troca), restricao);
+    }
+
+    [Theory]
+    [InlineData(CopiarParecer, """{"numero":3,"parecer_substituido_id":"$vigente","conteudo_cifrado":"$conteudoGrande"}""")]
+    [InlineData(CopiarItem, """{"exigencia_id":"$aleatorio","conteudo_cifrado":"$conteudoGrande"}""")]
+    public async Task Incluir_ConteudoCifradoGrande_Aceita(string comando, string troca)
+    {
+        await using CenarioDeDesignacaoParaAutorizacao cenario = await CenarioDeDesignacaoParaAutorizacao.CriarAsync(fixture);
+        Registros registros = await GravarAsync(cenario);
+        Guid origem = comando == CopiarParecer ? registros.Vigente.Id : registros.Vigente.Itens.Single(i => i.OcorrenciaId is null).Id;
+
+        (await cenario.Contexto.Database.ExecuteSqlRawAsync(comando, origem, registros.Trocar(troca))).Should().Be(1);
     }
 
     // A conferência na inclusão recusa antes; com ela desligada, numa transação desfeita, aparece a restrição que cada linha viola.
@@ -220,7 +231,7 @@ public sealed class ParecerDaBancaRestricoesTests(ProcessoSeletivoDbFixture fixt
             .Replace("$comprovanteDeOutraInscricao", ComprovanteDeOutraInscricaoId.ToString(), StringComparison.Ordinal)
             .Replace("$vice", ViceId.ToString(), StringComparison.Ordinal)
             .Replace("$aleatorio", Guid.CreateVersion7().ToString(), StringComparison.Ordinal)
-            .Replace("$acimaDoParecer", Bytes(ConteudoCifradoDoParecer.TamanhoMaximoEmBytes + 1), StringComparison.Ordinal)
+            .Replace("$conteudoGrande", Bytes(BytesDeUmConteudoGrande), StringComparison.Ordinal)
             .Replace("$acimaDasMarcacoes", Bytes(ConteudoCifradoDasMarcacoes.TamanhoMaximoEmBytes + 1), StringComparison.Ordinal)
             .Replace("$acimaDoTexto", Bytes(TextoSensivelCifrado.TamanhoMaximoEmBytes + 1), StringComparison.Ordinal);
 
