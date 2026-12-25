@@ -9,8 +9,6 @@ using Wolverine.Transports;
 /// </summary>
 internal sealed class PausaDosAgentes : IAsyncDisposable
 {
-    private static readonly TimeSpan DuracaoDaPausa = TimeSpan.FromMinutes(10);
-
     private readonly List<IListeningAgent> _tocados = [];
 
     private PausaDosAgentes()
@@ -55,7 +53,8 @@ internal sealed class PausaDosAgentes : IAsyncDisposable
         foreach (IListeningAgent agente in agentes)
         {
             _tocados.Add(agente);
-            await agente.PauseAsync(DuracaoDaPausa);
+            // Sem prazo: a pausa com prazo agenda a volta, que chegaria no meio de um teste seguinte.
+            await agente.StopAndDrainAsync();
         }
     }
 
