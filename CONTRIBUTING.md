@@ -876,6 +876,16 @@ Tipo que só existe para o teste (como enum com defeito ou controller de exemplo
 | Unitário | Domain, Application | xUnit + AwesomeAssertions + NSubstitute | Toda lógica de negócio (ver [ADR-0021](docs/adrs/0021-adocao-awesomeassertions-como-biblioteca-de-assertions.md) para a escolha da biblioteca de assertions) |
 | Integração | Infrastructure, API | Testcontainers + WebApplicationFactory | Endpoints e repositórios |
 
+### Processos já publicados
+
+A `main` tem de receber inscrições dos processos já publicados a qualquer momento, mesmo que eles não sejam retificados. Por isso, todo PR que mude o banco, a inscrição ou a leitura do processo publicado roda `AtualizacaoDosProcessosPublicadosTests`, e toda versão passa por ele antes da tag:
+
+```bash
+dotnet test tests/Unifesspa.UniPlus.Selecao.IntegrationTests --filter "FullyQualifiedName~AtualizacaoDosProcessosPublicadosTests"
+```
+
+O teste atualiza um banco com processos publicados e inscrições, abre as inscrições e os comprovantes existentes e envia uma inscrição nova. Confira o total de testes executados: um filtro que não encontra nenhum também termina com sucesso. Migration nova entra na lista de migrations esperadas desse teste, no mesmo commit.
+
 ### Recomendado
 
 | Tipo | Onde | Framework | Quando |
