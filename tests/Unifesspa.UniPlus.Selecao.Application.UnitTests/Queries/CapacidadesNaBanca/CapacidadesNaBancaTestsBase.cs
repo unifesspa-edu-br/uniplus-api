@@ -77,8 +77,9 @@ public abstract class CapacidadesNaBancaTestsBase
                 new ResolvedorDoAtoDaBancaDaHomologacao(new ConfiguracaoVigenteDoProcesso(_processos, _codecs), new RelogioFixo(DivulgacaoDeTeste.DentroDoPeriodo)),
                 ResolvedorDaClassificacao(), verificador),
             Avaliacao(verificador),
-            new ResolvedorDoAtoDaAgendaDasBancas(
-                new ConfiguracaoVigenteDoProcesso(_processos, _codecs), _cadastrosDaAgenda, new RelogioFixo(DivulgacaoDeTeste.DentroDoPeriodo)),
+            new CapacidadesNaAgendaDasBancas(
+                new(new ConfiguracaoVigenteDoProcesso(_processos, _codecs), _cadastrosDaAgenda, new RelogioFixo(DivulgacaoDeTeste.DentroDoPeriodo)),
+                verificador, Substitute.For<ICadastroDaBancaRepository>()),
             verificador,
             CancellationToken.None);
 

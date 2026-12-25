@@ -33208,7 +33208,8 @@
           "bancaId",
           "nome",
           "podeAgendar",
-          "podeAbrirLinks"
+          "podeAbrirLinks",
+          "encerrada"
         ],
         "type": "object",
         "properties": {
@@ -33231,6 +33232,9 @@
             "type": "boolean"
           },
           "podeAbrirLinks": {
+            "type": "boolean"
+          },
+          "encerrada": {
             "type": "boolean"
           }
         }

@@ -78,7 +78,7 @@ internal sealed class CenarioDasConsultasDaAgenda
 
     internal Task<PaginaDaAgenda<SessaoAgendadaDto>> ListarAsync(Guid? chamadaId = null) => ListarSessoesDaBancaQueryHandler.Handle(
         new(Agenda.Banca.ProcessoSeletivoId, Acesso, chamadaId, PrimeiraPagina),
-        new ListagemDasSessoes(Reader, Agenda.Chamadas(), new(new(Verificador), Identificacao), Agenda.Relogio), CancellationToken.None);
+        new ListagemDasSessoes(Reader, Agenda.Chamadas(), new(new(Verificador), Identificacao), Agenda.Relogio, Agenda.Cadastros), CancellationToken.None);
 
     internal Task<PaginaDaAgenda<ConvocacaoSemSessaoDto>> ListarSemSessaoAsync(Guid? chamadaId = null) =>
         ListarConvocacoesSemSessaoQueryHandler.Handle(new(Agenda.Banca.ProcessoSeletivoId, Acesso, chamadaId, PrimeiraPagina), Reader, new(new(Verificador), Identificacao), CancellationToken.None);

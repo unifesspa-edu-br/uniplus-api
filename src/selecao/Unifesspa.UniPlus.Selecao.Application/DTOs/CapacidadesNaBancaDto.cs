@@ -47,10 +47,11 @@ public sealed record CapacidadesNaBancaDto(
 /// <param name="Nome">Citação da banca na configuração vigente.</param>
 /// <param name="PodeAgendar">
 /// Se a pessoa pode marcar e alterar as sessões: por conduzir a banca, ou por agendar pela unidade estando também designada a ela ou indicando a
-/// banca das pessoas convocadas.
+/// banca das pessoas convocadas; falso na banca encerrada.
 /// </param>
 /// <param name="PodeAbrirLinks">Se a pessoa pode abrir os links das salas, por estar designada à banca.</param>
-public sealed record BancaComSessoesDto(Guid FaseId, Guid EtapaId, Guid BancaId, string Nome, bool PodeAgendar, bool PodeAbrirLinks);
+/// <param name="Encerrada">Se a unidade encerrou a banca, que não aceita mais marcação, alteração nem inclusão de pessoa.</param>
+public sealed record BancaComSessoesDto(Guid FaseId, Guid EtapaId, Guid BancaId, string Nome, bool PodeAgendar, bool PodeAbrirLinks, bool Encerrada);
 
 /// <summary>Uma banca em que a pessoa pode emitir parecer.</summary>
 /// <param name="FaseId">Identificador da fase.</param>

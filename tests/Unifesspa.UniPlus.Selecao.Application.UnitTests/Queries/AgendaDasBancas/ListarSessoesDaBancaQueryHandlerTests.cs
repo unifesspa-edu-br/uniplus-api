@@ -68,6 +68,16 @@ public sealed class ListarSessoesDaBancaQueryHandlerTests
         json.Should().NotContain("acoes");
     }
 
+    [Fact(DisplayName = "Na banca encerrada as sessões continuam na lista, sem as ações, mesmo para quem agenda")]
+    public async Task Handle_BancaEncerrada_NaoTrazAcoes()
+    {
+        CenarioDasConsultasDaAgenda cenario = new(PermissaoSelecao.SessoesDaBancaAgendar);
+        cenario.Mostrar(cenario.Sessao(CenarioDaAgendaDeTeste.Presencial, ("2027000001", true)));
+        cenario.Agenda.EncerrarABanca();
+
+        (await cenario.ListarAsync()).Itens.Should().ContainSingle().Which.Acoes.Should().BeNull();
+    }
+
     [Fact(DisplayName = "Saem só os participantes vigentes, pelo número da inscrição, e a sessão que ficou sem ninguém continua na lista")]
     public async Task Handle_Participantes_TrazSoOsVigentesEmOrdem()
     {

@@ -9,7 +9,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 
 /// <summary>Monta a resposta de uma sessão. O que se pode fazer com ela é decidido pela própria sessão, pelas regras que recusam o pedido.</summary>
 /// <param name="nomes">O nome de exibição por inscrição; sem o de alguém, a resposta não o traz.</param>
-/// <param name="comAcoes">Se quem consulta pode agendar.</param>
+/// <param name="comAcoes">Se quem consulta pode agendar nesta banca.</param>
 /// <param name="agora">O instante da consulta.</param>
 internal sealed class ProjecaoDaSessao(IReadOnlyDictionary<Guid, string> nomes, bool comAcoes, DateTimeOffset agora)
 {

@@ -60,7 +60,7 @@ internal sealed class ComandosDaAgendaNaTransacao
         _agenda = Repositorio(transacao.Contexto);
         (_permissao, _leitura) = Permissoes(quemConduz, quemConsulta);
         _acesso = new(AtribuicaoNaTransacaoDeTeste.Verificador(
-            new(transacao.Contexto, new LugarDaBancaNaVersao(_configuracoes)), quemConduz ?? quemConsulta ?? Autora), _processos);
+            new(transacao.Contexto, new LugarDaBancaNaVersao(_configuracoes)), quemConduz ?? quemConsulta ?? Autora), _processos, new CadastroDaBancaRepository(transacao.Contexto));
         _travas = new(ApoioDoBloqueioDaBanca.Repositorio(transacao, ApoioDoBloqueioDaBanca.EsperaMaxima), _agenda,
             new AvaliacoesDaConvocacaoRepository(transacao.Contexto, Espera));
         (_, _, _, IUnitOfWork unidade) = ApoioDoBloqueioDaBanca.Colaboradores(transacao, cenario.Vinculos);
