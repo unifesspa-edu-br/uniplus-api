@@ -2,7 +2,6 @@ namespace Unifesspa.UniPlus.Selecao.Application.Services.AnaliseDosCadastros;
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
-using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 
 /// <summary>O que, fora do próprio cadastro, decide se a banca ainda pode alterar a análise dele.</summary>
@@ -19,17 +18,17 @@ public sealed class LeituraDaSituacaoDaBanca(ConfiguracaoVigenteDoProcesso confi
 {
     /// <summary>Falha quando a configuração ou a publicação não podem ser lidas; essa falha sai sozinha.</summary>
     internal async Task<Result<SituacaoDaBancaNaChamada>> LerAsync(AtoAutorizadoDaBanca ato,
-        EncaminhamentoDaConvocacao encaminhamento, DateTimeOffset instante, CancellationToken cancellationToken)
+        Guid processoId, Guid chamadaId, DateTimeOffset instante, CancellationToken cancellationToken)
     {
         Result<ConfiguracaoVigente> vigente = await configuracoes
-            .LerAsync(encaminhamento.ProcessoSeletivoId, instante, cancellationToken).ConfigureAwait(false);
+            .LerAsync(processoId, instante, cancellationToken).ConfigureAwait(false);
         if (vigente.IsFailure)
         {
             return Result<SituacaoDaBancaNaChamada>.Failure(vigente.Error!);
         }
 
         Result<bool> publicado = await resultado
-            .VerificarAsync(Banca(ato, encaminhamento), vigente.Value!, cancellationToken).ConfigureAwait(false);
+            .VerificarAsync(Banca(ato, processoId, chamadaId), vigente.Value!, cancellationToken).ConfigureAwait(false);
         return publicado.IsFailure
             ? Result<SituacaoDaBancaNaChamada>.Failure(publicado.Error!)
             : Result<SituacaoDaBancaNaChamada>.Success(
@@ -48,6 +47,6 @@ public sealed class LeituraDaSituacaoDaBanca(ConfiguracaoVigenteDoProcesso confi
                 new(ato.RecusaPorConfiguracaoAlterada(vigente.Value!.VersaoConfiguracaoId), ResultadoPublicado: false));
     }
 
-    private static BancaNaChamada Banca(AtoAutorizadoDaBanca ato, EncaminhamentoDaConvocacao encaminhamento) => new(
-        encaminhamento.ProcessoSeletivoId, encaminhamento.ChamadaId, ato.Vinculos.BancaId, ato.TipoFaseOrigemId, ato.Vinculos.EtapaId);
+    private static BancaNaChamada Banca(AtoAutorizadoDaBanca ato, Guid processoId, Guid chamadaId) =>
+        new(processoId, chamadaId, ato.Vinculos.BancaId, ato.TipoFaseOrigemId, ato.Vinculos.EtapaId);
 }

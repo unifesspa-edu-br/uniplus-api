@@ -87,7 +87,7 @@ public sealed class ConferenciaDoEstadoParaOParecer(DesignacaoDeQuemAvaliaSobTra
         EncaminhamentoDaConvocacao encaminhamento, DateTimeOffset instante, CancellationToken cancellationToken)
     {
         Result<SituacaoDaBancaNaChamada> daBanca = await situacaoDaBanca
-            .LerAsync(ato, encaminhamento, instante, cancellationToken).ConfigureAwait(false);
+            .LerAsync(ato, encaminhamento.ProcessoSeletivoId, encaminhamento.ChamadaId, instante, cancellationToken).ConfigureAwait(false);
         if (daBanca.IsFailure)
         {
             return Result<SituacaoParaOParecer>.Failure(daBanca.Error!);

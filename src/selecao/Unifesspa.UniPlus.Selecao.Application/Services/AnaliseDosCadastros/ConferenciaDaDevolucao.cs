@@ -66,7 +66,7 @@ public sealed class ConferenciaDaDevolucao(IVerificadorDeAcesso verificador, Lei
         CancellationToken cancellationToken)
     {
         Result<SituacaoDaBancaNaChamada> daBanca = await situacaoDaBanca
-            .LerAsync(ato, encaminhamento, instante, cancellationToken).ConfigureAwait(false);
+            .LerAsync(ato, encaminhamento.ProcessoSeletivoId, encaminhamento.ChamadaId, instante, cancellationToken).ConfigureAwait(false);
         return daBanca.IsFailure
             ? Result<SituacaoParaADevolucao>.Failure(daBanca.Error!)
             : Result<SituacaoParaADevolucao>.Success(new(daBanca.Value!,
