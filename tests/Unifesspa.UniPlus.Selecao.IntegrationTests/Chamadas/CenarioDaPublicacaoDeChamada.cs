@@ -22,12 +22,14 @@ using Unifesspa.UniPlus.Ingresso.Domain.Entities;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Monolito.Persistencia;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Contracts;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 using Unifesspa.UniPlus.Testes.Compartilhado;
@@ -69,7 +71,8 @@ internal sealed partial class CenarioDaPublicacaoDeChamada : IAsyncDisposable
         {
             servicos.ConfigureDbContext<MonolitoDbContext>(opcoes => opcoes.AddInterceptors(Retencao, Falha));
             servicos.TrocarServicoDeTeste(ServiceDescriptor.Singleton<TimeProvider>(publicado.Relogio!));
-            servicos.TrocarServicoDeTeste(Fada.SobreALeituraDeProducao(servicos));
+            servicos.TrocarServicoDeTeste(FaseLida.SobreALeituraDeProducao(servicos));
+            servicos.TrocarServicoDeTeste(ServiceDescriptor.Singleton<IConsultaDoVinculoAtivo>(Academico));
             if (resultado is not null)
             {
                 servicos.TrocarServicoDeTeste(ServiceDescriptor.Singleton(resultado));
@@ -82,8 +85,11 @@ internal sealed partial class CenarioDaPublicacaoDeChamada : IAsyncDisposable
 
     public RetencaoAposGravarAChamada Retencao { get; } = new();
 
-    /// <summary>O dado do FADA que a versão lida do edital cita; sem ele, vale o edital publicado, que não tem o acréscimo.</summary>
-    public FadaNaVersaoDeTeste Fada { get; } = new();
+    /// <summary>O que o teste muda na versão lida do edital; sem mudança, vale o edital publicado.</summary>
+    public FaseLidaDeTeste FaseLida { get; } = new();
+
+    /// <summary>O sistema acadêmico, que não responde enquanto o teste não diz o que responder.</summary>
+    public SistemaAcademicoDeTeste Academico { get; } = new();
 
     public FalhaAposGravarAChamada Falha { get; } = new();
 

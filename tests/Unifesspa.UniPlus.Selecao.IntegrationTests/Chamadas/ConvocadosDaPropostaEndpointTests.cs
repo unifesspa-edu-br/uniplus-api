@@ -181,7 +181,7 @@ public sealed class ConvocadosDaPropostaEndpointTests(CascadingFixture fixture)
     private async Task<CenarioDaPublicacaoDeChamada> CriarComFadaAsync(string nome)
     {
         CenarioDaPublicacaoDeChamada cenario = await CriarComClassificacaoInvertidaAsync(nome);
-        cenario.Fada.Dado = "SOLICITA_FADA";
+        cenario.FaseLida.DadoDoFada = "SOLICITA_FADA";
         cenario.Resultado!.PediramOFada = [cenario.PrimeiraInscricaoId];
         return cenario;
     }

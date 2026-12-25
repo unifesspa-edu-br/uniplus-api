@@ -6,12 +6,16 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Contracts;
 
 /// <summary>
-/// Faz a versão lida do edital citar o dado que decide quem recebe o FADA, sem publicar um edital com o acréscimo. O resto
-/// vem da leitura de produção, e sem dado informado nada muda.
+/// Muda o que a versão lida do edital diz da fase, sem publicar um edital com o acréscimo do FADA ou com documento que dependa
+/// do vínculo. O resto vem da leitura de produção, e sem nada informado nada muda.
 /// </summary>
-internal sealed class FadaNaVersaoDeTeste
+internal sealed class FaseLidaDeTeste
 {
-    public string? Dado { get; set; }
+    /// <summary>O dado que decide quem recebe o FADA.</summary>
+    public string? DadoDoFada { get; set; }
+
+    /// <summary>Se algum documento da fase depende do vínculo ativo de graduação.</summary>
+    public bool DependeDoVinculo { get; set; }
 
     public ServiceDescriptor SobreALeituraDeProducao(IServiceCollection servicos)
     {
@@ -20,7 +24,7 @@ internal sealed class FadaNaVersaoDeTeste
             new Leitura((IFaseNaVersaoVigente)ActivatorUtilities.CreateInstance(provedor, producao), this));
     }
 
-    private sealed class Leitura(IFaseNaVersaoVigente producao, FadaNaVersaoDeTeste fada) : IFaseNaVersaoVigente
+    private sealed class Leitura(IFaseNaVersaoVigente producao, FaseLidaDeTeste mudancas) : IFaseNaVersaoVigente
     {
         public Task TravarProcessoComExclusividadeAsync(Guid processoSeletivoId, CancellationToken cancellationToken = default) =>
             producao.TravarProcessoComExclusividadeAsync(processoSeletivoId, cancellationToken);
@@ -29,9 +33,13 @@ internal sealed class FadaNaVersaoDeTeste
             Guid processoSeletivoId, Guid faseId, DateTimeOffset instante, CancellationToken cancellationToken = default)
         {
             Result<FaseNaVersaoVigente> lida = await producao.LerAsync(processoSeletivoId, faseId, instante, cancellationToken);
-            return lida.IsFailure || fada.Dado is null
+            return lida.IsFailure
                 ? lida
-                : Result<FaseNaVersaoVigente>.Success(lida.Value! with { DadoDeElegibilidadeDoFada = fada.Dado });
+                : Result<FaseNaVersaoVigente>.Success(lida.Value! with
+                {
+                    DadoDeElegibilidadeDoFada = mudancas.DadoDoFada ?? lida.Value.DadoDeElegibilidadeDoFada,
+                    AlgumDocumentoDependeDoVinculo = mudancas.DependeDoVinculo || lida.Value.AlgumDocumentoDependeDoVinculo,
+                });
         }
 
         public Task<Result<IReadOnlyList<FormularioSemPrazoDeEnvio>>> FormulariosSemPrazoDeEnvioAsync(

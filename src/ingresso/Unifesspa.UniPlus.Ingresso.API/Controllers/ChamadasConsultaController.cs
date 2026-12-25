@@ -109,6 +109,36 @@ public sealed class ChamadasConsultaController(IQueryBus consultas, IDomainError
         return resultado.IsSuccess ? Ok(resultado.Value) : resultado.ToActionResult(mapper);
     }
 
+    /// <summary>
+    /// Informa o vínculo ativo de graduação de quem a chamada informada convocaria num curso, na mesma ordem da lista dos
+    /// convocados. O vínculo é consultado na hora no sistema acadêmico e não é guardado; quem ficou sem resposta vem como ainda
+    /// não verificado, e a chamada pode ser publicada assim mesmo. Cada inscrição exibida fica no registro de acessos.
+    /// </summary>
+    [HttpGet("proposta/convocados/vinculo-ativo")]
+    [EndpointName("ConsultarVinculosDaProposta")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [ExigePermissaoNaFase(PermissaoIngresso.ConvocacoesConsultar)]
+    [VendorMediaType(Resource = "vinculos-da-proposta", Versions = [1])]
+    [ProducesResponseType(typeof(VinculosDaPropostaDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status406NotAcceptable)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
+    public async Task<IActionResult> ConsultarVinculosDaProposta(
+        Guid processoSeletivoId, Guid faseId, [FromQuery] int numero, [FromQuery] Guid ofertaCursoId,
+        CancellationToken cancellationToken)
+    {
+        Result<VinculosDaPropostaDto> resultado = await consultas
+            .Send(new ConsultarVinculosDaPropostaQuery(processoSeletivoId, faseId, numero, ofertaCursoId), cancellationToken)
+            .ConfigureAwait(false);
+
+        return resultado.IsSuccess ? Ok(resultado.Value) : resultado.ToActionResult(mapper);
+    }
+
     /// <summary>Consulta uma chamada da fase, com os adiamentos do fim do envio.</summary>
     [HttpGet("{chamadaId:guid}")]
     [EndpointName("ObterChamada")]

@@ -5,7 +5,10 @@ using ArchUnitNET.xUnit;
 
 using Unifesspa.UniPlus.ArchTests.TestSupport;
 using Unifesspa.UniPlus.Infrastructure.Core.Email;
+using Unifesspa.UniPlus.Ingresso.Application.Queries.Chamadas;
+using Unifesspa.UniPlus.Ingresso.Application.Services.Chamadas;
 using Unifesspa.UniPlus.Selecao.Application.Commands.Convocacoes;
+using Unifesspa.UniPlus.Selecao.Contracts;
 
 using Wolverine.Attributes;
 
@@ -24,6 +27,29 @@ public sealed class OperacoesSemTransacaoTests
             .And().AreNotDeclaredIn(Types().That().ResideInNamespaceMatching(@"^Unifesspa\.UniPlus\..+\.Queries(\.|$)"))
             .Should().BeDeclaredIn(typeof(VerificarVinculoNaConvocacaoCommandHandler)).OrShould().BeDeclaredIn(typeof(EntregaDeEmail))
             .Because("as demais operações gravam e precisam da transação aberta para elas");
+
+        regra.Check(ArquiteturaDasTravas.Produto);
+    }
+
+    [Fact(DisplayName = "No Ingresso, só a consulta da proposta, sem transação, espera o sistema acadêmico")]
+    public void Ingresso_SoAConsultaDaPropostaEsperaOSistemaAcademico()
+    {
+        SoQuemPodeUsa(typeof(IConsultaDoVinculoDasInscricoes), typeof(ConsultaDosVinculosDaProposta));
+        SoQuemPodeUsa(typeof(ConsultaDosVinculosDaProposta), typeof(ConsultarVinculosDaPropostaQueryHandler));
+        IArchRule semTransacao = MethodMembers().That().AreDeclaredIn(typeof(ConsultarVinculosDaPropostaQueryHandler))
+            .And().HaveNameStartingWith("Handle(")
+            .Should().HaveAnyAttributes(typeof(NonTransactionalAttribute))
+            .Because("a transação aberta antes da consulta seguraria uma conexão do banco durante a espera");
+
+        semTransacao.Check(ArquiteturaDasTravas.Produto);
+    }
+
+    private static void SoQuemPodeUsa(Type usado, Type quemPode)
+    {
+        IArchRule regra = Types().That().ResideInNamespaceMatching(@"^Unifesspa\.UniPlus\.Ingresso\.Application(\.|$)")
+            .And().AreNot(usado, quemPode)
+            .Should().NotDependOnAnyTypesThat().HaveFullName(usado.FullName!)
+            .Because("quem espera o sistema acadêmico não pode ter transação aberta, e outro uso precisa ser conferido antes de entrar aqui");
 
         regra.Check(ArquiteturaDasTravas.Produto);
     }
