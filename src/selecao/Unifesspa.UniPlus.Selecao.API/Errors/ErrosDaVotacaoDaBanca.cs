@@ -22,7 +22,7 @@ internal static class ErrosDaVotacaoDaBanca
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> DaContagem() =>
     [
         Mapeamento(VotacaoDaBancaErrorCodes.FaltamVotos, StatusCodes.Status422UnprocessableEntity, "Faltam votos para encerrar"),
-        Mapeamento(VotacaoDaBancaErrorCodes.PresidenteSemVoto, StatusCodes.Status422UnprocessableEntity, "Falta o voto da presidência"),
+        Mapeamento(VotacaoDaBancaErrorCodes.PresidenteSemVoto, StatusCodes.Status422UnprocessableEntity, "A votação ainda não pode ser encerrada"),
         Mapeamento(VotacaoDaBancaErrorCodes.DesignacaoIncompleta, StatusCodes.Status422UnprocessableEntity, "Faltam titulares na banca"),
         Mapeamento(VotacaoDaBancaErrorCodes.EmCurso, StatusCodes.Status409Conflict, "A votação ainda está aberta"),
     ];

@@ -61,7 +61,7 @@ public sealed class EncerramentoDaVotacaoTests
     public void Encerrar_PelaPresidenciaNoQuorum_GuardaQuemEncerrou()
     {
         AvaliacaoEmVotacaoDeTeste teste = new(QuorumDois);
-        teste.Votar(teste.Vice, Informado(Contra)).Value!.Encerrada.Should().BeNull();
+        teste.Votar(teste.Presidencia, Informado(Contra)).Value!.Encerrada.Should().BeNull();
         teste.Votar(teste.Integrante, Informado(Contra)).Value!.Encerrada.Should().BeNull();
 
         VotacaoDaAvaliacao encerrada = teste.Encerrar(teste.Presidencia).Value!;

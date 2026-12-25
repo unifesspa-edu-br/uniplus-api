@@ -1,13 +1,16 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.VotacaoNasBancas;
 
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 using AwesomeAssertions;
 
 using NSubstitute;
 
+using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.VotacaoNasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
+using Unifesspa.UniPlus.Selecao.Application.Queries.CadastrosDaBanca;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries.CadastrosDaBanca;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
@@ -16,12 +19,12 @@ using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.Votacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
-public sealed class ConsultaDaVotacaoTests
+public sealed partial class ConsultaDaVotacaoTests
 {
     [Fact]
     public async Task Consultar_VotacaoAberta_APresidenciaNaoRecebeVotoNemResultado()
     {
-        CenarioDeVotacaoDeTeste caso = await CenarioDeVotacaoDeTeste.Criar().EmpatadaAsync();
+        CenarioDeVotacaoDeTeste caso = await CenarioDeVotacaoDeTeste.Criar().SemOVotoDaPresidenciaAsync();
         caso.Cenario.AtuarComo(caso.Cenario.Presidencia);
 
         VotacaoDaAvaliacaoDto votacao = await ConsultarAsync(caso);
@@ -38,7 +41,7 @@ public sealed class ConsultaDaVotacaoTests
     [Fact]
     public async Task Consultar_VotacaoAberta_QuemVotouRecebeSoOProprioVoto()
     {
-        CenarioDeVotacaoDeTeste caso = await CenarioDeVotacaoDeTeste.Criar().EmpatadaAsync();
+        CenarioDeVotacaoDeTeste caso = await CenarioDeVotacaoDeTeste.Criar().SemOVotoDaPresidenciaAsync();
         caso.Cenario.AtuarComo(caso.Cenario.Integrante);
 
         VotacaoDaAvaliacaoDto votacao = await ConsultarAsync(caso);
@@ -65,16 +68,29 @@ public sealed class ConsultaDaVotacaoTests
         votacao.Apuracao.Should().BeNull();
     }
 
-    // Antecipar a falta do voto da presidência revelaria o empate.
-    [Fact]
-    public async Task Consultar_Empate_NaoAnunciaQueFaltaOVotoDaPresidencia()
+    [Theory]
+    [InlineData("FAVORAVEL")]
+    [InlineData("DESFAVORAVEL")]
+    public async Task Consultar_DoisVotosSemAPresidencia_DizQueOEncerramentoEsperaOVotoDela(string daVice)
     {
-        CenarioDeVotacaoDeTeste caso = await CenarioDeVotacaoDeTeste.Criar().EmpatadaAsync();
+        CenarioDeVotacaoDeTeste caso = await CenarioDeVotacaoDeTeste.Criar().SemOVotoDaPresidenciaAsync(daVice);
+        caso.Cenario.AtuarComo(caso.Cenario.Presidencia);
 
         VotacaoDaAvaliacaoDto votacao = await ConsultarAsync(caso);
 
-        votacao.MinhaParticipacao.ImpedimentosDoEncerramento.Should().NotContain(
-            impedimento => impedimento.Codigo == VotacaoDaBancaErrorCodes.PresidenteSemVoto);
+        votacao.MinhaParticipacao.PodeEncerrar.Should().BeFalse();
+        votacao.MinhaParticipacao.ImpedimentosDoEncerramento.Select(static impedimento => impedimento.Codigo)
+            .Should().Equal(VotacaoDaBancaErrorCodes.PresidenteSemVoto);
+    }
+
+    [Fact]
+    public async Task Consultar_DoisVotosSemAPresidencia_ARespostaInteiraEIgualComVotosIguaisOuDivididos()
+    {
+        string iguais = await TudoOQueSeVeAsync(daVice: "DESFAVORAVEL");
+        string divididos = await TudoOQueSeVeAsync(daVice: "FAVORAVEL");
+
+        iguais.Should().Be(divididos)
+            .And.Contain(VotacaoDaBancaErrorCodes.PresidenteSemVoto).And.Contain(VotacaoDaBancaErrorCodes.EmCurso);
     }
 
     [Fact]
@@ -242,6 +258,33 @@ public sealed class ConsultaDaVotacaoTests
 
         await caso.Cenario.Votacoes.DidNotReceiveWithAnyArgs().ObterAsync(default, default);
     }
+
+    // A votação, a lista e a recusa do parecer, vistas pela presidência e pela integrante, sem os identificadores.
+    private static async Task<string> TudoOQueSeVeAsync(string daVice)
+    {
+        CenarioDeVotacaoDeTeste caso = await CenarioDeVotacaoDeTeste.Criar().SemOVotoDaPresidenciaAsync(daVice);
+        caso.Cenario.Listar(caso.Cadastro);
+        Guid motivo = RegistroDoParecerDaVotacaoTests.Motivo(caso);
+        object[] vistas =
+        [
+            await VistoPorAsync(caso, caso.Cenario.Presidencia, motivo),
+            await VistoPorAsync(caso, caso.Cenario.Integrante, motivo),
+        ];
+        return Identificador().Replace(JsonSerializer.Serialize(vistas, JsonSerializerOptions.Web), "id");
+    }
+
+    private static async Task<object> VistoPorAsync(CenarioDeVotacaoDeTeste caso, DesignacaoNaBanca quem, Guid motivo)
+    {
+        caso.Cenario.AtuarComo(quem);
+        VotacaoDaAvaliacaoDto votacao = await ConsultarAsync(caso);
+        ListaDeCadastrosDaBanca lista = (await caso.Cenario.ListarAsync()).Value!;
+        Result<ParecerDaVotacaoRegistradoDto> parecer = await caso.Cenario.RegistrarParecerAsync(caso.Cadastro, motivo);
+        var recusas = parecer.Errors.Select(static recusa => new { recusa.Field, recusa.Error.Code, recusa.Error.Message });
+        return new { votacao, lista, recusas };
+    }
+
+    [GeneratedRegex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")]
+    private static partial Regex Identificador();
 
     private static async Task VotarAsync(CenarioDeVotacaoDeTeste caso, DesignacaoNaBanca quem, string sentido)
     {

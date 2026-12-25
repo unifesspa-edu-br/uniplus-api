@@ -29,10 +29,12 @@ public sealed class EncerramentoDaAvaliacaoEmVotacaoTests
             Arg.Is<VotacaoDaAvaliacao>(votacao => votacao.Id == encerrada.VotacaoId), Arg.Any<CancellationToken>());
     }
 
-    [Fact]
-    public async Task Encerrar_EmpateSemOVotoDaPresidencia_Recusa()
+    [Theory]
+    [InlineData("FAVORAVEL")]
+    [InlineData("DESFAVORAVEL")]
+    public async Task Encerrar_DoisVotosSemAPresidencia_RecusaSejamIguaisOuDivididos(string daVice)
     {
-        CenarioDeVotacaoDeTeste caso = await CenarioDeVotacaoDeTeste.Criar().EmpatadaAsync();
+        CenarioDeVotacaoDeTeste caso = await CenarioDeVotacaoDeTeste.Criar().SemOVotoDaPresidenciaAsync(daVice);
 
         Codigos(await caso.Cenario.EncerrarAsync(caso.Cadastro)).Should().Equal(VotacaoDaBancaErrorCodes.PresidenteSemVoto);
     }

@@ -59,13 +59,19 @@ public sealed class RecusasDoEncerramentoTests
             .Which.Error.Message.Should().Be("Falta 1 voto para encerrar a votação.");
     }
 
-    [Fact]
-    public void Encerrar_EmpateSemOVotoDaPresidencia_ERecusado()
+    [Theory]
+    [InlineData("FAVORAVEL")]
+    [InlineData("DESFAVORAVEL")]
+    public void Encerrar_DoisVotosSemAPresidencia_ERecusadoSejamIguaisOuDivididos(string doIntegrante)
     {
         _teste.Votar(_teste.Vice);
-        _teste.Votar(_teste.Integrante, Informado("DESFAVORAVEL"));
+        _teste.Votar(_teste.Integrante, Informado(doIntegrante));
 
-        CodigosDe(_teste.Encerrar(_teste.Presidencia).Errors).Should().Equal(Codigos.PresidenteSemVoto);
+        FieldError recusa = _teste.Encerrar(_teste.Presidencia).Errors.Should().ContainSingle().Subject;
+
+        (recusa.Field, recusa.Error.Code, recusa.Error.Message).Should().Be((
+            null, Codigos.PresidenteSemVoto,
+            "Com esta quantidade de votos, a votação ainda não pode ser encerrada. Aguarde os votos que faltam."));
     }
 
     [Theory]

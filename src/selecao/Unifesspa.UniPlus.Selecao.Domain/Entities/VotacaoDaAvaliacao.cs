@@ -31,11 +31,11 @@ public sealed class VotacaoDaAvaliacao : IForensicEntity
 
     public IReadOnlyList<IntegranteDaVotacao> Integrantes => _integrantes.AsReadOnly();
 
-    /// <summary>O resultado; nulo quando a votação terminou sem maioria.</summary>
+    /// <summary>O resultado; nulo quando a votação terminou sem chegar a um sentido.</summary>
     /// <exception cref="InvalidOperationException">A votação foi lida do banco e o resultado não foi decifrado.</exception>
     public ResultadoDaVotacao? Resultado => LerEmClaro().Resultado;
 
-    /// <summary>Se a votação terminou sem maioria e a regra manda votar de novo.</summary>
+    /// <summary>Se a votação terminou sem chegar a um sentido e a regra manda votar de novo.</summary>
     public bool AbreNovaVotacao => Resultado is null;
 
     /// <summary>O número da votação que este encerramento abre; nulo quando ele decidiu a avaliação.</summary>
@@ -45,7 +45,7 @@ public sealed class VotacaoDaAvaliacao : IForensicEntity
 
     /// <param name="avaliacaoId">A avaliação votada.</param>
     /// <param name="numero">A posição entre as votações da avaliação.</param>
-    /// <param name="resultado">O resultado; nulo quando a votação terminou sem maioria.</param>
+    /// <param name="resultado">O resultado; nulo quando a votação terminou sem chegar a um sentido.</param>
     /// <param name="integrantes">Quem ocupou lugar na banca durante a votação, e se votou.</param>
     /// <param name="encerradaPor">Quem encerrou; nulo quando o último voto encerrou a votação.</param>
     /// <param name="instante">O instante do encerramento.</param>
