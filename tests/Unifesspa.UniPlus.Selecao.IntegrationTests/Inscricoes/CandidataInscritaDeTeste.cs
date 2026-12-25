@@ -59,14 +59,16 @@ internal sealed class CandidataInscritaDeTeste : IAsyncDisposable
         CriarAsync(fixture, ProcessoComHabilitacaoDeTeste.Montar(nomeDoProcesso));
 
     /// <param name="respostas">As respostas às perguntas que o processo acrescenta ao formulário de inscrição.</param>
+    /// <param name="dadosCalculados">Os dados calculados que a publicação congela, quando o processo cita um além dos da família.</param>
     public static async Task<CandidataInscritaDeTeste> CriarAsync(
-        CascadingFixture fixture, ProcessoSeletivo processo, IReadOnlyDictionary<string, JsonElement>? respostas = null)
+        CascadingFixture fixture, ProcessoSeletivo processo, IReadOnlyDictionary<string, JsonElement>? respostas = null,
+        IReadOnlyDictionary<string, DadoDerivadoCongelado>? dadosCalculados = null)
     {
         await using (AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope())
         {
             await PublicarEDivulgarAsync(escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>(), processo,
                 relogio: DentroDoPeriodo, catalogo: ProcessoComHabilitacaoDeTeste.CatalogoComAModalidadeDaConvocacao,
-                dadosCalculados: ProcessoComFamiliaNaHabilitacaoDeTeste.DadosCalculadosComAMaioridade);
+                dadosCalculados: dadosCalculados ?? ProcessoComFamiliaNaHabilitacaoDeTeste.DadosCalculadosComAMaioridade);
         }
 
         CandidataInscritaDeTeste candidata = new(fixture, processo);

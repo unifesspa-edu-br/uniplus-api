@@ -316,11 +316,12 @@ internal static class ProcessoComHabilitacaoDeTeste
         CondicaoGatilho.Criar(clausula, dado, operador, JsonSerializer.SerializeToElement(valor)).Value!;
 
     internal static DocumentoExigido Exigencia(
-        Guid fase, string tipo, IReadOnlyList<CondicaoGatilho> gatilho, bool obrigatorio = true, DocumentoExigido? arquivoDe = null) =>
+        Guid fase, string tipo, IReadOnlyList<CondicaoGatilho> gatilho, bool obrigatorio = true, DocumentoExigido? arquivoDe = null,
+        Guid? etapaId = null) =>
         DocumentoExigido.Criar(
             ChaveLocal.Criar("exigencia_" + tipo.ToLowerInvariant() + (arquivoDe is null ? string.Empty : "_pelo_mesmo_arquivo")).Value!,
             new DocumentoExigidoDeclarado(new CopiaDoTipoDeDocumento(arquivoDe?.TipoDocumentoOrigemId ?? Guid.CreateVersion7(), tipo, $"Documento {tipo}", "PESSOAL", ProtecaoDoDocumentoDeTeste.Pessoal),
-                new MomentoDaExigencia(fase, null, FormulariosDoProcessoDeTeste.Codigo(FormulariosDoProcessoDeTeste.Habilitacao)),
+                new MomentoDaExigencia(fase, etapaId, FormulariosDoProcessoDeTeste.Codigo(FormulariosDoProcessoDeTeste.Habilitacao)),
                 new AplicabilidadeDaExigencia(gatilho.Count == 0 ? Aplicabilidade.Geral : Aplicabilidade.Condicional, [.. gatilho]),
                 new IndeferimentoDoDocumento(obrigatorio, null, [DocumentoExigidoBaseLegal.Criar("Res. Unifesspa 532/2021, art. 12", TipoAbrangencia.InternaNorma, StatusBaseLegal.Resolvido, null).Value!]),
                 RequisitosDoDocumentoDeTeste.Com(FormatosPermitidos.Criar(true, null).Value!),
