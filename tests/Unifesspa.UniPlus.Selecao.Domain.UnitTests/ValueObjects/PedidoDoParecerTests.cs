@@ -39,15 +39,16 @@ public sealed class PedidoDoParecerTests
     {
         Guid[] inscricoes = [.. Enumerable.Range(1, 1000).Select(Identidade), Identidade(1), Identidade(2)];
 
-        new PedidoDoParecer(inscricoes, Guid.Empty, ["3.8", " ", "3.8", new string('9', 21)], " ").RecusasDaDeclaracao()
+        new PedidoDoParecer(inscricoes, Guid.Empty, ["3.8", " ", "3.8", new string('9', 21), "9\n2"], " ").RecusasDaDeclaracao()
             .Select(static recusa => (recusa.Field, recusa.Error.Code)).Should().Equal(
                 ("inscricaoIds", ParecerDaInscricaoErrorCodes.LoteAcimaDoLimite),
                 ("inscricaoIds[1000]", ParecerDaInscricaoErrorCodes.InscricoesRepetidas),
                 ("inscricaoIds[1001]", ParecerDaInscricaoErrorCodes.InscricoesRepetidas),
                 ("textoComplementar", ParecerDaInscricaoErrorCodes.TextoInvalido),
-                ("itensDescumpridos[1]", ParecerDaClassificacaoErrorCodes.ItensDescumpridosInvalidos),
-                ("itensDescumpridos[2]", ParecerDaClassificacaoErrorCodes.ItensDescumpridosInvalidos),
-                ("itensDescumpridos[3]", ParecerDaClassificacaoErrorCodes.ItensDescumpridosInvalidos),
+                ("itensDescumpridos[1]", CodigosDeValidacao.Obrigatorio),
+                ("itensDescumpridos[2]", ParecerDaBancaErrorCodes.ItemDoEditalRepetido),
+                ("itensDescumpridos[3]", CodigosDeValidacao.Tamanho),
+                ("itensDescumpridos[4]", CodigosDeValidacao.Formato),
                 ("motivoId", ParecerDaInscricaoErrorCodes.MotivoNaoInformado));
     }
 
@@ -60,7 +61,7 @@ public sealed class PedidoDoParecerTests
     [Fact(DisplayName = "O motivo favorável recusa os itens e o texto, juntos")]
     public void RecusasDoSentido_FavoravelComItensETexto_RecusaOsDois() =>
         Pedido(["3.8"], "texto").RecusasDoSentido(SentidoDoMotivo.Favoravel).Should().Equal(
-            Recusa("itensDescumpridos", ParecerDaClassificacaoErrorCodes.ItensDescumpridosNaoAdmitidos, "Itens do edital não admitidos no parecer favorável."),
+            Recusa("itensDescumpridos", ParecerDaBancaErrorCodes.ItensDoEditalNaoAdmitidos, "Retire os itens do edital: eles não são admitidos no resultado favorável."),
             Recusa("textoComplementar", ParecerDaInscricaoErrorCodes.TextoNaoAdmitidoNoDeferimento, "O texto complementar não é admitido no parecer favorável."));
 
     [Fact(DisplayName = "O motivo desfavorável aceita os itens e o texto")]

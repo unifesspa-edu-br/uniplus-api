@@ -10,6 +10,8 @@ using Unifesspa.UniPlus.Selecao.Domain.Errors;
 /// </summary>
 public sealed class PedidoDoParecer
 {
+    private const string CampoDosItens = "itensDescumpridos";
+
     public PedidoDoParecer(IReadOnlyList<Guid>? inscricaoIds, Guid motivoId, IReadOnlyList<string?>? itensDescumpridos, string? textoComplementar)
     {
         Inscricoes = new(inscricaoIds);
@@ -21,11 +23,14 @@ public sealed class PedidoDoParecer
     public InscricoesDoPedidoDeParecer Inscricoes { get; }
     public Guid MotivoId { get; }
 
-    /// <summary>Como foram digitados, ainda sem conferência; <see cref="ItensDoEditalDescumpridos.Criar"/> dá os que se gravam.</summary>
+    /// <summary>Como foram digitados, ainda sem conferência; <see cref="ConferirItens"/> dá os que se gravam.</summary>
     public IReadOnlyList<string?> ItensDescumpridos { get; }
 
     /// <summary>Em claro, só até ser cifrado para gravar.</summary>
     public string? TextoComplementar { get; }
+
+    /// <summary>Os itens do edital como se gravam, ou as recusas deles.</summary>
+    public Result<ItensDoEditalDescumpridos> ConferirItens() => ItensDoEditalDescumpridos.Criar(ItensDescumpridos, CampoDosItens);
 
     /// <summary>As recusas que dependem só do que foi informado, todas juntas: inscrições, texto, itens e motivo.</summary>
     public IReadOnlyList<FieldError> RecusasDaDeclaracao()
@@ -33,7 +38,7 @@ public sealed class PedidoDoParecer
         List<FieldError> recusas = [.. Inscricoes.Recusas()];
         if (TextoComplementarDoParecer.RecusaDoConteudo(TextoComplementar) is { } recusaDoTexto)
             recusas.Add(recusaDoTexto);
-        recusas.AddRange(ItensDoEditalDescumpridos.Criar(ItensDescumpridos).Errors);
+        recusas.AddRange(ConferirItens().Errors);
         if (MotivoId == Guid.Empty)
             recusas.Add(Recusa("motivoId", ParecerDaInscricaoErrorCodes.MotivoNaoInformado, "Informe o motivo do parecer."));
         return recusas;
@@ -46,8 +51,7 @@ public sealed class PedidoDoParecer
             return [];
         List<FieldError> recusas = [];
         if (ItensDescumpridos.Count > 0)
-            recusas.Add(Recusa(ItensDoEditalDescumpridos.Campo, ParecerDaClassificacaoErrorCodes.ItensDescumpridosNaoAdmitidos,
-                "Itens do edital não admitidos no parecer favorável."));
+            recusas.Add(new(CampoDosItens, ParecerDaBancaErrors.ItensDoEditalNaoAdmitidos()));
         if (TextoComplementar is not null)
             recusas.Add(Recusa(TextoComplementarDoParecer.Campo, ParecerDaInscricaoErrorCodes.TextoNaoAdmitidoNoDeferimento,
                 "O texto complementar não é admitido no parecer favorável."));

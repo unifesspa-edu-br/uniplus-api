@@ -28,6 +28,6 @@ internal sealed class GravacaoDosPareceres(ICifradorDeTextoSensivel cifrador, IP
         TextoSensivelCifrado? texto = pedido.TextoComplementar is null
             ? null
             : await cifrador.CifrarAsync(TextoSensivel.Criar(pedido.TextoComplementar), ct).ConfigureAwait(false);
-        return new(pedido.MotivoId, ItensDoEditalDescumpridos.Criar(pedido.ItensDescumpridos).Value!, texto);
+        return new(pedido.MotivoId, pedido.ConferirItens().Value!, texto);
     }
 }

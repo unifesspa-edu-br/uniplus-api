@@ -53,7 +53,7 @@ public sealed record RegistrarParecerDaBancaRequest(
 /// <param name="MotivoId">O motivo de não aceitar: obrigatório no documento não aceito, e nulo no aceito.</param>
 /// <param name="Texto">A explicação de não aceitar, de até 2.000 caracteres: obrigatória no documento não aceito, e nula no aceito.</param>
 /// <param name="ItensDoEdital">
-/// Os itens do edital que o documento não aceito descumpre: até 20, cada um com até 20 caracteres, sem repetir.
+/// Os itens do edital que o documento não aceito descumpre: cada um com 1 a 20 caracteres, numa só linha, sem repetir.
 /// </param>
 /// <param name="DataDeEmissao">
 /// A data em que o documento foi emitido; com vários arquivos, a mais antiga. Obrigatória no documento aceito quando o edital dá prazo de

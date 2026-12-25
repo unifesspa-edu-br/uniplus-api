@@ -162,7 +162,7 @@ internal sealed class CenarioDoParecerSobreOCalculo(UniPlusDbContext contexto) :
     {
         SituacaoDaPessoaNoCalculo pessoa = SituacaoDaPessoaNoCalculo.DasPessoas(calculo, [inscricao]).Single();
         ConteudoDoParecerDaClassificacao conteudo = new(pessoa.Sentido == SentidoDoMotivo.Favoravel ? MotivoFavoravel : MotivoDesfavoravel,
-            ItensDoEditalDescumpridos.Criar(itens).Value!, cifra is null ? null : TextoSensivelCifrado.Reidratar(cifra));
+            ItensDoEditalDescumpridos.Criar(itens, "itensDescumpridos").Value!, cifra is null ? null : TextoSensivelCifrado.Reidratar(cifra));
         ParecerDaClassificacao parecer = ParecerDaClassificacao.Registrar(
             calculo, pessoa, BancaId, conteudo, new("conta-ficticia", "Avaliadora de Teste", instante), substituiId);
         new PareceresDaClassificacaoRepository(Contexto).Adicionar(parecer);

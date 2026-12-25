@@ -12,7 +12,7 @@ internal sealed class ComparacaoDoParecerDaClassificacao(ComparacaoDoParecer com
     internal async Task<IReadOnlySet<Guid>> RepetidasAsync(
         PedidoDoParecer pedido, CalculoDaClassificacao calculo, IEnumerable<ParecerVigenteDaClassificacao> vigentes, CancellationToken ct)
     {
-        Result<ItensDoEditalDescumpridos> itens = ItensDoEditalDescumpridos.Criar(pedido.ItensDescumpridos);
+        Result<ItensDoEditalDescumpridos> itens = pedido.ConferirItens();
         if (itens.IsFailure || TextoComplementarDoParecer.RecusaDoConteudo(pedido.TextoComplementar) is not null)
             return new HashSet<Guid>();
         Dictionary<Guid, SentidoDoMotivo> sentidos = calculo.Inscricoes.ToDictionary(static i => i.InscricaoId, static i => i.Sentido);

@@ -171,6 +171,49 @@ public sealed class PareceresDaBancaEndpointTests(CascadingFixture fixture)
         (await cenario.PareceresAsync(cadastro)).Should().Be(1);
     }
 
+    [Fact]
+    public async Task Registrar_MilItensDoEdital_GravaEDevolveTodosNaOrdem()
+    {
+        await using ParecerPelaRotaDeTeste cenario = await ParecerPelaRotaDeTeste.CriarAsync(fixture);
+        CadastroParaParecer cadastro = await cenario.NovoCadastroAsync(cenario.Designacao);
+        string[] itens = [.. Enumerable.Range(1, 1_000).Select(static numero => $"9.{numero}")];
+
+        await RegistrarComSucessoAsync(cenario, cadastro, CorpoComItensDoEdital(cenario, cadastro, itens));
+
+        (await ItensDoEditalLidosAsync(cenario, cadastro)).Should().Equal(itens);
+    }
+
+    [Fact]
+    public async Task Registrar_CorpoAcimaDoLimite_RecusaComOCodigoDoLimiteSemGravar()
+    {
+        await using ParecerPelaRotaDeTeste cenario = await ParecerPelaRotaDeTeste.CriarAsync(fixture);
+        CadastroParaParecer cadastro = await cenario.NovoCadastroAsync(cenario.Designacao);
+        string itens = string.Join(',', Enumerable.Repeat("\"9.1\"", 400_000));
+        string corpo = $$"""{"itens":[{"itemId":"{{cadastro.ItemId}}","resultado":"NAO_ACEITO","itensDoEdital":[{{itens}}]}],"marcacoes":[]}""";
+
+        using HttpResponseMessage resposta = await cenario.RegistrarTextoAsync(cadastro, corpo, await cenario.ETagAsync(cadastro));
+
+        await ConferirRecusaAsync(resposta, HttpStatusCode.RequestEntityTooLarge, "uniplus.requisicao.corpo_acima_do_limite");
+        (await cenario.PareceresAsync(cadastro)).Should().Be(0);
+    }
+
+    private static object CorpoComItensDoEdital(ParecerPelaRotaDeTeste cenario, CadastroParaParecer cadastro, string[] itensDoEdital) => new
+    {
+        itens = new[]
+        {
+            new { itemId = cadastro.ItemId, resultado = "NAO_ACEITO", motivoId = cenario.MotivoDesfavoravel, texto = Explicacao, itensDoEdital },
+        },
+        marcacoes = Array.Empty<object>(),
+    };
+
+    private static async Task<IEnumerable<string?>> ItensDoEditalLidosAsync(ParecerPelaRotaDeTeste cenario, CadastroParaParecer cadastro)
+    {
+        JsonElement aberto = await cenario.Leitura.CorpoAsync(
+            LeituraPelaRotaDeTeste.Cadastro(cadastro.AvaliacaoId), "cadastro-da-banca-aberto");
+        return aberto.GetProperty("parecerVigente").GetProperty("itens")[0].GetProperty("itensDoEdital")
+            .EnumerateArray().Select(static item => item.GetString());
+    }
+
     private static async Task RegistrarComSucessoAsync(ParecerPelaRotaDeTeste cenario, CadastroParaParecer cadastro, object corpo)
     {
         using HttpResponseMessage resposta = await cenario.RegistrarAsync(cadastro, corpo, await cenario.ETagAsync(cadastro));

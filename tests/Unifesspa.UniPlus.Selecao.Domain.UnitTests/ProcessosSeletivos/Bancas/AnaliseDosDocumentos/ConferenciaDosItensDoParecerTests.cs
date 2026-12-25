@@ -99,23 +99,27 @@ public sealed class ConferenciaDosItensDoParecerTests
     [Fact]
     public void Conferir_ItensDoEditalComDefeito_RecusaCadaPosicao()
     {
-        string?[] itensDoEdital = ["9.14", new string('9', 20), new string('9', 21), " 9.14 ", " ", "9\u0007"];
+        string?[] itensDoEdital = ["9.14", new string('9', 20), new string('9', 21), " 9.14 ", " ", "9\u0007", "9.1 a)", "9.1 A)"];
 
         Recusas(Conferir(ComPrimeiroNaoAceito(NaoAceito(Primeiro) with { ItensDoEdital = itensDoEdital }))).Should().Equal(
             ("itens[0].itensDoEdital[2]", CodigosDeValidacao.Tamanho),
             ("itens[0].itensDoEdital[3]", ParecerDaBancaErrorCodes.ItemDoEditalRepetido),
             ("itens[0].itensDoEdital[4]", CodigosDeValidacao.Obrigatorio),
-            ("itens[0].itensDoEdital[5]", CodigosDeValidacao.Formato));
+            ("itens[0].itensDoEdital[5]", CodigosDeValidacao.Formato),
+            ("itens[0].itensDoEdital[7]", ParecerDaBancaErrorCodes.ItemDoEditalRepetido));
     }
 
-    [Fact]
-    public void Conferir_VinteItensDoEdital_Aceita() =>
-        Conferir(ComPrimeiroNaoAceito(ComItensDoEdital(20))).IsSuccess.Should().BeTrue();
+    [Theory]
+    [InlineData(21)]
+    [InlineData(1_000)]
+    public void Conferir_ItensDoEdital_NaoTemLimiteDeQuantidadeEGuardaAOrdem(int quantidade)
+    {
+        DecisaoInformada decisao = ComItensDoEdital(quantidade);
 
-    [Fact]
-    public void Conferir_VinteEUmItensDoEdital_RecusaALista() =>
-        Recusas(Conferir(ComPrimeiroNaoAceito(ComItensDoEdital(21))))
-            .Should().Equal(("itens[0].itensDoEdital", CodigosDeValidacao.Tamanho));
+        ParecerConferido conferido = Conferir(ComPrimeiroNaoAceito(decisao)).Value!;
+
+        conferido.Itens.Single(item => item.Item.ItemId == Primeiro.ItemId).ItensDoEdital.Should().Equal(decisao.ItensDoEdital);
+    }
 
     [Fact]
     public void Conferir_DocumentosSemDecisao_RecusaCadaUmComOIdentificador()

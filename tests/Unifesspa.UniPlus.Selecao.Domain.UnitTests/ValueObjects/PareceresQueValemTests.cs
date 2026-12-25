@@ -38,6 +38,6 @@ public sealed class PareceresQueValemTests
 
     private static ParecerVigenteDaClassificacao Parecer(CalculoDaClassificacao calculo, int pessoa) => new(
         ParecerDaClassificacao.Registrar(calculo, calculo.Situacao(pessoa), Identidade(9101),
-            new(Identidade(9102), ItensDoEditalDescumpridos.Criar(null).Value!, null), new("conta-da-banca", "Avaliador de Teste", Instante), null),
+            new(Identidade(9102), ItensDoEditalDescumpridos.Criar(null, "itensDescumpridos").Value!, null), new("conta-da-banca", "Avaliador de Teste", Instante), null),
         calculo.Inscricoes.Single(inscricao => inscricao.InscricaoId == Identidade(pessoa)));
 }

@@ -30,7 +30,7 @@ public sealed class SequenciaDasRecusasDoParecerTests
 
         await DeveRecusarAsync(c, c.Comando([0, 0], Guid.Empty, [Longo], calculoId: Guid.Empty, ato: deOutraVersao),
             ("inscricaoIds[1]", ParecerDaInscricaoErrorCodes.InscricoesRepetidas),
-            ("itensDescumpridos[0]", ParecerDaClassificacaoErrorCodes.ItensDescumpridosInvalidos),
+            ("itensDescumpridos[0]", CodigosDeValidacao.Tamanho),
             ("motivoId", ParecerDaInscricaoErrorCodes.MotivoNaoInformado),
             ("calculoId", ParecerDaClassificacaoErrorCodes.CalculoInformadoInvalido),
             (null, AtoDaBancaErrorCodes.ConfiguracaoMudou));
@@ -45,7 +45,7 @@ public sealed class SequenciaDasRecusasDoParecerTests
         c.Disponibilizar();
 
         await DeveRecusarAsync(c, c.Comando([0], Guid.NewGuid(), [""], calculoId: Guid.NewGuid()),
-            ("itensDescumpridos[0]", ParecerDaClassificacaoErrorCodes.ItensDescumpridosInvalidos),
+            ("itensDescumpridos[0]", CodigosDeValidacao.Obrigatorio),
             ("calculoId", ParecerDaClassificacaoErrorCodes.CalculoInformadoInvalido),
             ("motivoId", ParecerDaInscricaoErrorCodes.MotivoNaoAceito));
     }
@@ -61,7 +61,7 @@ public sealed class SequenciaDasRecusasDoParecerTests
 
         await DeveRecusarAsync(c, c.Comando([0], motivo, ["3.8"], Texto, calculoId: Guid.NewGuid()),
             ("calculoId", ParecerDaClassificacaoErrorCodes.CalculoInformadoInvalido),
-            ("itensDescumpridos", ParecerDaClassificacaoErrorCodes.ItensDescumpridosNaoAdmitidos),
+            ("itensDescumpridos", ParecerDaBancaErrorCodes.ItensDoEditalNaoAdmitidos),
             ("textoComplementar", ParecerDaInscricaoErrorCodes.TextoNaoAdmitidoNoDeferimento));
     }
 
@@ -108,7 +108,7 @@ public sealed class SequenciaDasRecusasDoParecerTests
         CenarioDoParecerDaClassificacao c = await CriarAsync();
 
         await DeveRecusarAsync(c, c.Comando([0, Eliminada], c.MotivoFavoravel, ["3.8"], Texto),
-            ("itensDescumpridos", ParecerDaClassificacaoErrorCodes.ItensDescumpridosNaoAdmitidos),
+            ("itensDescumpridos", ParecerDaBancaErrorCodes.ItensDoEditalNaoAdmitidos),
             ("textoComplementar", ParecerDaInscricaoErrorCodes.TextoNaoAdmitidoNoDeferimento),
             ("inscricaoIds[1]", ParecerDaInscricaoErrorCodes.MotivoComSentidoIncompativel));
     }

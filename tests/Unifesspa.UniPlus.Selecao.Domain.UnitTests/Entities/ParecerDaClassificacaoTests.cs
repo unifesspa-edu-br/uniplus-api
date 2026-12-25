@@ -17,7 +17,7 @@ public sealed class ParecerDaClassificacaoTests
     private static readonly Guid Anterior = Identidade(9103);
     private static readonly AutoriaDoRegistro Autoria = new("conta-da-banca", "Avaliador de Teste", Instante);
     private static readonly TextoSensivelCifrado Texto = TextoSensivelCifrado.Reidratar([1, 2, 3]);
-    private static readonly ConteudoDoParecerDaClassificacao SoOMotivo = new(Motivo, ItensDoEditalDescumpridos.Criar(null).Value!, null);
+    private static readonly ConteudoDoParecerDaClassificacao SoOMotivo = new(Motivo, ItensDoEditalDescumpridos.Criar(null, "itensDescumpridos").Value!, null);
     private static readonly CalculoDaClassificacao Calculo = ApoioDoCalculoDaClassificacao.Registrar(Concluida());
 
     [Theory(DisplayName = "Só o parecer desfavorável admite texto complementar e itens do edital")]
@@ -29,7 +29,7 @@ public sealed class ParecerDaClassificacaoTests
     [Fact(DisplayName = "O parecer desfavorável guarda o cálculo conferido, o sentido que saiu dele, a autoria, o texto e os itens na ordem")]
     public void Registrar_Desfavoravel_GuardaTudo()
     {
-        ParecerDaClassificacao parecer = Registrar(SemEdicaoValida, new(Motivo, ItensDoEditalDescumpridos.Criar(["9.2", "3.8"]).Value!, Texto), Anterior);
+        ParecerDaClassificacao parecer = Registrar(SemEdicaoValida, new(Motivo, ItensDoEditalDescumpridos.Criar(["9.2", "3.8"], "itensDescumpridos").Value!, Texto), Anterior);
 
         parecer.Id.Should().NotBeEmpty();
         (parecer.ProcessoSeletivoId, parecer.VersaoConfiguracaoId, parecer.BancaId).Should().Be((Processo, Versao, Banca));
@@ -57,8 +57,8 @@ public sealed class ParecerDaClassificacaoTests
     [Fact(DisplayName = "O parecer favorável com texto ou com itens não é registrado")]
     public void Registrar_FavoravelComTextoOuItens_LancaExcecao()
     {
-        FluentActions.Invoking(() => Registrar(Fernanda, new(Motivo, ItensDoEditalDescumpridos.Criar(null).Value!, Texto))).Should().Throw<ArgumentException>();
-        FluentActions.Invoking(() => Registrar(Fernanda, new(Motivo, ItensDoEditalDescumpridos.Criar(["3.8"]).Value!, null))).Should().Throw<ArgumentException>();
+        FluentActions.Invoking(() => Registrar(Fernanda, new(Motivo, ItensDoEditalDescumpridos.Criar(null, "itensDescumpridos").Value!, Texto))).Should().Throw<ArgumentException>();
+        FluentActions.Invoking(() => Registrar(Fernanda, new(Motivo, ItensDoEditalDescumpridos.Criar(["3.8"], "itensDescumpridos").Value!, null))).Should().Throw<ArgumentException>();
     }
 
     [Fact(DisplayName = "A situação da pessoa em outro cálculo não serve ao parecer")]
@@ -78,7 +78,7 @@ public sealed class ParecerDaClassificacaoTests
             () => ParecerDaClassificacao.Registrar(Calculo, pessoa, Guid.Empty, SoOMotivo, Autoria, null),
             () => ParecerDaClassificacao.Registrar(Calculo, pessoa, Banca, SoOMotivo, Autoria, Guid.Empty),
             () => ParecerDaClassificacao.Registrar(Calculo, pessoa, Banca, SoOMotivo, new("conta-da-banca", null, default), null),
-            () => new ConteudoDoParecerDaClassificacao(Guid.Empty, ItensDoEditalDescumpridos.Criar(null).Value!, null),
+            () => new ConteudoDoParecerDaClassificacao(Guid.Empty, ItensDoEditalDescumpridos.Criar(null, "itensDescumpridos").Value!, null),
         ];
 
         foreach (Func<object> tentativa in tentativas)
@@ -88,7 +88,7 @@ public sealed class ParecerDaClassificacaoTests
     [Fact(DisplayName = "O texto do parecer e das partes dele não traz nada do conteúdo")]
     public void ToString_ParecerEPartes_SoOTipo()
     {
-        ConteudoDoParecerDaClassificacao conteudo = new(Motivo, ItensDoEditalDescumpridos.Criar(["3.8"]).Value!, Texto);
+        ConteudoDoParecerDaClassificacao conteudo = new(Motivo, ItensDoEditalDescumpridos.Criar(["3.8"], "itensDescumpridos").Value!, Texto);
         ParecerDaClassificacao parecer = Registrar(SemEdicaoValida, conteudo);
 
         foreach (object parte in new object[] { parecer, parecer.ItensDescumpridos.Single(), conteudo, conteudo.ItensDescumpridos, Calculo.Situacao(Fernanda) })

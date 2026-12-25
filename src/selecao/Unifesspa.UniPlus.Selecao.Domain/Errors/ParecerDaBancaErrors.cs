@@ -4,6 +4,7 @@ using System.Globalization;
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.AnaliseDosDocumentos;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>As recusas do conteúdo do parecer, com o texto que a pessoa lê. Nenhuma repete o valor recusado.</summary>
 public static class ParecerDaBancaErrors
@@ -20,8 +21,6 @@ public static class ParecerDaBancaErrors
 
     public static DomainError TextoNaoInformado() => new(CodigosDeValidacao.Obrigatorio, "Informe o texto que explica por que o documento não foi aceito.");
 
-    public static DomainError ItemDoEditalNaoInformado() => new(CodigosDeValidacao.Obrigatorio, "Informe o item do edital ou retire a linha vazia.");
-
     public static DomainError DataDeEmissaoNaoInformada() => new(CodigosDeValidacao.Obrigatorio, "Informe a data de emissão do documento.");
 
     public static DomainError DataDeVencimentoNaoInformada() => new(CodigosDeValidacao.Obrigatorio, "Informe a data de vencimento do documento.");
@@ -35,12 +34,6 @@ public static class ParecerDaBancaErrors
     public static DomainError MotivoDaDecisaoNaoInformado() => new(CodigosDeValidacao.Obrigatorio, "Informe o motivo da decisão.");
 
     public static DomainError TextoAcimaDoLimite() => new(CodigosDeValidacao.Tamanho, $"O texto deve ter no máximo {Numero(TextoDoParecer.ComprimentoMaximo)} caracteres.");
-
-    public static DomainError ItemDoEditalAcimaDoLimite() => new(CodigosDeValidacao.Tamanho, $"O item do edital deve ter no máximo {Numero(TextoDoParecer.ComprimentoMaximoDoItemDoEdital)} caracteres.");
-
-    public static DomainError ItensDoEditalAcimaDoLimite() => new(CodigosDeValidacao.Tamanho, $"Informe no máximo {Numero(ConferenciaDosItensDoParecer.MaximoDeItensDoEdital)} itens do edital por documento.");
-
-    public static DomainError ItensDoEditalDaDecisaoAcimaDoLimite() => new(CodigosDeValidacao.Tamanho, $"Informe no máximo {Numero(ConferenciaDosItensDoParecer.MaximoDeItensDoEdital)} itens do edital.");
 
     public static DomainError CaractereNaoAceito() =>
         new(CodigosDeValidacao.Formato, "O texto tem um caractere invisível que não é aceito. Apague o trecho e digite de novo.");
@@ -59,7 +52,20 @@ public static class ParecerDaBancaErrors
     public static DomainError AceiteSemDocumento() => new(ParecerDaBancaErrorCodes.AceiteSemDocumento,
         "O documento é obrigatório e não foi enviado. Mude o resultado para não aceito e informe o motivo e o texto.");
 
-    public static DomainError ItemDoEditalRepetido() => new(ParecerDaBancaErrorCodes.ItemDoEditalRepetido, "Informe cada item do edital uma só vez.");
+    public static DomainError ItemDoEditalNaoInformado(int posicao) =>
+        new(CodigosDeValidacao.Obrigatorio, $"Informe o item do edital na posição {Numero(posicao)} ou retire a linha vazia.");
+
+    public static DomainError ItemDoEditalAcimaDoLimite(int posicao) => new(CodigosDeValidacao.Tamanho,
+        $"O item do edital na posição {Numero(posicao)} deve ter no máximo {Numero(ItensDoEditalDescumpridos.TamanhoMaximoDoItem)} caracteres.");
+
+    public static DomainError ItemDoEditalComCaractereNaoAceito(int posicao) => new(CodigosDeValidacao.Formato,
+        $"O item do edital na posição {Numero(posicao)} tem quebra de linha, tabulação ou caractere que não é aceito. Apague o trecho e digite de novo.");
+
+    public static DomainError ItemDoEditalRepetido(int posicao) => new(ParecerDaBancaErrorCodes.ItemDoEditalRepetido,
+        $"O item do edital na posição {Numero(posicao)} já foi informado antes. Informe cada item uma só vez.");
+
+    public static DomainError ItensDoEditalNaoAdmitidos() => new(ParecerDaBancaErrorCodes.ItensDoEditalNaoAdmitidos,
+        "Retire os itens do edital: eles não são admitidos no resultado favorável.");
 
     public static DomainError DataNaoExigida() => new(ParecerDaBancaErrorCodes.DataNaoExigida, "O edital não pede esta data para o documento. Retire a data.");
 

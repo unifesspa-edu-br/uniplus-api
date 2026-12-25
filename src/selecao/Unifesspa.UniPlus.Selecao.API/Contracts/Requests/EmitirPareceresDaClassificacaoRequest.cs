@@ -6,7 +6,7 @@ using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 /// <param name="CalculoId">O cálculo da classificação que a banca consultou.</param>
 /// <param name="MotivoId">O motivo do parecer, um dos que o edital escolheu para a classificação nesta fase ou etapa.</param>
 /// <param name="InscricaoIds">De 1 a 1.000 inscrições, sem repetição, que recebem o mesmo parecer.</param>
-/// <param name="ItensDescumpridos">Os itens do edital descumpridos, opcionais e só no parecer desfavorável; cada um tem de 1 a 20 caracteres.</param>
+/// <param name="ItensDescumpridos">Os itens do edital descumpridos, opcionais e só no parecer desfavorável; cada um tem de 1 a 20 caracteres, numa só linha, sem repetir.</param>
 /// <param name="TextoComplementar">Texto opcional, só no parecer desfavorável.</param>
 public sealed record EmitirPareceresDaClassificacaoRequest(
     [property: ObrigatorioNoContrato] Guid CalculoId,

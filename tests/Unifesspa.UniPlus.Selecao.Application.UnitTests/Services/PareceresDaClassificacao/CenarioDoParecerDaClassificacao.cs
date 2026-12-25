@@ -158,7 +158,7 @@ internal sealed class CenarioDoParecerDaClassificacao
     {
         SituacaoDaPessoaNoCalculo situacao = SituacaoDaPessoaNoCalculo.DasPessoas(calculo, [Pessoas[pessoa]]).Single();
         ConteudoDoParecerDaClassificacao conteudo = new(motivo ?? (situacao.Sentido == SentidoDoMotivo.Favoravel ? MotivoFavoravel : MotivoDesfavoravel),
-            ItensDoEditalDescumpridos.Criar(itens).Value!, texto is null ? null : Cifrado(texto));
+            ItensDoEditalDescumpridos.Criar(itens, "itensDescumpridos").Value!, texto is null ? null : Cifrado(texto));
         return new(ParecerDaClassificacao.Registrar(calculo, situacao, Ato.Vinculos.BancaId, conteudo, new("outra-conta", null, Instante), null),
             calculo.Inscricoes.Single(inscricao => inscricao.InscricaoId == Pessoas[pessoa]));
     }

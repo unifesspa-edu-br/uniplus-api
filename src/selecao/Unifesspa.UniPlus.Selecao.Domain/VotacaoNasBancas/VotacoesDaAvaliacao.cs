@@ -148,8 +148,8 @@ public sealed class VotacoesDaAvaliacao
     }
 
     /// <summary>
-    /// As recusas do parecer final, juntas: as do pedido, as da situação do cadastro, a da votação e a do motivo pelo sentido apurado,
-    /// que só se confere na votação certa e encerrada. A repetição do parecer que vale só se recusa quando nada mais é recusado.
+    /// As recusas do parecer final, juntas: as do pedido, as da situação do cadastro, a da votação e as do sentido apurado, sobre os
+    /// itens do edital e o motivo, que só se conferem na votação certa e encerrada. A repetição do parecer que vale só se recusa quando nada mais é recusado.
     /// </summary>
     public IReadOnlyList<FieldError> RecusasParaRegistrarParecer(PedidoDeParecerFinal pedido)
     {
