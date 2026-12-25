@@ -12,6 +12,7 @@ using Unifesspa.UniPlus.Kernel.Pagination;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
+using Unifesspa.UniPlus.Selecao.Application.DTOs.PareceresDaClassificacao;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.ConsultaDosPareceres;
@@ -147,8 +148,15 @@ internal sealed class CenarioDaConsultaDosPareceres
         Abertura(), Inscricoes(), Detalhes(), Parecer.Pareceres, Projetor(), new LeituraDireta(), Parecer.Cifrador);
 
     internal Task<PareceresDoCalculo> SituacaoAsync(bool publicado = false) =>
-        new SituacaoDosPareceresDoCalculo(Parecer.Calculos, Parecer.ConferenciaDoCalculo(), Parecer.ConferenciaDoCalculoDaBanca(), Inscricoes(), Detalhes())
-            .ObterAsync(Parecer.ProcessoId, Parecer.Calculo.Id, Parecer.Ato, Parecer.Vigente, publicado, default);
+        DoCalculo().ObterAsync(Parecer.ProcessoId, Parecer.Calculo.Id, Parecer.Ato, Parecer.Vigente, publicado, default);
+
+    /// <summary>Todos os resultados da classificação que a fase da banca publica.</summary>
+    internal Task<Result<IReadOnlyList<SituacaoDosPareceresDto>>> ResultadosDaFaseAsync() =>
+        new SituacaoDosResultadosDaBanca(Parecer.Ocorrencias(), Parecer.Ultimos, Parecer.Motivos, DoCalculo())
+            .ListarAsync(Parecer.ProcessoId, Parecer.Ato, Parecer.Vigente, default);
+
+    private SituacaoDosPareceresDoCalculo DoCalculo() =>
+        new(Parecer.Calculos, Parecer.ConferenciaDoCalculo(), Parecer.ConferenciaDoCalculoDaBanca(), Inscricoes(), Detalhes());
 
     private ProjetorDosPareceres Projetor() => new(new ProjetorDeItens(Acesso, Decisoes), new AcessoAsInscricoesExibidas(Acesso),
         _versoesDoNome.Processos, _versoesDoNome.Codecs, Parecer.Inscricoes);

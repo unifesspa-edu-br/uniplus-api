@@ -97,7 +97,9 @@ internal sealed class CenarioDoParecerDaClassificacao
         OrigensDoTipoDeFaseDeTeste.Da(Guid.CreateVersion7(), codigo, OrigemDataFase.NoEdital, agrupaEtapas: true, permitePedidoDeReenvio: false,
             coletaInscricao: false, coletaSolicitacaoIsencao: false),
         new DecisoesDeCronogramaDaFase(ordem, Inicio: Instante.AddDays(5), Fim: Instante.AddDays(10), UnidadeResponsavel: UnidadesDeTeste.Ceps),
-        new PublicacoesDaFase([], RegraRecurso: null, [TipoMotivoDeDecisao.Classificacao.Codigo()]), bancas).Value!;
+        new PublicacoesDaFase([Resultado(PapelDaPublicacaoPrevista.Definitivo), Resultado(PapelDaPublicacaoPrevista.Preliminar)], RegraRecurso: null, [TipoMotivoDeDecisao.Classificacao.Codigo()]), bancas).Value!;
+
+    private static ProdutoDaFase Resultado(PapelDaPublicacaoPrevista papel) => ProdutoDaFase.Criar("RESULTADO_CLASSIFICACAO", papel);
 
     private static EtapaProcesso CriarEtapa(string chave, string fase)
     {
@@ -130,7 +132,7 @@ internal sealed class CenarioDoParecerDaClassificacao
     {
         Calculo = NovoCalculo(resultado, item, versaoId);
         Calculos.LerAsync(ProcessoId, Calculo.Id, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns(Calculo);
-        MaisRecente(Calculo.Id, versaoId);
+        MaisRecente(Calculo.Id, versaoId, situacao: Calculo.Situacao);
     }
 
     internal CalculoDaClassificacao NovoCalculo(ClassificacaoCalculada resultado, string? item = null, Guid? versaoId = null) =>
@@ -138,9 +140,11 @@ internal sealed class CenarioDoParecerDaClassificacao
             OcorrenciaDoItemDoEdital.Criar(ProcessoId, item ?? $"fase:{Fase.TipoFaseOrigemId:D}|RESULTADO_CLASSIFICACAO|PRELIMINAR", 1), 1,
             new(versaoId ?? Vigente.VersaoConfiguracaoId, Etapa.Id, new string('b', 64)), resultado, new("conta-ficticia", "Servidora de Teste", Instante));
 
-    internal void MaisRecente(Guid calculoId, Guid? versaoId = null, int? versaoDoCalculo = null) => Ultimos.LerAsync(Arg.Any<OcorrenciaDoItemDoEdital>(), Arg.Any<CancellationToken>())
-        .Returns(new UltimoCalculoDaClassificacao(calculoId, 1, versaoId ?? Vigente.VersaoConfiguracaoId, SituacaoDoCalculo.Concluido, "a", "b", Instante,
+    internal void MaisRecente(Guid calculoId, Guid? versaoId = null, int? versaoDoCalculo = null,
+        SituacaoDoCalculo situacao = SituacaoDoCalculo.Concluido) => Ultimos.LerAsync(Arg.Any<OcorrenciaDoItemDoEdital>(), Arg.Any<CancellationToken>()).Returns(new UltimoCalculoDaClassificacao(calculoId, 1, versaoId ?? Vigente.VersaoConfiguracaoId, situacao, "a", "b", Instante,
             versaoDoCalculo ?? VersaoDoCalculoDaClassificacao.Atual));
+
+    internal void SemCalculo() => Ultimos.LerAsync(Arg.Any<OcorrenciaDoItemDoEdital>(), Arg.Any<CancellationToken>()).Returns((UltimoCalculoDaClassificacao?)null);
 
     internal void Disponibilizar(params Guid[] inscricoes) =>
         Inscricoes.ObterResumosAsync(ProcessoId, Arg.Any<IReadOnlyList<Guid>>(), Arg.Any<DadosPessoaisLidosNaListagem>(), Arg.Any<CancellationToken>())
