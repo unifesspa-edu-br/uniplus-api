@@ -11,8 +11,9 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.Votacao;
 /// <param name="Observacao">A observação do voto, obrigatória.</param>
 /// <param name="Marcacoes">As respostas da lista de conferência.</param>
 /// <param name="ComprovantesLidos">Os comprovantes dos envios que quem vota leu.</param>
-public sealed record VotoInformado(
-    string? Sentido, string? Observacao, IReadOnlyList<MarcacaoInformada> Marcacoes, IReadOnlyList<Guid> ComprovantesLidos)
+/// <param name="EscolhaDaListaId">A escolha da lista de conferência que quem vota leu; nula quando não leu uma escolha.</param>
+public sealed record VotoInformado(string? Sentido, string? Observacao, IReadOnlyList<MarcacaoInformada> Marcacoes,
+    IReadOnlyList<Guid> ComprovantesLidos, Guid? EscolhaDaListaId)
 {
     private SentidoDoMotivo? SentidoReconhecido =>
         CatalogoDe<SentidoDoMotivo>.TentarObter(Sentido, out SentidoDoMotivo valor) ? valor : null;
@@ -42,7 +43,7 @@ public sealed record VotoInformado(
         Guid votoId = Guid.CreateVersion7();
         return new(
             new(votoId, SentidoReconhecido!.Value, ObservacaoDoVoto.De(Observacao).Valor),
-            new(votoId, ConferenciaDasMarcacoes.Conferidas(Marcacoes, chavesDeConferencia)),
+            new(votoId, EscolhaDaListaId, ConferenciaDasMarcacoes.Conferidas(Marcacoes, chavesDeConferencia)),
             ComprovantesLidos);
     }
 

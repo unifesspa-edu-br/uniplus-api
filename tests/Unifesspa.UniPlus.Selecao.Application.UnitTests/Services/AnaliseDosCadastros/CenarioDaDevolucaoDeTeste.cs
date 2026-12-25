@@ -46,7 +46,7 @@ internal sealed class CenarioDaDevolucaoDeTeste
 
     internal IComposicaoDaBancaRepository Composicoes { get; } = Substitute.For<IComposicaoDaBancaRepository>();
 
-    internal string ETagDepois => RevisaoDoCadastro.ETagDe(VersaoDepois, Parecer.ComprovantesLidos);
+    internal string ETagDepois => RevisaoDoCadastro.ETagDe(VersaoDepois, Parecer.ComprovantesLidos, Parecer.EscolhaDaListaId);
 
     internal static async Task<CenarioDaDevolucaoDeTeste> ComParecerAsync()
     {
@@ -75,7 +75,8 @@ internal sealed class CenarioDaDevolucaoDeTeste
     {
         DevolverCadastroCommand pedido = comando ?? Comando();
         CadastroLidoParaADevolucao lido = new(Parecer.Encaminhamento,
-            new(Parecer.Itens, Parecer.ComprovantesLidos, EnviouNestaConvocacao: true), new(Parecer.Encaminhamento.InscricaoId, 1));
+            new(Parecer.Itens, Parecer.ComprovantesLidos, Parecer.EscolhaDaListaId, EnviouNestaConvocacao: true),
+            new(Parecer.Encaminhamento.InscricaoId, 1));
         return await Devolucao().DevolverAsync(pedido, lido, await PrepararAsync(pedido.Justificativa), CancellationToken.None);
     }
 

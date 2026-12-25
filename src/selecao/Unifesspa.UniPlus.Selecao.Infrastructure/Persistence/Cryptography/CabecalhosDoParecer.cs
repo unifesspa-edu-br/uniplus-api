@@ -48,7 +48,9 @@ internal static class DataGravada
     }
 }
 
-internal sealed record CabecalhoDasMarcacoes(Guid Id, IReadOnlyList<MarcacaoGravada> Marcacoes) : ICabecalhoCifrado;
+// A escolha lida tem valor padrão porque o conteúdo gravado sem ela continua a ser lido.
+internal sealed record CabecalhoDasMarcacoes(
+    Guid Id, IReadOnlyList<MarcacaoGravada> Marcacoes, Guid? EscolhaDaListaId = null) : ICabecalhoCifrado;
 
 // A resposta vai como o número do enum, de um algarismo qualquer que seja ela.
 internal sealed record MarcacaoGravada(string Chave, int Resposta)

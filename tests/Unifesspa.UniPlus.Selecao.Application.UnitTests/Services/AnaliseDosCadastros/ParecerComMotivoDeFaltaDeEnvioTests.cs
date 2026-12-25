@@ -55,7 +55,7 @@ public sealed class ParecerComMotivoDeFaltaDeEnvioTests
         LeituraDoCadastroParaOParecer leitura = new(new(cenario.Verificador, cenario.Designacoes, cenario.Autoria()), cenario.Reader,
             cenario.Cadastros(), conteudos, new(cenario.Comprovantes));
         PrecondicaoIfMatch precondicao = PrecondicaoIfMatch.DeTags(
-            [RevisaoDoCadastro.ETagDe(CenarioDaConsultaDosCadastros.VersaoDaLinha, cenario.ComprovantesDaLeitura(cadastro))]);
+            [RevisaoDoCadastro.ETagDe(CenarioDaConsultaDosCadastros.VersaoDaLinha, cenario.ComprovantesDaLeitura(cadastro), null)]);
 
         return leitura.LerAsync(new(cenario.Processo.ProcessoId, cenario.Ato, cadastro.Avaliacao.Id, precondicao, null, parecer),
             CancellationToken.None);

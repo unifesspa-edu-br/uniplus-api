@@ -60,7 +60,7 @@ public sealed record ParecerFinalInformado(Guid? MotivoId, string? Fundamentacao
         {
             ItensDoEdital = ConferirItens().Value!.Itens,
         };
-        return new(conteudo, [], new(parecerId, []));
+        return new(conteudo, [], new(parecerId, EscolhaDaListaId: null, []));
     }
 
     public override string ToString() => nameof(ParecerFinalInformado);

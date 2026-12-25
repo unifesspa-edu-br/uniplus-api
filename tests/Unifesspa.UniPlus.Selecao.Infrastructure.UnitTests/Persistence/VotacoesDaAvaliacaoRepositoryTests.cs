@@ -39,7 +39,7 @@ public sealed class VotacoesDaAvaliacaoRepositoryTests : IDisposable
         VotoPreparado? preparado = sentido is { } informado
             ? await Cifrador.CifrarAsync(new VotoEmClaro(
                 new(votoId, informado, "observação"),
-                new(votoId, [new("assinatura", RespostaDaConferencia.Atendido)]),
+                new(votoId, EscolhaDaListaId: null, [new("assinatura", RespostaDaConferencia.Atendido)]),
                 [Guid.CreateVersion7()]), CancellationToken.None)
             : null;
         return VotoDaAvaliacao.Criar(Guid.CreateVersion7(), 1, 1,

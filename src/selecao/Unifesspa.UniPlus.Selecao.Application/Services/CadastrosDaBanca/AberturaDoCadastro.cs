@@ -43,7 +43,7 @@ public sealed class AberturaDoCadastro(AcessoAoCadastro acesso, ProjecaoDosCadas
         CadastroDaBancaDto daLista, ConteudoDoCadastro conteudo, CancellationToken cancellationToken)
     {
         Result<IReadOnlyList<ImpedimentoDoParecerDto>?> parecer = await impedimentosDoParecer
-            .ListarAsync(ato, leitor, cadastro.Recebido, conteudo.Documentos, cancellationToken).ConfigureAwait(false);
+            .ListarAsync(ato, leitor, cadastro.Recebido, conteudo, cancellationToken).ConfigureAwait(false);
         Result<IReadOnlyList<ImpedimentoDoAtoDto>?> devolucao = await impedimentosDaDevolucao
             .ListarAsync(ato, leitor, cadastro.Recebido, cancellationToken).ConfigureAwait(false);
         if ((parecer.Error ?? devolucao.Error) is { } falha)
@@ -52,7 +52,8 @@ public sealed class AberturaDoCadastro(AcessoAoCadastro acesso, ProjecaoDosCadas
         }
 
         AnaliseLida analise = await analises.LerAsync(leitor, cadastro.Recebido.Avaliacao, cancellationToken).ConfigureAwait(false);
-        string versao = RevisaoDoCadastro.ETagDe(cadastro.Recebido.VersaoDaAvaliacao, conteudo.Documentos.Lido.ComprovantesDaRevisao);
+        string versao = RevisaoDoCadastro.ETagDe(
+            cadastro.Recebido.VersaoDaAvaliacao, conteudo.Documentos.Lido.ComprovantesDaRevisao, conteudo.EscolhaDaListaId);
         CadastroAbertoDto aberto = Aberto(daLista, conteudo, analise, versao, parecer.Value, devolucao.Value);
         return Result<CadastroAbertoDto>.Success(ComQuemEAPessoa(aberto, conteudo.Documentos.Lido.Identificacao,
             await PodeRevelarCpfAsync(ato, cadastro.NaVersao, cancellationToken).ConfigureAwait(false)));

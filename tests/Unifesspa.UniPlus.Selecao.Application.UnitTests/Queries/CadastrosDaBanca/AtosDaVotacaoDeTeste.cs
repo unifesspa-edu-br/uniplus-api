@@ -69,7 +69,7 @@ internal sealed class AtosDaVotacaoDeTeste
     }
 
     internal PrecondicaoIfMatch VersaoLida(CadastroRecebido cadastro) => PrecondicaoIfMatch.DeTags(
-        [RevisaoDoCadastro.ETagDe(CenarioDaConsultaDosCadastros.VersaoDaLinha, _consulta.ComprovantesDaLeitura(cadastro))]);
+        [RevisaoDoCadastro.ETagDe(CenarioDaConsultaDosCadastros.VersaoDaLinha, _consulta.ComprovantesDaLeitura(cadastro), null)]);
 
     internal Task<Result<VotoDaVotacaoRegistradoDto>> VotarAsync(CadastroRecebido cadastro, string? sentido = "DESFAVORAVEL",
         int numero = 1, PrecondicaoIfMatch? precondicao = null, string? observacao = "O documento está ilegível.") =>

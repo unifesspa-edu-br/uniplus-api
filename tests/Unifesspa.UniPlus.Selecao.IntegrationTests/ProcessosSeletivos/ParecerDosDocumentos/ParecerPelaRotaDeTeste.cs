@@ -112,7 +112,7 @@ internal sealed class ParecerPelaRotaDeTeste(
     {
         uint versao = await Banco.AvaliacoesDaConvocacao.AsNoTracking().Where(avaliacao => avaliacao.Id == cadastro.AvaliacaoId)
             .Select(avaliacao => EF.Property<uint>(avaliacao, "Version")).SingleAsync();
-        return RevisaoDoCadastro.ETagDe(versao, [cadastro.ComprovanteId]);
+        return RevisaoDoCadastro.ETagDe(versao, [cadastro.ComprovanteId], null);
     }
 
     internal Task<HttpResponseMessage> RegistrarAsync(CadastroParaParecer cadastro, object corpo, string? etag, string? chave = null,

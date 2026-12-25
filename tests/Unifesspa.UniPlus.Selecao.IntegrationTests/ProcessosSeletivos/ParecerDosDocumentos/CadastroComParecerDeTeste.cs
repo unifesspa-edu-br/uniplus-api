@@ -66,7 +66,7 @@ internal sealed class CadastroComParecerDeTeste
         ParecerConferido conferido = Conferir(Avaliacao.Id, chaves);
         ParecerCifrado cifrado = Cifrar(conferido);
         ConteudoCifradoDasMarcacoes marcacoes = await cifrador.CifrarAsync(
-            new ConteudoDasMarcacoes(cifrado.Id, conferido.Marcacoes), CancellationToken.None);
+            new ConteudoDasMarcacoes(cifrado.Id, EscolhaDaListaId: null, conferido.Marcacoes), CancellationToken.None);
         return await GravarAsync(Avaliacao.Concluir(
             Designacoes.Presidencia, conferido, cifrado with { Marcacoes = marcacoes }, ComprovantesLidos, null, Instante).Value!);
     }

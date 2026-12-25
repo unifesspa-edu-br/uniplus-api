@@ -81,5 +81,5 @@ public sealed class LeituraDoCadastroParaADevolucao(QuemLeOsCadastros quemLe, IC
     }
 
     private static DocumentosRelidos DocumentosDe(ItensDoCadastro itens) =>
-        new(itens.Analise, itens.Lido.ComprovantesDaRevisao, itens.EnviadoEm is not null);
+        new(itens.Analise, itens.Lido.ComprovantesDaRevisao, EscolhaDaListaId: null, itens.EnviadoEm is not null);
 }

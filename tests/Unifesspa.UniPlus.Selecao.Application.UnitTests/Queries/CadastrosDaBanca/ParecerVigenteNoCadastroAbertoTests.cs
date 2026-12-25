@@ -144,7 +144,7 @@ public sealed class ParecerVigenteNoCadastroAbertoTests
             Guid.CreateVersion7(), ["9.14"], TextoDoDocumento, new(0, null))
         { DataDeEmissao = Emissao, DataDeVencimento = Vencimento });
         cenario.Cifrador.DecifrarAsync(parecer, Arg.Any<CancellationToken>()).Returns(new ParecerEmClaro(
-            new(parecer.Id, false, null, TextoDoAceite), [documento], new(parecer.Id, [])));
+            new(parecer.Id, false, null, TextoDoAceite), [documento], new(parecer.Id, null, [])));
     }
 
     internal static CadastroRecebido Receber(CenarioDaConsultaDosCadastros cenario) => cenario.Receber(
@@ -163,9 +163,9 @@ public sealed class ParecerVigenteNoCadastroAbertoTests
         cenario.Avaliacoes.ObterUltimoParecerAsync(avaliacao.Id, Arg.Any<CancellationToken>()).Returns(parecer);
         cenario.Avaliacoes.ObterParecerAsync(parecer.Id, Arg.Any<CancellationToken>()).Returns(parecer);
         cenario.Cifrador.DecifrarAsync(parecer, Arg.Any<CancellationToken>()).Returns(new ParecerEmClaro(
-            new(parecer.Id, conferido.Deferida, conferido.MotivoFavoravelId, conferido.TextoDoAceite), [], new(parecer.Id, conferido.Marcacoes)));
+            new(parecer.Id, conferido.Deferida, conferido.MotivoFavoravelId, conferido.TextoDoAceite), [], new(parecer.Id, null, conferido.Marcacoes)));
         cenario.Cifrador.DecifrarMarcacoesAsync(parecer.Id, parecer.Marcacoes, Arg.Any<CancellationToken>())
-            .Returns(new ConteudoDasMarcacoes(parecer.Id, conferido.Marcacoes));
+            .Returns(new ConteudoDasMarcacoes(parecer.Id, EscolhaDaListaId: null, conferido.Marcacoes));
         return parecer;
     }
 

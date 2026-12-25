@@ -62,6 +62,14 @@ public sealed class VotacoesDaAvaliacaoTests
         CodigosDe(_teste.Votar(_teste.Integrante, igual).Errors).Should().Equal(Codigos.VotoRepetido);
     }
 
+    [Fact(DisplayName = "Votar igual depois de a unidade escolher outra lista de conferência não é repetir o voto")]
+    public void Votar_IgualComOutraEscolhaDaLista_EAceito()
+    {
+        _teste.Votar(_teste.Integrante);
+
+        _teste.Votar(_teste.Integrante, Informado(escolha: Guid.CreateVersion7())).IsSuccess.Should().BeTrue();
+    }
+
     [Fact]
     public void Votar_SuplenteSemSubstituirNinguem_NaoTemLugar() =>
         CodigosDe(_teste.Votar(_teste.Suplente).Errors).Should().Equal(Codigos.SemLugar);

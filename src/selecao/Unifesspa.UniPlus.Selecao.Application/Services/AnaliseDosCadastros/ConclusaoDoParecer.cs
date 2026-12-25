@@ -64,8 +64,8 @@ public sealed class ConclusaoDoParecer(ConferenciaDoEstadoParaOParecer conferenc
         }
 
         bool chegouOutro = await envios.ChegouOutroDepoisAsync(vistos, cancellationToken).ConfigureAwait(false);
-        return new(documentos.Itens, documentos.ComprovantesDaRevisao, documentos.Conteudo.Documentos.EnviadoEm is not null,
-            EnvioDepoisDaLeitura: chegouOutro);
+        return new(documentos.Itens, documentos.ComprovantesDaRevisao, documentos.Conteudo.EscolhaDaListaId,
+            documentos.Conteudo.Documentos.EnviadoEm is not null, EnvioDepoisDaLeitura: chegouOutro);
     }
 
     private async Task<Result<ParecerRegistradoDto>> GravarAsync(CadastroLiberado cadastro, ParecerPreparado preparado,
@@ -80,5 +80,6 @@ public sealed class ConclusaoDoParecer(ConferenciaDoEstadoParaOParecer conferenc
 
     private ParecerRegistradoDto Registrado(AvaliacaoDaConvocacao avaliacao, ParecerDaBanca parecer, DocumentosDoParecer documentos) =>
         new(avaliacao.Id, parecer.Id, parecer.Numero, parecer.RegistradoEm, avaliacao.Situacao.Codigo(),
-            RevisaoDoCadastro.ETagDe(avaliacoes.ObterVersaoDaLinha(avaliacao), documentos.ComprovantesDaRevisao));
+            RevisaoDoCadastro.ETagDe(
+                avaliacoes.ObterVersaoDaLinha(avaliacao), documentos.ComprovantesDaRevisao, documentos.Conteudo.EscolhaDaListaId));
 }

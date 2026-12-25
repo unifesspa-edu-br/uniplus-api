@@ -44,7 +44,7 @@ public sealed class PreparoDoParecer(ICifradorDoParecer cifrador, IAvaliacoesDaC
 
     private async Task<ParecerPreparado> CifrarAsync(ParecerConferido conferido, CadastroLidoParaOParecer lido, CancellationToken cancellationToken)
     {
-        ParecerEmClaro novo = ParecerEmClaro.De(conferido, lido.Arquivos);
+        ParecerEmClaro novo = ParecerEmClaro.De(conferido, lido.Arquivos, lido.Conteudo.EscolhaDaListaId);
         ParecerDaBanca? ultimo = await avaliacoes.ObterUltimoParecerAsync(lido.Avaliacao.Id, cancellationToken).ConfigureAwait(false);
         bool repete = await RepeteAsync(novo, ultimo, lido, cancellationToken).ConfigureAwait(false);
         ParecerCifrado cifrado = await cifrador.CifrarAsync(novo, cancellationToken).ConfigureAwait(false);

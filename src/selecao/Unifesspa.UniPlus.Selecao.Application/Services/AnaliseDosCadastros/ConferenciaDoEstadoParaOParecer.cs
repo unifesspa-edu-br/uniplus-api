@@ -24,10 +24,11 @@ internal sealed record PedidoSobreOCadastro(Guid ProcessoSeletivoId, AtoAutoriza
 /// </summary>
 /// <param name="Itens">Os documentos que cabe à banca decidir.</param>
 /// <param name="ComprovantesDaRevisao">Os comprovantes de que a leitura saiu, que formam a versão do cadastro.</param>
+/// <param name="EscolhaDaListaId">A escolha da lista de conferência lida, que também forma a versão; nula quando não há escolha.</param>
 /// <param name="EnviouNestaConvocacao">Se algum formulário foi enviado nesta convocação.</param>
 /// <param name="EnvioDepoisDaLeitura">Se chegou um envio depois que os documentos foram lidos.</param>
 internal sealed record DocumentosRelidos(ItensDaAnalise Itens, IReadOnlyCollection<Guid> ComprovantesDaRevisao,
-    bool EnviouNestaConvocacao, bool EnvioDepoisDaLeitura = false);
+    Guid? EscolhaDaListaId, bool EnviouNestaConvocacao, bool EnvioDepoisDaLeitura = false);
 
 /// <param name="Encaminhamento">A convocação que a banca recebeu.</param>
 /// <param name="Documentos">Nulo quando não foram lidos, porque o cadastro não estava com quem registra.</param>

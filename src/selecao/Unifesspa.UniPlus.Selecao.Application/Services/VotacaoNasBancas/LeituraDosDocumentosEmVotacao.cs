@@ -14,6 +14,8 @@ internal sealed record DocumentosDaVotacao(ConteudoDoCadastro Conteudo, EnviosVi
 {
     internal IReadOnlyList<Guid> Comprovantes => Conteudo.Documentos.Lido.ComprovantesDaRevisao;
 
+    internal Guid? EscolhaDaListaId => Conteudo.EscolhaDaListaId;
+
     internal bool EnviouNestaConvocacao => Conteudo.Documentos.EnviadoEm is not null;
 
     public override string ToString() => nameof(DocumentosDaVotacao);
@@ -43,8 +45,8 @@ public sealed class LeituraDosDocumentosEmVotacao(
         PrecondicaoIfMatch precondicao, CancellationToken cancellationToken)
     {
         bool chegouOutro = await envios.ChegouOutroDepoisAsync(lidos.Envios, cancellationToken).ConfigureAwait(false);
-        DocumentosRelidos relidos = new(lidos.Conteudo.Documentos.Analise, lidos.Comprovantes, lidos.EnviouNestaConvocacao,
-            EnvioDepoisDaLeitura: chegouOutro);
+        DocumentosRelidos relidos = new(lidos.Conteudo.Documentos.Analise, lidos.Comprovantes, lidos.EscolhaDaListaId,
+            lidos.EnviouNestaConvocacao, EnvioDepoisDaLeitura: chegouOutro);
         return RevisaoRelida.Recusa(relidos, precondicao, avaliacoes.ObterVersaoDaLinha(avaliacao));
     }
 }

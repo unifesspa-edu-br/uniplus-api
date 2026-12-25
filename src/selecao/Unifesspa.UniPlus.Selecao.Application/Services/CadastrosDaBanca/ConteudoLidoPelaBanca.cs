@@ -20,6 +20,9 @@ internal sealed record CadastroNaVersao(ConfiguracaoVigente Versao, BancaDaEtapa
 internal sealed record ConteudoDoCadastro(
     IReadOnlyList<MotivoParaDecidirDto> Motivos, IReadOnlyList<ItemAConferirDto> ItensDeConferencia, ItensDoCadastro Documentos)
 {
+    /// <summary>A escolha da lista de conferência de que os itens saíram; nula quando eles são os do edital ou não há lista.</summary>
+    internal required Guid? EscolhaDaListaId { get; init; }
+
     /// <summary>O que a pessoa candidata declarou e a etapa analisa.</summary>
     internal required IReadOnlyList<SecaoDeclaradaDto> DadosDeclarados { get; init; }
 
@@ -53,6 +56,7 @@ public sealed class ConteudoLidoPelaBanca(
             : Result<ConteudoDoCadastro>.Success(
                 new(await MotivosAsync(cadastro, cancellationToken).ConfigureAwait(false), aConferir.Value!, dosDocumentos.Value!)
                 {
+                    EscolhaDaListaId = null,
                     DadosDeclarados = SecoesDeclaradasDoCadastro.Montar(cadastro.Versao, dosDocumentos.Value!.Lido.DadosLidos),
                     DadosCalculados = DadosCalculadosDoCadastro.Montar(cadastro.Versao, dosDocumentos.Value!.Lido.DadosLidos),
                 });
