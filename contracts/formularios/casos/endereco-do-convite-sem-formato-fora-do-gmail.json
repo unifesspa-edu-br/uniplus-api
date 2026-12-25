@@ -1,0 +1,49 @@
+{
+  "descricao": "A exigência do Gmail no endereço do convite da banca vem do código do dado: vale também no item sem formato declarado.",
+  "regras": {
+    "paginas": [
+      {
+        "codigo": "DADOS",
+        "exibicao": null,
+        "itens": [
+          {
+            "dadoCodigo": "EMAIL_GOOGLE_BANCA",
+            "regras": {
+              "exibicao": null,
+              "obrigatoriedade": {
+                "tipo": "SEMPRE",
+                "predicado": null
+              },
+              "restricoes": [],
+              "impedimento": null
+            },
+            "oferta": null
+          }
+        ],
+        "grupos": []
+      }
+    ],
+    "termos": [],
+    "derivacoes": [],
+    "agregados": []
+  },
+  "respostas": {
+    "EMAIL_GOOGLE_BANCA": "helena.teste@example.com"
+  },
+  "grupos": {},
+  "paginasConcluidas": [],
+  "pressupostos": {},
+  "esperado": {
+    "campos": [
+      {
+        "dadoCodigo": "EMAIL_GOOGLE_BANCA",
+        "estado": "INDETERMINADO",
+        "regras": {
+          "restricoesVioladas": [
+            "FORMATO_TEXTO"
+          ]
+        }
+      }
+    ]
+  }
+}

@@ -25119,6 +25119,22 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.inscricao.endereco_fora_do_gmail",
+      "requisitos": [
+        "UNI-REQ-0667"
+      ],
+      "oQueAconteceu": [
+        "O endereço usado no convite para a entrevista por videoconferência precisa ser do\nGmail, terminado em @gmail.com (UNI-REQ-0667). A sala da entrevista só abre para\ncontas convidadas."
+      ],
+      "comoResolver": [
+        "Informe um endereço do Gmail, terminado em @gmail.com. Se você não tem, crie uma\nconta Gmail e informe o endereço dela."
+      ],
+      "ondeAparece": [
+        "Gravação do rascunho da inscrição",
+        "Envio da inscrição do candidato"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.inscricao.endereco_logradouro_obrigatorio",
       "requisitos": [
         "UNI-REQ-0214"

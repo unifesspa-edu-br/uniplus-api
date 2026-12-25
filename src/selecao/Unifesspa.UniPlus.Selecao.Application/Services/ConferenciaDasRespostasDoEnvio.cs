@@ -100,7 +100,8 @@ public sealed class ConferenciaDasRespostasDoEnvio(
 
     internal static bool ManterRecusa(FieldError recusa, IReadOnlyList<FieldError> anteriores) =>
         (recusa.Error.Code != InscricaoErrorCodes.ItemObrigatorioAusente || !OpcaoRecusada(recusa.Field, anteriores))
-        && (recusa.Error.Code != InscricaoErrorCodes.RespostaInvalida || !anteriores.Any(r => r.Field == recusa.Field && r.Error.Code == InscricaoErrorCodes.ValorForaDoTipo));
+        && (recusa.Error.Code is not (InscricaoErrorCodes.RespostaInvalida or InscricaoErrorCodes.EnderecoForaDoGmail)
+            || !anteriores.Any(r => r.Field == recusa.Field && r.Error.Code == InscricaoErrorCodes.ValorForaDoTipo));
 
     private static bool OpcaoRecusada(string? campo, IReadOnlyList<FieldError> recusas) => campo is not null && recusas.Any(r =>
         (r.Error.Code == InscricaoErrorCodes.OpcaoNaoPermitida || r.Error.Code == InscricaoErrorCodes.ValorForaDoTipo) && r.Field is { } caminho
