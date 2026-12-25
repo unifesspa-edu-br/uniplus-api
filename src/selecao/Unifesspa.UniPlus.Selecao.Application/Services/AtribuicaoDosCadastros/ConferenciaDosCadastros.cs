@@ -19,7 +19,7 @@ internal sealed record CadastrosConferidos(IReadOnlyList<AvaliacaoDaConvocacao> 
 public sealed class ConferenciaDosCadastros(ConfiguracaoVigenteDoProcesso configuracoes, IAvaliacoesDaConvocacaoRepository avaliacoes,
     InicioDaAnaliseDaConvocacao inicioDaAnalise)
 {
-    private sealed record Encontrado(CadastroDoPedido Pedido, CadastroNaBanca Lido, DistribuicaoDosCadastrosDaBanca Distribuicao)
+    private sealed record Encontrado(IdentificadorDoPedido Pedido, CadastroNaBanca Lido, DistribuicaoDosCadastrosDaBanca Distribuicao)
     {
         internal AvaliacaoDaConvocacao Avaliacao => Lido.Avaliacao;
     }
@@ -52,7 +52,7 @@ public sealed class ConferenciaDosCadastros(ConfiguracaoVigenteDoProcesso config
         return
         [
             .. from item in pedido.Cadastros
-               join cadastro in lidos on item.AvaliacaoId equals cadastro.Avaliacao.Id
+               join cadastro in lidos on item.Id equals cadastro.Avaliacao.Id
                where distribuicoes.ContainsKey(cadastro.VersaoConfiguracaoId)
                select new Encontrado(item, cadastro, distribuicoes[cadastro.VersaoConfiguracaoId]),
         ];

@@ -20,7 +20,7 @@ internal sealed record IndicacaoConferida(IReadOnlyList<ConvocacaoView> Convocad
 /// </summary>
 public sealed class ConferenciaDaIndicacao(LeituraDosConvocadosNaIndicacao convocados, BancasProntasParaReceberConvocados prontas)
 {
-    private sealed record PessoaConferida(PessoaDoPedido Pedido, ConvocacaoView? Convocacao)
+    private sealed record PessoaConferida(IdentificadorDoPedido Pedido, ConvocacaoView? Convocacao)
     {
         internal bool TemBanca { get; init; }
         internal bool SemEnvio { get; init; }
@@ -52,14 +52,14 @@ public sealed class ConferenciaDaIndicacao(LeituraDosConvocadosNaIndicacao convo
     private async Task<List<PessoaConferida>> ConferirPessoasAsync(IndicacaoAConferir indicacao, CancellationToken cancellationToken)
     {
         Dictionary<Guid, ConvocacaoView> daChamada = await PorIdAsync(indicacao.Chamada, cancellationToken).ConfigureAwait(false);
-        ConvocacaoView[] pedidas = [.. indicacao.Pedido.Pessoas
-            .Select(pessoa => daChamada.GetValueOrDefault(pessoa.ConvocacaoId)).OfType<ConvocacaoView>()];
+        ConvocacaoView[] pedidas = [.. indicacao.Pedido.Convocacoes
+            .Select(pessoa => daChamada.GetValueOrDefault(pessoa.Id)).OfType<ConvocacaoView>()];
         SituacaoDosConvocados situacao = await convocados.SituacaoAsync(pedidas, cancellationToken).ConfigureAwait(false);
         AnaliseNoLugar analise = indicacao.Analise;
         IReadOnlyDictionary<Guid, Ternario> passagens = await convocados.PassamAsync(
             [.. pedidas.Where(convocacao => analise.Atende(convocacao.GrupoDeVagasDeOrigem.ModalidadeCodigo))],
             analise.Lugar, indicacao.NumeroDaVersao, cancellationToken).ConfigureAwait(false);
-        return [.. indicacao.Pedido.Pessoas.Select(pessoa => daChamada.GetValueOrDefault(pessoa.ConvocacaoId) is { } convocacao
+        return [.. indicacao.Pedido.Convocacoes.Select(pessoa => daChamada.GetValueOrDefault(pessoa.Id) is { } convocacao
             ? Conferir(new(pessoa, convocacao), analise, situacao, passagens) : new(pessoa, null))];
     }
 
@@ -91,5 +91,5 @@ public sealed class ConferenciaDaIndicacao(LeituraDosConvocadosNaIndicacao convo
     ];
 
     private static IEnumerable<FieldError> Das(IReadOnlyList<PessoaConferida> pessoas, Func<PessoaConferida, bool> recusada, DomainError erro) =>
-        pessoas.Where(recusada).Select(pessoa => pessoa.Pedido.Recusada(erro));
+        pessoas.Where(recusada).Select(pessoa => pessoa.Pedido.Recusado(erro));
 }
