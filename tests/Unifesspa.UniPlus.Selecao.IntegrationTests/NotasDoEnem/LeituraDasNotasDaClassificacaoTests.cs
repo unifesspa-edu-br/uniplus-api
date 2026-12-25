@@ -73,18 +73,16 @@ public sealed class LeituraDasNotasDaClassificacaoTests(InscricaoDbFixture fixtu
         lidas.Pendencias.NotasDivergentes.Should().BeEmpty();
     }
 
-    [Fact(DisplayName = "Com todas as linhas do conflito eliminadas, a pendência é própria em cada curso, sem conflito nem nota ausente")]
-    public async Task LerAsync_TodasAsLinhasEliminadas_PendenciaPropriaNosDoisCursos()
+    [Fact(DisplayName = "Com todas as linhas do conflito eliminadas e empatadas, a pessoa segue para o cálculo com as notas de uma delas")]
+    public async Task LerAsync_TodasAsLinhasEliminadas_SegueComAsNotas()
     {
         Cenario cenario = await PrepararAsync(1);
         await ImportarNoEnvioAsync(cenario, 1, Lote(cenario, 2, Hash, [], [cenario.Inscricoes[0]], notaDoConflito: 200m));
 
-        NotasComPendencias lidas = (await LerAsync(cenario, comEliminacao: true)).Should().BeOfType<NotasComPendencias>().Which;
+        NotasCompletas lidas = (await LerAsync(cenario, comEliminacao: true)).Should().BeOfType<NotasCompletas>().Which;
 
-        lidas.Pendencias.CursosSemLinhaConcorrente.Should().Equal(NoCurso(cenario.Inscricoes[0], CursoA), NoCurso(cenario.Inscricoes[0], CursoB));
-        lidas.Pendencias.ConflitosSemDecisao.Should().BeEmpty();
-        lidas.Pendencias.NotasAusentes.Should().BeEmpty();
-        lidas.PessoasSemPendencia.Should().BeEmpty();
+        lidas.Pessoas.Single().EdicoesPorOferta.Keys.Should().BeEquivalentTo([CursoA, CursoB]);
+        lidas.Pessoas.Single().EdicoesPorOferta.Values.Should().OnlyContain(static edicoes => edicoes.Single().Media!.Valor == 200m);
     }
 
     [Fact(DisplayName = "O curso trocado depois da importação fica com a nota ausente, só nele")]

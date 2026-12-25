@@ -9,6 +9,8 @@ using Interfaces;
 using ProcessosSeletivos.Desempate;
 using ProcessosSeletivos.Eliminacao;
 
+using Unifesspa.UniPlus.Regras.Services;
+
 using ValueObjects;
 
 public sealed class LinhasQueConcorremNoCurso
@@ -91,9 +93,16 @@ public sealed class LinhasQueConcorremNoCurso
     }
 
     // A linha que a banca escolheu antes de a regra a eliminar; sem escolha, a que a indicação aponta entre todas (ADR-0149).
-    private int? LinhaDasNotasRegistradas(ConflitoDoRetornoDoInep conflito, Guid cursoId, IReadOnlyList<LinhaNoCurso> eliminadas) =>
-        LinhaDecidida(conflito, cursoId, eliminadas)
-        ?? IndicacaoDaLinhaPorCurso.Indicar([.. eliminadas.Select(static linha => linha.Valor)], AreasDoDesempate).NumeroDaLinhaIndicada;
+    private int LinhaDasNotasRegistradas(ConflitoDoRetornoDoInep conflito, Guid cursoId, IReadOnlyList<LinhaNoCurso> eliminadas) =>
+        LinhaDecidida(conflito, cursoId, eliminadas) ?? LinhaIndicadaEntreEliminadas(conflito, eliminadas);
+
+    // Nenhuma dessas linhas concorre, e por isso o empate não vai à banca: comparam-se também as áreas que o edital não usa no desempate.
+    private int LinhaIndicadaEntreEliminadas(ConflitoDoRetornoDoInep conflito, IReadOnlyList<LinhaNoCurso> eliminadas)
+    {
+        IndicacaoNoCurso indicacao = IndicacaoDaLinhaPorCurso.Indicar(
+            [.. eliminadas.Select(static linha => linha.Valor)], [.. AreasDoDesempate.Union(AreaDoEnem.Todas, StringComparer.Ordinal)]);
+        return DesempatePelaPresenca.Escolher([.. conflito.Linhas.Where(linha => indicacao.LinhasRestantes.Contains(linha.NumeroDaLinha))]).NumeroDaLinha;
+    }
 
     private static int? LinhaConcorrenteDecidida(ConflitoDoRetornoDoInep conflito, Guid cursoId, IReadOnlyList<LinhaNoCurso> linhas) =>
         LinhaDecidida(conflito, cursoId, [.. linhas.Where(static linha => !linha.Eliminada)]);
