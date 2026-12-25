@@ -6,10 +6,12 @@ using AwesomeAssertions;
 
 using NSubstitute;
 
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Services.Convocacoes;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -52,6 +54,18 @@ public sealed class DocumentosNoEnvioDoFormularioTests
         _cenario.Anexar(_versao.DaResidencia);
 
         (await _cenario.EnviarAsync()).IsSuccess.Should().BeTrue();
+    }
+
+    [Fact(DisplayName = "O facultativo em verificação aparece pendente no comprovante da convocação")]
+    public async Task Handle_FacultativoEmVerificacao_ComprovantePendente()
+    {
+        _cenario.Anexar(_versao.Laudo, verificado: false);
+        _cenario.Anexar(_versao.DaResidencia);
+
+        (await _cenario.EnviarAsync()).IsSuccess.Should().BeTrue();
+
+        await _cenario.Comprovantes.Received(1).AdicionarComprovanteAsync(
+            Arg.Is<ComprovanteInscricao>(c => c.Documentos.Single(d => d.ExigenciaId == _versao.Laudo.Id).Situacao == SituacaoDoDocumento.Pendente.Codigo()), Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "Com o Geo fora do ar e nada mais a corrigir, o envio responde que o Geo não atende")]

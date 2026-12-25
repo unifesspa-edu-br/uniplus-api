@@ -138,7 +138,7 @@ public sealed class ConteudoDoComprovanteTests
 
         dto.Formulario.Documentos.Select(static d => d.Situacao).Should().Equal(
             "Enviado", "Pendente", "Dispensado", "Pode ser exigido, conforme uma fase posterior do processo",
-            "Pode ser exigido, conforme as respostas", "A confirmar");
+            "Pode ser exigido, conforme as respostas", "A confirmar", "Não enviado");
         dto.Formulario.Documentos[0].Arquivos.Should().Equal(new ArquivoDoComprovanteDto(new string('a', 64), 2048, "PDF"));
         dto.Formulario.Documentos[0].ConsequenciaDoDescumprimento.Should().Be("Sem o documento, a vantagem não é concedida.");
     }
@@ -212,11 +212,13 @@ public sealed class ConteudoDoComprovanteTests
         return ComprovanteComDocumentos(
             inscricao,
             Documento("Laudo", SituacaoDoDocumento.Satisfeita.Codigo(), new ArquivoDoComprovante(new string('a', 64), 2048, "PDF")),
-            Documento("Histórico", SituacaoDoDocumento.Pendente.Codigo()),
+            // Facultativo gravado como pendente: o rótulo segue o que foi gravado, não o que se calcularia hoje.
+            Documento("Histórico", SituacaoDoDocumento.Pendente.Codigo()) with { Obrigatorio = false },
             Documento("Renda", DocumentosDoComprovante.SituacaoDispensada),
             Documento("Diploma", SituacaoDoDocumento.DependeDeFasePosterior.Codigo()),
             Documento("Declaração", SituacaoDoDocumento.PodeSerExigido.Codigo()),
-            Documento("Outro", "SITUACAO_NOVA"));
+            Documento("Outro", "SITUACAO_NOVA"),
+            Documento("CadÚnico", DocumentosDoComprovante.SituacaoNaoEnviada) with { Obrigatorio = false });
     }
 
 }
