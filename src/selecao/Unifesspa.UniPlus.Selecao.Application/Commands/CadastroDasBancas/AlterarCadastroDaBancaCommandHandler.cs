@@ -11,7 +11,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
-/// Muda o cadastro com todas as bancas da análise bloqueadas: a revisão e os horários de quem atua em mais de uma são conferidos depois
+/// Muda o cadastro com a banca e as paralelas a ela bloqueadas: a revisão e os horários de quem atua em mais de uma são conferidos depois
 /// do bloqueio, e quem chega em segundo lugar vê a mudança do primeiro. Entrevista já marcada não impede mudar os períodos.
 /// </summary>
 public sealed class AlterarCadastroDaBancaCommandHandler(
@@ -27,7 +27,7 @@ public sealed class AlterarCadastroDaBancaCommandHandler(
             return Result<RevisaoDoRegistro>.Failure(analise.Error!);
         }
 
-        Result<CadastroNaRevisao> aberto = await sobTrava.AbrirComAAnaliseAsync(comando.Banca, analise.Value!, cancellationToken).ConfigureAwait(false);
+        Result<CadastroNaRevisao> aberto = await sobTrava.AbrirComAsParalelasAsync(comando.Banca, cancellationToken).ConfigureAwait(false);
         return aberto.IsFailure
             ? Result<RevisaoDoRegistro>.Failure(aberto.Error!)
             : await AlterarAsync(comando, analise.Value!, aberto.Value!, cancellationToken).ConfigureAwait(false);
