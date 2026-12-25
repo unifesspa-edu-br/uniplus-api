@@ -6,7 +6,7 @@ using Unifesspa.UniPlus.Regras.Enums;
 
 /// <summary>
 /// Os papéis de banca que julgam recurso: o único lugar que diz isso. A recusa de candidatos atendidos na banca que julga
-/// recurso decide por este conjunto, e nunca pelo código do tipo de banca.
+/// recurso e o aviso do recurso decidido por uma só pessoa decidem por este conjunto, e nunca pelo código do tipo de banca.
 /// </summary>
 internal static class PapeisQueJulgamRecurso
 {

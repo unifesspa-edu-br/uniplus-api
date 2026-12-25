@@ -17,4 +17,7 @@ public static class CodigosDeAvisoDeConformidade
     /// inscrição enviada.
     /// </summary>
     public const string HomologacaoDasInscricoesSemCondicao = "homologacao_das_inscricoes_sem_condicao";
+
+    /// <summary>Uma banca decide por uma só pessoa, sem votação, o recurso que lhe couber.</summary>
+    public const string RecursoDecididoPorUmaPessoa = "cronograma_recurso_decidido_por_uma_pessoa";
 }
