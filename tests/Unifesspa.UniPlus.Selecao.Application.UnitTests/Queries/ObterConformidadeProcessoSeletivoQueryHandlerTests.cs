@@ -173,6 +173,16 @@ public sealed class ObterConformidadeProcessoSeletivoQueryHandlerTests
         result.Itens.Should().NotContain(i => i.Codigo == CodigosDeAvisoDeConformidade.CronogramaTipoDefinitivoEmMaisDeUmLugar);
     }
 
+    [Fact(DisplayName = "Handle devolve o aviso do recurso decidido por uma só pessoa na lista de avisos, fora dos itens do checklist")]
+    public async Task Handle_RecursoDecididoPorUmaPessoa_DevolveAvisoEmListaPropria()
+    {
+        ConformidadeProcessoSeletivoDto? result = await ConformidadeAsync(ComBancaDeRecursosSemVotacao());
+
+        AvisoConformidadeDto aviso = result!.Avisos.Single(static a => a.Codigo == CodigosDeAvisoDeConformidade.RecursoDecididoPorUmaPessoa);
+        aviso.Dimensao.Should().Be(DimensaoConformidade.Cronograma);
+        result.Itens.Should().NotContain(i => i.Codigo == CodigosDeAvisoDeConformidade.RecursoDecididoPorUmaPessoa);
+    }
+
     [Fact(DisplayName = "Com versão publicada, o checklist usa a classificação congelada como a retificação: tipo congelado único e desmarcado no catálogo continua vermelho")]
     public async Task Handle_TipoCongeladoUnicoDesmarcadoNoCatalogo_ItemVermelho()
     {

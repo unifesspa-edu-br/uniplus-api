@@ -8,6 +8,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ConferenciaDaConfiguracao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ConsequenciasDoDescumprimento;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Etapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Exigencias;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.HomologacaoDasInscricoes;
@@ -33,6 +34,7 @@ public static class ChecklistDeConformidade
         return [
             .. AvisosDosDefinitivosRepetidos(configuracao, nomes),
             .. AvisosDaHomologacao.Da(cronograma),
+            .. AvisosDoRecursoDecididoPorUmaPessoa.Dos(cronograma, EtapasDoProcesso.Das(configuracao.Avaliacao.Etapas, configuracao.Origem)),
             .. AvisosDaEliminacao.Da(configuracao, dadosDeModalidade),
             .. AvisosDaFaltaDeConsequencia.Da(configuracao, cronograma),
             .. AvisosDoEnvioUnico.Da(configuracao, cronograma),
