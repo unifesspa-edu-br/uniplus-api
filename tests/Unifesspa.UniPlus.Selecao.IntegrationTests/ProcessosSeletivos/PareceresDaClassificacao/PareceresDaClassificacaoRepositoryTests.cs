@@ -24,7 +24,7 @@ public sealed class PareceresDaClassificacaoRepositoryTests(ProcessoSeletivoDbFi
         ParecerDaClassificacao primeiro = await c.DarParecerAsync(calculo, eliminada, Instante);
         ParecerDaClassificacao segundo = await c.DarParecerAsync(calculo, eliminada, Instante.AddHours(1), primeiro.Id, ["9.2", "3.8"], [1, 2, 3]);
 
-        ParecerVigente vigente = (await ObterAsync(c, 1, [eliminada, pessoas[0]])).Should().ContainSingle().Which.Value;
+        ParecerVigenteDaClassificacao vigente = (await ObterAsync(c, 1, [eliminada, pessoas[0]])).Should().ContainSingle().Which.Value;
 
         vigente.Parecer.Id.Should().Be(segundo.Id);
         vigente.Parecer.TextoComplementar!.ParaBytes().Should().Equal(1, 2, 3);
@@ -75,6 +75,6 @@ public sealed class PareceresDaClassificacaoRepositoryTests(ProcessoSeletivoDbFi
         (await atos.LerAsync(Guid.NewGuid(), [c.BancaId], default)).ComParecerDaClassificacao.Should().BeEmpty();
     }
 
-    private static Task<IReadOnlyDictionary<Guid, ParecerVigente>> ObterAsync(CenarioDoParecerSobreOCalculo c, int ciclo, Guid[] inscricoes) =>
+    private static Task<IReadOnlyDictionary<Guid, ParecerVigenteDaClassificacao>> ObterAsync(CenarioDoParecerSobreOCalculo c, int ciclo, Guid[] inscricoes) =>
         new PareceresDaClassificacaoRepository(c.Contexto).ObterVigentesAsync(OcorrenciaDoItemDoEdital.Criar(c.ProcessoId, c.Item, ciclo), inscricoes);
 }

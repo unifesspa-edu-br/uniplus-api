@@ -28,7 +28,7 @@ public sealed class DevolucaoDoCadastro(TravasDoCadastro travas, ConferenciaDaDe
 
     private async Task<CadastroRelidoParaADevolucao> RelidoAsync(CadastroLidoParaADevolucao lido, CancellationToken cancellationToken)
     {
-        int agora = await envios.ContarAsync(lido.Envios.InscricaoId, cancellationToken).ConfigureAwait(false);
-        return new(lido.Encaminhamento, lido.Documentos with { EnvioDepoisDaLeitura = agora != lido.Envios.Quantos });
+        bool chegouOutro = await envios.ChegouOutroDepoisAsync(lido.Envios, cancellationToken).ConfigureAwait(false);
+        return new(lido.Encaminhamento, lido.Documentos with { EnvioDepoisDaLeitura = chegouOutro });
     }
 }

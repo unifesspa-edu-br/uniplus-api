@@ -39,7 +39,7 @@ internal sealed class DetalheDasInscricoesDaBanca(ILeitorDoCalculoDasInscricoes 
         Guid[] ids = [.. linhas.Select(static linha => linha.InscricaoId)];
         ConfiguracaoVigente edital = await EditalDoCalculoAsync(calculo, ct).ConfigureAwait(false);
         ILookup<Guid, CursoDaInscricaoAvaliadaDto> cursos = await CursosAsync(calculo, ids, edital.Configuracao, decisoes, edicoes, ct).ConfigureAwait(false);
-        IReadOnlyDictionary<Guid, ParecerVigente> vigentes = await pareceres.ObterVigentesAsync(
+        IReadOnlyDictionary<Guid, ParecerVigenteDaClassificacao> vigentes = await pareceres.ObterVigentesAsync(
             calculo.OcorrenciaDoItem(), ids, ct).ConfigureAwait(false);
         Dictionary<(Guid VersaoId, Guid MotivoId), MotivoDeDecisaoDoProcesso> escolhidos = await EscolhidosAsync(
             calculo, edital, vigentes.Values.Select(static vigente => vigente.Parecer.VersaoConfiguracaoId), ct).ConfigureAwait(false);

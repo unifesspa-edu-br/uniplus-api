@@ -25,9 +25,8 @@ public sealed class LeituraDosDocumentosEmVotacao(
 {
     internal async Task<Result<DocumentosDaVotacao>> LerAsync(AvaliacaoEmVotacao lida, CancellationToken cancellationToken)
     {
-        Guid inscricaoId = lida.Encaminhamento.InscricaoId;
         // Contados antes da leitura: um envio durante ela também aparece como mudança.
-        EnviosVistos vistos = new(inscricaoId, await envios.ContarAsync(inscricaoId, cancellationToken).ConfigureAwait(false));
+        EnviosVistos vistos = await envios.LerAsync(lida.Encaminhamento.InscricaoId, cancellationToken).ConfigureAwait(false);
         Result<ConteudoDoCadastro> conteudo = await conteudos
             .LerAsync(lida.Avaliacao.Id, lida.Cadastro.NaVersao, lida.Leitor, cancellationToken).ConfigureAwait(false);
         return conteudo.IsFailure
@@ -43,9 +42,9 @@ public sealed class LeituraDosDocumentosEmVotacao(
     internal async Task<DomainError?> RecusaDaVersaoAsync(DocumentosDaVotacao lidos, AvaliacaoDaConvocacao avaliacao,
         PrecondicaoIfMatch precondicao, CancellationToken cancellationToken)
     {
-        int agora = await envios.ContarAsync(lidos.Envios.InscricaoId, cancellationToken).ConfigureAwait(false);
+        bool chegouOutro = await envios.ChegouOutroDepoisAsync(lidos.Envios, cancellationToken).ConfigureAwait(false);
         DocumentosRelidos relidos = new(lidos.Conteudo.Documentos.Analise, lidos.Comprovantes, lidos.EnviouNestaConvocacao,
-            EnvioDepoisDaLeitura: agora != lidos.Envios.Quantos);
+            EnvioDepoisDaLeitura: chegouOutro);
         return RevisaoRelida.Recusa(relidos, precondicao, avaliacoes.ObterVersaoDaLinha(avaliacao));
     }
 }

@@ -63,9 +63,9 @@ public sealed class ConclusaoDoParecer(ConferenciaDoEstadoParaOParecer conferenc
             return null;
         }
 
-        int agora = await envios.ContarAsync(vistos.InscricaoId, cancellationToken).ConfigureAwait(false);
+        bool chegouOutro = await envios.ChegouOutroDepoisAsync(vistos, cancellationToken).ConfigureAwait(false);
         return new(documentos.Itens, documentos.ComprovantesDaRevisao, documentos.Conteudo.Documentos.EnviadoEm is not null,
-            EnvioDepoisDaLeitura: agora != vistos.Quantos);
+            EnvioDepoisDaLeitura: chegouOutro);
     }
 
     private async Task<Result<ParecerRegistradoDto>> GravarAsync(CadastroLiberado cadastro, ParecerPreparado preparado,

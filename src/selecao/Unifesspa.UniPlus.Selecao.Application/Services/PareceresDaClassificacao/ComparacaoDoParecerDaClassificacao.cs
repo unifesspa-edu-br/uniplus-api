@@ -10,7 +10,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 internal sealed class ComparacaoDoParecerDaClassificacao(ComparacaoDoParecer comparacaoDoTexto)
 {
     internal async Task<IReadOnlySet<Guid>> RepetidasAsync(
-        PedidoDoParecer pedido, CalculoDaClassificacao calculo, IEnumerable<ParecerVigente> vigentes, CancellationToken ct)
+        PedidoDoParecer pedido, CalculoDaClassificacao calculo, IEnumerable<ParecerVigenteDaClassificacao> vigentes, CancellationToken ct)
     {
         Result<ItensDoEditalDescumpridos> itens = ItensDoEditalDescumpridos.Criar(pedido.ItensDescumpridos);
         if (itens.IsFailure || TextoComplementarDoParecer.RecusaDoConteudo(pedido.TextoComplementar) is not null)

@@ -19,9 +19,6 @@ using Services.CadastrosDaBanca;
 internal sealed record DocumentosDoParecer(ItensDaAnalise Itens, IReadOnlyCollection<Guid> ItensSemAcesso,
     IReadOnlyCollection<ArquivosDoItem> Arquivos, IReadOnlyCollection<Guid> ComprovantesDaRevisao, ConteudoDoCadastro Conteudo);
 
-/// <summary>Os envios que a inscrição tinha quando os documentos foram lidos.</summary>
-internal sealed record EnviosVistos(Guid InscricaoId, int Quantos);
-
 /// <summary>A leitura feita antes das travas; sem documentos quando o cadastro não estava com quem registra.</summary>
 internal sealed record CadastroLidoAntesDasTravas(
     AvaliacaoDaConvocacao Avaliacao, EncaminhamentoDaConvocacao Encaminhamento, DocumentosDoParecer? Documentos, EnviosVistos? Envios);
@@ -77,8 +74,7 @@ public sealed class LeituraDoCadastroParaOParecer(QuemLeOsCadastros quemLe, ICad
     {
         EncaminhamentoDaConvocacao encaminhamento = cadastro.Encaminhamento;
         // Contados antes da leitura: um envio durante ela também aparece como mudança.
-        EnviosVistos vistos = new(encaminhamento.InscricaoId,
-            await envios.ContarAsync(encaminhamento.InscricaoId, cancellationToken).ConfigureAwait(false));
+        EnviosVistos vistos = await envios.LerAsync(encaminhamento.InscricaoId, cancellationToken).ConfigureAwait(false);
         Result<DocumentosDoParecer> lidos = await LerDocumentosAsync(leitor, avaliacao.Id, cadastro, cancellationToken)
             .ConfigureAwait(false);
         return lidos.IsFailure

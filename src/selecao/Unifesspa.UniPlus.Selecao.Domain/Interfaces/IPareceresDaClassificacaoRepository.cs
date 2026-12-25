@@ -10,7 +10,7 @@ public interface IPareceresDaClassificacaoRepository
     /// Os pareceres das inscrições no item e no ciclo que nenhum outro substituiu, com os itens do edital descumpridos. Inclui os que
     /// foram dados em cálculos anteriores.
     /// </summary>
-    Task<IReadOnlyDictionary<Guid, ParecerVigente>> ObterVigentesAsync(
+    Task<IReadOnlyDictionary<Guid, ParecerVigenteDaClassificacao>> ObterVigentesAsync(
         OcorrenciaDoItemDoEdital ocorrencia, IReadOnlyCollection<Guid> inscricaoIds, CancellationToken cancellationToken = default);
 
     /// <summary>

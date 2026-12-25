@@ -128,7 +128,7 @@ internal sealed class CenarioDaConsultaDosPareceres
 
     internal string Numero(int pessoa) => $"{Parecer.Pessoas.Length - pessoa:000000}";
 
-    internal void ComPareceres(params ParecerVigente[] vigentes)
+    internal void ComPareceres(params ParecerVigenteDaClassificacao[] vigentes)
     {
         Parecer.ComVigentes(vigentes);
         Parecer.Pareceres.ListarAvaliadasAsync(Arg.Any<OcorrenciaDoItemDoEdital>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>())

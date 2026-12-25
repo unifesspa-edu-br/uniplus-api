@@ -9,7 +9,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 internal sealed class PareceresDaClassificacaoRepository(UniPlusDbContext context) : IPareceresDaClassificacaoRepository
 {
-    public async Task<IReadOnlyDictionary<Guid, ParecerVigente>> ObterVigentesAsync(
+    public async Task<IReadOnlyDictionary<Guid, ParecerVigenteDaClassificacao>> ObterVigentesAsync(
         OcorrenciaDoItemDoEdital ocorrencia, IReadOnlyCollection<Guid> inscricaoIds, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(ocorrencia);
@@ -19,7 +19,7 @@ internal sealed class PareceresDaClassificacaoRepository(UniPlusDbContext contex
             .ToListAsync(cancellationToken).ConfigureAwait(false);
         Dictionary<(Guid CalculoId, Guid InscricaoId), InscricaoNoCalculo> avaliadas = await AvaliadasNos(vigentes)
             .ToDictionaryAsync(static i => (i.CalculoId, i.InscricaoId), cancellationToken).ConfigureAwait(false);
-        return pareceres.ToDictionary(static p => p.InscricaoId, p => new ParecerVigente(p, avaliadas[(p.CalculoId, p.InscricaoId)]));
+        return pareceres.ToDictionary(static p => p.InscricaoId, p => new ParecerVigenteDaClassificacao(p, avaliadas[(p.CalculoId, p.InscricaoId)]));
     }
 
     public async Task<IReadOnlyDictionary<Guid, InscricaoNoCalculo>> ListarAvaliadasAsync(

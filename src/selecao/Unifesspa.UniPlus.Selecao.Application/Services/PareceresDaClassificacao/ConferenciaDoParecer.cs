@@ -15,14 +15,14 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <param name="Calculo">Nulo quando o cálculo não pode receber parecer; então há recusa.</param>
 /// <param name="Anteriores">O parecer que o novo substitui, para cada inscrição que já tem um, mesmo que ele não valha mais.</param>
-internal sealed record ParecerConferido(
-    CalculoDaClassificacao? Calculo, IReadOnlyDictionary<Guid, ParecerVigente> Anteriores, IReadOnlyList<FieldError> Recusas);
+internal sealed record ParecerDaClassificacaoConferido(
+    CalculoDaClassificacao? Calculo, IReadOnlyDictionary<Guid, ParecerVigenteDaClassificacao> Anteriores, IReadOnlyList<FieldError> Recusas);
 
 /// <summary>Confere, na versão do edital que autorizou o ato, o cálculo, o motivo e as inscrições do pedido, e junta as recusas.</summary>
 internal sealed class ConferenciaDoParecer(DisponibilidadeDasInscricoes disponibilidade, ConferenciaDoCalculoDoParecer conferenciaDoCalculo,
     ConferenciaDoMotivoDoParecer conferenciaDoMotivo, ConferenciaDasPessoasDoParecer conferenciaDasPessoas)
 {
-    internal async Task<ParecerConferido> ConferirAsync(EmitirPareceresDaClassificacaoCommand command, ConfiguracaoVigente versao, CancellationToken ct)
+    internal async Task<ParecerDaClassificacaoConferido> ConferirAsync(EmitirPareceresDaClassificacaoCommand command, ConfiguracaoVigente versao, CancellationToken ct)
     {
         IReadOnlyCollection<Guid> alcancadas = await disponibilidade.AlcancadasPelaBancaAsync(
             command.ProcessoSeletivoId, versao, command.AtoAutorizado, command.Pedido.Inscricoes.Ids, ct).ConfigureAwait(false);
@@ -32,7 +32,7 @@ internal sealed class ConferenciaDoParecer(DisponibilidadeDasInscricoes disponib
         if (calculo.Calculo is not null)
             recusas.AddRange(await conferenciaDoCalculo.RecusasDaPublicacaoAsync(calculo.Calculo, versao, ct).ConfigureAwait(false));
         if (calculo.Recusas.Count > 0 || calculo.Calculo is null)
-            return new(null, new Dictionary<Guid, ParecerVigente>(), recusas);
+            return new(null, new Dictionary<Guid, ParecerVigenteDaClassificacao>(), recusas);
         PessoasConferidas pessoas = await conferenciaDasPessoas.ConferirAsync(command.Pedido, calculo.Calculo, sentido, ct).ConfigureAwait(false);
         return new(calculo.Calculo, pessoas.Vigentes, [.. recusas, .. pessoas.Recusas]);
     }

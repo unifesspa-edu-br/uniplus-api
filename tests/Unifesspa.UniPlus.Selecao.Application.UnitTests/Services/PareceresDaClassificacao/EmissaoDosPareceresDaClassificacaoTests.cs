@@ -87,7 +87,7 @@ public sealed class EmissaoDosPareceresDaClassificacaoTests
     public async Task EmitirAsync_OutroConteudoNoMesmoCalculo_Substitui(string item, string? texto)
     {
         CenarioDoParecerDaClassificacao c = await CriarAsync();
-        ParecerVigente anterior = c.ParecerAnterior(c.Calculo, Eliminada, ["3.8"], Texto);
+        ParecerVigenteDaClassificacao anterior = c.ParecerAnterior(c.Calculo, Eliminada, ["3.8"], Texto);
         c.ComVigentes(anterior);
 
         (await c.Emissao().EmitirAsync(c.Comando([Eliminada], c.MotivoDesfavoravel, [item], texto), Instante, default)).IsSuccess.Should().BeTrue();
@@ -99,7 +99,7 @@ public sealed class EmissaoDosPareceresDaClassificacaoTests
     public async Task EmitirAsync_MesmoConteudoEmCalculoNovo_Registra()
     {
         CenarioDoParecerDaClassificacao c = await CriarAsync();
-        ParecerVigente anterior = c.ParecerAnterior(c.NovoCalculo(ResultadosDaClassificacaoDeTeste.ComMaisEliminadas(c.NoCalculo, 1)), Eliminada, texto: Texto);
+        ParecerVigenteDaClassificacao anterior = c.ParecerAnterior(c.NovoCalculo(ResultadosDaClassificacaoDeTeste.ComMaisEliminadas(c.NoCalculo, 1)), Eliminada, texto: Texto);
         c.ComVigentes(anterior);
 
         (await c.Emissao().EmitirAsync(c.Comando([Eliminada], c.MotivoDesfavoravel, texto: Texto), Instante, default)).IsSuccess.Should().BeTrue();

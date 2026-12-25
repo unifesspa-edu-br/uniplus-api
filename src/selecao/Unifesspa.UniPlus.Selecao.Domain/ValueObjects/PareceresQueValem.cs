@@ -11,7 +11,7 @@ public static class PareceresQueValem
     /// <param name="calculo">O cálculo, com as inscrições de que se quer saber carregadas.</param>
     /// <param name="vigentes">Os pareceres que nenhum outro substituiu, um por inscrição no máximo.</param>
     /// <returns>O parecer que vale para cada inscrição do cálculo; a que não tem nenhum fica de fora.</returns>
-    public static IReadOnlyDictionary<Guid, ParecerDaClassificacao> Para(CalculoDaClassificacao calculo, IEnumerable<ParecerVigente> vigentes)
+    public static IReadOnlyDictionary<Guid, ParecerDaClassificacao> Para(CalculoDaClassificacao calculo, IEnumerable<ParecerVigenteDaClassificacao> vigentes)
     {
         ArgumentNullException.ThrowIfNull(calculo);
         ArgumentNullException.ThrowIfNull(vigentes);
