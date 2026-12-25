@@ -60,17 +60,18 @@ internal static class ProcessosDeTeste
             new([], []), new([], [], [], [], [], [], null), new(null, null), null);
 
     /// <summary>A fase que divulga o resultado no papel dado e toma a decisão dada; sem papel, o item não é preliminar nem definitivo.</summary>
-    internal static FaseCronograma FaseDoResultado(PapelDaPublicacaoPrevista? papel, TipoMotivoDeDecisao decisao) => FaseCronograma.Reidratar(
+    internal static FaseCronograma FaseDoResultado(
+        PapelDaPublicacaoPrevista? papel, TipoMotivoDeDecisao decisao, params BancaRequerida[] bancas) => FaseCronograma.Reidratar(
         ChaveLocal.Criar("resultado").Value!, Guid.CreateVersion7(),
         OrigensDoTipoDeFaseDeTeste.Da(Guid.CreateVersion7(), "RESULTADO", OrigemDataFase.NoEdital, agrupaEtapas: false,
             permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: false),
         new DecisoesDeCronogramaDaFase(1, CenarioDasEntradasDaClassificacao.Envio, CenarioDasEntradasDaClassificacao.Envio.AddDays(1), UnidadesDeTeste.Ceps),
-        new PublicacoesDaFase([ProdutoDaFase.Criar("RESULTADO_CLASSIFICACAO", papel)], null, [decisao.Codigo()], null), [], null);
+        new PublicacoesDaFase([ProdutoDaFase.Criar("RESULTADO_CLASSIFICACAO", papel)], null, [decisao.Codigo()], null), bancas, null);
 
-    internal static EtapaProcesso Etapa(string tipo, bool doEnem) => EtapaProcesso.Criar(ChaveLocal.Criar("etapa").Value!,
+    internal static EtapaProcesso Etapa(string tipo, bool doEnem, string? faseCodigo = null) => EtapaProcesso.Criar(ChaveLocal.Criar("etapa").Value!,
         new IdentificacaoDaEtapa(Nome: "Etapa de teste", Carater: CaraterEtapa.Classificatoria,
             TipoEtapa: TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), tipo, "Etapa de teste", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: doEnem, exigeCorrecaoIndependente: false).Value!,
-            Ordem: 1, FaseCodigo: null),
+            Ordem: 1, FaseCodigo: faseCodigo),
         new DeclaracaoDaAvaliacaoDaEtapa(Peso: 1m, NotaMinima: null, NotaMaxima: doEnem ? null : 10m, PassoDoLancamento: null,
             FormaDeAvaliacao: doEnem ? null : FormaDeAvaliacao.Objetiva, RegraConsolidacao: null, EscalaDeAtendimento: null)).Value!;
 

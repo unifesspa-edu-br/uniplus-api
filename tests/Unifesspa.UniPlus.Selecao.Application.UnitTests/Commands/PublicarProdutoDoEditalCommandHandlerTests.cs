@@ -160,6 +160,19 @@ public sealed class PublicarProdutoDoEditalCommandHandlerTests
         await _cenario.DeveRecusar(_cenario.Comando(preliminar.Id), AtoDoProcessoErrorCodes.TipoCongelaConfiguracao);
     }
 
+    [Fact(DisplayName = "A recusa do tipo sai junto com o que impede publicar a classificação, e nada é publicado")]
+    public async Task TipoRecusadoEClassificacao_SaemJuntos()
+    {
+        (ProdutoDaFase preliminar, _) = Par();
+        _cenario.Cronograma(FaseDaClassificacao(null, preliminar));
+        _cenario.Congelado = _cenario.Congelado with { CongelaConfiguracao = true };
+
+        IReadOnlyList<FieldError> recusas = await _cenario.Recusas(_cenario.Comando(preliminar.Id));
+
+        recusas.Select(static r => r.Error.Code).Should().Equal(
+            AtoDoProcessoErrorCodes.TipoCongelaConfiguracao, PreenchimentoDasVagasErrorCodes.PreenchimentoNaoDeclarado);
+    }
+
     [Fact(DisplayName = "A recusa da porta, como a vaga do objeto ocupada, devolve a recusa nomeada, descarta o rastreado e não grava")]
     public async Task RecusaDaPorta_DevolveADescartaENaoGrava()
     {

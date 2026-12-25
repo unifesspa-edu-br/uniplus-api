@@ -4,6 +4,7 @@ using NSubstitute;
 
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
@@ -13,6 +14,7 @@ using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ClassificacaoDasInscricoes;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
@@ -28,8 +30,8 @@ using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Ordem
 
 /// <summary>
 /// Um processo do ENEM com inscrições encerradas, em que uma fase divulga o resultado da classificação, e o último cálculo desse
-/// resultado, que começa concluído e atualizado. Os dados atuais são os de nenhuma inscrição: a comparação só usa o
-/// resumo deles.
+/// resultado, que começa concluído, atualizado e com o parecer sobre todas as inscrições. A fase tem uma banca avaliadora da
+/// classificação, sem filtro de modalidades. Os dados atuais são os de nenhuma inscrição: a comparação só usa o resumo deles.
 /// </summary>
 internal sealed class CenarioDoCalculoNaPublicacao
 {
@@ -44,18 +46,25 @@ internal sealed class CenarioDoCalculoNaPublicacao
     private readonly IRegistroCodecsEnvelope _codecs = Substitute.For<IRegistroCodecsEnvelope>();
     private readonly IResolvedorFusoInstitucional _fuso = Substitute.For<IResolvedorFusoInstitucional>();
 
+    internal ILeitorDasInscricoesNoCalculo InscricoesNoCalculo { get; } = Substitute.For<ILeitorDasInscricoesNoCalculo>();
+    internal IPareceresDaClassificacaoRepository Pareceres { get; } = Substitute.For<IPareceresDaClassificacaoRepository>();
+    internal IComprovanteDaInscricaoRepository Comprovantes { get; } = Substitute.For<IComprovanteDaInscricaoRepository>();
     internal ILeitorDoUltimoCalculoDaClassificacao Ultimos { get; } = Substitute.For<ILeitorDoUltimoCalculoDaClassificacao>();
     internal AvaliacaoDeclarada Avaliacao { get; set; } = Avaliacao(Corte, Falta);
     internal VagasDeclaradas Vagas { get; set; } =
         VagasDoCurso(OfertasDeTeste.Preenchimento([new("AC", 50)], OfertasDeTeste.NaOrdemDeclarada, OfertasDeTeste.NaHora));
-    internal FaseCronograma Fase { get; set; } = FaseDoResultado(PapelDaPublicacaoPrevista.Preliminar, TipoMotivoDeDecisao.Classificacao);
+    internal FaseCronograma Fase { get; private set; } =
+        FaseDoResultado(PapelDaPublicacaoPrevista.Preliminar, TipoMotivoDeDecisao.Classificacao, Banca("banca_um"));
+    internal FaseCronograma? OutraFase { get; set; }
+    private readonly List<ConferenciaDaBancaDeclarada> _filtros = [];
+    private EtapaProcesso? _etapaDoItem;
     internal DateTimeOffset Instante { get; set; } = Encerradas;
     /// <summary>Se a presidência confirmou o fim da importação das notas e nada foi registrado depois.</summary>
     internal bool ImportacaoConfirmada { get; set; } = true;
     internal UltimoCalculoDaClassificacao Ultimo { get; private set; } = null!;
 
-    internal OcorrenciaDoItemDoEdital Item =>
-        OcorrenciaDoItemDoEdital.Criar(Processo, $"fase:{Fase.TipoFaseOrigemId:D}|RESULTADO_CLASSIFICACAO|{Fase.Produtos.Single().Papel!.Value.Codigo()}", 1);
+    internal OcorrenciaDoItemDoEdital Item => OcorrenciaDoItemDoEdital.Criar(
+        Processo, ProjecaoDosProdutosPrevistos.ProdutoDeclarado(Configuracao(), ProdutoId)!.Item.Chave, 1);
 
     internal CenarioDoCalculoNaPublicacao()
     {
@@ -64,9 +73,48 @@ internal sealed class CenarioDoCalculoNaPublicacao
         ComUltimo(Registrar(Concluida(), numero: 2));
     }
 
+    internal static BancaRequerida Banca(string chave) =>
+        BancasDeTeste.DaFase(TipoDeBanca.AvaliadoraDaClassificacao, ChaveLocal.Criar(chave).Value!);
+
+    /// <summary>Troca a fase do resultado. Vem antes de <see cref="ComUltimo(CalculoDaClassificacao)"/>, porque o item é o da fase.</summary>
+    internal void ComFase(PapelDaPublicacaoPrevista papel, params BancaRequerida[] bancas) =>
+        Fase = FaseDoResultado(papel, TipoMotivoDeDecisao.Classificacao, bancas);
+
+    /// <summary>
+    /// Passa o resultado preliminar e a banca para a etapa do ENEM, da mesma fase, que fica sem banca. Vem antes de
+    /// <see cref="ComUltimo(CalculoDaClassificacao)"/>, porque o item passa a ser o da etapa.
+    /// </summary>
+    internal void ComItemNaEtapa()
+    {
+        ComFase(PapelDaPublicacaoPrevista.Preliminar);
+        _etapaDoItem = Etapa("NOTA_ENEM", doEnem: true, faseCodigo: Fase.Codigo);
+        _etapaDoItem.DefinirTiposDeDecisao([TipoMotivoDeDecisao.Classificacao.Codigo()]);
+        _etapaDoItem.DefinirProdutos([ProdutoDaEtapa.Criar("RESULTADO_CLASSIFICACAO", PapelDaPublicacaoPrevista.Preliminar)]);
+        _etapaDoItem.DefinirBancas([BancasDeTeste.DaEtapa(TipoDeBanca.AvaliadoraDaClassificacao)]);
+        Avaliacao = Avaliacao(Declaracao with { RegrasEliminacao = [Corte, Falta] }, [_etapaDoItem], PorAreas(), PorIdade());
+    }
+
+    internal void ComFiltro(BancaRequerida banca, params string[] modalidades) => _filtros.Add(new(
+        banca.Chave, [.. modalidades.Select(static codigo => ModalidadeDaConvocacaoCopiada.Criar(codigo, Guid.CreateVersion7()))], []));
+
+    internal void ComModalidades(Func<Guid, string> modalidadeDaInscricao) =>
+        Comprovantes.ObterModalidadesDoComprovanteMaisRecenteAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(chamada => chamada.Arg<IReadOnlyCollection<Guid>>().ToDictionary(
+                static id => id, id => new CodigosDeModalidadeDaInscricao([modalidadeDaInscricao(id)], [])));
+
     /// <summary>Torna o cálculo o último do item, lido com os mesmos dados de agora.</summary>
-    internal void ComUltimo(CalculoDaClassificacao calculo) => ComUltimo(new UltimoCalculoDaClassificacao(calculo.Id, calculo.NumeroDoCalculo,
-        Versao, calculo.Situacao, ResumoDasEntradas.De(Versao, []), calculo.ResumoDoResultado, calculo.CalculadoEm, VersaoDoCalculoDaClassificacao.Atual));
+    internal void ComUltimo(CalculoDaClassificacao calculo)
+    {
+        ComUltimo(new UltimoCalculoDaClassificacao(calculo.Id, calculo.NumeroDoCalculo, Versao, calculo.Situacao,
+            ResumoDasEntradas.De(Versao, []), calculo.ResumoDoResultado, calculo.CalculadoEm, VersaoDoCalculoDaClassificacao.Atual));
+        InscricoesNoCalculo.ListarAsync(calculo.Id, null, Arg.Any<CancellationToken>())
+            .Returns([.. calculo.Inscricoes.Select(static inscricao => new InscricaoComCausas(inscricao, new HashSet<CausaDaEliminacao>()))]);
+        ComParecerSobre(calculo.Inscricoes);
+    }
+
+    /// <summary>Deixa com parecer só estas inscrições, cada uma no cálculo a que pertence.</summary>
+    internal void ComParecerSobre(IEnumerable<InscricaoNoCalculo> avaliadas) =>
+        Pareceres.ListarAvaliadasAsync(Item, null, Arg.Any<CancellationToken>()).Returns(avaliadas.ToDictionary(static i => i.InscricaoId));
 
     internal void ComUltimo(UltimoCalculoDaClassificacao ultimo)
     {
@@ -78,7 +126,7 @@ internal sealed class CenarioDoCalculoNaPublicacao
 
     internal void ComFuso(Result<TimeZoneInfo> fuso) => _fuso.Resolver().Returns(fuso);
 
-    internal Guid ProdutoId => Fase.Produtos.Single().Id;
+    internal Guid ProdutoId => _etapaDoItem?.Produtos.Single().Id ?? Fase.Produtos.Single().Id;
 
     internal ConfiguracaoVigente Vigente() => new(Versao, 1, Configuracao(), Edital,
         new Dictionary<string, TipoDeAtoCongelado>(), new Dictionary<string, DadoDerivadoCongelado>(), null!);
@@ -89,7 +137,8 @@ internal sealed class CenarioDoCalculoNaPublicacao
         return new(vigente, ProjecaoDosProdutosPrevistos.ProdutoDeclarado(vigente.Configuracao, ProdutoId)!, new(CadeiasDosProdutosPrevistos.De([]), []));
     }
 
-    internal ConferenciaDoCalculoNaPublicacao Conferencia() => new(Ultimos, new(new(Entradas(), Notas(), Confirmacao(), _fuso)));
+    internal ConferenciaDoCalculoNaPublicacao Conferencia() =>
+        new(new(Ultimos, new(new(Entradas(), Notas(), Confirmacao(), _fuso)), new(InscricoesNoCalculo, Pareceres), new(Comprovantes)));
 
     // A apuração da nota do ENEM exige o grupo de áreas do curso.
     private static VagasDeclaradas VagasDoCurso(PreenchimentoDasVagas? preenchimento) => new(
@@ -102,7 +151,8 @@ internal sealed class CenarioDoCalculoNaPublicacao
         FaseCronograma inscricao = FormularioDeTeste.FaseDeInscricao(1);
         FormularioProcesso formulario = FormularioProcesso.Criar(FormularioDeTeste.DeclaradoNoPapel(PapelDoFormularioDeTeste.Inscricao, inscricao.Id),
             CronogramaDoProcesso.Do([inscricao]), null, FormularioDeTeste.Paginas()).Value!;
-        return new(new(ConfiguracaoPublicadaDeTeste.Localidade, null, [inscricao, Fase]), Avaliacao, Vagas,
+        FaseCronograma[] fases = OutraFase is null ? [inscricao, Fase] : [inscricao, Fase, OutraFase];
+        return new(new(ConfiguracaoPublicadaDeTeste.Localidade, null, fases, new(_filtros)), Avaliacao, Vagas,
             new([], []), new([], [], [formulario], [], [], [], null), new(null, null), null);
     }
 

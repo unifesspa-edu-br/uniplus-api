@@ -37,12 +37,14 @@ internal static class HostComCalculoDeTeste
     /// <param name="antesDeGravar">O que acontece depois da leitura das inscrições e antes da gravação do cálculo.</param>
     /// <param name="antesDeAvancarAsRevisoes">O que acontece depois de salvo o cálculo, ainda sem confirmar, e antes de avançar as revisões.</param>
     /// <param name="ajustar">O que o teste muda na configuração que o cálculo lê, além do que ele já atende.</param>
+    /// <param name="comBancaDaClassificacao">Se a fase do resultado tem a banca avaliadora da classificação.</param>
     // O código que o Wolverine compila antes, com o Host, já cria os serviços originais: aqui ele é gerado de novo, com os trocados.
     internal static WebApplicationFactory<HostAssemblyMarker> Criar(CascadingFixture fixture, bool umaOpcao = false,
-        Func<Guid, Task>? antesDeGravar = null, Func<Task>? antesDeAvancarAsRevisoes = null, Func<ConfiguracaoPublicada, ConfiguracaoPublicada>? ajustar = null) =>
+        Func<Guid, Task>? antesDeGravar = null, Func<Task>? antesDeAvancarAsRevisoes = null, Func<ConfiguracaoPublicada, ConfiguracaoPublicada>? ajustar = null,
+        bool comBancaDaClassificacao = false) =>
         fixture.Factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(servicos =>
         {
-            servicos.TrocarServicoDeTeste(ServiceDescriptor.Scoped<IRegistroCodecsEnvelope>(_ => new CodecComCalculo(umaOpcao, ajustar)));
+            servicos.TrocarServicoDeTeste(ServiceDescriptor.Scoped<IRegistroCodecsEnvelope>(_ => new CodecComCalculo(umaOpcao, ajustar, comBancaDaClassificacao)));
             servicos.TrocarServicoDeTeste(ServiceDescriptor.Scoped<IUnidadeDaFaseNaVersaoVigente>(static escopo =>
                 new UnidadesComAFaseAcrescentada(ActivatorUtilities.CreateInstance<UnidadeDaFaseNaVersaoVigente>(escopo), FaseDoResultadoDeTeste.Fase)));
             if (antesDeGravar is not null) TrocarLeitorDoUltimoCalculo(servicos, antesDeGravar);
@@ -94,7 +96,8 @@ internal static class HostComCalculoDeTeste
         }
     }
 
-    private sealed class CodecComCalculo(bool umaOpcao, Func<ConfiguracaoPublicada, ConfiguracaoPublicada>? ajustar) : IRegistroCodecsEnvelope
+    private sealed class CodecComCalculo(
+        bool umaOpcao, Func<ConfiguracaoPublicada, ConfiguracaoPublicada>? ajustar, bool comBancaDaClassificacao) : IRegistroCodecsEnvelope
     {
         private readonly EnvelopeCodec _publicado = new();
 
@@ -121,9 +124,16 @@ internal static class HostComCalculoDeTeste
 
         private ConfiguracaoPublicada ComCalculo(ConfiguracaoPublicada publicada)
         {
-            ConfiguracaoPublicada comCalculo = ConfiguracaoComCalculoDeTeste.De(publicada, FaseDoResultadoDeTeste.Fase);
+            ConfiguracaoPublicada comCalculo = ConfiguracaoComCalculoDeTeste.De(publicada, FaseDoResultado(publicada));
             comCalculo = ajustar?.Invoke(comCalculo) ?? comCalculo;
             return umaOpcao ? ConfiguracaoComCalculoDeTeste.ComUmaOpcao(comCalculo) : comCalculo;
         }
+
+        // A designação e o parecer exigem uma banca gravada: a da classificação usa o identificador da banca que homologa as inscrições, cuja
+        // fase sai da configuração do cálculo. O de uma banca que continua nela faria a da classificação não ser achada.
+        private FaseCronograma FaseDoResultado(ConfiguracaoPublicada publicada) => comBancaDaClassificacao
+            ? FaseDoResultadoDeTeste.ComBancaDaClassificacao(publicada.Cronograma.CronogramaFases
+                .Where(static fase => fase.RegraDeHomologacao is not null).SelectMany(static fase => fase.BancasRequeridas).First().Id)
+            : FaseDoResultadoDeTeste.Fase;
     }
 }

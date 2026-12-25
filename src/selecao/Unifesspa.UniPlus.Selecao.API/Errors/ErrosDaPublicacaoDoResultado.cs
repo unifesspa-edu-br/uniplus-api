@@ -13,6 +13,7 @@ internal static class ErrosDaPublicacaoDoResultado
         Impedida(PublicacaoDoResultadoErrorCodes.CalculoAusente, "Classificação não calculada"),
         Impedida(PublicacaoDoResultadoErrorCodes.CalculoDesatualizado, "Cálculo da classificação desatualizado"),
         Impedida(PublicacaoDoResultadoErrorCodes.CalculoNaoChegouAoFim, "O cálculo da classificação não chegou ao fim"),
+        Impedida(PublicacaoDoResultadoErrorCodes.InscricoesSemParecer, "Inscrições sem parecer da banca"),
     ];
 
     private static KeyValuePair<string, DomainErrorMapping> Impedida(string codigo, string titulo) =>

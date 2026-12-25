@@ -11,4 +11,7 @@ public static class PublicacaoDoResultadoErrorCodes
 
     /// <summary>O cálculo parou num empate e não chegou ao fim: não se publica nem recebe parecer.</summary>
     public const string CalculoNaoChegouAoFim = "uniplus.selecao.classificacao.calculo_nao_chegou_ao_fim";
+
+    /// <summary>Alguma inscrição do cálculo não tem parecer da banca que valha para ele.</summary>
+    public const string InscricoesSemParecer = "uniplus.selecao.classificacao.inscricoes_sem_parecer";
 }
