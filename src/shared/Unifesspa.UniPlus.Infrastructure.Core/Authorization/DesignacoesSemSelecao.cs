@@ -9,6 +9,9 @@ internal sealed class DesignacoesSemSelecao : IDesignacaoDeBanca
     public Task<bool> TemDesignacaoVigenteAsync(string emissor, string contaId, Guid processoId,
         VinculosDaBanca banca, DateTimeOffset instante, CancellationToken cancellationToken) => Task.FromResult(false);
 
+    public Task<bool> IntegraABancaAsync(string emissor, string contaId, Guid processoId,
+        VinculosDaBanca banca, DateTimeOffset instante, CancellationToken cancellationToken) => Task.FromResult(false);
+
     public Task<bool> ExercePresidenciaAsync(string emissor, string contaId, Guid processoId,
         VinculosDaBanca banca, DateTimeOffset instante, CancellationToken cancellationToken) => Task.FromResult(false);
 

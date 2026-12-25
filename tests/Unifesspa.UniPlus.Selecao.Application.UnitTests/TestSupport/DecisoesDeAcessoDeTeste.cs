@@ -19,6 +19,8 @@ internal sealed class DecisoesDeAcessoDeTeste
 
     private readonly HashSet<string> _concedidas;
     private readonly HashSet<Guid> _bancasDesignadas = [];
+    private bool _inscrita;
+    private readonly HashSet<Guid> _bancasSoIntegradas = [];
     private readonly Dictionary<string, Guid> _unidadesPorPermissao = [];
     private Func<bool> _conduzOTrabalho = static () => true;
 
@@ -55,6 +57,20 @@ internal sealed class DecisoesDeAcessoDeTeste
     /// </summary>
     public void ConduzirSoQuando(Func<bool> conduzOTrabalho) => _conduzOTrabalho = conduzOTrabalho;
 
+    /// <summary>A persona tem designação vigente a esta banca sem estar em exercício, como o suplente que não substitui ninguém.</summary>
+    public DecisoesDeAcessoDeTeste IntegraSemExercicio(Guid bancaId)
+    {
+        _bancasSoIntegradas.Add(bancaId);
+        return this;
+    }
+
+    /// <summary>A persona tem inscrição enviada no processo: o que a permissão lhe daria passa a ser impedido.</summary>
+    public DecisoesDeAcessoDeTeste InscritaNoProcesso()
+    {
+        _inscrita = true;
+        return this;
+    }
+
     /// <summary>A persona perde a permissão: as decisões seguintes a negam.</summary>
     public void Retirar(PermissaoSelecao permissao) => _concedidas.Remove(permissao.Codigo);
 
@@ -70,16 +86,22 @@ internal sealed class DecisoesDeAcessoDeTeste
             : Decidir(requisito, resource).Resultado;
 
     private bool ForaDaDesignacao(PermissionRequirement requisito, ResourceContext resource) =>
-        requisito.VerificacoesDeContexto.Any(static verificacao =>
+        (requisito.VerificacoesDeContexto.Any(static verificacao =>
             verificacao is DesignacaoNaBancaCheck.NomeCanonico or ConducaoDoTrabalhoDaBancaCheck.NomeDaVerificacao)
-        && (resource.Banca is not { } banca || !_bancasDesignadas.Contains(banca.BancaId));
+        && !EstaEmExercicio(resource))
+        || (requisito.VerificacoesDeContexto.Contains(IntegranteDaBancaCheck.NomeDaVerificacao) && !Integra(resource));
+
+    private bool EstaEmExercicio(ResourceContext resource) => resource.Banca is { } banca && _bancasDesignadas.Contains(banca.BancaId);
+
+    private bool Integra(ResourceContext resource) =>
+        EstaEmExercicio(resource) || (resource.Banca is { } banca && _bancasSoIntegradas.Contains(banca.BancaId));
 
     private bool ForaDaConducao(PermissionRequirement requisito) =>
         requisito.VerificacoesDeContexto.Contains(ConducaoDoTrabalhoDaBancaCheck.NomeDaVerificacao) && !_conduzOTrabalho();
 
     public DecisaoDeAcesso Decidir(PermissionRequirement requisito, ResourceContext resource)
     {
-        bool permitida = _concedidas.Contains(requisito.Permissao) && !ForaDaDesignacao(requisito, resource) && !ForaDaConducao(requisito)
+        bool permitida = !_inscrita && _concedidas.Contains(requisito.Permissao) && !ForaDaDesignacao(requisito, resource) && !ForaDaConducao(requisito)
             && (!_unidadesPorPermissao.TryGetValue(requisito.Permissao, out Guid unidade) || resource.UnidadeProprietariaId == unidade);
         EffectiveGrant concessao = EffectiveGrant.DaConcessaoDePerfil(requisito.Permissao, EscopoDaPermissaoEfetiva.DaUnidade(Unidade).Value!).Value!;
         AuthorizationSubject sujeito = AuthorizationSubject.From(
@@ -87,9 +109,14 @@ internal sealed class DecisoesDeAcessoDeTeste
         AuthorizationRequestContext contexto = AuthorizationRequestContext.From("req-1", DateTimeOffset.UtcNow, OrigemRequisicao.Api).Value!;
         AuthorizationDecision decisao = permitida
             ? AuthorizationDecision.Permitir(concessao)
-            : AuthorizationDecision.Negar(
-                _concedidas.Contains(requisito.Permissao) ? MotivoNegativa.ForaDaDesignacao : MotivoNegativa.SemConcessaoAplicavel);
+            : AuthorizationDecision.Negar(MotivoDaNegativa(requisito));
 
         return DecisaoDeAcesso.Tomada(requisito, resource, RegistroDecisaoAcesso.De(sujeito, requisito, resource, contexto, decisao));
+    }
+
+    private MotivoNegativa MotivoDaNegativa(PermissionRequirement requisito)
+    {
+        if (!_concedidas.Contains(requisito.Permissao)) return MotivoNegativa.SemConcessaoAplicavel;
+        return _inscrita ? MotivoNegativa.ImpedidoPorInscricaoNoProcesso : MotivoNegativa.ForaDaDesignacao;
     }
 }

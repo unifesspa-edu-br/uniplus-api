@@ -85,13 +85,15 @@ acima.
 A «Análise dos convocados» é o perfil de quem avalia os cadastros dos convocados e de quem conduz a banca: permite assumir os cadastros que a
 banca da etapa recebeu, atribuí-los e redistribuí-los, com justificativa, e consultar a avaliação deles, só enquanto a pessoa está designada à
 banca. A permissão de atribuir e redistribuir só vale para a presidência e a vice-presidência da banca e para quem substitui uma delas; quem
-tem o perfil e outra função na banca continua sem poder fazê-lo. O perfil permite também revelar, um por vez, o CPF completo da pessoa candidata,
+tem o perfil e outra função na banca continua sem poder fazê-lo. O perfil também permite, a quem tem designação vigente numa banca de
+avaliação biopsicossocial, inclusive como suplente, consultar os convocados para essa avaliação, com o tipo de deficiência informado.
+O perfil permite ainda revelar, um por vez, o CPF completo da pessoa candidata,
 só do cadastro que a pessoa pode abrir. É como as bancas que não recebem o CPF no cadastro, a exemplo da heteroidentificação e da avaliação
 biopsicossocial, chegam a ele; cada pedido fica registrado, sem o número. Essa permissão sozinha não abre a consulta das inscrições nem os demais documentos de
 identificação. Somada, na mesma unidade, às permissões de outro perfil que consulte as inscrições e os identificadores, ela vale também para
-revelar lá. Assumir e atribuir cadastros são permissões sensíveis, e revelar o CPF é permissão de dado identificador; por isso o perfil
+revelar lá. Assumir e atribuir cadastros e consultar esses convocados são permissões sensíveis, e revelar o CPF é permissão de dado identificador; por isso o perfil
 também exige a aprovação do Representante do controlador. Num ambiente em que a «Análise dos convocados» já está em vigor sem a permissão de
-revelar, ela entra como versão nova, pelo caminho da tabela acima.
+revelar ou a de consultar esses convocados, elas entram numa versão nova, pelo caminho da tabela acima.
 
 A «Indicação da banca dos convocados» é o perfil de quem, na unidade que cuida das bancas, diz a que banca cada pessoa vai quando a
 distribuição é manual. Conceda-o na unidade declarada na etapa para as bancas dela ou, sem declaração, na unidade responsável pela fase.
