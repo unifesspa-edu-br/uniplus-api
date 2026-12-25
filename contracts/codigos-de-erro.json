@@ -7247,6 +7247,76 @@
       "titulo": "A importação não declara relatório"
     },
     {
+      "codigo": "uniplus.selecao.indicacao_de_banca.analise_automatica",
+      "status": 409,
+      "titulo": "O sistema distribui esta análise"
+    },
+    {
+      "codigo": "uniplus.selecao.indicacao_de_banca.analise_inexistente",
+      "status": 422,
+      "titulo": "Análise inexistente"
+    },
+    {
+      "codigo": "uniplus.selecao.indicacao_de_banca.banca_de_outra_analise",
+      "status": 422,
+      "titulo": "A banca é de outra análise"
+    },
+    {
+      "codigo": "uniplus.selecao.indicacao_de_banca.banca_nao_pronta",
+      "status": 422,
+      "titulo": "A banca não está pronta"
+    },
+    {
+      "codigo": "uniplus.selecao.indicacao_de_banca.convocacao_de_outra_chamada",
+      "status": 422,
+      "titulo": "Pessoa de outra chamada"
+    },
+    {
+      "codigo": "uniplus.selecao.indicacao_de_banca.dado_ausente_na_inscricao",
+      "status": 409,
+      "titulo": "Falta um dado na inscrição"
+    },
+    {
+      "codigo": "uniplus.selecao.indicacao_de_banca.envio_nao_concluido",
+      "status": 409,
+      "titulo": "Envio não concluído"
+    },
+    {
+      "codigo": "uniplus.selecao.indicacao_de_banca.filtro_de_deficiencia_nao_se_aplica",
+      "status": 422,
+      "titulo": "Filtro de deficiência não se aplica"
+    },
+    {
+      "codigo": "uniplus.selecao.indicacao_de_banca.filtro_de_situacao_invalido",
+      "status": 422,
+      "titulo": "Situação do filtro inválida"
+    },
+    {
+      "codigo": "uniplus.selecao.indicacao_de_banca.ja_tem_banca",
+      "status": 409,
+      "titulo": "A pessoa já tem banca"
+    },
+    {
+      "codigo": "uniplus.selecao.indicacao_de_banca.nao_passa_pela_analise",
+      "status": 409,
+      "titulo": "A análise não se aplica à pessoa"
+    },
+    {
+      "codigo": "uniplus.selecao.indicacao_de_banca.nenhuma_informada",
+      "status": 422,
+      "titulo": "Nenhuma pessoa informada"
+    },
+    {
+      "codigo": "uniplus.selecao.indicacao_de_banca.quantidade_acima_do_limite",
+      "status": 422,
+      "titulo": "Pessoas demais no pedido"
+    },
+    {
+      "codigo": "uniplus.selecao.indicacao_de_banca.repetida",
+      "status": 422,
+      "titulo": "Pessoa repetida"
+    },
+    {
       "codigo": "uniplus.selecao.inscricao.aceite_de_outra_versao",
       "status": 422,
       "titulo": "O aceite não é da versão do termo que o formulário apresenta"
