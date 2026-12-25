@@ -17,14 +17,18 @@ internal static class ProjecaoDaFormaDeEncaminhamento
         "A unidade ainda não definiu o modo de distribuição das pessoas entre as bancas desta análise. Enquanto não definir, vale o modo "
         + "manual: a unidade indica a banca de cada pessoa.";
 
-    /// <param name="analise">A análise mostrada.</param>
-    /// <param name="unidade">A unidade que cuida das bancas da análise.</param>
+    /// <param name="naUnidade">A análise mostrada, com a unidade que cuida das bancas dela e o que o edital declara para ela.</param>
     /// <param name="emVigor">O modo que vale agora; nulo na análise que não o tem.</param>
     /// <param name="podeAlterar">Se quem consulta pode definir o modo e mudar o cadastro das bancas.</param>
     /// <param name="situacoes">A situação de cada banca da análise, por identificador.</param>
     /// <param name="cadastros">O que a unidade mantém das bancas.</param>
     /// <param name="daLista">Todas as análises mostradas, entre elas as da mesma fase ou etapa que esta.</param>
-    internal static AnaliseComBancasDto NaLista(AnaliseComBancas analise, UnidadeResponsavelSnapshot unidade, FormaEmVigor? emVigor, bool podeAlterar,
+    internal static AnaliseComBancasDto NaLista(AnaliseNaUnidade naUnidade, FormaEmVigor? emVigor, bool podeAlterar,
+        IReadOnlyDictionary<Guid, SituacaoDaBancaAgora> situacoes, CadastrosDasAnalises cadastros, IReadOnlyList<AnaliseComBancas> daLista) =>
+        ProjecaoDasRegrasDoEdital.Acrescentar(
+            DoCadastro(naUnidade.Analise, naUnidade.DadosDaUnidade, emVigor, podeAlterar, situacoes, cadastros, daLista), naUnidade);
+
+    private static AnaliseComBancasDto DoCadastro(AnaliseComBancas analise, UnidadeResponsavelSnapshot unidade, FormaEmVigor? emVigor, bool podeAlterar,
         IReadOnlyDictionary<Guid, SituacaoDaBancaAgora> situacoes, CadastrosDasAnalises cadastros, IReadOnlyList<AnaliseComBancas> daLista) => ProjecaoDoCadastroDasBancas.ComToleranciasEAntecedencia(new(
         podeAlterar, analise.PrimeiraBancaId, analise.EtapaId, analise.Tipo.Nome, CodigoComRotulo<TipoDeBanca>.De(analise.Tipo.Codigo), analise.Modalidades,
         ProjecaoDoCadastroDasBancas.Bancas(analise, situacoes, cadastros), emVigor is null ? null : DaAnalise(emVigor))

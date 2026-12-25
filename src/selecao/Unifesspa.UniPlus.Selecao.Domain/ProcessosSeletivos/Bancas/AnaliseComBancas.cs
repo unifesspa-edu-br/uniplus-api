@@ -49,6 +49,9 @@ internal sealed record AnaliseComBancas(Guid? EtapaId, IReadOnlyList<BancaDaAnal
     /// <summary>Se a análise atende a modalidade; todas as bancas dela atendem as mesmas.</summary>
     internal bool Atende(string modalidade) => Bancas[0].Modalidades.Atende(modalidade);
 
+    /// <summary>Se as modalidades que a análise declara cobrem todas as que o processo oferta.</summary>
+    internal bool AtendeTodas(IReadOnlyList<string> oferecidas) => Bancas[0].Modalidades.AtendeTodas(oferecidas);
+
     /// <summary>Se a banca, do edital ou cadastrada pela unidade, faz esta análise.</summary>
     internal bool TemABanca(Guid bancaId) => Bancas.Any(banca => banca.Id == bancaId);
 
@@ -137,10 +140,22 @@ internal sealed record AnaliseComBancas(Guid? EtapaId, IReadOnlyList<BancaDaAnal
         [.. fase.BancasRequeridas.Select(banca =>
             new BancaDaAnalise(banca.Id, banca.Tipo, banca.ChaveDosCandidatosAtendidos(), conferencias.FiltroDaBanca(banca.Chave),
                 ComposicaoDeclarada.De(banca.Tipo.Papel, banca.RegraDeDeliberacao))
-            { Chave = banca.Chave, Sessao = banca.Sessao })];
+            {
+                Chave = banca.Chave,
+                Sessao = banca.Sessao,
+                RegraDeDeliberacao = banca.RegraDeDeliberacao,
+                ConsequenciaDaAusencia = banca.ConsequenciaDaAusencia,
+                ImpedeQuemAvaliouDeJulgarORecurso = banca.ImpedeQuemAvaliouDeJulgarORecurso,
+            })];
 
     private static BancaDaAnalise[] DaEtapa(EtapaProcesso etapa, ConferenciasDasBancasPorChave conferencias) =>
         [.. etapa.Bancas.Select(banca => new BancaDaAnalise(banca.Id, banca.Tipo, [], conferencias.FiltroDaBanca(banca.Chave),
             ComposicaoDeclarada.De(banca.Tipo.Papel, banca.RegraDeDeliberacao))
-        { Chave = banca.Chave, Sessao = banca.Sessao })];
+        {
+            Chave = banca.Chave,
+            Sessao = banca.Sessao,
+            RegraDeDeliberacao = banca.RegraDeDeliberacao,
+            ConsequenciaDaAusencia = banca.ConsequenciaDaAusencia,
+            ImpedeQuemAvaliouDeJulgarORecurso = banca.ImpedeQuemAvaliouDeJulgarORecurso,
+        })];
 }

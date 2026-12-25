@@ -49,6 +49,21 @@ public sealed class FiltroDeModalidadesTests
         filtro.AlcancaInscricao(modalidades).Should().Be(esperado);
     }
 
+    [Theory(DisplayName = "A banca só atende todas as ofertadas quando declara cada uma delas e há alguma oferta")]
+    [InlineData("AC,LI_PPI", "AC,LI_PPI", true)]
+    [InlineData("AC", "AC,LI_PPI", false)]
+    [InlineData(null, "AC", false)]
+    [InlineData("AC", "", false)]
+    public void AtendeTodas_ConformeDeclaracaoEOferta(string? declaradas, string oferecidas, bool esperado)
+    {
+        ArgumentNullException.ThrowIfNull(oferecidas);
+        FiltroDeModalidades filtro = declaradas is null
+            ? FiltroDeModalidades.Ausente
+            : FiltroDeModalidades.De(true, declaradas.Split(',').Select(static codigo => ModalidadeDaConvocacaoCopiada.Criar(codigo, Guid.NewGuid())));
+
+        filtro.AtendeTodas(oferecidas.Split(',', StringSplitOptions.RemoveEmptyEntries)).Should().Be(esperado);
+    }
+
     [Fact]
     public void AlcancaInscricao_FiltroAusente_NaoConsultaModalidades() =>
         FiltroDeModalidades.Ausente.AlcancaInscricao(null!).Should().BeTrue();

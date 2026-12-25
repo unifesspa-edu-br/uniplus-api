@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services;
 
+using Unifesspa.UniPlus.Selecao.Application.DTOs.IndicacaoDaBanca;
 using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -10,7 +11,20 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// <param name="Analise">A análise que a versão vigente do edital declara.</param>
 /// <param name="Unidade">A fase e a unidade em que se decide o acesso à análise.</param>
 /// <param name="DadosDaUnidade">A sigla e o nome dessa unidade, como o edital os publicou.</param>
-internal sealed record AnaliseNaUnidade(AnaliseComBancas Analise, UnidadeDaFase Unidade, UnidadeResponsavelSnapshot DadosDaUnidade);
+internal sealed record AnaliseNaUnidade(AnaliseComBancas Analise, UnidadeDaFase Unidade, UnidadeResponsavelSnapshot DadosDaUnidade)
+{
+    /// <summary>A regra de recurso da fase; nula quando a fase não admite recurso ou a análise é cuidada por outra unidade que não a da fase.</summary>
+    internal RegraRecursoFase? RegraDeRecursoDaFase { get; init; }
+
+    /// <summary>A etapa em que a análise acontece; nula quando ela acontece na própria fase.</summary>
+    internal EtapaProcesso? Etapa { get; init; }
+
+    /// <summary>As modalidades que as bancas atendem, com o nome que o edital lhes dá.</summary>
+    internal required IReadOnlyList<ModalidadeNaAnaliseDto> Modalidades { get; init; }
+
+    /// <summary>Se as modalidades que as bancas declaram cobrem todas as que o processo oferta.</summary>
+    internal required bool AtendeTodasAsModalidades { get; init; }
+}
 
 /// <summary>As análises com bancas de uma fase, com a unidade que cuida de cada uma.</summary>
 /// <param name="FaseChave">A chave da fase, pela qual as chamadas dela se reconhecem.</param>
@@ -36,11 +50,22 @@ internal sealed record AnalisesDaFasePorUnidade(string FaseChave, UnidadeDaFase?
             fase.Chave.Valor,
             UnidadeQueCuidaDasBancas.Da(fase.Id, fase.UnidadeResponsavel?.OrigemId, declaradaNaEtapa: null),
             [.. AnaliseComBancas.Da(fase, configuracao)
-                .Select(analise => (Analise: analise, Dados: UnidadeQueCuidaDasBancas.Da(fase.UnidadeResponsavel, Declarada(configuracao, analise.EtapaId))))
-                .Where(static item => item.Dados is not null)
-                .Select(item => new AnaliseNaUnidade(item.Analise, new(fase.Id, item.Dados!.OrigemId), item.Dados!))]);
+                .Select(analise => NaUnidade(analise, fase, configuracao))
+                .OfType<AnaliseNaUnidade>()]);
     }
 
-    private static UnidadeResponsavelSnapshot? Declarada(ConfiguracaoPublicada configuracao, Guid? etapaId) =>
-        configuracao.Avaliacao.Etapas.FirstOrDefault(etapa => etapa.Id == etapaId)?.UnidadeDasBancas;
+    /// <summary>Junta à análise a unidade que cuida das bancas dela e o que o edital declara para ela; nula quando nenhuma unidade cuida.</summary>
+    private static AnaliseNaUnidade? NaUnidade(AnaliseComBancas analise, FaseCronograma fase, ConfiguracaoPublicada configuracao)
+    {
+        EtapaProcesso? etapa = configuracao.Avaliacao.Etapas.FirstOrDefault(declarada => declarada.Id == analise.EtapaId);
+        return UnidadeQueCuidaDasBancas.Da(fase.UnidadeResponsavel, etapa?.UnidadeDasBancas) is { } dados
+            ? new(analise, new(fase.Id, dados.OrigemId), dados)
+            {
+                Etapa = etapa,
+                RegraDeRecursoDaFase = dados.OrigemId == fase.UnidadeResponsavel?.OrigemId ? fase.RegraRecurso : null,
+                Modalidades = [.. analise.Modalidades.Select(codigo => new ModalidadeNaAnaliseDto(codigo, configuracao.Vagas.NomeDaModalidade(codigo)))],
+                AtendeTodasAsModalidades = analise.AtendeTodas(configuracao.Vagas.ModalidadesOferecidas),
+            }
+            : null;
+    }
 }

@@ -4,6 +4,7 @@ using System.Text.Json.Serialization;
 
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Selecao.Application.DTOs.IndicacaoDaBanca;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 
 /// <summary>
@@ -39,6 +40,41 @@ public sealed record AnaliseComBancasDto(
 {
     /// <summary>A unidade que cuida das bancas da análise: a que a etapa declara ou, sem ela, a da fase.</summary>
     public required UnidadeQueCuidaDasBancasDto Unidade { get; init; }
+
+    /// <summary>
+    /// As modalidades que as bancas atendem, com o nome que o edital lhes dá, na ordem de <c>modalidades</c>; vazia quando o edital não as
+    /// declara.
+    /// </summary>
+    [JsonRequired]
+    public IReadOnlyList<ModalidadeNaAnaliseDto> ModalidadesAtendidas { get; init; } = [];
+
+    /// <summary>
+    /// Se as modalidades das bancas cobrem todas as que o processo oferta. Falso não quer dizer que as bancas atendem só algumas: quando
+    /// <c>modalidades</c> está vazia, o edital não as declara e o sistema não restringe quem elas atendem.
+    /// </summary>
+    [JsonRequired]
+    public bool AtendeTodasAsModalidades { get; init; }
+
+    /// <summary>Se a fase da análise é organizada em chamadas; é quando cada período de trabalho das bancas diz o número da chamada.</summary>
+    [JsonRequired]
+    public bool FaseOrganizadaEmChamadas { get; init; }
+
+    /// <summary>
+    /// Os códigos das categorias de documento que as bancas atendem; vazia quando atendem todas, e sempre vazia na análise de etapa.
+    /// </summary>
+    [JsonRequired]
+    public IReadOnlyList<string> Categorias { get; init; } = [];
+
+    /// <summary>
+    /// A regra de recurso da fase, como o edital a publicou. Nula quando a fase não admite recurso ou quando a análise é cuidada por
+    /// unidade diferente da unidade da fase.
+    /// </summary>
+    [JsonRequired]
+    public ParametrosRegraPrazoRecursoDto? RegraDeRecursoDaFase { get; init; }
+
+    /// <summary>As regras de recurso da etapa, como o edital as publicou; vazia na análise da própria fase e na etapa sem recurso.</summary>
+    [JsonRequired]
+    public IReadOnlyList<RegraDeRecursoDaEtapaDto> RegrasDeRecursoDaEtapa { get; init; } = [];
 
     /// <summary>O nome da fase, como o edital o publicou.</summary>
     public required string NomeDaFase { get; init; }
@@ -94,6 +130,11 @@ public sealed record AnaliseComBancasDto(
     public required string EtagDosParametrosDaEntrevista { get; init; }
 }
 
+/// <summary>Uma regra de recurso da etapa.</summary>
+/// <param name="AtoCodigo">O tipo do ato que publica o resultado de cuja divulgação o prazo do recurso conta.</param>
+/// <param name="Parametros">Os prazos e as condições do recurso.</param>
+public sealed record RegraDeRecursoDaEtapaDto(string AtoCodigo, ParametrosRegraPrazoRecursoDto Parametros);
+
 /// <summary>Uma banca da análise.</summary>
 /// <param name="BancaId">A banca que o edital declara ou que a unidade cadastrou.</param>
 /// <param name="Numero">A posição da banca entre as da mesma análise, a partir de 1.</param>
@@ -106,6 +147,24 @@ public sealed record AnaliseComBancasDto(
 /// </param>
 public sealed record BancaDaAnaliseDto(Guid BancaId, int Numero, bool ProntaParaReceber, IReadOnlyList<IntegranteDaBancaDto> Integrantes)
 {
+    /// <summary>
+    /// Como o edital declara que a banca é composta e delibera; na banca cadastrada, a da banca de origem. Nula quando o edital não declara.
+    /// </summary>
+    public required RegraDeDeliberacaoDto? RegraDeDeliberacao { get; init; }
+
+    /// <summary>
+    /// O que o edital declara que acontece com a pessoa ausente; na banca cadastrada, o da banca de origem. Nulo quando o edital não declara.
+    /// </summary>
+    public required CodigoComRotulo<ConsequenciaDoDescumprimento>? ConsequenciaDaAusencia { get; init; }
+
+    /// <summary>Se o recurso que a banca julga termina na primeira instância, conforme o tipo de banca que o edital publicou.</summary>
+    public required bool EncerraRecursoNaPrimeiraInstancia { get; init; }
+
+    /// <summary>
+    /// Se quem avaliou fica impedido de julgar o recurso; na banca cadastrada, o da banca de origem. Nulo quando o edital não declara.
+    /// </summary>
+    public required bool? ImpedeQuemAvaliouDeJulgarORecurso { get; init; }
+
     /// <summary>O nome que a unidade deu à banca; nulo na banca do edital que ainda não o recebeu.</summary>
     public required string? Nome { get; init; }
 

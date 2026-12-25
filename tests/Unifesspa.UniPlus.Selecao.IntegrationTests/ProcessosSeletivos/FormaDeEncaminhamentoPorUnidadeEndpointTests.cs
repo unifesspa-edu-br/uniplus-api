@@ -32,6 +32,23 @@ public sealed class FormaDeEncaminhamentoPorUnidadeEndpointTests(CascadingFixtur
         (await BancasVistasAsync(cenario, daEtapa)).Should().Equal(cenario.DaEtapa.BancaId);
     }
 
+    [Fact(DisplayName = "Quem só cuida das bancas da etapa recebe a regra de recurso da fase nula, com o campo presente")]
+    public async Task UnidadeDeclaradaNaEtapa_SemARegraDeRecursoDaFase()
+    {
+        using HttpClient cliente = fixture.Factory.CreateClient();
+        CenarioDasFormasDeEncaminhamento cenario = await CriarAsync(cliente);
+        await DeclararAsync(cenario);
+        string daEtapa = await ContaAsync(cenario, UnidadesDeTeste.Cga);
+
+        using HttpResponseMessage resposta = await cenario.ConsultarAsync(cenario.RotaDaLista, daEtapa);
+
+        string corpo = await resposta.Content.ReadAsStringAsync();
+        resposta.StatusCode.Should().Be(HttpStatusCode.OK, corpo);
+        using JsonDocument documento = JsonDocument.Parse(corpo);
+        documento.RootElement.GetProperty("analises").EnumerateArray().Should().ContainSingle()
+            .Which.GetProperty("regraDeRecursoDaFase").ValueKind.Should().Be(JsonValueKind.Null);
+    }
+
     [Fact(DisplayName = "Declarada a unidade da etapa, cada unidade consulta e define só o modo das análises de que cuida")]
     public async Task UnidadeDeclaradaNaEtapa_CadaUmaDefineAsSuas()
     {
