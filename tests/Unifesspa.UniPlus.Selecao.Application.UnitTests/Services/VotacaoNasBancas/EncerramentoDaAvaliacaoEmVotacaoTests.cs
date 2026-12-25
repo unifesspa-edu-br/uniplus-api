@@ -79,6 +79,22 @@ public sealed class EncerramentoDaAvaliacaoEmVotacaoTests
         await caso.Cenario.Votacoes.DidNotReceiveWithAnyArgs().ObterAsync(default, default);
     }
 
+    [Fact]
+    public async Task Encerrar_DesignacaoEncerradaEnquantoEsperava_RecusaSozinha()
+    {
+        CenarioDeVotacaoDeTeste caso = CenarioDeVotacaoDeTeste.Criar();
+        (await caso.Cenario.Atos.VotarAsync(caso.Cadastro)).IsSuccess.Should().BeTrue();
+        caso.Cenario.AtuarComo(caso.Cenario.Atos.Presidencia);
+        (await caso.Cenario.Atos.VotarAsync(caso.Cadastro)).IsSuccess.Should().BeTrue();
+        caso.Cenario.Atos.Unidade.ClearReceivedCalls();
+        caso.EncerrarADesignacaoDuranteAEspera();
+
+        Codigos(await caso.Cenario.Atos.EncerrarAsync(caso.Cadastro, numero: 2)).Should().Equal(AtoDaBancaErrorCodes.DesignacaoMudou);
+
+        await caso.Cenario.Votacoes.DidNotReceive().AdicionarAsync(Arg.Any<VotacaoDaAvaliacao>(), Arg.Any<CancellationToken>());
+        await caso.Cenario.Atos.Unidade.DidNotReceiveWithAnyArgs().SalvarAlteracoesAsync(default);
+    }
+
     private static IEnumerable<string> Codigos(Result<EncerramentoDaVotacaoDto> resultado) =>
         resultado.Errors.Select(static recusa => recusa.Error.Code);
 }

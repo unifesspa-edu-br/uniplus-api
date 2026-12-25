@@ -2,6 +2,8 @@ namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.VotacaoNasBan
 
 using AwesomeAssertions;
 
+using NSubstitute;
+
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
@@ -54,6 +56,11 @@ internal sealed record CenarioDeVotacaoDeTeste(CenarioDaConsultaDosCadastros Cen
         Cenario.AtuarComo(Cenario.Atos.Integrante);
         return this;
     }
+
+    /// <summary>A designação de quem pratica o ato termina enquanto ele espera o bloqueio dela.</summary>
+    internal void EncerrarADesignacaoDuranteAEspera() => Cenario.Designacoes
+        .When(repositorio => repositorio.TravarDaPessoaAsync(Arg.Any<Guid>(), Arg.Any<PessoaDaBanca>(), Arg.Any<CancellationToken>()))
+        .Do(_ => Cenario.Designacao = null);
 
     /// <summary>A integrante vota contra e a vice no sentido informado, e a presidência não vota.</summary>
     internal async Task<CenarioDeVotacaoDeTeste> SemOVotoDaPresidenciaAsync(string daVice = "FAVORAVEL")

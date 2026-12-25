@@ -6,6 +6,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.CadastrosDaBanca;
 using Unifesspa.UniPlus.Selecao.Application.Queries.CadastrosDaBanca;
 using Unifesspa.UniPlus.Selecao.Application.Services.AtribuicaoDosCadastros;
+using Unifesspa.UniPlus.Selecao.Application.Services.VotacaoNasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -15,7 +16,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// registro antes de a resposta sair (ADR-0153).
 /// </summary>
 public sealed class BuscaNosCadastros(ICadastrosDaBancaReader reader, ConfiguracaoVigenteDoProcesso configuracoes,
-    ProjecaoDosCadastros projecao, AcessoAsInscricoesExibidas exibidas, IVerificadorDeAcesso verificador)
+    ProjecaoDosCadastros projecao, VotacaoNaListaDeCadastros votacao, AcessoAsInscricoesExibidas exibidas, IVerificadorDeAcesso verificador)
 {
     private const int MaximoDeItens = 100;
 
@@ -56,6 +57,7 @@ public sealed class BuscaNosCadastros(ICadastrosDaBancaReader reader, Configurac
         IReadOnlyDictionary<Guid, string> nomes = achados.Nomes
             ?? await projecao.LerNomesAsync(processoId, mostrados, cancellationToken).ConfigureAwait(false);
         IReadOnlyList<CadastroDaBancaDto> itens = await projecao.ProjetarAsync(leitor, mostrados, versoes, nomes, cancellationToken).ConfigureAwait(false);
+        itens = await votacao.AcrescentarAsync(leitor, mostrados, versoes, itens, cancellationToken).ConfigureAwait(false);
         return new(itens, achados.Cadastros.Count > MaximoDeItens);
     }
 

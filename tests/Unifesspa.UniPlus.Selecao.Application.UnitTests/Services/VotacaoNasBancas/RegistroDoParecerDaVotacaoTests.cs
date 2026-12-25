@@ -92,6 +92,21 @@ public sealed class RegistroDoParecerDaVotacaoTests
             .Error.Should().Be(AvaliacaoDaConvocacaoErrors.NaoEncontrada());
     }
 
+    [Fact]
+    public async Task Registrar_DesignacaoEncerradaEnquantoEsperava_RecusaSozinha()
+    {
+        (CenarioDeVotacaoDeTeste caso, _) = await DecididoAsync();
+        caso.Cenario.Atos.Unidade.ClearReceivedCalls();
+        caso.EncerrarADesignacaoDuranteAEspera();
+
+        Result<ParecerDaVotacaoRegistradoDto> resultado = await caso.Cenario.Atos.RegistrarParecerAsync(
+            caso.Cadastro, Guid.CreateVersion7(), fundamentacao: null, precondicao: VersaoAntiga());
+
+        Codigos(resultado).Should().Equal(AtoDaBancaErrorCodes.DesignacaoMudou);
+        caso.Cenario.Avaliacoes.DidNotReceiveWithAnyArgs().AdicionarParecer(default!);
+        await caso.Cenario.Atos.Unidade.DidNotReceiveWithAnyArgs().SalvarAlteracoesAsync(default);
+    }
+
     internal static async Task<(CenarioDeVotacaoDeTeste Caso, Guid MotivoId)> DecididoAsync()
     {
         CenarioDeVotacaoDeTeste caso = await CenarioDeVotacaoDeTeste.Criar().DecididaAsync();

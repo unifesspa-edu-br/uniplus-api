@@ -24,6 +24,18 @@ public sealed class VotacaoNaListaDeCadastrosTests
         (daVice.Faltam, daVice.EuVotei).Should().Be((1, false));
     }
 
+    [Fact]
+    public async Task Buscar_VotacaoAberta_InformaOMesmoResumoDaLista()
+    {
+        CenarioDeVotacaoDeTeste caso = CenarioDeVotacaoDeTeste.Criar();
+        caso.Cenario.AcharPeloNumero(caso.Cadastro);
+        (await caso.Cenario.Atos.VotarAsync(caso.Cadastro)).IsSuccess.Should().BeTrue();
+
+        VotacaoNaListaDto daBusca = (await caso.Cenario.BuscarAsync(new("7000"))).Value!.Itens.Single().Votacao!;
+
+        (daBusca.Situacao.Codigo, daBusca.Faltam, daBusca.EuVotei).Should().Be(("ABERTA", 1, true));
+    }
+
     // A lista só conta os votos: não lê o conteúdo de nenhum.
     [Fact]
     public async Task Listar_NaoLeOConteudoDosVotos()
