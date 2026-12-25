@@ -6,6 +6,7 @@ using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
+using Unifesspa.UniPlus.Selecao.Application.Services.Convocacoes;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
@@ -64,8 +65,8 @@ public sealed class ApuracaoDosCadastros(
         new(documentos.CalculaDadoDeData, documentos.Pedidas, documentos.Avaliar);
 
     private static AvaliacaoDosCadastros<IReadOnlyDictionary<string, DadoResolvido>> DosDados(DadosCitadosNaVersaoFixada dados) =>
-        new(dados.CalculaDadoDeData, dados.Pedidas, (cadastro, lida, envio, datas) => Result<IReadOnlyDictionary<string, DadoResolvido>>.Success(
-            dados.Resolver(lida, envio, datas, ModalidadeDoCandidato.SoAModalidade(cadastro.Encaminhamento.ModalidadeDeOrigemCodigo)).Dados));
+        new(dados.CalculaDadoDeData, dados.Pedidas, (_, lida, envio, datas, daConvocacao) => Result<IReadOnlyDictionary<string, DadoResolvido>>.Success(
+            dados.Resolver(lida, envio, datas, daConvocacao).Dados));
 
     private async Task<DomainError?> AvaliarAsync<TApurado>(AvaliacaoDosCadastros<TApurado> avaliacao, int numeroDaVersao, CadastroLido[] grupo,
         Dictionary<Guid, TApurado> apurados, CancellationToken cancellationToken)
@@ -93,8 +94,16 @@ public sealed class ApuracaoDosCadastros(
             ?? Result<IReadOnlyList<DatasDeReferenciaDosDados.DataDoDado>>.Success([]);
         return datas.IsFailure
             ? Result<TApurado>.Failure(datas.Error!)
-            : avaliacao.Avaliar(cadastro, lida, Envio(cadastro, referencias.Zona), datas.Value!);
+            : avaliacao.Avaliar(cadastro, lida, Envio(cadastro, referencias.Zona), datas.Value!, DadosDaConvocacao(cadastro, lida, referencias.Zona));
     }
+
+    // O que se sabe da pessoa só pela convocação: a modalidade em que foi convocada e a idade no primeiro envio feito para ela.
+    private static Dictionary<string, DadoResolvido> DadosDaConvocacao(CadastroLido cadastro, RespostasLidas lida, TimeZoneInfo zona) =>
+        new(ModalidadeDoCandidato.SoAModalidade(cadastro.Encaminhamento.ModalidadeDeOrigemCodigo), StringComparer.Ordinal)
+        {
+            [IdadeNoEnvioDaHabilitacao.Dado] = IdadeNoEnvioDaHabilitacao.Calcular(lida.Formulario.Preenchimento.Respostas,
+                cadastro.Envios.PrimeiroEnvio is { } instante ? new(instante, zona) : null),
+        };
 
     private static EnvioDasRespostas? Envio(CadastroLido cadastro, TimeZoneInfo zona) =>
         (cadastro.Envios.RespondidoEm ?? cadastro.Inscricao.EnviadaEm) is { } instante ? new(instante, zona) : null;
@@ -102,5 +111,5 @@ public sealed class ApuracaoDosCadastros(
     /// <summary>O que se avalia num cadastro com as respostas lidas dele, e o que é preciso ler para isso.</summary>
     private sealed record AvaliacaoDosCadastros<TApurado>(bool CalculaDadoDeData, RespostasPedidas Pedidas,
         Func<CadastroLido, RespostasLidas, EnvioDasRespostas?, IReadOnlyList<DatasDeReferenciaDosDados.DataDoDado>,
-            Result<TApurado>> Avaliar);
+            IReadOnlyDictionary<string, DadoResolvido>, Result<TApurado>> Avaliar);
 }

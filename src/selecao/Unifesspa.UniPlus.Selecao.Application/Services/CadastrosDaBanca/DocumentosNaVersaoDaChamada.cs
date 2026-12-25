@@ -2,7 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.Services.CadastrosDaBanca;
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Formularios;
-using Unifesspa.UniPlus.Regras.Services;
+using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.CadastrosDaBanca;
 using Unifesspa.UniPlus.Selecao.Application.Services.Comprovantes;
@@ -81,10 +81,9 @@ internal sealed class DocumentosNaVersaoDaChamada
     }
 
     internal Result<DocumentosApurados> Avaliar(CadastroLido cadastro, RespostasLidas respostas,
-        EnvioDasRespostas? envio, IReadOnlyList<DatasDeReferenciaDosDados.DataDoDado> datas)
+        EnvioDasRespostas? envio, IReadOnlyList<DatasDeReferenciaDosDados.DataDoDado> datas, IReadOnlyDictionary<string, DadoResolvido> daConvocacao)
     {
-        DadosResolvidosDaInscricao resolvidos = _dados.Resolver(respostas, envio, datas,
-            ModalidadeDoCandidato.SoAModalidade(cadastro.Encaminhamento.ModalidadeDeOrigemCodigo));
+        DadosResolvidosDaInscricao resolvidos = _dados.Resolver(respostas, envio, datas, daConvocacao);
         Result<DocumentosDaEtapa> apurado = _daEtapa.ApurarComDocumentos(resolvidos.FormularioAvaliado, cadastro.Arquivos.Apresentacoes);
         return apurado.IsFailure
             ? Result<DocumentosApurados>.Failure(apurado.Error!)
