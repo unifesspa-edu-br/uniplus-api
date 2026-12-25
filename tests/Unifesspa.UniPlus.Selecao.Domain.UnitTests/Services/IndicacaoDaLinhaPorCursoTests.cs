@@ -64,6 +64,13 @@ public sealed class IndicacaoDaLinhaPorCursoTests
         resultado.AreaQueDecidiu.Should().BeNull();
     }
 
+    [Fact(DisplayName = "As linhas restantes são só as empatadas, sem a de nota menor")]
+    public void Indicar_EmpateComUmaTerceira_RestamAsEmpatadas()
+    {
+        IndicacaoDaLinhaPorCurso.Indicar([Linha(8, 9, 3), Linha(5, 7, 9), Linha(3, 9, 3)], ["A"]).LinhasRestantes.Should().Equal(8, 3);
+        IndicacaoDaLinhaPorCurso.Indicar([Linha(8, 9, 2), Linha(5, 7, 9), Linha(3, 9, 3)], ["A"]).LinhasRestantes.Should().Equal(3);
+    }
+
     [Fact]
     public void Indicar_SemLinhas_InformaQueNenhumaConcorre()
     {

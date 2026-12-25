@@ -107,23 +107,15 @@ public sealed class AvaliacoesVigentesDaEtapaTestsCenarios
     [Theory(DisplayName = "Com todas as linhas eliminadas, a avaliação sai apurada com as notas da linha escolhida ou, sem escolha, da indicada")]
     [InlineData(0, 200)]
     [InlineData(1, 100)]
-    public async Task ListarAsync_TodasEliminadasComOuSemDecisao_SaiApurada(int decisao, int nota)
+    [InlineData(0, 100, 100)]
+    public async Task ListarAsync_TodasEliminadasComOuSemDecisao_SaiApurada(int decisao, int nota, int notaDaSegunda = 200)
     {
-        AvaliacoesVigentesLidas resultado = await ListarAsync(CriarConflito(100, 200, decisao), Configuracao(400));
+        AvaliacoesVigentesLidas resultado = await ListarAsync(CriarConflito(100, notaDaSegunda, decisao), Configuracao(400));
         resultado.CursosSemLinhaConcorrente.Should().ContainSingle();
         AvaliacaoVigente avaliacao = resultado.Avaliacoes.Should().ContainSingle().Which;
         avaliacao.Situacao.Should().Be(SituacaoDaAvaliacao.Apurada);
         avaliacao.Media!.Valor.Should().Be(nota);
         avaliacao.Areas.Single().Nota.Should().Be(nota);
-    }
-
-    [Fact]
-    public async Task ListarAsync_TodasEliminadasEEmpatadas_SoInformaOCurso()
-    {
-        ConflitoDoRetornoDoInep conflito = CriarConflito(100, 100, 0);
-        AvaliacoesVigentesLidas resultado = await ListarAsync(conflito, Configuracao(400));
-        resultado.Avaliacoes.Should().BeEmpty();
-        resultado.CursosSemLinhaConcorrente.Should().Equal(new PendenciaNoCurso(conflito.Inscricao.Id, conflito.CursosAtuais[0], EdicaoDoEnemDaNota.De("2024")));
     }
 
     [Fact]
@@ -135,9 +127,9 @@ public sealed class AvaliacoesVigentesDaEtapaTestsCenarios
         ConfiguracaoPublicada edital = ConflitoDoRetornoDoInepMontadorTests.ConfiguracaoComEliminacao(new ParametrosEliminacaoPorNotaMinimaNaEtapa(_etapa, 5));
         AvaliacoesVigentesLidas resultado = await ListarAsync(conflito, edital);
         resultado.CursosSemLinhaConcorrente.Select(static curso => curso.OfertaCursoOrigemId).Should().Equal(cursoA);
-        AvaliacaoVigente avaliacao = resultado.Avaliacoes.Should().ContainSingle().Which;
-        avaliacao.OfertaCursoId.Should().Be(cursoB);
-        avaliacao.Situacao.Should().Be(SituacaoDaAvaliacao.EmConflito);
+        resultado.Avaliacoes.Should().HaveCount(2);
+        resultado.Avaliacoes.Single(a => a.OfertaCursoId == cursoA).Situacao.Should().Be(SituacaoDaAvaliacao.Apurada);
+        resultado.Avaliacoes.Single(a => a.OfertaCursoId == cursoB).Situacao.Should().Be(SituacaoDaAvaliacao.EmConflito);
     }
 
     [Fact]
