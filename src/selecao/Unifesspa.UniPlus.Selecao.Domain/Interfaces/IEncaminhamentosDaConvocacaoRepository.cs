@@ -13,9 +13,10 @@ public interface IEncaminhamentosDaConvocacaoRepository
     Task<IReadOnlySet<Guid>> ListarAnalisesJaEncaminhadasAsync(Guid convocacaoId, CancellationToken cancellationToken);
 
     /// <summary>
-    /// As análises a que cada convocação informada já foi, numa leitura só: pela convocação, a primeira banca de cada uma.
+    /// A banca que recebeu cada convocação informada, em cada análise a que ela já foi, numa leitura só: pela convocação e pela primeira
+    /// banca da análise.
     /// </summary>
-    Task<ILookup<Guid, Guid>> ListarAnalisesJaEncaminhadasDasConvocacoesAsync(
+    Task<IReadOnlyDictionary<(Guid ConvocacaoId, Guid PrimeiraBancaDaAnaliseId), Guid>> ListarBancasDasConvocacoesAsync(
         IReadOnlyCollection<Guid> convocacaoIds, CancellationToken cancellationToken);
 
     /// <summary>

@@ -21,10 +21,11 @@ internal sealed class EncaminhamentosEmMemoria : IEncaminhamentosDaConvocacaoRep
         Task.FromResult<IReadOnlySet<Guid>>(
             Gravados.Where(gravado => gravado.ConvocacaoId == convocacaoId).Select(static gravado => gravado.PrimeiraBancaDaAnaliseId).ToHashSet());
 
-    public Task<ILookup<Guid, Guid>> ListarAnalisesJaEncaminhadasDasConvocacoesAsync(
+    public Task<IReadOnlyDictionary<(Guid ConvocacaoId, Guid PrimeiraBancaDaAnaliseId), Guid>> ListarBancasDasConvocacoesAsync(
         IReadOnlyCollection<Guid> convocacaoIds, CancellationToken cancellationToken) =>
-        Task.FromResult(Gravados.Where(gravado => convocacaoIds.Contains(gravado.ConvocacaoId))
-            .ToLookup(static gravado => gravado.ConvocacaoId, static gravado => gravado.PrimeiraBancaDaAnaliseId));
+        Task.FromResult<IReadOnlyDictionary<(Guid ConvocacaoId, Guid PrimeiraBancaDaAnaliseId), Guid>>(
+            Gravados.Where(gravado => convocacaoIds.Contains(gravado.ConvocacaoId))
+                .ToDictionary(static gravado => (gravado.ConvocacaoId, gravado.PrimeiraBancaDaAnaliseId), static gravado => gravado.BancaId));
 
     public Task<IReadOnlyDictionary<Guid, int>> ContarPessoasPorBancaAsync(
         Guid chamadaId, IReadOnlyCollection<Guid> bancas, CancellationToken cancellationToken) =>
