@@ -19,7 +19,7 @@ public sealed class ListarAnalisesComBancasQueryHandler(
     {
         ArgumentNullException.ThrowIfNull(query);
         AnalisesAlcancadas alcancadas = await acesso.ExigirAsync(
-            query.ProcessoId, query.FaseId, PermissaoSelecao.BancasConsultar,
+            verificador, (query.ProcessoId, query.FaseId), PermissaoSelecao.BancasConsultar,
             unidade => AcessoAoProcesso.ResourceDaFase(unidade, query.ProcessoId), cancellationToken).ConfigureAwait(false);
 
         return alcancadas.Resultado == ResultadoDoAcesso.Permitido

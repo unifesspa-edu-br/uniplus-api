@@ -193,10 +193,9 @@
   },
   {
     "nome": "Indicação da banca dos convocados",
-    "descricao": "Consulta as chamadas da fase e, pelo número da inscrição, os convocados que esperam a indicação da banca e indica a banca de cada um, na unidade responsável pela fase. Na avaliação biopsicossocial, abre também o tipo de deficiência, o código da doença (CID), o laudo médico e o laudo psicológico de quem espera.",
+    "descricao": "Indica a banca de cada pessoa convocada, na unidade que cuida das bancas.",
     "alcance": "UNIDADE",
     "permissoes": [
-      "ingresso:chamadas:consultar",
       "selecao:bancas:consultar",
       "selecao:bancas:indicar"
     ]

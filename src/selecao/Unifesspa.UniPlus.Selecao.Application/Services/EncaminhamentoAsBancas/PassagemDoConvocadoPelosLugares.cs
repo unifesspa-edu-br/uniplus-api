@@ -15,7 +15,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 public sealed class PassagemDoConvocadoPelosLugares(IInscricaoRepository inscricoes, ResolucaoDosDadosDasInscricoes resolucao)
 {
     /// <returns>
-    /// Por inscrição, uma resposta por lugar, na ordem recebida; o lugar que a inscrição não permite decidir fica indeterminado.
+    /// Por inscrição, uma resposta por lugar, na ordem recebida; o lugar fica indeterminado quando falta na inscrição um dado de que ele
+    /// depende. Falha quando o sistema não consegue ler a versão ou as datas de alguma inscrição.
     /// </returns>
     internal async Task<Result<IReadOnlyDictionary<Guid, IReadOnlyList<Ternario>>>> ApurarAsync(Guid processoSeletivoId, int numeroDaVersao,
         IReadOnlyList<LugarQueRecebeConvocados> lugares, (string Modalidade, IReadOnlyList<Guid> InscricaoIds) convocados,
@@ -44,8 +45,9 @@ public sealed class PassagemDoConvocadoPelosLugares(IInscricaoRepository inscric
         Result<Dictionary<Guid, Result<DadosResolvidosDaInscricao>>> lidos = await resolucao
             .ResolverAsync(pedido, cancellationToken).ConfigureAwait(false);
         if (lidos.IsFailure) return Result<IReadOnlyDictionary<Guid, IReadOnlyList<Ternario>>>.Failure(lidos.Error!);
-        foreach ((Guid inscricaoId, Result<DadosResolvidosDaInscricao> daInscricao) in lidos.Value!.Where(static lida => lida.Value.IsSuccess))
+        foreach ((Guid inscricaoId, Result<DadosResolvidosDaInscricao> daInscricao) in lidos.Value!)
         {
+            if (daInscricao.IsFailure) return Result<IReadOnlyDictionary<Guid, IReadOnlyList<Ternario>>>.Failure(daInscricao.Error!);
             passagens[inscricaoId] = ComAsRespostas(lugares, passagens[inscricaoId], daInscricao.Value!.Dados);
         }
 

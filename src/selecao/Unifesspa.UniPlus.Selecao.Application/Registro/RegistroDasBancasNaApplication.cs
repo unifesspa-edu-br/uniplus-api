@@ -8,13 +8,14 @@ using Services.AnaliseDosCadastros;
 using Services.AtribuicaoDosCadastros;
 using Services.CadastrosDaBanca;
 using Services.EncaminhamentoAsBancas;
+using Services.IndicacaoDaBanca;
 
 using Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ComposicaoDasBancas;
 
 /// <summary>
-/// Registra os serviços das bancas da Seleção: a composição, o encaminhamento, a distribuição dos cadastros, o parecer, a devolução e a
-/// consulta dos cadastros.
+/// Registra os serviços das bancas da Seleção: a composição, o encaminhamento, a indicação pela unidade, a distribuição dos cadastros,
+/// o parecer, a devolução e a consulta dos cadastros.
 /// </summary>
 internal static class RegistroDasBancasNaApplication
 {
@@ -22,6 +23,7 @@ internal static class RegistroDasBancasNaApplication
     {
         AddComposicaoDasBancas(services);
         AddEncaminhamentoAsBancas(services);
+        AddIndicacaoDaBanca(services);
         AddAtribuicaoDosCadastros(services);
     }
 
@@ -32,6 +34,15 @@ internal static class RegistroDasBancasNaApplication
         services.AddScoped<BancasProntasParaReceberConvocados>();
         services.AddScoped<SituacaoAtualDasBancas>();
         services.AddScoped<EncaminhamentoDaConvocacaoAsBancas>();
+    }
+
+    private static void AddIndicacaoDaBanca(IServiceCollection services)
+    {
+        services.AddScoped<LeituraDasAnalisesDaChamada>();
+        services.AddScoped<AnalisesQueCabemAUnidade>();
+        services.AddScoped<LeituraDosConvocadosNaIndicacao>();
+        services.AddScoped<ConferenciaDaIndicacao>();
+        services.AddScoped<IndicacaoDaBancaPelaUnidade>();
     }
 
     private static void AddAtribuicaoDosCadastros(IServiceCollection services)

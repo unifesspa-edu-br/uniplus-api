@@ -9,6 +9,7 @@ using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Commands.Convocacoes;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
@@ -34,9 +35,11 @@ internal sealed class ConvocadosParaAsBancasDeTeste(CascadingFixture fixture, Pr
 
     internal Guid[] Bancas { get; } = ProcessoComBancasNaHabilitacaoDeTeste.Bancas(processo);
 
-    internal static async Task<ConvocadosParaAsBancasDeTeste> CriarAsync(CascadingFixture fixture, string nome, int quantasBancas = 2)
+    internal static async Task<ConvocadosParaAsBancasDeTeste> CriarAsync(
+        CascadingFixture fixture, string nome, int quantasBancas = 2, bool publicoPorResposta = false, bool entrevistaDeOutraUnidade = false)
     {
-        ProcessoSeletivo processo = ProcessoComBancasNaHabilitacaoDeTeste.Montar(nome, quantasBancas);
+        ProcessoSeletivo processo = ProcessoComBancasNaHabilitacaoDeTeste.Montar(
+            nome, quantasBancas, publicoPorResposta, entrevistaDeOutraUnidade);
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
         await PublicacaoDoProcessoDeTeste.PublicarEDivulgarAsync(escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>(), processo,
             relogio: CenarioDeInscricaoPublicada.DentroDoPeriodo, catalogo: CatalogoComAModalidadeDaConvocacao,
@@ -49,6 +52,8 @@ internal sealed class ConvocadosParaAsBancasDeTeste(CascadingFixture fixture, Pr
     {
         InscricaoRecord[] inscricoes = [.. Enumerable.Range(0, quantas)
             .Select(_ => ApoioDaUnidadeDaFaseNaVersaoVigente.InscricaoSubmetida(processo.Id, Designacao))];
+        Guid versao = await VersaoAsync(db);
+        foreach (InscricaoRecord inscricao in inscricoes) inscricao.VersaoFormularioId = versao;
         db.Inscricoes.AddRange(inscricoes);
         await db.SaveChangesAsync();
         IReadOnlyList<Guid> convocacoes = await ProcessoComHabilitacaoDeTeste.ConvocarAsync(
@@ -57,6 +62,20 @@ internal sealed class ConvocadosParaAsBancasDeTeste(CascadingFixture fixture, Pr
         db.PreenchimentosDoFormulario.AddRange(convocados.Select(convocado => Preenchimento(convocado, situacao)));
         await db.SaveChangesAsync();
         return convocados;
+    });
+
+    internal Guid Entrevista => ProcessoComBancasNaHabilitacaoDeTeste.Entrevista(processo);
+
+    /// <summary>A rota da chamada da convocação, dentro da fase dela.</summary>
+    internal Task<string> RotaDaChamadaAsync(Guid convocacaoId) => NoBancoAsync(async db =>
+    {
+        Guid chamadaId = await db.Set<Unifesspa.UniPlus.Ingresso.Domain.Entities.Convocacao>().Where(c => c.Id == convocacaoId)
+            .Select(static c => c.ChamadaId).SingleAsync();
+        await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
+        Guid faseId = (await escopo.ServiceProvider.GetRequiredService<IUnidadeDaFaseNaVersaoVigente>()
+                .DoProcessoAsync(processo.Id, CancellationToken.None))
+            .Single(static fase => fase.Chave == FaseDaChamada).Id;
+        return $"/api/selecao/processos-seletivos/{processo.Id}/fases/{faseId}/chamadas/{chamadaId}";
     });
 
     /// <summary>Retifica o edital com mais um formulário obrigatório na habilitação. As chamadas já publicadas seguem a versão anterior.</summary>

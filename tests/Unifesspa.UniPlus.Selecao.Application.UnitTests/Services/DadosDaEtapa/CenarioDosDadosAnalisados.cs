@@ -94,6 +94,9 @@ internal sealed class CenarioDosDadosAnalisados
     /// <summary>Se a versão tem também o formulário da habilitação, que pergunta a renda.</summary>
     internal bool ComHabilitacao { get; init; }
 
+    /// <summary>Se a próxima versão publicada exige a resposta de cor ou raça.</summary>
+    internal bool CorOuRacaObrigatoria { get; set; }
+
     /// <summary>Se a própria pessoa candidata é um dos membros da família na próxima versão publicada.</summary>
     internal bool FamiliaIncluiCandidato { get; set; }
 
@@ -227,10 +230,11 @@ internal sealed class CenarioDosDadosAnalisados
     private static FormularioProcesso Formulario(PapelDoFormularioDeTeste papel, FaseCronograma fase) => FormularioProcesso.Criar(
         FormularioDeTeste.DeclaradoNoPapel(papel, fase.Id), CronogramaDoProcesso.Do([fase]), null, FormularioDeTeste.Paginas(papel)).Value!;
 
-    private static DadoColetado[] Perguntas(FormularioProcesso formulario) =>
+    private DadoColetado[] Perguntas(FormularioProcesso formulario) =>
     [
         Pergunta(Cpf, 1, "IDENTIFICADOR", formulario).DeTexto("CPF").Construir(),
-        Pergunta(CorOuRaca, 2, "SENSIVEL", formulario).DoTipo(TipoDeCampo.EscolhaUnica).Construir(),
+        Pergunta(CorOuRaca, 2, "SENSIVEL", formulario).DoTipo(TipoDeCampo.EscolhaUnica)
+            .ComObrigatoriedade(CorOuRacaObrigatoria ? Obrigatoriedade.Sempre : Obrigatoriedade.Nunca).Construir(),
         Pergunta(Deficiencia, 3, "SENSIVEL", formulario).DoTipo(TipoDeCampo.EscolhaUnica).Construir(),
         Pergunta(Cid, 4, "SENSIVEL", formulario).DeTexto("LIVRE").Construir(),
         Pergunta(Escola, 5, "PESSOAL", formulario).DoTipo(TipoDeCampo.EscolhaUnica).Construir(),

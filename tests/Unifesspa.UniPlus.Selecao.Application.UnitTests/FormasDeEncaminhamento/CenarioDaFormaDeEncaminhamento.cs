@@ -83,7 +83,7 @@ internal sealed class CenarioDaFormaDeEncaminhamento
     internal AnalisesNaVersaoVigente Analises { get; }
 
     internal Task<Result<AnalisesComBancasDto>> Listar(Guid? faseId = null) =>
-        new ListarAnalisesComBancasQueryHandler(new(Acesso, Analises), Acesso, Formas, new(Composicoes, Designacoes), new RelogioFixo(Agora))
+        new ListarAnalisesComBancasQueryHandler(new(Analises), Acesso, Formas, new(Composicoes, Designacoes), new RelogioFixo(Agora))
             .Handle(new(ProcessoId, faseId ?? FaseId), CancellationToken.None);
 
     internal Task<Result<FormaDeEncaminhamentoLidaDto>> Obter(Guid banca, Guid? etapaId = null, Guid? faseId = null) =>

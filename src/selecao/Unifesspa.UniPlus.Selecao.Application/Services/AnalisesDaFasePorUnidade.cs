@@ -10,9 +10,10 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 internal sealed record AnaliseNaUnidade(AnaliseComBancas Analise, UnidadeDaFase Unidade);
 
 /// <summary>As análises de uma fase em que a unidade define o modo de distribuição, com a unidade de cada uma.</summary>
+/// <param name="FaseChave">A chave da fase, pela qual as chamadas dela se reconhecem.</param>
 /// <param name="DaFase">A unidade da fase; nula quando a fase não tem unidade.</param>
 /// <param name="Analises">As análises da fase e, em seguida, as de cada etapa dela; fica de fora a que nenhuma unidade cuida.</param>
-internal sealed record AnalisesDaFasePorUnidade(UnidadeDaFase? DaFase, IReadOnlyList<AnaliseNaUnidade> Analises)
+internal sealed record AnalisesDaFasePorUnidade(string FaseChave, UnidadeDaFase? DaFase, IReadOnlyList<AnaliseNaUnidade> Analises)
 {
     /// <summary>As unidades em que se decide o acesso, sem repetição: as das análises ou, sem análise alguma, a da fase.</summary>
     internal IReadOnlyList<UnidadeDaFase> Unidades => Analises.Count > 0
@@ -26,6 +27,7 @@ internal sealed record AnalisesDaFasePorUnidade(UnidadeDaFase? DaFase, IReadOnly
         Guid? daFase = fase.UnidadeResponsavel?.OrigemId;
 
         return new(
+            fase.Chave.Valor,
             UnidadeQueCuidaDasBancas.Da(fase.Id, daFase, declaradaNaEtapa: null),
             [.. AnaliseComBancas.Da(fase, configuracao)
                 .Where(static analise => analise.AceitaFormaDeEncaminhamento)
