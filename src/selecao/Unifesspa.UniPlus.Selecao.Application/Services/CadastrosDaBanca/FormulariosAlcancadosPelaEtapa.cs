@@ -19,4 +19,13 @@ internal static class FormulariosAlcancadosPelaEtapa
                 formulario.FaseId == fase.Id || AlcanceDasRespostas.Alcanca(new PontoDeUso(fase, null), formulario, fases)))
             .Select(static formulario => formulario.Codigo.Valor).ToHashSet(StringComparer.Ordinal);
     }
+
+    /// <returns>Os códigos dos formulários obrigatórios da fase da etapa, enviados ou não.</returns>
+    internal static IReadOnlySet<string> ObrigatoriosDaFase(ConfiguracaoPublicada configuracao, Guid etapaId)
+    {
+        EtapaProcesso etapa = configuracao.Avaliacao.Etapas.Single(etapa => etapa.Id == etapaId);
+        return configuracao.Cronograma.CronogramaFases.Where(fase => string.Equals(fase.Codigo, etapa.FaseCodigo, StringComparison.Ordinal))
+            .SelectMany(fase => configuracao.Coleta.ObrigatoriosDaFase(fase.Id))
+            .Select(static formulario => formulario.Codigo.Valor).ToHashSet(StringComparer.Ordinal);
+    }
 }

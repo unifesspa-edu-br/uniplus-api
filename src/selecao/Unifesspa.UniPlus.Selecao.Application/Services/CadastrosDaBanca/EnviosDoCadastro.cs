@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services.CadastrosDaBanca;
 
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
+using Unifesspa.UniPlus.Selecao.Application.Services.Convocacoes;
 
 /// <summary>
 /// Os envios que valem para um cadastro. A resposta e o documento vigentes são um só por inscrição, venham de que envio vierem (ADR-0187):
@@ -17,7 +18,9 @@ internal sealed class EnviosDoCadastro
     /// <param name="inscricaoId">A inscrição do cadastro.</param>
     /// <param name="convocacaoId">A convocação do cadastro.</param>
     /// <param name="alcancados">Os códigos dos formulários cujas respostas a etapa usa.</param>
-    internal EnviosDoCadastro(EnviosDasInscricoes envios, Guid inscricaoId, Guid convocacaoId, IReadOnlySet<string> alcancados)
+    /// <param name="obrigatorios">Os códigos dos formulários obrigatórios da fase da chamada.</param>
+    internal EnviosDoCadastro(
+        EnviosDasInscricoes envios, Guid inscricaoId, Guid convocacaoId, IReadOnlySet<string> alcancados, IReadOnlySet<string> obrigatorios)
     {
         _convocacaoId = convocacaoId;
         _formularios = [.. envios.Formularios.Where(formulario => formulario.InscricaoId == inscricaoId)];
@@ -26,10 +29,15 @@ internal sealed class EnviosDoCadastro
         FormulariosRespondidos = _alcancados.Select(static formulario => formulario.FormularioCodigo).ToHashSet(StringComparer.Ordinal);
         ComprovantesDaConvocacao = [.. EnviosDasInscricoes.DoMaisRecente(envios.ComprovantesDaConvocacao(inscricaoId, convocacaoId))
             .DistinctBy(static comprovante => comprovante.FormularioCodigo, StringComparer.Ordinal)];
+        PrimeiroEnvio = IdadeNoEnvioDaHabilitacao.PrimeiroEnvio(obrigatorios, _formularios.Where(formulario => formulario.ConvocacaoId == convocacaoId)
+            .Select(static formulario => (formulario.FormularioCodigo, (DateTimeOffset?)formulario.EnviadoEm)));
     }
 
     /// <summary>Os códigos dos formulários que a etapa alcança e que já foram enviados, na inscrição ou em qualquer convocação dela.</summary>
     internal IReadOnlySet<string> FormulariosRespondidos { get; }
+
+    /// <summary>O primeiro envio de formulário obrigatório nesta convocação, que o novo envio não muda; nulo quando nenhum foi enviado.</summary>
+    internal DateTimeOffset? PrimeiroEnvio { get; }
 
     /// <summary>O comprovante mais recente de cada formulário enviado nesta convocação.</summary>
     internal IReadOnlyList<ComprovanteDoEnvio> ComprovantesDaConvocacao { get; }

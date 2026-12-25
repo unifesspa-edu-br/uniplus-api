@@ -96,10 +96,22 @@ public sealed class EnviosDoCadastroTests
     [Fact(DisplayName = "Sem formulário enviado na convocação, não há instante de envio")]
     public void EnviadoEm_SemEnvioNaConvocacao_Nulo() => Envios([Formulario(null, "INSCRICAO")], [Comprovante(null, null, 0)]).EnviadoEm.Should().BeNull();
 
-    private static EnviosDoCadastro Envios(FormularioEnviado[] formularios, ComprovanteDoEnvio[] comprovantes) =>
-        new(new(formularios, comprovantes), Inscricao, Segunda, new HashSet<string>(["INSCRICAO", Habilitacao, Renda], StringComparer.Ordinal));
+    [Fact(DisplayName = "O primeiro envio é o menor entre os formulários obrigatórios desta convocação, e o comprovante do novo envio não o muda")]
+    public void PrimeiroEnvio_DosObrigatoriosDestaConvocacao()
+    {
+        FormularioEnviado[] formularios =
+            [Formulario(null, "INSCRICAO", 0), Formulario(Primeira, Habilitacao, 1), Formulario(Segunda, "RECURSO", 2), Formulario(Segunda, Habilitacao, 4), Formulario(Segunda, Renda, 3)];
 
-    private static FormularioEnviado Formulario(Guid? convocacao, string codigo) => new(Guid.CreateVersion7(), Inscricao, convocacao, codigo);
+        Envios(formularios, [Comprovante(Segunda, Renda, 3), Comprovante(Segunda, Renda, 9)]).PrimeiroEnvio.Should().Be(Instante.AddHours(3));
+        Envios(formularios[..3], []).PrimeiroEnvio.Should().BeNull();
+    }
+
+    private static EnviosDoCadastro Envios(FormularioEnviado[] formularios, ComprovanteDoEnvio[] comprovantes) =>
+        new(new(formularios, comprovantes), Inscricao, Segunda, new HashSet<string>(["INSCRICAO", Habilitacao, Renda], StringComparer.Ordinal),
+            new HashSet<string>([Habilitacao, Renda], StringComparer.Ordinal));
+
+    private static FormularioEnviado Formulario(Guid? convocacao, string codigo, int horas = 0) =>
+        new(Guid.CreateVersion7(), Inscricao, convocacao, codigo, Instante.AddHours(horas));
 
     private static ComprovanteDoEnvio Comprovante(Guid? convocacao, string? formulario, int horas) =>
         new(Guid.CreateVersion7(), Inscricao, convocacao, formulario, Instante.AddHours(horas));

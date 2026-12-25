@@ -205,7 +205,7 @@ internal sealed partial class CenarioDaConsultaDosCadastros
     private Guid Enviar(Guid? convocacaoId, string formulario)
     {
         FormularioEnviado? enviado = _formularios.Find(f => f.ConvocacaoId == convocacaoId && f.FormularioCodigo == formulario);
-        if (enviado is null) _formularios.Add(enviado = new(Guid.CreateVersion7(), Processo.InscricaoId, convocacaoId, formulario));
+        if (enviado is null) _formularios.Add(enviado = new(Guid.CreateVersion7(), Processo.InscricaoId, convocacaoId, formulario, Instante.AddSeconds(_comprovantes.Count)));
         _comprovantes.Add(new(Guid.CreateVersion7(), Processo.InscricaoId, convocacaoId, convocacaoId is null ? null : formulario, Instante.AddSeconds(_comprovantes.Count)));
         return enviado.PreenchimentoId;
     }
