@@ -11,24 +11,36 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 public sealed class AnalisesNaVersaoVigente(ConfiguracaoVigenteDoProcesso configuracaoVigente, TimeProvider relogio)
 {
     /// <summary>
-    /// As análises da fase em que a unidade define o modo de distribuição, cada uma com a unidade que cuida das bancas dela. As duas
-    /// saem da mesma leitura.
+    /// Todas as análises com bancas da fase, cada uma com a unidade que cuida das bancas dela. As duas saem da mesma leitura.
     /// </summary>
     /// <returns>Nulo quando o processo não tem versão vigente ou ela não tem a fase.</returns>
     /// <exception cref="InvalidOperationException">A configuração vigente existe e não pôde ser lida.</exception>
     internal async Task<AnalisesDaFasePorUnidade?> PorUnidadeAsync(Guid processoId, Guid faseId, CancellationToken cancellationToken)
     {
-        Result<ConfiguracaoVigente> vigente = await LerAsync(processoId, cancellationToken).ConfigureAwait(false);
-        if (vigente.IsFailure)
-        {
-            return ResolvedorDoAtoDaBancaDoInep.EhProcessoSemConfiguracaoVigente(vigente.Error!)
-                ? null : throw ResolvedorDoAtoDaBancaDoInep.FalhaDeLeitura(vigente.Error!);
-        }
-
-        ConfiguracaoPublicada configuracao = vigente.Value!.Configuracao;
-        return configuracao.Cronograma.CronogramaFases.FirstOrDefault(fase => fase.Id == faseId) is { } fase
+        ConfiguracaoPublicada? configuracao = await PublicadaAsync(processoId, cancellationToken).ConfigureAwait(false);
+        return configuracao?.Cronograma.CronogramaFases.FirstOrDefault(fase => fase.Id == faseId) is { } fase
             ? AnalisesDaFasePorUnidade.Da(fase, configuracao)
             : null;
+    }
+
+    /// <summary>Todas as análises com bancas de todas as fases, da mesma leitura.</summary>
+    /// <returns>Nulo quando o processo não tem versão vigente.</returns>
+    /// <exception cref="InvalidOperationException">A configuração vigente existe e não pôde ser lida.</exception>
+    internal async Task<AnalisesDoProcessoPorUnidade?> DoProcessoAsync(Guid processoId, CancellationToken cancellationToken) =>
+        await PublicadaAsync(processoId, cancellationToken).ConfigureAwait(false) is { } configuracao
+            ? AnalisesDoProcessoPorUnidade.Da(configuracao)
+            : null;
+
+    private async Task<ConfiguracaoPublicada?> PublicadaAsync(Guid processoId, CancellationToken cancellationToken)
+    {
+        Result<ConfiguracaoVigente> vigente = await LerAsync(processoId, cancellationToken).ConfigureAwait(false);
+        if (vigente.IsSuccess)
+        {
+            return vigente.Value!.Configuracao;
+        }
+
+        return ResolvedorDoAtoDaBancaDoInep.EhProcessoSemConfiguracaoVigente(vigente.Error!)
+            ? null : throw ResolvedorDoAtoDaBancaDoInep.FalhaDeLeitura(vigente.Error!);
     }
 
     /// <summary>A análise que a banca identifica no lugar pedido.</summary>

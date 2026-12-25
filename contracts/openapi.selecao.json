@@ -62,6 +62,82 @@
         ]
       }
     },
+    "/api/selecao/processos-seletivos/{processoSeletivoId}/analises-com-bancas": {
+      "get": {
+        "tags": [
+          "AnalisesComBancasDoProcesso"
+        ],
+        "operationId": "ListarAnalisesComBancasDoProcesso",
+        "parameters": [
+          {
+            "name": "processoSeletivoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/vnd.uniplus.analises-com-bancas-do-processo.v1\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalisesComBancasDoProcessoDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "Not Acceptable",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
     "/api/selecao/processos-seletivos/{processoSeletivoId}/edital/anexos": {
       "get": {
         "tags": [
@@ -25235,6 +25311,62 @@
           }
         }
       },
+      "AnaliseComBancasDoProcessoDto": {
+        "required": [
+          "fase",
+          "etapa",
+          "unidade",
+          "bancaDeclaradaId",
+          "rotulo",
+          "categorias",
+          "modalidades",
+          "bancas"
+        ],
+        "type": "object",
+        "properties": {
+          "fase": {
+            "$ref": "#/components/schemas/FaseDasBancasDto"
+          },
+          "etapa": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EtapaDasBancasDto"
+              }
+            ]
+          },
+          "unidade": {
+            "$ref": "#/components/schemas/UnidadeQueCuidaDasBancasDto"
+          },
+          "bancaDeclaradaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "rotulo": {
+            "type": "string"
+          },
+          "categorias": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "modalidades": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "bancas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BancaDaAnaliseNoProcessoDto"
+            }
+          }
+        }
+      },
       "AnaliseComBancasDto": {
         "required": [
           "podeAlterar",
@@ -25308,6 +25440,20 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ItemConformidadeDto"
+            }
+          }
+        }
+      },
+      "AnalisesComBancasDoProcessoDto": {
+        "required": [
+          "analises"
+        ],
+        "type": "object",
+        "properties": {
+          "analises": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnaliseComBancasDoProcessoDto"
             }
           }
         }
@@ -26569,6 +26715,23 @@
             "items": {
               "$ref": "#/components/schemas/IntegranteDaBancaDto"
             }
+          }
+        }
+      },
+      "BancaDaAnaliseNoProcessoDto": {
+        "required": [
+          "bancaId",
+          "numero"
+        ],
+        "type": "object",
+        "properties": {
+          "bancaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "numero": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -37673,6 +37836,22 @@
           }
         }
       },
+      "EtapaDasBancasDto": {
+        "required": [
+          "id",
+          "nome"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
+            "type": "string"
+          }
+        }
+      },
       "EtapaProcessoDto": {
         "required": [
           "id",
@@ -38418,6 +38597,30 @@
               "type": "string"
             },
             "description": "Pessoas que assinam o documento da fase, em ordem, cada uma pelo identificador da conta dela no Uni\u002B (sem nome, CPF nem e-mail). A grava\u00E7\u00E3o substitui a fase inteira: devolva a lista lida na consulta para mant\u00EA-la; ausente, nulo ou lista vazia retiram os assinantes da fase. Pessoa que ainda n\u00E3o confirmou que aceita ser assinante ou n\u00E3o est\u00E1 no cadastro de assinantes \u00E9 recusada (422) no campo fases[n].assinantes[m]."
+          }
+        }
+      },
+      "FaseDasBancasDto": {
+        "required": [
+          "id",
+          "codigo",
+          "nome",
+          "organizadaEmChamadas"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "codigo": {
+            "type": "string"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "organizadaEmChamadas": {
+            "type": "boolean"
           }
         }
       },
@@ -50847,6 +51050,21 @@
         "type": "string",
         "description": "- \u0060HORAS\u0060: Horas\n- \u0060DIAS\u0060: Dias corridos\n- \u0060DIAS_UTEIS\u0060: Dias \u00FAteis"
       },
+      "UnidadeQueCuidaDasBancasDto": {
+        "required": [
+          "sigla",
+          "nome"
+        ],
+        "type": "object",
+        "properties": {
+          "sigla": {
+            "type": "string"
+          },
+          "nome": {
+            "type": "string"
+          }
+        }
+      },
       "UnidadeResponsavelDto": {
         "required": [
           "origemId",
@@ -51216,6 +51434,9 @@
   "tags": [
     {
       "name": "Profile"
+    },
+    {
+      "name": "AnalisesComBancasDoProcesso"
     },
     {
       "name": "AnexosDoEdital"

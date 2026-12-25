@@ -25,8 +25,9 @@ public static class AcessoAIndicacaoDeBanca
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(analises);
-        AnalisesAlcancadas alcancadas = await analises.ExigirAsync(verificador, rota, PermissaoSelecao.BancasIndicar,
-            unidade => AcessoAoProcesso.ResourceDaIndicacaoDeBanca(unidade, rota.ProcessoId), cancellationToken).ConfigureAwait(false);
+        AnalisesAlcancadas alcancadas = await analises.ExigirAsync(verificador, rota, static analise => analise.AceitaFormaDeEncaminhamento,
+            PermissaoSelecao.BancasIndicar, unidade => AcessoAoProcesso.ResourceDaIndicacaoDeBanca(unidade, rota.ProcessoId),
+            cancellationToken).ConfigureAwait(false);
         return alcancadas.Resultado != ResultadoDoAcesso.Permitido
             ? new(alcancadas.Resultado, null)
             : new(alcancadas.Resultado, new(rota.ProcessoId, rota.FaseId, alcancadas.FaseChave!,

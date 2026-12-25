@@ -7,7 +7,10 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
-/// <summary>A configuração publicada de uma fase com as bancas dela e das etapas; cada banca atende as modalidades que o teste declarar.</summary>
+/// <summary>
+/// A configuração publicada de uma fase com as bancas dela e das etapas, e das outras fases que o teste acrescentar; cada banca atende as
+/// modalidades que o teste declarar.
+/// </summary>
 internal sealed class ConfiguracaoComBancasDeTeste(bool organizadaEmChamadas = true)
 {
     private const string CodigoDaFase = "HABILITACAO";
@@ -15,6 +18,7 @@ internal sealed class ConfiguracaoComBancasDeTeste(bool organizadaEmChamadas = t
     private readonly List<BancaRequerida> _daFase = [];
     private readonly List<EtapaProcesso> _etapas = [];
     private readonly List<ConferenciaDaBancaDeclarada> _conferencias = [];
+    private readonly List<FaseCronograma> _outrasFases = [];
 
     internal ConfiguracaoComBancasDeTeste ComBancaNaFase(string chave, TipoDeBanca tipo, string[]? modalidades, params string[] categorias) =>
         ComBancaNaFase(chave, TiposDeBancaCopiadosDeTeste.De(tipo), modalidades, categorias);
@@ -47,6 +51,16 @@ internal sealed class ConfiguracaoComBancasDeTeste(bool organizadaEmChamadas = t
         return this;
     }
 
+    /// <summary>Outra fase, na unidade dada, com uma banca de análise documental para cada chave.</summary>
+    internal ConfiguracaoComBancasDeTeste ComOutraFase(int ordem, string codigo, UnidadeResponsavelSnapshot unidade, params string[] chaves)
+    {
+        BancaRequerida[] bancas = [.. chaves.Select(static chave =>
+            BancaRequerida.Criar(Chave(chave), TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.AnaliseDocumental), []))];
+        _conferencias.AddRange(chaves.Select(static chave => Conferencia(chave, ["AC"])));
+        _outrasFases.Add(NovaFase($"fase_{ordem}", codigo, new(ordem, null, null, unidade), bancas));
+        return this;
+    }
+
     /// <summary>Muda as modalidades que a banca atende, mantendo a banca, como numa retificação.</summary>
     internal void MudarModalidades(string chave, string[] modalidades)
     {
@@ -63,30 +77,34 @@ internal sealed class ConfiguracaoComBancasDeTeste(bool organizadaEmChamadas = t
         return AnaliseComBancas.Da(configuracao.Cronograma.CronogramaFases.Single(), configuracao);
     }
 
-    /// <summary>A configuração com a única fase; cada chamada dá outro id à fase e conserva os das bancas e das etapas.</summary>
+    /// <summary>A configuração com as fases; cada chamada dá outro id à primeira fase e conserva os das outras, das bancas e das etapas.</summary>
     internal ConfiguracaoPublicada Configuracao()
     {
         ConferenciasDasBancasPorChave conferencias = new(_conferencias);
         ConfiguracaoPublicada demais = VersoesPublicadasDeTeste.Versao([], []);
 
         return new(
-            new CronogramaDeclarado(demais.Cronograma.Localidade, null, [Fase()], conferencias),
+            new CronogramaDeclarado(demais.Cronograma.Localidade, null, [.. _outrasFases, Fase()], conferencias),
             new AvaliacaoDeclarada(_etapas, [], demais.Avaliacao.Classificacao, conferencias),
             demais.Vagas, demais.Exigencias, demais.Coleta, demais.DivulgacaoETaxa, null);
     }
 
-    internal Guid DaFase(string chave) => _daFase.Single(banca => banca.Chave == Chave(chave)).Id;
+    internal Guid DaFase(string chave) => _daFase.Concat(_outrasFases.SelectMany(static fase => fase.BancasRequeridas))
+        .Single(banca => banca.Chave == Chave(chave)).Id;
 
     internal Guid DaEtapa(string chave) => _etapas.SelectMany(static etapa => etapa.Bancas).Single(banca => banca.Chave == Chave(chave)).Id;
 
     internal Guid EtapaDa(string chave) => _etapas.Single(etapa => etapa.Bancas.Any(banca => banca.Chave == Chave(chave))).Id;
 
-    private FaseCronograma Fase() => FaseCronograma.Criar(
-        Chave("fase"),
-        OrigensDoTipoDeFaseDeTeste.Da(Guid.CreateVersion7(), CodigoDaFase, OrigemDataFase.NaExecucao, agrupaEtapas: true,
-            permitePedidoDeReenvio: true, coletaInscricao: false, coletaSolicitacaoIsencao: false).ComChamadas(organizadaEmChamadas),
-        new DecisoesDeCronogramaDaFase(1, null, null, UnidadesDeTeste.Ceps),
-        new PublicacoesDaFase([], RegraRecurso: null), _daFase).Value!;
+    private FaseCronograma Fase() => NovaFase("fase", CodigoDaFase, new(1, null, null, UnidadesDeTeste.Ceps), _daFase);
+
+    private FaseCronograma NovaFase(string chave, string codigo, DecisoesDeCronogramaDaFase decisoes, IReadOnlyList<BancaRequerida> bancas) =>
+        FaseCronograma.Criar(
+            Chave(chave),
+            OrigensDoTipoDeFaseDeTeste.Da(Guid.CreateVersion7(), codigo, OrigemDataFase.NaExecucao, agrupaEtapas: true,
+                permitePedidoDeReenvio: true, coletaInscricao: false, coletaSolicitacaoIsencao: false).ComChamadas(organizadaEmChamadas),
+            decisoes,
+            new PublicacoesDaFase([], RegraRecurso: null), bancas).Value!;
 
     private static TipoEtapaSnapshot TipoDaEtapa() => TipoEtapaSnapshot.CriarComCaracteristicas(
         Guid.CreateVersion7(), "ANALISE_DE_TESTE", "Análise de teste", new(false, true, false, false, false)).Value!;

@@ -20,6 +20,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Ordenacao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
@@ -36,7 +37,7 @@ internal sealed class CenarioDaFormaDeEncaminhamento
     {
         ProcessoId = processoId ?? Guid.CreateVersion7();
         ConfiguracaoPublicada configuracao = bancas.Configuracao();
-        FaseId = configuracao.Cronograma.CronogramaFases.Single().Id;
+        FaseId = PrimeiraFase(configuracao).Id;
         Formas = new(Roteiro);
         PrepararVersao(configuracao);
         PrepararAcesso(configuracao);
@@ -85,6 +86,9 @@ internal sealed class CenarioDaFormaDeEncaminhamento
     internal Task<Result<AnalisesComBancasDto>> Listar(Guid? faseId = null) =>
         new ListarAnalisesComBancasQueryHandler(new(Analises), Acesso, Formas, new(Composicoes, Designacoes), new RelogioFixo(Agora))
             .Handle(new(ProcessoId, faseId ?? FaseId), CancellationToken.None);
+
+    internal Task<Result<AnalisesComBancasDoProcessoDto>> ListarDoProcesso() =>
+        new ListarAnalisesComBancasDoProcessoQueryHandler(new(Analises), Acesso).Handle(new(ProcessoId), CancellationToken.None);
 
     internal Task<Result<FormaDeEncaminhamentoLidaDto>> Obter(Guid banca, Guid? etapaId = null, Guid? faseId = null) =>
         new ObterFormaDeEncaminhamentoQueryHandler(Acesso, Fases, Analises, Formas)
@@ -155,6 +159,9 @@ internal sealed class CenarioDaFormaDeEncaminhamento
         return unidade;
     }
 
+    private static FaseCronograma PrimeiraFase(ConfiguracaoPublicada configuracao) =>
+        OrdemDaConfiguracao.Fases(configuracao.Cronograma.CronogramaFases).First();
+
     private void PrepararVersao(ConfiguracaoPublicada configuracao)
     {
         EnvelopeReidratado modelo = ApoioDoFormularioApresentado.EnvelopeCom();
@@ -170,7 +177,7 @@ internal sealed class CenarioDaFormaDeEncaminhamento
 
     private void PrepararAcesso(ConfiguracaoPublicada configuracao)
     {
-        Guid? daFase = configuracao.Cronograma.CronogramaFases.Single().UnidadeResponsavel!.OrigemId;
+        Guid? daFase = PrimeiraFase(configuracao).UnidadeResponsavel!.OrigemId;
         Fases.DaFaseAsync(ProcessoId, FaseId, Arg.Any<CancellationToken>()).Returns(UnidadeQueCuidaDasBancas.Da(FaseId, daFase, null));
         foreach (EtapaProcesso etapa in configuracao.Avaliacao.Etapas)
         {
