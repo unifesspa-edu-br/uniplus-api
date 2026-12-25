@@ -20,6 +20,7 @@ using Unifesspa.UniPlus.Selecao.API.Controllers;
 using Unifesspa.UniPlus.Selecao.Application.Commands.CadastroDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Commands.FormasDeEncaminhamento;
+using Unifesspa.UniPlus.Selecao.Application.Commands.ListaDeConferenciaDaAnalise;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.Commands.Rascunhos;
 using Unifesspa.UniPlus.Selecao.Application.Queries.AtosDoProcesso;
@@ -77,6 +78,8 @@ internal static class ExcecoesDeAcessoDasAcoes
         [Acao(typeof(CadastroDasBancasController), nameof(CadastroDasBancasController.AlterarNaEtapa))] = typeof(AlterarCadastroDaBancaCommand),
         [Acao(typeof(CadastroDasBancasController), nameof(CadastroDasBancasController.DefinirParametrosNaFase))] = typeof(DefinirParametrosDaEntrevistaCommand),
         [Acao(typeof(CadastroDasBancasController), nameof(CadastroDasBancasController.DefinirParametrosNaEtapa))] = typeof(DefinirParametrosDaEntrevistaCommand),
+        [Acao(typeof(ListaDeConferenciaDaAnaliseController), nameof(ListaDeConferenciaDaAnaliseController.EscolherNaFase))] = typeof(EscolherListaDeConferenciaCommand),
+        [Acao(typeof(ListaDeConferenciaDaAnaliseController), nameof(ListaDeConferenciaDaAnaliseController.EscolherNaEtapa))] = typeof(EscolherListaDeConferenciaCommand),
         [Acao(typeof(CadastroDasBancasController), nameof(CadastroDasBancasController.EncerrarNaFase))] = typeof(EncerrarBancaCommand),
         [Acao(typeof(CadastroDasBancasController), nameof(CadastroDasBancasController.EncerrarNaEtapa))] = typeof(EncerrarBancaCommand),
         [Acao(typeof(SubstituicoesDaBancaController), nameof(SubstituicoesDaBancaController.RegistrarNaFase))] = typeof(RegistrarSubstituicaoNaBancaCommand),

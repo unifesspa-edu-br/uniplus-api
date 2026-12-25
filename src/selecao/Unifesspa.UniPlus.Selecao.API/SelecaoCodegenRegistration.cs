@@ -97,6 +97,14 @@ public static class SelecaoCodegenRegistration
         opts.CodeGeneration.AlwaysUseServiceLocationFor<INumerosDasInscricoes>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IIdentificacaoDasInscricoes>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IVotacoesDaAvaliacaoRepository>();
+        OptInDaListaDeConferenciaDaAnalise(opts);
+    }
+
+    // A escolha da lista é lida pela consulta das análises e pelos cadastros abertos pela banca.
+    private static void OptInDaListaDeConferenciaDaAnalise(WolverineOptions opts)
+    {
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IEscolhaDaListaDeConferenciaRepository>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<Unifesspa.UniPlus.Configuracao.Contracts.IListaDeConferenciaReader>();
     }
 
     // Leituras de catálogos da Configuração consumidas pelos handlers do processo (ADR-0056): o contrato é

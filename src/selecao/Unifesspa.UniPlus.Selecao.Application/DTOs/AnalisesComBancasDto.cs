@@ -128,6 +128,21 @@ public sealed record AnaliseComBancasDto(
 
     /// <summary>O valor a enviar no <c>If-Match</c> ao definir os parâmetros da entrevista; <c>"0"</c> enquanto a unidade não os informou.</summary>
     public required string EtagDosParametrosDaEntrevista { get; init; }
+
+    /// <summary>A lista de conferência que vale para a análise; nula quando não há uma só lista para todas as bancas dela.</summary>
+    [JsonRequired]
+    public ListaDeConferenciaDaAnaliseDto? ListaDeConferencia { get; init; }
+
+    /// <summary>O valor a enviar no <c>If-Match</c> ao escolher a lista de conferência; <c>"0"</c> enquanto a unidade não escolheu.</summary>
+    [JsonRequired]
+    public string EtagDaListaDeConferencia { get; init; } = string.Empty;
+
+    /// <summary>
+    /// O aviso de que a análise está sem lista ou de que as bancas dela têm listas diferentes no edital; nulo quando há lista e, na
+    /// análise de recurso, em que a escolha é opcional, quando nenhuma banca tem lista.
+    /// </summary>
+    [JsonRequired]
+    public string? AvisoDaListaDeConferencia { get; init; }
 }
 
 /// <summary>Uma regra de recurso da etapa.</summary>

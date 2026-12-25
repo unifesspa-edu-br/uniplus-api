@@ -142,6 +142,7 @@ internal sealed record AnaliseComBancas(Guid? EtapaId, IReadOnlyList<BancaDaAnal
                 ComposicaoDeclarada.De(banca.Tipo.Papel, banca.RegraDeDeliberacao))
             {
                 Chave = banca.Chave,
+                ItensDoEdital = conferencias.Buscar(banca.Chave)?.Itens ?? [],
                 Sessao = banca.Sessao,
                 RegraDeDeliberacao = banca.RegraDeDeliberacao,
                 ConsequenciaDaAusencia = banca.ConsequenciaDaAusencia,
@@ -153,6 +154,7 @@ internal sealed record AnaliseComBancas(Guid? EtapaId, IReadOnlyList<BancaDaAnal
             ComposicaoDeclarada.De(banca.Tipo.Papel, banca.RegraDeDeliberacao))
         {
             Chave = banca.Chave,
+            ItensDoEdital = conferencias.Buscar(banca.Chave)?.Itens ?? [],
             Sessao = banca.Sessao,
             RegraDeDeliberacao = banca.RegraDeDeliberacao,
             ConsequenciaDaAusencia = banca.ConsequenciaDaAusencia,

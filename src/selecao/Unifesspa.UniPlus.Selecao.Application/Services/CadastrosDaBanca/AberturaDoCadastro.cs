@@ -52,12 +52,13 @@ public sealed class AberturaDoCadastro(AcessoAoCadastro acesso, ProjecaoDosCadas
         }
 
         AnaliseLida analise = await analises.LerAsync(leitor, cadastro.Recebido.Avaliacao, cancellationToken).ConfigureAwait(false);
-        string versao = RevisaoDoCadastro.ETagDe(
-            cadastro.Recebido.VersaoDaAvaliacao, conteudo.Documentos.Lido.ComprovantesDaRevisao, conteudo.EscolhaDaListaId);
-        CadastroAbertoDto aberto = Aberto(daLista, conteudo, analise, versao, parecer.Value, devolucao.Value);
+        CadastroAbertoDto aberto = Aberto(daLista, conteudo, analise, Versao(cadastro, conteudo), parecer.Value, devolucao.Value);
         return Result<CadastroAbertoDto>.Success(ComQuemEAPessoa(aberto, conteudo.Documentos.Lido.Identificacao,
             await PodeRevelarCpfAsync(ato, cadastro.NaVersao, cancellationToken).ConfigureAwait(false)));
     }
+
+    private static string Versao(CadastroPermitido cadastro, ConteudoDoCadastro conteudo) => RevisaoDoCadastro.ETagDe(
+        cadastro.Recebido.VersaoDaAvaliacao, conteudo.Documentos.Lido.ComprovantesDaRevisao, conteudo.EscolhaDaListaId);
 
     // A banca que recebe o CPF no cadastro não tem o que revelar.
     private async Task<bool?> PodeRevelarCpfAsync(AtoAutorizadoDaBanca ato, CadastroNaVersao cadastro, CancellationToken cancellationToken) =>
