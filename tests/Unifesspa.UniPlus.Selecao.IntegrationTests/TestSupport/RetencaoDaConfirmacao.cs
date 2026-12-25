@@ -45,6 +45,10 @@ internal sealed class RetencaoDaConfirmacao(string consulta) : DbTransactionInte
     internal static RetencaoDaConfirmacao DaPublicacaoDoItem() => new(
         "SELECT count(*) FROM selecao.atos_do_processo WHERE processo_seletivo_id = @processoId AND item_do_edital = @item AND ciclo_do_item = @ciclo");
 
+    /// <summary>O parecer da classificação do processo armado, quando ainda não há outro gravado nele.</summary>
+    internal static RetencaoDaConfirmacao DoParecer() =>
+        new("SELECT count(*) FROM selecao.pareceres_da_classificacao WHERE processo_seletivo_id = @processoId");
+
     /// <summary>Arma o controle para a próxima confirmação que gravar algo do processo.</summary>
     public void Armar(Guid processoId) => Armar([("processoId", processoId)]);
 

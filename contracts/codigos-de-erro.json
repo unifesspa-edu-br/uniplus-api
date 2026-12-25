@@ -5597,6 +5597,11 @@
       "titulo": "Há inscrição sem modalidade de concorrência em um curso escolhido"
     },
     {
+      "codigo": "uniplus.selecao.classificacao.inscricoes_sem_parecer",
+      "status": 422,
+      "titulo": "Inscrições sem parecer da banca"
+    },
+    {
       "codigo": "uniplus.selecao.classificacao.item_sem_decisao_de_classificacao",
       "status": 422,
       "titulo": "O item do edital não divulga o resultado da classificação"

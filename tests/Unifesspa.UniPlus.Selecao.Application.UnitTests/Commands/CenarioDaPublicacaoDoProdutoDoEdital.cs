@@ -162,7 +162,7 @@ public sealed class CenarioDaPublicacaoDoProdutoDoEdital
     internal PreparacaoDaPublicacaoDoProdutoDoEdital Preparacao(TimeProvider? relogio = null, IResolvedorFusoInstitucional? fuso = null) =>
         new(Pedidos(relogio, fuso),
             Conferencia(),
-            new ConferenciaDoCalculoNaPublicacao(UltimosCalculos, comparacao: null!),
+            new ConferenciaDoCalculoNaPublicacao(new(UltimosCalculos, comparacao: null!, pareceres: null!, alcance: null!)),
             new ConferenciaDosRecursosAntesDoDefinitivo(Recursos.RecursoDosItens()),
             PublicacoesDoCalculo);
 
