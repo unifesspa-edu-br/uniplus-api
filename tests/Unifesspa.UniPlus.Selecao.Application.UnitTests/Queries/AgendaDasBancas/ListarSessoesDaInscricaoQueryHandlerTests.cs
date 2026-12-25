@@ -11,6 +11,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Queries.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.CadastroDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
@@ -30,7 +31,8 @@ public sealed class ListarSessoesDaInscricaoQueryHandlerTests
     private readonly IUserContext _usuario = Substitute.For<IUserContext>();
     private readonly IAgendaDasBancasReader _reader = Substitute.For<IAgendaDasBancasReader>();
     private readonly CenarioDaAgendaDeTeste _agenda = new("VIDEOCONFERENCIA");
-    private readonly IParametrosDaEntrevistaRepository _parametros = Substitute.For<IParametrosDaEntrevistaRepository>();
+    private readonly List<string> _leituras = [];
+    private readonly ParametrosDaEntrevistaEmMemoria _parametros;
 
     public ListarSessoesDaInscricaoQueryHandlerTests()
     {
@@ -39,7 +41,8 @@ public sealed class ListarSessoesDaInscricaoQueryHandlerTests
         _processoId = _agenda.Banca.ProcessoSeletivoId;
         _inscricoes.ObterDonoDaAtivaPorProcessoECpfAsync(_processoId, PersonasDeTeste.FernandaDrumond, Arg.Any<CancellationToken>())
             .Returns(new DonoDaInscricao(_inscricaoId, Conta));
-        _agenda.DefinirVigente(_agenda.VersaoDaChamada);
+        _parametros = new(_leituras);
+        _agenda.Processos.ObterVersoesAsync(_processoId, Arg.Any<CancellationToken>()).Returns([_agenda.VersaoDaChamada]);
         Participar();
     }
 
@@ -100,10 +103,33 @@ public sealed class ListarSessoesDaInscricaoQueryHandlerTests
     public async Task Handle_ComTolerancia_TrazAQueValiaAoMarcar()
     {
         DefinirTolerancia(15);
+        DefinirTolerancia(25, CenarioDaAgendaDeTeste.Instante.AddMinutes(1));
         Participar(PorVideo(null));
 
         (await ListarAsync()).Value!.Single().ToleranciaDeAtrasoDaPessoaCandidataEmMinutos.Should().Be(15);
-        await _agenda.Processos.Received(1).ObterVersaoVigenteAsync(_processoId, CenarioDaAgendaDeTeste.Instante, Arg.Any<CancellationToken>());
+    }
+
+    [Fact(DisplayName = "Sessões marcadas em momentos diferentes têm cada uma a sua tolerância, com uma leitura das versões e uma do histórico")]
+    public async Task Handle_SessoesMarcadasEmMomentosDiferentes_LeemCadaBaseUmaVez()
+    {
+        DefinirTolerancia(15, CenarioDaAgendaDeTeste.Instante.AddHours(-2));
+        DefinirTolerancia(25, CenarioDaAgendaDeTeste.Instante.AddHours(-1));
+        Participar(MarcadaEm(CenarioDaAgendaDeTeste.Instante.AddHours(-3)), MarcadaEm(CenarioDaAgendaDeTeste.Instante.AddHours(-2)),
+            MarcadaEm(CenarioDaAgendaDeTeste.Instante));
+
+        IReadOnlyList<SessaoDaInscricaoDto> sessoes = (await ListarAsync()).Value!;
+
+        sessoes.Select(sessao => sessao.ToleranciaDeAtrasoDaPessoaCandidataEmMinutos).Should().Equal(null, 15, 25);
+        _leituras.Should().ContainSingle(leitura => leitura == "lê o histórico dos parâmetros");
+        await _agenda.Processos.Received(1).ObterVersoesAsync(_processoId, Arg.Any<CancellationToken>());
+    }
+
+    [Fact(DisplayName = "Sessão marcada antes de qualquer versão do edital vigorar interrompe a consulta")]
+    public async Task Handle_SessaoMarcadaSemVersaoVigente_Interrompe()
+    {
+        Participar(MarcadaEm(_agenda.VersaoDaChamada.VigenteAPartirDe.AddTicks(-1)));
+
+        await FluentActions.Awaiting(ListarAsync).Should().ThrowAsync<InvalidOperationException>();
     }
 
     [Fact(DisplayName = "Sem tolerância informada até a marcação, o campo não vem")]
@@ -162,11 +188,13 @@ public sealed class ListarSessoesDaInscricaoQueryHandlerTests
         AgendadaEm = CenarioDaAgendaDeTeste.Instante,
     };
 
-    // A unidade definiu os parâmetros da análise, que a primeira banca do edital identifica, antes de a sessão ser marcada.
-    private void DefinirTolerancia(int? minutos) => _parametros
-        .ObterVigenteEmAsync(_processoId, _agenda.Banca.BancaId, CenarioDaAgendaDeTeste.Instante, Arg.Any<CancellationToken>())
-        .Returns(DefinicaoDosParametrosDaEntrevista.Registrar(_processoId, _agenda.Banca.BancaId, null,
-            ParametrosDaEntrevista.Conferir(30, minutos, null, null).Value!, CenarioDaAgendaDeTeste.Presidencia, CenarioDaAgendaDeTeste.Instante));
+    private SessaoDaPessoaConvocada MarcadaEm(DateTimeOffset instante) => PorVideo(null) with { AgendadaEm = instante };
+
+    // A unidade define os parâmetros da análise, que a primeira banca do edital identifica; sem instante, no da marcação das sessões.
+    private void DefinirTolerancia(int? minutos, DateTimeOffset? instante = null) => _parametros.Definicoes.Add(
+        DefinicaoDosParametrosDaEntrevista.Registrar(_processoId, _agenda.Banca.BancaId, _parametros.Definicoes.LastOrDefault(),
+            ParametrosDaEntrevista.Conferir(30, minutos, null, null).Value!, CenarioDaAgendaDeTeste.Presidencia,
+            instante ?? CenarioDaAgendaDeTeste.Instante));
 
     private void Participar(params SessaoDaPessoaConvocada[] sessoes) =>
         _reader.ListarDaInscricaoAsync(_inscricaoId, Arg.Any<CancellationToken>()).Returns(sessoes);
@@ -175,5 +203,5 @@ public sealed class ListarSessoesDaInscricaoQueryHandlerTests
         JsonSerializer.SerializeToElement((await ListarAsync()).Value!.Single(), Json);
 
     private Task<Result<IReadOnlyList<SessaoDaInscricaoDto>>> ListarAsync() => ListarSessoesDaInscricaoQueryHandler.Handle(
-        new(_processoId), new InscricaoDoDono(_inscricoes, _usuario), new(_reader, _agenda.Configuracoes(), _agenda.Cifrador, new(_agenda.Configuracoes(), _parametros)), CancellationToken.None);
+        new(_processoId), new InscricaoDoDono(_inscricoes, _usuario), new(_reader, _agenda.Configuracoes(), _agenda.Cifrador, new(_agenda.Processos, _agenda.Codecs, _parametros)), CancellationToken.None);
 }
