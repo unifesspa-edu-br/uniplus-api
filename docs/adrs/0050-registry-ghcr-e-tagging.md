@@ -51,6 +51,23 @@ informed:
 > **Antes de criar a tag:** `ci.yml` e `trivy.yml` são acionados na branch e passam, porque não disparam sozinhos fora da `main`. Branch de versão anterior a esta emenda recebe também a mudança do `publish-images.yml`, porque o GitHub executa o arquivo do commit da tag.
 >
 > **O que permanece válido:** tudo o mais. Se já houver versão mais nova, `v<X>` volta a apontar para a correção; os ambientes usam a versão completa.
+>
+> **Emenda de 2026-12-25 — commit adaptado na branch de versão**
+>
+> A emenda anterior só aceita, fora da `main`, commit com a mesma mudança de um commit da `main`. A cópia pode dar conflito por causa de linhas vizinhas que a versão não tem, e a correção teria de sair numa versão da `main`, com tudo o que ela já recebeu.
+>
+> **O que muda:** o commit sem igual na `main` também é aceito se a mudança dele for a de um arquivo aprovado por PR em `.github/adaptacoes-de-versao/v<X>.<Y>/<commit original>.patch`. O `publish-images.yml` lê o arquivo da `main`, nunca da tag, e recusa a publicação se:
+>
+> - a mudança do commit diferir do arquivo aprovado, inclusive nos espaços e nas linhas vizinhas;
+> - o commit original não estiver na `main` ou já estiver na versão;
+> - a adaptação mudar arquivo que o original não muda, salvo na pasta `tests/` da raiz, ou mudar `.github/`;
+> - a adaptação apagar arquivo que o original não apaga, inclusive em `tests/`.
+>
+> **Limites, conferidos por quem aprova o PR, que compara a adaptação com o original:** a adaptação só difere do original para caber na versão ou para recusar, com erro claro, o que a versão ainda não executa; nunca para produzir resultado diferente do da `main`. Em `tests/`, muda só os testes do comportamento adaptado, e não retira nem desativa teste, salvo o que confere comportamento ausente da versão, com o motivo no PR.
+>
+> **O que deixa de valer:** a frase «Nesse caso, a correção sai numa versão da `main`», da emenda de 2026-12-24. A comparação passa a usar só o `git patch-id --verbatim`, mais rigoroso que o `git cherry`.
+>
+> **O que permanece válido:** tudo o mais. A mudança do `publish-images.yml` entra na branch de versão como cópia igual, nunca como adaptação.
 
 ## Contexto e enunciado do problema
 
@@ -139,7 +156,7 @@ Verificável por:
 - `docker pull ghcr.io/unifesspa-edu-br/uniplus-api-selecao:v0.1.0` funciona sem auth (visibilidade pública)
 - `docker pull ghcr.io/unifesspa-edu-br/uniplus-api-selecao:main` falha com 404 — `main` **não** é tag publicada
 - Tag de release `v0.1.0` produz simultaneamente `:v0.1.0`, `:v0.1`, `:v0` e `:sha-<7>`
-- Tag aplicada em commit fora de `main` faz o workflow falhar no step "Validar a origem do commit da tag" — nada é publicado. A exceção é a correção de versão da emenda de 2026-12-24
+- Tag aplicada em commit fora de `main` faz o workflow falhar no step "Validar a origem do commit da tag" — nada é publicado. A exceção é a correção de versão das emendas de 2026-12-24 e 2026-12-25
 - Helm chart consome tag por `Values.image.tag` (semver explícito), sem hardcode e sem `latest`
 
 ## Prós e contras das opções
