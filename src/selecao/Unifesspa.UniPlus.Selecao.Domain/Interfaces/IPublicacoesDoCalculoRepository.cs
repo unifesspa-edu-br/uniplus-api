@@ -10,4 +10,7 @@ public interface IPublicacoesDoCalculoRepository
 
     /// <summary>O cálculo que o ato publicou, sem rastreamento; nulo quando o ato não publicou cálculo.</summary>
     Task<PublicacaoDoCalculo?> ObterDoAtoAsync(Guid atoId, CancellationToken cancellationToken = default);
+
+    /// <summary>Entre os atos informados, os que publicaram cálculo.</summary>
+    Task<IReadOnlySet<Guid>> ListarAtosComCalculoAsync(IReadOnlyCollection<Guid> atoIds, CancellationToken cancellationToken = default);
 }

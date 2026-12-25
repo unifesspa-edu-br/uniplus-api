@@ -28,12 +28,10 @@ public sealed class LeituraDoResultadoPublicado(LeituraDosCiclosDosItens ciclos,
 
     private async Task<ResultadoPublicadoDoItem> DoAtoVigenteAsync(CiclosDosItensDoEdital lidos, IdentidadeDoItemDoEdital item, CancellationToken cancellationToken)
     {
-        if (lidos.CicloVigenteDe(OcorrenciaDaPublicacao.DoItem(item.Chave)).Publicacao is not { } original)
+        if (lidos.AtoVigenteDe(OcorrenciaDaPublicacao.DoItem(item.Chave)) is not { Id: var atoVigente })
         {
             return new ResultadoPublicadoDoItem.NaoPublicado();
         }
-
-        Guid atoVigente = lidos.Cadeias.Correcoes.CadeiaDaPublicacao(original)[^1].Id;
 
         return await publicacoes.ObterDoAtoAsync(atoVigente, cancellationToken).ConfigureAwait(false) is { } publicacao
             ? new ResultadoPublicadoDoItem.ComCalculo(atoVigente, publicacao.CalculoId)

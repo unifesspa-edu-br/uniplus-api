@@ -11,10 +11,12 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 /// <param name="TiposVigentes">Os códigos dos tipos de ato que o catálogo tem vigentes hoje.</param>
 /// <param name="ProjetarAto">Como mostrar um ato, com os documentos e a divulgação dele.</param>
 /// <param name="Recursos">Os prazos de recurso gravados e o que os recursos contra os preliminares impedem.</param>
+/// <param name="AtosComCalculo">Entre os atos vigentes dos itens alcançados que decidem a classificação, os que publicaram cálculo.</param>
 internal sealed record LeituraDosProdutosPrevistos(
     string NomeDoProcesso,
     ConfiguracaoVigente Vigente,
     CiclosDosItensDoEdital Ciclos,
     IReadOnlySet<string> TiposVigentes,
     Func<AtoDoProcesso, AtoDoProcessoDto> ProjetarAto,
-    RecursosContraOsPreliminares Recursos);
+    RecursosContraOsPreliminares Recursos,
+    IReadOnlySet<Guid> AtosComCalculo);

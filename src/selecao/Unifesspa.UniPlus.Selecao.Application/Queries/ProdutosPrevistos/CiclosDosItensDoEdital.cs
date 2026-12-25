@@ -52,6 +52,13 @@ internal sealed class CiclosDosItensDoEdital
             : new(ultima.CicloDaPublicacao!.Value, ultima, SubstituidaPor(publicacoes, ultima));
     }
 
+    /// <summary>
+    /// O ato que vale hoje para o item: a última correção da publicação do ciclo vigente, ou a própria publicação quando não há correção; nulo
+    /// enquanto o ciclo está aberto.
+    /// </summary>
+    public AtoDoProcesso? AtoVigenteDe(OcorrenciaDaPublicacao ocorrencia) =>
+        CicloVigenteDe(ocorrencia).Publicacao is { } original ? Cadeias.Correcoes.CadeiaDaPublicacao(original)[^1] : null;
+
     /// <summary>As publicações originais dos ciclos que o ciclo vigente do item substituiu, da mais antiga à mais nova.</summary>
     public IReadOnlyList<AtoDoProcesso> PublicacoesSubstituidasDe(OcorrenciaDaPublicacao ocorrencia)
     {
