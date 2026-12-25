@@ -142,7 +142,7 @@ public sealed class DadoCandidatoSementeTests
     {
         List<DadoCandidato> dados = await DadosDeSistemaAsync();
 
-        dados.Should().HaveCount(DadoCandidatoSeed.Itens.Count).And.HaveCount(84);
+        dados.Should().HaveCount(DadoCandidatoSeed.Itens.Count).And.HaveCount(85);
         dados.Select(f => f.Codigo).Should().OnlyHaveUniqueItems();
 
         foreach (DadoCandidatoSeedItem item in DadoCandidatoSeed.Itens)

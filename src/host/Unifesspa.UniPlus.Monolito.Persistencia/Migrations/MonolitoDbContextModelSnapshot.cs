@@ -5637,6 +5637,26 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             PontoResolucao = "HABILITACAO",
                             RegrasPadrao = "[]",
                             SemeadoPeloSistema = true
+                        },
+                        new
+                        {
+                            Id = new Guid("fa700000-0000-7000-8000-000000000087"),
+                            Ativo = true,
+                            Binding = "ATRIBUTO_CANDIDATO:IDADE_NO_ENVIO_DA_HABILITACAO",
+                            Cardinalidade = "VALOR_UNICO",
+                            ClassificacaoProtecao = "PESSOAL",
+                            Codigo = "IDADE_NO_ENVIO_DA_HABILITACAO",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Descricao = "Idade em anos completos do candidato no dia do primeiro envio aceito do formulário da habilitação de cada convocação, no fuso institucional, calculada pelo sistema a partir da data de nascimento. Até o envio, vale o dia da leitura; nos envios seguintes, vale o dia do primeiro envio.",
+                            Dominio = "NUMERICO",
+                            Escopo = "CANDIDATO",
+                            FinalidadeTratamento = "Conferir os documentos exigidos por idade, como o título de eleitor, a quitação eleitoral e o documento militar.",
+                            HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
+                            Nome = "Idade no envio da habilitação",
+                            Origem = "CALCULADO",
+                            PontoResolucao = "HABILITACAO",
+                            RegrasPadrao = "[]",
+                            SemeadoPeloSistema = true
                         });
                 });
 
@@ -24835,6 +24855,14 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 new
                                 {
                                     DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000086"),
+                                    Ciclo = 1,
+                                    ManifestacaoDesfavoravelVigente = false,
+                                    ManifestacoesNoCiclo = 0,
+                                    Situacao = "PENDENTE"
+                                },
+                                new
+                                {
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000087"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,
