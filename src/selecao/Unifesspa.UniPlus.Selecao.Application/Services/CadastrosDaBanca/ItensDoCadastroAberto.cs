@@ -92,6 +92,7 @@ public sealed class ItensDoCadastroAberto(DocumentosDoCadastro documentos)
         Obrigatoria = documento.Exigencia.Obrigatorio,
         Dispensada = documento.Dispensada,
         Indefinida = documento.Indefinida,
+        VinculoNaoVerificado = documento.VinculoNaoVerificado,
         SoParaConferir = soParaConferir,
         Situacao = CodigoComRotulo<SituacaoDaEntrega>.De(situacao),
     };

@@ -26,6 +26,7 @@ public static class ExigenciasDoVinculoAtivo
         return [.. formularios.Where(queCitam.Contains)];
     }
 
-    private static bool Cita(DocumentoExigido exigencia) =>
+    /// <summary>Se alguma condição da exigência cita o vínculo.</summary>
+    internal static bool Cita(DocumentoExigido exigencia) =>
         exigencia.Condicoes.Any(static c => string.Equals(c.Dado, CodigoDoDado, StringComparison.Ordinal));
 }

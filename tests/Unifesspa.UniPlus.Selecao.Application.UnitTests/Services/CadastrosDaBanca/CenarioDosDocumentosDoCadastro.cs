@@ -81,9 +81,9 @@ internal sealed class CenarioDosDocumentosDoCadastro
     }
 
     /// <summary>O envio do formulário da habilitação na convocação do cadastro; repetido, é um novo comprovante do mesmo envio.</summary>
-    internal Envio EnviarHabilitacao(CadastroALer cadastro, string? renda = null)
+    internal Envio EnviarHabilitacao(CadastroALer cadastro, string? renda = null, VinculoVerificado? vinculo = null)
     {
-        Envio envio = Registrar(cadastro.Cadastro.Encaminhamento.ConvocacaoId, Habilitacao);
+        Envio envio = Registrar(cadastro.Cadastro.Encaminhamento.ConvocacaoId, Habilitacao, vinculo);
         if (renda is not null) _rendaPorEnvio[envio.PreenchimentoId] = renda;
         return envio;
     }
@@ -91,12 +91,12 @@ internal sealed class CenarioDosDocumentosDoCadastro
     /// <summary>Um novo comprovante do envio da inscrição, como o da correção.</summary>
     internal Envio CorrigirInscricao() => Registrar(null, "INSCRICAO");
 
-    private Envio Registrar(Guid? convocacaoId, string formulario)
+    private Envio Registrar(Guid? convocacaoId, string formulario, VinculoVerificado? vinculo = null)
     {
         FormularioEnviado? enviado = _formularios.Find(f => f.ConvocacaoId == convocacaoId && f.FormularioCodigo == formulario);
         DateTimeOffset instante = ProximoEnvio ?? Instante.AddHours(_comprovantes.Count);
         if (enviado is null) _formularios.Add(enviado = new(Guid.CreateVersion7(), Processo.InscricaoId, convocacaoId, formulario, instante));
-        ComprovanteDoEnvio comprovante = new(Guid.CreateVersion7(), Processo.InscricaoId, convocacaoId, convocacaoId is null ? null : formulario, instante);
+        ComprovanteDoEnvio comprovante = new(Guid.CreateVersion7(), Processo.InscricaoId, convocacaoId, convocacaoId is null ? null : formulario, instante, vinculo);
         _comprovantes.Add(comprovante);
         return new(enviado.PreenchimentoId, comprovante.Id, comprovante.Instante);
     }

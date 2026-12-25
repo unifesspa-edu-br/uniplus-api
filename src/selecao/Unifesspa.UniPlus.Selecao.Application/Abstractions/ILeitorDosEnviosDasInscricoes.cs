@@ -9,7 +9,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </summary>
 public interface ILeitorDosEnviosDasInscricoes
 {
-    /// <summary>Os formulários enviados na inscrição e em cada convocação dela, com os comprovantes, sem nenhuma resposta.</summary>
+    /// <summary>Os formulários enviados na inscrição e em cada convocação dela, com os comprovantes, sem nenhuma resposta da pessoa.</summary>
     Task<EnviosDasInscricoes> ListarAsync(IReadOnlyCollection<Guid> inscricaoIds, CancellationToken cancellationToken);
 
     /// <summary>
@@ -41,7 +41,9 @@ public sealed record FormularioEnviado(Guid PreenchimentoId, Guid InscricaoId, G
 
 /// <param name="ConvocacaoId">A convocação do envio; nula quando o comprovante é o da inscrição.</param>
 /// <param name="FormularioCodigo">O formulário enviado para a convocação; nulo no da inscrição, que comprova todos os formulários dela.</param>
-public sealed record ComprovanteDoEnvio(Guid Id, Guid InscricaoId, Guid? ConvocacaoId, string? FormularioCodigo, DateTimeOffset Instante);
+/// <param name="Vinculo">O que se sabia do vínculo ativo de graduação da pessoa naquele envio; nulo quando não havia resposta.</param>
+public sealed record ComprovanteDoEnvio(
+    Guid Id, Guid InscricaoId, Guid? ConvocacaoId, string? FormularioCodigo, DateTimeOffset Instante, VinculoVerificado? Vinculo);
 
 /// <summary>Os documentos apresentados, os arquivos deles e o que listam os comprovantes pedidos.</summary>
 public sealed record DocumentosDosEnvios(

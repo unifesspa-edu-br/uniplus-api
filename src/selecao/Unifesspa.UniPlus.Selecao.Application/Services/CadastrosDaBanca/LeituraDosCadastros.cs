@@ -1,9 +1,11 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services.CadastrosDaBanca;
 
 using Unifesspa.UniPlus.Ingresso.Contracts;
+using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>O que se leu de um cadastro antes das respostas.</summary>
@@ -16,6 +18,10 @@ internal sealed record CadastroLido(
     CadastroALer Pedido, ResumoDaInscricaoDoProcesso Inscricao, Guid OfertaCursoId, EnviosDoCadastro Envios, ArquivosDoCadastro Arquivos)
 {
     internal EncaminhamentoDaConvocacao Encaminhamento => Pedido.Cadastro.Encaminhamento;
+
+    /// <summary>Os dados da pessoa que não vêm das respostas dela, os mesmos com que o envio se avaliou.</summary>
+    internal Dictionary<string, DadoResolvido> DadosConhecidos =>
+        DadosConhecidosDaConvocacao.De(Encaminhamento.ModalidadeDeOrigemCodigo, Envios.Vinculo);
 }
 
 /// <summary>Lê de uma vez, para vários cadastros, a inscrição, a oferta da convocação, os envios e os documentos. Não autoriza.</summary>

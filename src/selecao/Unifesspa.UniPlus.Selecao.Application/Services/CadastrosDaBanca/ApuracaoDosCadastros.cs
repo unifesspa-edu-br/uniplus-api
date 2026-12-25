@@ -97,9 +97,9 @@ public sealed class ApuracaoDosCadastros(
             : avaliacao.Avaliar(cadastro, lida, Envio(cadastro, referencias.Zona), datas.Value!, DadosDaConvocacao(cadastro, lida, referencias.Zona));
     }
 
-    // O que se sabe da pessoa só pela convocação: a modalidade em que foi convocada e a idade no primeiro envio feito para ela.
+    // O que se sabe da pessoa só pela convocação: a modalidade, o vínculo ativo de graduação e a idade no primeiro envio feito para ela.
     private static Dictionary<string, DadoResolvido> DadosDaConvocacao(CadastroLido cadastro, RespostasLidas lida, TimeZoneInfo zona) =>
-        new(ModalidadeDoCandidato.SoAModalidade(cadastro.Encaminhamento.ModalidadeDeOrigemCodigo), StringComparer.Ordinal)
+        new(cadastro.DadosConhecidos, StringComparer.Ordinal)
         {
             [IdadeNoEnvioDaHabilitacao.Dado] = IdadeNoEnvioDaHabilitacao.Calcular(lida.Formulario.Preenchimento.Respostas,
                 cadastro.Envios.PrimeiroEnvio is { } instante ? new(instante, zona) : null),
