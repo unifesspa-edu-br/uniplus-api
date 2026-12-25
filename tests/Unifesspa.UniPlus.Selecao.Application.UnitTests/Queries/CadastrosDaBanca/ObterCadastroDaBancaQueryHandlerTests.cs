@@ -116,7 +116,7 @@ public sealed class ObterCadastroDaBancaQueryHandlerTests
         CadastroAbertoDto aberto = await AbrirComNomesECpfAsync(cenario);
 
         (aberto.NomeCivil, aberto.NomeSocial).Should().Be((PersonasDeTeste.NomeFernandaDrumond, PersonasDeTeste.NomeSocialFernandaDrumond));
-        JsonSerializer.Serialize(aberto, JsonSerializerOptions.Web).Should().NotContainEquivalentOf("cpf").And.NotContain("***").And.NotContain("598.363");
+        JsonSerializer.Serialize(aberto, JsonSerializerOptions.Web).Should().NotContain("\"cpf\"").And.NotContain("***").And.NotContain("598.363");
     }
 
     private static async Task<CadastroAbertoDto> AbrirComNomesECpfAsync(CenarioDaConsultaDosCadastros cenario)

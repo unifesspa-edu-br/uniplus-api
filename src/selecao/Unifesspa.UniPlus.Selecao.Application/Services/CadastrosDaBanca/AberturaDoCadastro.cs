@@ -6,6 +6,7 @@ using Unifesspa.UniPlus.Selecao.Application.Queries.CadastrosDaBanca;
 using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Application.Services.AnaliseDosCadastros;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.Services;
 
 /// <summary>
 /// Abre um cadastro para quem o avalia ou conduz a banca, com o que a banca usa para decidir, o parecer que vale ou a última devolução e o que
@@ -34,29 +35,36 @@ public sealed class AberturaDoCadastro(AcessoAoCadastro acesso, ProjecaoDosCadas
             .LerAsync(daLista.AvaliacaoId, cadastro.NaVersao, leitor, cancellationToken).ConfigureAwait(false);
         return conteudo.IsFailure
             ? Result<CadastroAbertoDto>.Failure(conteudo.Error!)
-            : await CompletarAsync(ato, leitor, cadastro.Recebido, daLista, conteudo.Value!, cancellationToken).ConfigureAwait(false);
+            : await CompletarAsync(ato, leitor, cadastro, daLista, conteudo.Value!, cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task<Result<CadastroAbertoDto>> CompletarAsync(AtoAutorizadoDaBanca ato, LeitorDosCadastros leitor, CadastroRecebido cadastro,
+    private async Task<Result<CadastroAbertoDto>> CompletarAsync(AtoAutorizadoDaBanca ato, LeitorDosCadastros leitor, CadastroPermitido cadastro,
         CadastroDaBancaDto daLista, ConteudoDoCadastro conteudo, CancellationToken cancellationToken)
     {
         Result<IReadOnlyList<ImpedimentoDoParecerDto>> parecer = await impedimentosDoParecer
-            .ListarAsync(ato, leitor, cadastro, conteudo.Documentos, cancellationToken).ConfigureAwait(false);
+            .ListarAsync(ato, leitor, cadastro.Recebido, conteudo.Documentos, cancellationToken).ConfigureAwait(false);
         Result<IReadOnlyList<ImpedimentoDaDevolucaoDto>?> devolucao = await impedimentosDaDevolucao
-            .ListarAsync(ato, leitor, cadastro, cancellationToken).ConfigureAwait(false);
+            .ListarAsync(ato, leitor, cadastro.Recebido, cancellationToken).ConfigureAwait(false);
         if ((parecer.Error ?? devolucao.Error) is { } falha)
         {
             return Result<CadastroAbertoDto>.Failure(falha);
         }
 
-        AnaliseLida analise = await analises.LerAsync(leitor, cadastro.Avaliacao, cancellationToken).ConfigureAwait(false);
-        string versao = RevisaoDoCadastro.ETagDe(cadastro.VersaoDaAvaliacao, conteudo.Documentos.Lido.ComprovantesDaRevisao);
+        AnaliseLida analise = await analises.LerAsync(leitor, cadastro.Recebido.Avaliacao, cancellationToken).ConfigureAwait(false);
+        string versao = RevisaoDoCadastro.ETagDe(cadastro.Recebido.VersaoDaAvaliacao, conteudo.Documentos.Lido.ComprovantesDaRevisao);
         CadastroAbertoDto aberto = Aberto(daLista, conteudo, analise, versao, parecer.Value!, devolucao.Value);
-        return Result<CadastroAbertoDto>.Success(ComQuemEAPessoa(aberto, conteudo.Documentos.Lido.Identificacao));
+        return Result<CadastroAbertoDto>.Success(ComQuemEAPessoa(aberto, conteudo.Documentos.Lido.Identificacao,
+            await PodeRevelarCpfAsync(ato, cadastro.NaVersao, cancellationToken).ConfigureAwait(false)));
     }
 
-    private static CadastroAbertoDto ComQuemEAPessoa(CadastroAbertoDto aberto, IdentificacaoNoCadastro pessoa) =>
-        aberto with { NomeCivil = pessoa.NomeCivil, NomeSocial = pessoa.NomeSocial, Cpf = pessoa.Cpf };
+    // A banca que recebe o CPF no cadastro não tem o que revelar.
+    private async Task<bool?> PodeRevelarCpfAsync(AtoAutorizadoDaBanca ato, CadastroNaVersao cadastro, CancellationToken cancellationToken) =>
+        ExigenciasDaBanca.De(cadastro.Versao.Configuracao, cadastro.Banca).MostraCpfEFamilia
+            ? null
+            : await acesso.PodeRevelarOCpfAsync(ato, cadastro.Encaminhamento, cancellationToken).ConfigureAwait(false);
+
+    private static CadastroAbertoDto ComQuemEAPessoa(CadastroAbertoDto aberto, IdentificacaoNoCadastro pessoa, bool? podeRevelarCpf) =>
+        aberto with { NomeCivil = pessoa.NomeCivil, NomeSocial = pessoa.NomeSocial, Cpf = pessoa.Cpf, PodeRevelarCpf = podeRevelarCpf };
 
     private static CadastroAbertoDto Aberto(CadastroDaBancaDto daLista, ConteudoDoCadastro conteudo, AnaliseLida analise,
         string versao, IReadOnlyList<ImpedimentoDoParecerDto> doParecer, IReadOnlyList<ImpedimentoDaDevolucaoDto>? daDevolucao) =>

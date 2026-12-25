@@ -310,6 +310,10 @@ internal sealed class CenarioDaConsultaDosCadastros
             _usuario, logger ?? NullLogger.Instance, CancellationToken.None);
     }
 
+    internal Task<Result<CampoReveladoDto>> RevelarCpfAsync(Guid avaliacaoId, ILogger? logger = null) =>
+        RevelarCpfDoCadastroQueryHandler.Handle(new(Processo.ProcessoId, Ato, avaliacaoId), QuemLe(),
+            new RevelacaoDoCpfDoCadastro(Cadastros(), Leitura().Leitura, Processo.Respostas), _usuario, logger ?? NullLogger.Instance, CancellationToken.None);
+
     /// <summary>A leitura que a devolução faz antes dos bloqueios, sobre os mesmos envios e permissões da consulta.</summary>
     internal Task<Result<CadastroLidoParaADevolucao>> LerParaADevolucaoAsync(Guid avaliacaoId)
     {

@@ -94,6 +94,7 @@ internal static class RegistroDasBancasNaApplication
         services.AddScoped<ImpedimentosDoParecer>();
         services.AddScoped<ImpedimentosDaDevolucao>();
         services.AddScoped<AberturaDoArquivoDoCadastro>();
+        services.AddScoped<RevelacaoDoCpfDoCadastro>();
     }
 
     private static void AddComposicaoDasBancas(IServiceCollection services)

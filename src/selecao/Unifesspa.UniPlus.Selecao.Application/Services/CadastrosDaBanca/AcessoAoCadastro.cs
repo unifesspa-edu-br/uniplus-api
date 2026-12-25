@@ -3,9 +3,11 @@ namespace Unifesspa.UniPlus.Selecao.Application.Services.CadastrosDaBanca;
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Application.Services.AtribuicaoDosCadastros;
+using Unifesspa.UniPlus.Selecao.Application.Services.InscricaoAdministrativa;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -42,18 +44,40 @@ public sealed class AcessoAoCadastro(
     /// Decide e registra a permissão da operação sobre a avaliação da inscrição. A recusa é a do cadastro inexistente quando a pessoa não
     /// pode saber que ele existe; nula quando a operação é permitida.
     /// </summary>
-    internal async Task<DomainError?> RecusaDoAcessoAInscricaoAsync(AtoAutorizadoDaBanca ato, EncaminhamentoDaConvocacao encaminhamento,
-        PermissionRequirement permissao, CancellationToken cancellationToken)
+    internal Task<DomainError?> RecusaDoAcessoAInscricaoAsync(AtoAutorizadoDaBanca ato, EncaminhamentoDaConvocacao encaminhamento,
+        PermissionRequirement permissao, CancellationToken cancellationToken) =>
+        RecusaAsync(permissao, Recurso(ato, encaminhamento), AvaliacaoDaConvocacaoErrors.NaoEncontrada(), cancellationToken);
+
+    /// <summary>
+    /// Decide e registra a permissão de revelar o CPF da pessoa candidata, sobre a mesma avaliação da inscrição em que a consulta se decide.
+    /// A recusa é a do campo inexistente quando falta a permissão; nula quando ela foi concedida. Quem chama já conferiu o acesso ao cadastro.
+    /// </summary>
+    internal Task<DomainError?> RecusaDeRevelarOCpfAsync(
+        AtoAutorizadoDaBanca ato, EncaminhamentoDaConvocacao encaminhamento, CancellationToken cancellationToken) =>
+        RecusaAsync(PermissaoSelecao.DadosIdentificadoresRevelar.Requisito, RecursoDoCpf(ato, encaminhamento),
+            ErrosDoCampoDaInscricao.NaoEncontrado, cancellationToken);
+
+    /// <summary>
+    /// Se a pessoa poderia revelar o CPF, pela mesma decisão de <see cref="RecusaDeRevelarOCpfAsync"/>; consulta de capacidade, que não
+    /// registra.
+    /// </summary>
+    internal async Task<bool> PodeRevelarOCpfAsync(
+        AtoAutorizadoDaBanca ato, EncaminhamentoDaConvocacao encaminhamento, CancellationToken cancellationToken) =>
+        await verificador.PodeAsync(PermissaoSelecao.DadosIdentificadoresRevelar.Requisito, RecursoDoCpf(ato, encaminhamento), cancellationToken)
+            .ConfigureAwait(false) == ResultadoDoAcesso.Permitido;
+
+    private async Task<DomainError?> RecusaAsync(
+        PermissionRequirement permissao, ResourceContext recurso, DomainError naoEncontrado, CancellationToken cancellationToken)
     {
-        ResultadoDoAcesso acesso = await verificador
-            .ExigirAsync(permissao, Recurso(ato, encaminhamento), cancellationToken).ConfigureAwait(false);
-        return acesso == ResultadoDoAcesso.Permitido
-            ? null
-            : AcessoAoProcesso.RecusaOuNaoEncontrado(acesso, AvaliacaoDaConvocacaoErrors.NaoEncontrada());
+        ResultadoDoAcesso acesso = await verificador.ExigirAsync(permissao, recurso, cancellationToken).ConfigureAwait(false);
+        return acesso == ResultadoDoAcesso.Permitido ? null : AcessoAoProcesso.RecusaOuNaoEncontrado(acesso, naoEncontrado);
     }
 
     private static ResourceContext Recurso(AtoAutorizadoDaBanca ato, EncaminhamentoDaConvocacao encaminhamento) => AcessoAoProcesso.AvaliacaoDaInscricao(
         ato.Fase, encaminhamento.ProcessoSeletivoId, ato.Vinculos.EtapaId!.Value, encaminhamento.BancaId, encaminhamento.InscricaoId).Value!;
+
+    private static ResourceContext RecursoDoCpf(AtoAutorizadoDaBanca ato, EncaminhamentoDaConvocacao encaminhamento) =>
+        Recurso(ato, encaminhamento).ComCampo(ConjuntoBasicoDaInscricao.Cpf, ocorrencia: null).Value!;
 
     /// <summary>
     /// A banca na versão que a chamada segue; a que nela não distribui cadastros não tem este cadastro. Quem chama já conferiu o acesso.
