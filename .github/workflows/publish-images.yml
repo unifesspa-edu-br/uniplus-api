@@ -130,9 +130,12 @@ jobs:
         #
         # Fora de main, só passa a correção v<X>.<Y>.<Z>, com Z maior que zero,
         # que parte de uma v<X>.<Y>.0 de main, não tem merge e só acrescenta
-        # commits com a mesma mudança de um commit de main. O `git cherry` marca
-        # com `+` o commit sem igual em main, e o `git patch-id --verbatim`
-        # compara também os espaços.
+        # commits com a mesma mudança de um commit de main. O `git patch-id
+        # --verbatim` compara também os espaços e as linhas vizinhas.
+        #
+        # Quando a cópia dá conflito, o commit só passa se a mudança dele for
+        # igual à de um arquivo .github/adaptacoes-de-versao/v<X>.<Y>/<commit
+        # original>.patch, aprovado por PR e lido de main, nunca da tag.
         #
         # `${GITHUB_REF}^{commit}` peel o tag object para o commit subjacente.
         # Em tags anotadas (`git tag -a`) o ref aponta para um tag object
@@ -171,23 +174,54 @@ jobs:
             || recusar "O commit não parte de $BASE"
           MERGES=$(git rev-list --merges "$BASE_COMMIT..$TAG_COMMIT")
           [ -z "$MERGES" ] || recusar "A correção não pode conter merge"
-          SO_NA_CORRECAO=$(git cherry -v origin/main "$TAG_COMMIT" | sed -n 's/^+ //p')
-          if [ -n "$SO_NA_CORRECAO" ]; then
-            echo "$SO_NA_CORRECAO"
-            recusar "Os commits acima não têm igual em main"
-          fi
 
-          mudancas() {
-            git rev-list "$BASE_COMMIT..$1" | git diff-tree --stdin -p | git patch-id --verbatim | sort
-          }
-          NA_CORRECAO=$(mudancas "$TAG_COMMIT")
-          EM_MAIN=$(mudancas origin/main)
-          DIFERENTES=$(join -v 1 -o 1.2 <(echo "$NA_CORRECAO") <(echo "$EM_MAIN"))
-          if [ -n "$DIFERENTES" ]; then
-            echo "$DIFERENTES"
-            recusar "Os commits acima diferem dos de main nos espaços"
-          fi
-          echo "✓ Correção de $BASE, com commits que já estão em main: $TAG_COMMIT"
+          identificador() { git patch-id --verbatim | cut -d' ' -f1; }
+          arquivos() { git -c core.quotePath=false diff-tree --no-commit-id --name-only --no-renames -r "${@:2}" "$1"; }
+          EM_MAIN=$(git rev-list "$BASE_COMMIT..origin/main" | git diff-tree --stdin --full-index -p | identificador)
+          PASTA=".github/adaptacoes-de-versao/${TAG%.*}"
+          APROVADAS=""
+          ARQUIVOS=$(git ls-tree --name-only origin/main "$PASTA/")
+          while IFS= read -r ARQUIVO; do
+            ORIGINAL=$(basename "$ARQUIVO" .patch)
+            [[ $ORIGINAL =~ ^[0-9a-f]{40}$ && $ARQUIVO == "$PASTA/$ORIGINAL.patch" ]] || continue
+            APROVADAS+="$(git show "origin/main:$ARQUIVO" | identificador) $ORIGINAL"$'\n'
+          done <<<"$ARQUIVOS"
+
+          ADAPTADOS=0
+          COMMITS=$(git rev-list --reverse "$BASE_COMMIT..$TAG_COMMIT")
+          for COMMIT in $COMMITS; do
+            MUDANCA=$(git diff-tree --full-index -p "$COMMIT" | identificador)
+            [ -n "$MUDANCA" ] || recusar "O commit $COMMIT não muda nada"
+            if grep -qxF "$MUDANCA" <<<"$EM_MAIN"; then continue; fi
+
+            ORIGINAL=$(awk -v mudanca="$MUDANCA" '$1 == mudanca { print $2; exit }' <<<"$APROVADAS")
+            [[ $ORIGINAL =~ ^[0-9a-f]{40}$ ]] \
+              || recusar "O commit $COMMIT não tem igual em main nem adaptação aprovada em $PASTA"
+            git merge-base --is-ancestor "$ORIGINAL" origin/main \
+              || recusar "O original $ORIGINAL não está em main"
+            if git merge-base --is-ancestor "$ORIGINAL" "$TAG_COMMIT"; then
+              recusar "O original $ORIGINAL já está na versão"
+            fi
+            MUDADOS=$(arquivos "$COMMIT")
+            APAGADOS=$(arquivos "$COMMIT" --diff-filter=D)
+            DO_ORIGINAL=$(arquivos "$ORIGINAL")
+            APAGADOS_NO_ORIGINAL=$(arquivos "$ORIGINAL" --diff-filter=D)
+            while IFS= read -r ARQUIVO; do
+              case "$ARQUIVO" in
+                .github/* | '".github/'*) recusar "A adaptação $COMMIT não pode mudar .github" ;;
+                tests/*) ;;
+                *) grep -qxF -- "$ARQUIVO" <<<"$DO_ORIGINAL" \
+                  || recusar "A adaptação $COMMIT muda, fora de tests, arquivo que o original não muda: $ARQUIVO" ;;
+              esac
+            done <<<"$MUDADOS"
+            while IFS= read -r ARQUIVO; do
+              [ -z "$ARQUIVO" ] || grep -qxF -- "$ARQUIVO" <<<"$APAGADOS_NO_ORIGINAL" \
+                || recusar "A adaptação $COMMIT apaga arquivo que o original não apaga: $ARQUIVO"
+            done <<<"$APAGADOS"
+            echo "Adaptação aprovada em main: $COMMIT, do original $ORIGINAL"
+            ADAPTADOS=$((ADAPTADOS + 1))
+          done
+          echo "✓ Correção de $BASE, com $ADAPTADOS adaptação(ões) de commits de main: $TAG_COMMIT"
 
       - name: Login no Docker Hub
         if: ${{ env.DOCKERHUB_TOKEN != '' }}
