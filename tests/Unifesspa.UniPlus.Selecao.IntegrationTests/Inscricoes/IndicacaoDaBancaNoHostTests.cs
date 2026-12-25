@@ -282,10 +282,12 @@ public sealed class IndicacaoDaBancaNoHostTests(CascadingFixture fixture, ITestO
         (await ConvocacoesNaSituacaoAsync(cenario, rota, "ENVIO_NAO_CONCLUIDO")).Should().Equal(semEnvio);
     }
 
+    // A relação e o resumo concordam sobre quem passou a ter banca.
     private async Task ConferirDepoisDeIndicarAsync(Cenario cenario, string rota, Guid[] indicadas)
     {
         (await ConvocacoesNaSituacaoAsync(cenario, rota, "ESPERA_INDICACAO")).Should().BeEmpty();
         (await ConvocacoesNaSituacaoAsync(cenario, rota, "COM_BANCA")).Should().BeEquivalentTo(indicadas);
+        (await QuantidadesDoResumoAsync(cenario, rota)).Should().Contain([("COM_BANCA", indicadas.Length), ("ESPERA_INDICACAO", 0)]);
     }
 
     private static object Filtros(Cenario cenario, string? situacao = null) => new { analiseId = cenario.Convocados.Bancas[0], situacao };
@@ -302,6 +304,16 @@ public sealed class IndicacaoDaBancaNoHostTests(CascadingFixture fixture, ITestO
         lista.EnumerateArray().Select(static item => item.GetProperty("numeroInscricao").GetString())
             .Should().AllSatisfy(static numero => numero.Should().StartWith("UNI-"));
         return [.. lista.EnumerateArray().Select(static item => item.GetProperty("convocacaoId").GetGuid())];
+    }
+
+    private async Task<(string?, int)[]> QuantidadesDoResumoAsync(Cenario cenario, string rota)
+    {
+        using HttpResponseMessage resposta = await EnviarAsync(
+            HttpMethod.Get, $"{RotaDaFase(rota)}/convocacoes-da-analise/resumo?analiseId={cenario.Convocados.Bancas[0]}");
+        resposta.StatusCode.Should().Be(HttpStatusCode.OK);
+        resposta.Headers.CacheControl!.NoStore.Should().BeTrue();
+        return [.. (await CorpoAsync(resposta)).GetProperty("situacoes").EnumerateArray().Select(static item =>
+            (item.GetProperty("situacao").GetProperty("codigo").GetString(), item.GetProperty("quantidade").GetInt32()))];
     }
 
     private Task<HttpResponseMessage> IndicarAsync(Cenario cenario, string rota, Guid banca, Guid[] convocacoes, string? chave = null, string? conta = null) =>

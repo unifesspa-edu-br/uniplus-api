@@ -216,6 +216,10 @@ internal sealed class CenarioDaIndicacao
         Consulta().ListarAsync(new(Fase, (filtros ?? new()) with { AnaliseId = analiseId },
             new(depois?.Id, depois?.SortKey, limite, Kernel.Pagination.PaginationDirection.Next), incluirTotal), CancellationToken.None);
 
+    internal Task<Result<ResumoDasConvocacoesDaAnaliseDto>> ResumirAsync(
+        Guid? analiseId, FiltrosPedidosDasConvocacoes? filtros = null) =>
+        Consulta().ResumirAsync(new(Fase, (filtros ?? new()) with { AnaliseId = analiseId }), CancellationToken.None);
+
     private ConsultaDasConvocacoesDaAnalise Consulta() => new(new(Chamadas, Analises()), new(Convocados(), Cabem()),
         Numeros, new PaginadorEmMemoria(), new(Verificador));
 
