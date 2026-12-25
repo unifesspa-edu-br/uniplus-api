@@ -65,8 +65,9 @@ internal sealed class ParecerPelaRotaDeTeste(
     /// <param name="fixture">A API e o banco de teste.</param>
     /// <param name="funcao">A função, na banca, da pessoa que usa a API.</param>
     /// <param name="limite">O limite de cadastros em análise por pessoa; sem ele, a banca não limita.</param>
+    /// <param name="naBancaCadastrada">Se os cadastros vão à banca que a unidade cadastra ao lado da banca do edital.</param>
     internal static async Task<ParecerPelaRotaDeTeste> CriarAsync(
-        CascadingFixture fixture, FuncaoNaBanca funcao = FuncaoNaBanca.Integrante, int? limite = null)
+        CascadingFixture fixture, FuncaoNaBanca funcao = FuncaoNaBanca.Integrante, int? limite = null, bool naBancaCadastrada = false)
     {
         (Guid OfertaDeCurso, Guid Exigencia) declarado = default;
         CenarioDeDesignacaoParaAutorizacao designacoes = await CenarioDeDesignacaoParaAutorizacao.CriarAsync(
@@ -74,6 +75,7 @@ internal sealed class ParecerPelaRotaDeTeste(
             declararNaBancaDaEtapa: banca => banca.DeclararDistribuicaoDosCadastros(limite, "ESCOLHA_DO_AVALIADOR", "Entrevista").IsSuccess.Should().BeTrue(),
             declararNoProcesso: processo => declarado = ExigirNaEtapa(processo));
         CenarioDeCadastrosDaBanca cadastros = new(designacoes, await designacoes.BancaDaEtapaAsync());
+        if (naBancaCadastrada) cadastros = await cadastros.NaBancaCadastradaAsync();
         LeituraPelaRotaDeTeste leitura = new(fixture, new AssuncaoPelaRotaDeTeste(fixture, cadastros));
         ParecerPelaRotaDeTeste parecer = new(fixture, leitura, declarado.OfertaDeCurso, declarado.Exigencia);
         await parecer.PrepararAsync(funcao);
@@ -93,10 +95,10 @@ internal sealed class ParecerPelaRotaDeTeste(
     }
 
     /// <summary>O parecer que não aceita o único documento, o mais curto que a rota aceita.</summary>
-    internal object CorpoIndeferido(CadastroParaParecer cadastro, string texto) => new
+    internal object CorpoIndeferido(CadastroParaParecer cadastro, string texto, params object[] marcacoes) => new
     {
         itens = new[] { new { itemId = cadastro.ItemId, resultado = "NAO_ACEITO", motivoId = MotivoDesfavoravel, texto } },
-        marcacoes = Array.Empty<object>(),
+        marcacoes,
     };
 
     /// <summary>O <c>ETag</c> que a consulta do cadastro devolve a quem o registra.</summary>
@@ -303,11 +305,10 @@ internal sealed class ParecerPelaRotaDeTeste(
 
     private async Task<AvaliacaoDaConvocacao> EncaminharAsync(Guid chamada, Guid convocacao, Guid inscricao)
     {
-        await EncaminhamentosDeTeste.IncluirDaChamadaAsync(Designacoes, Designacoes.VersaoId, chamada,
-            new ConvocacaoDaChamada(convocacao, inscricao, Modalidade), leitura.Cenario.Banca.BancaId);
+        AvaliacaoDaConvocacao avaliacao = EncaminhamentosDeTeste.Incluir(Designacoes, new ConvocacaoDaChamada(convocacao, inscricao, Modalidade),
+            leitura.Cenario.Banca.BancaId, leitura.Cenario.PrimeiraDaAnalise, chamadaId: chamada);
         await Banco.SaveChangesAsync();
-        Guid encaminhamento = Banco.EncaminhamentosDaConvocacao.Local.Single(e => e.ConvocacaoId == convocacao).Id;
-        return Banco.AvaliacoesDaConvocacao.Local.Single(a => a.EncaminhamentoId == encaminhamento);
+        return avaliacao;
     }
 
     private async Task<Guid> IncluirComprovanteAsync(UniPlusDbContext banco, Guid convocacao, Guid inscricao)
