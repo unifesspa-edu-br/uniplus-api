@@ -77,7 +77,10 @@ internal sealed class AgendaDasBancasReader(UniPlusDbContext contexto) : IAgenda
         where avaliada.Encaminhamento.InscricaoId == inscricaoId
         orderby sessao.IniciaEm, sessao.Id
         select new SessaoDaPessoaConvocada(
-            sessao.IniciaEm, sessao.TerminaEm, sessao.Forma, sessao.Local, sessao.LinkDaEntrevista, sessao.BancaId, sessao.VersaoConfiguracaoId);
+            sessao.IniciaEm, sessao.TerminaEm, sessao.Forma, sessao.Local, sessao.LinkDaEntrevista, sessao.BancaId, sessao.VersaoConfiguracaoId)
+        {
+            AgendadaEm = sessao.AgendadaEm,
+        };
 
     private IQueryable<SessaoAgendada> Sessoes(PedidoDaAgenda pedido)
     {
