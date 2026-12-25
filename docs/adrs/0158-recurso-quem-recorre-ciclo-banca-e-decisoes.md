@@ -143,6 +143,8 @@ A Emenda 1, sobre recurso de ciclo substituído, vale também durante a 2ª inst
 
 *A Emenda 9 altera a competência para os atos do INEP e a respectiva confirmação, preservando o histórico abaixo.*
 
+*A Emenda 24 deixa a unidade escolher como o recurso é decidido, preservando o histórico abaixo.*
+
 A decisão "B" e as Emendas 1 e 2 permanecem. Esta emenda **prevalece sobre o texto anterior** onde divergir, inclusive sobre a exigência de uma banca à parte para todo recurso.
 
 - **Várias bancas.** A fase ou a etapa informa uma ou mais bancas do mesmo tipo. Cada banca tem identificação própria e permanente, separada da posição, que só ordena a ida do recurso a outra banca do mesmo tipo; mudar a ordem ou retirar banca com designação, atribuição ou recurso já vinculados é recusado, e a retificação segue a regra geral desta ADR. Bancas do mesmo tipo que atendem os mesmos candidatos dividem o trabalho entre si.
@@ -185,6 +187,8 @@ O Ingresso encaminha a convocação à banca da competência da sua modalidade d
 ## Emenda 4 (2026-11-21) — o tipo de banca declara o papel, as marcas e os tipos de decisão, e a banca guarda a cópia
 
 *A Emenda 9 ajusta a exigência de banca para os atos do INEP, preservando o histórico abaixo.*
+
+*A Emenda 24 deixa a unidade escolher como o recurso é decidido, preservando o histórico abaixo.*
 
 As decisões anteriores permanecem. Esta emenda **prevalece sobre o texto anterior** onde divergir.
 
@@ -318,6 +322,8 @@ A recusa de código de catálogo inexistente no cadastro segue a regra vigente. 
 **Referências.** UNI-REQ-0157, 0278, 0350, 0657 e 0660. [api#3703](https://github.com/unifesspa-edu-br/uniplus-api/issues/3703) · [api#3716](https://github.com/unifesspa-edu-br/uniplus-api/issues/3716) · [api#3743](https://github.com/unifesspa-edu-br/uniplus-api/issues/3743) · [api#3698](https://github.com/unifesspa-edu-br/uniplus-api/issues/3698) · [api#2330](https://github.com/unifesspa-edu-br/uniplus-api/issues/2330)
 
 ## Emenda 12 (2026-12-15) — atribuição e deliberação no recurso de primeira instância
+
+*A Emenda 24 deixa a unidade escolher como o recurso é decidido, preservando o histórico abaixo.*
 
 **Contexto.** As unidades trabalham de formas diferentes no recurso de primeira instância. Numa análise feita por um avaliador de cada vez, o recurso pode voltar a quem avaliou ou ir a outra pessoa, por distribuição automática ou por encaminhamento da presidência. Numa avaliação colegiada, o recurso pode ir a qualquer equipe apta ou exigir a mesma equipe que avaliou a pessoa. Decisões do líder técnico de 15/12/2026: a banca de recurso pode ter os mesmos avaliadores da banca de análise, com pessoas adicionais se necessário; o recurso pode ser atribuído a quem avaliou ou a outra pessoa; banca de análise e banca de recurso seguem o mesmo princípio de deliberação; e essas são capacidades configuráveis por princípio, que cada unidade escolhe no edital.
 
@@ -464,3 +470,22 @@ A contagem do prazo de recurso só classifica datas dentro do período coberto p
 ## Emenda 23 (2026-12-19) — período da fase para resolver divergências do retorno do INEP
 
 Resolver a divergência das linhas do retorno do INEP depende do período publicado da fase da banca de importação das notas do INEP, como gerar, baixar e importar. Esta decisão substitui a frase da Emenda 22 que diz que só esses três atos dependem do período. A conferência do período da fase continua num único ponto, agora usado pelos quatro atos. Consultar os conflitos não depende do período. A decisão consta da [api#2614](https://github.com/unifesspa-edu-br/uniplus-api/issues/2614).
+
+## Emenda 24 (2026-12-25) — a unidade escolhe como o recurso é decidido
+
+**Contexto.** As Emendas 3, 4 e 12 exigem votação em recursos julgados pela própria banca que avaliou, pela banca de homologação das inscrições e pela banca de segunda instância. As unidades trabalham de formas diferentes, e o sistema não deve impor uma delas.
+
+**Decisão.** Esta emenda prevalece sobre o texto anterior desta ADR onde ele exige votação ou mais de uma pessoa para decidir o recurso.
+
+- **Quem escolhe.** A unidade declara no edital se o recurso é decidido por uma só pessoa ou por votação. A regra é a mesma na primeira e na segunda instância, na banca só de recurso, na própria banca que avaliou e na de homologação das inscrições. A forma usada na avaliação não obriga a do recurso.
+- **Como se declara.** A banca em `ATO_INDIVIDUAL` sem votação do recurso decide o recurso por uma só pessoa. Há votação quando a banca é `COLEGIADA_COM_VOTACAO` ou quando a banca que avaliou em `ATO_INDIVIDUAL` declara a votação do recurso. A votação declarada pela metade continua recusada, e a regra de deliberação continua obrigatória em toda banca.
+- **Decisão por uma só pessoa.** A pessoa atribuída e autorizada decide sobre a proposta imutável e registra o sentido, o motivo, a justificativa, a autoria e o instante, como na Emenda 12.
+- **Mínimo de integrantes.** Sem votação, a banca precisa de pelo menos um integrante, no lugar do quórum. Na primeira instância continua valendo o número de corretores da regra de consolidação, quando for maior.
+- **Aviso.** A conferência da configuração avisa em quais bancas uma só pessoa decide o recurso, para o administrador confirmar com o edital. O aviso não impede a publicação.
+- **O que não muda.** A escolha da banca que julga, os impedimentos e o critério de atribuição.
+
+**Consequências.** A publicação deixa de recusar a banca que julga recurso em ato individual sem votação. O código `uniplus.selecao.banca.regra_de_deliberacao_obrigatoria` continua para a banca que não declara a regra de deliberação. A forma do documento congelado não muda.
+
+**Confirmação.** Testes de publicação aceita, sem votação do recurso, com a banca que avaliou, com a de homologação das inscrições e com a de segunda instância; de recusa da votação incompleta; do mínimo de um integrante na segunda instância; e do aviso, que não impede a publicação.
+
+**Referências.** UNI-REQ-0275, 0338, 0384, 0387 e 0454. [api#4075](https://github.com/unifesspa-edu-br/uniplus-api/issues/4075).
