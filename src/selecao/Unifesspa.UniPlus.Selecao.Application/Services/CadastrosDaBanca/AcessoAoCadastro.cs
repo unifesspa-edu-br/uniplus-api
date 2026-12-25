@@ -12,6 +12,7 @@ using Unifesspa.UniPlus.Selecao.Application.Services.InscricaoAdministrativa;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>Um cadastro que quem consulta pode abrir.</summary>
 /// <param name="Leitor">Quem consulta.</param>
@@ -128,14 +129,20 @@ public sealed class AcessoAoCadastro(QuemLeOsCadastros quemLe, ICadastrosDaBanca
         Recurso(ato, encaminhamento).ComCampo(ConjuntoBasicoDaInscricao.Cpf, ocorrencia: null).Value!;
 
     /// <summary>
-    /// A banca na versão que a chamada segue, para quem registra o parecer ou devolve o cadastro: a que nela não distribui cadastros não
+    /// A banca na versão que a chamada segue, para quem registra o parecer ou devolve o cadastro: a que nela não serve ao ato não
     /// tem este cadastro. Quem chama já conferiu o acesso.
     /// </summary>
-    internal async Task<Result<CadastroNaVersao>> NaVersaoDaChamadaAsync(CadastroRecebido cadastro, CancellationToken cancellationToken)
+    /// <param name="cadastro">O cadastro, com a convocação que a banca recebeu.</param>
+    /// <param name="queServe">
+    /// Procura a banca na configuração: o parecer de ato individual exige a que distribui cadastros; a devolução, a que os analisa.
+    /// </param>
+    /// <param name="cancellationToken">Cancelamento.</param>
+    internal async Task<Result<CadastroNaVersao>> NaVersaoDaChamadaAsync(CadastroRecebido cadastro,
+        Func<ConfiguracaoPublicada, Guid, BancaDaEtapa?> queServe, CancellationToken cancellationToken)
     {
         EncaminhamentoDaConvocacao encaminhamento = cadastro.Encaminhamento;
         ConfiguracaoVigente versao = await LerVersaoDaChamadaAsync(encaminhamento, cancellationToken).ConfigureAwait(false);
-        return BancaQueAnalisaCadastros.QueDistribui(versao.Configuracao, encaminhamento.BancaId) is { } banca
+        return queServe(versao.Configuracao, encaminhamento.BancaId) is { } banca
             ? Result<CadastroNaVersao>.Success(new(versao, banca, encaminhamento))
             : Result<CadastroNaVersao>.Failure(AvaliacaoDaConvocacaoErrors.NaoEncontrada());
     }

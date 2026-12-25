@@ -65,7 +65,8 @@ public sealed class LeituraDoCadastroParaOParecer(QuemLeOsCadastros quemLe, ICad
     private async Task<Result<CadastroLidoAntesDasTravas>> LerNaVersaoDaChamadaAsync(
         LeitorDosCadastros leitor, CadastroRecebido cadastro, CancellationToken cancellationToken)
     {
-        Result<CadastroNaVersao> permitido = await acessoAoCadastro.NaVersaoDaChamadaAsync(cadastro, cancellationToken).ConfigureAwait(false);
+        Result<CadastroNaVersao> permitido = await acessoAoCadastro
+            .NaVersaoDaChamadaAsync(cadastro, BancaQueAnalisaCadastros.QueDistribui, cancellationToken).ConfigureAwait(false);
         return permitido.IsFailure
             ? Result<CadastroLidoAntesDasTravas>.ValidationFailure(permitido.Errors)
             : await LerComOsEnviosAsync(leitor, cadastro.Avaliacao, permitido.Value!, cancellationToken).ConfigureAwait(false);

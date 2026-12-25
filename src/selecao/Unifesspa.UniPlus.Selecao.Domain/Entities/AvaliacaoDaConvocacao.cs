@@ -166,8 +166,9 @@ public sealed class AvaliacaoDaConvocacao : IIdentificavel
     public DomainError? RecusaParaDevolver() => ParecerVigenteId is null ? AvaliacaoDaConvocacaoErrors.NaoConcluida() : null;
 
     /// <summary>
-    /// Quem conduz a banca devolve o cadastro concluído para nova análise, com a mesma pessoa. O parecer deixa de ser o vigente e continua
-    /// gravado. Devolve o registro, que quem chama grava junto com a avaliação.
+    /// Quem conduz a banca devolve o cadastro concluído para nova análise: no ato individual, com a mesma pessoa; na banca que vota,
+    /// em nova votação. O parecer deixa de ser o vigente e continua gravado. Devolve o registro, que quem chama grava junto com a
+    /// avaliação.
     /// </summary>
     /// <param name="devolucaoId">O identificador da devolução, que a justificativa cifrada leva.</param>
     /// <param name="quemDevolve">A pessoa que devolve.</param>

@@ -74,7 +74,7 @@ internal sealed class CenarioDaDevolucaoDeTeste
 
     private DevolucaoDoCadastro Devolucao() => new(
         new TravasDoCadastro(Parecer.Processos, Substitute.For<IComposicaoDaBancaRepository>(), Parecer.Designacoes, Parecer.Avaliacoes),
-        new ConferenciaDaDevolucao(Parecer.Verificador, Parecer.Busca(), Parecer.SituacaoDaBanca(), new(Parecer.Inscricoes), Parecer.Avaliacoes),
+        new ConferenciaDaDevolucao(Parecer.Verificador, Parecer.SituacaoDaBanca(), new(Parecer.Inscricoes), Parecer.Avaliacoes),
         new GravacaoDaDevolucao(Parecer.Avaliacoes, Parecer.Unidade),
         new EnviosDaInscricao(_comprovantes), new AutoriaDoAto(_usuario, _relogio));
 }

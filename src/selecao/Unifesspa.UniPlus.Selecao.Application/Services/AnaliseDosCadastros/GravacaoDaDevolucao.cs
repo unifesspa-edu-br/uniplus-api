@@ -7,6 +7,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Commands;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.AnaliseDosCadastros;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -47,7 +48,9 @@ public sealed class GravacaoDaDevolucao(IAvaliacoesDaConvocacaoRepository avalia
     private static bool AlteradoAoMesmoTempo(Exception excecao) => OptimisticConcurrencyViolation.Is(excecao) ||
         ConstraintVioladaNaGravacao.NomeDaConstraintDeUnicidadeViolada(excecao) is ParecerJaDevolvido;
 
+    // O devolvido volta à análise nos dois modos de decidir. A situação da entidade é a do ato individual, que daria como
+    // disponível o cadastro da banca que vota, onde ninguém o assume.
     private CadastroDevolvidoDto Devolvido(DevolucaoLiberada liberada, DevolucaoDaAvaliacao devolucao) =>
-        new(liberada.Avaliacao.Id, devolucao.Id, devolucao.DevolvidaEm, liberada.Avaliacao.Situacao.Codigo(),
+        new(liberada.Avaliacao.Id, devolucao.Id, devolucao.DevolvidaEm, SituacaoDoCadastroNaBanca.EmAnalise.Codigo(),
             RevisaoDoCadastro.ETagDe(avaliacoes.ObterVersaoDaLinha(liberada.Avaliacao), liberada.Comprovantes));
 }

@@ -70,23 +70,27 @@ internal sealed class VotacaoPelaRotaDeTeste(CascadingFixture fixture, CenarioDe
     }
 
     internal Task<HttpResponseMessage> VotarAsync(LeituraPelaRotaDeTeste quem, CadastroEmVotacao cadastro, string? etag,
-        string sentido = "DESFAVORAVEL", string? chave = null, string observacao = Observacao) => EnviarAsync(quem, cadastro, "votos",
-            new { numeroDaVotacao = 1, sentido, marcacoes = Array.Empty<object>(), observacao }, etag, chave);
+        string sentido = "DESFAVORAVEL", string? chave = null, string observacao = Observacao, int numero = 1) => EnviarAsync(quem, cadastro,
+            "votos", new { numeroDaVotacao = numero, sentido, marcacoes = Array.Empty<object>(), observacao }, etag, chave);
 
-    internal async Task VotarComSucessoAsync(LeituraPelaRotaDeTeste quem, CadastroEmVotacao cadastro)
+    internal async Task VotarComSucessoAsync(LeituraPelaRotaDeTeste quem, CadastroEmVotacao cadastro, int numero = 1)
     {
-        using HttpResponseMessage resposta = await VotarAsync(quem, cadastro, await ETagAsync(quem, cadastro));
+        using HttpResponseMessage resposta = await VotarAsync(quem, cadastro, await ETagAsync(quem, cadastro), numero: numero);
         resposta.StatusCode.Should().Be(HttpStatusCode.Created, await resposta.Content.ReadAsStringAsync());
         resposta.Headers.CacheControl!.NoStore.Should().BeTrue();
     }
 
-    internal Task<HttpResponseMessage> EncerrarAsync(LeituraPelaRotaDeTeste quem, CadastroEmVotacao cadastro) =>
-        EnviarAsync(quem, cadastro, "encerramentos", new { numeroDaVotacao = 1 }, etag: null, chave: null);
+    internal Task<HttpResponseMessage> EncerrarAsync(LeituraPelaRotaDeTeste quem, CadastroEmVotacao cadastro, int numero = 1) =>
+        EnviarAsync(quem, cadastro, "encerramentos", new { numeroDaVotacao = numero }, etag: null, chave: null);
 
-    internal Task<HttpResponseMessage> RegistrarParecerAsync(LeituraPelaRotaDeTeste quem, CadastroEmVotacao cadastro, string? etag) =>
+    internal Task<HttpResponseMessage> RegistrarParecerAsync(
+        LeituraPelaRotaDeTeste quem, CadastroEmVotacao cadastro, string? etag, int numero = 1) =>
         EnviarAsync(quem, cadastro, "pareceres-da-votacao",
-            new { numeroDaVotacao = 1, motivoId = MotivoDesfavoravel, fundamentacao = "O documento não comprova o requisito." },
+            new { numeroDaVotacao = numero, motivoId = MotivoDesfavoravel, fundamentacao = "O documento não comprova o requisito." },
             etag, chave: null);
+
+    internal Task<HttpResponseMessage> DevolverAsync(LeituraPelaRotaDeTeste quem, CadastroEmVotacao cadastro, string? etag) =>
+        EnviarAsync(quem, cadastro, "devolucoes", new { justificativa = "O documento precisa de outra conferência." }, etag, chave: null);
 
     internal static Task<JsonElement> ConsultarAsync(LeituraPelaRotaDeTeste quem, CadastroEmVotacao cadastro) =>
         quem.CorpoAsync($"{LeituraPelaRotaDeTeste.Cadastro(cadastro.AvaliacaoId)}/votacao", "votacao-da-avaliacao");

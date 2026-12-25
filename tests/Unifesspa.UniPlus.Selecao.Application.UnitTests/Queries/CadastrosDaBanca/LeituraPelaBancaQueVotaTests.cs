@@ -151,7 +151,7 @@ public sealed class LeituraPelaBancaQueVotaTests
     }
 
     [Fact]
-    public async Task Abrir_VotacaoConcluida_QuemConduzNaoRecebeOsCamposDaDevolucao()
+    public async Task Abrir_VotacaoConcluida_QuemConduzPodeDevolver()
     {
         CenarioDaConsultaDosCadastros cenario = Cenario([.. DeQuemAvalia, PermissaoSelecao.AvaliacoesConduzir]);
         CadastroRecebido cadastro = ParecerVigenteNoCadastroAbertoTests.Receber(cenario);
@@ -159,7 +159,20 @@ public sealed class LeituraPelaBancaQueVotaTests
 
         CadastroAbertoDto aberto = (await cenario.AbrirAsync(cadastro.Avaliacao.Id)).Value!;
 
-        (aberto.Situacao, aberto.PodeDevolver, aberto.ImpedimentosDaDevolucao).Should().Be(("CONCLUIDA", null, null));
+        (aberto.Situacao, aberto.PodeDevolver).Should().Be(("CONCLUIDA", true));
+        aberto.ImpedimentosDaDevolucao.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Abrir_VotacaoSemParecer_QuemConduzRecebeOImpedimentoDaDevolucao()
+    {
+        CenarioDaConsultaDosCadastros cenario = Cenario([.. DeQuemAvalia, PermissaoSelecao.AvaliacoesConduzir]);
+        CadastroRecebido cadastro = ParecerVigenteNoCadastroAbertoTests.Receber(cenario);
+
+        CadastroAbertoDto aberto = (await cenario.AbrirAsync(cadastro.Avaliacao.Id)).Value!;
+
+        aberto.PodeDevolver.Should().BeFalse();
+        aberto.ImpedimentosDaDevolucao.Should().ContainSingle().Which.Codigo.Should().Be(AvaliacaoDaConvocacaoErrorCodes.NaoConcluida);
     }
 
     [Theory]

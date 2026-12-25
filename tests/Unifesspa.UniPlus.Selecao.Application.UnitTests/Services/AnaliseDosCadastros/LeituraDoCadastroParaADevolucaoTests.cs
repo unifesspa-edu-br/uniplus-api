@@ -55,14 +55,23 @@ public sealed class LeituraDoCadastroParaADevolucaoTests
     }
 
     [Fact]
-    public async Task Ler_ChamadaComVotacaoEVigenteIndividual_RespondeNaoEncontradoSemLerOsDocumentos()
+    public async Task Ler_ChamadaComVotacaoEVigenteIndividual_LeOCadastroPelaVersaoDaChamada()
     {
         CenarioDaConsultaDosCadastros cenario = new(
             BancaQueAvaliaCadastrosDeTeste.Criar(tipo: TipoDeBanca.AnaliseDocumental, modo: ModoDeDeliberacao.ColegiadaComVotacao), DeQuemConduz);
         CadastroRecebido cadastro = cenario.Receber(cenario.Publicar());
-        BancaDaEtapa individual = BancaQueAvaliaCadastrosDeTeste.Criar(tipo: TipoDeBanca.AnaliseDocumental);
-        cenario.Processo.Publicar([BancasDaChamadaDeTeste.Etapa(1, null, BancaDaEtapa.ReconstruirDosDadosSalvos(
-            cenario.Banca.Chave, cenario.Banca.Id, individual.Tipo, individual.RegraDeDeliberacao))]);
+        PublicarNoMesmoLugar(cenario, BancaQueAvaliaCadastrosDeTeste.Criar(tipo: TipoDeBanca.AnaliseDocumental));
+
+        (await cenario.LerParaADevolucaoAsync(cadastro.Avaliacao.Id)).IsSuccess.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Ler_ChamadaEmQueABancaNaoAnalisaCadastros_RespondeNaoEncontradoSemLerOsDocumentos()
+    {
+        CenarioDaConsultaDosCadastros cenario = new(DeQuemConduz);
+        BancaDaEtapa analisa = cenario.Banca;
+        CadastroRecebido cadastro = cenario.Receber(PublicarNoMesmoLugar(cenario, BancaQueAvaliaCadastrosDeTeste.QueConfereEPedeReenvio()));
+        PublicarNoMesmoLugar(cenario, analisa);
 
         Result<CadastroLidoParaADevolucao> resultado = await cenario.LerParaADevolucaoAsync(cadastro.Avaliacao.Id);
 
@@ -70,6 +79,11 @@ public sealed class LeituraDoCadastroParaADevolucaoTests
         await cenario.Envios.DidNotReceiveWithAnyArgs().ListarAsync(default!, default);
         await cenario.Envios.DidNotReceiveWithAnyArgs().ListarDocumentosAsync(default!, default);
     }
+
+    /// <summary>Publica outra versão com a banca informada no lugar da banca do cenário.</summary>
+    private static Guid PublicarNoMesmoLugar(CenarioDaConsultaDosCadastros cenario, BancaDaEtapa banca) =>
+        cenario.Processo.Publicar([BancasDaChamadaDeTeste.Etapa(1, null, BancaDaEtapa.ReconstruirDosDadosSalvos(
+            cenario.Banca.Chave, cenario.Banca.Id, banca.Tipo, banca.RegraDeDeliberacao))]);
 
     [Fact]
     public async Task Ler_CadastroQueNaoEDaBanca_RecusaComoNaoEncontrado()

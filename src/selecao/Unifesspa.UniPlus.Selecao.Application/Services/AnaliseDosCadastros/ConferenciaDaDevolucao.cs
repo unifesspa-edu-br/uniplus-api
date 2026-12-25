@@ -22,8 +22,8 @@ internal sealed record DevolucaoLiberada(
 /// Confere, com os bloqueios já tomados, se o cadastro pode ser devolvido. A designação que mudou e o cadastro não encontrado impedem
 /// o resto e saem sozinhos; as demais recusas saem juntas. A consulta do cadastro lê a mesma situação sem bloqueios, para avisar antes. O limite de cadastros em análise de quem avalia não impede a devolução.
 /// </summary>
-public sealed class ConferenciaDaDevolucao(IVerificadorDeAcesso verificador, BuscaDoCadastroSobTrava busca,
-    LeituraDaSituacaoDaBanca situacaoDaBanca, ConferenciaDaInscricaoDoCadastro inscricao, IAvaliacoesDaConvocacaoRepository avaliacoes)
+public sealed class ConferenciaDaDevolucao(IVerificadorDeAcesso verificador, LeituraDaSituacaoDaBanca situacaoDaBanca,
+    ConferenciaDaInscricaoDoCadastro inscricao, IAvaliacoesDaConvocacaoRepository avaliacoes)
 {
     internal async Task<Result<DevolucaoLiberada>> ConferirAsync(DevolverCadastroCommand command, CadastroRelidoParaADevolucao relido,
         Result<DevolucaoPreparada> preparada, DateTimeOffset instante, CancellationToken cancellationToken)
@@ -34,11 +34,13 @@ public sealed class ConferenciaDaDevolucao(IVerificadorDeAcesso verificador, Bus
             return Result<DevolucaoLiberada>.Failure(AtoAutorizadoDaBanca.DesignacaoMudou);
         }
 
-        AvaliacaoDaConvocacao? avaliacao = (await busca.EncontrarAsync(
-            command.AtoAutorizado, command.ProcessoSeletivoId, command.AvaliacaoId, cancellationToken).ConfigureAwait(false))?.Avaliacao;
-        return avaliacao is null
+        // Que a banca analisa este cadastro já se conferiu na leitura, pela versão que a chamada segue, e ela não muda.
+        CadastroNaBanca? cadastro = await avaliacoes
+            .ObterNaBancaAsync(command.AvaliacaoId, command.AtoAutorizado.Vinculos.BancaId, cancellationToken).ConfigureAwait(false);
+        return cadastro is null
             ? Result<DevolucaoLiberada>.Failure(AvaliacaoDaConvocacaoErrors.NaoEncontrada())
-            : await ConferirCadastroAsync(command, relido, preparada, avaliacao, instante, cancellationToken).ConfigureAwait(false);
+            : await ConferirCadastroAsync(command, relido, preparada, cadastro.Avaliacao, instante, cancellationToken)
+                .ConfigureAwait(false);
     }
 
     /// <summary>Falha quando a configuração ou a publicação não podem ser lidas; essa falha sai sozinha.</summary>

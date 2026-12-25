@@ -4,8 +4,10 @@ using NSubstitute;
 
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Application.Commands.AnaliseDosCadastros;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Commands.VotacaoNasBancas;
+using Unifesspa.UniPlus.Selecao.Application.DTOs.AnaliseDosCadastros;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.VotacaoNasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Queries.VotacaoNasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Services.AnaliseDosCadastros;
@@ -47,10 +49,6 @@ internal sealed partial class CenarioDaConsultaDosCadastros
     /// <summary>A banca perde um dos titulares, e deixa de poder decidir.</summary>
     internal void RetirarDaBanca(DesignacaoNaBanca designacao) => _integrantes.Remove(designacao);
 
-    /// <summary>O parecer da última votação encerrada do cadastro é devolvido.</summary>
-    internal void DevolverParecerDaVotacao(CadastroRecebido cadastro) =>
-        _votacoesDevolvidas.Add(_votacoesEncerradas.Last(votacao => votacao.AvaliacaoId == cadastro.Avaliacao.Id));
-
     /// <summary>A configuração muda depois de o acesso ter sido decidido.</summary>
     internal void MudarAConfiguracaoDepoisDoAcesso() =>
         Ato = new(Guid.CreateVersion7(), Ato.Fase, Ato.TipoFaseOrigemId, Ato.Vinculos);
@@ -82,6 +80,11 @@ internal sealed partial class CenarioDaConsultaDosCadastros
         RegistrarParecerDaVotacaoCommandHandler.Handle(new(Processo.ProcessoId, Ato, cadastro.Avaliacao.Id,
             precondicao ?? VersaoLida(cadastro), numero, new(motivoId, fundamentacao, [])), Parecer(), CancellationToken.None);
 
+    internal Task<Result<CadastroDevolvidoDto>> DevolverAsync(CadastroRecebido cadastro,
+        string? justificativa = "O documento precisa de outra conferência.", PrecondicaoIfMatch? precondicao = null) =>
+        DevolverCadastroCommandHandler.Handle(new(Processo.ProcessoId, Ato, cadastro.Avaliacao.Id,
+            precondicao ?? VersaoLida(cadastro), justificativa), LeituraDaDevolucao(), new(Cifrador), Devolucao(), CancellationToken.None);
+
     internal Task<Result<VotacaoDaAvaliacaoDto>> ConsultarVotacaoAsync(CadastroRecebido cadastro) =>
         ObterVotacaoDaAvaliacaoQueryHandler.Handle(new(Processo.ProcessoId, Ato, cadastro.Avaliacao.Id),
             new ConsultaDaVotacao(Leitura(Cadastros()), Votacoes, Composicoes, Situacao(), Verificador, Autoria()), CancellationToken.None);
@@ -95,6 +98,7 @@ internal sealed partial class CenarioDaConsultaDosCadastros
         Composicoes.ObterDaBancaAsync(Banca.Id, Arg.Any<CancellationToken>()).Returns(_ => new ComposicaoDaBanca(Banca.Id, _integrantes, []));
         Avaliacoes.ObterVersaoDaLinha(Arg.Any<AvaliacaoDaConvocacao>()).Returns(VersaoDaLinha);
         PrepararOsVotos();
+        PrepararAsDevolucoes();
         PrepararACifra();
     }
 
@@ -122,6 +126,12 @@ internal sealed partial class CenarioDaConsultaDosCadastros
             .Do(chamada => _votacoesEncerradas.Add(chamada.Arg<VotacaoDaAvaliacao>()));
     }
 
+    // Só o parecer da última votação encerrada pode estar valendo, e é ele que se devolve.
+    private void PrepararAsDevolucoes() =>
+        Avaliacoes.When(repositorio => repositorio.AdicionarDevolucao(Arg.Any<DevolucaoDaAvaliacao>()))
+            .Do(chamada => _votacoesDevolvidas.Add(_votacoesEncerradas.Last(
+                votacao => votacao.AvaliacaoId == chamada.Arg<DevolucaoDaAvaliacao>().AvaliacaoId)));
+
     private VotacoesDaAvaliacao Coletadas(Guid avaliacaoId) => new(avaliacaoId,
         _votos.Where(voto => voto.AvaliacaoId == avaliacaoId), _votacoesEncerradas.Where(votacao => votacao.AvaliacaoId == avaliacaoId),
         _votacoesDevolvidas.Where(votacao => votacao.AvaliacaoId == avaliacaoId).Select(static votacao => votacao.Id));
@@ -139,7 +149,12 @@ internal sealed partial class CenarioDaConsultaDosCadastros
         Cifrador.CifrarAsync(Arg.Any<ParecerEmClaro>(), Arg.Any<CancellationToken>()).Returns(chamada => new ParecerCifrado(
             chamada.Arg<ParecerEmClaro>().Conteudo.ParecerId, ConteudoCifradoDoParecer.Reidratar([1]), [],
             ConteudoCifradoDasMarcacoes.Reidratar([3])));
+        Cifrador.CifrarAsync(Arg.Any<ConteudoDaDevolucao>(), Arg.Any<CancellationToken>())
+            .Returns(TextoSensivelCifrado.Reidratar([4]));
     }
+
+    private DevolucaoDoCadastro Devolucao() => new(new(Processo.Processos, Composicoes, Designacoes, Avaliacoes),
+        ConferenciaDaDevolucaoDoCenario(), new(Avaliacoes, Unidade), new(Comprovantes), Autoria());
 
     private AutoriaDoAto Autoria() => new(_usuario, _relogio);
 
