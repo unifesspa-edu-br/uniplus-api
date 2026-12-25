@@ -61,13 +61,13 @@ public sealed partial class ConfirmacaoDaImportacaoDasNotasEndpointTests(Cascadi
         await ConcessoesDeTeste.RemoverDaPessoaAsync(fixture.Factory.Services, Marlene);
         // O host da fixture lê a configuração sem a fase do resultado: com o consumidor dele parado, quem consome é o host do teste.
         // Sem prazo: a pausa com prazo agenda a volta, que chegaria no meio de um teste seguinte.
-        await ConsumidorDaFixture().StopAndDrainAsync();
+        await ConsumidorDe(fixture.Factory).StopAndDrainAsync();
     }
 
     public async Task DisposeAsync()
     {
         await _host.DisposeAsync();
-        await ConsumidorDaFixture().StartAsync();
+        await ConsumidorDe(fixture.Factory).StartAsync();
     }
 
     [Fact(DisplayName = "A confirmação inicia o cálculo em nome de quem confirmou; repetida, devolve a mesma sem gravar outra")]
@@ -314,8 +314,8 @@ public sealed partial class ConfirmacaoDaImportacaoDasNotasEndpointTests(Cascadi
         await AguardarVigenciaAsync(novoFim);
     }
 
-    private IListeningAgent ConsumidorDaFixture() =>
-        fixture.Factory.Services.GetRequiredService<IWolverineRuntime>().Endpoints.FindListeningAgent(FilaDoCalculo)
+    private static IListeningAgent ConsumidorDe(WebApplicationFactory<HostAssemblyMarker> host) =>
+        host.Services.GetRequiredService<IWolverineRuntime>().Endpoints.FindListeningAgent(FilaDoCalculo)
             ?? throw new InvalidOperationException("O consumidor da fila do cálculo não foi encontrado.");
 
     // Todo teste que confirma espera o cálculo: a mensagem que sobra na fila seria consumida pelo host do teste seguinte.

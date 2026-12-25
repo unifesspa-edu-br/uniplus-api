@@ -25,6 +25,18 @@ internal sealed class RetencaoDaConfirmacao(string consulta) : DbTransactionInte
     internal static RetencaoDaConfirmacao DaImportacaoDeNotas() =>
         new("SELECT count(*) FROM selecao.importacoes_de_notas_do_enem WHERE processo_seletivo_id = @processoId");
 
+    /// <summary>A primeira confirmação do fim da importação das notas do processo armado, que ainda não pode ter nenhuma gravada.</summary>
+    internal static RetencaoDaConfirmacao DaConfirmacaoDasNotas() =>
+        new("SELECT count(*) FROM selecao.confirmacoes_das_notas_do_enem WHERE processo_seletivo_id = @processoId");
+
+    /// <summary>A primeira decisão de um conflito do INEP do processo armado, que ainda não pode ter nenhuma gravada.</summary>
+    internal static RetencaoDaConfirmacao DaDecisaoDoConflito() => new("""
+        SELECT count(*) FROM selecao.decisoes_do_conflito_do_inep AS decisao
+        JOIN selecao.ocorrencias_da_importacao AS ocorrencia ON ocorrencia.id = decisao.ocorrencia_id
+        JOIN selecao.importacoes_de_notas_do_enem AS importacao ON importacao.id = ocorrencia.importacao_id
+        WHERE importacao.processo_seletivo_id = @processoId
+        """);
+
     /// <summary>A inscrição do processo armado: só conta a linha gravada por esta transação ou por outra ainda sem confirmar.</summary>
     internal static RetencaoDaConfirmacao DaInscricao() => new(
         "SELECT count(*) FROM selecao.inscricoes WHERE processo_seletivo_id = @processoId AND xmin::text::bigint >= txid_snapshot_xmin(txid_current_snapshot())");
