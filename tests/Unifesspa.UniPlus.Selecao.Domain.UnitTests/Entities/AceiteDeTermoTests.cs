@@ -12,27 +12,27 @@ public sealed class AceiteDeTermoTests
     public void ValeParaAVersao_MesmaVersaoEMesmoHash_Vale()
     {
         var aceite = new AceiteDeTermo(FormularioDeTeste.CodigoDaInscricao, "A", Guid.Empty, "abc");
-        aceite.ValeParaAVersao(new TermoAdmitido(Guid.Empty, "abc")).Should().BeTrue();
+        aceite.ValeParaAVersao(new TermoAdmitido(Guid.Empty, "abc", "Termo de teste")).Should().BeTrue();
     }
 
     [Fact]
     public void ValeParaAVersao_MesmaVersaoEHashDiferente_NaoVale()
     {
         var aceite = new AceiteDeTermo(FormularioDeTeste.CodigoDaInscricao, "A", Guid.Empty, "abc");
-        aceite.ValeParaAVersao(new TermoAdmitido(Guid.Empty, "outro")).Should().BeFalse();
+        aceite.ValeParaAVersao(new TermoAdmitido(Guid.Empty, "outro", "Termo de teste")).Should().BeFalse();
     }
 
     [Fact]
     public void ValeParaAVersao_MesmoHashEVersaoDiferente_NaoVale()
     {
         var aceite = new AceiteDeTermo(FormularioDeTeste.CodigoDaInscricao, "A", Guid.Empty, "abc");
-        aceite.ValeParaAVersao(new TermoAdmitido(Guid.NewGuid(), "abc")).Should().BeFalse();
+        aceite.ValeParaAVersao(new TermoAdmitido(Guid.NewGuid(), "abc", "Termo de teste")).Should().BeFalse();
     }
 
     [Fact]
     public void ValeParaAVersao_HashDiferenteApenasNaCaixa_NaoVale()
     {
         var aceite = new AceiteDeTermo(FormularioDeTeste.CodigoDaInscricao, "A", Guid.Empty, "abc");
-        aceite.ValeParaAVersao(new TermoAdmitido(Guid.Empty, "ABC")).Should().BeFalse();
+        aceite.ValeParaAVersao(new TermoAdmitido(Guid.Empty, "ABC", "Termo de teste")).Should().BeFalse();
     }
 }

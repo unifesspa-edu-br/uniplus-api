@@ -107,7 +107,7 @@ public sealed class TermoExigidoFormulario : EntityBase, IParteDoProcesso
     public TermoDoGrafo ParaGrafo() => new(Codigo, DadosCitados);
 
     /// <summary>A versão e o conteúdo fixados para conferir o aceite.</summary>
-    public TermoAdmitido ParaAceite() => new(VersaoId, HashVersao);
+    public TermoAdmitido ParaAceite() => new(VersaoId, HashVersao, Nome);
 
     /// <summary>As condições do termo, para os vínculos e as referências a valor do processo.</summary>
     public IEnumerable<CondicaoDnf> Condicoes =>

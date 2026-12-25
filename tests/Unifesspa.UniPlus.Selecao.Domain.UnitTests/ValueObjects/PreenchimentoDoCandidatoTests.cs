@@ -126,7 +126,7 @@ public sealed class PreenchimentoDoCandidatoTests
     public void RecusasDosAceites_RepetidosEForaDaVersao_AcumulaNaOrdem()
     {
         PreenchimentoDoCandidato valor = Criar(aceites: [new(FormularioDeTeste.CodigoDaInscricao, "TERMO_FICTICIO_ALFA", Guid.Empty, "errado"), new(FormularioDeTeste.CodigoDaInscricao, "TERMO_FICTICIO_ALFA", Guid.Empty, "errado"), new(FormularioDeTeste.CodigoDaInscricao, "TERMO_FICTICIO_BETA", Guid.Empty, "x")]);
-        Dictionary<TermoNoFormulario, TermoAdmitido> termos = new() { [FormularioDeTeste.TermoDaInscricao("TERMO_FICTICIO_ALFA")] = new(Guid.Empty, "certo") };
+        Dictionary<TermoNoFormulario, TermoAdmitido> termos = new() { [FormularioDeTeste.TermoDaInscricao("TERMO_FICTICIO_ALFA")] = new(Guid.Empty, "certo", "Termo de teste") };
         IReadOnlyList<FieldError> recusas = [.. valor.RecusasDosAceites(termos)];
         recusas.Select(static r => (r.Field, r.Error.Code, r.Error.Message)).Should().Equal(
             ("aceites[0]", InscricaoErrorCodes.AceiteDeOutraVersao, "O aceite do termo não é da versão que o formulário apresenta. Recarregue a página e aceite o termo exibido."),
@@ -141,8 +141,8 @@ public sealed class PreenchimentoDoCandidatoTests
         PreenchimentoDoCandidato valor = Criar(aceites: [new("INSCRICAO", "VERACIDADE", Guid.Empty, "abc"), new("HABILITACAO", "VERACIDADE", Guid.Empty, "abc")]);
         Dictionary<TermoNoFormulario, TermoAdmitido> termos = new()
         {
-            [new("INSCRICAO", "VERACIDADE")] = new(Guid.Empty, "abc"),
-            [new("HABILITACAO", "VERACIDADE")] = new(Guid.Empty, "abc"),
+            [new("INSCRICAO", "VERACIDADE")] = new(Guid.Empty, "abc", "Termo de teste"),
+            [new("HABILITACAO", "VERACIDADE")] = new(Guid.Empty, "abc", "Termo de teste"),
         };
 
         valor.RecusasDosAceites(termos).Should().BeEmpty();
@@ -158,8 +158,8 @@ public sealed class PreenchimentoDoCandidatoTests
         ]);
         Dictionary<TermoNoFormulario, TermoAdmitido> termos = new()
         {
-            [new("INSCRICAO", "VERACIDADE")] = new(Guid.Empty, "abc"),
-            [new("HABILITACAO", "VERACIDADE")] = new(Guid.Empty, "abc"),
+            [new("INSCRICAO", "VERACIDADE")] = new(Guid.Empty, "abc", "Termo de teste"),
+            [new("HABILITACAO", "VERACIDADE")] = new(Guid.Empty, "abc", "Termo de teste"),
         };
 
         valor.RecusasDosAceites(termos).Select(static r => (r.Field, r.Error.Code)).Should().Equal(("aceites[2]", InscricaoErrorCodes.AceiteRepetido));
@@ -173,14 +173,14 @@ public sealed class PreenchimentoDoCandidatoTests
         RespostasAdmitidas admitidas = Admitidas with
         {
             Termos = new Dictionary<TermoNoFormulario, TermoAdmitido>
-            { [FormularioDeTeste.TermoDaInscricao("A")] = new(Guid.Empty, "abc"), [FormularioDeTeste.TermoDaInscricao("B")] = new(Guid.Empty, "abc") }
+            { [FormularioDeTeste.TermoDaInscricao("A")] = new(Guid.Empty, "abc", "Termo de teste"), [FormularioDeTeste.TermoDaInscricao("B")] = new(Guid.Empty, "abc", "Termo de teste") }
         };
 
         valor.ComAceitesAdmitidos(admitidas).Aceites.Should().Equal(valido);
     }
 
     private static Dictionary<TermoNoFormulario, TermoAdmitido> TermosAdmitidosDaInscricao(params string[] codigos) =>
-        codigos.ToDictionary(static c => FormularioDeTeste.TermoDaInscricao(c), static _ => new TermoAdmitido(Guid.Empty, "abc"));
+        codigos.ToDictionary(static c => FormularioDeTeste.TermoDaInscricao(c), static _ => new TermoAdmitido(Guid.Empty, "abc", "Termo de teste"));
 
     [Fact]
     public void ComAceitesAdmitidos_RecusasDeVersao_DescartaRecusadosEMantemApenasNaoRecusados()
@@ -202,7 +202,7 @@ public sealed class PreenchimentoDoCandidatoTests
     {
         PreenchimentoDoCandidato valor = Criar(aceites: [new(FormularioDeTeste.CodigoDaInscricao, "A", Guid.Empty, "abc"), new(FormularioDeTeste.CodigoDaInscricao, "A", Guid.NewGuid(), "errado"),
             new(FormularioDeTeste.CodigoDaInscricao, "FORA", Guid.Empty, "abc"), new(FormularioDeTeste.CodigoDaInscricao, "B", Guid.NewGuid(), "abc")]);
-        Dictionary<TermoNoFormulario, TermoAdmitido> termos = new() { [FormularioDeTeste.TermoDaInscricao("A")] = new(Guid.Empty, "abc"), [FormularioDeTeste.TermoDaInscricao("B")] = new(Guid.Empty, "abc") };
+        Dictionary<TermoNoFormulario, TermoAdmitido> termos = new() { [FormularioDeTeste.TermoDaInscricao("A")] = new(Guid.Empty, "abc", "Termo de teste"), [FormularioDeTeste.TermoDaInscricao("B")] = new(Guid.Empty, "abc", "Termo de teste") };
 
         valor.RecusasDosAceites(termos).Select(static r => (r.Field, r.Error.Code)).Should().Equal(
             ("aceites[1]", InscricaoErrorCodes.AceiteRepetido),

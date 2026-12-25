@@ -61,8 +61,8 @@ internal static class InscricaoDeTeste
         new HashSet<Guid> { OfertaDoProcesso },
         new Dictionary<TermoNoFormulario, TermoAdmitido>()
         {
-            [FormularioDeTeste.TermoDaInscricao(TermoLgpd)] = new(VersaoDoTermoLgpd, HashDoTermoLgpd),
-            [FormularioDeTeste.TermoDaInscricao(TermoVeracidade)] = new(VersaoDoTermoVeracidade, HashDoTermoVeracidade),
+            [FormularioDeTeste.TermoDaInscricao(TermoLgpd)] = new(VersaoDoTermoLgpd, HashDoTermoLgpd, "Termo de teste"),
+            [FormularioDeTeste.TermoDaInscricao(TermoVeracidade)] = new(VersaoDoTermoVeracidade, HashDoTermoVeracidade, "Termo de teste"),
         }, FormulariosDasRespostas.Vazio);
 
     internal static readonly Dictionary<string, DefinicaoDaResposta> DefinicoesDosDerivados = new(StringComparer.Ordinal)

@@ -117,7 +117,7 @@ public static class VeredictoDeSubmissao
             TermoNoFormulario? exigido = TermoExigidoDaAvaliacao(termo, termosExigidos.Keys);
             if (exigido is null || !TemAceiteDoTermo(exigido, aceites))
             {
-                yield return Independente(RecusaDoTermo(termo, exigido));
+                yield return Independente(RecusaDoTermo(termo, exigido is null ? null : termosExigidos[exigido].Nome));
             }
         }
     }
@@ -126,13 +126,8 @@ public static class VeredictoDeSubmissao
     /// O campo é o código da avaliação, prefixado pelo formulário: o mesmo código de termo pode ser exigido em mais
     /// de um formulário, e cada um é uma recusa própria.
     /// </summary>
-    private static FieldError RecusaDoTermo(AvaliacaoTermo termo, TermoNoFormulario? exigido)
-    {
-        string descricao = exigido is null
-            ? $"O termo '{termo.Codigo}'"
-            : $"O termo '{exigido.Codigo}' do formulário '{exigido.FormularioCodigo}'";
-        return Recusa(termo.Codigo, InscricaoErrorCodes.TermoNaoAceito, $"{descricao} é obrigatório e não foi aceito.");
-    }
+    private static FieldError RecusaDoTermo(AvaliacaoTermo termo, string? nome) => Recusa(termo.Codigo, InscricaoErrorCodes.TermoNaoAceito,
+        nome is null ? "Um termo obrigatório do formulário não foi aceito." : $"O termo «{nome}» é obrigatório e não foi aceito.");
 
     /// <summary>
     /// A avaliação usa o código prefixado pelo formulário (<see cref="DefinicaoDoProcesso.CodigoDoTermo"/>),

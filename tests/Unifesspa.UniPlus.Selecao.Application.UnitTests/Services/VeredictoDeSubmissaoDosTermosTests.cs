@@ -15,7 +15,7 @@ using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.ApoioDoVer
 
 /// <summary>
 /// Os termos no resultado da submissão: o termo obrigatório sem aceite recusa; o aceite de outra versão ou com outro
-/// hash não recusa o termo aqui, porque tem recusa própria no domínio; a recusa cita o formulário que exige o termo.
+/// hash não recusa o termo aqui, porque tem recusa própria no domínio; a recusa diz o nome do termo, e o campo dela, o formulário que o exige.
 /// </summary>
 public sealed class VeredictoDeSubmissaoDosTermosTests
 {
@@ -114,8 +114,20 @@ public sealed class VeredictoDeSubmissaoDosTermosTests
         recusas.Select(static r => r.Field).Should().Equal(
             CodigoPrefixadoDe(FormularioDeTeste.CodigoDaInscricao, "DECLARACAO_VERACIDADE"), CodigoPrefixadoDe(outroFormulario, "DECLARACAO_VERACIDADE"));
         recusas.Should().OnlyContain(static r => r.Error.Code == "Inscricao.TermoNaoAceito");
-        recusas[0].Error.Message.Should().Contain($"'{FormularioDeTeste.CodigoDaInscricao}'");
-        recusas[1].Error.Message.Should().Contain($"'{outroFormulario}'");
+        recusas.Should().OnlyContain(static r => r.Error.Message == $"O termo «{NomeDoTermo}» é obrigatório e não foi aceito.");
+    }
+
+    [Fact(DisplayName = "O termo obrigatório que a versão não lista também recusa, sem mostrar o código dele no texto")]
+    public void Avaliar_TermoForaDaVersao_RecusaSemOCodigo()
+    {
+        AvaliacaoTermo termo = new(CodigoPrefixado, Ternario.Verdadeiro, Ternario.Verdadeiro);
+        AvaliacaoFormulario avaliacao = AvaliacaoCom(new Dictionary<string, DadoResolvido>(StringComparer.Ordinal), termos: [termo]);
+
+        FieldError recusa = VeredictoDeSubmissao.Avaliar(avaliacao, SemTermos, SemAceites, DiaDoEnvio).Should().ContainSingle().Subject;
+
+        recusa.Field.Should().Be(CodigoPrefixado);
+        recusa.Error.Code.Should().Be("Inscricao.TermoNaoAceito");
+        recusa.Error.Message.Should().Be("Um termo obrigatório do formulário não foi aceito.");
     }
 
     [Fact(DisplayName = "Termo opcional não aceito não recusa")]

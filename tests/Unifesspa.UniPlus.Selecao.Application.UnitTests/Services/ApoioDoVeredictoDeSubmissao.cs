@@ -23,13 +23,15 @@ internal static class ApoioDoVeredictoDeSubmissao
         IReadOnlyList<AvaliacaoGrupo>? grupos = null) =>
         new(dados, itens ?? [], termos ?? [], grupos ?? [], []);
 
+    internal const string NomeDoTermo = "Declaração de veracidade";
+
     internal static Dictionary<TermoNoFormulario, TermoAdmitido> TermoExigido(
         string codigo, Guid versaoId, string hash, string formulario = FormularioDeTeste.CodigoDaInscricao) =>
-        new Dictionary<TermoNoFormulario, TermoAdmitido> { [new TermoNoFormulario(formulario, codigo)] = new TermoAdmitido(versaoId, hash) };
+        new Dictionary<TermoNoFormulario, TermoAdmitido> { [new TermoNoFormulario(formulario, codigo)] = new TermoAdmitido(versaoId, hash, NomeDoTermo) };
 
     internal static Dictionary<TermoNoFormulario, TermoAdmitido> TermoExigidoEm(Guid versaoId, params string[] formularios) =>
         formularios.ToDictionary(
-            static formulario => new TermoNoFormulario(formulario, "DECLARACAO_VERACIDADE"), _ => new TermoAdmitido(versaoId, new string('a', 64)));
+            static formulario => new TermoNoFormulario(formulario, "DECLARACAO_VERACIDADE"), _ => new TermoAdmitido(versaoId, new string('a', 64), NomeDoTermo));
 
     internal static AvaliacaoFormulario AvaliacaoComTermoEm(params string[] formularios) => AvaliacaoCom(
         new Dictionary<string, DadoResolvido>(StringComparer.Ordinal),

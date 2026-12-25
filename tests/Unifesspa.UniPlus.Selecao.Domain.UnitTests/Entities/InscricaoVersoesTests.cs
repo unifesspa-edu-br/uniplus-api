@@ -169,8 +169,8 @@ public sealed class InscricaoVersoesTests
             },
             Termos = new Dictionary<TermoNoFormulario, TermoAdmitido>()
             {
-                [FormularioDeTeste.TermoDaInscricao(TermoLgpd)] = new(VersaoDoTermoLgpd, "hash-lgpd-v3"),
-                [FormularioDeTeste.TermoDaInscricao(TermoVeracidade)] = new(VersaoDoTermoVeracidade, HashDoTermoVeracidade),
+                [FormularioDeTeste.TermoDaInscricao(TermoLgpd)] = new(VersaoDoTermoLgpd, "hash-lgpd-v3", "Termo de teste"),
+                [FormularioDeTeste.TermoDaInscricao(TermoVeracidade)] = new(VersaoDoTermoVeracidade, HashDoTermoVeracidade, "Termo de teste"),
             },
         };
 
