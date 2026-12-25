@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 using Unifesspa.UniPlus.Regras.Formularios;
+using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 
@@ -69,6 +70,15 @@ public sealed class ColetaDeclarada
     public IReadOnlyList<TermoExigidoFormulario> TermosExigidos { get; }
 
     public IReadOnlyList<OpcaoDoDado> OpcoesDeclaradas { get; }
+
+    /// <summary>Os códigos das edições do ENEM que o processo aceita, na ordem declarada.</summary>
+    public IReadOnlyList<string> EdicoesDoEnemDeclaradas => [.. EdicoesDoEnemEm(OpcoesDeclaradas)];
+
+    /// <summary>Os códigos das edições do ENEM entre as opções declaradas.</summary>
+    public static IEnumerable<string> EdicoesDoEnemEm(IEnumerable<OpcaoDoDado> opcoesDeclaradas) =>
+        opcoesDeclaradas
+            .Where(static opcao => string.Equals(opcao.DadoCodigo, EdicaoDoEnem.Dado, StringComparison.Ordinal))
+            .Select(static opcao => opcao.Codigo);
 
     public IReadOnlyList<ConfiguracaoDerivacaoDado> RegrasDerivacao { get; }
 

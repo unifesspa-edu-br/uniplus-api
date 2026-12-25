@@ -18,6 +18,7 @@ internal static class ManifestoDeExigenciasDadosEFormulario
             ["Campos", "GruposColetados", "Formularios", "TermosExigidos", "OpcoesDosDados", "RegrasDerivacao", "ReferenciaTemporalDados"],
             [
                 ("OpcoesDeclaradas", "Projeção das opções dos dados, sem os limites de escolhas."),
+                ("EdicoesDoEnemDeclaradas", "Projeção de OpcoesDeclaradas: os códigos das edições do ENEM, na ordem declarada."),
                 ("Itens", "Projeção de Campos que exclui os campos de grupos repetíveis."),
                 ("FormulariosDeclarados", "Projeção de Formularios na forma que as regras de alcance e de código leem — recomputada, nunca persistida."),
             ]),

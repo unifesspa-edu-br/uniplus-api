@@ -7,6 +7,7 @@ using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// A edição do exame de cada condição de confirmação do INEP precisa ser uma das edições do ENEM que o processo declara
@@ -34,9 +35,7 @@ internal static class EdicoesDoExameDaHomologacao
     }
 
     internal static HashSet<string> EdicoesDeclaradas(IReadOnlyList<OpcaoDoDado> opcoesDeclaradas) =>
-        [.. opcoesDeclaradas
-            .Where(static opcao => string.Equals(opcao.DadoCodigo, EdicaoDoEnem.Dado, StringComparison.Ordinal))
-            .Select(static opcao => opcao.Codigo)];
+        [.. ColetaDeclarada.EdicoesDoEnemEm(opcoesDeclaradas)];
 
     private static IEnumerable<FieldError> CausasDaRegra(RegraDeHomologacaoDasInscricoes regra, int posicaoDaFase, HashSet<string> declaradas) =>
         regra.Alternativas.SelectMany((alternativa, posicaoDaAlternativa) => alternativa.Condicoes

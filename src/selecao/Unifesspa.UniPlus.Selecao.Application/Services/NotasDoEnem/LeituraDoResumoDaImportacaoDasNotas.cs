@@ -22,7 +22,7 @@ public sealed class LeituraDoResumoDaImportacaoDasNotas(ILeitorDasEdicoesDoEnem 
         ConfiguracaoPublicada configuracao, CalculoConferido conferido, CancellationToken cancellationToken)
     {
         IReadOnlyList<ResumoDaEdicaoDoEnem> resumos = await edicoes.ResumirAsync(
-            processoSeletivoId, etapaProcessoId, EdicoesDeclaradas(configuracao), cancellationToken).ConfigureAwait(false);
+            processoSeletivoId, etapaProcessoId, configuracao.Coleta.EdicoesDoEnemDeclaradas, cancellationToken).ConfigureAwait(false);
         List<EdicaoLida> lidas = [];
         foreach (ResumoDaEdicaoDoEnem resumo in resumos)
         {
@@ -35,11 +35,6 @@ public sealed class LeituraDoResumoDaImportacaoDasNotas(ILeitorDasEdicoesDoEnem 
             ?? await participantes.ContarAsync(processoSeletivoId, cancellationToken).ConfigureAwait(false);
         return Montar(lidas, inscricoes, conferido.Contagem);
     }
-
-    private static string[] EdicoesDeclaradas(ConfiguracaoPublicada configuracao) =>
-        [.. configuracao.Coleta.OpcoesDeclaradas
-            .Where(static opcao => string.Equals(opcao.DadoCodigo, EdicaoDoEnem.Dado, StringComparison.Ordinal))
-            .Select(static opcao => opcao.Codigo)];
 
     private static (ConflitoDoRetornoDoInep Conflito, bool Pendente)[] VigentesCompletos(
         IReadOnlyList<ConflitoDoRetornoDoInep> encontrados, ConfiguracaoPublicada configuracao, Guid etapaProcessoId, string edicao)
