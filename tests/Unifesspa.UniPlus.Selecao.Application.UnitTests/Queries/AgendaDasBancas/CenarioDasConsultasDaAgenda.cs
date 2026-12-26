@@ -25,6 +25,7 @@ internal sealed class CenarioDasConsultasDaAgenda
 {
     internal static readonly PaginaPedida PrimeiraPagina = new(null, null, 20, PaginationDirection.Next, IncluirTotal: false);
     private readonly DecisoesDeAcessoDeTeste _acesso;
+    private readonly Dictionary<Guid, string> _numeros = [];
 
     /// <param name="permissao">A permissão pela qual a pessoa entrou.</param>
     /// <param name="forma">A forma da sessão que a banca declara.</param>
@@ -37,6 +38,8 @@ internal sealed class CenarioDasConsultasDaAgenda
         Acesso = new(Agenda.Ato, (DecisaoPermitida)_acesso.Decidir(permissao.Requisito, banca));
         Identificacao.LerNomesAsync(default, default!, default).ReturnsForAnyArgs(
             chamada => chamada.Arg<IReadOnlyCollection<Guid>>().ToDictionary(id => id, NomeDe));
+        Reader.LerNumerosAsync(default!, default).ReturnsForAnyArgs(
+            chamada => chamada.Arg<IReadOnlyCollection<Guid>>().ToDictionary(id => id, id => _numeros[id]));
         Mostrar();
     }
 
@@ -57,8 +60,12 @@ internal sealed class CenarioDasConsultasDaAgenda
     /// <summary>O nome de exibição que a leitura dos nomes devolve para a inscrição.</summary>
     internal static string NomeDe(Guid inscricaoId) => $"Pessoa de Exemplo {inscricaoId:N}";
 
-    internal static ParticipacaoNaSessao Participacao(SessaoAgendada sessao, string numero, bool vigente = true) =>
-        new(sessao.Id, Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(), numero, vigente);
+    internal ParticipacaoNaSessao Participacao(SessaoAgendada sessao, string numero, bool vigente = true)
+    {
+        ParticipacaoNaSessao participacao = new(sessao.Id, Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(), vigente);
+        _numeros.Add(participacao.InscricaoId, numero);
+        return participacao;
+    }
 
     /// <summary>Uma sessão marcada nesta chamada, com as participações que o teste declarar.</summary>
     internal SessaoNaAgenda Sessao(DadosDaSessaoNoPedido dados, params (string Numero, bool Vigente)[] participacoes)
