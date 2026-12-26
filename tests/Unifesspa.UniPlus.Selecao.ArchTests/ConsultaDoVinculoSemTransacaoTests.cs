@@ -30,10 +30,12 @@ public sealed class ConsultaDoVinculoSemTransacaoTests
         regra.Check(ArquiteturaDaSelecao.Produto);
     }
 
-    [Fact(DisplayName = "O comando que verifica o vínculo dispensa a transação")]
-    public void Verificacao_DispensaATransacao()
+    [Theory(DisplayName = "Os comandos que verificam o vínculo dispensam a transação")]
+    [InlineData(typeof(VerificarVinculoNaConvocacaoCommandHandler))]
+    [InlineData(typeof(VerificarVinculoDosConvocadosCommandHandler))]
+    public void Verificacoes_DispensamATransacao(Type handler)
     {
-        IArchRule regra = MethodMembers().That().AreDeclaredIn(typeof(VerificarVinculoNaConvocacaoCommandHandler))
+        IArchRule regra = MethodMembers().That().AreDeclaredIn(handler)
             .And().HaveNameStartingWith("Handle(")
             .Should().HaveAnyAttributes(typeof(NonTransactionalAttribute))
             .Because("a transação aberta antes da consulta seguraria uma conexão do banco por pessoa durante a espera");
@@ -41,12 +43,13 @@ public sealed class ConsultaDoVinculoSemTransacaoTests
         regra.Check(ArquiteturaDaSelecao.Produto);
     }
 
-    [Fact(DisplayName = "Na aplicação, só a verificação pedida pela pessoa convocada e a consulta das inscrições chegam ao sistema acadêmico")]
+    [Fact(DisplayName = "Na aplicação, só as verificações previstas e a consulta das inscrições chegam ao sistema acadêmico")]
     public void Aplicacao_SoQuemEstaPrevistoChegaAConsulta()
     {
         SoQuemPodeUsa(typeof(ConsultaAoSistemaAcademico), typeof(ConsultaDoVinculoPorChamada), typeof(ConsultaDoVinculoDasInscricoes));
-        SoQuemPodeUsa(typeof(ConsultaDoVinculoPorChamada), typeof(VerificacaoDoVinculoNaConvocacao));
+        SoQuemPodeUsa(typeof(ConsultaDoVinculoPorChamada), typeof(VerificacaoDoVinculoNaConvocacao), typeof(VerificacaoDoVinculoDosConvocados));
         SoQuemPodeUsa(typeof(VerificacaoDoVinculoNaConvocacao), typeof(VerificarVinculoNaConvocacaoCommandHandler));
+        SoQuemPodeUsa(typeof(VerificacaoDoVinculoDosConvocados), typeof(VerificarVinculoDosConvocadosCommandHandler));
     }
 
     private static void SoQuemPodeUsa(Type usado, params Type[] quemPode)

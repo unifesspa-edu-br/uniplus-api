@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes;
 
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 
@@ -14,6 +15,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 using Unifesspa.UniPlus.Host;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
 using Unifesspa.UniPlus.Monolito.Persistencia;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
@@ -135,6 +137,16 @@ internal sealed class CandidataInscritaDeTeste : IAsyncDisposable
     /// <summary>Pede a verificação do vínculo ativo de graduação para a convocação.</summary>
     public Task<HttpResponseMessage> VerificarVinculoAsync(Guid convocacaoId) => InscricaoPelaBordaDeTeste.EnviarAsync(
         _cliente, HttpMethod.Post, $"{Rota}/convocacoes/{convocacaoId}/consulta-de-vinculo", "consulta-de-vinculo", null, null, null);
+
+    public async Task<HttpResponseMessage> VerificarVinculoDosConvocadosAsync(Guid faseId, Guid chamadaId, string conta)
+    {
+        string rota = $"/api/selecao/processos-seletivos/{Processo.Id}/fases/{faseId}/chamadas/{chamadaId}/convocacoes/consulta-de-vinculo";
+        using HttpRequestMessage pedido = new(HttpMethod.Post, new Uri(rota, UriKind.Relative));
+        pedido.Headers.Authorization = new AuthenticationHeaderValue(TestAuthHandler.AuthorizationScheme, TestAuthHandler.TokenValue);
+        pedido.Headers.TryAddWithoutValidation(TestAuthHandler.UserIdHeader, conta);
+        pedido.Headers.TryAddWithoutValidation("Accept", "application/vnd.uniplus.consulta-de-vinculo-dos-convocados.v1+json");
+        return await _cliente.SendAsync(pedido);
+    }
 
     public Task<HttpResponseMessage> ListarAsync() => InscricaoPelaBordaDeTeste.EnviarAsync(
         _cliente, HttpMethod.Get, $"{Rota}/convocacoes", "convocacoes-da-inscricao", null, null, null);

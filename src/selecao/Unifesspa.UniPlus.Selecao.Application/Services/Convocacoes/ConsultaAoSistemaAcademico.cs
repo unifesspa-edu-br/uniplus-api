@@ -12,8 +12,14 @@ using Kernel.Domain.ValueObjects;
 /// </remarks>
 public sealed class ConsultaAoSistemaAcademico(IConsultaDoVinculoAtivo consulta, TimeProvider relogio)
 {
+    /// <summary>Quantidade máxima aceita pelo sistema acadêmico em cada consulta.</summary>
+    public const int MaximoPorGrupo = IConsultaDoVinculoAtivo.MaximoDeCpfs;
+
     /// <summary>Quanto se espera por todos os grupos de uma consulta.</summary>
     public static readonly TimeSpan TempoLimite = TimeSpan.FromSeconds(15);
+
+    /// <summary>Quantas vezes, no máximo, um grupo é consultado, contando a primeira.</summary>
+    public const int MaximoDeConsultasComReducao = 4;
 
     /// <summary>
     /// Consulta em grupos, um de cada vez, e para no primeiro sem resposta ou no fim do tempo. Quem não teve resposta não aparece,
@@ -33,6 +39,37 @@ public sealed class ConsultaAoSistemaAcademico(IConsultaDoVinculoAtivo consulta,
         }
 
         return respostas;
+    }
+
+    /// <summary>
+    /// Consulta um só grupo. Com resposta inesperada, repete com a primeira metade, até <see cref="MaximoDeConsultasComReducao"/>
+    /// consultas no mesmo tempo limite: uma pessoa que faça falhar o grupo não impede a resposta das outras.
+    /// </summary>
+    public async Task<IReadOnlyDictionary<Cpf, bool>> ConsultarGrupoComReducaoAsync(
+        IReadOnlyCollection<Cpf> cpfs, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(cpfs);
+        Cpf[] grupo = cpfs.Distinct().ToArray();
+        if (grupo.Length == 0) return new Dictionary<Cpf, bool>();
+        if (grupo.Length > IConsultaDoVinculoAtivo.MaximoDeCpfs)
+            throw new ArgumentException("O grupo excede o limite da consulta.", nameof(cpfs));
+        using CancellationTokenSource prazo = new(TempoLimite, relogio);
+        using CancellationTokenSource limite = CancellationTokenSource.CreateLinkedTokenSource(prazo.Token, cancellationToken);
+        return await ConsultarComReducaoAsync(grupo, limite.Token, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<IReadOnlyDictionary<Cpf, bool>> ConsultarComReducaoAsync(
+        Cpf[] grupo, CancellationToken limite, CancellationToken cancellationToken)
+    {
+        for (int consultas = 0; consultas < MaximoDeConsultasComReducao && !limite.IsCancellationRequested; consultas++)
+        {
+            ResultadoDaConsultaDoVinculo? resultado = await ConsultarGrupoAsync(grupo, limite, cancellationToken).ConfigureAwait(false);
+            if (resultado is VinculosObtidos obtidos && !limite.IsCancellationRequested) return obtidos.PossuiVinculoAtivo;
+            if (resultado is not VinculosNaoObtidos { Motivo: MotivoDaConsultaNaoObtida.RespostaInesperada } || grupo.Length == 1) break;
+            grupo = grupo[..(grupo.Length / 2)];
+        }
+        cancellationToken.ThrowIfCancellationRequested();
+        return new Dictionary<Cpf, bool>();
     }
 
     // O cancelamento pedido por quem chama segue adiante; o fim do tempo é só falta de resposta.

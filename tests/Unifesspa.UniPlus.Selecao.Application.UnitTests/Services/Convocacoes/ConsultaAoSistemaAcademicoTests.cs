@@ -105,6 +105,73 @@ public sealed class ConsultaAoSistemaAcademicoTests
         _grupos.Should().Equal(1);
     }
 
+    [Fact(DisplayName = "O grupo respondido não é consultado novamente")]
+    public async Task ConsultarComReducao_GrupoRespondido_NaoRepete()
+    {
+        Cpf[] cpfs = CpfsFicticios.Sequencia(4);
+        Respondendo(static (grupo, _) => Task.FromResult<ResultadoDaConsultaDoVinculo>(Obtidos(grupo)));
+
+        (await ConsultarComReducaoAsync(cpfs)).Keys.Should().BeEquivalentTo(cpfs);
+        _grupos.Should().Equal(4);
+    }
+
+    [Fact(DisplayName = "A resposta inesperada reduz o grupo até obter resposta")]
+    public async Task ConsultarComReducao_CpfProblematico_RespondeParte()
+    {
+        Cpf[] cpfs = CpfsFicticios.Sequencia(4);
+        Respondendo((grupo, _) => Task.FromResult<ResultadoDaConsultaDoVinculo>(grupo.Contains(cpfs[3])
+            ? new VinculosNaoObtidos(MotivoDaConsultaNaoObtida.RespostaInesperada) : Obtidos(grupo)));
+
+        (await ConsultarComReducaoAsync(cpfs)).Keys.Should().BeEquivalentTo(cpfs.Take(2));
+        _grupos.Should().Equal(4, 2);
+    }
+
+    [Fact(DisplayName = "Outro motivo de falta de resposta não repete a consulta")]
+    public async Task ConsultarComReducao_OutroMotivo_NaoRepete()
+    {
+        Respondendo(static (_, _) => Task.FromResult<ResultadoDaConsultaDoVinculo>(new VinculosNaoObtidos(MotivoDaConsultaNaoObtida.Desligada)));
+
+        (await ConsultarComReducaoAsync(CpfsFicticios.Sequencia(4))).Should().BeEmpty();
+        _grupos.Should().Equal(4);
+    }
+
+    [Fact(DisplayName = "Um único CPF com resposta inesperada não é consultado novamente")]
+    public async Task ConsultarComReducao_UmCpfSemResposta_NaoRepete()
+    {
+        Respondendo(static (_, _) => Task.FromResult<ResultadoDaConsultaDoVinculo>(new VinculosNaoObtidos(MotivoDaConsultaNaoObtida.RespostaInesperada)));
+
+        (await ConsultarComReducaoAsync([PersonasDeTeste.FernandaDrumond])).Should().BeEmpty();
+        _grupos.Should().Equal(1);
+    }
+
+    [Fact(DisplayName = "O grupo é consultado no máximo quatro vezes")]
+    public async Task ConsultarComReducao_SempreInesperada_ParaNoLimite()
+    {
+        Respondendo(static (_, _) => Task.FromResult<ResultadoDaConsultaDoVinculo>(new VinculosNaoObtidos(MotivoDaConsultaNaoObtida.RespostaInesperada)));
+
+        (await ConsultarComReducaoAsync(CpfsFicticios.Sequencia(64))).Should().BeEmpty();
+        _grupos.Should().Equal(64, 32, 16, 8);
+    }
+
+    [Fact(DisplayName = "O prazo é compartilhado por todas as consultas do grupo")]
+    public async Task ConsultarComReducao_TempoEsgotado_SemResposta()
+    {
+        Respondendo(async (grupo, cancelamento) =>
+        {
+            if (_grupos.Count == 1) return new VinculosNaoObtidos(MotivoDaConsultaNaoObtida.RespostaInesperada);
+            await Task.Delay(Timeout.InfiniteTimeSpan, cancelamento);
+            return Obtidos(grupo);
+        });
+        Task<IReadOnlyDictionary<Cpf, bool>> consulta = ConsultarComReducaoAsync(CpfsFicticios.Sequencia(4));
+        _relogio.Advance(ConsultaAoSistemaAcademico.TempoLimite);
+
+        (await consulta).Should().BeEmpty();
+        _grupos.Should().Equal(4, 2);
+    }
+
+    private Task<IReadOnlyDictionary<Cpf, bool>> ConsultarComReducaoAsync(Cpf[] cpfs) =>
+        new ConsultaAoSistemaAcademico(_academico, _relogio).ConsultarGrupoComReducaoAsync(cpfs, CancellationToken.None);
+
     private Task<IReadOnlyDictionary<Cpf, bool>> ConsultarAsync(Cpf[] cpfs, CancellationToken cancelamento = default) =>
         new ConsultaAoSistemaAcademico(_academico, _relogio).ConsultarAsync(cpfs, cancelamento);
 

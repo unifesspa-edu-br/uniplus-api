@@ -17979,6 +17979,19 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.chamada.nao_encontrada",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A chamada não foi encontrada nesta fase ou ainda não foi publicada."
+      ],
+      "comoResolver": [
+        "Confira a chamada e a fase informadas."
+      ],
+      "ondeAparece": [
+        "Verificação do vínculo dos convocados."
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.chave_local.invalida",
       "requisitos": [],
       "oQueAconteceu": [

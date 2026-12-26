@@ -29741,6 +29741,110 @@
         "x-uniplus-idempotent": true
       }
     },
+    "/api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/chamadas/{chamadaId}/convocacoes/consulta-de-vinculo": {
+      "post": {
+        "tags": [
+          "VinculosDosConvocados"
+        ],
+        "operationId": "VerificarVinculoDosConvocados",
+        "parameters": [
+          {
+            "name": "processoSeletivoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "faseId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "chamadaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/vnd.uniplus.consulta-de-vinculo-dos-convocados.v1\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificacaoDosConvocadosDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "Not Acceptable",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Requisi\u00E7\u00E3o n\u00E3o autenticada \u2014 token ausente ou inv\u00E1lido (a rota exige autentica\u00E7\u00E3o). Tamb\u00E9m emitido quando o principal \u00E9 exigido e n\u00E3o est\u00E1 presente (uniplus.idempotency.principal_requerido).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
     "/api/selecao/fundamentos-isencao": {
       "get": {
         "tags": [
@@ -61001,6 +61105,23 @@
           }
         }
       },
+      "VerificacaoDosConvocadosDto": {
+        "required": [
+          "verificadas",
+          "pendentes"
+        ],
+        "type": "object",
+        "properties": {
+          "verificadas": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pendentes": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "VersaoDoTermoExigidoDto": {
         "required": [
           "termoId",
@@ -61351,6 +61472,9 @@
     },
     {
       "name": "SubstituicoesDaBanca"
+    },
+    {
+      "name": "VinculosDosConvocados"
     },
     {
       "name": "Vocabularios"

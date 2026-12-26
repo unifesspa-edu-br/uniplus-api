@@ -236,5 +236,10 @@ public static class SelecaoCodegenRegistration
         opts.CodeGeneration.AlwaysUseServiceLocationFor<ArmazenamentoDoCandidato>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IInscricaoDoSujeitoNoProcesso>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IConsultaDoVinculoAtivo>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IChamadasPublicadasReader>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IConsultasDeVinculoRepository>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<ICpfsDasInscricoes>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IProcessoSeletivoRepository>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IRegistroCodecsEnvelope>();
     }
 }
