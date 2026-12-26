@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 
+using AwesomeAssertions;
+
 using NSubstitute;
 
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
@@ -11,6 +13,7 @@ using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Commands.DocumentosAPublicar;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
+using Unifesspa.UniPlus.Selecao.Application.Queries.DocumentosAPublicar;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -52,6 +55,8 @@ internal sealed class CenarioDoDocumentoAPublicar
 
     public AlcanceDosDocumentosAPublicar Alcances =>
         new(Donos, Fases, new AcessoAPublicacaoDaFase(Decisoes.Verificador, Fases), Decisoes.Verificador);
+
+    public RegistroDaLeituraDoDocumentoDeAto Registro => new(Decisoes.Verificador, Donos, Fases);
 
     public BloqueioDoProcessoSeletivo Bloqueio => new(Rascunhos, Processos);
 
@@ -125,6 +130,21 @@ internal sealed class CenarioDoDocumentoAPublicar
         documento.RegistrarGerado(2048, new string('a', 64), geradoEm);
         return documento;
     }
+
+    /// <summary>O documento já gravado, depois de confirmado.</summary>
+    public DocumentoAPublicar GravadoConfirmado(DocumentoAPublicar documento)
+    {
+        new DocumentoAPublicarConfirmadoDeTeste(documento)
+            .Confirmar(2048, new string('a', 64), TimeProvider.System).IsSuccess.Should().BeTrue();
+        Documentos.ObterPorIdAsync(documento.Id, Arg.Any<CancellationToken>()).Returns(documento);
+        return documento;
+    }
+
+    /// <summary>O pedido de leitura pela rota da fase dada ou, sem fase, pela do processo.</summary>
+    public Task<Result<AcessoDocumentoAPublicarDto>> AbrirAsync(Guid documentoId, Guid? faseDaRota) =>
+        ObterAcessoDocumentoAPublicarQueryHandler.Handle(
+            new ObterAcessoDocumentoAPublicarQuery(ProcessoId, documentoId, faseDaRota), Alcances, Registro, Documentos, Verificados,
+            TimeProvider.System, CancellationToken.None);
 
     /// <summary>O documento pendente já gravado, com o objeto enviado ao armazenamento.</summary>
     public async Task<Result<DocumentoAPublicarDto>> ConfirmarAsync(Guid documentoId) =>

@@ -13,6 +13,7 @@ using Unifesspa.UniPlus.Selecao.Application.Commands.ObrigatoriedadesLegais;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.Queries.CadastrosDaBanca;
 using Unifesspa.UniPlus.Selecao.Application.Queries.CampoDaInscricao;
+using Unifesspa.UniPlus.Selecao.Application.Queries.DocumentosAPublicar;
 using Unifesspa.UniPlus.Selecao.Application.Queries.DocumentosDaInscricao;
 using Unifesspa.UniPlus.Selecao.Application.Queries.DocumentosDoResultado;
 using Unifesspa.UniPlus.Selecao.Application.Queries.InscricoesDoProcesso;
@@ -61,6 +62,7 @@ public sealed class ParticipacaoNaTransacaoDosHandlersTests
         typeof(ObterAcessoAoArquivoDaAvaliacaoQuery),
         typeof(RevelarCpfDoCadastroQuery),
         typeof(ObterAcessoAoArquivoDoResultadoQuery),
+        typeof(ObterAcessoDocumentoAPublicarQuery),
     ];
 
     private readonly MonolitoPostgresFixture _fixture;

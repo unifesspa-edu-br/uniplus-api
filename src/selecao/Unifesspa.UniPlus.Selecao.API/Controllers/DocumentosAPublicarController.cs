@@ -138,7 +138,8 @@ public sealed class DocumentosAPublicarController : ControllerBase
 
     /// <summary>
     /// Emite o acesso de leitura a um documento confirmado — a URL assinada é
-    /// gerada no pedido, com validade curta, e não vem embutida na listagem.
+    /// gerada no pedido, com validade curta, e não vem embutida na listagem. A
+    /// leitura de documento de ato fica registrada antes de o endereço ser entregue.
     /// </summary>
     /// <remarks>
     /// A resposta carrega uma credencial de acesso ao objeto e por isso vai
@@ -153,6 +154,8 @@ public sealed class DocumentosAPublicarController : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status406NotAcceptable)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable,
+        Description = "O acesso não pôde ser registrado (uniplus.autorizacao.registro_de_acesso.falha_ao_gravar), e o endereço não foi entregue.")]
     public async Task<IActionResult> Acesso(
         Guid processoSeletivoId, Guid documentoAPublicarId, CancellationToken cancellationToken)
     {

@@ -13,6 +13,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 using Unifesspa.UniPlus.ArquivosEnviados;
+using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Host;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
@@ -90,16 +91,27 @@ internal sealed class EnvioPelaUnidadeDaFaseDeTeste(CascadingFixture fixture, Mi
     }
 
     /// <summary>Envia a requisição a um host que usa o armazenamento do teste, para as rotas que assinam endereço.</summary>
-    public async Task<HttpResponseMessage> ComArmazenamentoAsync(HttpRequestMessage pedido)
+    /// <param name="pedido">A requisição.</param>
+    /// <param name="registro">O registro de acesso desse host; sem informar, o de teste, que o chamador não consulta.</param>
+    public async Task<HttpResponseMessage> ComArmazenamentoAsync(HttpRequestMessage pedido, IRegistroOperacionalRestrito? registro = null)
     {
-        await using WebApplicationFactory<HostAssemblyMarker> host = fixture.Factory.WithWebHostBuilder(construtor =>
-            construtor.ConfigureTestServices(servicos => servicos.TrocarServicoDeTeste(ServiceDescriptor.Singleton(_armazenamento.Verificados))));
+        await using WebApplicationFactory<HostAssemblyMarker> host = HostComArmazenamento(registro);
         using HttpClient cliente = host.CreateClient();
         HttpResponseMessage resposta = await cliente.SendAsync(pedido);
         await resposta.Content.LoadIntoBufferAsync();
 
         return resposta;
     }
+
+    private WebApplicationFactory<HostAssemblyMarker> HostComArmazenamento(IRegistroOperacionalRestrito? registro) =>
+        fixture.Factory.WithWebHostBuilder(construtor => construtor.ConfigureTestServices(servicos =>
+        {
+            servicos.TrocarServicoDeTeste(ServiceDescriptor.Singleton(_armazenamento.Verificados));
+            if (registro is not null)
+            {
+                servicos.TrocarServicoDeTeste(ServiceDescriptor.Singleton(registro));
+            }
+        }));
 
     private async Task<Guid> EnviarEConfirmarAsync(string contaId, string rota)
     {

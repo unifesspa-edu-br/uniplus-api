@@ -10,7 +10,6 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Commands.DocumentosAPublicar;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
-using Unifesspa.UniPlus.Selecao.Application.Queries.DocumentosAPublicar;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -110,7 +109,7 @@ public sealed class DocumentoDaFaseNosHandlersTests
         foreach (DocumentoAPublicar documento in new[] { Gravado(null), Gravado(_faseId) })
         {
             (await ConfirmarAsync(documento.Id, faseId: null)).IsSuccess.Should().BeTrue();
-            (await AbrirAsync(documento.Id, faseId: null)).Error!.Code.Should().Be(DocumentoAPublicarErrorCodes.NaoConfirmado);
+            (await _cenario.AbrirAsync(documento.Id, faseDaRota: null)).Error!.Code.Should().Be(DocumentoAPublicarErrorCodes.NaoConfirmado);
             (await RemoverAsync(documento.Id, faseId: null)).IsSuccess.Should().BeTrue();
         }
     }
@@ -130,7 +129,7 @@ public sealed class DocumentoDaFaseNosHandlersTests
         {
             (await ConfirmarAsync(alheio.Id, faseDaRota)).Error!.Code.Should().Be(DocumentoAPublicarErrorCodes.NaoEncontrado);
             (await RemoverAsync(alheio.Id, faseDaRota)).Error!.Code.Should().Be(DocumentoAPublicarErrorCodes.NaoEncontrado);
-            (await AbrirAsync(alheio.Id, faseDaRota)).Error!.Code.Should().Be(DocumentoAPublicarErrorCodes.NaoEncontrado);
+            (await _cenario.AbrirAsync(alheio.Id, faseDaRota)).Error!.Code.Should().Be(DocumentoAPublicarErrorCodes.NaoEncontrado);
             alheio.Situacao.Should().Be(StatusArquivoEnviado.Pendente);
         }
 
@@ -165,9 +164,4 @@ public sealed class DocumentoDaFaseNosHandlersTests
         (await RemoverDocumentoAPublicarCommandHandler.Handle(
             new(_cenario.ProcessoId, documentoId, faseId), _cenario.Bloqueio, _cenario.Alcances, _cenario.Documentos,
             _cenario.Atos, _cenario.UnitOfWork, CancellationToken.None)).Resposta;
-
-    private Task<Result<AcessoDocumentoAPublicarDto>> AbrirAsync(Guid documentoId, Guid? faseId) =>
-        ObterAcessoDocumentoAPublicarQueryHandler.Handle(
-            new(_cenario.ProcessoId, documentoId, faseId), _cenario.Alcances, _cenario.Documentos, _cenario.Verificados, TimeProvider.System,
-            CancellationToken.None);
 }

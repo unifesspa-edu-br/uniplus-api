@@ -39,4 +39,7 @@ public static class ResourceTiposSelecao
 
     /// <summary>Tipo <c>sessao-da-banca</c>.</summary>
     public const string SessaoDaBanca = "sessao-da-banca";
+
+    /// <summary>Tipo <c>documento-a-publicar</c>, que só identifica o arquivo no registro de acesso: nenhuma concessão se restringe a ele.</summary>
+    public const string DocumentoAPublicar = "documento-a-publicar";
 }
