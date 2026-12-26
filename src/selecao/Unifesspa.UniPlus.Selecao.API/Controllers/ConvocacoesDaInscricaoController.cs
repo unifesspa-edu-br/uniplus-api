@@ -1,9 +1,12 @@
 namespace Unifesspa.UniPlus.Selecao.API.Controllers;
 
+using System.Globalization;
+
 using Application.Commands.Convocacoes;
 using Application.DTOs;
 using Application.DTOs.Comprovantes;
 using Application.Queries.Convocacoes;
+using Application.Services.ConfirmacaoDoEmail;
 using Application.Services.Convocacoes;
 
 using Http;
@@ -19,6 +22,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.Idempotency;
 using Unifesspa.UniPlus.Infrastructure.Core.OpenApi;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.API.Errors;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
@@ -29,6 +33,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 [Authorize]
 public sealed class ConvocacoesDaInscricaoController : ControllerBase
 {
+    private const string DescricaoDoRetryAfter = "Segundos que faltam para se aceitar um novo pedido de código.";
+
     private readonly ICommandBus _commandBus;
     private readonly IQueryBus _queryBus;
     private readonly IDomainErrorMapper _mapper;
@@ -272,6 +278,70 @@ public sealed class ConvocacoesDaInscricaoController : ControllerBase
             .ConfigureAwait(false);
         return resultado.IsSuccess ? NoContent() : resultado.ToActionResult(_mapper);
     }
+
+    /// <summary>Envia ao endereço do Gmail informado o código que o confirma. Não usa <c>Idempotency-Key</c>.</summary>
+    [HttpPost("processos-seletivos/{id:guid}/inscricao/convocacoes/{convocacaoId:guid}/formularios/{codigo}/confirmacao-do-email/codigo")]
+    [EndpointName("PedirCodigoDeConfirmacaoDoEmail")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [VendorMediaType(Resource = "confirmacao-do-email", Versions = [1])]
+    [EmiteEsperaEsgotadaPelaTrava]
+    [EmiteHeader("Retry-After", DescricaoDoRetryAfter, Status = "429", Inteiro = true)]
+    [ProducesResponseType(typeof(ConfirmacaoDoEmailDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status406NotAcceptable)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
+    public async Task<IActionResult> PedirCodigoDoEmail(
+        Guid id, Guid convocacaoId, string codigo, [FromBody] PedirCodigoDoEmailRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        try
+        {
+            return Confirmacao(await _commandBus
+                .Send(new PedirCodigoDoEmailCommand(id, new(convocacaoId, codigo), request), cancellationToken)
+                .ConfigureAwait(false));
+        }
+        catch (AguardeParaNovoCodigoException espera)
+        {
+            return Aguarde(espera);
+        }
+    }
+
+    private IActionResult Aguarde(AguardeParaNovoCodigoException espera)
+    {
+        // Sobe para o segundo inteiro seguinte: quem espera o valor informado já encontra o pedido aceito.
+        Response.Headers.RetryAfter = Math.Max(1, (long)Math.Ceiling(espera.TempoRestante.TotalSeconds))
+            .ToString(CultureInfo.InvariantCulture);
+
+        return Result.Failure(ConfirmacaoDoEmailErrors.AguardeParaNovoCodigo()).ToActionResult(_mapper);
+    }
+
+    /// <summary>Confere o código digitado e confirma o endereço que o recebeu. Não usa <c>Idempotency-Key</c>.</summary>
+    [HttpPost("processos-seletivos/{id:guid}/inscricao/convocacoes/{convocacaoId:guid}/formularios/{codigo}/confirmacao-do-email")]
+    [EndpointName("ConfirmarEmailDaBanca")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [VendorMediaType(Resource = "confirmacao-do-email", Versions = [1])]
+    [EmiteEsperaEsgotadaPelaTrava]
+    [ProducesResponseType(typeof(ConfirmacaoDoEmailDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status406NotAcceptable)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> ConfirmarEmail(
+        Guid id, Guid convocacaoId, string codigo, [FromBody] ConfirmarEmailRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return Confirmacao(await _commandBus
+            .Send(new ConfirmarEmailDaBancaCommand(id, new(convocacaoId, codigo), request), cancellationToken)
+            .ConfigureAwait(false));
+    }
+
+    private IActionResult Confirmacao(Result<ConfirmacaoDoEmailDto> resultado) =>
+        resultado.IsSuccess ? Ok(resultado.Value) : resultado.ToActionResult(_mapper);
 
     private IActionResult Formulario(Result<FormularioDaConvocacaoDto> resultado)
     {

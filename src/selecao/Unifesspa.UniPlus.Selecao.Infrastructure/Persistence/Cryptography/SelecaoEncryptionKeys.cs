@@ -44,4 +44,8 @@ public static class SelecaoEncryptionKeys
     /// </summary>
     [ChaveDoVault(UsoDaChaveDoVault.CalcularHmac)]
     public const string SensiveisHmac = "uniplus-selecao-sensiveis-hmac";
+
+    /// <summary>O resumo do código que confirma o endereço da entrevista por videoconferência.</summary>
+    [ChaveDoVault(UsoDaChaveDoVault.CalcularHmac)]
+    public const string ConfirmacaoHmac = "uniplus-selecao-confirmacao-hmac";
 }

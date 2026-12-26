@@ -24,6 +24,9 @@ public static class RecusaDaResposta
         return new(campo, Erro(item, diaDoEnvio));
     }
 
+    /// <summary>A recusa do endereço que não é do Gmail, também de quem pede o código de confirmação para ele.</summary>
+    public static DomainError EnderecoForaDoGmail() => new(InscricaoErrorCodes.EnderecoForaDoGmail, OrientacaoDoGmail);
+
     private static DomainError Erro(AvaliacaoItem item, DateOnly diaDoEnvio)
     {
         if (item.RestricoesVioladas.OfType<FaixaDeData>().FirstOrDefault() is { } faixa)
@@ -32,7 +35,7 @@ public static class RecusaDaResposta
         }
 
         return item.RestricoesVioladas.OfType<EnderecoDoGmail>().Any()
-            ? new(InscricaoErrorCodes.EnderecoForaDoGmail, OrientacaoDoGmail)
+            ? EnderecoForaDoGmail()
             : new(InscricaoErrorCodes.RespostaInvalida, $"A resposta de '{item.DadoCodigo}' não atende a uma restrição do formulário.");
     }
 

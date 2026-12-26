@@ -93,6 +93,12 @@ public class RestricoesDeValorNaAvaliacaoTests : TestesDeAvaliacao
         avaliacao.Itens[0].RestricoesVioladas.Should().HaveCount(atende ? 0 : 1);
     }
 
+    [Theory(DisplayName = "O endereço do Gmail vai até o maior tamanho que o correio eletrônico entrega")]
+    [InlineData(244, true)]
+    [InlineData(245, false)]
+    public void EnderecoDoConvite_AteOTamanhoMaximo(int antesDoDominio, bool aceito) =>
+        (EnderecoDoGmail.Ler(new string('a', antesDoDominio) + "@gmail.com") is not null).Should().Be(aceito);
+
     [Theory(DisplayName = "O NOME de um formulário congelado em NOME_PESSOA não é conferido pelo formato; o nome da mãe segue conferido")]
     [InlineData("NOME", "Maria S. Silva", true)]
     [InlineData("NOME", "Madonna", true)]

@@ -3,6 +3,8 @@ namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 using System.Text;
 using System.Text.Json;
 
+using Microsoft.Extensions.Options;
+
 using NSubstitute;
 
 using Unifesspa.UniPlus.Application.Abstractions.Authentication;
@@ -15,6 +17,7 @@ using Unifesspa.UniPlus.Selecao.Application.Commands.Convocacoes;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Queries.Convocacoes;
 using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Application.Services.ConfirmacaoDoEmail;
 using Unifesspa.UniPlus.Selecao.Application.Services.Convocacoes;
 using Unifesspa.UniPlus.Selecao.Application.Services.Inscricoes;
 using Unifesspa.UniPlus.Selecao.Application.Services.PreAnalise;
@@ -103,6 +106,8 @@ internal sealed class CenarioDoRascunhoDaConvocacao
 
     internal IPreenchimentoDaConvocacaoRepository Preenchimentos { get; } = Substitute.For<IPreenchimentoDaConvocacaoRepository>();
 
+    internal IConfirmacaoDoEmailDaBancaRepository Confirmacoes { get; } = Substitute.For<IConfirmacaoDoEmailDaBancaRepository>();
+
     /// <summary>As respostas guardadas sobre o vínculo; nenhuma, se o teste não diz.</summary>
     internal IConsultasDeVinculoRepository Vinculos { get; } = Substitute.For<IConsultasDeVinculoRepository>();
 
@@ -142,6 +147,8 @@ internal sealed class CenarioDoRascunhoDaConvocacao
 
     internal DateTimeOffset Agora { get; set; } = Inicio.AddDays(1);
 
+    internal IResolvedorFusoInstitucional Fuso { get; } = DivulgacaoDeTeste.Fuso();
+
     internal Guid ConvocacaoPedida { get; set; }
 
     internal string FormularioPedido { get; set; } = Formulario;
@@ -168,11 +175,13 @@ internal sealed class CenarioDoRascunhoDaConvocacao
     /// <summary>Os códigos das recusas do pedido inteiro, na ordem em que saem.</summary>
     internal async Task<IReadOnlyList<string>> RecusasAsync()
     {
-        Result<FormularioDaConvocacaoDto> salvo = await SalvarRascunhoDaConvocacaoCommandHandler.Handle(
-            new(ProcessoId, new(ConvocacaoPedida, FormularioPedido), Recebido, Precondicao),
-            Processos, Acesso(), Salvamento(), Abertura(), _usuario, CancellationToken.None);
+        Result<FormularioDaConvocacaoDto> salvo = await SalvarComRespostaAsync();
         return [.. salvo.Errors.Select(static e => e.Error.Code)];
     }
+
+    internal Task<Result<FormularioDaConvocacaoDto>> SalvarComRespostaAsync() => SalvarRascunhoDaConvocacaoCommandHandler.Handle(
+        new(ProcessoId, new(ConvocacaoPedida, FormularioPedido), Recebido, Precondicao),
+        Processos, Acesso(), Salvamento(), Leitura(), _usuario, CancellationToken.None);
 
     /// <summary>A gravação sem a leitura de volta, que depende do documento publicado.</summary>
     internal async Task<Result<FormularioDeUmaConvocacao>> SalvarAsync()
@@ -183,8 +192,8 @@ internal sealed class CenarioDoRascunhoDaConvocacao
     }
 
     /// <summary>O formulário da chamada aberto pela candidata, com o que está guardado.</summary>
-    internal async Task<Result<FormularioDaConvocacaoDto>> AbrirAsync() =>
-        await Abertura().AbrirAsync(await FormularioDaChamadaAsync(), CancellationToken.None);
+    internal Task<Result<FormularioDaConvocacaoDto>> AbrirAsync() => ObterFormularioDaConvocacaoQueryHandler.Handle(
+        new(ProcessoId, ConvocacaoId, Formulario), Acesso(), Leitura(), _usuario, CancellationToken.None);
 
     /// <summary>Os documentos que o corpo recebido pede, consultados sem guardar.</summary>
     internal async Task<Result<DocumentosDaInscricaoDto>> AvaliarNaTelaAsync() =>
@@ -194,8 +203,11 @@ internal sealed class CenarioDoRascunhoDaConvocacao
     private async Task<FormularioDeUmaConvocacao> FormularioDaChamadaAsync() => (await Acesso().ObterFormularioAsync(
         ProcessoId, new(ConvocacaoId, Formulario), _usuario, CancellationToken.None)).Value!;
 
-    private AberturaDoFormularioDaConvocacao Abertura() =>
+    internal AberturaDoFormularioDaConvocacao Abertura() =>
         new(Preenchimentos, _registro, Substitute.For<IEnderecoNoAcervoPublico>(), SemArquivos(), Comprovantes, Avaliacao(), Entregues());
+
+    internal LeituraDaConfirmacaoDoEmail Leitura() => new(
+        Confirmacoes, Preenchimentos, Abertura(), Options.Create(new ConfirmacaoDoEmailDaBancaOptions()), new RelogioFixo(Agora));
 
     internal Task<Result<IReadOnlyList<ConvocacaoDaInscricaoDto>>> ListarAsync() => ListarConvocacoesDaInscricaoQueryHandler.Handle(
         new(ProcessoId), Acesso(), Resumos(SemCorrecoes(), Substitute.For<IDocumentoDaInscricaoRepository>()), _usuario,
@@ -236,7 +248,7 @@ internal sealed class CenarioDoRascunhoDaConvocacao
         ICorrecaoPendenteRepository correcoes = SemCorrecoes();
         DocumentosEnviadosDaInscricao enviados = new(Substitute.For<IDocumentoDaInscricaoRepository>(), correcoes,
             new CenarioDosDocumentosDaInscricaoDeTeste().ResolverPermissao());
-        return new(enviados, Preenchimentos, correcoes, new RelogioDoEnvio(new RelogioFixo(Agora), DivulgacaoDeTeste.Fuso()));
+        return new(enviados, Preenchimentos, correcoes, new RelogioDoEnvio(new RelogioFixo(Agora), Fuso));
     }
 
     private Inscricao Inscricao() => Domain.Entities.Inscricao.Reidratar(

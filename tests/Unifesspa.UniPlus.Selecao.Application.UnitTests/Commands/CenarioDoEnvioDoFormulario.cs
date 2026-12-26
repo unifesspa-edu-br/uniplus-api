@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 
+using Microsoft.Extensions.Options;
+
 using NSubstitute;
 
 using Unifesspa.UniPlus.Application.Abstractions.ArquivosEnviados;
@@ -7,6 +9,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Commands.Convocacoes;
 using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Application.Services.ConfirmacaoDoEmail;
 using Unifesspa.UniPlus.Selecao.Application.Services.Convocacoes;
 using Unifesspa.UniPlus.Selecao.Application.Services.Inscricoes;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
@@ -36,6 +39,7 @@ internal sealed class CenarioDoEnvioDoFormulario
         Convocacao.Precondicao = Convocacao.PrecondicaoAtual;
         Convocacao.Recebido = new(CenarioDoRascunhoDaConvocacao.Resposta(CenarioDoRascunhoDaConvocacao.Dado, "Pescadora"));
         ConfigurarArquivos();
+        Confirmacoes.ListarDaConvocacaoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns([]);
         Convocacao.Preenchimentos.GravarEnvioAsync(Arg.Any<PreenchimentoDaConvocacao>(), Arg.Any<CancellationToken>()).Returns(Preenchimento);
         Comprovantes.ContarComprovantesDasConvocacoesAsync(Convocacao.InscricaoId, Arg.Any<CancellationToken>()).Returns(_ => Emitidos);
     }
@@ -43,6 +47,10 @@ internal sealed class CenarioDoEnvioDoFormulario
     internal CenarioDoRascunhoDaConvocacao Convocacao { get; }
 
     internal Guid Preenchimento { get; } = Guid.CreateVersion7();
+
+    internal IConfirmacaoDoEmailDaBancaRepository Confirmacoes { get; } = Substitute.For<IConfirmacaoDoEmailDaBancaRepository>();
+
+    internal ConfirmacaoDoEmailDaBancaOptions OpcoesDaConfirmacao { get; } = new();
 
     internal IConferenciaEnderecoGeo Geo { get; set; } = SubmeterDeTeste.ConferenciaQueAceitaTudo();
 
@@ -86,7 +94,8 @@ internal sealed class CenarioDoEnvioDoFormulario
             _repositorioDeDocumentos, _correcoes, new CenarioDosDocumentosDaInscricaoDeTeste().ResolverPermissao());
         ConferenciaDoEnvioDaConvocacao conferencia = new(new AberturaDoPreenchimentoDaConvocacao(Convocacao.Preenchimentos, relogio),
             new ConferenciaDasRespostasDoEnvio(new ConferenciaDoEnderecoDaInscricao(Geo), new ConferenciaDosMunicipiosDaInscricao(Geo)),
-            new ArquivosDoFormularioDaConvocacao(enviados, Convocacao.Preenchimentos, _correcoes, relogio), Convocacao.Avaliacao());
+            new ArquivosDoFormularioDaConvocacao(enviados, Convocacao.Preenchimentos, _correcoes, relogio), Convocacao.Avaliacao(),
+            new ExigenciaDoEmailConfirmado(Confirmacoes, Options.Create(OpcoesDaConfirmacao)));
         return new(conferencia, Convocacao.Inscricoes, Avaliacoes,
             new RegistroDoEnvioDaConvocacao(Convocacao.Preenchimentos, Vinculo, HistoricoDosDocumentos, Comprovantes));
     }

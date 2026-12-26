@@ -16,10 +16,18 @@ public sealed record EnderecoDoGmail : RestricaoValor
 
     private const string Dominio = "@gmail.com";
 
+    // O maior endereço que o correio eletrônico entrega (RFC 5321).
+    private const int TamanhoMaximo = 254;
+
     public override TipoRestricaoValor Tipo => TipoRestricaoValor.FormatoTexto;
 
     public override Ternario Avaliar(JsonElement resposta, ContextoDaResposta contexto) =>
-        ComoTernario(resposta.ValueKind == JsonValueKind.String
-            && Email.Criar(resposta.GetString()) is { IsSuccess: true } email
-            && email.Value!.Valor.EndsWith(Dominio, StringComparison.Ordinal));
+        ComoTernario(resposta.ValueKind == JsonValueKind.String && Ler(resposta.GetString()) is not null);
+
+    /// <summary>O endereço do Gmail lido do texto, ou nulo quando o texto não é um.</summary>
+    public static Email? Ler(string? texto) =>
+        Email.Criar(texto) is { IsSuccess: true } email && email.Value!.Valor.EndsWith(Dominio, StringComparison.Ordinal)
+            && email.Value.Valor.Length <= TamanhoMaximo
+            ? email.Value
+            : null;
 }

@@ -10,6 +10,7 @@ using System.Text.Json;
 /// <param name="Aceites">Os termos aceitos nesta convocação.</param>
 /// <param name="DadosConhecidos">Os dados que o formulário usa e não pergunta, como a modalidade da convocação.</param>
 /// <param name="Documentos">Os documentos que o edital exige, diante das respostas guardadas.</param>
+/// <param name="ConfirmacaoDoEmail">A situação da confirmação do endereço da entrevista, quando solicitada.</param>
 /// <param name="ETag">O estado em que o formulário foi aberto, a enviar em <c>If-Match</c> para guardar o rascunho.</param>
 /// <param name="ConsultaDeVinculo">O vínculo ativo de graduação na Unifesspa, quando algum documento deste formulário depende dele.</param>
 public sealed record FormularioDaConvocacaoDto(
@@ -20,6 +21,7 @@ public sealed record FormularioDaConvocacaoDto(
     IReadOnlyList<AceiteDeTermoInput> Aceites,
     IReadOnlyDictionary<string, JsonElement> DadosConhecidos,
     DocumentosDaInscricaoDto Documentos,
+    ConfirmacaoDoEmailDto? ConfirmacaoDoEmail,
     string ETag,
     ConsultaDeVinculoDto ConsultaDeVinculo);
 

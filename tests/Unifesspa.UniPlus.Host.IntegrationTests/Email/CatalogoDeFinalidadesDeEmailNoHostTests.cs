@@ -65,6 +65,7 @@ internal static class FinalidadesEsperadas
         "instalacao.codigo",
         "selecao.sessao-agendada",
         "selecao.sessao-alterada",
+        "selecao.codigo-de-confirmacao-do-email",
     ];
 }
 
@@ -94,7 +95,7 @@ public sealed class CatalogoDeFinalidadesDeEmailNoHostTests(MonolitoComMailpitFi
         CatalogoDeFinalidadesDeEmail catalogo = fixture.Factory.Services.GetRequiredService<CatalogoDeFinalidadesDeEmail>();
 
         catalogo.Todas.Should().BeEquivalentTo(FinalidadesEsperadas.Todas);
-        catalogo.Todas.Should().HaveCount(39);
+        catalogo.Todas.Should().HaveCount(40);
     }
 
     [Fact]

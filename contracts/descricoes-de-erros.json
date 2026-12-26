@@ -21095,6 +21095,97 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.confirmacao_do_email.aguarde_para_novo_codigo",
+      "requisitos": [
+        "UNI-REQ-0667"
+      ],
+      "oQueAconteceu": [
+        "Um novo código foi pedido antes do intervalo mínimo entre pedidos, ou o limite de\npedidos em 24 horas foi atingido."
+      ],
+      "comoResolver": [
+        "Espere o tempo informado no cabeçalho `Retry-After`, em segundos, e peça de novo. O\ncódigo já recebido continua valendo até o vencimento."
+      ],
+      "ondeAparece": [
+        "Pedido do código de confirmação do endereço (`POST /api/selecao/processos-seletivos/{id}/inscricao/convocacoes/{convocacaoId}/formularios/{codigo}/confirmacao-do-email/codigo`)"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.confirmacao_do_email.campo_nao_pedido",
+      "requisitos": [
+        "UNI-REQ-0667"
+      ],
+      "oQueAconteceu": [
+        "O formulário desta chamada não pede o endereço usado na entrevista por\nvideoconferência."
+      ],
+      "comoResolver": [
+        "Não é preciso confirmar endereço neste formulário."
+      ],
+      "ondeAparece": [
+        "Pedido do código de confirmação do endereço (`POST /api/selecao/processos-seletivos/{id}/inscricao/convocacoes/{convocacaoId}/formularios/{codigo}/confirmacao-do-email/codigo`)",
+        "Conferência do código digitado (`POST /api/selecao/processos-seletivos/{id}/inscricao/convocacoes/{convocacaoId}/formularios/{codigo}/confirmacao-do-email`)"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.confirmacao_do_email.codigo_incorreto",
+      "requisitos": [
+        "UNI-REQ-0667"
+      ],
+      "oQueAconteceu": [
+        "O código digitado não é o que foi enviado. Cada erro com oito algarismos gasta uma\ntentativa; a mensagem informa quantas restam."
+      ],
+      "comoResolver": [
+        "Confira o código no e-mail mais recente e digite de novo."
+      ],
+      "ondeAparece": [
+        "Conferência do código digitado (`POST /api/selecao/processos-seletivos/{id}/inscricao/convocacoes/{convocacaoId}/formularios/{codigo}/confirmacao-do-email`)"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.confirmacao_do_email.codigo_vencido",
+      "requisitos": [
+        "UNI-REQ-0667"
+      ],
+      "oQueAconteceu": [
+        "O código passou da validade, ou não há código pedido para este formulário."
+      ],
+      "comoResolver": [
+        "Peça um novo código."
+      ],
+      "ondeAparece": [
+        "Conferência do código digitado (`POST /api/selecao/processos-seletivos/{id}/inscricao/convocacoes/{convocacaoId}/formularios/{codigo}/confirmacao-do-email`)"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.confirmacao_do_email.indisponivel",
+      "requisitos": [
+        "UNI-REQ-0667"
+      ],
+      "oQueAconteceu": [
+        "O ambiente não está enviando o código de confirmação."
+      ],
+      "comoResolver": [
+        "Salve e envie o formulário sem a confirmação."
+      ],
+      "ondeAparece": [
+        "Pedido do código de confirmação do endereço (`POST /api/selecao/processos-seletivos/{id}/inscricao/convocacoes/{convocacaoId}/formularios/{codigo}/confirmacao-do-email/codigo`)"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.confirmacao_do_email.tentativas_esgotadas",
+      "requisitos": [
+        "UNI-REQ-0667"
+      ],
+      "oQueAconteceu": [
+        "As tentativas de digitar este código acabaram."
+      ],
+      "comoResolver": [
+        "Peça um novo código."
+      ],
+      "ondeAparece": [
+        "Conferência do código digitado (`POST /api/selecao/processos-seletivos/{id}/inscricao/convocacoes/{convocacaoId}/formularios/{codigo}/confirmacao-do-email`)"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.consequencias_do_descumprimento.acrescimo_nao_oferecido",
       "requisitos": [
         "UNI-REQ-0519"
@@ -25904,7 +25995,8 @@
         "Gravação do rascunho da inscrição",
         "Envio da inscrição do candidato",
         "Gravação do rascunho do formulário de uma convocação",
-        "Envio do formulário de uma convocação"
+        "Envio do formulário de uma convocação",
+        "Pedido do código de confirmação do endereço (`POST /api/selecao/processos-seletivos/{id}/inscricao/convocacoes/{convocacaoId}/formularios/{codigo}/confirmacao-do-email/codigo`)"
       ]
     },
     {
@@ -29596,6 +29688,21 @@
         "Consulta do comprovante do formulário de uma convocação",
         "Descarte dos arquivos alterados e não enviados do formulário de uma convocação",
         "Verificação do vínculo ativo de graduação em uma convocação"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.preenchimento_da_convocacao.email_nao_confirmado",
+      "requisitos": [
+        "UNI-REQ-0667"
+      ],
+      "oQueAconteceu": [
+        "O formulário só é enviado com o endereço da entrevista por\nvideoconferência confirmado, e o endereço informado ainda não foi."
+      ],
+      "comoResolver": [
+        "Peça o código de confirmação, digite o que chegar no endereço informado e\nenvie o formulário de novo."
+      ],
+      "ondeAparece": [
+        "Envio do formulário de uma convocação"
       ]
     },
     {

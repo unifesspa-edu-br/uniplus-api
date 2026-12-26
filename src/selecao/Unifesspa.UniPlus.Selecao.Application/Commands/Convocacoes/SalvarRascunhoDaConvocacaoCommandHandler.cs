@@ -6,6 +6,7 @@ using DTOs;
 
 using Kernel.Results;
 
+using Services.ConfirmacaoDoEmail;
 using Services.Convocacoes;
 
 using Unifesspa.UniPlus.Application.Abstractions.Authentication;
@@ -22,7 +23,7 @@ public static class SalvarRascunhoDaConvocacaoCommandHandler
         IProcessoSeletivoRepository processos,
         AcessoAConvocacao acesso,
         SalvamentoDoRascunhoDaConvocacao salvamento,
-        AberturaDoFormularioDaConvocacao abertura,
+        LeituraDaConfirmacaoDoEmail formularioComConfirmacao,
         IUserContext userContext,
         CancellationToken cancellationToken)
     {
@@ -30,7 +31,7 @@ public static class SalvarRascunhoDaConvocacaoCommandHandler
         ArgumentNullException.ThrowIfNull(processos);
         ArgumentNullException.ThrowIfNull(acesso);
         ArgumentNullException.ThrowIfNull(salvamento);
-        ArgumentNullException.ThrowIfNull(abertura);
+        ArgumentNullException.ThrowIfNull(formularioComConfirmacao);
         await processos.TravarParaLeituraAsync(command.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false);
         Result<FormularioDeUmaConvocacao> pedido = await acesso.ObterFormularioAsync(
             command.ProcessoSeletivoId, command.Formulario, userContext, cancellationToken).ConfigureAwait(false);
@@ -38,6 +39,6 @@ public static class SalvarRascunhoDaConvocacaoCommandHandler
             pedido.Value!, command.Request, command.Precondicao, userContext, cancellationToken).ConfigureAwait(false);
         return salvo.IsFailure
             ? Result<FormularioDaConvocacaoDto>.ValidationFailure(salvo.Errors)
-            : await abertura.AbrirAsync(salvo.Value!, cancellationToken).ConfigureAwait(false);
+            : await formularioComConfirmacao.AbrirFormularioAsync(salvo.Value!, cancellationToken).ConfigureAwait(false);
     }
 }
