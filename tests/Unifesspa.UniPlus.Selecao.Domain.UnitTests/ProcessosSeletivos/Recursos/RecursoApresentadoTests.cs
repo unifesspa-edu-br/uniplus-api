@@ -153,6 +153,37 @@ public sealed class RecursoApresentadoTests
         recurso.IntegridadeConfere(versao, Numero).Should().BeFalse();
     }
 
+    [Fact(DisplayName = "O código de verificação cobre cada dado do documento e a ausência do SHA-256")]
+    public void IntegridadeConfere_CobreOsDocumentos()
+    {
+        DocumentoNoRecurso enviado = new(Guid.CreateVersion7(), Guid.CreateVersion7(), "Laudo", HashSha256: null);
+        RecursoApresentado recurso = Apresentar(ComDocumentos(enviado), PublicadoEm).Value!;
+        DocumentoNoRecurso[] outros =
+        [
+            enviado with { ArquivoId = Guid.CreateVersion7() },
+            enviado with { ExigenciaId = Guid.CreateVersion7() },
+            enviado with { NomeDoDocumento = "Outro" },
+            enviado with { HashSha256 = new string('a', 64) },
+        ];
+
+        recurso.IntegridadeConfere(recurso.VersaoAtual, Numero).Should().BeTrue();
+        outros.Should().OnlyContain(outro => !ConfereCom(recurso, outro));
+    }
+
+    [Fact(DisplayName = "O mesmo arquivo é o mesmo conteúdo, com ou sem o SHA-256 e em qualquer ordem; outro arquivo é outro conteúdo")]
+    public void ApresentarDeNovo_ComparaOsDocumentosPeloArquivo()
+    {
+        DocumentoNoRecurso laudo = new(Guid.CreateVersion7(), Guid.CreateVersion7(), "Laudo", HashSha256: null);
+        DocumentoNoRecurso complementar = laudo with { ArquivoId = Guid.CreateVersion7(), NomeDoDocumento = "Documento complementar" };
+        RecursoApresentado recurso = Apresentar(ComDocumentos(laudo, complementar), PublicadoEm).Value!;
+        EnvioDoRecurso repetido = ComDocumentos(complementar, laudo with { HashSha256 = new string('a', 64) });
+
+        recurso.JaTem(repetido).Should().BeTrue();
+        repetido.Conteudo.GetHashCode().Should().Be(ComDocumentos(laudo, complementar).Conteudo.GetHashCode());
+        recurso.JaTem(ComDocumentos(laudo)).Should().BeFalse();
+        recurso.JaTem(ComDocumentos(laudo, laudo with { ArquivoId = Guid.CreateVersion7() })).Should().BeFalse();
+    }
+
     [Fact(DisplayName = "O texto do conteúdo não mostra o que a pessoa escreveu")]
     public void Conteudo_ToString_NaoMostraOTexto() =>
         Envio("Justificativa com dado de saúde", DaFase).ToString().Should().NotContain("saúde");
@@ -171,6 +202,14 @@ public sealed class RecursoApresentadoTests
     private static IEnumerable<string> Codigos<T>(Result<T> resultado) => resultado.Errors.Select(static erro => erro.Error.Code);
 
     private static EnvioDoRecurso Envio(string justificativa, params DecisaoContestada[] decisoes) => new(decisoes, Conteudo(justificativa));
+
+    private static EnvioDoRecurso ComDocumentos(params DocumentoNoRecurso[] documentos) => new([DaFase], Conteudo("Texto").ComDocumentos(documentos));
+
+    private static bool ConfereCom(RecursoApresentado recurso, DocumentoNoRecurso documento)
+    {
+        recurso.VersaoAtual.Restaurar(Conteudo("Texto").ComDocumentos([documento]));
+        return recurso.IntegridadeConfere(recurso.VersaoAtual, Numero);
+    }
 
     private static ConteudoDoRecurso Conteudo(string justificativa) => ConteudoDoRecurso.Criar(
         new Dictionary<string, JsonElement>(StringComparer.Ordinal) { ["JUSTIFICATIVA"] = JsonSerializer.SerializeToElement(justificativa) }, SemGrupos(), []);

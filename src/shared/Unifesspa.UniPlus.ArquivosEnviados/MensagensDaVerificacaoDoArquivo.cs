@@ -6,22 +6,36 @@ public static class MensagensDaVerificacaoDoArquivo
 {
     private static readonly CultureInfo CulturaBrasileira = CultureInfo.GetCultureInfo("pt-BR");
     public const string EmVerificacao = "Arquivo em verificação. Isso costuma levar poucos segundos.";
-    public const string ReenvioNecessario = "Não recebemos este arquivo. Envie-o novamente.";
+    public const string NaoRecebido = "Não recebemos este arquivo.";
+    public const string ReenvioNecessario = $"{NaoRecebido} Envie-o novamente.";
     private const string NaoEOArquivoGerado =
         "Este arquivo não corresponde ao PDF que o sistema gerou para esta parte da lista. Ele pode ser outro arquivo, ter sido " +
-        "alterado ou ter sido assinado em um programa que grava o arquivo de novo, como o Adobe Acrobat Reader. Baixe de novo o " +
-        "arquivo desta parte, assine pelo assinador do gov.br e envie.";
+        "alterado ou ter sido assinado em um programa que grava o arquivo de novo, como o Adobe Acrobat Reader.";
 
-    public static string DaRecusa(MotivoDeRecusaDoArquivo? motivo, string codigoDoFormato, long tamanhoMaximoBytes) => motivo switch
+    /// <summary>Por que o arquivo foi recusado e o que enviar no lugar dele, para quem ainda pode enviar.</summary>
+    public static string DaRecusa(MotivoDeRecusaDoArquivo? motivo, string codigoDoFormato, long tamanhoMaximoBytes) =>
+        $"{ExplicacaoDaRecusa(motivo, codigoDoFormato, tamanhoMaximoBytes)} {OrientacaoDoNovoEnvio(motivo)}";
+
+    /// <summary>Só por que o arquivo foi recusado, para quem não pode mais enviar outro.</summary>
+    public static string ExplicacaoDaRecusa(MotivoDeRecusaDoArquivo? motivo, string codigoDoFormato, long tamanhoMaximoBytes) => motivo switch
     {
         MotivoDeRecusaDoArquivo.TamanhoExcedido =>
-            $"Este arquivo passa do tamanho máximo de {TamanhoFormatado(tamanhoMaximoBytes)} para este documento. Envie um arquivo menor.",
-        MotivoDeRecusaDoArquivo.FormatoNaoCorresponde =>
-            $"O conteúdo deste arquivo não corresponde ao formato {codigoDoFormato}. Envie o arquivo original.",
-        MotivoDeRecusaDoArquivo.PdfComSenha => "Este PDF está protegido por senha. Envie o arquivo sem senha.",
+            $"Este arquivo passa do tamanho máximo de {TamanhoFormatado(tamanhoMaximoBytes)} para este documento.",
+        MotivoDeRecusaDoArquivo.FormatoNaoCorresponde => $"O conteúdo deste arquivo não corresponde ao formato {codigoDoFormato}.",
+        MotivoDeRecusaDoArquivo.PdfComSenha => "Este PDF está protegido por senha.",
         MotivoDeRecusaDoArquivo.NaoEOArquivoGerado => NaoEOArquivoGerado,
-        MotivoDeRecusaDoArquivo.SemAssinatura => "Este é o arquivo gerado, sem nada acrescentado. Assine e devolva o arquivo assinado.",
-        _ => "Este arquivo não passou na verificação de segurança (antivírus) e não foi aceito. Envie outro arquivo.",
+        MotivoDeRecusaDoArquivo.SemAssinatura => "Este é o arquivo gerado, sem nada acrescentado.",
+        _ => "Este arquivo não passou na verificação de segurança (antivírus) e não foi aceito.",
+    };
+
+    private static string OrientacaoDoNovoEnvio(MotivoDeRecusaDoArquivo? motivo) => motivo switch
+    {
+        MotivoDeRecusaDoArquivo.TamanhoExcedido => "Envie um arquivo menor.",
+        MotivoDeRecusaDoArquivo.FormatoNaoCorresponde => "Envie o arquivo original.",
+        MotivoDeRecusaDoArquivo.PdfComSenha => "Envie o arquivo sem senha.",
+        MotivoDeRecusaDoArquivo.NaoEOArquivoGerado => "Baixe de novo o arquivo desta parte, assine pelo assinador do gov.br e envie.",
+        MotivoDeRecusaDoArquivo.SemAssinatura => "Assine e devolva o arquivo assinado.",
+        _ => "Envie outro arquivo.",
     };
 
     public const int BytesPorQuilobyte = 1024;

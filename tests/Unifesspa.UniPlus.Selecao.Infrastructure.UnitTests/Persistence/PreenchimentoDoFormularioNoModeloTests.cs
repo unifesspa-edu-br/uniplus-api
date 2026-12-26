@@ -64,6 +64,7 @@ public sealed class PreenchimentoDoFormularioNoModeloTests
     [InlineData("respostas_da_inscricao", "ux_respostas_da_inscricao_valor", "inscricao_id,ocorrencia_id,codigo_do_dado,posicao,recurso_id")]
     [InlineData("enderecos_da_inscricao", "ux_enderecos_da_inscricao_dado", "inscricao_id,ocorrencia_id,codigo_do_dado,recurso_id")]
     [InlineData("preenchimentos_do_formulario", "ux_preenchimentos_do_formulario_formulario", "inscricao_id,formulario_codigo,recurso_id,convocacao_id")]
+    [InlineData("preenchimentos_do_formulario", "ux_preenchimentos_do_formulario_inscricao_prazo", "inscricao_id,prazo_de_recurso_id")]
     [InlineData("correcoes_pendentes_inscricao", "ux_correcoes_pendentes_inscricao_preenchimento", "preenchimento_id")]
     [InlineData("apresentacoes_correcao", "ux_apresentacoes_correcao_exigencia_membro", "correcao_pendente_id,exigencia_id,membro_id")]
     public void Indice_DeIdentificacao_TemColunasEUnicidade(string tabela, string nome, string colunas)
@@ -79,6 +80,7 @@ public sealed class PreenchimentoDoFormularioNoModeloTests
     [InlineData("enderecos_da_inscricao", "ix_enderecos_da_inscricao_preenchimento", "preenchimento_id")]
     [InlineData("grupos_da_inscricao", "ix_grupos_da_inscricao_preenchimento", "preenchimento_id")]
     [InlineData("preenchimentos_do_formulario", "ix_preenchimentos_do_formulario_inscricao", "inscricao_id")]
+    [InlineData("preenchimentos_do_formulario", "ix_preenchimentos_do_formulario_prazo_de_recurso", "prazo_de_recurso_id")]
     public void Indice_DeConsulta_TemColuna(string tabela, string nome, string coluna) =>
         ModeloDaSelecao.Indice(tabela, nome).Colunas.Should().Equal(coluna);
 
@@ -89,6 +91,7 @@ public sealed class PreenchimentoDoFormularioNoModeloTests
     [InlineData(typeof(EnderecoDaInscricaoRecord), "PreenchimentoId", ClassificacaoDeProtecao.Interno)]
     [InlineData(typeof(EnderecoDaInscricaoRecord), "RecursoId", ClassificacaoDeProtecao.Interno)]
     [InlineData(typeof(OcorrenciaDeGrupoDaInscricaoRecord), "PreenchimentoId", ClassificacaoDeProtecao.Interno)]
+    [InlineData(typeof(PreenchimentoDoFormularioRecord), "PrazoDeRecursoId", ClassificacaoDeProtecao.Interno)]
     [InlineData(typeof(CorrecaoPendenteRecord), "ConteudoCifrado", ClassificacaoDeProtecao.Sensivel)]
     [InlineData(typeof(PreenchimentoDoFormularioRecord), "ConvocacaoId", ClassificacaoDeProtecao.Interno)]
     [InlineData(typeof(PreenchimentoDoFormularioRecord), "ModalidadeCodigo", ClassificacaoDeProtecao.Sensivel)]
@@ -132,6 +135,25 @@ public sealed class PreenchimentoDoFormularioNoModeloTests
     public void Indice_DoFormulario_SelecionaSomenteFormulario() =>
         ModeloDaSelecao.Indice("preenchimentos_do_formulario", "ux_preenchimentos_do_formulario_formulario")
             .Filtro.Should().Be("motivo = 'FORMULARIO'");
+
+    [Fact(DisplayName = "O preenchimento de recurso tem o recurso e o prazo, um por inscrição em cada prazo")]
+    public void Preenchimento_DoRecurso_TemRecursoEPrazo()
+    {
+        ModeloDaSelecao.SqlDaRestricao(typeof(PreenchimentoDoFormularioRecord), "ck_preenchimentos_do_formulario_recurso_e_prazo")
+            .Should().Be("motivo <> 'FORMULARIO' OR (recurso_id IS NULL) = (prazo_de_recurso_id IS NULL)");
+        ModeloDaSelecao.Indice("preenchimentos_do_formulario", "ux_preenchimentos_do_formulario_inscricao_prazo")
+            .Filtro.Should().Be("prazo_de_recurso_id IS NOT NULL");
+    }
+
+    [Fact(DisplayName = "O prazo de recurso com preenchimento não pode ser apagado")]
+    public void Preenchimento_PrazoDeRecurso_NaoApagaOPrazo()
+    {
+        IForeignKey chave = ModeloDaSelecao.Entidade(typeof(PreenchimentoDoFormularioRecord)).GetForeignKeys()
+            .Single(static f => f.PrincipalEntityType.ClrType == typeof(PrazoDeRecurso));
+
+        chave.GetConstraintName().Should().Be("fk_preenchimentos_do_formulario_prazos_de_recurso");
+        chave.DeleteBehavior.Should().Be(DeleteBehavior.Restrict);
+    }
 
     [Fact]
     public void DataDeReferencia_Informada_AdmiteSomenteRespostaCalculada() =>

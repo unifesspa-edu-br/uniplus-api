@@ -8,6 +8,7 @@ public static class RecursoErrorCodes
     public const string VersaoNaoEncontrada = "uniplus.selecao.recurso.versao_nao_encontrada";
     public const string JaApresentado = "uniplus.selecao.recurso.ja_apresentado";
     public const string ConflitoDeConcorrencia = "uniplus.selecao.recurso.conflito_de_concorrencia";
+    public const string DocumentoEmVerificacao = "uniplus.selecao.recurso.documento_em_verificacao";
     public const string PrecondicaoRequerida = "uniplus.selecao.recurso.precondicao_requerida";
     public const string PrecondicaoFalhou = "uniplus.selecao.recurso.precondicao_falhou";
     public const string ForaDoPrazo = "uniplus.selecao.recurso.fora_do_prazo";

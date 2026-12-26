@@ -42,7 +42,7 @@ internal sealed class VersaoDoRecursoConfiguration : IEntityTypeConfiguration<Ve
         builder.Property(versao => versao.HashIntegridade).HasMaxLength(64).IsFixedLength().IsRequired()
             .HasComment("SHA-256 do que identifica a versão, mostrado no comprovante como código de verificação.");
         builder.Property(versao => versao.ConteudoCifrado).HasColumnType("bytea").IsRequired()
-            .ClassificaComo(ClassificacaoDeProtecao.Sensivel).HasComment("Respostas e aceites da versão, guardados cifrados.");
+            .ClassificaComo(ClassificacaoDeProtecao.Sensivel).HasComment("Respostas, aceites e relação dos documentos da versão, guardados cifrados.");
         builder.Property(versao => versao.ConteudoHmac).HasColumnType("bytea").IsRequired()
             .ClassificaComo(ClassificacaoDeProtecao.Sensivel).HasComment("HMAC que prende o conteúdo cifrado a esta versão.");
     }

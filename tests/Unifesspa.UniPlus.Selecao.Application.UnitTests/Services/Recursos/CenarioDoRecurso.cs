@@ -32,7 +32,7 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 /// <summary>
 /// O recurso contra o resultado preliminar da classificação, com o edital do PSR publicado em produção: dois dias úteis, todos os
 /// participantes podem recorrer e o formulário pede a justificativa e um termo. A versão publicada tem a homologação das inscrições;
-/// sem pedir o contrário, o cenário usa o edital já sem ela.
+/// sem pedir o contrário, o cenário usa o edital já sem ela e com os documentos de <see cref="DocumentosNoRecursoDoPsr"/>.
 /// </summary>
 internal sealed class CenarioDoRecurso
 {
@@ -57,7 +57,7 @@ internal sealed class CenarioDoRecurso
 
     public CenarioDoRecurso(bool enviada = true, bool comHomologacao = false, string edital = Psr, Func<ColetaDeclarada, ColetaDeclarada>? ajustarAColeta = null)
     {
-        _edital = comHomologacao ? new EnvelopeCodec() : new EditalSemHomologacao(ajustarAColeta);
+        _edital = comHomologacao ? new EnvelopeCodec() : new EditalSemHomologacao(ajustarAColeta, DocumentosNoRecursoDoPsr.Acrescentar);
         Inscricao = enviada
             ? ApoioDaListaDeInscricoes.Enviada(PersonasDeTeste.FernandaDrumond, ProcessoId)
             : ApoioDaListaDeInscricoes.Rascunho(PersonasDeTeste.FernandaDrumond, ProcessoId);
@@ -70,7 +70,7 @@ internal sealed class CenarioDoRecurso
         ConfiguracaoPublicada configuracao = _edital.Reidratar(versao).Value!.Configuracao;
         AvisoAntesDePublicar = new RecursoContraOsItensPrevistos(_prazos, new ConfiguracaoVigenteDoProcesso(_processos, _edital), _direito)
             .AvisoAntesDePublicar(configuracao, RecursoContraAClassificacaoDoPsr.ItemDoPreliminar(configuracao));
-        Consulta = new(new InscricaoDoDono(_inscricoes, _usuario), _resultados, Recursos);
+        Consulta = new(new InscricaoDoDono(_inscricoes, _usuario), Trava, _resultados, Recursos);
     }
 
     internal static Guid ProcessoId { get; } = Guid.CreateVersion7();
@@ -85,6 +85,16 @@ internal sealed class CenarioDoRecurso
     internal string? AvisoAntesDePublicar { get; }
 
     internal RecursosEmMemoria Recursos { get; } = new();
+
+    internal DocumentosDoRecursoEmMemoria Documentos { get; } = new();
+
+    internal ITravaDaInscricao Trava { get; } = Substitute.For<ITravaDaInscricao>();
+
+    internal IProcessoSeletivoRepository Processos => _processos;
+
+    internal IUserContext Usuario => _usuario;
+
+    internal DireitoDaPessoaDeRecorrer Direito => _direito;
 
     internal IUnitOfWork UnidadeDeTrabalho { get; } = Substitute.For<IUnitOfWork>();
 
@@ -103,17 +113,20 @@ internal sealed class CenarioDoRecurso
         (await new ListaDosRecursosDaInscricao(_resultados, Recursos, _direito, Relogio).ListarAsync(Inscricao, CancellationToken.None)).Value!;
 
     internal Task<Result<FormularioDoRecursoDto>> ObterFormulario() =>
-        new FormularioParaRecorrer(_resultados, _direito, _edital).ObterAsync(Inscricao, Prazo.Id, CancellationToken.None);
+        new FormularioParaRecorrer(_resultados, _direito, _edital, Recursos, Documentos, Relogio).ObterAsync(Inscricao, Prazo.Id, CancellationToken.None);
 
     internal Task<Result<ComprovanteDoRecursoDto>> ObterComprovante(int versao) => ObterComprovanteDoRecursoQueryHandler.Handle(
-        new(ProcessoId, Prazo.Id, versao), Consulta, new MontagemDoComprovanteDoRecurso(_comprovantes, _processos), CancellationToken.None);
+        new(ProcessoId, Prazo.Id, versao), Consulta, new MontagemDoComprovanteDoRecurso(_comprovantes, _processos, Documentos, Relogio), CancellationToken.None);
+
+    internal async Task<RecursoDto> ObterRecurso() => (await ObterRecursoQueryHandler.Handle(
+        new(ProcessoId, Prazo.Id), Consulta, Documentos, Relogio, CancellationToken.None)).Value!;
 
     internal static RecursoRequest Pedido(string? texto = Texto, bool aceita = true, params DecisaoContestadaDto[] decisoes) =>
         RecursoContraAClassificacaoDoPsr.Pedido(texto, aceita, decisoes);
 
-    private ConferenciaDoRecurso Conferencia() => new(Consulta, new RelogioDoEnvio(Relogio, _fuso), _direito);
+    private ConferenciaDoRecurso Conferencia() => new(Consulta, new RelogioDoEnvio(Relogio, _fuso), _direito, Documentos);
 
-    private RecebimentoDoRecurso Recebimento() => new(Conferencia(), Recursos, _comprovantes);
+    private RecebimentoDoRecurso Recebimento() => new(Conferencia(), Recursos, Documentos, _comprovantes);
 
     private static VersaoConfiguracao EditalPublicado(string edital) => RecursoContraAClassificacaoDoPsr.Edital(
         ProcessoId, File.ReadAllBytes(Path.Join(AppContext.BaseDirectory, "historicos-prd", $"{edital}-publicado-em-producao.envelope.json")));

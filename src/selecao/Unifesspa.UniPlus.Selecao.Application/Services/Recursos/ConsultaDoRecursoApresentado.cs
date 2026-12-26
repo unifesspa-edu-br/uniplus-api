@@ -13,7 +13,7 @@ public sealed record RecursoLido(Inscricao Inscricao, ResultadoRecorrivel Result
 
 /// <summary>Lê o que há para o dono da inscrição num prazo de recurso.</summary>
 public sealed class ConsultaDoRecursoApresentado(
-    InscricaoDoDono inscricaoDoDono, LeituraDosResultadosRecorriveis resultados, IRecursosApresentados recursos)
+    InscricaoDoDono inscricaoDoDono, ITravaDaInscricao trava, LeituraDosResultadosRecorriveis resultados, IRecursosApresentados recursos)
 {
     internal static DomainError NaoApresentado { get; } =
         new(RecursoErrorCodes.NaoApresentado, "Você ainda não apresentou recurso neste prazo.");
@@ -37,13 +37,29 @@ public sealed class ConsultaDoRecursoApresentado(
     {
         Result<Inscricao> inscricao = await inscricaoDoDono.ObterAtivaAsync(processoSeletivoId, acao, cancellationToken).ConfigureAwait(false);
 
-        return inscricao.IsFailure
-            ? Result<SituacaoNoPrazo>.Failure(inscricao.Error!)
-            : await DaInscricaoAsync(inscricao.Value!, prazoId, cancellationToken).ConfigureAwait(false);
+        return await DaInscricaoAsync(inscricao, prazoId, cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task<Result<SituacaoNoPrazo>> DaInscricaoAsync(Inscricao inscricao, Guid prazoId, CancellationToken cancellationToken)
+    /// <summary>
+    /// O mesmo que <see cref="SituacaoAsync"/>, para quem vai gravar: a inscrição fica travada até o fim da transação, depois do
+    /// processo, e o recurso e os documentos dele não mudam no meio do pedido.
+    /// </summary>
+    public async Task<Result<SituacaoNoPrazo>> SituacaoTravadaAsync(Guid processoSeletivoId, Guid prazoId, string acao, CancellationToken cancellationToken)
     {
+        Result<Inscricao> inscricao = await inscricaoDoDono
+            .ObterAtivaTravadaAsync(processoSeletivoId, acao, trava, cancellationToken).ConfigureAwait(false);
+
+        return await DaInscricaoAsync(inscricao, prazoId, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<Result<SituacaoNoPrazo>> DaInscricaoAsync(Result<Inscricao> lida, Guid prazoId, CancellationToken cancellationToken)
+    {
+        if (lida.IsFailure)
+        {
+            return Result<SituacaoNoPrazo>.Failure(lida.Error!);
+        }
+
+        Inscricao inscricao = lida.Value!;
         Result<ResultadoRecorrivel> resultado = await resultados
             .ObterAsync(inscricao.ProcessoSeletivoId, prazoId, cancellationToken).ConfigureAwait(false);
 

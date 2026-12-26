@@ -62,13 +62,14 @@ public sealed record ArquivoDaApresentacaoDto(
         return new ArquivoDaApresentacaoDto(
             arquivo.Id, apresentacao.Id, apresentacao.ExigenciaId, apresentacao.MembroId,
             arquivo.TipoDeMidia, arquivo.TamanhoBytes, arquivo.HashSha256, arquivo.ConfirmadoEm!.Value,
-            CodigoComRotulo<SituacaoDoArquivoDoCandidato>.De(arquivo.Situacao), arquivo.MensagemAoCandidato, rotulo, NomeDeDownload(arquivo, apresentacao, rotulo),
+            CodigoComRotulo<SituacaoDoArquivoDoCandidato>.De(arquivo.Situacao), arquivo.MensagemAoCandidato, rotulo, NomeDeDownload(arquivo, apresentacao.NomeDoDocumento, rotulo),
             arquivo.ApresentacaoDaCorrecaoPendenteId.HasValue, retiradoNaCorrecaoPendente, new AcoesDoArquivoDto(podeRemover));
     }
 
-    internal static string? NomeDeDownload(ArquivoDaApresentacao arquivo, IDocumentoDaInscricao apresentacao, string rotulo) =>
-        arquivo.Situacao == SituacaoDoArquivoDoCandidato.Verificado && arquivo.HashSha256 is { } hash
-            ? $"{rotulo} - {NomeSeguroParaArquivo(apresentacao.NomeDoDocumento)} - {hash[..Math.Min(TamanhoDoHashNoNome, hash.Length)].ToLowerInvariant()}"
+    /// <summary>O nome do arquivo que passou na verificação, o único que tem SHA-256; nulo nos demais.</summary>
+    internal static string? NomeDeDownload(ArquivoDaApresentacao arquivo, string nomeDoDocumento, string rotulo) =>
+        arquivo.HashSha256 is { } hash
+            ? $"{rotulo} - {NomeSeguroParaArquivo(nomeDoDocumento)} - {hash[..Math.Min(TamanhoDoHashNoNome, hash.Length)].ToLowerInvariant()}"
                 + $".{FormatosDoArquivoDoCandidato.Extensao(arquivo.Formato)}"
             : null;
 

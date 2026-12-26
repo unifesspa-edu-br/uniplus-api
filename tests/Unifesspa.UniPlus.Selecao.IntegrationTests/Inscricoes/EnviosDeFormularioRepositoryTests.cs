@@ -12,6 +12,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.Recursos;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using static CenarioDaInscricaoGravada;
@@ -46,6 +47,7 @@ public sealed class EnviosDeFormularioRepositoryTests(InscricaoDbFixture fixture
         await using UniPlusDbContext db = _cenario.CriarDbContext();
         Guid versaoDoEnvioRetirado = await CriarOutraVersaoAsync(db, inscricao);
         db.PreenchimentosDoFormulario.AddRange(LinhasHistoricas(inscricao, versaoDoEnvioRetirado));
+        db.PreenchimentosDoFormulario.Add(EnviadoNoRecurso(inscricao, await PrazoDeRecursoNoBanco.AcrescentarAsync(db, inscricao.ProcessoSeletivoId)));
         await db.SaveChangesAsync();
         EnviosDeFormulario repositorio = new(db);
         IReadOnlyList<EnvioDeFormulario> envios = await repositorio.PorInscricaoAsync(inscricao.ProcessoSeletivoId, inscricao.Id);
@@ -90,11 +92,18 @@ public sealed class EnviosDeFormularioRepositoryTests(InscricaoDbFixture fixture
         Enviado(inscricao, "RETIRADO", MotivoDoPreenchimento.Formulario, versaoDoEnvioRetirado),
         Enviado(inscricao, "IMPORTADO", MotivoDoPreenchimento.Importacao),
         Enviado(inscricao, "CORRIGIDO", MotivoDoPreenchimento.CorrecaoPedida),
-        Enviado(inscricao, "RECURSO", MotivoDoPreenchimento.Formulario, recursoId: Guid.CreateVersion7()),
         Rascunho(inscricao),
     ];
 
-    private static PreenchimentoDoFormularioRecord Enviado(Inscricao inscricao, string codigo, MotivoDoPreenchimento motivo, Guid? versao = null, Guid? recursoId = null) => new()
+    private static PreenchimentoDoFormularioRecord EnviadoNoRecurso(Inscricao inscricao, Guid prazoId)
+    {
+        PreenchimentoDoFormularioRecord doRecurso = Enviado(inscricao, "RECURSO", MotivoDoPreenchimento.Formulario);
+        doRecurso.RecursoId = Guid.CreateVersion7();
+        doRecurso.PrazoDeRecursoId = prazoId;
+        return doRecurso;
+    }
+
+    private static PreenchimentoDoFormularioRecord Enviado(Inscricao inscricao, string codigo, MotivoDoPreenchimento motivo, Guid? versao = null) => new()
     {
         Id = Guid.CreateVersion7(),
         InscricaoId = inscricao.Id,
@@ -102,7 +111,6 @@ public sealed class EnviosDeFormularioRepositoryTests(InscricaoDbFixture fixture
         FaseChave = "inscricao",
         VersaoConfiguracaoId = versao ?? inscricao.Formulario.VersaoFormularioId,
         Motivo = motivo,
-        RecursoId = recursoId,
         Situacao = SituacaoDoPreenchimento.Enviado,
         EnviadoEm = DateTimeOffset.UnixEpoch,
         CreatedAt = DateTimeOffset.UnixEpoch,

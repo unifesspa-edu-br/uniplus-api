@@ -7,6 +7,7 @@ using NSubstitute;
 using Unifesspa.UniPlus.Application.Abstractions.Authentication;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -187,6 +188,22 @@ public sealed class InscricaoDoDonoTests
 
     private Task<Result<Inscricao>> ObterUltimaAsync(Cpf cpf) =>
         new InscricaoDoDono(_inscricoes, _usuario).ObterUltimaAsync(_processoId, cpf, CancellationToken.None);
+
+    [Fact]
+    public async Task ObterAtivaTravadaAsync_OutraInscricaoAtivaDepoisDaTrava_NaoEntregaAQueNaoFoiTravada()
+    {
+        Inscricao inscricao = PrepararInscricao("conta-original");
+        Guid travada = Guid.CreateVersion7();
+        ITravaDaInscricao trava = Substitute.For<ITravaDaInscricao>();
+        _inscricoes.ObterDonoDaAtivaPorProcessoECpfAsync(_processoId, inscricao.Titular.Cpf, Arg.Any<CancellationToken>())
+            .Returns(new DonoDaInscricao(travada, "conta-original"), new DonoDaInscricao(inscricao.Id, "conta-original"));
+
+        Result<Inscricao> resultado = await new InscricaoDoDono(_inscricoes, _usuario)
+            .ObterAtivaTravadaAsync(_processoId, "recorrer", trava, CancellationToken.None);
+
+        resultado.Error!.Code.Should().Be("Inscricao.NaoEncontrada");
+        await trava.Received(1).TravarAsync(travada, Arg.Any<CancellationToken>());
+    }
 
     private Task<Result<Guid>> ObterIdAsync() =>
         new InscricaoDoDono(_inscricoes, _usuario).ObterIdDaAtivaAsync(_processoId, "consultar as próprias sessões", CancellationToken.None);

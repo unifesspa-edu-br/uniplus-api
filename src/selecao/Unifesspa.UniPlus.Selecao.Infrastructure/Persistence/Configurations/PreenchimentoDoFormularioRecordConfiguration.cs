@@ -7,6 +7,8 @@ using Unifesspa.UniPlus.Infrastructure.Core.Persistence.CodigosDeContrato;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Protecao;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -23,6 +25,7 @@ public sealed class PreenchimentoDoFormularioRecordConfiguration : IEntityTypeCo
         ConfigurarEnvio(builder);
         ConfigurarConvocacao(builder);
         ConfigurarRelacionamentos(builder);
+        ConfigurarPrazoDeRecurso(builder);
     }
 
     private static void ConfigurarTabela(EntityTypeBuilder<PreenchimentoDoFormularioRecord> builder)
@@ -34,6 +37,7 @@ public sealed class PreenchimentoDoFormularioRecordConfiguration : IEntityTypeCo
             t.HasCheckConstraint("ck_preenchimentos_do_formulario_formulario_codigo_formato", $"formulario_codigo IS NULL OR formulario_codigo ~ '{FormatoDoCodigo.ExpressaoNoBanco}'");
             t.HasCheckConstraint("ck_preenchimentos_do_formulario_motivo", $"motivo IN ({SqlDosCodigosDeContrato.Lista<MotivoDoPreenchimento>()})");
             t.HasCheckConstraint("ck_preenchimentos_do_formulario_situacao", $"situacao IN ({SqlDosCodigosDeContrato.Lista<SituacaoDoPreenchimento>()})");
+            t.HasCheckConstraint("ck_preenchimentos_do_formulario_recurso_e_prazo", $"motivo <> {SqlDosCodigosDeContrato.Literal(MotivoDoPreenchimento.Formulario)} OR (recurso_id IS NULL) = (prazo_de_recurso_id IS NULL)");
             t.HasCheckConstraint("ck_preenchimentos_do_formulario_envio", $"(situacao = {SqlDosCodigosDeContrato.Literal(SituacaoDoPreenchimento.Enviado)}) = (enviado_em IS NOT NULL) AND (prazo_encerrado_no_fim IS NULL OR situacao = {SqlDosCodigosDeContrato.Literal(SituacaoDoPreenchimento.Enviado)})");
         });
     }
@@ -48,6 +52,7 @@ public sealed class PreenchimentoDoFormularioRecordConfiguration : IEntityTypeCo
         b.Property(x => x.VersaoConfiguracaoId).HasComment("Versão da configuração do processo usada no preenchimento, mantida após o envio.");
         b.Property(x => x.Motivo).HasMaxLength(21).ClassificaComo(ClassificacaoDeProtecao.Interno).HasComment("Indica por que as informações foram preenchidas, como formulário, correção ou importação.");
         b.Property(x => x.RecursoId).ClassificaComo(ClassificacaoDeProtecao.Interno).HasComment("Recurso ao qual o preenchimento está ligado, quando houver.");
+        b.Property(x => x.PrazoDeRecursoId).ClassificaComo(ClassificacaoDeProtecao.Interno).HasComment("Prazo de recurso em que os documentos do preenchimento são enviados; vazio fora de recurso.");
         b.Property(x => x.PedidoId).ClassificaComo(ClassificacaoDeProtecao.Interno).HasComment("Pedido ao qual o preenchimento está ligado, quando houver.");
     }
 
@@ -77,5 +82,16 @@ public sealed class PreenchimentoDoFormularioRecordConfiguration : IEntityTypeCo
         b.HasIndex(x => new { x.InscricaoId, x.FormularioCodigo, x.RecursoId, x.ConvocacaoId }).IsUnique().AreNullsDistinct(false)
             .HasFilter($"motivo = {SqlDosCodigosDeContrato.Literal(MotivoDoPreenchimento.Formulario)}")
             .HasDatabaseName("ux_preenchimentos_do_formulario_formulario");
+    }
+
+    // O primeiro documento pode chegar antes do recurso: é por esta chave que a apresentação acha o identificador já reservado.
+    private static void ConfigurarPrazoDeRecurso(EntityTypeBuilder<PreenchimentoDoFormularioRecord> b)
+    {
+        b.HasOne<PrazoDeRecurso>().WithMany().HasForeignKey(x => x.PrazoDeRecursoId)
+            .HasConstraintName("fk_preenchimentos_do_formulario_prazos_de_recurso").OnDelete(DeleteBehavior.Restrict);
+        b.HasIndex(x => x.PrazoDeRecursoId).HasDatabaseName("ix_preenchimentos_do_formulario_prazo_de_recurso");
+        b.HasIndex(x => new { x.InscricaoId, x.PrazoDeRecursoId }).IsUnique()
+            .HasFilter("prazo_de_recurso_id IS NOT NULL")
+            .HasDatabaseName(IDocumentosDoRecurso.ChaveDaInscricaoNoPrazo);
     }
 }

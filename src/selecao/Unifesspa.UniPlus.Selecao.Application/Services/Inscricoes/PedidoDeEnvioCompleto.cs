@@ -9,6 +9,10 @@ using Kernel.Results;
 internal sealed record PedidoDeEnvioCompleto(
     Guid ExigenciaId, string? OcorrenciaId, Guid? ApresentacaoId, string? TipoDeMidia, long TamanhoBytes)
 {
+    internal static FieldError ExigenciaAusente { get; } = Ausencia("exigenciaId", "Informe a exigência do documento.");
+
+    internal static FieldError TamanhoAusente { get; } = Ausencia("tamanhoBytes", "Informe o tamanho do arquivo, em bytes.");
+
     /// <summary>O pedido completo, ou as recusas de cada campo obrigatório ausente, juntas.</summary>
     public static Result<PedidoDeEnvioCompleto> Conferir(PedidoDeEnvioRecebido recebido)
     {
@@ -27,12 +31,12 @@ internal sealed record PedidoDeEnvioCompleto(
     {
         if (recebido.ExigenciaId is null)
         {
-            yield return Ausencia("exigenciaId", "Informe a exigência do documento.");
+            yield return ExigenciaAusente;
         }
 
         if (recebido.TamanhoBytes is null)
         {
-            yield return Ausencia("tamanhoBytes", "Informe o tamanho do arquivo, em bytes.");
+            yield return TamanhoAusente;
         }
     }
 

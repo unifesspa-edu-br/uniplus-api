@@ -27,6 +27,9 @@ using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.PublicacoesComContexto;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 using Unifesspa.UniPlus.Testes.Compartilhado;
+using Unifesspa.UniPlus.Verificador.Contratos;
+
+using Wolverine;
 
 /// <summary>
 /// O PSR com o resultado preliminar da classificação publicado, o prazo de recurso aberto e a inscrição da candidata enviada. As
@@ -52,17 +55,24 @@ internal sealed class CenarioDoRecursoPeloEndpoint : IAsyncDisposable
 
     internal string Conexao { get; private set; } = string.Empty;
 
-    private string Recursos => $"/api/selecao/processos-seletivos/{ProcessoId}/inscricao/recursos";
+    internal string DocumentosDoRecurso => $"{Recursos}/{PrazoId}/documentos";
 
-    internal static async Task<CenarioDoRecursoPeloEndpoint> CriarAsync(CascadingFixture fixture)
+    internal string DocumentosDaInscricao => $"{Inscricao}/documentos";
+
+    private string Inscricao => $"/api/selecao/processos-seletivos/{ProcessoId}/inscricao";
+
+    private string Recursos => $"{Inscricao}/recursos";
+
+    /// <summary>
+    /// Prepara o cenário; <paramref name="ajustarOEdital"/> muda o edital antes de ele ser gravado.
+    /// </summary>
+    internal static async Task<CenarioDoRecursoPeloEndpoint> CriarAsync(CascadingFixture fixture, Func<byte[], byte[]>? ajustarOEdital = null)
     {
         FakeTimeProvider relogio = new(RecursoContraAClassificacaoDoPsr.PublicadoEm.AddHours(1));
         CenarioDoRecursoPeloEndpoint cenario = new(
             fixture.Factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
-            {
-                services.TrocarServicoDeTeste(ServiceDescriptor.Singleton<TimeProvider>(relogio));
-            })), relogio);
-        await cenario.PrepararAsync();
+                services.TrocarServicoDeTeste(ServiceDescriptor.Singleton<TimeProvider>(relogio)))), relogio);
+        await cenario.PrepararAsync(ajustarOEdital);
 
         return cenario;
     }
@@ -84,17 +94,38 @@ internal sealed class CenarioDoRecursoPeloEndpoint : IAsyncDisposable
     internal Task<HttpResponseMessage> ObterComprovanteAsync(int versao) =>
         ConsultarAsync($"{Recursos}/{PrazoId}/versoes/{versao}", "comprovante-do-recurso");
 
+    internal Task<HttpResponseMessage> PedirAsync(HttpMethod metodo, string rota, string recurso, object? corpo = null) =>
+        InscricaoPelaBordaDeTeste.EnviarAsync(_cliente, metodo, rota, recurso, corpo, null, null);
+
     /// <summary>A mesma consulta do recurso, feita por outra pessoa autenticada.</summary>
-    internal async Task<HttpResponseMessage> ObterComoOutraPessoaAsync()
+    internal Task<HttpResponseMessage> ObterComoOutraPessoaAsync() =>
+        PedirComoOutraPessoaAsync(HttpMethod.Get, $"{Recursos}/{PrazoId}", "recurso");
+
+    internal async Task<HttpResponseMessage> PedirComoOutraPessoaAsync(HttpMethod metodo, string rota, string recurso, object? corpo = null)
     {
-        using HttpRequestMessage pedido = new(HttpMethod.Get, new Uri($"{Recursos}/{PrazoId}", UriKind.Relative));
-        InscricaoPelaBordaDeTeste.PrepararRequest(pedido, "recurso");
+        using HttpRequestMessage pedido = new(metodo, new Uri(rota, UriKind.Relative));
+        InscricaoPelaBordaDeTeste.PrepararRequest(pedido, recurso);
+        InscricaoPelaBordaDeTeste.AdicionarCorpoEPrecondicoes(pedido, corpo, ifMatch: null, metodo, chave: null);
         pedido.Headers.Remove(TestAuthHandler.CpfHeader);
         pedido.Headers.Remove(TestAuthHandler.UserIdHeader);
         pedido.Headers.Add(TestAuthHandler.CpfHeader, PersonasDeTeste.KevinCarvalho.Valor);
         pedido.Headers.Add(TestAuthHandler.UserIdHeader, "outra-conta");
 
         return await _cliente.SendAsync(pedido);
+    }
+
+    /// <summary>Executa a leitura ou a gravação direto no banco do cenário, em escopo próprio.</summary>
+    internal async Task<T> NoBancoAsync<T>(Func<UniPlusDbContext, Task<T>> executar)
+    {
+        await using AsyncServiceScope escopo = _host.Services.CreateAsyncScope();
+        return await executar(escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>());
+    }
+
+    /// <summary>Entrega o resultado do verificador pela fila de resultados, como ele o publica.</summary>
+    internal async Task ReceberResultadoDaVerificacaoAsync(ResultadoDaVerificacaoDeArquivo resultado)
+    {
+        await using AsyncServiceScope escopo = _host.Services.CreateAsyncScope();
+        await escopo.ServiceProvider.GetRequiredService<IMessageBus>().EndpointFor(FilasDaVerificacao.Resultados).SendAsync(resultado);
     }
 
     internal static async Task<JsonElement> LerAsync(HttpResponseMessage resposta, HttpStatusCode esperado)
@@ -114,7 +145,7 @@ internal sealed class CenarioDoRecursoPeloEndpoint : IAsyncDisposable
     private Task<HttpResponseMessage> ConsultarAsync(string rota, string recurso) =>
         InscricaoPelaBordaDeTeste.EnviarAsync(_cliente, HttpMethod.Get, rota, recurso, null, null, null);
 
-    private async Task PrepararAsync()
+    private async Task PrepararAsync(Func<byte[], byte[]>? ajustarOEdital)
     {
         CenarioDasPublicacoesComContexto processo = new();
         ProcessoId = processo.Processo;
@@ -127,17 +158,19 @@ internal sealed class CenarioDoRecursoPeloEndpoint : IAsyncDisposable
             await processo.PrepararOProcessoAsync(conexao);
         }
 
-        PrazoId = PublicarOPreliminar(banco, processo);
+        PrazoId = PublicarOPreliminar(banco, processo, ajustarOEdital);
         await EnviarAInscricaoAsync(escopo.ServiceProvider);
         await banco.SaveChangesAsync();
     }
 
-    private static Guid PublicarOPreliminar(UniPlusDbContext banco, CenarioDasPublicacoesComContexto processo)
+    private static Guid PublicarOPreliminar(
+        UniPlusDbContext banco, CenarioDasPublicacoesComContexto processo, Func<byte[], byte[]>? ajustarOEdital)
     {
         byte[] publicado = File.ReadAllBytes(Path.Join(
             AppContext.BaseDirectory, "Canonicalization", "Fixtures", "historicos-prd", "psr-publicado-em-producao.envelope.json"));
+        byte[] semHomologacao = RecursoContraAClassificacaoDoPsr.SemHomologacao(publicado);
         VersaoConfiguracao edital = RecursoContraAClassificacaoDoPsr.Edital(
-            processo.Processo, RecursoContraAClassificacaoDoPsr.SemHomologacao(publicado));
+            processo.Processo, ajustarOEdital?.Invoke(semHomologacao) ?? semHomologacao);
         AtoDoProcesso ato = RecursoContraAClassificacaoDoPsr.ResultadoPreliminar(edital, processo.Documento);
         PrazoDeRecurso prazo = RecursoContraAClassificacaoDoPsr.Prazo(ato, edital);
         banco.AddRange(edital, ato, prazo);

@@ -47,6 +47,22 @@ public sealed class EncerramentoDoPrazoTests(InscricaoDbFixture fixture)
         await ConferirArquivosDoComprovanteAsync(db);
     }
 
+    [Fact(DisplayName = "O encerramento do prazo da inscrição é o mesmo com um documento de recurso gravado, e não mexe nele")]
+    public async Task Encerrar_ComDocumentoDeRecurso_EncerraSoAInscricao()
+    {
+        await _cenario.PrepararAsync();
+        ArquivoDaApresentacao doRecurso = await _cenario.AcrescentarRecursoAsync();
+        _cenario.DefinirAgora(CenarioDoEncerramentoDoPrazo.Fim.AddDays(1));
+
+        await _cenario.EncerrarAsync(CenarioDoEncerramentoDoPrazo.Fim);
+
+        await using UniPlusDbContext db = fixture.CreateDbContext();
+        await ConferirArquivosDoComprovanteAsync(db);
+        (await db.ArquivosDaApresentacao.SingleAsync(a => a.Id == doRecurso.Id)).ApresentadoEm.Should().BeNull();
+        (await db.PreenchimentosDoFormulario.Where(p => p.InscricaoId == _cenario.InscricaoId && p.PrazoEncerradoNoFim != null)
+            .Select(static p => p.Id).ToListAsync()).Should().Equal(_cenario.PreenchimentoId);
+    }
+
     private async Task ConferirArquivosDoComprovanteAsync(UniPlusDbContext db)
     {
         (await db.ArquivosDaApresentacao.SingleAsync(a => a.Id == _cenario.ApresentadoId)).ApresentadoEm.Should().Be(CenarioDoEncerramentoDoPrazo.Fim);

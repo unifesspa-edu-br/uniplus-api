@@ -35,6 +35,7 @@ public static class SelecaoCodegenRegistration
         OptInDasPortasInternasDaSelecao(opts);
         OptInDasDecisoesDaHomologacao(opts);
         OptInDoQueSegueOCalculoDaClassificacao(opts);
+        OptInDasPortasDoRecurso(opts);
         OptInDasPortasRegistradasPorFabrica(opts);
         OptInDasBancas(opts);
         OptInDasPortasDeUnidadeConcessaoERespostas(opts);
@@ -84,13 +85,6 @@ public static class SelecaoCodegenRegistration
     private static void OptInDaAgendaDeLimpezaDeArquivos(WolverineOptions opts) =>
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IArquivosAApagarRepository>();
 
-    private static void OptInDasBancas(WolverineOptions opts)
-    {
-        OptInDaConsultaDaComposicao(opts);
-        OptInDosCadastrosDaBanca(opts);
-        OptInDaAgendaDasBancas(opts);
-    }
-
     // O pedido, a geração e a consulta do documento: os repositórios são internos, e o gerador de PDF e o armazenamento nascem de fábrica.
     private static void OptInDoDocumentoDoResultado(WolverineOptions opts)
     {
@@ -101,7 +95,15 @@ public static class SelecaoCodegenRegistration
         opts.CodeGeneration.AlwaysUseServiceLocationFor<Unifesspa.UniPlus.Application.Abstractions.Storage.IArmazenamentoDosArquivosVerificados>();
     }
 
-    private static void OptInDaConsultaDaComposicao(WolverineOptions opts)
+    private static void OptInDasBancas(WolverineOptions opts)
+    {
+        OptInDaComposicaoDasBancas(opts);
+        OptInDosCadastrosDasBancas(opts);
+        OptInDaAgendaDasBancas(opts);
+    }
+
+    // Os concretos compartilham o contexto do banco do escopo.
+    private static void OptInDaComposicaoDasBancas(WolverineOptions opts)
     {
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IComposicaoDaBancaRepository>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IFormaDeEncaminhamentoRepository>();
@@ -118,8 +120,7 @@ public static class SelecaoCodegenRegistration
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IContasPorCpf>();
     }
 
-    // Os concretos são internal à Infrastructure do Seleção e compartilham o contexto do banco do escopo com as demais portas.
-    private static void OptInDosCadastrosDaBanca(WolverineOptions opts)
+    private static void OptInDosCadastrosDasBancas(WolverineOptions opts)
     {
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IAvaliacoesDaConvocacaoRepository>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IEncaminhamentosDaConvocacaoRepository>();
@@ -211,9 +212,7 @@ public static class SelecaoCodegenRegistration
         opts.CodeGeneration.AlwaysUseServiceLocationFor<Unifesspa.UniPlus.Selecao.Application.Services.DecisaoDaHomologacao.IDecisaoDaHomologacaoDasInscricoes>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IDecisoesDaHomologacaoRepository>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IDecisoesDoConflitoDoInepRepository>();
-        opts.CodeGeneration.AlwaysUseServiceLocationFor<IPrazoDeRecursoRepository>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IPublicacoesDoCalculoRepository>();
-        opts.CodeGeneration.AlwaysUseServiceLocationFor<IRecursosApresentados>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IResultadoDaPessoaNaClassificacao>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<ICifradorDeTextoSensivel>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IGravacaoDosDadosCalculados>();
@@ -234,6 +233,14 @@ public static class SelecaoCodegenRegistration
     {
         opts.CodeGeneration.AlwaysUseServiceLocationFor<Unifesspa.UniPlus.Selecao.Application.Services.ApontamentosDaClassificacao.IRegistroDoApontamentoDeErro>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<Unifesspa.UniPlus.Selecao.Application.Abstractions.IApontamentosDeErroRepository>();
+    }
+
+    private static void OptInDasPortasDoRecurso(WolverineOptions opts)
+    {
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IPrazoDeRecursoRepository>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IRecursosApresentados>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IDocumentosDoRecurso>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<ITravaDaInscricao>();
     }
 
     private static void OptInDasPortasInternasDaSelecao(WolverineOptions opts)

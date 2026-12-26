@@ -31,9 +31,7 @@ public static class RegistroDasInscricoesNaApplication
         AddConsultaDaInscricaoPeloCandidato(services);
         AddDocumentosDaInscricao(services);
         AddComprovanteDaInscricao(services);
-        AddSalvamentoDoRascunho(services);
-        AddDescricaoDosRascunhos(services);
-        AddAcessoAoCampoEAoDocumentoDaInscricao(services);
+        AddRascunhosDaInscricao(services);
         AddConsultaAdministrativaDasInscricoes(services);
         AddResultadosERecursosDaPessoaCandidata(services);
         return services.AddConvocacoesDaInscricao();
@@ -149,8 +147,15 @@ public static class RegistroDasInscricoesNaApplication
         services.AddScoped<MontadorDoComprovante>();
     }
 
+    // A consulta administrativa, com a revelação de um campo e a abertura de um documento. As portas entram por construtor de
+    // cada serviço, e cada handler os recebe prontos, sem service location.
     private static void AddConsultaAdministrativaDasInscricoes(IServiceCollection services)
     {
+        services.AddScoped<AcessoARevelacaoDoCampo>();
+        services.AddScoped<LeituraDoIdentificador>();
+        services.AddScoped<ClassificacaoDaExigenciaDoArquivo>();
+        services.AddScoped<DecisaoDoAcessoAoDocumento>();
+        services.AddScoped<EmissaoDoAcessoAoArquivo>();
         services.AddScoped<LeituraDaGradeDoProcesso>();
         services.AddScoped<ProjetorDaInscricaoAdministrativa>();
         services.AddScoped<LeituraDaInscricaoAdministrativa>();
@@ -158,30 +163,17 @@ public static class RegistroDasInscricoesNaApplication
         services.AddScoped<ProjetorDaListagemDeInscricoes>();
     }
 
-    // A decisão e a leitura da revelação de um campo e da abertura de um documento, pela consulta administrativa, guardam
-    // só as portas por construtor, e cada handler os recebe prontos, sem service location.
-    private static void AddAcessoAoCampoEAoDocumentoDaInscricao(IServiceCollection services)
-    {
-        services.AddScoped<AcessoARevelacaoDoCampo>();
-        services.AddScoped<LeituraDoIdentificador>();
-        services.AddScoped<ClassificacaoDaExigenciaDoArquivo>();
-        services.AddScoped<DecisaoDoAcessoAoDocumento>();
-        services.AddScoped<EmissaoDoAcessoAoArquivo>();
-    }
-
-    // Salvar o rascunho: as portas entram por construtor de cada serviço, e o handler os recebe prontos, sem service location.
-    private static void AddSalvamentoDoRascunho(IServiceCollection services)
+    // Salvar e descrever o rascunho: as portas entram por construtor de cada serviço, e o handler e a consulta dos
+    // indicadores os recebem prontos, sem service location.
+    private static void AddRascunhosDaInscricao(IServiceCollection services)
     {
         services.AddScoped<InscricaoAtivaDoCandidato>();
         services.AddScoped<RascunhoDoCandidato>();
         services.AddScoped<ConferenciaDoPedidoDoRascunho>();
         services.AddScoped<SalvamentoDoRascunho>();
         services.AddScoped<RespostaDoRascunho>();
-    }
-
-    // A descrição dos rascunhos recebe só as portas por construtor, e a consulta dos indicadores a recebe pronta.
-    private static void AddDescricaoDosRascunhos(IServiceCollection services) =>
         services.AddScoped<DescricaoDosRascunhos>();
+    }
 
     private static void AddResultadosERecursosDaPessoaCandidata(IServiceCollection services)
     {
@@ -195,5 +187,14 @@ public static class RegistroDasInscricoesNaApplication
         services.AddScoped<ConferenciaDoRecurso>();
         services.AddScoped<RecebimentoDoRecurso>();
         services.AddScoped<MontagemDoComprovanteDoRecurso>();
+        AddDocumentosDoRecurso(services);
+    }
+
+    private static void AddDocumentosDoRecurso(IServiceCollection services)
+    {
+        services.AddScoped<LeituraDoArquivoDoRecurso>();
+        services.AddScoped<InicioDoEnvioNoRecurso>();
+        services.AddScoped<ConfirmacaoDoEnvioNoRecurso>();
+        services.AddScoped<RetiradaDoArquivoDoRecurso>();
     }
 }

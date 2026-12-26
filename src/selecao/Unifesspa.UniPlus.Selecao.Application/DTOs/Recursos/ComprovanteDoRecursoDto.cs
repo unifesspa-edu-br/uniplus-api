@@ -16,6 +16,7 @@ using Unifesspa.UniPlus.Selecao.Application.DTOs.Comprovantes;
 /// <param name="Decisoes">Os nomes das decisões contestadas.</param>
 /// <param name="Secoes">As respostas, nas seções do formulário.</param>
 /// <param name="Termos">Os termos aceitos.</param>
+/// <param name="Documentos">Os arquivos que constam desta versão.</param>
 public sealed record ComprovanteDoRecursoDto(
     string NumeroInscricao,
     string Nome,
@@ -27,4 +28,5 @@ public sealed record ComprovanteDoRecursoDto(
     string CodigoDeVerificacao,
     IReadOnlyList<string> Decisoes,
     [property: Description("As seções do formulário do recurso, com todas as perguntas. A pergunta facultativa sem resposta aparece sem o campo valor.")] IReadOnlyList<SecaoDoComprovanteDto> Secoes,
-    IReadOnlyList<TermoAceitoDoComprovanteDto> Termos);
+    IReadOnlyList<TermoAceitoDoComprovanteDto> Termos,
+    [property: Description("Os arquivos que constam desta versão. O recurso continua valendo quando um deles é recusado ou não é recebido.")] IReadOnlyList<DocumentoDoComprovanteDoRecursoDto> Documentos);

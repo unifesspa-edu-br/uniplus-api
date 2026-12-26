@@ -27,6 +27,14 @@ public sealed class MensagensDaVerificacaoDoArquivoTests
         MensagensDaVerificacaoDoArquivo.DaRecusa(motivo, "DOCX", 1572864).Should().Be(esperada);
 
     [Theory]
+    [InlineData(MotivoDeRecusaDoArquivo.TamanhoExcedido, "Este arquivo passa do tamanho máximo de 1,5 MB para este documento.")]
+    [InlineData(MotivoDeRecusaDoArquivo.FormatoNaoCorresponde, "O conteúdo deste arquivo não corresponde ao formato PDF.")]
+    [InlineData(MotivoDeRecusaDoArquivo.PdfComSenha, "Este PDF está protegido por senha.")]
+    [InlineData(MotivoDeRecusaDoArquivo.NaoPassouNaVerificacaoDeSeguranca, "Este arquivo não passou na verificação de segurança (antivírus) e não foi aceito.")]
+    public void ExplicacaoDaRecusa_Motivo_NaoPedeNovoEnvio(MotivoDeRecusaDoArquivo motivo, string esperada) =>
+        MensagensDaVerificacaoDoArquivo.ExplicacaoDaRecusa(motivo, "PDF", 1572864).Should().Be(esperada);
+
+    [Theory]
     [InlineData(6000, "5,85 KB")]
     [InlineData(9, "9 bytes")]
     public void DaRecusa_LimitePequeno_UsaUnidadeAdequada(long bytes, string limite) =>

@@ -18,6 +18,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.Recursos;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -181,6 +182,20 @@ internal sealed class CenarioDaInscricaoGravada
         }
 
         await contexto.SaveChangesAsync();
+    }
+
+    /// <summary>Publica um processo só de quem chama, para o que o banco só grava em processo publicado, como o prazo de recurso.</summary>
+    public async Task<Guid> PublicarProcessoAsync()
+    {
+        await using UniPlusDbContext contexto = CriarDbContext();
+        ProcessoSeletivo processo = ProcessosDeInscricaoDeTeste.NovoProcessoDeInscricao($"Processo com prazo de recurso {Guid.CreateVersion7()}");
+        return (await PublicacaoDoProcessoDeTeste.PublicarEDivulgarAsync(contexto, processo)).ProcessoId;
+    }
+
+    public async Task<Guid> AcrescentarPrazoDeRecursoAsync(Guid processoId)
+    {
+        await using UniPlusDbContext contexto = CriarDbContext();
+        return await PrazoDeRecursoNoBanco.AcrescentarAsync(contexto, processoId);
     }
 
     /// <summary>Grava uma inscrição, num processo só dela, com um comprovante por envio.</summary>

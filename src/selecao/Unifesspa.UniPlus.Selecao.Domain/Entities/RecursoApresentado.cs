@@ -37,7 +37,13 @@ public sealed class RecursoApresentado : IForensicEntity
     public VersaoDoRecurso VersaoAtual => _versoes.MaxBy(static versao => versao.Numero)!;
 
     /// <summary>Apresenta o recurso, com a primeira versão. Recusa fora do prazo e sem decisão contestada, ou com decisão repetida.</summary>
-    public static Result<RecursoApresentado> Apresentar(PrazoDeRecurso prazo, InscricaoDoRecurso inscricao, EnvioDoRecurso envio, DateTimeOffset agora)
+    /// <param name="prazo">O prazo em que se recorre.</param>
+    /// <param name="inscricao">A inscrição de quem recorre.</param>
+    /// <param name="envio">O que a pessoa enviou, completo.</param>
+    /// <param name="agora">O instante lido depois da trava do processo.</param>
+    /// <param name="idReservado">O identificador que os documentos enviados antes do recurso já guardam; nulo quando não há documento.</param>
+    public static Result<RecursoApresentado> Apresentar(
+        PrazoDeRecurso prazo, InscricaoDoRecurso inscricao, EnvioDoRecurso envio, DateTimeOffset agora, Guid? idReservado = null)
     {
         ArgumentNullException.ThrowIfNull(prazo);
         ArgumentNullException.ThrowIfNull(inscricao);
@@ -49,7 +55,7 @@ public sealed class RecursoApresentado : IForensicEntity
             return Result<RecursoApresentado>.ValidationFailure(recusas);
         }
 
-        RecursoApresentado recurso = Novo(prazo, inscricao, agora);
+        RecursoApresentado recurso = Novo(idReservado ?? Guid.CreateVersion7(agora), prazo, inscricao, agora);
         recurso.AcrescentarVersao(inscricao.Numero, envio, agora);
         return Result<RecursoApresentado>.Success(recurso);
     }
@@ -134,9 +140,9 @@ public sealed class RecursoApresentado : IForensicEntity
         return versao.IntegridadeConfere(this, numeroDaInscricao);
     }
 
-    private static RecursoApresentado Novo(PrazoDeRecurso prazo, InscricaoDoRecurso inscricao, DateTimeOffset agora) => new()
+    private static RecursoApresentado Novo(Guid id, PrazoDeRecurso prazo, InscricaoDoRecurso inscricao, DateTimeOffset agora) => new()
     {
-        Id = Guid.CreateVersion7(agora),
+        Id = id,
         ProcessoSeletivoId = prazo.ProcessoSeletivoId,
         InscricaoId = inscricao.Id,
         PrazoDeRecursoId = prazo.Id,

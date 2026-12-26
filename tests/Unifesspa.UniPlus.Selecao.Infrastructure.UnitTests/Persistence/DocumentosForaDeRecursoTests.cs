@@ -6,7 +6,9 @@ using Microsoft.EntityFrameworkCore;
 
 using Unifesspa.UniPlus.Monolito.Persistencia;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -23,6 +25,25 @@ public sealed class DocumentosForaDeRecursoTests
         using MonolitoDbContext contexto = new(new DbContextOptionsBuilder<MonolitoDbContext>()
             .UseNpgsql("Host=sem-conexao;Database=modelo").Options);
         contexto.Entry(_doRecurso).Property(static d => d.RecursoId).CurrentValue = Guid.CreateVersion7();
+    }
+
+    [Fact(DisplayName = "O preenchimento que reúne os documentos do recurso não está entre os da inscrição, mesmo com o mesmo formulário")]
+    public void Preenchimentos_DoRecurso_FicaFora()
+    {
+        PreenchimentoDoFormularioRecord daInscricao = Preenchimento(recurso: null);
+
+        new[] { daInscricao, Preenchimento(Guid.CreateVersion7()) }.AsQueryable().ForaDeRecurso().Should().Equal(daInscricao);
+    }
+
+    [Fact(DisplayName = "O preenchimento de recurso não é lido, gravado nem contado como envio da inscrição")]
+    public void Preenchimentos_DoRecurso_ForaDaLeituraDaGravacaoEDosEnvios()
+    {
+        PreenchimentoDoFormularioRecord daInscricao = Preenchimento(recurso: null);
+        IQueryable<PreenchimentoDoFormularioRecord> gravados = new[] { daInscricao, Preenchimento(Guid.CreateVersion7()) }.AsQueryable();
+
+        LinhasDaInscricao.PreenchimentosParaLer(gravados, [Inscricao]).Should().Equal(daInscricao.Id);
+        PreenchimentosDaInscricao.ParaGravar(gravados, Inscricao, [daInscricao.FormularioCodigo!], []).Should().Equal(daInscricao);
+        EnviosDeFormulario.Enviados(gravados).Should().Equal(daInscricao);
     }
 
     [Fact(DisplayName = "O arquivo ligado a um documento de recurso não está entre os arquivos da inscrição")]
@@ -44,6 +65,18 @@ public sealed class DocumentosForaDeRecursoTests
 
         new[] { retirado }.AsQueryable().ForaDeRecurso(Array.Empty<ApresentacaoDeDocumento>().AsQueryable()).Should().BeEmpty();
     }
+
+    private static PreenchimentoDoFormularioRecord Preenchimento(Guid? recurso) => new()
+    {
+        Id = Guid.CreateVersion7(),
+        InscricaoId = Inscricao,
+        FormularioCodigo = "FORMULARIO",
+        FaseChave = "fase",
+        Motivo = MotivoDoPreenchimento.Formulario,
+        Situacao = SituacaoDoPreenchimento.Enviado,
+        RecursoId = recurso,
+        PrazoDeRecursoId = recurso,
+    };
 
     private static ApresentacaoDeDocumento Documento() =>
         ApresentacaoDeDocumento.Criar(Inscricao, Guid.CreateVersion7(), Exigencia, null, null).Value!;

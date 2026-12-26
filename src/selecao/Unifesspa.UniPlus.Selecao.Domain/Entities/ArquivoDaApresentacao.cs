@@ -130,6 +130,21 @@ public sealed class ArquivoDaApresentacao : EntityBase
         }
     }
 
+    /// <summary>
+    /// Passa a constar do recurso apresentado, em qualquer resultado da verificação. Vale o instante da primeira versão que inclui o
+    /// arquivo.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">A pessoa ainda não confirmou o envio do arquivo.</exception>
+    public void ApresentarNoRecurso(DateTimeOffset instante)
+    {
+        if (Situacao == SituacaoDoArquivoDoCandidato.Pendente)
+        {
+            throw new InvalidOperationException($"O arquivo {Id} não foi confirmado e não pode constar do recurso.");
+        }
+
+        ApresentadoEm ??= instante;
+    }
+
     private static ArquivoDaApresentacao Pendente(
         DocumentoDoArquivo documento, Guid inscricaoId, FormatoPermitido formato, long limite, DateTimeOffset expiraEm)
     {

@@ -37,7 +37,7 @@ public sealed class ConfirmacaoDoEnvioDeDocumento(
             ArquivosDaInscricao arquivos = await enviados.CarregarParaOCandidatoAsync(inscricao, null, agora, cancellationToken).ConfigureAwait(false);
             if (arquivos.RecusaDoPrazoDe(arquivo) is { } recusaDoPrazo) return Result<ArquivoDaApresentacao>.Failure(recusaDoPrazo);
         }
-        return ConferirArquivo(arquivo, command.ETag, agora) is { } recusa
+        return ConfirmacaoDoArquivoPendente.Recusa(arquivo, command.ETag, agora) is { } recusa
             ? Result<ArquivoDaApresentacao>.Failure(recusa)
             : await ReivindicarAsync(inscricao, arquivo, command.ETag, agora, cancellationToken).ConfigureAwait(false);
     }
@@ -69,19 +69,7 @@ public sealed class ConfirmacaoDoEnvioDeDocumento(
             await documentos.DesfazerReivindicacaoAsync(arquivo.Id, cancellationToken).ConfigureAwait(false);
             return Result<ArquivoDaApresentacao>.Failure(AcessoAoDocumentoDaInscricao.InscricaoAlterada);
         }
-        return ConfirmarReivindicado(arquivo, etag, politica);
-    }
-
-    private Result<ArquivoDaApresentacao> ConfirmarReivindicado(ArquivoDaApresentacao arquivo, string etag, PoliticaDeRepublicacao politica)
-    {
-        Result confirmacao = arquivo.Confirmar(etag, timeProvider, politica);
-        if (confirmacao.IsFailure)
-        {
-            throw new InvalidOperationException(
-                $"A confirmação do arquivo {arquivo.Id} falhou após a reivindicação atômica ({confirmacao.Error!.Code}); revertendo a transação.");
-        }
-        documentos.Atualizar(arquivo);
-        return Result<ArquivoDaApresentacao>.Success(arquivo);
+        return ConfirmacaoDoArquivoPendente.ConfirmarReivindicado(documentos, arquivo, etag, timeProvider, politica);
     }
 
     /// <summary>Relê os arquivos já confirmados para compor a resposta e o pedido de verificação no outbox.</summary>

@@ -16,7 +16,7 @@ internal static class ProjecaoDoRecurso
     public static ReciboDoRecursoDto Recibo(VersaoRecebida recebida) => new(
         recebida.PrazoDeRecursoId, recebida.NumeroInscricao, recebida.Versao.Numero, recebida.Versao.ApresentadaEm, recebida.Versao.HashIntegridade);
 
-    public static RecursoDto Atual(RecursoLido lido, DateTimeOffset agora)
+    public static RecursoDto Atual(RecursoLido lido, ArquivosDoRecurso arquivos, DateTimeOffset agora)
     {
         VersaoDoRecurso versao = lido.Recurso.VersaoAtual;
         ConteudoDoRecurso conteudo = versao.Conteudo;
@@ -25,7 +25,8 @@ internal static class ProjecaoDoRecurso
             lido.Resultado.Prazo.Id, versao.Numero, versao.ApresentadaEm,
             PodeAlterar: RecusasDoRecursoApresentado.DoPrazo(lido.Resultado.Prazo, agora).Count == 0,
             [.. lido.Recurso.DecisoesAtuais().Select(Decisao)], conteudo.Respostas, Grupos(conteudo),
-            [.. conteudo.Aceites.Select(static a => new AceiteDeTermoInput(a.FormularioCodigo, a.Codigo, a.VersaoId, a.HashVersao))])
+            [.. conteudo.Aceites.Select(static a => new AceiteDeTermoInput(a.FormularioCodigo, a.Codigo, a.VersaoId, a.HashVersao))],
+            ProjecaoDosDocumentosDoRecurso.Atuais(conteudo.Documentos, arquivos, lido.Resultado.Prazo, agora))
         {
             ETag = versao.ETag,
         };
