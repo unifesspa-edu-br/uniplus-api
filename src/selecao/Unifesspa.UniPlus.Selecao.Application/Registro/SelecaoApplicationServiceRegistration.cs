@@ -246,6 +246,7 @@ public static class SelecaoApplicationServiceRegistration
     {
         services.AddScoped<DocumentosUtilizaveisNoAto>();
         services.AddScoped<AlcanceDosDocumentosAPublicar>();
+        services.AddScoped<RegistroDaLeituraDoDocumentoDeAto>();
         services.AddScoped<ConferenciaDosDocumentosDoAto>();
         services.AddScoped<ConferenciaDoPedidoDoAto>();
     }

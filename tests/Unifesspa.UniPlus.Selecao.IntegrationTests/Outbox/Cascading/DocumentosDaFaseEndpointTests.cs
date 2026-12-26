@@ -14,9 +14,12 @@ using Microsoft.Extensions.DependencyInjection;
 
 using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Authorization.Abstractions;
+using Unifesspa.UniPlus.Authorization.Contracts;
+using Unifesspa.UniPlus.Authorization.Enums;
 using Unifesspa.UniPlus.Host;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
+using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -73,9 +76,8 @@ public sealed class DocumentosDaFaseEndpointTests : IClassFixture<MinioContainer
         Guid documento = await _envio.EnviarAsync(NaFase, rota);
 
         (await ListarAsync(rota)).Should().Equal(documento);
-        using HttpResponseMessage aberto = await _envio.ComArmazenamentoAsync(Pedido(HttpMethod.Get, NaFase, $"{rota}/{documento}/acesso"));
-        aberto.StatusCode.Should().Be(HttpStatusCode.OK, await aberto.Content.ReadAsStringAsync());
-        aberto.Headers.CacheControl!.NoStore.Should().BeTrue();
+        ExigirLeituraRegistrada(await AbrirERegistrarAsync(NaFase, $"{rota}/{documento}"), documento,
+            PermissaoSelecao.DocumentosDaFasePublicar, ClassificacaoDeProtecao.Pessoal);
         using HttpResponseMessage removido = await EnviarAsync(Pedido(HttpMethod.Delete, NaFase, $"{rota}/{documento}"));
         removido.StatusCode.Should().Be(HttpStatusCode.NoContent, await removido.Content.ReadAsStringAsync());
         (await ListarAsync(rota)).Should().BeEmpty();
@@ -182,8 +184,8 @@ public sealed class DocumentosDaFaseEndpointTests : IClassFixture<MinioContainer
         Guid documento = await _envio.EnviarParaOItemAsync(NaFase, processo.ProcessoId, processo.Itens.PreliminarDaFase);
         string caminho = $"{RotaDaDona(processo.ProcessoId)}/{documento}";
         (await ListarAsync(RotaDaDona(processo.ProcessoId), NaDona)).Should().Contain(documento);
-        using HttpResponseMessage aberto = await _envio.ComArmazenamentoAsync(Pedido(HttpMethod.Get, NaDona, $"{caminho}/acesso"));
-        aberto.StatusCode.Should().Be(HttpStatusCode.OK, await aberto.Content.ReadAsStringAsync());
+        ExigirLeituraRegistrada(await AbrirERegistrarAsync(NaDona, caminho), documento,
+            PermissaoSelecao.ProcessosPublicar, ClassificacaoDeProtecao.Interno);
         using HttpResponseMessage removido = await EnviarAsync(Pedido(HttpMethod.Delete, NaDona, caminho));
         removido.StatusCode.Should().Be(HttpStatusCode.NoContent, await removido.Content.ReadAsStringAsync());
     }
@@ -251,6 +253,20 @@ public sealed class DocumentosDaFaseEndpointTests : IClassFixture<MinioContainer
         resposta.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable, await resposta.Content.ReadAsStringAsync());
     }
 
+    [Fact(DisplayName = "Com o registro de acesso indisponível, o arquivo do ato responde 503 sem endereço nas duas rotas, e o do edital abre")]
+    public async Task RegistroIndisponivel_ArquivoDoAtoSemEndereco_EditalAbre()
+    {
+        (ProcessoComResultadosPreliminares processo, string rota) = await DaCgaAsync(nameof(RegistroIndisponivel_ArquivoDoAtoSemEndereco_EditalAbre));
+        await ConcederAsync(NaDona, await UnidadeDonaAsync(processo.ProcessoId), PermissaoSelecao.ProcessosPublicar);
+        string daDona = RotaDaDona(processo.ProcessoId);
+
+        await ExigirSemEnderecoAsync(NaFase, $"{rota}/{await _envio.EnviarAsync(NaFase, rota)}");
+        await ExigirSemEnderecoAsync(NaDona, $"{daDona}/{await processo.DocumentoDoItemAsync()}");
+        using HttpResponseMessage doEdital = await AbrirSemRegistroDisponivelAsync(NaDona, $"{daDona}/{await DocumentoDoEditalAsync(processo.ProcessoId)}");
+
+        doEdital.StatusCode.Should().Be(HttpStatusCode.OK, await doEdital.Content.ReadAsStringAsync());
+    }
+
     [Fact(DisplayName = "A repetição do início do envio com a mesma chave, depois de revogada a concessão, recebe 404, e não o endereço guardado")]
     public async Task RepeticaoDoInicioDepoisDaRevogacao_404()
     {
@@ -300,6 +316,41 @@ public sealed class DocumentosDaFaseEndpointTests : IClassFixture<MinioContainer
 
     private Task<Guid> ConcederAsync(string contaId, Guid unidade, PermissaoSelecao permissao) =>
         ConcessoesDeTeste.ConcederPermissoesNaUnidadeAsync(Servicos, contaId, unidade, permissao.Codigo);
+
+    // O host que assina o endereço é outro, com registro próprio: o teste entrega a ele o registro que vai consultar.
+    private async Task<RegistroDecisaoAcesso> AbrirERegistrarAsync(string contaId, string caminho)
+    {
+        RegistroDeDecisoesDeTeste registro = new();
+        using HttpResponseMessage aberto = await _envio.ComArmazenamentoAsync(Pedido(HttpMethod.Get, contaId, $"{caminho}/acesso"), registro);
+        aberto.StatusCode.Should().Be(HttpStatusCode.OK, await aberto.Content.ReadAsStringAsync());
+        aberto.Headers.CacheControl!.NoStore.Should().BeTrue();
+
+        return registro.Registrados.Should().ContainSingle(static r => r.ResourceTipo == ResourceTiposSelecao.DocumentoAPublicar).Which;
+    }
+
+    private static void ExigirLeituraRegistrada(
+        RegistroDecisaoAcesso registro, Guid documento, PermissaoSelecao permissao, ClassificacaoDeProtecao classe) =>
+        (registro.ResourceId, registro.InscricaoId, registro.Permitido, registro.Permissao, registro.Sensibilidade)
+            .Should().Be(((Guid?)documento, (Guid?)null, true, permissao.Codigo, ValoresCanonicos.De(classe)));
+
+    private Task<HttpResponseMessage> AbrirSemRegistroDisponivelAsync(string contaId, string caminho) =>
+        _envio.ComArmazenamentoAsync(
+            Pedido(HttpMethod.Get, contaId, $"{caminho}/acesso"), new AcessoAFaseDoProcessoEndpointTests.RegistroQueFalha());
+
+    private async Task ExigirSemEnderecoAsync(string contaId, string caminho)
+    {
+        using HttpResponseMessage resposta = await AbrirSemRegistroDisponivelAsync(contaId, caminho);
+        await PublicarAtoAvulsoEndpointTests.ExigirProblemaAsync(
+            resposta, "uniplus.autorizacao.registro_de_acesso.falha_ao_gravar", HttpStatusCode.ServiceUnavailable);
+    }
+
+    private async Task<Guid> DocumentoDoEditalAsync(Guid processoId)
+    {
+        await using AsyncServiceScope escopo = Servicos.CreateAsyncScope();
+        return await escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>().DocumentosAPublicar.AsNoTracking()
+            .Where(d => d.ProcessoSeletivoId == processoId && d.Finalidade == FinalidadeDoDocumento.DocumentoDoEdital)
+            .Select(d => d.Id).FirstAsync();
+    }
 
     private async Task<HttpResponseMessage> EnviarAsync(HttpRequestMessage pedido)
     {

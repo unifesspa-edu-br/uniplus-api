@@ -43,8 +43,9 @@ public sealed class ObterAcessoDocumentoAPublicarQueryHandlerTests
         ObterAcessoDocumentoAPublicarQueryHandler.Handle(
             new ObterAcessoDocumentoAPublicarQuery(processoId, documentoId, FaseId: null),
             new AlcanceDosDocumentosAPublicar(_donos, Substitute.For<IUnidadeDaFaseNaVersaoVigente>(),
-                new AcessoAPublicacaoDaFase(Substitute.For<IVerificadorDeAcesso>(), Substitute.For<IUnidadeDaFaseNaVersaoVigente>()), Substitute.For<IVerificadorDeAcesso>()), _documentos, _storage, _clock,
-            CancellationToken.None);
+                new AcessoAPublicacaoDaFase(Substitute.For<IVerificadorDeAcesso>(), Substitute.For<IUnidadeDaFaseNaVersaoVigente>()), Substitute.For<IVerificadorDeAcesso>()),
+            new RegistroDaLeituraDoDocumentoDeAto(Substitute.For<IVerificadorDeAcesso>(), _donos, Substitute.For<IUnidadeDaFaseNaVersaoVigente>()),
+            _documentos, _storage, _clock, CancellationToken.None);
 
     private void ProcessoComDono(Guid processoId) =>
         _donos.DoProcessoAsync(processoId, Arg.Any<CancellationToken>()).Returns(Guid.CreateVersion7());

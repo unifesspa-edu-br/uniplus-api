@@ -105,7 +105,10 @@ public sealed class DocumentosDaFaseAPublicarController(ICommandBus comandos, IQ
             mapper);
     }
 
-    /// <summary>Emite o acesso de leitura a um arquivo da fase já confirmado, por URL assinada de validade curta.</summary>
+    /// <summary>
+    /// Emite o acesso de leitura a um arquivo da fase já confirmado, por URL assinada de validade curta. A leitura fica
+    /// registrada antes de o endereço ser entregue.
+    /// </summary>
     /// <remarks>
     /// A resposta carrega uma credencial de acesso ao arquivo e por isso vai com <c>no-store</c>: guardada em cache, ela
     /// continuaria abrindo o arquivo sem passar por autorização de novo.
@@ -117,6 +120,8 @@ public sealed class DocumentosDaFaseAPublicarController(ICommandBus comandos, IQ
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status406NotAcceptable)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable,
+        Description = "O acesso não pôde ser registrado (uniplus.autorizacao.registro_de_acesso.falha_ao_gravar), e o endereço não foi entregue.")]
     public async Task<IActionResult> Acesso(
         Guid processoSeletivoId, Guid faseId, Guid documentoAPublicarId, CancellationToken cancellationToken)
     {

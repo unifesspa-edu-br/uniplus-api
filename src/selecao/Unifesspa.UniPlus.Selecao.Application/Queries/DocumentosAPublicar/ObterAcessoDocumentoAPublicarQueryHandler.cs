@@ -13,11 +13,13 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
+using Wolverine.Attributes;
+
 /// <summary>
 /// Handler convention-based do acesso de leitura ao documento a publicar.
-/// Assina só depois de estabelecer que o dono existe, que o documento existe, é deste processo e
-/// está confirmado — a assinatura é o último passo, nunca um que se descarta
-/// depois. O dono é conferido antes do documento, e não deduzido dele: a porta lê pelo filtro global, então o
+/// Assina só depois de estabelecer que o dono existe, que o documento existe, é deste processo,
+/// está confirmado e, se for documento de ato, que a leitura ficou registrada — a assinatura é o último passo, nunca um que se
+/// descarta depois. O dono é conferido antes do documento, e não deduzido dele: a porta lê pelo filtro global, então o
 /// processo excluído logicamente não tem dono e é recusado como inexistente, mesmo com a linha e os documentos
 /// preservados; o rascunho é apagado de dado com seus documentos. O que cada rota alcança é de
 /// <see cref="AlcanceDosDocumentosAPublicar"/>.
@@ -36,9 +38,11 @@ public static class ObterAcessoDocumentoAPublicarQueryHandler
     /// <summary>TTL da URL pre-assinada de leitura como <see cref="TimeSpan"/> — ver <see cref="TtlLeituraSegundos"/>.</summary>
     public static readonly TimeSpan TtlLeitura = PrazosDoArquivoEnviado.Leitura;
 
+    [NonTransactional]
     public static async Task<Result<AcessoDocumentoAPublicarDto>> Handle(
         ObterAcessoDocumentoAPublicarQuery query,
         AlcanceDosDocumentosAPublicar alcances,
+        RegistroDaLeituraDoDocumentoDeAto registro,
         IDocumentoAPublicarRepository documentoAPublicarRepository,
         IArmazenamentoDosArquivosVerificados storage,
         TimeProvider clock,
@@ -46,17 +50,28 @@ public static class ObterAcessoDocumentoAPublicarQueryHandler
     {
         ArgumentNullException.ThrowIfNull(query);
         ArgumentNullException.ThrowIfNull(alcances);
+        ArgumentNullException.ThrowIfNull(registro);
         ArgumentNullException.ThrowIfNull(documentoAPublicarRepository);
         ArgumentNullException.ThrowIfNull(storage);
         ArgumentNullException.ThrowIfNull(clock);
-
         AlcanceDaRota alcance = await alcances.DaRotaAsync(query.ProcessoSeletivoId, query.FaseId, cancellationToken).ConfigureAwait(false);
         Result<DocumentoAPublicar> confirmado = alcance.ProcessoExiste
             ? await ConfirmadoNoAlcanceAsync(query.DocumentoAPublicarId, alcance, documentoAPublicarRepository, cancellationToken).ConfigureAwait(false)
             : Result<DocumentoAPublicar>.Failure(AcessoAoProcesso.NaoEncontrado());
         return confirmado.IsFailure
             ? Result<AcessoDocumentoAPublicarDto>.Failure(confirmado.Error!)
-            : await AssinarLeituraAsync(confirmado.Value!, storage, clock, cancellationToken).ConfigureAwait(false);
+            : await RegistrarEAssinarAsync(confirmado.Value!, query.FaseId, registro, storage, clock, cancellationToken).ConfigureAwait(false);
+    }
+
+    // O registro vem antes da assinatura: sem ele gravado, o endereço não é emitido.
+    private static async Task<Result<AcessoDocumentoAPublicarDto>> RegistrarEAssinarAsync(
+        DocumentoAPublicar confirmado, Guid? faseDaRota, RegistroDaLeituraDoDocumentoDeAto registro,
+        IArmazenamentoDosArquivosVerificados storage, TimeProvider clock, CancellationToken cancellationToken)
+    {
+        Result registrada = await registro.RegistrarAsync(confirmado, faseDaRota, cancellationToken).ConfigureAwait(false);
+        return registrada.IsFailure
+            ? Result<AcessoDocumentoAPublicarDto>.Failure(registrada.Error!)
+            : await AssinarLeituraAsync(confirmado, storage, clock, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>

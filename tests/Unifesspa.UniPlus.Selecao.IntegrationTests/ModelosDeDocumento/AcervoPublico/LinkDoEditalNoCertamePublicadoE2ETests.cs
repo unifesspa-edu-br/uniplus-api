@@ -9,12 +9,17 @@ using System.Text.Json;
 
 using AwesomeAssertions;
 
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 using Unifesspa.UniPlus.ArquivosEnviados;
+using Unifesspa.UniPlus.Authorization.Abstractions;
+using Unifesspa.UniPlus.Host;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
@@ -22,12 +27,16 @@ using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
-/// <summary>O edital publicado, na abertura e na retificação, é baixado anonimamente pelo link do certame.</summary>
+/// <summary>
+/// O que o processo publica, o edital na abertura e na retificação e o documento de um ato, é baixado anonimamente pelo link do
+/// certame.
+/// </summary>
 [Collection(AcervoPublicoE2ECollection.Name)]
 public sealed class LinkDoEditalNoCertamePublicadoE2ETests(AcervoPublicoE2EFixture fixture)
 {
     private static readonly byte[] PdfDoEdital = "%PDF-1.4\n% edital\n%%EOF\n"u8.ToArray();
     private static readonly byte[] PdfDaRetificacao = "%PDF-1.4\n% edital de retificacao\n%%EOF\n"u8.ToArray();
+    private static readonly byte[] PdfDoAviso = "%PDF-1.4\n% aviso\n%%EOF\n"u8.ToArray();
 
     [Fact(DisplayName = "Publicado o edital, o link no certame público baixa anonimamente o arquivo")]
     public async Task LinkDoEdital_BaixaAnonimamenteOArquivoPublicado()
@@ -53,11 +62,55 @@ public sealed class LinkDoEditalNoCertamePublicadoE2ETests(AcervoPublicoE2EFixtu
         await PublicarComSucessoAsync(client, processoId, documentoEditalId);
         Uri linkDaAbertura = await LinkDoEditalDivulgadoAsync(client, processoId, await AtoDaVersaoVigenteAsync(api, processoId));
 
-        await RetificarComSucessoAsync(client, processoId, await SemearEditalDaRetificacaoAsync(api, fixture.Armazenamento, processoId));
+        Guid retificacao = await SemearConfirmadoAsync(
+            api, fixture.Armazenamento, processoId, PdfDaRetificacao, FinalidadeDoDocumento.DocumentoDoEdital);
+        await RetificarComSucessoAsync(client, processoId, retificacao);
 
         Uri linkDaRetificacao = await LinkDoEditalDivulgadoAsync(client, processoId, await AtoDaVersaoVigenteAsync(api, processoId));
         await ConferirDownloadAnonimoAsync(linkDaRetificacao, PdfDaRetificacao);
         await ConferirDownloadAnonimoAsync(linkDaAbertura, PdfDoEdital);
+    }
+
+    [Fact(DisplayName = "Com o registro de acesso fora do ar, o ato é publicado e o documento dele é baixado no endereço público")]
+    public async Task RegistroDeAcessoForaDoAr_PublicaOAtoEBaixaNoEnderecoPublico()
+    {
+        AcervoPublicoApiFactory api = fixture.Factory;
+        await TiposDeAtoSeeder.SemearAsync(api.Services);
+        (Guid processoId, Guid documentoEditalId) = await SemearProcessoAsync(api, fixture.Armazenamento);
+        Guid aviso = await SemearConfirmadoAsync(api, fixture.Armazenamento, processoId, PdfDoAviso, FinalidadeDoDocumento.DocumentoDeAto);
+        await using WebApplicationFactory<HostAssemblyMarker> semRegistro = ApiSemRegistroDeAcesso(api);
+        using HttpClient client = semRegistro.CreateClient();
+        await PublicarComSucessoAsync(client, processoId, documentoEditalId);
+        await LinkDoEditalDivulgadoAsync(client, processoId, await AtoDaVersaoVigenteAsync(api, processoId));
+        await ExigirLeituraInternaIndisponivelAsync(client, processoId, aviso);
+
+        Uri link = await PublicarAvisoEObterOLinkAsync(client, processoId, aviso);
+
+        await ConferirDownloadAnonimoAsync(link, PdfDoAviso);
+    }
+
+    private static WebApplicationFactory<HostAssemblyMarker> ApiSemRegistroDeAcesso(AcervoPublicoApiFactory api) =>
+        api.WithWebHostBuilder(static construtor => construtor.ConfigureTestServices(static servicos => servicos.TrocarServicoDeTeste(
+            ServiceDescriptor.Singleton<IRegistroOperacionalRestrito, AcessoAFaseDoProcessoEndpointTests.RegistroQueFalha>())));
+
+    // Confere que o registro está mesmo fora do ar neste host: sem isso, a publicação passaria mesmo que dependesse dele.
+    private static async Task ExigirLeituraInternaIndisponivelAsync(HttpClient client, Guid processoId, Guid documentoId)
+    {
+        using HttpRequestMessage pedido = PublicarAtoAvulsoEndpointTests.Autenticado(
+            HttpMethod.Get, $"/api/selecao/processos-seletivos/{processoId}/documentos-a-publicar/{documentoId}/acesso");
+        using HttpResponseMessage resposta = await client.SendAsync(pedido);
+        await PublicarAtoAvulsoEndpointTests.ExigirProblemaAsync(
+            resposta, "uniplus.autorizacao.registro_de_acesso.falha_ao_gravar", HttpStatusCode.ServiceUnavailable);
+    }
+
+    private static async Task<Uri> PublicarAvisoEObterOLinkAsync(HttpClient client, Guid processoId, Guid documentoId)
+    {
+        using HttpResponseMessage publicado = await PublicarAtoAvulsoEndpointTests.PublicarAvisoAsync(client, processoId, documentoId);
+        publicado.StatusCode.Should().Be(HttpStatusCode.Created, await publicado.Content.ReadAsStringAsync());
+        Guid atoId = (await publicado.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("atoId").GetGuid();
+        JsonElement ato = await PublicacaoDeAtosDeTeste.AguardarNaPaginaPublicaAsync(client, processoId, atoId);
+
+        return new Uri(ato.GetProperty("documentos")[0].GetProperty("urlDownload").GetString()!);
     }
 
     private static async Task PublicarComSucessoAsync(HttpClient client, Guid processoId, Guid documentoEditalId)
@@ -92,29 +145,30 @@ public sealed class LinkDoEditalNoCertamePublicadoE2ETests(AcervoPublicoE2EFixtu
         UniPlusDbContext db = scope.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         (ProcessoSeletivo processo, _) = await ProcessoSeletivoPublicavelSeeder.SemearAsync(db,
             new OpcoesDoProcessoSeletivoPublicavel { Nome = $"PS com edital no acervo {Guid.CreateVersion7()}" });
-        DocumentoAPublicar documento = CriarEditalConfirmado(processo.Id, PdfDoEdital);
+        DocumentoAPublicar documento = CriarConfirmado(processo.Id, PdfDoEdital, FinalidadeDoDocumento.DocumentoDoEdital);
         db.DocumentosAPublicar.Add(documento);
         await db.SaveChangesAsync();
         await armazenamento.GravarVerificadoAsync(documento.ObjectKeyConfirmado!, PdfDoEdital, TiposDeMidiaDeArquivo.Pdf);
         return (processo.Id, documento.Id);
     }
 
-    private static async Task<Guid> SemearEditalDaRetificacaoAsync(
-        AcervoPublicoApiFactory api, ArmazenamentoVerificadoDeTeste armazenamento, Guid processoId)
+    private static async Task<Guid> SemearConfirmadoAsync(
+        AcervoPublicoApiFactory api, ArmazenamentoVerificadoDeTeste armazenamento, Guid processoId, byte[] pdf,
+        FinalidadeDoDocumento finalidade)
     {
         await using AsyncServiceScope scope = api.Services.CreateAsyncScope();
         UniPlusDbContext db = scope.ServiceProvider.GetRequiredService<UniPlusDbContext>();
-        DocumentoAPublicar documento = CriarEditalConfirmado(processoId, PdfDaRetificacao);
+        DocumentoAPublicar documento = CriarConfirmado(processoId, pdf, finalidade);
         db.DocumentosAPublicar.Add(documento);
         await db.SaveChangesAsync();
-        await armazenamento.GravarVerificadoAsync(documento.ObjectKeyConfirmado!, PdfDaRetificacao, TiposDeMidiaDeArquivo.Pdf);
+        await armazenamento.GravarVerificadoAsync(documento.ObjectKeyConfirmado!, pdf, TiposDeMidiaDeArquivo.Pdf);
         return documento.Id;
     }
 
-    private static DocumentoAPublicar CriarEditalConfirmado(Guid processoId, byte[] pdf)
+    private static DocumentoAPublicar CriarConfirmado(Guid processoId, byte[] pdf, FinalidadeDoDocumento finalidade)
     {
-        DocumentoAPublicar documento = DocumentoAPublicar.IniciarPendente(processoId, FinalidadeDoDocumento.DocumentoDoEdital,
-            "edital.pdf", TiposDeMidiaDeArquivo.Pdf, TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
+        DocumentoAPublicar documento = DocumentoAPublicar.IniciarPendente(processoId, finalidade,
+            "arquivo.pdf", TiposDeMidiaDeArquivo.Pdf, TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
         string hash = Convert.ToHexStringLower(SHA256.HashData(pdf));
         new DocumentoAPublicarConfirmadoDeTeste(documento).Confirmar(pdf.Length, hash, TimeProvider.System).IsSuccess.Should().BeTrue();
         return documento;

@@ -75,6 +75,9 @@ internal sealed class EnvioDoDocumentoAPublicar : IAsyncDisposable
         }
     }
 
+    private RegistroDaLeituraDoDocumentoDeAto Registro =>
+        new(QuemPublica(), new UnidadeDonaDoProcesso(Context), new UnidadeDaFaseNaVersaoVigente(Context, TimeProvider.System));
+
     // A permissão de quem chama é assunto dos testes das rotas; aqui o que se prova é o envio contra o banco.
     private static IVerificadorDeAcesso QuemPublica()
     {
@@ -202,7 +205,7 @@ internal sealed class EnvioDoDocumentoAPublicar : IAsyncDisposable
     public Task<Result<AcessoDocumentoAPublicarDto>> AcessarAsync(Guid documentoId) =>
         ObterAcessoDocumentoAPublicarQueryHandler.Handle(
             new ObterAcessoDocumentoAPublicarQuery(ProcessoId, documentoId, FaseId: null),
-            Alcances, Documentos, _storage, TimeProvider.System, CancellationToken.None);
+            Alcances, Registro, Documentos, _storage, TimeProvider.System, CancellationToken.None);
 
     public ValueTask DisposeAsync() => Context.DisposeAsync();
 }
