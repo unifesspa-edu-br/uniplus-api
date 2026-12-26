@@ -43,12 +43,12 @@ internal sealed partial class DadosDaClassificacao(DadosLidosDoDocumento lidos, 
         throw new InvalidOperationException("O nome é publicado e há inscrição do cálculo sem ele.");
     }
 
-    private ArquivoAConverter DaClassificacao(ArquivoDoAnexo<LinhaDaClassificacao> arquivo, AssinantesDoDocumento assinantes) => new(
+    private ArquivoPdfAConverter DaClassificacao(ArquivoDoAnexo<LinhaDaClassificacao> arquivo, AssinantesDoDocumento assinantes) => new(
         AnexoDoResultado.Classificacao, arquivo.Numero, arquivo.Total, IdentificacaoDoArquivoDoAnexo.Da(arquivo, lidos.Resultado).NomeDoArquivo,
         Inscricoes(arquivo, static linha => linha.Pessoa),
         () => TabelasDoResultado.Da(arquivo, lidos.Resultado, lidos.Dados.FormaDoNome, lidos.CasasDaNota, assinantes));
 
-    private ArquivoAConverter DaListaDeEspera(ArquivoDoAnexo<LinhaDaListaDeEspera> arquivo, AssinantesDoDocumento assinantes) => new(
+    private ArquivoPdfAConverter DaListaDeEspera(ArquivoDoAnexo<LinhaDaListaDeEspera> arquivo, AssinantesDoDocumento assinantes) => new(
         AnexoDoResultado.ListaDeEspera, arquivo.Numero, arquivo.Total, IdentificacaoDoArquivoDoAnexo.Da(arquivo, lidos.Resultado).NomeDoArquivo,
         Inscricoes(arquivo, static linha => linha.Pessoa),
         () => TabelasDoResultado.Da(arquivo, lidos.Resultado, lidos.Dados.FormaDoNome, assinantes));

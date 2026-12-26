@@ -171,11 +171,11 @@ internal static class PaginaHtmlDoDocumento
             .Append(Escapar(texto))
             .Append("</").Append(elemento).Append(">\n");
 
-    private static string Escapar(string texto) => Codificador.Encode(SoOsCaracteresQueAparecem(texto));
+    private static string Escapar(string texto) => Codificador.Encode(TextoDoArquivoGerado.SoOsCaracteresQueAparecem(texto));
 
     // Sem os pontos de quebra, a palavra longa alargaria a coluna, e a tabela passaria da borda da página.
     private static string EscaparNaCelula(string texto) =>
-        string.Join(' ', SoOsCaracteresQueAparecem(texto).Split(' ').Select(EscaparPalavra));
+        string.Join(' ', TextoDoArquivoGerado.SoOsCaracteresQueAparecem(texto).Split(' ').Select(EscaparPalavra));
 
     // Cada parte é escapada depois do corte, que fica entre letras inteiras: nunca dentro de um caractere especial já trocado, de um par
     // substituto ou de uma letra com o acento combinado.
@@ -191,25 +191,4 @@ internal static class PaginaHtmlDoDocumento
             yield return letras.GetTextElement();
         }
     }
-
-    private static string SoOsCaracteresQueAparecem(string texto)
-    {
-        StringBuilder visivel = new(texto.Length);
-
-        foreach (Rune caractere in texto.EnumerateRunes().Where(PodeAparecer))
-        {
-            visivel.Append(Rune.IsWhiteSpace(caractere) ? " " : caractere.ToString());
-        }
-
-        return visivel.ToString();
-    }
-
-    // Quebra de linha e tabulação também são caracteres de controle, mas viram espaço para não juntar palavras.
-    private static bool PodeAparecer(Rune caractere) =>
-        Rune.IsWhiteSpace(caractere) || (!Rune.IsControl(caractere) && !MudaADirecaoDoTexto(caractere));
-
-    // Marcas, sobreposições e isolamentos de direção do Unicode. Os caracteres que juntam ou separam letras
-    // (U+200C e U+200D) ficam de fora porque fazem parte da escrita de nomes legítimos.
-    private static bool MudaADirecaoDoTexto(Rune caractere) =>
-        caractere.Value is 0x061C or 0x200E or 0x200F or (>= 0x202A and <= 0x202E) or (>= 0x2066 and <= 0x2069);
 }

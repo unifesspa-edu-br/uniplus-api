@@ -76,7 +76,7 @@ internal sealed class OrigemDeTeste(List<string> passos) : IOrigemDoDocumento
             return [Arquivo(AnexoDoResultado.Classificacao, "classificacao.pdf"), Arquivo(AnexoDoResultado.ListaDeEspera, "lista-de-espera.pdf")];
         }
 
-        private static ArquivoAConverter Arquivo(AnexoDoResultado anexo, string nome) =>
+        private static ArquivoPdfAConverter Arquivo(AnexoDoResultado anexo, string nome) =>
             new(anexo, 1, 1, nome, [Inscricao], () => new DocumentoComTabelas(
                 nome, OrientacaoDaPagina.EmPe, [], new("Cidade Fictícia/PA, 1º de dezembro de 2026", ["Pessoa Fictícia Um"])));
     }
