@@ -7,6 +7,10 @@ public static class MensagensDaVerificacaoDoArquivo
     private static readonly CultureInfo CulturaBrasileira = CultureInfo.GetCultureInfo("pt-BR");
     public const string EmVerificacao = "Arquivo em verificação. Isso costuma levar poucos segundos.";
     public const string ReenvioNecessario = "Não recebemos este arquivo. Envie-o novamente.";
+    private const string NaoEOArquivoGerado =
+        "Este arquivo não corresponde ao PDF que o sistema gerou para esta parte da lista. Ele pode ser outro arquivo, ter sido " +
+        "alterado ou ter sido assinado em um programa que grava o arquivo de novo, como o Adobe Acrobat Reader. Baixe de novo o " +
+        "arquivo desta parte, assine pelo assinador do gov.br e envie.";
 
     public static string DaRecusa(MotivoDeRecusaDoArquivo? motivo, string codigoDoFormato, long tamanhoMaximoBytes) => motivo switch
     {
@@ -15,6 +19,8 @@ public static class MensagensDaVerificacaoDoArquivo
         MotivoDeRecusaDoArquivo.FormatoNaoCorresponde =>
             $"O conteúdo deste arquivo não corresponde ao formato {codigoDoFormato}. Envie o arquivo original.",
         MotivoDeRecusaDoArquivo.PdfComSenha => "Este PDF está protegido por senha. Envie o arquivo sem senha.",
+        MotivoDeRecusaDoArquivo.NaoEOArquivoGerado => NaoEOArquivoGerado,
+        MotivoDeRecusaDoArquivo.SemAssinatura => "Este é o arquivo gerado, sem nada acrescentado. Assine e devolva o arquivo assinado.",
         _ => "Este arquivo não passou na verificação de segurança (antivírus) e não foi aceito. Envie outro arquivo.",
     };
 

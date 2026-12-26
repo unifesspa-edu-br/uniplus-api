@@ -11,6 +11,8 @@ public static class MotivosDeRecusaDoArquivo
         MotivoDaRecusa.FormatoNaoCorresponde => MotivoDeRecusaDoArquivo.FormatoNaoCorresponde,
         MotivoDaRecusa.PdfComSenha => MotivoDeRecusaDoArquivo.PdfComSenha,
         MotivoDaRecusa.NaoPassouNaVerificacaoDeSeguranca => MotivoDeRecusaDoArquivo.NaoPassouNaVerificacaoDeSeguranca,
+        MotivoDaRecusa.OriginalNaoCorresponde => MotivoDeRecusaDoArquivo.NaoEOArquivoGerado,
+        MotivoDaRecusa.OriginalSemAcrescimo => MotivoDeRecusaDoArquivo.SemAssinatura,
         _ => null,
     };
 }

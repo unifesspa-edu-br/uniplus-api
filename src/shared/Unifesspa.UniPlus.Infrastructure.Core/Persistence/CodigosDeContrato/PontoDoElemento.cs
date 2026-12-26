@@ -16,6 +16,8 @@ internal sealed class PontoDoElemento(IMutableProperty colecao, IMutableElementT
 
     public string? Comentario => colecao.GetComment();
 
+    public string[]? LerCodigosAdmitidos() => PropertyBuilderCodigosAdmitidosExtensions.LerCodigos(colecao);
+
     public void DefinirComentario(string comentario) => colecao.SetComment(comentario);
 
     public void DefinirConversor(ValueConverter conversor) => elemento.SetValueConverter(conversor);

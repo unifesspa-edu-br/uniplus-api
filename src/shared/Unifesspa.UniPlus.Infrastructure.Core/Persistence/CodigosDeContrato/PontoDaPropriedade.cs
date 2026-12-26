@@ -16,6 +16,8 @@ internal sealed class PontoDaPropriedade(IMutableProperty propriedade) : IPontoD
 
     public string? Comentario => propriedade.GetComment();
 
+    public string[]? LerCodigosAdmitidos() => PropertyBuilderCodigosAdmitidosExtensions.LerCodigos(propriedade);
+
     public void DefinirComentario(string comentario) => propriedade.SetComment(comentario);
 
     public void DefinirConversor(ValueConverter conversor) => propriedade.SetValueConverter(conversor);
