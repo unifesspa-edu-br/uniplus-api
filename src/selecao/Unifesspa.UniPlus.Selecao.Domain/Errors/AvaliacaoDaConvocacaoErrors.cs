@@ -55,7 +55,7 @@ public static class AvaliacaoDaConvocacaoErrors
         new(AvaliacaoDaConvocacaoErrorCodes.NaoConcluida, "Só é possível devolver um cadastro com parecer registrado ou, na banca que decide por votação, com a votação encerrada.");
 
     public static DomainError NaoAtribuidaAVoce() =>
-        new(AvaliacaoDaConvocacaoErrorCodes.NaoAtribuidaAVoce, "O cadastro está com outra pessoa ou voltou para a lista da banca.");
+        new(AvaliacaoDaConvocacaoErrorCodes.NaoAtribuidaAVoce, "O cadastro está com outra pessoa ou na lista da banca.");
 
     public static DomainError SemEnvio() =>
         new(AvaliacaoDaConvocacaoErrorCodes.SemEnvio, "Não há documentos enviados neste cadastro.");

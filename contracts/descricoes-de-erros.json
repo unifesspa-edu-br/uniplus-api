@@ -15685,7 +15685,7 @@
       "codigo": "uniplus.selecao.avaliacao.nao_atribuida_a_voce",
       "requisitos": [],
       "oQueAconteceu": [
-        "O cadastro está com outra pessoa ou voltou para a lista da banca. O parecer não foi registrado."
+        "O cadastro está com outra pessoa ou na lista da banca. O parecer não foi registrado."
       ],
       "comoResolver": [
         "Atualize a lista de cadastros. Para registrar o parecer, o cadastro precisa estar com você."

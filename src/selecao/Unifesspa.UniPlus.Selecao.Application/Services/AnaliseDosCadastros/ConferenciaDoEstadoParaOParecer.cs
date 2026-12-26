@@ -43,7 +43,7 @@ internal sealed record CadastroLiberado(AvaliacaoDaConvocacao Avaliacao, Designa
 /// Confere, com os bloqueios já tomados, se o cadastro pode receber o parecer. A designação que mudou e o cadastro não encontrado
 /// impedem o resto e saem sozinhos. As recusas pela situação saem juntas. Só sem elas se confere a versão lida do cadastro, e depois
 /// a das marcações salvas. A consulta do cadastro lê a mesma situação sem bloqueios, para avisar antes; quem decide é o registro.
-/// A inscrição cancelada só é recusada no registro: a consulta do cadastro dela continua disponível.
+/// A consulta do cadastro de inscrição cancelada continua disponível, com a recusa entre os impedimentos.
 /// </summary>
 public sealed class ConferenciaDoEstadoParaOParecer(DesignacaoDeQuemAvaliaSobTrava quemAvalia, BuscaDoCadastroSobTrava busca,
     IAvaliacoesDaConvocacaoRepository avaliacoes, LeituraDaSituacaoDaBanca situacaoDaBanca, InicioDaAnaliseDaConvocacao inicioDaAnalise,

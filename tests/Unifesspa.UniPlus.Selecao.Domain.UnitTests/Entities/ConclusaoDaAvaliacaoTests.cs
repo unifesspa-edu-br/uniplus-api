@@ -111,7 +111,7 @@ public sealed class ConclusaoDaAvaliacaoTests
             Designacao("outra-avaliadora"), Conferido, cifrado, Lidos(cifrado), null, Instante);
 
         recusa.Error.Should().Be(new DomainError(AvaliacaoDaConvocacaoErrorCodes.NaoAtribuidaAVoce,
-            "O cadastro está com outra pessoa ou voltou para a lista da banca."));
+            "O cadastro está com outra pessoa ou na lista da banca."));
         avaliacao.ParecerVigenteId.Should().BeNull();
     }
 
