@@ -98,6 +98,22 @@ public sealed class CoberturaNaRetificacaoTests
         CoberturaDosMotivos.Faltas(configuracao, lugares, []).Select(static falta => falta.Error.Code).Should().Contain(codigo);
     }
 
+    [Theory]
+    [InlineData(true, 0)]
+    [InlineData(false, 2)]
+    public void AnaliseDocumental_FaseEmChamadas_CobraOsDoisMotivosSoOndeAAvaliacaoNaoComecou(bool iniciada, int esperadas)
+    {
+        ModeloDeFase fase = new("HABILITACAO", 1)
+        {
+            Bancas = [BancasDeTeste.DaFase(TipoDeBanca.AnaliseDocumental)],
+            TiposDeDecisao = [TipoMotivoDeDecisao.AnaliseDocumental.Codigo()],
+        };
+        ConfiguracaoDeclarada configuracao = Lida([fase.Adotada()], [], OrigemNoDocumento.Identidade);
+        LugaresDaDecisao lugares = LugaresDaDecisao.Da(configuracao).ComAvaliacoesIniciadas(Ausencias(configuracao, iniciada, false));
+
+        CoberturaDosMotivos.Faltas(configuracao, lugares, []).Should().HaveCount(esperadas);
+    }
+
     [Fact]
     public void DaVersao_AvaliacaoIniciada_MarcaSomenteLugaresDaVersao()
     {
