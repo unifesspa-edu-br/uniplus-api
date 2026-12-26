@@ -286,3 +286,7 @@ A regra nova é copiada do catálogo para a configuração, como na publicação
 **Decisão.** A retificação não retira nem renumera banca cadastrada.
 
 **Referências.** [ADR-0199](0199-a-unidade-cadastra-as-bancas-de-cada-analise.md).
+
+## Emenda 20 (2026-12-26) — quem recebe o recurso, redesignação e edital dos itens na retificação
+
+**Decisão.** Em banca mantida, a retificação aceita declarar, trocar e retirar `bancaQueJulgaORecurso`, `criterioDeAtribuicaoDoRecurso`, `presidenciaPodeRedesignarAnalise` e `presidenciaPodeRedesignarRecurso`, com a mesma regra de tempo da declaração de impedimento (Emenda 10): só na fase que ainda não começou. Em fase em andamento ou concluída, a mudança recebe os códigos já existentes. A retificação aceita também declarar, trocar e retirar `identificacao.tipoDeAtoDeReferenciaDaAnalise`; o parecer já registrado conserva a publicação que citou.

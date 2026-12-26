@@ -557,3 +557,16 @@ Esta emenda substitui, na Emenda 17, a linha de `encaminhamentosEntreBancas` na 
 7. `itensDeConferencia` continua opcional no documento de configuração. Vale a lista escolhida pela unidade; sem escolha, a declarada no edital; sem nenhuma, a análise fica sem lista.
 
 **Consequências.** A lista muda sem retificação e deixa de fazer parte da configuração pública do processo. Esta emenda substitui a de 14/12/2026 onde ela diz que a lista continua no edital e só muda por retificação.
+
+## Emenda (2026-12-26) — quem recebe o recurso, redesignação e edital dos itens
+
+**Decisão.** O documento de configuração aceita cinco declarações opcionais:
+
+- na banca que avalia, `bancaQueJulgaORecurso`, com `PROPRIA_BANCA` ou `OUTRA_BANCA_DA_ANALISE`, só quando a análise não tem banca dedicada ao recurso;
+- na banca, `criterioDeAtribuicaoDoRecurso`, com `QUEM_AVALIOU`, `SOMENTE_OUTRO_AVALIADOR` ou `SEM_PREFERENCIA`. Substitui a lista de valores da emenda de 2026-12-15, que trazia `PREFERIR_QUEM_AVALIOU`; `EXIGIR_MESMA_COMPOSICAO` só passa a ser aceito com a api#3801;
+- na banca, `presidenciaPodeRedesignarAnalise` e `presidenciaPodeRedesignarRecurso`, sim ou não. Ausente quer dizer não declarado, e nunca «não»;
+- no processo, `identificacao.tipoDeAtoDeReferenciaDaAnalise`, com o código de um tipo de ato do catálogo, até 128 caracteres. Vale para as bancas das chamadas e os recursos delas; a classificação usa a versão do edital do cálculo. O tipo precisa existir e estar vigente e, se congela a configuração, ser o mesmo do ato de abertura ou, na retificação, o da versão 1. As duas conferências só valem para declaração nova ou alterada. Não precisa haver publicação do tipo.
+
+O significado dos campos da banca está na [ADR-0158](0158-recurso-quem-recorre-ciclo-banca-e-decisoes.md), Emenda 26. Omitir um campo no documento integral retira a declaração.
+
+**Referências.** UNI-REQ-0644, 0646 e 0647. [api#4075](https://github.com/unifesspa-edu-br/uniplus-api/issues/4075) e [api#3849](https://github.com/unifesspa-edu-br/uniplus-api/issues/3849).

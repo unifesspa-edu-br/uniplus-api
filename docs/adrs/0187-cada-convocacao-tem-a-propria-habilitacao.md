@@ -142,3 +142,15 @@ A chamada fixa a versão do edital, mas não a lista de conferência escolhida p
 Nessas análises, esta regra vale no lugar da forma de escolher a banca prevista na emenda do modo de distribuição. Nas demais, nada muda.
 
 **Consequências.** O encaminhamento e a entrevista são gravados juntos. A análise sem duração de entrevista informada e a banca sem horários cadastrados não recebem pessoas no automático. Uma falha não desfaz o envio, e o sistema tenta de novo sem repetir a marcação.
+
+## Emenda 7 (2026-12-26) — o modo de distribuição vale também para o recurso
+
+**Contexto.** A Emenda 3 define o modo de distribuição das pessoas entre as bancas de cada análise. O recurso contra essa análise também precisa ir a uma banca.
+
+**Decisão.** O modo definido para a análise vale também para o recurso contra ela. Sem definição, vale o manual. A unidade não define um modo separado para o recurso, e a tela em que ela escolhe o modo informa isso.
+
+A mudança do modo vale para o recurso que ainda não tem banca. Quando o modo passa de manual a automático, o sistema distribui os que esperam. Quando passa de automático a manual, eles aguardam a indicação da unidade. O encaminhamento e a indicação leem o modo depois de tomar as travas da Emenda 3. A escolha da banca segue a [ADR-0158](0158-recurso-quem-recorre-ciclo-banca-e-decisoes.md), Emenda 26.
+
+**Consequências.** Quem escolhe o modo manual assume também a indicação da banca de cada recurso.
+
+**Referências.** UNI-REQ-0474 e 0651. [api#4205](https://github.com/unifesspa-edu-br/uniplus-api/issues/4205).
