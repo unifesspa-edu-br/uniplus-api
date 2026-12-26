@@ -5,6 +5,7 @@ using System.Text.Json;
 using AwesomeAssertions;
 
 using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 using NSubstitute.Extensions;
 
 using Unifesspa.UniPlus.Authorization.Abstractions;
@@ -196,6 +197,50 @@ public sealed class ListarSessoesDaBancaQueryHandlerTests
     }
 
     [Fact]
+    public async Task Handle_LeituraDosNumeros_RegistraAntesDeLer()
+    {
+        CenarioDasConsultasDaAgenda cenario = new(PermissaoSelecao.SessoesDaBancaConsultar);
+        SessaoNaAgenda sessao = cenario.Sessao(CenarioDaAgendaDeTeste.Presencial, ("2027000001", true), ("2027000002", false));
+        cenario.Mostrar(sessao);
+        Guid inscricaoId = sessao.Participacoes[0].InscricaoId;
+
+        await cenario.ListarAsync();
+
+        Received.InOrder(() =>
+        {
+            _ = cenario.Verificador.RegistrarParaCadaAsync(cenario.Acesso.Decisao, ResourceTiposSelecao.Inscricao,
+                Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.SequenceEqual(new[] { inscricaoId })), true, Arg.Any<CancellationToken>());
+            _ = cenario.Reader.LerNumerosAsync(Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.SequenceEqual(new[] { inscricaoId })), Arg.Any<CancellationToken>());
+        });
+    }
+
+    [Fact]
+    public async Task Handle_LeituraDosNumerosFalha_JaRegistrouOAcesso()
+    {
+        CenarioDasConsultasDaAgenda cenario = new(PermissaoSelecao.SessoesDaBancaConsultar);
+        SessaoNaAgenda sessao = cenario.Sessao(CenarioDaAgendaDeTeste.Presencial, ("2027000001", true));
+        cenario.Mostrar(sessao);
+        cenario.Reader.Configure().LerNumerosAsync(default!, default).ThrowsAsyncForAnyArgs(new InvalidOperationException());
+
+        await cenario.Invoking(static alvo => alvo.ListarAsync()).Should().ThrowAsync<InvalidOperationException>();
+
+        await cenario.ConferirRegistroAsync(ResourceTiposSelecao.Inscricao, true, sessao.Participacoes[0].InscricaoId);
+    }
+
+    [Fact]
+    public async Task Handle_LeituraDosNumerosVazia_JaRegistrouOAcesso()
+    {
+        CenarioDasConsultasDaAgenda cenario = new(PermissaoSelecao.SessoesDaBancaConsultar);
+        SessaoNaAgenda sessao = cenario.Sessao(CenarioDaAgendaDeTeste.Presencial, ("2027000001", true));
+        cenario.Mostrar(sessao);
+        cenario.Reader.Configure().LerNumerosAsync(default!, default).ReturnsForAnyArgs(new Dictionary<Guid, string>());
+
+        await cenario.Invoking(static alvo => alvo.ListarAsync()).Should().ThrowAsync<KeyNotFoundException>();
+
+        await cenario.ConferirRegistroAsync(ResourceTiposSelecao.Inscricao, true, sessao.Participacoes[0].InscricaoId);
+    }
+
+    [Fact]
     public async Task Handle_RegistroDeAcessoFalho_NaoEntregaALista()
     {
         CenarioDasConsultasDaAgenda cenario = new(PermissaoSelecao.SessoesDaBancaConsultar);
@@ -205,14 +250,13 @@ public sealed class ListarSessoesDaBancaQueryHandlerTests
         await cenario.Invoking(static alvo => alvo.ListarAsync()).Should().ThrowAsync<RegistroDeAcessoNaoGravadoException>();
 
         await cenario.Identificacao.DidNotReceiveWithAnyArgs().LerNomesAsync(default, default!, default);
+        await cenario.Reader.DidNotReceiveWithAnyArgs().LerNumerosAsync(default!, default);
     }
 
     [Fact(DisplayName = "O número da inscrição e o nome não saem na impressão dos registros que os carregam")]
     public void ToString_RegistrosComONumeroEONome_NaoOsImprimem()
     {
-        ParticipacaoNaSessao participacao = new(Guid.Empty, Guid.Empty, Guid.Empty, Guid.Empty, "2027000001", true);
-
-        string impresso = $"{participacao}{new ParticipanteDaSessaoDto(Guid.Empty, Guid.Empty, "2027000001", "Pessoa de Exemplo")}{new ConvocacaoSemSessaoDto(Guid.Empty, Guid.Empty, "2027000001", "Pessoa de Exemplo")}";
+        string impresso = $"{new ParticipanteDaSessaoDto(Guid.Empty, Guid.Empty, "2027000001", "Pessoa de Exemplo")}{new ConvocacaoSemSessaoDto(Guid.Empty, Guid.Empty, "2027000001", "Pessoa de Exemplo")}";
 
         impresso.Should().NotContain("2027000001").And.NotContain("Pessoa de Exemplo");
     }

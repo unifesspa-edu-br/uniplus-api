@@ -18,11 +18,12 @@ public sealed class ListagemDasSessoes(
         PaginaDaAgenda<SessaoNaAgenda> pagina = await reader.ListarSessoesAsync(new(bancaId, query.ChamadaId, query.Pagina), cancellationToken).ConfigureAwait(false);
         IReadOnlyDictionary<Guid, PrimeiroDiaPermitido> primeirosDias = await chamadas.PrimeirosDiasAsync(
             query.ProcessoSeletivoId, pagina.Itens.Select(static item => item.Sessao.ChamadaId), cancellationToken).ConfigureAwait(false);
-        IReadOnlyDictionary<Guid, string> daPagina = await nomes.RegistrarELerAsync(query.Acesso, query.ProcessoSeletivoId,
-            [.. pagina.Itens.SelectMany(static item => item.Vigentes).Select(static vigente => vigente.InscricaoId).Distinct()], cancellationToken).ConfigureAwait(false);
+        Guid[] inscricoes = [.. pagina.Itens.SelectMany(static item => item.Vigentes).Select(static vigente => vigente.InscricaoId).Distinct()];
+        IReadOnlyDictionary<Guid, string> daPagina = await nomes.RegistrarELerAsync(query.Acesso, query.ProcessoSeletivoId, inscricoes, cancellationToken).ConfigureAwait(false);
+        IReadOnlyDictionary<Guid, string> numeros = await reader.LerNumerosAsync(inscricoes, cancellationToken).ConfigureAwait(false);
         bool comAcoes = query.Acesso.PodeAgendar && await RecusaDaBancaEncerrada
             .LerAsync(cadastros, query.ProcessoSeletivoId, bancaId, cancellationToken).ConfigureAwait(false) is null;
-        ProjecaoDaSessao projecao = new(daPagina, comAcoes ? query.Acesso : null, relogio.GetUtcNow());
+        ProjecaoDaSessao projecao = new(daPagina, numeros, comAcoes ? query.Acesso : null, relogio.GetUtcNow());
         return new([.. pagina.Itens.Select(item => projecao.Projetar(item, primeirosDias[item.Sessao.ChamadaId]))], pagina.Anterior, pagina.Proximo);
     }
 }

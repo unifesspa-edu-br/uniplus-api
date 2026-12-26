@@ -11,9 +11,10 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 
 /// <summary>Monta a resposta de uma sessão. O que se pode fazer com ela é decidido pela própria sessão, pelas regras que recusam o pedido.</summary>
 /// <param name="nomes">O nome de exibição por inscrição; sem o de alguém, a resposta não o traz.</param>
+/// <param name="numeros">O número de cada inscrição.</param>
 /// <param name="quemAge">O acesso de quem pode agendar nesta banca, que diz se também a conduz; nulo quando a resposta não traz ações.</param>
 /// <param name="agora">O instante da consulta.</param>
-internal sealed class ProjecaoDaSessao(IReadOnlyDictionary<Guid, string> nomes, AcessoAAgendaDasBancas? quemAge, DateTimeOffset agora)
+internal sealed class ProjecaoDaSessao(IReadOnlyDictionary<Guid, string> nomes, IReadOnlyDictionary<Guid, string> numeros, AcessoAAgendaDasBancas? quemAge, DateTimeOffset agora)
 {
     internal SessaoAgendadaDto Projetar(SessaoNaAgenda item, PrimeiroDiaPermitido primeiroDia) =>
         ComOsLinksInformados(item.Sessao, new()
@@ -36,9 +37,9 @@ internal sealed class ProjecaoDaSessao(IReadOnlyDictionary<Guid, string> nomes, 
             : dto;
 
     private ParticipanteDaSessaoDto[] Participantes(SessaoNaAgenda item) =>
-        [.. item.Vigentes.OrderBy(static vigente => vigente.NumeroInscricao, StringComparer.Ordinal).ThenBy(static vigente => vigente.ParticipacaoId)
+        [.. item.Vigentes.OrderBy(vigente => numeros[vigente.InscricaoId], StringComparer.Ordinal).ThenBy(static vigente => vigente.ParticipacaoId)
             .Select(vigente => new ParticipanteDaSessaoDto(
-                vigente.ParticipacaoId, vigente.ConvocacaoId, vigente.NumeroInscricao, nomes.GetValueOrDefault(vigente.InscricaoId)))];
+                vigente.ParticipacaoId, vigente.ConvocacaoId, numeros[vigente.InscricaoId], nomes.GetValueOrDefault(vigente.InscricaoId)))];
 
     private AcoesDaSessaoDto Acoes(SessaoNaAgenda item, PrimeiroDiaPermitido primeiroDia, bool pelaConducao)
     {

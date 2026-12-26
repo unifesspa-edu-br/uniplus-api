@@ -23,7 +23,7 @@ public sealed class ConsultasDaAgendaDasBancasQueryTests : IDisposable
         string sql = Reader().Participacoes([Guid.CreateVersion7(), Guid.CreateVersion7()]).ToQueryString();
 
         sql.Should().MatchRegex(NenhumaOutraASucedeu);
-        sql.Should().Contain("sessao_id = ANY (").And.Contain("selecao.inscricoes").And.NotContain("cpf").And.NotContain("nome");
+        sql.Should().Contain("sessao_id = ANY (").And.NotContain("selecao.inscricoes").And.NotContain("cpf").And.NotContain("nome");
     }
 
     [Theory]

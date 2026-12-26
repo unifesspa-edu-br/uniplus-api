@@ -37,15 +37,25 @@ internal sealed class AgendaDasBancasReader(UniPlusDbContext contexto) : IAgenda
     public async Task<IReadOnlyList<SessaoDaPessoaConvocada>> ListarDaInscricaoAsync(Guid inscricaoId, CancellationToken cancellationToken) =>
         await DaInscricao(inscricaoId).ToListAsync(cancellationToken).ConfigureAwait(false);
 
+    public async Task<IReadOnlyDictionary<Guid, string>> LerNumerosAsync(IReadOnlyCollection<Guid> inscricaoIds, CancellationToken cancellationToken)
+    {
+        if (inscricaoIds.Count == 0)
+        {
+            return new Dictionary<Guid, string>();
+        }
+
+        return await contexto.Inscricoes.AsNoTracking().Where(inscricao => inscricaoIds.Contains(inscricao.Id))
+            .ToDictionaryAsync(inscricao => inscricao.Id, inscricao => inscricao.NumeroInscricao!, cancellationToken).ConfigureAwait(false);
+    }
+
     internal IQueryable<ParticipacaoNaSessao> Participacoes(IReadOnlyCollection<Guid> sessaoIds)
     {
         IQueryable<ParticipanteDaSessao> vigentes = Vigentes;
         return from participante in contexto.ParticipantesDaSessao
                where sessaoIds.Contains(participante.SessaoId)
                join avaliada in AvaliacaoNaBanca.Todas(contexto) on participante.AvaliacaoId equals avaliada.AvaliacaoId
-               join inscricao in contexto.Inscricoes on avaliada.Encaminhamento.InscricaoId equals inscricao.Id
-               select new ParticipacaoNaSessao(participante.SessaoId, participante.Id, avaliada.Encaminhamento.ConvocacaoId, inscricao.Id,
-                   inscricao.NumeroInscricao!, vigentes.Any(vigente => vigente.Id == participante.Id));
+               select new ParticipacaoNaSessao(participante.SessaoId, participante.Id, avaliada.Encaminhamento.ConvocacaoId,
+                   avaliada.Encaminhamento.InscricaoId, vigentes.Any(vigente => vigente.Id == participante.Id));
     }
 
     internal IQueryable<ConvocacaoSemSessao> SemSessao(PedidoDaAgenda pedido) =>

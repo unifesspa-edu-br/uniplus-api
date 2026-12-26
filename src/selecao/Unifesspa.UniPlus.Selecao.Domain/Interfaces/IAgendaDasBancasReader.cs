@@ -8,6 +8,9 @@ public interface IAgendaDasBancasReader
     /// <summary>Uma página das sessões da banca, por início, com todas as participações de cada uma.</summary>
     Task<PaginaDaAgenda<SessaoNaAgenda>> ListarSessoesAsync(PedidoDaAgenda pedido, CancellationToken cancellationToken);
 
+    /// <summary>Os números das inscrições informadas, por identificador.</summary>
+    Task<IReadOnlyDictionary<Guid, string>> LerNumerosAsync(IReadOnlyCollection<Guid> inscricaoIds, CancellationToken cancellationToken);
+
     /// <summary>Uma página das convocações encaminhadas à banca que não têm sessão, por número da inscrição.</summary>
     Task<PaginaDaAgenda<ConvocacaoSemSessao>> ListarConvocacoesSemSessaoAsync(PedidoDaAgenda pedido, CancellationToken cancellationToken);
 
