@@ -98,7 +98,7 @@ internal sealed class CenarioDosResultadosPeloEndpoint : IAsyncDisposable
         ConfiguracaoDistribuicaoVagas oferta = new EnvelopeCodec().Reidratar(versao).Value!.Configuracao.Vagas.DistribuicaoVagas[0];
         ResultadoDaPessoaNoCurso noCurso = new(1, oferta.OfertaCursoOrigemId, SituacaoNoCurso.Classificada, oferta.Modalidades.First().Codigo);
         Calculo.ObterAsync(ProcessoId, AtoId, InscricaoId, Arg.Any<CancellationToken>())
-            .Returns(new ResultadoDaPessoaNaClassificacao(versao.Id, [noCurso], Parecer: null));
+            .Returns(new ResultadoDaPessoaNaClassificacao(versao.Id, [noCurso], Parecer: null, Sentido: null));
     }
 
     public async ValueTask DisposeAsync()

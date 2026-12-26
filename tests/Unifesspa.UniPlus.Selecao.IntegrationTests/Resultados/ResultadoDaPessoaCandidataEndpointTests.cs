@@ -23,7 +23,7 @@ public sealed class ResultadoDaPessoaCandidataEndpointTests(CascadingFixture fix
         (HttpStatusCode Status, string? Tipo, byte[] Corpo) semCalculo = await ReceberAsync(cenario);
         ResultadoDaPessoaNoCurso eliminada = new(1, Guid.CreateVersion7(), SituacaoNoCurso.Eliminada, ModalidadeDaVagaCodigo: null);
         cenario.Calculo.ObterAsync(default, default, default, default)
-            .ReturnsForAnyArgs(new ResultadoDaPessoaNaClassificacao(Guid.CreateVersion7(), [eliminada], Parecer: null));
+            .ReturnsForAnyArgs(new ResultadoDaPessoaNaClassificacao(Guid.CreateVersion7(), [eliminada], Parecer: null, Sentido: null));
 
         (HttpStatusCode Status, string? Tipo, byte[] Corpo) comEliminacao = await ReceberAsync(cenario);
 

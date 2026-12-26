@@ -86,7 +86,7 @@ internal sealed class CenarioDosResultados
         ParecerDaPessoaNaClassificacao? parecer = null,
         Guid? versaoId = null) =>
         Calculo.ObterAsync(ProcessoId, ato.Id, Inscricao.Id, Arg.Any<CancellationToken>())
-            .Returns(new ResultadoDaPessoaNaClassificacao(versaoId ?? Versao.Id, cursos, parecer));
+            .Returns(new ResultadoDaPessoaNaClassificacao(versaoId ?? Versao.Id, cursos, parecer, null));
 
     /// <summary>Uma versão publicada do processo, lida como o teste a ajustar.</summary>
     internal VersaoConfiguracao NovaVersao(Func<ConfiguracaoPublicada, ConfiguracaoPublicada>? ajuste = null)
