@@ -12991,6 +12991,75 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.AlteracaoDaBanca", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasComment("Identificador da mudança.");
+
+                    b.Property<Guid>("BancaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("banca_id")
+                        .HasComment("Banca cujo cadastro mudou.");
+
+                    b.Property<string>("Dado")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("dado")
+                        .HasComment("Dado do cadastro que mudou. Códigos: NOME, LOCAL, PERIODOS_DE_TRABALHO.");
+
+                    b.Property<DateTimeOffset>("FeitaEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("feita_em")
+                        .HasComment("Data e hora da mudança.");
+
+                    b.Property<string>("FeitaPorContaId")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("feita_por_conta_id")
+                        .HasComment("Conta de quem fez a mudança.");
+
+                    b.Property<string>("FeitaPorEmissor")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("feita_por_emissor")
+                        .HasComment("Emissor da conta de quem fez a mudança.");
+
+                    b.Property<string>("FeitaPorNome")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("feita_por_nome")
+                        .HasComment("Nome de quem fez a mudança, naquele momento, quando informado.");
+
+                    b.Property<string>("ValorAnterior")
+                        .HasColumnType("text")
+                        .HasColumnName("valor_anterior")
+                        .HasComment("Valor de antes da mudança, vazio quando o dado não estava informado.");
+
+                    b.Property<string>("ValorNovo")
+                        .HasColumnType("text")
+                        .HasColumnName("valor_novo")
+                        .HasComment("Valor de depois da mudança, vazio quando a unidade retirou o dado.");
+
+                    b.HasKey("Id")
+                        .HasName("pk_alteracoes_da_banca");
+
+                    b.HasIndex("BancaId", "FeitaEm")
+                        .HasDatabaseName("ix_alteracoes_da_banca_banca_feita_em");
+
+                    b.ToTable("alteracoes_da_banca", "selecao", t =>
+                        {
+                            t.HasComment("Mudanças que a unidade fez no cadastro de cada banca, uma linha por dado mudado; nenhuma é alterada nem apagada.");
+
+                            t.HasCheckConstraint("ck_alteracoes_da_banca_dado", "dado IN ('NOME', 'LOCAL', 'PERIODOS_DE_TRABALHO')");
+
+                            t.HasCheckConstraint("ck_alteracoes_da_banca_mudanca", "valor_anterior IS DISTINCT FROM valor_novo");
+                        });
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.AnexoDoAtoDoProcesso", b =>
                 {
                     b.Property<Guid>("Id")
@@ -14278,6 +14347,90 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             t.HasCheckConstraint("ck_bases_legais_da_comprovacao_abrangencia", "abrangencia IN ('FEDERAL', 'ESTADUAL', 'MUNICIPAL', 'INTERNA_NORMA', 'INTERNA_EDITAL')");
 
                             t.HasCheckConstraint("ck_bases_legais_da_comprovacao_situacao", "situacao IN ('PENDENTE', 'RESOLVIDO')");
+                        });
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.CadastroDaBanca", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasComment("Identificador da banca a que o cadastro pertence.");
+
+                    b.Property<DateTimeOffset?>("CadastradaEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("cadastrada_em")
+                        .HasComment("Data e hora em que a unidade cadastrou a banca, vazia na banca que o edital declara.");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasComment("Data e hora de criação do registro.");
+
+                    b.Property<DateTimeOffset?>("EncerradaEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("encerrada_em")
+                        .HasComment("Data e hora do encerramento da banca, vazia enquanto ela não é encerrada.");
+
+                    b.Property<string>("EncerradaPorContaId")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("encerrada_por_conta_id")
+                        .HasComment("Conta de quem encerrou a banca.");
+
+                    b.Property<string>("EncerradaPorEmissor")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("encerrada_por_emissor")
+                        .HasComment("Emissor da conta de quem encerrou a banca.");
+
+                    b.Property<string>("Local")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("local")
+                        .HasComment("Lugar em que a banca trabalha, quando informado.");
+
+                    b.Property<string>("Nome")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("nome")
+                        .HasComment("Nome da banca, vazio só na banca do edital encerrada sem ter recebido nome.");
+
+                    b.Property<Guid>("ProcessoSeletivoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("processo_seletivo_id")
+                        .HasComment("Processo seletivo da banca.");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasComment("Data e hora da última alteração, quando houver.");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin")
+                        .HasComment("Versão da linha mantida pelo PostgreSQL para controle de alterações concorrentes.");
+
+                    b.HasKey("Id")
+                        .HasName("pk_cadastros_das_bancas");
+
+                    b.HasIndex("ProcessoSeletivoId")
+                        .HasDatabaseName("ix_cadastros_das_bancas_processo");
+
+                    b.HasIndex("Id", "ProcessoSeletivoId")
+                        .HasDatabaseName("ix_cadastros_das_bancas_banca_processo");
+
+                    b.ToTable("cadastros_das_bancas", "selecao", t =>
+                        {
+                            t.HasComment("O que a unidade mantém de cada banca sem retificar o edital; a linha não é apagada, e o encerramento gravado não muda.");
+
+                            t.HasCheckConstraint("ck_cadastros_das_bancas_encerramento", "num_nonnulls(encerrada_em, encerrada_por_emissor, encerrada_por_conta_id) IN (0, 3)");
+
+                            t.HasCheckConstraint("ck_cadastros_das_bancas_nome", "btrim(nome) <> ''");
+
+                            t.HasCheckConstraint("ck_cadastros_das_bancas_sem_nome", "nome IS NOT NULL OR (cadastrada_em IS NULL AND encerrada_em IS NOT NULL)");
                         });
                 });
 
@@ -16065,6 +16218,99 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.DefinicaoDosParametrosDaEntrevista", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasComment("Identificador da definição.");
+
+                    b.Property<int?>("AntecedenciaMinimaDeAvisoEmHoras")
+                        .HasColumnType("integer")
+                        .HasColumnName("antecedencia_minima_de_aviso_em_horas")
+                        .HasComment("Antecedência mínima do aviso da entrevista, em horas inteiras, quando a unidade definiu.");
+
+                    b.Property<Guid>("BancaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("banca_id")
+                        .HasComment("Primeira banca que o edital declara para a análise, que a identifica.");
+
+                    b.Property<DateTimeOffset>("DefinidaEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("definida_em")
+                        .HasComment("Data e hora da definição.");
+
+                    b.Property<string>("DefinidaPorContaId")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("definida_por_conta_id")
+                        .HasComment("Conta de quem definiu.");
+
+                    b.Property<string>("DefinidaPorEmissor")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("definida_por_emissor")
+                        .HasComment("Emissor da conta de quem definiu.");
+
+                    b.Property<string>("DefinidaPorNome")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("definida_por_nome")
+                        .HasComment("Nome de quem definiu, no momento da definição, quando informado.");
+
+                    b.Property<int>("DuracaoEmMinutos")
+                        .HasColumnType("integer")
+                        .HasColumnName("duracao_em_minutos")
+                        .HasComment("Duração de cada entrevista, em minutos.");
+
+                    b.Property<int>("Numero")
+                        .HasColumnType("integer")
+                        .HasColumnName("numero")
+                        .HasComment("Ordem da definição entre as da mesma análise, a partir de 1.");
+
+                    b.Property<Guid>("ProcessoSeletivoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("processo_seletivo_id")
+                        .HasComment("Processo seletivo a que a análise pertence.");
+
+                    b.Property<int?>("ToleranciaDeAtrasoDaBancaEmMinutos")
+                        .HasColumnType("integer")
+                        .HasColumnName("tolerancia_de_atraso_da_banca_em_minutos")
+                        .HasComment("Atraso tolerado da banca, em minutos, quando a unidade definiu.");
+
+                    b.Property<int?>("ToleranciaDeAtrasoDaPessoaCandidataEmMinutos")
+                        .HasColumnType("integer")
+                        .HasColumnName("tolerancia_de_atraso_da_pessoa_candidata_em_minutos")
+                        .HasComment("Atraso tolerado da pessoa candidata, em minutos, quando a unidade definiu.");
+
+                    b.HasKey("Id")
+                        .HasName("pk_parametros_da_entrevista");
+
+                    b.HasIndex("BancaId", "Numero")
+                        .IsUnique()
+                        .HasDatabaseName("ux_parametros_da_entrevista_banca_numero");
+
+                    b.HasIndex("BancaId", "ProcessoSeletivoId")
+                        .HasDatabaseName("ix_parametros_da_entrevista_banca_processo");
+
+                    b.ToTable("parametros_da_entrevista", "selecao", t =>
+                        {
+                            t.HasComment("Definições, pela unidade, dos parâmetros das entrevistas de uma análise; vale a de maior número, e nenhuma é alterada nem apagada.");
+
+                            t.HasCheckConstraint("ck_parametros_da_entrevista_antecedencia", "antecedencia_minima_de_aviso_em_horas >= 0");
+
+                            t.HasCheckConstraint("ck_parametros_da_entrevista_duracao", "duracao_em_minutos >= 1");
+
+                            t.HasCheckConstraint("ck_parametros_da_entrevista_numero", "numero >= 1");
+
+                            t.HasCheckConstraint("ck_parametros_da_entrevista_tolerancia_da_banca", "tolerancia_de_atraso_da_banca_em_minutos >= 0");
+
+                            t.HasCheckConstraint("ck_parametros_da_entrevista_tolerancia_da_pessoa_candidata", "tolerancia_de_atraso_da_pessoa_candidata_em_minutos >= 0");
+                        });
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.DesignacaoNaBanca", b =>
                 {
                     b.Property<Guid>("Id")
@@ -17093,6 +17339,90 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.EscolhaDaListaDeConferencia", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasComment("Identificador da escolha.");
+
+                    b.Property<Guid>("BancaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("banca_id")
+                        .HasComment("Primeira banca que o edital declara para a análise, que a identifica.");
+
+                    b.Property<DateTimeOffset>("EscolhidaEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("escolhida_em")
+                        .HasComment("Data e hora da escolha.");
+
+                    b.Property<string>("EscolhidaPorContaId")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("escolhida_por_conta_id")
+                        .HasComment("Conta de quem escolheu.");
+
+                    b.Property<string>("EscolhidaPorEmissor")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("escolhida_por_emissor")
+                        .HasComment("Emissor da conta de quem escolheu.");
+
+                    b.Property<string>("EscolhidaPorNome")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("escolhida_por_nome")
+                        .HasComment("Nome de quem escolheu, no momento da escolha, quando informado.");
+
+                    b.Property<string>("ListaCodigo")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("lista_codigo")
+                        .HasComment("Código da lista, no momento da escolha.");
+
+                    b.Property<Guid>("ListaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("lista_id")
+                        .HasComment("Lista do cadastro que deu origem à cópia, sem chave estrangeira porque é de outro módulo.");
+
+                    b.Property<string>("ListaNome")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("lista_nome")
+                        .HasComment("Nome da lista, no momento da escolha.");
+
+                    b.Property<int>("Numero")
+                        .HasColumnType("integer")
+                        .HasColumnName("numero")
+                        .HasComment("Ordem da escolha entre as da mesma análise, a partir de 1.");
+
+                    b.Property<Guid>("ProcessoSeletivoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("processo_seletivo_id")
+                        .HasComment("Processo seletivo a que a análise pertence.");
+
+                    b.HasKey("Id")
+                        .HasName("pk_escolhas_de_lista_conferencia");
+
+                    b.HasIndex("BancaId", "Numero")
+                        .IsUnique()
+                        .HasDatabaseName("ux_escolhas_de_lista_conferencia_banca_numero");
+
+                    b.HasIndex("BancaId", "ProcessoSeletivoId")
+                        .HasDatabaseName("ix_escolhas_de_lista_conferencia_banca_processo");
+
+                    b.ToTable("escolhas_de_lista_conferencia", "selecao", t =>
+                        {
+                            t.HasComment("Escolhas, pela unidade, da lista de conferência de cada análise; vale a de maior número, e nenhuma é alterada nem apagada.");
+
+                            t.HasCheckConstraint("ck_escolhas_de_lista_conferencia_numero", "numero >= 1");
+                        });
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.EtapaProcesso", b =>
                 {
                     b.Property<Guid>("Id")
@@ -17987,6 +18317,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnName("id")
                         .HasComment("Identifica a banca no processo seletivo.");
 
+                    b.Property<Guid?>("BancaDeOrigemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("banca_de_origem_id")
+                        .HasComment("Banca do edital ao lado da qual a unidade cadastrou esta, vazia na banca que o próprio edital declara.");
+
                     b.Property<string>("Chave")
                         .IsRequired()
                         .HasMaxLength(64)
@@ -18029,9 +18364,14 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .IsUnique()
                         .HasDatabaseName("ux_bancas_processo_chave_local");
 
+                    b.HasIndex("BancaDeOrigemId", "ProcessoSeletivoId", "Lugar")
+                        .HasDatabaseName("ix_bancas_banca_de_origem");
+
                     b.ToTable("bancas", "selecao", t =>
                         {
-                            t.HasComment("Identifica as bancas do processo seletivo, declaradas numa fase ou numa etapa.");
+                            t.HasComment("Identifica as bancas do processo seletivo, declaradas numa fase ou numa etapa do edital ou cadastradas pela unidade ao lado de uma declarada.");
+
+                            t.HasCheckConstraint("ck_bancas_banca_de_origem", "banca_de_origem_id <> id");
 
                             t.HasCheckConstraint("ck_bancas_lugar", "lugar IN ('FASE', 'ETAPA')");
 
@@ -18218,6 +18558,45 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             t.HasComment("Quem ocupou lugar na banca em cada votação encerrada, do primeiro voto ao encerramento. Só recebe inclusão.");
 
                             t.HasCheckConstraint("ck_integrantes_da_votacao_periodo", "integrou_de <= integrou_ate");
+                        });
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ItemDaEscolhaDaListaDeConferencia", b =>
+                {
+                    b.Property<Guid>("EscolhaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("escolha_id")
+                        .HasComment("Escolha a que o item pertence.");
+
+                    b.Property<int>("Posicao")
+                        .HasColumnType("integer")
+                        .HasColumnName("posicao")
+                        .HasComment("Posição do item na lista, a partir de 1.");
+
+                    b.Property<string>("Chave")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("chave")
+                        .HasComment("Chave do item na lista.");
+
+                    b.Property<string>("Texto")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("texto")
+                        .HasComment("Texto do item, no momento da escolha.");
+
+                    b.HasKey("EscolhaId", "Posicao")
+                        .HasName("pk_itens_da_escolha_de_lista");
+
+                    b.HasIndex("EscolhaId", "Chave")
+                        .IsUnique()
+                        .HasDatabaseName("ux_itens_da_escolha_de_lista_chave");
+
+                    b.ToTable("itens_da_escolha_de_lista", "selecao", t =>
+                        {
+                            t.HasComment("Cópia dos itens da lista escolhida, na ordem do cadastro. Só recebe inclusão.");
                         });
                 });
 
@@ -19962,6 +20341,49 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             t.HasCheckConstraint("ck_participacoes_na_classificacao_posicao", "posicao >= 1");
 
                             t.HasCheckConstraint("ck_participacoes_na_classificacao_situacao", "situacao IN ('CLASSIFICAVEL', 'ELIMINADA')");
+                        });
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.PeriodoDeTrabalhoDaBanca", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasComment("Identificador do período.");
+
+                    b.Property<Guid>("BancaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("banca_id")
+                        .HasComment("Banca que trabalha no período.");
+
+                    b.Property<DateTimeOffset>("IniciaEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("inicia_em")
+                        .HasComment("Início do período de trabalho.");
+
+                    b.Property<int?>("NumeroDaChamada")
+                        .HasColumnType("integer")
+                        .HasColumnName("numero_da_chamada")
+                        .HasComment("Chamada em que a banca trabalha no período, vazia em fase sem chamadas.");
+
+                    b.Property<DateTimeOffset>("TerminaEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("termina_em")
+                        .HasComment("Término do período de trabalho, que não entra nele.");
+
+                    b.HasKey("Id")
+                        .HasName("pk_periodos_de_trabalho_da_banca");
+
+                    b.HasIndex("BancaId", "NumeroDaChamada", "IniciaEm")
+                        .HasDatabaseName("ix_periodos_de_trabalho_da_banca_banca_chamada");
+
+                    b.ToTable("periodos_de_trabalho_da_banca", "selecao", t =>
+                        {
+                            t.HasComment("Períodos em que cada banca trabalha, informados pela unidade; dois da mesma banca não coincidem nem em parte.");
+
+                            t.HasCheckConstraint("ck_periodos_de_trabalho_da_banca_chamada", "numero_da_chamada >= 1");
+
+                            t.HasCheckConstraint("ck_periodos_de_trabalho_da_banca_termino", "termina_em > inicia_em");
                         });
                 });
 
@@ -27106,6 +27528,16 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasConstraintName("fk_vinculos_do_ato_com_entidade_ato");
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.AlteracaoDaBanca", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.CadastroDaBanca", null)
+                        .WithMany("Alteracoes")
+                        .HasForeignKey("BancaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_alteracoes_da_banca_cadastro");
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.AnexoDoAtoDoProcesso", b =>
                 {
                     b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.AtoDoProcesso", null)
@@ -28014,6 +28446,17 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasConstraintName("fk_bases_legais_da_comprovacao_regra");
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.CadastroDaBanca", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.IdentidadeDaBanca", null)
+                        .WithMany()
+                        .HasForeignKey("Id", "ProcessoSeletivoId")
+                        .HasPrincipalKey("Id", "ProcessoSeletivoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_cadastros_das_bancas_banca");
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.CalculoDaClassificacao", b =>
                 {
                     b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.ProcessoSeletivo", null)
@@ -28812,6 +29255,17 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasConstraintName("fk_formas_de_encaminhamento_banca");
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.DefinicaoDosParametrosDaEntrevista", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.IdentidadeDaBanca", null)
+                        .WithMany()
+                        .HasForeignKey("BancaId", "ProcessoSeletivoId")
+                        .HasPrincipalKey("Id", "ProcessoSeletivoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_parametros_da_entrevista_banca");
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.DesignacaoNaBanca", b =>
                 {
                     b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.IdentidadeDaBanca", null)
@@ -29360,6 +29814,17 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasConstraintName("fk_erros_apontados_no_calculo_calculo");
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.EscolhaDaListaDeConferencia", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.IdentidadeDaBanca", null)
+                        .WithMany()
+                        .HasForeignKey("BancaId", "ProcessoSeletivoId")
+                        .HasPrincipalKey("Id", "ProcessoSeletivoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_escolhas_de_lista_conferencia_banca");
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.EtapaProcesso", b =>
                 {
                     b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.ProcessoSeletivo", null)
@@ -29865,6 +30330,13 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .IsRequired()
                         .HasConstraintName("fk_bancas_processo");
 
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.IdentidadeDaBanca", null)
+                        .WithMany()
+                        .HasForeignKey("BancaDeOrigemId", "ProcessoSeletivoId", "Lugar")
+                        .HasPrincipalKey("Id", "ProcessoSeletivoId", "Lugar")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_bancas_banca_de_origem");
+
                     b.OwnsMany("Unifesspa.UniPlus.Selecao.Domain.Entities.ItemDeConferencia", "ItensDeConferencia", b1 =>
                         {
                             b1.Property<Guid>("Id")
@@ -30158,6 +30630,16 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_integrantes_da_votacao_votacao");
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ItemDaEscolhaDaListaDeConferencia", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.EscolhaDaListaDeConferencia", null)
+                        .WithMany("Itens")
+                        .HasForeignKey("EscolhaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_itens_da_escolha_de_lista_escolha");
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ItemDeAvaliacao", b =>
@@ -30559,6 +31041,16 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         });
 
                     b.Navigation("Desempate");
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.PeriodoDeTrabalhoDaBanca", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.CadastroDaBanca", null)
+                        .WithMany("PeriodosDeTrabalho")
+                        .HasForeignKey("BancaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_periodos_de_trabalho_da_banca_cadastro");
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.PortariaDeDesignacao", b =>
@@ -32173,6 +32665,13 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.Navigation("CandidatosAtendidos");
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.CadastroDaBanca", b =>
+                {
+                    b.Navigation("Alteracoes");
+
+                    b.Navigation("PeriodosDeTrabalho");
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.CalculoDaClassificacao", b =>
                 {
                     b.Navigation("Inscricoes");
@@ -32224,6 +32723,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.EdicaoComparadaNaNota", b =>
                 {
                     b.Navigation("Eliminacoes");
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.EscolhaDaListaDeConferencia", b =>
+                {
+                    b.Navigation("Itens");
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.EtapaProcesso", b =>
