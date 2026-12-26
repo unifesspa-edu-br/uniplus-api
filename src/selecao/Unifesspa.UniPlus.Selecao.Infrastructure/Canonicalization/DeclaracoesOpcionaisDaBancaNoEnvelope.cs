@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
 
 using System.Text.Json.Nodes;
 
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 
@@ -14,6 +15,10 @@ internal static class DeclaracoesOpcionaisDaBancaNoEnvelope
         SessaoELiberacaoDaBancaNoEnvelope.Escrever(item, banca.Sessao?.Forma, banca.Sessao?.Local, banca.Sessao?.EnderecoInstitucional, banca.Liberacao?.Data);
         ConferenciaDaBancaNoEnvelope.Escrever(item, conferencia.Modalidades is not null, conferencia.Modalidades ?? [], conferencia.Itens);
         ImpedimentoDeQuemAvaliouNoEnvelope.Escrever(item, banca.ImpedeQuemAvaliouDeJulgarORecurso);
+        item["criterioDeAtribuicaoDoRecurso"] = banca.Distribuicao.CriterioDeAtribuicaoDoRecurso?.Codigo();
+        item["presidenciaPodeRedesignarAnalise"] = banca.PresidenciaPodeRedesignarAnalise;
+        item["presidenciaPodeRedesignarRecurso"] = banca.PresidenciaPodeRedesignarRecurso;
+        item["bancaQueJulgaORecurso"] = banca.BancaQueJulgaORecurso?.Codigo();
     }
 
     internal static void Escrever(JsonObject item, BancaDaEtapa banca, ConferenciaDaBancaDeclarada conferencia)
@@ -22,5 +27,9 @@ internal static class DeclaracoesOpcionaisDaBancaNoEnvelope
         SessaoELiberacaoDaBancaNoEnvelope.Escrever(item, banca.Sessao?.Forma, banca.Sessao?.Local, banca.Sessao?.EnderecoInstitucional, banca.Liberacao?.Data);
         ConferenciaDaBancaNoEnvelope.Escrever(item, conferencia.Modalidades is not null, conferencia.Modalidades ?? [], conferencia.Itens);
         ImpedimentoDeQuemAvaliouNoEnvelope.Escrever(item, banca.ImpedeQuemAvaliouDeJulgarORecurso);
+        item["criterioDeAtribuicaoDoRecurso"] = banca.Distribuicao.CriterioDeAtribuicaoDoRecurso?.Codigo();
+        item["presidenciaPodeRedesignarAnalise"] = banca.PresidenciaPodeRedesignarAnalise;
+        item["presidenciaPodeRedesignarRecurso"] = banca.PresidenciaPodeRedesignarRecurso;
+        item["bancaQueJulgaORecurso"] = banca.BancaQueJulgaORecurso?.Codigo();
     }
 }

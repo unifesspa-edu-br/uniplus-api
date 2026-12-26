@@ -27,7 +27,7 @@ public sealed class EmissaoDaVersao0065Tests
         resultado.IsSuccess.Should().BeTrue(string.Join(", ", resultado.Errors.Select(erro => erro.Error.Message)));
         JsonObject bloco = SerializacaoDoPreenchimentoDasVagas.Serializar(entrada.Processo.Preenchimento)!.AsObject();
         SnapshotCanonico versaoPublicada = Emitir(entrada);
-        versaoPublicada.SchemaVersion.Should().Be("0.0.67");
+        versaoPublicada.SchemaVersion.Should().Be("0.0.68");
         JsonNode.DeepEquals(JsonNode.Parse(versaoPublicada.Bytes)!["preenchimentoDasVagas"], bloco).Should().BeTrue();
         Result<EnvelopeReidratado> lido = Ler(versaoPublicada.Bytes, versaoPublicada.SchemaVersion);
         lido.IsSuccess.Should().BeTrue(lido.Error?.Message);
@@ -57,7 +57,8 @@ public sealed class EmissaoDaVersao0065Tests
         entrada.Processo.DefinirCascataRemanejamento(antiga).IsSuccess.Should().BeTrue();
         JsonObject documento = JsonNode.Parse(Emitir(entrada).Bytes)!.AsObject();
         documento.ContainsKey("ordemDeRemanejamento").Should().BeFalse();
-        Ler(Emitir(entrada).Bytes, "0.0.65").IsSuccess.Should().BeTrue();
+        ApoioDasBancasCitadasNoEnvelope.RetirarDeclaracoesDaVersao0068(documento);
+        Ler(PerfilCanonicoV1.Instancia.Serializar(documento), "0.0.65").IsSuccess.Should().BeTrue();
     }
 
     [Fact]
@@ -65,6 +66,7 @@ public sealed class EmissaoDaVersao0065Tests
     {
         SnapshotCanonico atual = Emitir(Entrada());
         JsonObject antigo = JsonNode.Parse(atual.Bytes)!.AsObject();
+        ApoioDasBancasCitadasNoEnvelope.RetirarDeclaracoesDaVersao0068(antigo);
         antigo.Remove("preenchimentoDasVagas");
         antigo["ordemDeRemanejamento"] = new JsonObject { ["presente"] = false };
         byte[] bytes = PerfilCanonicoV1.Instancia.Serializar(antigo);

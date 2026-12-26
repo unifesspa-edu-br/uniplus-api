@@ -5,6 +5,7 @@ using AwesomeAssertions;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
@@ -13,6 +14,34 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 public sealed class CopiaDasRegrasDaBancaTests
 {
     private const string Ppi = "LB_PPI";
+
+    [Fact]
+    public void DaEtapa_ComDeclaracoesDeRecurso_CopiaAsDeclaracoes()
+    {
+        BancaDaEtapa origem = BancasDeTeste.DaEtapa(TipoDeBanca.Entrevista);
+        origem.DeclararDistribuicaoDosCadastros(DistribuicaoDosCadastrosDaBanca.Criar(null, null, "banca", "QUEM_AVALIOU").Value!);
+        origem.DeclararRedesignacao(true, false);
+        origem.DeclararBancaQueJulgaORecurso(BancaQueJulgaORecurso.OutraBancaDaAnalise);
+        BancaDaEtapa copia = origem.ComAsMesmasRegras(Guid.CreateVersion7());
+        copia.Distribuicao.CriterioDeAtribuicaoDoRecurso.Should().Be(CriterioDeAtribuicaoDoRecurso.QuemAvaliou);
+        copia.PresidenciaPodeRedesignarAnalise.Should().BeTrue();
+        copia.PresidenciaPodeRedesignarRecurso.Should().BeFalse();
+        copia.BancaQueJulgaORecurso.Should().Be(BancaQueJulgaORecurso.OutraBancaDaAnalise);
+    }
+
+    [Fact]
+    public void DaFase_ComDeclaracoesDeRecurso_CopiaAsDeclaracoes()
+    {
+        BancaRequerida origem = BancasDeTeste.DeRecursosDaFase();
+        origem.DeclararDistribuicaoDosCadastros(DistribuicaoDosCadastrosDaBanca.Criar(null, null, "banca", "QUEM_AVALIOU").Value!);
+        origem.DeclararRedesignacao(false, true);
+        origem.DeclararBancaQueJulgaORecurso(BancaQueJulgaORecurso.OutraBancaDaAnalise);
+        BancaRequerida copia = origem.ComAsMesmasRegras(Guid.CreateVersion7());
+        copia.Distribuicao.CriterioDeAtribuicaoDoRecurso.Should().Be(CriterioDeAtribuicaoDoRecurso.QuemAvaliou);
+        copia.PresidenciaPodeRedesignarAnalise.Should().BeFalse();
+        copia.PresidenciaPodeRedesignarRecurso.Should().BeTrue();
+        copia.BancaQueJulgaORecurso.Should().Be(BancaQueJulgaORecurso.OutraBancaDaAnalise);
+    }
 
     [Fact(DisplayName = "A cópia da banca da etapa só difere da origem no identificador")]
     public void DaEtapa_SoOIdentificadorMuda()

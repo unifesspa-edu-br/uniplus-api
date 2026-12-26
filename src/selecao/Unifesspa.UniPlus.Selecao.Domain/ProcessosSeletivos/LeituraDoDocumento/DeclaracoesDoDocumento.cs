@@ -66,7 +66,10 @@ public sealed record IdentificacaoNoDocumento(
     OrigemCandidatos? OrigemCandidatos,
     string? LocalidadeCodigoIbge,
     string? IdentificadorLegivel,
-    ReferenciaDeRegraNoDocumento? AlgoritmoContagemPrazo);
+    ReferenciaDeRegraNoDocumento? AlgoritmoContagemPrazo)
+{
+    public string? TipoDeAtoDeReferenciaDaAnalise { get; init; }
+}
 
 /// <summary>A regra do catálogo que o documento cita pelo código e pela versão; um dos dois pode faltar no rascunho.</summary>
 public sealed record ReferenciaDeRegraNoDocumento(string? Codigo, string? Versao);

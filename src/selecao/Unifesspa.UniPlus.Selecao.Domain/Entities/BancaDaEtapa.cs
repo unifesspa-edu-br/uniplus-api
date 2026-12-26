@@ -50,6 +50,8 @@ public sealed class BancaDaEtapa : EntityBase, IBancaDoLugar<BancaDaEtapa>
         DeclararDistribuicaoDosCadastros(declaracoes.Distribuicao);
         DeclararSessaoELiberacao(declaracoes.SessaoELiberacao.Sessao, declaracoes.SessaoELiberacao.Liberacao);
         DeclararImpedimentoDeQuemAvaliou(declaracoes.ImpedeQuemAvaliouDeJulgarORecurso);
+        DeclararRedesignacao(declaracoes.PresidenciaPodeRedesignarAnalise, declaracoes.PresidenciaPodeRedesignarRecurso);
+        DeclararBancaQueJulgaORecurso(declaracoes.BancaQueJulgaORecurso);
     }
 
     /// <summary>Consequência própria da ausência do candidato, quando declarada.</summary>
@@ -62,6 +64,17 @@ public sealed class BancaDaEtapa : EntityBase, IBancaDoLugar<BancaDaEtapa>
     public LiberacaoDaDeclaracaoDeParticipacao? Liberacao { get; private set; }
 
     public bool? ImpedeQuemAvaliouDeJulgarORecurso { get; private set; }
+
+    public bool? PresidenciaPodeRedesignarAnalise { get; private set; }
+
+    public bool? PresidenciaPodeRedesignarRecurso { get; private set; }
+
+    public BancaQueJulgaORecurso? BancaQueJulgaORecurso { get; private set; }
+
+    public void DeclararBancaQueJulgaORecurso(BancaQueJulgaORecurso? banca) => BancaQueJulgaORecurso = banca;
+
+    public void DeclararRedesignacao(bool? analise, bool? recurso) =>
+        (PresidenciaPodeRedesignarAnalise, PresidenciaPodeRedesignarRecurso) = (analise, recurso);
 
     public void DeclararImpedimentoDeQuemAvaliou(bool? impedeQuemAvaliouDeJulgarORecurso) =>
         ImpedeQuemAvaliouDeJulgarORecurso = impedeQuemAvaliouDeJulgarORecurso;
@@ -108,6 +121,8 @@ public sealed class BancaDaEtapa : EntityBase, IBancaDoLugar<BancaDaEtapa>
         copia.DeclararDistribuicaoDosCadastros(Distribuicao);
         copia.DeclararSessaoELiberacao(Sessao, Liberacao);
         copia.DeclararImpedimentoDeQuemAvaliou(ImpedeQuemAvaliouDeJulgarORecurso);
+        copia.DeclararRedesignacao(PresidenciaPodeRedesignarAnalise, PresidenciaPodeRedesignarRecurso);
+        copia.DeclararBancaQueJulgaORecurso(BancaQueJulgaORecurso);
         copia.TipoDocumentoDoTermoCodigo = TipoDocumentoDoTermoCodigo;
         copia.TipoDocumentoDoTermoOrigemId = TipoDocumentoDoTermoOrigemId;
         return copia;
@@ -128,9 +143,9 @@ public sealed class BancaDaEtapa : EntityBase, IBancaDoLugar<BancaDaEtapa>
         };
     }
 
-    public Result DeclararDistribuicaoDosCadastros(decimal? limite, string? forma, string banca)
+    public Result DeclararDistribuicaoDosCadastros(decimal? limite, string? forma, string banca, string? criterio = null)
     {
-        Result<DistribuicaoDosCadastrosDaBanca> resultado = DistribuicaoDosCadastrosDaBanca.Criar(limite, forma, banca);
+        Result<DistribuicaoDosCadastrosDaBanca> resultado = DistribuicaoDosCadastrosDaBanca.Criar(limite, forma, banca, criterio);
         if (resultado.IsFailure) return Result.ValidationFailure(resultado.Errors);
 
         DeclararDistribuicaoDosCadastros(resultado.Value!);
@@ -157,6 +172,9 @@ public sealed class BancaDaEtapa : EntityBase, IBancaDoLugar<BancaDaEtapa>
         Sessao = declarada.Sessao;
         Liberacao = declarada.Liberacao;
         ImpedeQuemAvaliouDeJulgarORecurso = declarada.ImpedeQuemAvaliouDeJulgarORecurso;
+        PresidenciaPodeRedesignarAnalise = declarada.PresidenciaPodeRedesignarAnalise;
+        PresidenciaPodeRedesignarRecurso = declarada.PresidenciaPodeRedesignarRecurso;
+        BancaQueJulgaORecurso = declarada.BancaQueJulgaORecurso;
         PosicaoNoTipo = declarada.PosicaoNoTipo;
     }
 

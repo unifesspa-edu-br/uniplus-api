@@ -7,6 +7,7 @@ public enum AssuntoDaBancaMantida
     RegraDeDeliberacao,
     ItensDeConferencia,
     ImpedimentoDeQuemAvaliou,
+    DeclaracoesDoRecurso,
     ModalidadesDaConvocacao,
 }
 
@@ -40,7 +41,13 @@ public sealed record MudancaDaBancaMantida(LugarDaBanca Lugar, string ChaveDoLug
         ("modalidadesDaConvocacao", TipoDaAlteracao.CampoAlterado) => AssuntoDaBancaMantida.ModalidadesDaConvocacao,
         ("regraDeDeliberacao", TipoDaAlteracao.CampoAlterado) => AssuntoDaBancaMantida.RegraDeDeliberacao,
         ("itensDeConferencia", TipoDaAlteracao.CampoAlterado or TipoDaAlteracao.ParteIncluida or TipoDaAlteracao.ParteRetirada or TipoDaAlteracao.OrdemAlterada) => AssuntoDaBancaMantida.ItensDeConferencia,
+        _ => AssuntoDasDeclaracoesDaBanca(campo, tipo),
+    };
+
+    private static AssuntoDaBancaMantida? AssuntoDasDeclaracoesDaBanca(string campo, TipoDaAlteracao tipo) => (campo, tipo) switch
+    {
         ("impedeQuemAvaliouDeJulgarORecurso", TipoDaAlteracao.CampoAlterado) => AssuntoDaBancaMantida.ImpedimentoDeQuemAvaliou,
+        ("criterioDeAtribuicaoDoRecurso" or "presidenciaPodeRedesignarAnalise" or "presidenciaPodeRedesignarRecurso" or "bancaQueJulgaORecurso", TipoDaAlteracao.CampoAlterado) => AssuntoDaBancaMantida.DeclaracoesDoRecurso,
         _ => null,
     };
 }

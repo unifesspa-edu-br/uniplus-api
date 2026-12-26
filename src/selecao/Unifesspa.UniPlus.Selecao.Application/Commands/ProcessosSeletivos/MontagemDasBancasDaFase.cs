@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 
 using Domain.Entities;
+using Domain.Enums;
 using Domain.Errors;
 using Domain.ProcessosSeletivos.Bancas;
 using Domain.ProcessosSeletivos.Cronograma;
@@ -56,7 +57,9 @@ internal sealed class MontagemDasBancasDaFase(CadastrosDasFases cadastros, Chave
         (RegraDeDeliberacao? Regra, ConsequenciaDoDescumprimento? Consequencia, SessaoELiberacaoDaBanca Declaracoes) conferidas, IReadOnlyCollection<BancaRequerida> gravadas, string citacao)
     {
         BancaRequerida banca = BancaRequerida.Criar(ChaveDa(declarada, tipo, gravadas), tipo, atendidos, conferidas.Regra, declarada.Id, conferidas.Consequencia);
-        banca.DeclararDistribuicaoDosCadastros(declarada.LimiteDeCadastrosPorAvaliador, declarada.FormaDeAtribuicaoAosAvaliadores, citacao);
+        banca.DeclararDistribuicaoDosCadastros(declarada.LimiteDeCadastrosPorAvaliador, declarada.FormaDeAtribuicaoAosAvaliadores, citacao, declarada.CriterioDeAtribuicaoDoRecurso);
+        banca.DeclararRedesignacao(declarada.PresidenciaPodeRedesignarAnalise, declarada.PresidenciaPodeRedesignarRecurso);
+        banca.DeclararBancaQueJulgaORecurso(DeclaracaoDaBancaQueJulgaORecurso.Ler(declarada.BancaQueJulgaORecurso).Value);
         banca.DeclararSessaoELiberacao(conferidas.Declaracoes.Sessao, conferidas.Declaracoes.Liberacao);
         banca.DeclararImpedimentoDeQuemAvaliou(declarada.ImpedeQuemAvaliouDeJulgarORecurso);
 
@@ -91,10 +94,11 @@ internal sealed class MontagemDasBancasDaFase(CadastrosDasFases cadastros, Chave
         Result<RegraDeDeliberacao?> regra = MontagemDaRegraDeDeliberacao.Montar(declarada.RegraDeDeliberacao, campo);
         string campoDaConsequencia = $"{campo}.consequenciaDaAusencia";
         Result<ConsequenciaDoDescumprimento?> consequencia = ConsequenciaDaAusenciaNaBanca.Ler(declarada.ConsequenciaDaAusencia, campoDaConsequencia);
-        Result<DistribuicaoDosCadastrosDaBanca> distribuicao = DistribuicaoDosCadastrosDaBanca.Criar(declarada.LimiteDeCadastrosPorAvaliador, declarada.FormaDeAtribuicaoAosAvaliadores, citacao);
+        Result<DistribuicaoDosCadastrosDaBanca> distribuicao = DistribuicaoDosCadastrosDaBanca.Criar(declarada.LimiteDeCadastrosPorAvaliador, declarada.FormaDeAtribuicaoAosAvaliadores, citacao, declarada.CriterioDeAtribuicaoDoRecurso);
+        Result<BancaQueJulgaORecurso?> julgamento = DeclaracaoDaBancaQueJulgaORecurso.Ler(declarada.BancaQueJulgaORecurso);
         Result<SessaoELiberacaoDaBanca> declaracoes = ConferenciaDasDeclaracoesDaBanca.Conferir(declarada.FormaDaSessao, declarada.DeclaracaoDeParticipacao, citacao);
         return (regra, consequencia.Value, declaracoes, [.. regra.Errors, .. consequencia.Errors, .. (tipo is null ? [] : ConsequenciaDaAusenciaNaBanca.Violacao(tipo, consequencia.Value, campoDaConsequencia)),
-            .. distribuicao.Errors.Concat(declaracoes.Errors).Select(erro => new FieldError($"{campo}.{erro.Field}", erro.Error))]);
+            .. distribuicao.Errors.Concat(julgamento.Errors).Concat(declaracoes.Errors).Select(erro => new FieldError($"{campo}.{erro.Field}", erro.Error))]);
     }
 
     private async Task<Result<List<CategoriaJulgada>>> CandidatosAtendidosAsync(

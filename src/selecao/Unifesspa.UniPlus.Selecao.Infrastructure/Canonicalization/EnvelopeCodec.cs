@@ -188,9 +188,13 @@ public sealed class EnvelopeCodec : IRegistroCodecsEnvelope
         return LerBlocos(versao, parse.Value!);
     }
 
-    private static string[] BlocosDaVersao(string versao) => VersoesDoEnvelope.GuardaOPreenchimentoDasVagas(versao)
-        ? [.. BlocosReais.Select(static bloco => bloco == "ordemDeRemanejamento" ? "preenchimentoDasVagas" : bloco)]
-        : BlocosReais;
+    private static string[] BlocosDaVersao(string versao)
+    {
+        string[] blocos = VersoesDoEnvelope.GuardaOPreenchimentoDasVagas(versao)
+            ? [.. BlocosReais.Select(static bloco => bloco == "ordemDeRemanejamento" ? "preenchimentoDasVagas" : bloco)]
+            : BlocosReais;
+        return VersoesDoEnvelope.GuardaAsDeclaracoesDaVersao0068(versao) ? [.. blocos, "tipoDeAtoDeReferenciaDaAnalise"] : blocos;
+    }
 
     private static Result<EnvelopeReidratado> LerBlocos(VersaoConfiguracao versao, JsonObject payload)
     {

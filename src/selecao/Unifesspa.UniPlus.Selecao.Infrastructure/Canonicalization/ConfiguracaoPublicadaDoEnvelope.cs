@@ -18,6 +18,7 @@ internal static class ConfiguracaoPublicadaDoEnvelope
             ImportacaoDoResultado = blocos.Configuracao.ImportacaoDoResultado,
             CadastroDeReserva = blocos.Configuracao.CadastroDeReserva,
             ManifestacaoDeInteresse = blocos.Configuracao.ManifestacaoDeInteresse,
+            TipoDeAtoDeReferenciaDaAnalise = blocos.Publicacao.TipoDeAtoDeReferenciaDaAnalise,
         };
 
     private static CronogramaDeclarado Cronograma(BlocosDoEnvelope blocos) => new(

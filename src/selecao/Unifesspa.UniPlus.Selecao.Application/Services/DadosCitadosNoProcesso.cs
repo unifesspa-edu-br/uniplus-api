@@ -32,7 +32,7 @@ internal static class DadosCitadosNoProcesso
             .Concat(processo.DadosColetados.SelectMany(static f => f.Condicoes).Select(static c => c.Dado))
             .Concat(processo.GruposColetados.SelectMany(static g => g.Condicoes).Select(static c => c.Dado))
             .Concat(processo.TermosExigidos.SelectMany(static t => t.Condicoes).Select(static c => c.Dado))
-            .Concat(processo.DerivacoesEfetivas().SelectMany(static d => d.Regras).SelectMany(static r => r.Condicoes).Select(static c => c.Dado));
+            .Concat(processo.Declaracao().DerivacoesEfetivas().SelectMany(static d => d.Regras).SelectMany(static r => r.Condicoes).Select(static c => c.Dado));
 
     private static IEnumerable<string> CitadosNaExigencia(ProcessoSeletivo processo) =>
         processo.DocumentosExigidos

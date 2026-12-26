@@ -107,16 +107,21 @@ public sealed class UnidadeDasBancasNoRegistroPublicadoTests
         leitor.Erro.Message.Should().Contain($"etapas[0].{Chave}").And.Contain($"'{ausente}'");
     }
 
-    [Fact]
-    public void Reidratar_DocumentoAtualSemUnidade_TambemEhValidoNaForma0066()
+    [Theory]
+    [InlineData("0.0.66")]
+    [InlineData("0.0.67")]
+    public void Reidratar_DocumentoSemAsDeclaracoesNovas_LeVersaoAnterior(string versao)
     {
         EntradaCanonicalizacao entrada = EntradaCompleta();
         SnapshotCanonico atual = new SnapshotPublicacaoCanonicalizer().Canonicalizar(entrada);
 
-        Result<EnvelopeReidratado> lido = Reidratar(entrada, atual with { SchemaVersion = "0.0.66" });
+        JsonObject documento = JsonNode.Parse(atual.Bytes)!.AsObject();
+        RetirarDeclaracoesDaVersao0068(documento);
+        Result<EnvelopeReidratado> lido = Reidratar(entrada, atual with { Bytes = Bytes(documento), SchemaVersion = versao });
 
         lido.IsSuccess.Should().BeTrue(lido.Error?.Message);
         lido.Value!.Configuracao.Avaliacao.Etapas.Single().UnidadeDasBancas.Should().BeNull();
+        lido.Value.Configuracao.TipoDeAtoDeReferenciaDaAnalise.Should().BeNull();
     }
 
     private static JsonObject Unidade() => new() { ["origemId"] = Guid.NewGuid(), ["codigo"] = "CGA", ["sigla"] = "CGA", ["nome"] = "Centro" };

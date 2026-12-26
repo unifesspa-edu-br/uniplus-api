@@ -31,6 +31,10 @@ public sealed record PlanoDaRetificacao(PeriodosRetificados Periodos, Exigencias
     /// <summary>Número da versão que será criada pela retificação.</summary>
     public int NumeroDaVersaoNova { get; init; }
 
+    public bool MudaOTipoDeAtoDeReferenciaDaAnalise { get; init; }
+
+    public string? TipoDeAtoDeReferenciaDaAnalise { get; init; }
+
     internal IReadOnlyList<MotivoComLugar> MotivosQueSaem { get; init; } = [];
 
     internal BancasResponsaveisDosProdutosLidas? BancasResponsaveisDosProdutos { get; init; }

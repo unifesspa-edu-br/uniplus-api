@@ -11087,7 +11087,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasMaxLength(40)
                         .HasColumnType("character varying(40)")
                         .HasColumnName("motivo_da_recusa")
-                        .HasComment("Motivo da recusa do arquivo. Códigos: TAMANHO_EXCEDIDO, FORMATO_NAO_CORRESPONDE, PDF_COM_SENHA, NAO_PASSOU_NA_VERIFICACAO_DE_SEGURANCA.");
+                        .HasComment("Motivo da recusa do arquivo. Códigos: TAMANHO_EXCEDIDO, FORMATO_NAO_CORRESPONDE, PDF_COM_SENHA, NAO_PASSOU_NA_VERIFICACAO_DE_SEGURANCA.")
+                        .HasAnnotation("UniPlus:CodigosAdmitidos", "TAMANHO_EXCEDIDO,FORMATO_NAO_CORRESPONDE,PDF_COM_SENHA,NAO_PASSOU_NA_VERIFICACAO_DE_SEGURANCA");
 
                     b.Property<string>("NomeArquivo")
                         .IsRequired()
@@ -13526,7 +13527,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasMaxLength(38)
                         .HasColumnType("character varying(38)")
                         .HasColumnName("motivo_da_recusa")
-                        .HasComment("Por que a verificação recusou o arquivo; nulo fora da recusa. Códigos: TAMANHO_EXCEDIDO, FORMATO_NAO_CORRESPONDE, PDF_COM_SENHA, NAO_PASSOU_NA_VERIFICACAO_DE_SEGURANCA.");
+                        .HasComment("Por que a verificação recusou o arquivo; nulo fora da recusa. Códigos: TAMANHO_EXCEDIDO, FORMATO_NAO_CORRESPONDE, PDF_COM_SENHA, NAO_PASSOU_NA_VERIFICACAO_DE_SEGURANCA.")
+                        .HasAnnotation("UniPlus:CodigosAdmitidos", "TAMANHO_EXCEDIDO,FORMATO_NAO_CORRESPONDE,PDF_COM_SENHA,NAO_PASSOU_NA_VERIFICACAO_DE_SEGURANCA");
 
                     b.Property<string>("ObjectKey")
                         .IsRequired()
@@ -14100,6 +14102,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnName("id")
                         .HasComment("Identificador da banca.");
 
+                    b.Property<string>("BancaQueJulgaORecurso")
+                        .HasColumnType("text")
+                        .HasColumnName("banca_que_julga_o_recurso")
+                        .HasComment("Banca que julga o recurso contra a decisão desta banca. Códigos: PROPRIA_BANCA, OUTRA_BANCA_DA_ANALISE.");
+
                     b.Property<string>("Chave")
                         .IsRequired()
                         .HasMaxLength(64)
@@ -14142,6 +14149,16 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnName("posicao_no_tipo")
                         .HasComment("Posição da banca entre as bancas do mesmo tipo.");
 
+                    b.Property<bool?>("PresidenciaPodeRedesignarAnalise")
+                        .HasColumnType("boolean")
+                        .HasColumnName("presidencia_pode_redesignar_analise")
+                        .HasComment("Indica se a presidência pode redesignar a análise.");
+
+                    b.Property<bool?>("PresidenciaPodeRedesignarRecurso")
+                        .HasColumnType("boolean")
+                        .HasColumnName("presidencia_pode_redesignar_recurso")
+                        .HasComment("Indica se a presidência pode redesignar o recurso.");
+
                     b.Property<Guid>("ProcessoSeletivoId")
                         .HasColumnType("uuid")
                         .HasColumnName("processo_seletivo_id")
@@ -14176,9 +14193,13 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         {
                             t.HasComment("Bancas responsáveis por atividades de uma etapa do processo seletivo.");
 
+                            t.HasCheckConstraint("ck_bancas_da_etapa_banca_que_julga_recurso", "banca_que_julga_o_recurso IS NULL OR banca_que_julga_o_recurso IN ('PROPRIA_BANCA', 'OUTRA_BANCA_DA_ANALISE')");
+
                             t.HasCheckConstraint("ck_bancas_da_etapa_composicao_de_integrantes", "regra_deliberacao_modo IS NULL OR ((regra_deliberacao_integrantes IS NOT NULL AND minimo_de_integrantes IS NULL AND maximo_de_integrantes IS NULL) OR (regra_deliberacao_integrantes IS NULL AND minimo_de_integrantes IS NOT NULL AND maximo_de_integrantes IS NOT NULL))");
 
                             t.HasCheckConstraint("ck_bancas_da_etapa_consequencia_da_ausencia", "consequencia_da_ausencia IS NULL OR consequencia_da_ausencia IN ('ELIMINA_DO_PROCESSO', 'RETIRA_A_MODALIDADE', 'RETIRA_O_ACRESCIMO', 'SEM_EFEITO_NO_RESULTADO')");
+
+                            t.HasCheckConstraint("ck_bancas_da_etapa_criterio_atribuicao_recurso", "criterio_atribuicao_do_recurso IS NULL OR criterio_atribuicao_do_recurso IN ('QUEM_AVALIOU', 'SOMENTE_OUTRO_AVALIADOR', 'SEM_PREFERENCIA')");
 
                             t.HasCheckConstraint("ck_bancas_da_etapa_faixa_sem_votacao", "regra_deliberacao_modo IS NULL OR minimo_de_integrantes IS NULL OR (regra_deliberacao_modo = 'ATO_INDIVIDUAL' AND regra_deliberacao_quorum IS NULL AND regra_deliberacao_criterio IS NULL AND regra_deliberacao_desempate IS NULL AND regra_deliberacao_encerramento IS NULL AND regra_deliberacao_sem_unanimidade IS NULL)");
 
@@ -14283,6 +14304,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnName("id")
                         .HasComment("Identificador da banca.");
 
+                    b.Property<string>("BancaQueJulgaORecurso")
+                        .HasColumnType("text")
+                        .HasColumnName("banca_que_julga_o_recurso")
+                        .HasComment("Banca que julga o recurso contra a decisão desta banca. Códigos: PROPRIA_BANCA, OUTRA_BANCA_DA_ANALISE.");
+
                     b.Property<string>("Chave")
                         .IsRequired()
                         .HasMaxLength(64)
@@ -14325,6 +14351,16 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnName("posicao_no_tipo")
                         .HasComment("Posição da banca entre as bancas do mesmo tipo.");
 
+                    b.Property<bool?>("PresidenciaPodeRedesignarAnalise")
+                        .HasColumnType("boolean")
+                        .HasColumnName("presidencia_pode_redesignar_analise")
+                        .HasComment("Indica se a presidência pode redesignar a análise.");
+
+                    b.Property<bool?>("PresidenciaPodeRedesignarRecurso")
+                        .HasColumnType("boolean")
+                        .HasColumnName("presidencia_pode_redesignar_recurso")
+                        .HasComment("Indica se a presidência pode redesignar o recurso.");
+
                     b.Property<Guid>("ProcessoSeletivoId")
                         .HasColumnType("uuid")
                         .HasColumnName("processo_seletivo_id")
@@ -14359,9 +14395,13 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         {
                             t.HasComment("Bancas responsáveis por atividades de uma fase do processo seletivo.");
 
+                            t.HasCheckConstraint("ck_bancas_requeridas_banca_que_julga_recurso", "banca_que_julga_o_recurso IS NULL OR banca_que_julga_o_recurso IN ('PROPRIA_BANCA', 'OUTRA_BANCA_DA_ANALISE')");
+
                             t.HasCheckConstraint("ck_bancas_requeridas_composicao_de_integrantes", "regra_deliberacao_modo IS NULL OR ((regra_deliberacao_integrantes IS NOT NULL AND minimo_de_integrantes IS NULL AND maximo_de_integrantes IS NULL) OR (regra_deliberacao_integrantes IS NULL AND minimo_de_integrantes IS NOT NULL AND maximo_de_integrantes IS NOT NULL))");
 
                             t.HasCheckConstraint("ck_bancas_requeridas_consequencia_da_ausencia", "consequencia_da_ausencia IS NULL OR consequencia_da_ausencia IN ('ELIMINA_DO_PROCESSO', 'RETIRA_A_MODALIDADE', 'RETIRA_O_ACRESCIMO', 'SEM_EFEITO_NO_RESULTADO')");
+
+                            t.HasCheckConstraint("ck_bancas_requeridas_criterio_atribuicao_recurso", "criterio_atribuicao_do_recurso IS NULL OR criterio_atribuicao_do_recurso IN ('QUEM_AVALIOU', 'SOMENTE_OUTRO_AVALIADOR', 'SEM_PREFERENCIA')");
 
                             t.HasCheckConstraint("ck_bancas_requeridas_faixa_sem_votacao", "regra_deliberacao_modo IS NULL OR minimo_de_integrantes IS NULL OR (regra_deliberacao_modo = 'ATO_INDIVIDUAL' AND regra_deliberacao_quorum IS NULL AND regra_deliberacao_criterio IS NULL AND regra_deliberacao_desempate IS NULL AND regra_deliberacao_encerramento IS NULL AND regra_deliberacao_sem_unanimidade IS NULL)");
 
@@ -16775,7 +16815,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasMaxLength(40)
                         .HasColumnType("character varying(40)")
                         .HasColumnName("motivo_da_recusa")
-                        .HasComment("Motivo da recusa na verificação. Códigos: TAMANHO_EXCEDIDO, FORMATO_NAO_CORRESPONDE, PDF_COM_SENHA, NAO_PASSOU_NA_VERIFICACAO_DE_SEGURANCA.");
+                        .HasComment("Motivo da recusa na verificação. Códigos: TAMANHO_EXCEDIDO, FORMATO_NAO_CORRESPONDE, PDF_COM_SENHA, NAO_PASSOU_NA_VERIFICACAO_DE_SEGURANCA.")
+                        .HasAnnotation("UniPlus:CodigosAdmitidos", "TAMANHO_EXCEDIDO,FORMATO_NAO_CORRESPONDE,PDF_COM_SENHA,NAO_PASSOU_NA_VERIFICACAO_DE_SEGURANCA");
 
                     b.Property<string>("NomeArquivo")
                         .IsRequired()
@@ -22417,7 +22458,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasMaxLength(38)
                         .HasColumnType("character varying(38)")
                         .HasColumnName("motivo_da_recusa")
-                        .HasComment("Razão informada ao recusar o termo enviado. Códigos: TAMANHO_EXCEDIDO, FORMATO_NAO_CORRESPONDE, PDF_COM_SENHA, NAO_PASSOU_NA_VERIFICACAO_DE_SEGURANCA.");
+                        .HasComment("Razão informada ao recusar o termo enviado. Códigos: TAMANHO_EXCEDIDO, FORMATO_NAO_CORRESPONDE, PDF_COM_SENHA, NAO_PASSOU_NA_VERIFICACAO_DE_SEGURANCA.")
+                        .HasAnnotation("UniPlus:CodigosAdmitidos", "TAMANHO_EXCEDIDO,FORMATO_NAO_CORRESPONDE,PDF_COM_SENHA,NAO_PASSOU_NA_VERIFICACAO_DE_SEGURANCA");
 
                     b.Property<DateTimeOffset?>("ProximaPublicacaoEm")
                         .HasColumnType("timestamp with time zone")
@@ -28271,6 +28313,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 .HasColumnType("uuid")
                                 .HasColumnName("id");
 
+                            b1.Property<string>("CriterioDeAtribuicaoDoRecurso")
+                                .HasColumnType("text")
+                                .HasColumnName("criterio_atribuicao_do_recurso")
+                                .HasComment("Critério declarado para atribuição do recurso. Códigos: QUEM_AVALIOU, SOMENTE_OUTRO_AVALIADOR, SEM_PREFERENCIA.");
+
                             b1.Property<string>("FormaDeAtribuicaoAosAvaliadores")
                                 .HasColumnType("text")
                                 .HasColumnName("forma_de_atribuicao")
@@ -28551,6 +28598,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             b1.Property<Guid>("BancaRequeridaId")
                                 .HasColumnType("uuid")
                                 .HasColumnName("id");
+
+                            b1.Property<string>("CriterioDeAtribuicaoDoRecurso")
+                                .HasColumnType("text")
+                                .HasColumnName("criterio_atribuicao_do_recurso")
+                                .HasComment("Critério declarado para atribuição do recurso. Códigos: QUEM_AVALIOU, SOMENTE_OUTRO_AVALIADOR, SEM_PREFERENCIA.");
 
                             b1.Property<string>("FormaDeAtribuicaoAosAvaliadores")
                                 .HasColumnType("text")
@@ -31946,6 +31998,12 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 .HasColumnType("character varying(40)")
                                 .HasColumnName("origem_candidatos")
                                 .HasComment("Como os candidatos chegam ao processo. Códigos: INSCRICAO_PROPRIA, IMPORTACAO_EXTERNA.");
+
+                            b1.Property<string>("TipoDeAtoDeReferenciaDaAnalise")
+                                .HasMaxLength(128)
+                                .HasColumnType("character varying(128)")
+                                .HasColumnName("tipo_ato_referencia_analise")
+                                .HasComment("Tipo de ato de referência das análises das chamadas.");
 
                             b1.HasKey("ProcessoSeletivoId");
 

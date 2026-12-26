@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
@@ -17,6 +18,14 @@ public sealed record BancaDeclarada(int Posicao, int PosicaoNoTipo, TipoDeBancaC
 {
     /// <summary>Identificador da banca declarada.</summary>
     public Guid Id { get; init; }
+
+    public CriterioDeAtribuicaoDoRecurso? CriterioDeAtribuicaoDoRecurso { get; init; }
+
+    public bool? ImpedeQuemAvaliouDeJulgarORecurso { get; init; }
+
+    public bool? PresidenciaPodeRedesignarRecurso { get; init; }
+
+    public BancaQueJulgaORecurso? BancaQueJulgaORecurso { get; init; }
 
     /// <summary>A chave local que identifica a banca no processo.</summary>
     public ChaveLocal Chave { get; init; }

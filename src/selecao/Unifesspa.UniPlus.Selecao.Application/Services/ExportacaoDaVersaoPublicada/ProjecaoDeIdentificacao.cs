@@ -24,6 +24,7 @@ internal static class ProjecaoDeIdentificacao
         Mapear(origem, congelado["identidadesUnidade"]?["administradora"] as JsonObject, "unidadeAdministradora", "codigo", "nome", "sigla");
         Mapear(origem, congelado["localidade"] as JsonObject, "localidade", "codigoIbge", "nome", "uf");
         ProjecaoDeParte.Transferir(origem, "identificadorLegivel", congelado["identificadorLegivel"]);
+        ProjecaoDeParte.Transferir(origem, "tipoDeAtoDeReferenciaDaAnalise", congelado["tipoDeAtoDeReferenciaDaAnalise"]);
         ProjecaoDeParte.Transferir(origem, "origemCandidatos", congelado["cronogramaFases"]?["origemCandidatos"]);
         ProjecaoDeParte.Transferir(origem, "origemCandidatosRotulo", congelado["cronogramaFases"]?["contexto"]?["origemCandidatosRotulo"]);
     }

@@ -209,11 +209,19 @@ public sealed class ConferenciaDasBancasTests
         "cronograma_banca_da_consulta_ao_inep_definida",
         "cronograma_importacao_externa_com_banca_de_importacao_de_candidatos",
         "cronograma_banca_com_regra_de_deliberacao",
+        "cronograma_quem_avaliou_com_impedimento",
+        "cronograma_quem_avaliou_com_outra_banca",
+        "cronograma_criterio_de_atribuicao_do_recurso",
+        "cronograma_redesignacao_de_recurso",
+        "cronograma_quem_avaliou_com_decisao_de_uma_pessoa",
+        "cronograma_banca_que_julga_o_recurso_nao_se_aplica",
+        "cronograma_banca_que_julga_o_recurso_divergente",
+        "cronograma_criterios_de_atribuicao_do_recurso_diferentes",
         "cronograma_banca_com_o_minimo_de_integrantes",
     ];
 
-    [Fact(DisplayName = "Os onze itens saem nesta ordem, verdes quando a configuração das bancas é conforme")]
-    public void Itens_Conformes_OnzeVerdesNaOrdem()
+    [Fact(DisplayName = "Os itens saem nesta ordem, verdes quando a configuração das bancas é conforme")]
+    public void Itens_Conformes_VerdesNaOrdem()
     {
         CronogramaDoProcesso cronograma = Fases(QueHomologa(new ModeloDeFase("AVALIACAO", 1) with { Bancas = [BancasDeTeste.DeRecursosDaFase()] }));
 

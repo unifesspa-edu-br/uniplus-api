@@ -142,6 +142,22 @@ public sealed record BancaDaEtapaInput(Guid TipoBancaId, RegraDeDeliberacaoInput
     [Description("Declara se quem avaliou fica impedido de julgar o recurso. true e false são declarações do autor; omitir retira a declaração. Só true impede.")]
     public bool? ImpedeQuemAvaliouDeJulgarORecurso { get; init; }
 
+    /// <summary>Quem recebe o recurso quando uma só pessoa decide; ausente significa não declarado.</summary>
+    [AceitaCodigosDe<CriterioDeAtribuicaoDoRecurso>, Description("Quem recebe o recurso quando uma só pessoa decide; ausente significa não declarado.")]
+    public string? CriterioDeAtribuicaoDoRecurso { get; init; }
+
+    /// <summary>Se a presidência pode redesignar análise já atribuída; ausente significa não declarado.</summary>
+    [Description("Se a presidência pode redesignar análise já atribuída. Designar análise livre é sempre permitido; ausente significa não declarado.")]
+    public bool? PresidenciaPodeRedesignarAnalise { get; init; }
+
+    /// <summary>Se a presidência pode redesignar recurso já atribuído; ausente significa não declarado.</summary>
+    [Description("Se a presidência pode redesignar recurso já atribuído. Designar recurso livre é sempre permitido; ausente significa não declarado.")]
+    public bool? PresidenciaPodeRedesignarRecurso { get; init; }
+
+    /// <summary>Quem julga o recurso contra a decisão desta banca; ausente significa não declarado.</summary>
+    [AceitaCodigosDe<BancaQueJulgaORecurso>, Description("Quem julga o recurso contra a decisão desta banca; ausente significa não declarado.")]
+    public string? BancaQueJulgaORecurso { get; init; }
+
     /// <summary>Os itens que a banca de conferência verifica, na ordem. Na substituição integral, omitir a lista a retira.</summary>
     [Description("Itens de conferência da banca, na ordem. Omitir retira os itens; cada item tem chave única na banca e texto de até 500 caracteres.")]
     public IReadOnlyList<ItemDeConferenciaInput>? ItensDeConferencia { get; init; }

@@ -102,7 +102,7 @@ public sealed class RegrasEPressupostosDoFormularioPublicadoTests
         lido.Formulario.Pressupostos.Dados.Select(static p => p.DadoCodigo).Should().Equal(esperado.Pressupostos);
         lido.Formulario.Regras.Agregados.Should().BeEmpty("nenhuma regra da inscrição cita os agregados da composição familiar");
         lido.Formulario.Regras.Paginas.Should().Contain(e => e.Exibicao != null, "a seção de pertencimento só aparece para quem se declarou preto");
-        processo.DerivacoesEfetivas().Should().HaveCount(5);
+        processo.Declaracao().DerivacoesEfetivas().Should().HaveCount(5);
         lido.Formulario.Regras.Derivacoes.Should().BeEmpty("nenhuma regra da inscrição cita derivado, e o contrato não publica o que o formulário não usa");
     }
 

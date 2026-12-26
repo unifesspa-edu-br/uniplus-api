@@ -22,7 +22,10 @@ internal readonly record struct AtoEDocumentoConferidos(
     DocumentoAPublicar Documento,
     TipoAtoPublicadoView TipoDoAto,
     IReadOnlyList<Guid> AtosDaLinhagem,
-    InstanteDoComando Publicacao);
+    InstanteDoComando Publicacao)
+{
+    internal IReadOnlyList<FieldError> RecusasDaReferencia { get; init; } = [];
+}
 
 /// <summary>
 /// O que as três transições que congelam uma versão conferem antes de qualquer escrita: o documento
@@ -39,6 +42,7 @@ internal readonly record struct AtoEDocumentoConferidos(
 public sealed class ConferenciaDoAtoEDoDocumento(
     IDocumentoAPublicarRepository documentos,
     IProcessoSeletivoRepository processos,
+    IAtoDoProcessoRepository atos,
     ConferenciaDoTipoDeAto tiposDeAto,
     ConferenciaDosAnexosDoEdital anexos,
     LeituraDoInstanteDoComando instantes)
@@ -58,13 +62,14 @@ public sealed class ConferenciaDoAtoEDoDocumento(
         EditalDeclarado edital,
         DadosDoAto? ato,
         OrigemDoCongelamento origem,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        ProcessoSeletivo? processo = null)
     {
         Result<InstanteDoComando> instante = origem.LerOInstante(instantes);
 
         return instante.IsFailure
             ? Result<AtoEDocumentoConferidos>.Failure(instante.Error!)
-            : await ConferirNoInstanteAsync(processoId, edital, ato, origem, instante.Value, cancellationToken).ConfigureAwait(false);
+            : await ConferirNoInstanteAsync(processoId, edital, ato, origem, instante.Value, processo, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<Result<AtoEDocumentoConferidos>> ConferirNoInstanteAsync(
@@ -73,19 +78,46 @@ public sealed class ConferenciaDoAtoEDoDocumento(
         DadosDoAto? ato,
         OrigemDoCongelamento origem,
         InstanteDoComando instante,
+        ProcessoSeletivo? processo,
         CancellationToken cancellationToken)
     {
         IReadOnlyList<FieldError> ausentes = AusenciasNaDeclaracaoDoEdital.Listar(edital.DocumentoEditalId, ato, edital.Anexos);
         Result<DocumentoAPublicar>? documento = await ConferirODocumentoAsync(processoId, edital, origem.DescricaoDaOperacao, cancellationToken).ConfigureAwait(false);
         Result<TipoAtoPublicadoView>? tipoDoAto = await ConferirOTipoAsync(ato, instante, cancellationToken).ConfigureAwait(false);
+        IReadOnlyList<FieldError> referencia = await ConferirReferenciaAsync(processo, ato, origem, instante, cancellationToken).ConfigureAwait(false);
         FieldError[] causas = [.. ausentes, .. documento?.Errors ?? [], .. tipoDoAto?.Errors ?? []];
 
         // Ao reunir recusas, os anexos herdados entram somente quando são legíveis.
         return causas.Length > 0
-            ? Result<AtoEDocumentoConferidos>.ValidationFailure([.. causas, .. await ConferirOsAnexosAsync(processoId, edital, origem.AnexosVigentes(herdaOsDaVersao: false), cancellationToken).ConfigureAwait(false)])
+            ? Result<AtoEDocumentoConferidos>.ValidationFailure([.. causas, .. referencia, .. await ConferirOsAnexosAsync(processoId, edital, origem.AnexosVigentes(herdaOsDaVersao: false), cancellationToken).ConfigureAwait(false)])
             : await ReunirALinhagemAsync(
-                processoId, AusenciasNaDeclaracaoDoEdital.Completar(ato)!, documento!.Value!, tipoDoAto!.Value!, instante, cancellationToken)
+                processoId, AusenciasNaDeclaracaoDoEdital.Completar(ato)!, documento!.Value!, tipoDoAto!.Value!, instante, referencia, cancellationToken)
                 .ConfigureAwait(false);
+    }
+
+    internal async Task<IReadOnlyList<FieldError>> ConferirReferenciaAsync(
+        ProcessoSeletivo? processo, DadosDoAto? ato, OrigemDoCongelamento origem, InstanteDoComando instante, CancellationToken cancellationToken)
+    {
+        string? referencia = origem is RetificacaoPeloDocumento retificacao
+            ? LeituraDoPedidoDaRetificacao.TipoDeReferenciaAlterado(retificacao)
+            : processo?.Identidade.TipoDeAtoDeReferenciaDaAnalise;
+        if (referencia is null) return [];
+        const string campo = "identificacao.tipoDeAtoDeReferenciaDaAnalise";
+        Result<TipoAtoPublicadoView> vigente = await tiposDeAto.VigenteAsync(referencia, instante.Dia, cancellationToken).ConfigureAwait(false);
+        if (vigente.IsFailure) return [.. vigente.Errors.Select(erro => erro with { Field = campo })];
+        if (!vigente.Value!.CongelaConfiguracao) return [];
+        string? abertura = origem is RetificacaoPeloDocumento
+            ? await TipoDaAberturaAsync(processo!.Id, cancellationToken).ConfigureAwait(false)
+            : ato?.TipoAtoCodigo;
+        return ConferenciaDoTipoDeAto.RecusasDaReferenciaVigente(referencia, abertura, vigente.Value, campo);
+    }
+
+    private async Task<string> TipoDaAberturaAsync(Guid processoId, CancellationToken cancellationToken)
+    {
+        VersaoConfiguracao versao = await processos.ObterVersaoPorNumeroAsync(processoId, 1, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException("A primeira versão da configuração não foi encontrada.");
+        IReadOnlyList<string> tipos = await atos.ListarTiposDosAtosAsync([versao.AtoCriadorId], cancellationToken).ConfigureAwait(false);
+        return tipos.SingleOrDefault() ?? throw new InvalidOperationException("O ato de abertura da primeira versão da configuração não foi encontrado.");
     }
 
     /// <summary>
@@ -142,12 +174,13 @@ public sealed class ConferenciaDoAtoEDoDocumento(
         DocumentoAPublicar documento,
         TipoAtoPublicadoView tipoDoAto,
         InstanteDoComando instante,
+        IReadOnlyList<FieldError> referencia,
         CancellationToken cancellationToken)
     {
         IReadOnlyList<Guid> atosDaLinhagem = await processos
             .ObterAtosCriadoresAsync(processoId, cancellationToken)
             .ConfigureAwait(false);
 
-        return Result<AtoEDocumentoConferidos>.Success(new(ato, documento, tipoDoAto, atosDaLinhagem, instante));
+        return Result<AtoEDocumentoConferidos>.Success(new(ato, documento, tipoDoAto, atosDaLinhagem, instante) { RecusasDaReferencia = referencia });
     }
 }

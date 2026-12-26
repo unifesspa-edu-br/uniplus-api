@@ -36,6 +36,7 @@ internal static class ProjecaoDeBancas
     private static JsonObject PrepararBanca(JsonObject banca)
     {
         JsonObject copia = (JsonObject)banca.DeepClone();
+        RetirarDeclaracoesAusentes(copia);
         ProjecaoDeParte.Transferir(copia, "tipoBancaCodigo", banca["codigo"]);
         ProjecaoDeParte.Transferir(copia, "tipoBancaNome", banca["nome"]);
         ProjecaoDeParte.Transferir(copia, "consequenciaDaAusenciaRotulo", banca["contexto"]?["consequenciaDaAusenciaRotulo"]);
@@ -43,6 +44,18 @@ internal static class ProjecaoDeBancas
         PrepararModalidades(banca, copia);
         DeclaracoesDaBancaNaExportacao.Aninhar(copia, banca);
         return copia;
+    }
+
+    private static void RetirarDeclaracoesAusentes(JsonObject banca)
+    {
+        string[] campos = ["criterioDeAtribuicaoDoRecurso", "presidenciaPodeRedesignarAnalise", "presidenciaPodeRedesignarRecurso", "bancaQueJulgaORecurso"];
+        foreach (string campo in campos)
+        {
+            if (banca[campo] is null)
+            {
+                banca.Remove(campo);
+            }
+        }
     }
 
     // O documento cita só o código das modalidades da convocação, e só quando a banca declarou o filtro; o identificador de origem

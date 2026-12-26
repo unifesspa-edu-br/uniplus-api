@@ -8,6 +8,17 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 public sealed class MudancaDaBancaMantidaTests
 {
     [Theory]
+    [InlineData("criterioDeAtribuicaoDoRecurso")]
+    [InlineData("presidenciaPodeRedesignarAnalise")]
+    [InlineData("presidenciaPodeRedesignarRecurso")]
+    [InlineData("bancaQueJulgaORecurso")]
+    public void De_DeclaracaoDoRecursoAlterada_ReconheceABanca(string campo)
+    {
+        AlteracoesDoDocumento.Alteracao alteracao = new("/etapas", "etapa", $"bancas/banca/{campo}", "/ponteiro", TipoDaAlteracao.CampoAlterado);
+        MudancaDaBancaMantida.De(alteracao).Should().Be(new MudancaDaBancaMantida(LugarDaBanca.Etapa, "etapa", "banca", "/ponteiro", AssuntoDaBancaMantida.DeclaracoesDoRecurso));
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void De_ImpedimentoAlterado_RetornaAssuntoELugar(bool naEtapa)

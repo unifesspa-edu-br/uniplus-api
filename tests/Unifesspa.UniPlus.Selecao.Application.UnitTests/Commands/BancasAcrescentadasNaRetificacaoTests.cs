@@ -25,6 +25,29 @@ public sealed class BancasAcrescentadasNaRetificacaoTests
     private const string Votacao = """{"modo":"COLEGIADA_COM_VOTACAO","integrantes":3,"suplentes":1,"quorum":2,"criterio":"MAIORIA_ABSOLUTA","desempate":"VOTO_DA_PRESIDENCIA","encerramento":"PRESIDENCIA_NO_QUORUM"}""";
 
     [Fact]
+    public async Task Retificar_DuasBancasBiopsicossociaisJulgamRecurso_AceitaSemBancaDeRecurso()
+    {
+        CenarioDeRetificacaoPublicada cenario = Cenario();
+        ConfigurarTipos(cenario);
+        JsonObject enviado = Documento();
+        JsonArray bancas = enviado["cronograma"]!["fases"]![0]!["bancasRequeridas"]!.AsArray();
+        bancas.Add(BancaBiopsicossocial("bio1"));
+        bancas.Add(BancaBiopsicossocial("bio2"));
+        (Result resposta, _) = await RetificarAsync(cenario, enviado);
+        resposta.IsSuccess.Should().BeTrue(string.Join(", ", resposta.Errors.Select(e => e.Error.Message)));
+        cenario.EntradaCanonicalizada!.Processo.CronogramaFases.Single().BancasRequeridas
+            .Count(b => b.Tipo.Codigo == TipoDeBanca.AvaliacaoBiopsicossocial).Should().Be(2);
+    }
+
+    private static JsonObject BancaBiopsicossocial(string chave)
+    {
+        JsonObject banca = Banca(chave, "BANCA_BIOPSICOSSOCIAL");
+        banca["impedeQuemAvaliouDeJulgarORecurso"] = true;
+        banca["bancaQueJulgaORecurso"] = "OUTRA_BANCA_DA_ANALISE";
+        return banca;
+    }
+
+    [Fact]
     public async Task Retificar_TipoMarcadoComDuasBancasEUmaSo_Aceita()
     {
         CenarioDeRetificacaoPublicada cenario = Cenario();

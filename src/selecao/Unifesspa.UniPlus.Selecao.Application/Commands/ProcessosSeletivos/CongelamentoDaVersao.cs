@@ -76,7 +76,7 @@ public sealed class CongelamentoDaVersao(
         }
 
         Result<AtoEDocumentoConferidos> ato = await atoEDocumento
-            .ConferirAsync(processo.Id, edital, atoInformado, origem, cancellationToken)
+            .ConferirAsync(processo.Id, edital, atoInformado, origem, cancellationToken, processo)
             .ConfigureAwait(false);
 
         return ato.IsFailure
@@ -95,15 +95,15 @@ public sealed class CongelamentoDaVersao(
         Result<OrigemDoCongelamento> aplicada = await origem.AplicarAoProcessoAsync(aplicacao, processo, ato.Publicacao, cancellationToken).ConfigureAwait(false);
         if (aplicada.IsFailure)
         {
-            return (Result.ValidationFailure(aplicada.Errors), []);
+            return (Result.ValidationFailure([.. ato.RecusasDaReferencia, .. aplicada.Errors]), []);
         }
 
         origem = aplicada.Value!;
         Result<ConfiguracaoConferida> conferida = await conferencia
             .ConferirAsync(processo, edital, ato, origem, cancellationToken).ConfigureAwait(false);
 
-        return conferida.IsFailure
-            ? (Result.ValidationFailure(conferida.Errors), [])
+        return conferida.IsFailure || ato.RecusasDaReferencia.Count > 0
+            ? (Result.ValidationFailure([.. ato.RecusasDaReferencia, .. conferida.Errors]), [])
             : await TransitarEGravarAsync(processo, ato, origem, conferida.Value!, transicao, cancellationToken).ConfigureAwait(false);
     }
 
