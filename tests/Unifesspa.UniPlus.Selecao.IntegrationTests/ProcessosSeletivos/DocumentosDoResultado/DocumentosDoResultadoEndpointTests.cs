@@ -65,7 +65,7 @@ public sealed class DocumentosDoResultadoEndpointTests(CascadingFixture fixture)
         Resumo(emGeracao).Should().Be((documentoId, "EM_GERACAO", null));
         Anexos(emGeracao).Should().BeEmpty();
         Resumo(pronto).Should().Be((documentoId, "PRONTO", null));
-        Anexos(pronto).Should().Equal("CLASSIFICACAO", "LISTA_DE_ESPERA");
+        Anexos(pronto).Should().Equal("CLASSIFICACAO", "CLASSIFICACAO", "LISTA_DE_ESPERA", "LISTA_DE_ESPERA");
         pronto.GetRawText().Should().NotContainAny(rotas.Inscricoes.Select(static id => id.ToString()));
         (await rotas.ObterAsync(documentoId)).GetRawText().Should().Be(pronto.GetRawText());
         (await rotas.GravadosAsync()).Should().ContainSingle();

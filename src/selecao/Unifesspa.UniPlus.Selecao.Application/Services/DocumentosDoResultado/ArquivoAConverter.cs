@@ -23,3 +23,12 @@ internal sealed record ArquivoPdfAConverter(
 {
     public override FormatoDeDocumento Formato => FormatoDeDocumento.Pdf;
 }
+
+/// <summary>A planilha de um anexo, que o traz inteiro num arquivo só.</summary>
+/// <param name="Planilha">As linhas dela só são escritas quando o arquivo é gerado.</param>
+internal sealed record ArquivoDePlanilhaAConverter(
+    AnexoDoResultado Anexo, string NomeDoArquivo, IReadOnlyList<Guid> Inscricoes, PlanilhaDoResultado Planilha)
+    : ArquivoAConverter(Anexo, Parte: 1, Total: 1, NomeDoArquivo, Inscricoes)
+{
+    public override FormatoDeDocumento Formato => FormatoDeDocumento.Ods;
+}

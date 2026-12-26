@@ -33,7 +33,7 @@ public sealed class DocumentosDoResultadoRepositoryTests(ProcessoSeletivoDbFixtu
         lido.Should().BeEquivalentTo(concluido, static opcoes => opcoes.Excluding(static d => d.CreatedAt).Excluding(static d => d.UpdatedAt));
         (lido.Id, lido.Situacao, lido.GeradoEm).Should().Be((pedido.Id, SituacaoDoDocumentoDoResultado.Pronto, DocumentosDoResultadoDeTeste.GeradoEm));
         lido.Arquivos[0].InscricaoIds.Should().Equal(pessoas);
-        lido.Arquivos.Select(static arquivo => arquivo.InscricaoIds.Count).Should().Equal(pessoas.Length, 0);
+        lido.Arquivos.Select(static arquivo => arquivo.InscricaoIds.Count).Should().Equal(pessoas.Length, pessoas.Length, 0, 0);
     }
 
     [Fact(DisplayName = "O documento volta do banco com a lista de assinantes do pedido: quem assina, com a conta e o nome, e só a causa de quem ficou de fora")]
@@ -132,7 +132,7 @@ public sealed class DocumentosDoResultadoRepositoryTests(ProcessoSeletivoDbFixtu
 
         DocumentoDoResultado lido = (await documentos.ObterDeCalculoDoItemAsync(processoId, item, gravado.Id))!;
 
-        (lido.Id, lido.Arquivos.Count, lido.Assinantes.Count).Should().Be((gravado.Id, 2, 2));
+        (lido.Id, lido.Arquivos.Count, lido.Assinantes.Count).Should().Be((gravado.Id, 4, 2));
         (await documentos.ObterDeCalculoDoItemAsync(processoId, $"{item}|OUTRO", gravado.Id)).Should().BeNull();
         (await documentos.ObterDeCalculoDoItemAsync(Guid.CreateVersion7(), item, gravado.Id)).Should().BeNull();
     }

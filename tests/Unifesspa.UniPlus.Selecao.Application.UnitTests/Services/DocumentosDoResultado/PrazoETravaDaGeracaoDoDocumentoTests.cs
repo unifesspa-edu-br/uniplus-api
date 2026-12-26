@@ -80,7 +80,7 @@ public sealed class PrazoETravaDaGeracaoDoDocumentoTests
 
         cenario.Documento.Situacao.Should().Be(SituacaoDoDocumentoDoResultado.Pronto);
         cenario.Gravacao.EsperasPelaTrava.Should().Be(3);
-        cenario.Conversoes.Should().Be(Arquivos);
+        cenario.Conversoes.Should().Be(Pdfs);
     }
 
     [Fact(DisplayName = "Com a origem ocupada até o prazo, a geração termina por tempo esgotado, com os arquivos marcados para apagar")]
@@ -91,7 +91,7 @@ public sealed class PrazoETravaDaGeracaoDoDocumentoTests
         await cenario.GerarAsync();
 
         cenario.Documento.Falha.Should().Be(FalhaNaGeracaoDoDocumento.TempoEsgotado);
-        cenario.Conversoes.Should().Be(Arquivos);
+        cenario.Conversoes.Should().Be(Pdfs);
         ConferirTerminadoSemArquivos(cenario, SituacaoDoDocumentoDoResultado.Falhou);
     }
 

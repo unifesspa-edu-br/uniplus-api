@@ -73,8 +73,15 @@ internal sealed class OrigemDeTeste(List<string> passos) : IOrigemDoDocumento
             if (origem.FalhaNaMontagem is { } falha)
                 throw falha;
             (origem.NomesRecebidos, origem.AssinantesRecebidos) = (nomes, assinantes);
-            return [Arquivo(AnexoDoResultado.Classificacao, "classificacao.pdf"), Arquivo(AnexoDoResultado.ListaDeEspera, "lista-de-espera.pdf")];
+            return
+            [
+                Arquivo(AnexoDoResultado.Classificacao, "classificacao.pdf"), Planilha(AnexoDoResultado.Classificacao, "classificacao.ods"),
+                Arquivo(AnexoDoResultado.ListaDeEspera, "lista-de-espera.pdf"), Planilha(AnexoDoResultado.ListaDeEspera, "lista-de-espera.ods"),
+            ];
         }
+
+        private static ArquivoDePlanilhaAConverter Planilha(AnexoDoResultado anexo, string nome) =>
+            new(anexo, nome, [Inscricao], new PlanilhaDoResultado(nome, "Anexo", [new("Curso", 50)], [["Curso fictício"]]));
 
         private static ArquivoPdfAConverter Arquivo(AnexoDoResultado anexo, string nome) =>
             new(anexo, 1, 1, nome, [Inscricao], () => new DocumentoComTabelas(

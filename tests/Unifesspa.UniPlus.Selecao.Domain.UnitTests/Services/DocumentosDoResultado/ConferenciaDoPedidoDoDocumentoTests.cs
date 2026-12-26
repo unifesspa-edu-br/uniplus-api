@@ -73,6 +73,23 @@ public sealed class ConferenciaDoPedidoDoDocumentoTests
         Mensagens(resposta).First().Should().Contain("Inscrições sem parecer sobre o cálculo atual: 32000.");
     }
 
+    // Cada anexo conta os PDFs em que é dividido e a sua planilha.
+    [Theory(DisplayName = "O máximo de anexos de um ato conta a planilha de cada anexo")]
+    [InlineData(22_000, null)]
+    [InlineData(22_001, "O documento teria 23 arquivos (13 do Anexo I e 10 do Anexo II), e um ato aceita no máximo 22 anexos. ")]
+    public async Task Conferir_NoLimiteDeAnexos_ContaAsPlanilhas(int inscritas, string? recusa)
+    {
+        CalcularSemPareceres(inscritas);
+
+        Result<PedidoConferido> resposta = await _cenario.ConferirAsync();
+
+        string[] mensagens = [.. Mensagens(resposta).Skip(1)];
+        if (recusa is null)
+            mensagens.Should().BeEmpty();
+        else
+            mensagens.Should().ContainSingle().Which.Should().StartWith(recusa);
+    }
+
     private void CalcularSemPareceres(int inscritas)
     {
         _cenario.Calculando(DocumentoDeTeste.Vagas(1, new("AC", 1), new("LI_EP", 1)), [.. Enumerable.Range(1000, inscritas)

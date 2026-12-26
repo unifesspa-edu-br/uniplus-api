@@ -65,10 +65,14 @@ internal sealed class CenarioDosImpedimentosDaPublicacao(PapelDaPublicacaoPrevis
     };
 
     private static bool Concluir(DocumentoDoResultado documento) => documento.Concluir(
-        [Arquivo(AnexoDoResultado.Classificacao), Arquivo(AnexoDoResultado.ListaDeEspera)], documento.PedidoEm.AddMinutes(1));
+        [Arquivo(AnexoDoResultado.Classificacao), Arquivo(AnexoDoResultado.ListaDeEspera), Planilha(AnexoDoResultado.Classificacao), Planilha(AnexoDoResultado.ListaDeEspera)],
+        documento.PedidoEm.AddMinutes(1));
 
     private static ArquivoGerado Arquivo(AnexoDoResultado anexo) =>
         ApoioDoDocumentoDoResultado.Arquivo(anexo, documento: ApoioDoDocumentoDoResultado.Gravado(Processo));
+
+    private static ArquivoGerado Planilha(AnexoDoResultado anexo) =>
+        ApoioDoDocumentoDoResultado.Planilha(anexo, ApoioDoDocumentoDoResultado.Gravado(Processo, FormatoDeDocumento.Ods));
 
     /// <summary>A consulta inteira, como a rota a chama depois de autorizar o item.</summary>
     internal Task<Result<ImpedimentosDaPublicacaoDoResultadoDto>> ConsultarAsync(Guid? versaoAutorizada = null, DateTimeOffset? instante = null) =>

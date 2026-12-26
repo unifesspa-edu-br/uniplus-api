@@ -24,6 +24,8 @@ internal sealed record CalculoDoDocumentoConferido(
 public sealed class ConferenciaDoCalculoDoDocumento(
     LeituraDaOcorrenciaDoItem ocorrencias, ConferenciaDoUltimoCalculo doUltimo, LeituraDosDadosDoDocumento leitura)
 {
+    private const int PlanilhasPorAnexo = 1;
+
     /// <param name="produtoId">O item, na versão vigente.</param>
     /// <returns>O que foi conferido, ou a falha da leitura do ciclo do item.</returns>
     internal async Task<Result<CalculoDoDocumentoConferido>> ConferirAsync(
@@ -73,8 +75,8 @@ public sealed class ConferenciaDoCalculoDoDocumento(
     private static DomainError? RecusaPorAnexosDemais(CalculoDaClassificacao calculo)
     {
         ParticipacaoNoCalculo[] participacoes = [.. calculo.Ofertas.SelectMany(static oferta => oferta.Participacoes)];
-        int classificacao = DivisaoDoAnexo.QuantidadeDeArquivos(participacoes.Length, DivisaoDoAnexo.LinhasDaClassificacaoPorArquivo);
-        int listaDeEspera = DivisaoDoAnexo.QuantidadeDeArquivos(
+        int classificacao = ArquivosDoAnexo(participacoes.Length, DivisaoDoAnexo.LinhasDaClassificacaoPorArquivo);
+        int listaDeEspera = ArquivosDoAnexo(
             participacoes.Sum(static participacao => participacao.Colocacoes.Count), DivisaoDoAnexo.LinhasDaListaDeEsperaPorArquivo);
         return classificacao + listaDeEspera <= PedidoDosDocumentosDoAto.QuantidadeMaximaDeAnexos
             ? null
@@ -83,4 +85,8 @@ public sealed class ConferenciaDoCalculoDoDocumento(
                 + $"e um ato aceita no máximo {PedidoDosDocumentosDoAto.QuantidadeMaximaDeAnexos} anexos. Nada foi gerado. "
                 + "Avise a equipe do sistema: não há o que corrigir na classificação.");
     }
+
+    // Cada anexo sai nos PDFs em que é dividido e numa planilha, e cada arquivo é um anexo do ato.
+    private static int ArquivosDoAnexo(int linhas, int linhasPorPdf) =>
+        DivisaoDoAnexo.QuantidadeDeArquivos(linhas, linhasPorPdf) + PlanilhasPorAnexo;
 }

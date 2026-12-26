@@ -74,6 +74,7 @@ public sealed class ResumoDoDocumentoTests
             Calculo, [PrimeiroParecer, SegundoParecer], new NomeCompleto(), Nomes, versao);
 
         NaVersao(VersaoDoModeloDoDocumento.DaClassificacao).Should().Be(Base);
+        NaVersao(1).Should().NotBe(Base, "o documento gerado sem as planilhas não vale para a versão do modelo que as tem");
         NaVersao(VersaoDoModeloDoDocumento.DaClassificacao + 1).Should().NotBe(Base);
     }
 

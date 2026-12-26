@@ -78,8 +78,9 @@ public sealed class ConsultaDoDocumentoDoResultadoTests
         (lido.Situacao.Codigo, lido.Falha, lido.GeradoEm).Should().Be(("PRONTO", null, CenarioDoDocumentoDoResultado.PedidoEm.AddMinutes(2)));
         lido.Arquivos.Select(static arquivo => (arquivo.Anexo.Codigo, arquivo.Parte, arquivo.TotalDePartes, arquivo.Nome, arquivo.TamanhoEmBytes))
             .Should().Equal(("CLASSIFICACAO", 1, 2, "anexo-i-parte-1.pdf", 100), ("CLASSIFICACAO", 2, 2, "anexo-i-parte-2.pdf", 200),
-                ("LISTA_DE_ESPERA", 1, 1, "anexo-ii.pdf", 300));
-        lido.Arquivos.Should().OnlyContain(static arquivo => arquivo.Formato.Codigo == "PDF");
+                ("CLASSIFICACAO", 1, 1, "anexo-i.ods", 250), ("LISTA_DE_ESPERA", 1, 1, "anexo-ii.pdf", 300),
+                ("LISTA_DE_ESPERA", 1, 1, "anexo-ii.ods", 350));
+        lido.Arquivos.Select(static arquivo => arquivo.Formato.Codigo).Should().Equal("PDF", "PDF", "ODS", "PDF", "ODS");
         lido.Arquivos.Select(static arquivo => arquivo.Id).Should().Equal(cenario.Documento.Arquivos.Select(static arquivo => arquivo.Id));
     }
 

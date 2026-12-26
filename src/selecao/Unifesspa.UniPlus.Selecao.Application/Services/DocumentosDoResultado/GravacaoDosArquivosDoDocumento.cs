@@ -14,7 +14,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// quando o documento fica pronto: o arquivo de uma geração que não terminou é apagado pela rotina de limpeza.
 /// </summary>
 public sealed class GravacaoDosArquivosDoDocumento(
-    IArquivosAApagarRepository arquivosAApagar, IUnitOfWork unidadeDeTrabalho, IGeradorDePdf gerador,
+    IArquivosAApagarRepository arquivosAApagar, IUnitOfWork unidadeDeTrabalho, IGeradorDePdf geradorDePdf, IGeradorDePlanilha geradorDePlanilha,
     IArmazenamentoDosArquivosVerificados armazenamento, IDocumentoAPublicarRepository documentosAPublicar, TimeProvider relogio)
 {
     /// <summary>Quanto o arquivo fica guardado depois do prazo da geração, se o documento não ficar pronto.</summary>
@@ -35,7 +35,8 @@ public sealed class GravacaoDosArquivosDoDocumento(
 
     private Task<byte[]> GerarConteudoAsync(ArquivoAConverter arquivo, CancellationToken cancellationToken) => arquivo switch
     {
-        ArquivoPdfAConverter pdf => gerador.GerarAsync(pdf.MontarTabelas(), cancellationToken),
+        ArquivoPdfAConverter pdf => geradorDePdf.GerarAsync(pdf.MontarTabelas(), cancellationToken),
+        ArquivoDePlanilhaAConverter planilha => Task.FromResult(geradorDePlanilha.Gerar(planilha.Planilha)),
         _ => throw new ArgumentOutOfRangeException(nameof(arquivo), arquivo.Formato, "Formato de arquivo sem gerador."),
     };
 

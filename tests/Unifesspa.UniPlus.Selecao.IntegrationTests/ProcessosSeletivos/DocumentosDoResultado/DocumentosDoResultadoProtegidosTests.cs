@@ -95,7 +95,7 @@ public sealed class DocumentosDoResultadoProtegidosTests(DocumentosDoResultadoGr
     {
         await ConferirRecusaAsync(sql, tabela);
 
-        (await ContarAsync(Documentos), await ContarAsync(Arquivos), await ContarAsync(Assinantes)).Should().Be((4L, 2L, 8L));
+        (await ContarAsync(Documentos), await ContarAsync(Arquivos), await ContarAsync(Assinantes)).Should().Be((4L, 4L, 8L));
     }
 
     private async Task ConferirRecusaAsync(string sql, string tabela)
