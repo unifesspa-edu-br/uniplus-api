@@ -23,37 +23,17 @@ internal sealed record DadosComprovadosPeloDocumento(
     internal static DadosComprovadosPeloDocumento? Do(DocumentoAvaliado documento, DadosQueAEtapaAnalisa daEtapa, FormularioDaInscricao lido)
     {
         if (!daEtapa.DadosComprovados.TryGetValue(documento.Documento.Id, out IReadOnlyList<(string Dado, IReadOnlyList<string>? Grupos)>? declarados) || declarados.Count == 0) return null;
-        OcorrenciaDeGrupoInscricao? pessoa = PessoaDo(documento, lido.Preenchimento);
+        OcorrenciaDeGrupoInscricao? pessoa = documento is { GrupoCodigo: { } grupo, OcorrenciaId: { } ocorrencia }
+            ? RespostaNoEnvio.Pessoa(grupo, ocorrencia, lido.Preenchimento) : null;
         return new(documento.GrupoCodigo, [.. declarados.Select(declarado => declarado.Grupos is null
-            ? (declarado.Dado, false, DaPessoaCandidata(declarado.Dado, lido))
-            : (declarado.Dado, true, DoFamiliar(declarado.Dado, pessoa)))]);
+            ? (declarado.Dado, false, RespostaNoEnvio.DaPessoaCandidata(declarado.Dado, lido))
+            : (declarado.Dado, true, RespostaNoEnvio.DoFamiliar(declarado.Dado, pessoa)))]);
     }
 
     /// <summary>Os dados com o texto da versão, na ordem em que ela os pergunta, como quem consulta os recebe.</summary>
     internal IReadOnlyList<DadoAnalisadoDto> ComoAparecem(DadosDaVersao versao, DadosAnalisadosLidos lidos) => lidos.ComoAparecem(
-        Dados.Select(comprovado => (Dado: NaVersao(comprovado.Dado, comprovado.DeFamiliar, versao), comprovado.Resposta))
+        Dados.Select(comprovado => (Dado: RespostaNoEnvio.NaVersao(comprovado.Dado, comprovado.DeFamiliar, GrupoCodigo, versao), comprovado.Resposta))
             .Where(static comprovado => comprovado.Dado is not null)
             .OrderBy(static comprovado => comprovado.Dado!.Ordem).ThenBy(static comprovado => comprovado.Dado!.Codigo, StringComparer.Ordinal)
             .Select(static comprovado => ItensDaInscricao.RespondidoOuNao(comprovado.Dado!, comprovado.Resposta)));
-
-    private static OcorrenciaDeGrupoInscricao? PessoaDo(DocumentoAvaliado documento, PreenchimentoDoCandidato lido) =>
-        documento is { GrupoCodigo: { } grupo, OcorrenciaId: { } ocorrencia } && lido.Grupos.TryGetValue(grupo, out IReadOnlyList<OcorrenciaDeGrupoInscricao>? pessoas)
-            ? pessoas.FirstOrDefault(pessoa => string.Equals(pessoa.Id, ocorrencia, StringComparison.Ordinal))
-            : null;
-
-    private static JsonElement? DaPessoaCandidata(string dado, FormularioDaInscricao lido) =>
-        lido.Preenchimento.Respostas.TryGetValue(dado, out JsonElement resposta) || lido.Derivados.TryGetValue(dado, out resposta) ? resposta : null;
-
-    private static JsonElement? DoFamiliar(string dado, OcorrenciaDeGrupoInscricao? pessoa)
-    {
-        if (pessoa is null) return null;
-        return pessoa.Respostas.TryGetValue(dado, out JsonElement resposta) ? resposta : pessoa.Calculadas.GetValueOrDefault(dado)?.Resposta;
-    }
-
-    private DadoDoProcesso? NaVersao(string dado, bool deFamiliar, DadosDaVersao versao) =>
-        (deFamiliar ? DoGrupo(dado, versao) : versao.Coletados.GetValueOrDefault(dado)) ?? versao.Derivados.GetValueOrDefault(dado);
-
-    private DadoDoProcesso? DoGrupo(string dado, DadosDaVersao versao) =>
-        versao.Grupos.Where(grupo => GrupoCodigo is null || string.Equals(grupo.Codigo, GrupoCodigo, StringComparison.Ordinal))
-            .Select(grupo => grupo.Subitens.GetValueOrDefault(dado)).FirstOrDefault(static campo => campo is not null);
 }

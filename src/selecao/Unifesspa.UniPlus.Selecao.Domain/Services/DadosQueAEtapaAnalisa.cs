@@ -198,9 +198,17 @@ internal sealed class DadosQueAEtapaAnalisa
         DocumentoAvaliado[] vistos = [.. avaliados.Where(documento =>
             _exigencias.Abre(documento.Documento.Id) && documento.Situacao != SituacaoDoDocumento.NaoExigido)];
         return publico == Ternario.Verdadeiro
-            ? new(vistos, DadosDe(formulario, vistos), PublicoIndefinido: false, comprovacao)
+            ? new(vistos, DadosDe(formulario, vistos), PublicoIndefinido: false, comprovacao) { Dispensados = Dispensados(formulario, avaliados) }
             : new(vistos, DadosAnalisados.Nenhum, PublicoIndefinido: true, comprovacao);
     }
+
+    // Só a banca que vê as pessoas da família confere o que deixou de ser pedido.
+    private IReadOnlyList<DocumentoDispensado>? Dispensados(AvaliacaoFormulario formulario, IReadOnlyList<DocumentoAvaliado> avaliados) =>
+        MostraCpfEFamilia
+            ? new DocumentosDispensadosPorResposta(formulario, Membros(formulario),
+                    _campos.Select(static campo => campo.DadoCodigo).ToHashSet(StringComparer.Ordinal))
+                .Entre(avaliados.Where(documento => _exigencias.DaEtapa.Contains(documento.Documento.Id)))
+            : null;
 
     private DadosAnalisados DadosDe(AvaliacaoFormulario formulario, DocumentoAvaliado[] vistos) => Reunir(formulario.Dados,
         (_publico?.DadosCitados ?? []).Select(static dado => (Dado: dado, Membro: (MembroDoGrupo?)null))

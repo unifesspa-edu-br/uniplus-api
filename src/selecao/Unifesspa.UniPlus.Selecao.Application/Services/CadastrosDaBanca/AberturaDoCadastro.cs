@@ -82,5 +82,6 @@ public sealed class AberturaDoCadastro(AcessoAoCadastro acesso, ProjecaoDosCadas
             ImpedimentosDaDevolucao = daDevolucao,
             DadosDeclarados = conteudo.DadosDeclarados,
             DadosCalculados = conteudo.DadosCalculados,
+            RespostasQueDispensaram = conteudo.Documentos.RespostasQueDispensaram,
         };
 }

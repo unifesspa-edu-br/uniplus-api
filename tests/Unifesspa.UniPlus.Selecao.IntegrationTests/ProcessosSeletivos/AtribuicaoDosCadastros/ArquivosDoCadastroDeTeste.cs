@@ -66,6 +66,17 @@ internal sealed class ArquivosDoCadastroDeTeste : IAsyncDisposable
     internal static Task<ArquivosDoCadastroDeTeste> CriarComPreAnaliseAsync(CascadingFixture fixture, TipoDeBanca banca) =>
         CriarAsync(fixture, banca, static processo => ExigirNaEtapa(processo, PreAnaliseDeTeste.DeclararComAsTresBancas(processo), condicao: null));
 
+    /// <summary>
+    /// As mesmas três bancas, com o cadastro na análise documental e o laudo pedido na etapa dela só a quem responde o que a condição diz.
+    /// </summary>
+    internal static Task<ArquivosDoCadastroDeTeste> CriarNaAnaliseDocumentalAsync(CascadingFixture fixture, CondicaoGatilho condicao) =>
+        CriarAsync(fixture, TipoDeBanca.AnaliseDocumental, processo =>
+        {
+            EtapaProcesso analise = processo.Etapas.Single();
+            _ = PreAnaliseDeTeste.DeclararComAsTresBancas(processo);
+            return ExigirNaEtapa(processo, analise, condicao);
+        });
+
     private static async Task<ArquivosDoCadastroDeTeste> CriarAsync(
         CascadingFixture fixture, TipoDeBanca banca, Func<ProcessoSeletivo, DocumentoExigido> exigir, bool comVotacao = false)
     {

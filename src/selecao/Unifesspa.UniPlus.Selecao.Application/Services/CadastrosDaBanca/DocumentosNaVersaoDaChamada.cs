@@ -29,7 +29,10 @@ internal sealed record DocumentosApurados(DocumentosDaEtapa Etapa, IReadOnlyDict
     internal PessoaDoItemDto? PessoaDe(DocumentoAvaliado documento) =>
         documento is { GrupoCodigo: { } grupo, OcorrenciaId: { } ocorrencia } ? PessoaDoGrupo((grupo, ocorrencia)) : null;
 
-    private PessoaDoItemDto PessoaDoGrupo((string Grupo, string OcorrenciaId) pessoa)
+    /// <summary>Os documentos que uma resposta dispensou, com o que foi respondido; nulo para quem não os recebe.</summary>
+    internal IReadOnlyList<DispensaLida>? Dispensas { get; init; }
+
+    internal PessoaDoItemDto PessoaDoGrupo((string Grupo, string OcorrenciaId) pessoa)
     {
         IdentificacaoDoFamiliar? familiar = Identificacao.Familiares.GetValueOrDefault(pessoa);
         return new(pessoa.OcorrenciaId, Rotulos[pessoa]) { GrupoCodigo = pessoa.Grupo, Nome = familiar?.Nome, Cpf = familiar?.Cpf };
@@ -87,13 +90,19 @@ internal sealed class DocumentosNaVersaoDaChamada
         Result<DocumentosDaEtapa> apurado = _daEtapa.ApurarComDocumentos(resolvidos.FormularioAvaliado, cadastro.Arquivos.Apresentacoes);
         return apurado.IsFailure
             ? Result<DocumentosApurados>.Failure(apurado.Error!)
-            : Result<DocumentosApurados>.Success(new(apurado.Value!, Rotulos(respostas.Formulario.Preenchimento.Grupos),
-                RespostasAnalisadas.De(respostas.Formulario.Preenchimento, apurado.Value!.Dados),
-                CalculadosDaPessoa.Analisados(resolvidos.FormularioAvaliado, apurado.Value!.Dados, respostas.Formulario.Derivados))
-            {
-                Identificacao = IdentificacaoNoCadastro.De(_daEtapa, respostas.Formulario.Preenchimento),
-                Comprovados = Comprovados(apurado.Value!, respostas.Formulario),
-            });
+            : Result<DocumentosApurados>.Success(Apurados(apurado.Value!, resolvidos, respostas));
+    }
+
+    private DocumentosApurados Apurados(DocumentosDaEtapa etapa, DadosResolvidosDaInscricao resolvidos, RespostasLidas respostas)
+    {
+        DocumentosApurados apurados = new(etapa, Rotulos(respostas.Formulario.Preenchimento.Grupos),
+            RespostasAnalisadas.De(respostas.Formulario.Preenchimento, etapa.Dados),
+            CalculadosDaPessoa.Analisados(resolvidos.FormularioAvaliado, etapa.Dados, respostas.Formulario.Derivados))
+        {
+            Identificacao = IdentificacaoNoCadastro.De(_daEtapa, respostas.Formulario.Preenchimento),
+            Comprovados = Comprovados(etapa, respostas.Formulario),
+        };
+        return apurados with { Dispensas = DispensaLida.De(apurados, respostas.Formulario) };
     }
 
     private Dictionary<(Guid ExigenciaId, string? OcorrenciaId), DadosComprovadosPeloDocumento> Comprovados(DocumentosDaEtapa etapa, FormularioDaInscricao lido) =>
