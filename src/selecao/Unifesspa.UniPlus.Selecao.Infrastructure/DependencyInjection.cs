@@ -89,6 +89,7 @@ public static class SelecaoInfrastructureRegistration
         services.AddScoped<IMotivoDeDecisaoRepository, MotivoDeDecisaoRepository>().AddScoped<IMotivoDeDecisaoDoProcessoRepository, MotivoDeDecisaoDoProcessoRepository>();
         services.AddPublicacaoDosAtos();
         services.AddScoped<IFormaDeEncaminhamentoRepository, FormaDeEncaminhamentoRepository>();
+
         services.AddScoped<IDocumentoDaInscricaoRepository, DocumentoDaInscricaoRepository>();
         services.AddScoped<ICorrecaoPendenteRepository, CorrecaoPendenteRepository>();
         services.AddScoped<IRascunhoDeProcessoSeletivoRepository, RascunhoDeProcessoSeletivoRepository>();
@@ -164,6 +165,12 @@ public static class SelecaoInfrastructureRegistration
         services.AddScoped<IEncerramentoDoPrazoRepository, EncerramentoDoPrazoRepository>();
         services.AddScoped<IComprovanteDaInscricaoRepository, ComprovanteDaInscricaoRepository>();
         services.AddScoped<IGeradorDeNumeroInscricao, GeradorDeNumeroInscricao>();
+        services.AddPrazosERecursos();
+    }
+
+    private static void AddPrazosERecursos(this IServiceCollection services)
+    {
+        services.AddScoped<IRecursosApresentados, RecursosApresentadosRepository>();
     }
 
     private static void AddCalculoDaClassificacao(this IServiceCollection services)

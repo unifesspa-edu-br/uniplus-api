@@ -19,13 +19,18 @@ internal static class TitulosDasOcorrencias
     /// O título de cada ocorrência respondida: o nome informado do familiar ou, sem ele, o número. O id da ocorrência só é único dentro do
     /// grupo, e por isso o título se acha pelos dois.
     /// </summary>
-    public static Dictionary<(string Grupo, string OcorrenciaId), string> Dos(IReadOnlyList<GrupoDoProcesso> grupos, ComprovanteLido lido)
+    public static Dictionary<(string Grupo, string OcorrenciaId), string> Dos(IReadOnlyList<GrupoDoProcesso> grupos, ComprovanteLido lido) =>
+        Dos(grupos, lido.Grupos, lido.FormaDosIdentificadores);
+
+    public static Dictionary<(string Grupo, string OcorrenciaId), string> Dos(
+        IReadOnlyList<GrupoDoProcesso> grupos, IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> respondidos,
+        FormaDoIdentificador forma)
     {
         Dictionary<(string Grupo, string OcorrenciaId), string> titulos = [];
-        foreach (GrupoDoProcesso grupo in grupos.Where(g => lido.Grupos.ContainsKey(g.Codigo)))
+        foreach (GrupoDoProcesso grupo in grupos.Where(g => respondidos.ContainsKey(g.Codigo)))
         {
             foreach ((string id, string titulo) in ComONome(
-                grupo, [.. Do(grupo.IncluiCandidato, lido.Grupos[grupo.Codigo], DoCandidato)], lido.FormaDosIdentificadores))
+                grupo, [.. Do(grupo.IncluiCandidato, respondidos[grupo.Codigo], DoCandidato)], forma))
             {
                 titulos.TryAdd((grupo.Codigo, id), titulo);
             }

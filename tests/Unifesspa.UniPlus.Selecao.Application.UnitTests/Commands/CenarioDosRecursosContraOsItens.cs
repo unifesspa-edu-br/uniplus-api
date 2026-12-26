@@ -10,6 +10,7 @@ using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProdutosPrevistos;
 using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Application.Services.Recursos;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -96,7 +97,9 @@ internal sealed class CenarioDosRecursosContraOsItens
     }
 
     internal RecursoContraOsItensPrevistos RecursoDosItens() =>
-        new(_publicacao.Prazos, new ConfiguracaoVigenteDoProcesso(_publicacao.Processos, _publicacao.Codecs));
+        new(
+            _publicacao.Prazos, new ConfiguracaoVigenteDoProcesso(_publicacao.Processos, _publicacao.Codecs),
+            new([new ParticipacaoNaClassificacao()]));
 
     private static FaseCronograma FaseDe(string codigo, Guid origem, RegraRecursoFase? recurso, params ProdutoDaFase[] produtos) =>
         FaseDaOrigem(origem, codigo, 1, recurso, produtos);

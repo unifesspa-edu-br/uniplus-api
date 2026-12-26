@@ -92,7 +92,9 @@ public sealed class ListarProdutosPrevistosDoProcessoQueryHandler(
         Func<AtoDoProcesso, AtoDoProcessoDto> projetarAto = await leituraDosAtos.LerAsync(processo.Id, atosDosItens, cancellationToken).ConfigureAwait(false);
         IReadOnlySet<string> tipos = await LerTiposVigentesAsync(vigente, hoje, cancellationToken).ConfigureAwait(false);
         IReadOnlySet<Guid> comCalculo = await LerAtosComCalculoAsync(vigente.Configuracao, ciclos, alcance, cancellationToken).ConfigureAwait(false);
-        return new(processo.Nome, vigente, ciclos, tipos, projetarAto, doRecurso, comCalculo);
+        return new(
+            processo.Nome, vigente, ciclos, tipos, projetarAto, doRecurso, comCalculo,
+            itemId => recursos.AvisoAntesDePublicar(vigente.Configuracao, itemId));
     }
 
     // O ato e a ligação dele ao cálculo são gravados juntos: lidas depois dos atos, as ligações incluem a de todo ato já lido.

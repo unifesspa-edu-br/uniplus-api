@@ -138,7 +138,26 @@ internal static class ProjecaoDosProdutosPrevistos
 
     /// <summary>O que foi lido para projetar, os preliminares que aceitam ciclo novo e o que a pessoa alcança.</summary>
     private sealed record Contexto(
-        LeituraDosProdutosPrevistos Leitura, IReadOnlySet<IdentidadeDoItemDoEdital> PreliminaresComCicloAberto, AlcanceDasPublicacoes Alcance);
+        LeituraDosProdutosPrevistos Leitura, IReadOnlySet<IdentidadeDoItemDoEdital> PreliminaresComCicloAberto, AlcanceDasPublicacoes Alcance)
+    {
+        public ProdutoPrevistoDto Produto(Declarado produto)
+        {
+            CicloVigenteDoItem ciclo = Leitura.Ciclos.CicloVigenteDe(OcorrenciaDaPublicacao.DoItem(produto.Item.Chave));
+            string? nomeDoTipo = Leitura.Vigente.TiposDeAto.GetValueOrDefault(produto.AtoCodigo)?.Nome ?? (ciclo.Publicacao ?? ciclo.PublicacaoSubstituida)?.TipoNome;
+            ImpedimentoDoProdutoDto? impedimento = ImpedimentoParaPublicar(produto, ciclo, Leitura, nomeDoTipo);
+            PublicacoesDoProduto publicacoes = PublicacoesDoItem(produto, ciclo, Leitura.Ciclos, Leitura.ProjetarAto);
+            return new ProdutoPrevistoDto(
+                produto.Id, produto.AtoCodigo, nomeDoTipo, ProjecaoDoPapelDaPublicacao.De(produto.Papel),
+                CodigoComRotulo<SituacaoDoProdutoPrevisto>.De(SituacaoDe(ciclo)), ciclo.Numero,
+                publicacoes.Ato, publicacoes.Anteriores, publicacoes.Correcoes,
+                PodePublicar: impedimento is null,
+                impedimento,
+                CicloNovoNaRetificacao(produto, this),
+                PrazoDeRecurso(ciclo, Leitura.Recursos.PrazosPorAto),
+                produto.DecideClassificacao, PublicadoComCalculo(produto, Leitura),
+                ciclo.EstaPublicado ? null : Leitura.AvisoAntesDePublicar(produto.Id));
+        }
+    }
 
     private static List<EtapaComProdutosPrevistosDto> EtapasDaFase(string? faseCodigo, Contexto contexto, Func<Declarado, bool> alcancaOItem) =>
         [.. contexto.Leitura.Vigente.Configuracao.Avaliacao.Etapas.Where(e => string.Equals(e.FaseCodigo, faseCodigo, StringComparison.Ordinal))
@@ -147,14 +166,14 @@ internal static class ProjecaoDosProdutosPrevistos
 
     private static EtapaComProdutosPrevistosDto Etapa(EtapaProcesso etapa, Contexto contexto, Func<Declarado, bool> alcancaOItem) =>
         new(etapa.Id, etapa.Nome, etapa.Ordem,
-            [.. etapa.Produtos.Select(p => DeclaradoDaEtapa(etapa, p)).Where(alcancaOItem).Select(item => Produto(item, contexto))]);
+            [.. etapa.Produtos.Select(p => DeclaradoDaEtapa(etapa, p)).Where(alcancaOItem).Select(contexto.Produto)]);
 
     private static FaseComProdutosPrevistosDto Fase(FaseCronograma fase, Contexto contexto)
     {
         bool AlcancaOItem(Declarado item) => contexto.Alcance.VeOItemPrevisto(fase.Id, item.DecideClassificacao);
 
         return new(fase.Id, fase.Codigo, fase.Ordem,
-            [.. fase.Produtos.Select(p => DeclaradoDaFase(fase, p)).Where(AlcancaOItem).Select(item => Produto(item, contexto))],
+            [.. fase.Produtos.Select(p => DeclaradoDaFase(fase, p)).Where(AlcancaOItem).Select(contexto.Produto)],
             [.. EtapasDaFase(fase.Codigo, contexto, AlcancaOItem).Where(e => contexto.Alcance.AlcancaAFase(fase.Id) || e.Produtos.Count > 0)],
             ProjecaoDaFaseDoCronograma.ProjetarUnidadeResponsavel(fase.UnidadeResponsavel), contexto.Alcance.PodePublicarNaFase(fase.Id));
     }
@@ -170,24 +189,6 @@ internal static class ProjecaoDosProdutosPrevistos
         return configuracaoPublicada.DivulgacaoETaxa.ConfiguracaoDivulgacao is { } configuracao
             ? new ConfiguracaoDivulgacaoDto(configuracao.CamposPublicos, configuracao.Justificativa)
             : new ConfiguracaoDivulgacaoDto([ConfiguracaoDivulgacao.NumeroInscricao], null);
-    }
-
-    private static ProdutoPrevistoDto Produto(Declarado produto, Contexto contexto)
-    {
-        LeituraDosProdutosPrevistos leitura = contexto.Leitura;
-        CicloVigenteDoItem ciclo = leitura.Ciclos.CicloVigenteDe(OcorrenciaDaPublicacao.DoItem(produto.Item.Chave));
-        string? nomeDoTipo = leitura.Vigente.TiposDeAto.GetValueOrDefault(produto.AtoCodigo)?.Nome ?? (ciclo.Publicacao ?? ciclo.PublicacaoSubstituida)?.TipoNome;
-        ImpedimentoDoProdutoDto? impedimento = ImpedimentoParaPublicar(produto, ciclo, leitura, nomeDoTipo);
-        PublicacoesDoProduto publicacoes = PublicacoesDoItem(produto, ciclo, leitura.Ciclos, leitura.ProjetarAto);
-        return new ProdutoPrevistoDto(
-            produto.Id, produto.AtoCodigo, nomeDoTipo, ProjecaoDoPapelDaPublicacao.De(produto.Papel),
-            CodigoComRotulo<SituacaoDoProdutoPrevisto>.De(SituacaoDe(ciclo)), ciclo.Numero,
-            publicacoes.Ato, publicacoes.Anteriores, publicacoes.Correcoes,
-            PodePublicar: impedimento is null,
-            impedimento,
-            CicloNovoNaRetificacao(produto, contexto),
-            PrazoDeRecurso(ciclo, leitura.Recursos.PrazosPorAto),
-            produto.DecideClassificacao, PublicadoComCalculo(produto, leitura));
     }
 
     private static bool? PublicadoComCalculo(Declarado produto, LeituraDosProdutosPrevistos leitura) =>

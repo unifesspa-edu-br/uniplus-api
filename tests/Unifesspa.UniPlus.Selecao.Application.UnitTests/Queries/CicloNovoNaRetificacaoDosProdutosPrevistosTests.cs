@@ -97,7 +97,7 @@ public sealed class CicloNovoNaRetificacaoDosProdutosPrevistosTests
         ConfiguracaoVigente vigente = await _cenario.VigenteAsync();
         CiclosDosItensDoEdital ciclos = new(CadeiasDosProdutosPrevistos.De(_cenario.AtosDoProcesso), [new(item, 1)]);
         ProdutoPrevistoDto resultado = ProjecaoDosProdutosPrevistos.Projetar(
-            new(CenarioDosProdutosPrevistos.NomeDoProcesso, vigente, ciclos, new HashSet<string>([Materia]), static _ => null!, new RecursosContraOsPreliminares(new Dictionary<Guid, PrazoDeRecurso>(), new HashSet<Guid>(), Agora), new HashSet<Guid>()),
+            new(CenarioDosProdutosPrevistos.NomeDoProcesso, vigente, ciclos, new HashSet<string>([Materia]), static _ => null!, new RecursosContraOsPreliminares(new Dictionary<Guid, PrazoDeRecurso>(), new HashSet<Guid>(), Agora), new HashSet<Guid>(), static _ => null),
             new(AlcancaOProcessoInteiro: true, [], []))
             .Fases.Single().Produtos.Single();
         resultado.Ciclo.Should().Be(2);

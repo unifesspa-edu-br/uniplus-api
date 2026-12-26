@@ -62,14 +62,7 @@ public sealed class PrazoDeRecursoNosProdutosPrevistosTests
         (ProdutoDaFase preliminar, _) = Par();
         _cenario.Cronograma([Fase("HOMOLOGACAO", 1, preliminar)]);
         AtoDoProcesso doCicloAnterior = _cenario.Publicar(Materia, preliminar.Id);
-        CiclosDosItensDoEdital ciclos = new(
-            CadeiasDosProdutosPrevistos.De(_cenario.AtosDoProcesso), [new(_cenario.ItensDoCronograma[preliminar.Id], 1)]);
-
-        ProdutoPrevistoDto item = ProjecaoDosProdutosPrevistos.Projetar(new(
-            CenarioDosProdutosPrevistos.NomeDoProcesso, await _cenario.VigenteAsync(), ciclos, new HashSet<string>([Materia]), static _ => null!,
-            new RecursosContraOsPreliminares(
-                new Dictionary<Guid, PrazoDeRecurso> { [doCicloAnterior.Id] = PrazoDo(doCicloAnterior) }, new HashSet<Guid>(), Agora), new HashSet<Guid>()),
-            new(AlcancaOProcessoInteiro: true, [], [])).Fases.Single().Produtos.Single();
+        ProdutoPrevistoDto item = await ProjetarNoSegundoCicloAsync(preliminar, doCicloAnterior);
 
         item.Ciclo.Should().Be(2);
         item.PrazoDeRecurso.Should().BeNull();
@@ -84,6 +77,18 @@ public sealed class PrazoDeRecursoNosProdutosPrevistosTests
 
         (await _cenario.Consultar()).Error.Should().Be(erro);
         _cenario.Processos.ReceivedCalls().Should().BeEmpty();
+    }
+
+    private async Task<ProdutoPrevistoDto> ProjetarNoSegundoCicloAsync(ProdutoDaFase preliminar, AtoDoProcesso doCicloAnterior)
+    {
+        CiclosDosItensDoEdital ciclos = new(
+            CadeiasDosProdutosPrevistos.De(_cenario.AtosDoProcesso), [new(_cenario.ItensDoCronograma[preliminar.Id], 1)]);
+        RecursosContraOsPreliminares recursos = new(
+            new Dictionary<Guid, PrazoDeRecurso> { [doCicloAnterior.Id] = PrazoDo(doCicloAnterior) }, new HashSet<Guid>(), Agora);
+
+        return ProjecaoDosProdutosPrevistos.Projetar(
+            new(CenarioDosProdutosPrevistos.NomeDoProcesso, await _cenario.VigenteAsync(), ciclos, new HashSet<string>([Materia]), static _ => null!, recursos, new HashSet<Guid>(), static _ => null),
+            new(AlcancaOProcessoInteiro: true, [], [])).Fases.Single().Produtos.Single();
     }
 
     private static PrazoDeRecurso PrazoDo(AtoDoProcesso ato) => PrazoDeRecurso.Abrir(
