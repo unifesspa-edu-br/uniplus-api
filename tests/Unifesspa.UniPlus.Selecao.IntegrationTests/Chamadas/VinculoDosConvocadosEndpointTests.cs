@@ -6,8 +6,11 @@ using System.Text.Json;
 
 using AwesomeAssertions;
 
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
+using Unifesspa.UniPlus.Host;
 using Unifesspa.UniPlus.Ingresso.Domain.Entities;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
@@ -75,6 +78,23 @@ public sealed class VinculoDosConvocadosEndpointTests(CascadingFixture fixture)
         (await GuardadasAsync(candidata)).Should().Be(0);
     }
 
+    [Fact(DisplayName = "Enquanto espera o sistema acadêmico, a verificação dos convocados não mantém transação aberta")]
+    public async Task Verificar_DuranteAEspera_NaoSeguraTransacao()
+    {
+        await using CandidataInscritaDeTeste candidata = await CriarAsync(nameof(Verificar_DuranteAEspera_NaoSeguraTransacao));
+        Guid chamada = await ConvocarAsync(candidata);
+        await ConcederAsync();
+        await using WebApplicationFactory<HostAssemblyMarker> host = candidata.HostComTransacoesDoPedido($"/chamadas/{chamada}/convocacoes/consulta-de-vinculo");
+        using HttpClient cliente = host.CreateClient();
+        TransacoesDoPedido transacoes = host.Services.GetRequiredService<TransacoesDoPedido>();
+        int? abertas = null;
+        _academico.DuranteAEspera = async () => abertas = await transacoes.AbertasAsync();
+        using HttpResponseMessage resposta = await PedirAsync(candidata, chamada, _conta, cliente);
+        resposta.StatusCode.Should().Be(HttpStatusCode.OK);
+        transacoes.Aberturas.Should().BeGreaterThan(0);
+        abertas.Should().Be(0);
+    }
+
     private Task<CandidataInscritaDeTeste> CriarAsync(string nome) => CandidataInscritaDeTeste.CriarAsync(
         fixture, MontarComDocumentoDeQuemTemVinculo(nome), vinculo: _academico);
 
@@ -88,10 +108,10 @@ public sealed class VinculoDosConvocadosEndpointTests(CascadingFixture fixture)
             .Select(static item => item.ChamadaId).SingleAsync());
     }
 
-    private static Task<HttpResponseMessage> PedirAsync(CandidataInscritaDeTeste candidata, Guid chamada, string conta)
+    private static Task<HttpResponseMessage> PedirAsync(CandidataInscritaDeTeste candidata, Guid chamada, string conta, HttpClient? cliente = null)
     {
         Guid fase = candidata.Processo.CronogramaFases.Single(static item => item.Chave.Valor == FaseDaChamada).Id;
-        return candidata.VerificarVinculoDosConvocadosAsync(fase, chamada, conta);
+        return candidata.VerificarVinculoDosConvocadosAsync(fase, chamada, conta, cliente);
     }
 
     private static async Task ConferirQuantidadesAsync(HttpResponseMessage resposta, int verificadas, int pendentes)

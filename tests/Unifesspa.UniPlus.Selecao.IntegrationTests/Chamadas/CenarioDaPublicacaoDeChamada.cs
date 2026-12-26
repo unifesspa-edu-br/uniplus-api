@@ -153,8 +153,10 @@ internal sealed partial class CenarioDaPublicacaoDeChamada : IAsyncDisposable
         EnviarAsync(_cliente, $"{RotaDasChamadas(faseId ?? FaseId)}/{chamadaId}/prorrogacoes", pedido, chave, conta);
 
     public Task<HttpResponseMessage> ConsultarAsync(
-        string caminho = "", string conta = ContaComPermissao, Guid? faseId = null) =>
-        ConsultarAsync(_cliente, $"{RotaDasChamadas(faseId ?? FaseId)}{caminho}", conta);
+        string caminho = "", string conta = ContaComPermissao, Guid? faseId = null, HttpClient? cliente = null) =>
+        ConsultarAsync(cliente ?? _cliente, $"{RotaDasChamadas(faseId ?? FaseId)}{caminho}", conta);
+
+    public WebApplicationFactory<HostAssemblyMarker> HostComTransacoesDoPedido(string rota) => TransacoesDoPedido.Instalar(_host, rota);
 
     /// <summary>A consulta num host em que o registro do acesso a uma inscrição não se grava.</summary>
     public async Task<HttpResponseMessage> ConsultarSemRegistroDasInscricoesAsync(string caminho)
