@@ -232,6 +232,9 @@ public sealed class SessaoAgendada : EntityBase
     /// Confere os registros de presença e de falta de pessoas da sessão. Só o resultado publicado e a sessão que não começou saem antes
     /// das recusas do pedido; nenhuma recusa interrompe as demais.
     /// </summary>
+    /// <remarks>
+    /// Na sessão que ficou antes do primeiro dia permitido, só se corrige o que já vale. A falta espera o início mais a tolerância.
+    /// </remarks>
     /// <param name="pedidas">Os registros do pedido e as recusas que ele tem por si.</param>
     /// <param name="lidas">O que decide se eles são aceitos, lido depois da última trava.</param>
     /// <param name="agora">O instante lido depois da última trava.</param>
@@ -240,7 +243,8 @@ public sealed class SessaoAgendada : EntityBase
         ArgumentNullException.ThrowIfNull(pedidas);
         ArgumentNullException.ThrowIfNull(lidas);
         DateTimeOffset instante = EmUtc(agora);
-        ConferenciaDasPresencas conferencia = ConferenciaDasPresencas.De(pedidas, lidas);
+        ConferenciaDasPresencas conferencia = ConferenciaDasPresencas.De(pedidas, lidas,
+            new(RecusaDoRegistroNovo(lidas.PrimeiroDia), RecusaDaFaltaNaTolerancia(lidas.ToleranciaDeAtrasoEmMinutos, instante)));
         FieldError[] doMomento = [.. RecusasParaRegistrarPresenca(lidas.ResultadoPublicado, instante).Select(static recusa => new FieldError(null, recusa))];
         return Concluir<PresencasConferidas>([.. doMomento, .. pedidas.Recusas], conferencia.Recusas(),
             () => new(this, conferencia.Aceitas(), instante));
@@ -260,9 +264,19 @@ public sealed class SessaoAgendada : EntityBase
             PresencaNaSessao.Registrar(registro, NumeroDaUltimaAlteracao, justificativa, autor, conferidas.Instante))];
     }
 
-    /// <summary>Se quem conduz a banca pode registrar agora a presença ou a falta de alguém da sessão.</summary>
-    public AcaoDaSessao RegistrarPresenca(bool resultadoPublicado, DateTimeOffset agora) =>
-        AcaoDaSessao.De(RecusasParaRegistrarPresenca(resultadoPublicado, EmUtc(agora)).FirstOrDefault());
+    /// <summary>Se quem conduz a banca pode registrar ou corrigir agora a presença de alguém da sessão.</summary>
+    public AcaoDaSessao RegistrarPresenca(SituacaoDaSessaoNoRegistro situacao, DateTimeOffset agora) =>
+        AcaoDaSessao.De(RecusaDeTodoRegistro(situacao, EmUtc(agora)));
+
+    /// <summary>Se quem conduz a banca pode registrar agora a falta de alguém da sessão.</summary>
+    /// <param name="situacao">O que da sessão decide o registro.</param>
+    /// <param name="toleranciaEmMinutos">A tolerância de atraso que valia quando a sessão foi marcada; nula quando não informada.</param>
+    /// <param name="agora">O instante da consulta.</param>
+    public AcaoDaSessao RegistrarFalta(SituacaoDaSessaoNoRegistro situacao, int? toleranciaEmMinutos, DateTimeOffset agora)
+    {
+        DateTimeOffset instante = EmUtc(agora);
+        return AcaoDaSessao.De(RecusaDeTodoRegistro(situacao, instante) ?? RecusaDaFaltaNaTolerancia(toleranciaEmMinutos, instante));
+    }
 
     /// <summary>Se uma pessoa da sessão pode ser marcada agora em outra.</summary>
     /// <param name="faltaVigente">Se o registro que vale para a pessoa é de falta.</param>
@@ -314,6 +328,20 @@ public sealed class SessaoAgendada : EntityBase
         if (resultadoPublicado) yield return SessaoDaBancaErrors.ResultadoPublicado();
         if (Periodo.PosicaoDe(agora) == PosicaoNaJanela.Antes) yield return SessaoDaBancaErrors.AindaNaoComecou();
     }
+
+    private DomainError? RecusaDeTodoRegistro(SituacaoDaSessaoNoRegistro situacao, DateTimeOffset agora)
+    {
+        ArgumentNullException.ThrowIfNull(situacao);
+        return RecusasParaRegistrarPresenca(situacao.ResultadoPublicado, agora).FirstOrDefault()
+            ?? (situacao.HaRegistroVigente ? null : RecusaDoRegistroNovo(situacao.PrimeiroDia));
+    }
+
+    private DomainError? RecusaDoRegistroNovo(PrimeiroDiaPermitido primeiroDia) =>
+        PrecisaRemarcar(primeiroDia) ? SessaoDaBancaErrors.RegistroAntesDoDiaPermitido(primeiroDia.Dia) : null;
+
+    // Antes do início, a recusa é a da sessão que não começou.
+    private DomainError? RecusaDaFaltaNaTolerancia(int? minutos, DateTimeOffset agora) =>
+        agora >= IniciaEm && agora < IniciaEm.AddMinutes(minutos ?? 0) ? SessaoDaBancaErrors.FaltaAntesDaTolerancia() : null;
 
     private DomainError? RecusaParaPassarParticipantes(DateTimeOffset agora) =>
         EstaEmAndamento(agora) ? SessaoDaBancaErrors.SessaoDeOrigemEmAndamento() : null;

@@ -45,6 +45,7 @@ internal static class ErrosDaSessaoDaBanca
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> DasPresencas() =>
     [
         new(SessaoDaBancaErrorCodes.AindaNaoComecou, new DomainErrorMapping(StatusCodes.Status409Conflict, "uniplus.selecao.sessao_da_banca.ainda_nao_comecou", "A sessão ainda não começou")),
+        new(SessaoDaBancaErrorCodes.FaltaAntesDaTolerancia, new DomainErrorMapping(StatusCodes.Status409Conflict, "uniplus.selecao.sessao_da_banca.falta_antes_da_tolerancia", "A tolerância de atraso ainda não terminou")),
         new(SessaoDaBancaErrorCodes.MotivoDaFaltaInvalido, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.sessao_da_banca.motivo_da_falta_invalido", "Motivo da falta inválido")),
         new(SessaoDaBancaErrorCodes.PresencaSemAlteracao, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.sessao_da_banca.presenca_sem_alteracao", "O registro da pessoa não mudou")),
         new(SessaoDaBancaErrorCodes.RemarcacaoImpedida, new DomainErrorMapping(StatusCodes.Status409Conflict, "uniplus.selecao.sessao_da_banca.remarcacao_impedida", "A pessoa não pode ser remarcada")),

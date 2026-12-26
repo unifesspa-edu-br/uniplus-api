@@ -66,6 +66,31 @@ public sealed class RegistrarPresencasCommandHandlerTests
         await Agenda.Unidade.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
+    [Fact(DisplayName = "A tolerância é a que valia quando a sessão foi marcada, e a mudança posterior não a altera")]
+    public async Task Handle_FaltaDentroDaTolerancia_RecusaAteOFimDela()
+    {
+        _cenario.InformarTolerancia(15, _sessao.AgendadaEm.AddDays(-1));
+        _cenario.InformarTolerancia(0, _sessao.AgendadaEm.AddDays(1));
+        Agenda.PassarOTempoAte(Inicio.AddMinutes(14));
+
+        await ConferirSemGravarAsync(Agenda, await _cenario.RegistrarAsync(_sessao, _cenario.Falta(_participacaoId)),
+            ("registros[0].situacao", SessaoDaBancaErrorCodes.FaltaAntesDaTolerancia));
+        Agenda.PassarOTempoAte(Inicio.AddMinutes(15));
+        (await _cenario.RegistrarAsync(_sessao, _cenario.Falta(_participacaoId))).IsSuccess.Should().BeTrue();
+    }
+
+    [Fact(DisplayName = "Depois de prorrogado o envio, o registro novo é recusado e a correção é aceita")]
+    public async Task Handle_EnvioProrrogado_RecusaORegistroNovoEAceitaACorrecao()
+    {
+        (SessaoAgendada outra, ParticipantePedido semRegistro) = Agenda.NovaSessao();
+        await RegistrarFaltaAnteriorAsync();
+        Agenda.TerminarOEnvioEm(Inicio);
+
+        await ConferirSemGravarAsync(Agenda, await _cenario.RegistrarAsync(outra, Presente(semRegistro.ParticipacaoAnteriorId)),
+            ("registros[0]", SessaoDaBancaErrorCodes.AntesDoDiaPermitido));
+        (await _cenario.CorrigirAsync(_sessao, Presente(_participacaoId))).IsSuccess.Should().BeTrue();
+    }
+
     [Fact(DisplayName = "Lançar e corrigir não mudam o número do aviso nem guardam evento a publicar")]
     public async Task Handle_LancarECorrigir_NaoAvisaNinguem()
     {

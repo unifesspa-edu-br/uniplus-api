@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.AgendaDasBancas;
 
+using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -17,6 +18,11 @@ public sealed record PresencaConferida(Guid ParticipacaoId, int Numero, Situacao
 {
     public override string ToString() => nameof(PresencaConferida);
 }
+
+/// <summary>As recusas que o momento da sessão traz a cada registro de presença; a nula não se aplica.</summary>
+/// <param name="DoRegistroNovo">A recusa do primeiro registro de quem não tem nenhum que valha.</param>
+/// <param name="DaFalta">A recusa de todo registro de falta.</param>
+internal sealed record RecusasDaSessaoPorRegistro(DomainError? DoRegistroNovo, DomainError? DaFalta);
 
 /// <summary>O agendamento que passou por todas as conferências. Só a raiz o cria.</summary>
 public sealed class AgendamentoConferido

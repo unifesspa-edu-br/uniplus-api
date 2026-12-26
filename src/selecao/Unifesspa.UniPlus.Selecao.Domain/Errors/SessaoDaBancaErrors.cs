@@ -67,6 +67,10 @@ public static class SessaoDaBancaErrors
         new(SessaoDaBancaErrorCodes.AntesDoDiaPermitido,
             $"A sessão só pode começar a partir de {primeiroDia.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}, o dia seguinte ao fim do envio. Marque o início nesse dia ou depois.");
 
+    public static DomainError RegistroAntesDoDiaPermitido(DateOnly primeiroDia) =>
+        new(SessaoDaBancaErrorCodes.AntesDoDiaPermitido,
+            $"Esta sessão ficou antes de {primeiroDia.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}, o primeiro dia permitido, e precisa ser remarcada. Não se registra presença nem falta nova nela.");
+
     public static DomainError UmaPessoaPorVideoconferencia() =>
         new(SessaoDaBancaErrorCodes.VideoconferenciaComVariasPessoas, "Na videoconferência, cada pessoa tem a própria sala. Marque uma sessão para cada pessoa.");
 
@@ -104,6 +108,10 @@ public static class SessaoDaBancaErrors
 
     public static DomainError AindaNaoComecou() =>
         new(SessaoDaBancaErrorCodes.AindaNaoComecou, "Esta sessão ainda não começou. Registre a presença ou a falta a partir do início dela.");
+
+    public static DomainError FaltaAntesDaTolerancia() =>
+        new(SessaoDaBancaErrorCodes.FaltaAntesDaTolerancia,
+            "A tolerância de atraso da pessoa candidata ainda não terminou. Registre a falta depois dela, contada do início da sessão.");
 
     public static DomainError ParticipacaoRepetida() =>
         new(CodigosDeValidacao.Regra, "Esta pessoa aparece mais de uma vez no pedido. Informe cada pessoa uma só vez.");

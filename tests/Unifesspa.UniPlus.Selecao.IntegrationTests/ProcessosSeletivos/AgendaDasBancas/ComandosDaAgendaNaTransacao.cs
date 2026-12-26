@@ -31,7 +31,7 @@ using InicioDaAnaliseDaConvocacao = Unifesspa.UniPlus.Selecao.Application.Servic
 
 /// <summary>
 /// Os comandos da agenda com os repositórios reais, dentro de uma transação que o teste confirma quando quer. A leitura do Ingresso é
-/// substituída: o envio de toda convocação terminou na véspera do pedido.
+/// substituída: o envio de toda convocação terminou anteontem.
 /// </summary>
 internal sealed class ComandosDaAgendaNaTransacao
 {
@@ -106,8 +106,10 @@ internal sealed class ComandosDaAgendaNaTransacao
     {
         LeituraDosCiclosDosItens ciclos = new(new AtoDoProcessoRepository(_contexto),
             new DeclaracoesDeCicloNovoDasVersoes(_processos, ExemploDeProcessoSeletivo.Registro));
-        return new(new(_acesso, _agenda), new(_configuracoes, new(ciclos)),
-            new(_configuracoes, new MotivoDeDecisaoDoProcessoRepository(_contexto)), _agenda, _gravacao);
+        LeituraParaRegistrarPresencas leitura = new(new(_configuracoes, new(ciclos)),
+            new(_configuracoes, new MotivoDeDecisaoDoProcessoRepository(_contexto)), _agenda, _chamadas,
+            new(_processos, ExemploDeProcessoSeletivo.Registro, new ParametrosDaEntrevistaRepository(_contexto)));
+        return new(new(_acesso, _agenda), leitura, _agenda, _gravacao);
     }
 
     private async Task<SessaoAAlterar> AlvoAsync(Guid sessaoId, int versao, PermissaoSelecao? permissao = null) =>
@@ -136,8 +138,8 @@ internal sealed class ComandosDaAgendaNaTransacao
         chamadas.DoProcessoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(async _ =>
         {
             ChamadaNaBanca chamada = (await agenda.ObterChamadaAsync(cenario.Banca, CancellationToken.None))!;
-            string fase = await EnvioTerminadoNaVespera.ChaveDaFaseAsync(cenario.Contexto, cenario.Banca.ProcessoSeletivoId, CancellationToken.None);
-            DateTimeOffset fim = DateTimeOffset.UtcNow.AddDays(-1);
+            string fase = await EnvioTerminadoAnteontem.ChaveDaFaseAsync(cenario.Contexto, cenario.Banca.ProcessoSeletivoId, CancellationToken.None);
+            DateTimeOffset fim = EnvioTerminadoAnteontem.Fim;
             return (IReadOnlyList<ChamadaPublicadaView>)[new(
                 cenario.Banca.ChamadaId, 2, fase, chamada.VersaoConfiguracaoId, fim.AddDays(-5), fim.AddDays(-5), fim, Excluida: false)];
         });
