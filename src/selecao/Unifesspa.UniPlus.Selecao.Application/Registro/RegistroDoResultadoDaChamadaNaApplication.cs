@@ -23,7 +23,7 @@ internal static class RegistroDoResultadoDaChamadaNaApplication
         services.AddScoped<ConferenciaDoQueImpedeOResultado>();
         services.AddScoped<ContagensDaChamada>();
         services.AddScoped<LeituraDosPareceresDosConvocados>();
-        services.AddScoped<SituacaoDosConvocados>();
+        services.AddScoped<ParticipacaoDosConvocados>();
         services.AddScoped<PessoasDoResultadoPreliminar>();
     }
 }

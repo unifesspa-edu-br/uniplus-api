@@ -22,7 +22,7 @@ using static CenarioDasPessoasDoResultado;
 using static CenarioDoResultadoDaChamada;
 
 /// <summary>A participação e as análises de cada pessoa do resultado preliminar.</summary>
-public sealed class SituacaoDosConvocadosTests
+public sealed class ParticipacaoDosConvocadosTests
 {
     private const string ComHeteroidentificacao = "LB_PPI";
     private const string SemHeteroidentificacao = "LB_EP";
@@ -33,7 +33,7 @@ public sealed class SituacaoDosConvocadosTests
     private readonly FaseCronograma _habilitacao;
     private readonly ChamadaPublicadaView _chamada;
 
-    public SituacaoDosConvocadosTests()
+    public ParticipacaoDosConvocadosTests()
     {
         _habilitacao = FaseComBancas(_documental);
         _chamada = ChamarCom(BancasDaChamadaDeTeste.Convocado(ComHeteroidentificacao));

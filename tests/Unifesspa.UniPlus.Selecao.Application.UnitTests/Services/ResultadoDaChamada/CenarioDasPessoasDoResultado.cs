@@ -100,7 +100,7 @@ internal sealed class CenarioDasPessoasDoResultado
     internal Task<Result<PaginaDePessoasDoResultadoDto>> ListarAsync(FaseCronograma fase, ChamadaPublicadaView chamada, Guid? produtoId = null)
     {
         AcessoNaFaseDoProcesso acessos = new(Verificador, _fases, new ProjetorDeItens(Verificador, Substitute.For<IDecisoesDaRequisicao>()));
-        SituacaoDosConvocados situacoes = new(new EnvioDosConvocados(Chamadas.Envios),
+        ParticipacaoDosConvocados situacoes = new(new EnvioDosConvocados(Chamadas.Envios),
             new AnalisesDosConvocados(Chamadas.Avaliacoes, Chamadas.Passagem),
             new LeituraDosPareceresDosConvocados(Chamadas.Avaliacoes, Cifrador, _motivosDoProcesso));
         return new PessoasDoResultadoPreliminar(Chamadas.Localizacao(), _leitor, acessos, situacoes).ListarAsync(
