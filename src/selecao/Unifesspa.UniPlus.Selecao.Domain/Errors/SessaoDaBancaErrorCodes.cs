@@ -48,6 +48,9 @@ public static class SessaoDaBancaErrorCodes
     /// <summary>A sessão ainda não começou, e não há presença nem falta a registrar.</summary>
     public const string AindaNaoComecou = "uniplus.selecao.sessao_da_banca.ainda_nao_comecou";
 
+    /// <summary>A sessão começou, mas a tolerância de atraso da pessoa candidata ainda corre, e a falta não se registra.</summary>
+    public const string FaltaAntesDaTolerancia = "uniplus.selecao.sessao_da_banca.falta_antes_da_tolerancia";
+
     /// <summary>O motivo da falta não foi informado, não é admitido pelo edital ou veio com a presença.</summary>
     public const string MotivoDaFaltaInvalido = "uniplus.selecao.sessao_da_banca.motivo_da_falta_invalido";
 

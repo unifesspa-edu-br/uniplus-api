@@ -19,7 +19,7 @@ internal sealed class ProjecaoDaSessao(LeiturasDaPagina leituras)
         ComOsLinksInformados(item.Sessao, Montar(item, leituras.PrimeirosDias[item.Sessao.ChamadaId]));
 
     private SessaoAgendadaDto Montar(SessaoNaAgenda item, PrimeiroDiaPermitido primeiroDia) =>
-        new()
+        ComORegistroDaBanca(item, primeiroDia, new()
         {
             Id = item.Sessao.Id,
             ChamadaId = item.Sessao.ChamadaId,
@@ -32,8 +32,7 @@ internal sealed class ProjecaoDaSessao(LeiturasDaPagina leituras)
             Participantes = [.. Participantes(item)],
             Acoes = Acoes(item, primeiroDia),
             ToleranciaDeAtrasoDaPessoaCandidataEmMinutos = leituras.Tolerancias[LeiturasDaPagina.Marcada(item.Sessao)],
-            RegistrarPresenca = RegistrarPresenca(item.Sessao),
-        };
+        });
 
     private static SessaoAgendadaDto ComOsLinksInformados(SessaoAgendada sessao, SessaoAgendadaDto dto) =>
         sessao.Forma == FormaDaSessao.Videoconferencia
@@ -50,9 +49,22 @@ internal sealed class ProjecaoDaSessao(LeiturasDaPagina leituras)
                     ? null : Acao(item.Sessao.RemarcarPessoa(_impedidas.Contains(vigente.ParticipacaoId), leituras.Agora)),
             });
 
-    private AcaoDaSessaoDto? RegistrarPresenca(SessaoAgendada sessao) =>
-        leituras is { Encerrada: false, Pessoas.Presencas: { } presencas }
-            ? Acao(sessao.RegistrarPresenca(presencas.ChamadasComResultado.Contains(sessao.ChamadaId), leituras.Agora)) : null;
+    // Só para quem conduz a banca, e não na banca encerrada.
+    private SessaoAgendadaDto ComORegistroDaBanca(SessaoNaAgenda item, PrimeiroDiaPermitido primeiroDia, SessaoAgendadaDto dto)
+    {
+        if (leituras is not { Encerrada: false, Pessoas.Presencas: { } presencas })
+        {
+            return dto;
+        }
+
+        SituacaoDaSessaoNoRegistro situacao = new(presencas.ChamadasComResultado.Contains(item.Sessao.ChamadaId), primeiroDia,
+            item.Vigentes.Any(vigente => presencas.PorParticipacao.ContainsKey(vigente.ParticipacaoId)));
+        return dto with
+        {
+            RegistrarPresenca = Acao(item.Sessao.RegistrarPresenca(situacao, leituras.Agora)),
+            RegistrarFalta = Acao(item.Sessao.RegistrarFalta(situacao, dto.ToleranciaDeAtrasoDaPessoaCandidataEmMinutos, leituras.Agora)),
+        };
+    }
 
     private AcoesDaSessaoDto? Acoes(SessaoNaAgenda item, PrimeiroDiaPermitido primeiroDia)
     {

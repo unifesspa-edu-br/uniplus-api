@@ -34,7 +34,39 @@ public sealed class PresencasNaListaDeSessoesTests
         ConferirFaltaCorrigida(sessao.Participantes[0].Presenca!, cenario.Presencas.MotivoDaFalta);
         (sessao.Participantes[1].Presenca!.Situacao.Codigo, sessao.Participantes[1].Presenca!.Motivo).Should().Be(("PRESENTE", null));
         sessao.Participantes[2].Presenca.Should().BeNull();
-        sessao.RegistrarPresenca.Should().Be(new AcaoDaSessaoDto(true, null));
+        (sessao.RegistrarPresenca, sessao.RegistrarFalta).Should().Be((new AcaoDaSessaoDto(true, null), new AcaoDaSessaoDto(true, null)));
+    }
+
+    [Fact(DisplayName = "Dentro da tolerância que valia quando a sessão foi marcada, só a presença é permitida")]
+    public async Task Handle_DentroDaTolerancia_PermiteSoAPresenca()
+    {
+        CenarioDasConsultasDaAgenda cenario = new(PermissaoSelecao.SessoesDaBancaConsultar, outras: Registrar);
+        SessaoNaAgenda item = cenario.Sessao(CenarioDaAgendaDeTeste.Presencial, ("2027000001", true));
+        cenario.Mostrar(item);
+        cenario.Presencas.InformarTolerancia(15, item.Sessao.AgendadaEm.AddDays(-1));
+        cenario.Agenda.PassarOTempoAte(CenarioDaAgendaDeTeste.Inicio.AddMinutes(14));
+
+        SessaoAgendadaDto sessao = (await cenario.ListarAsync()).Itens.Single();
+
+        (sessao.RegistrarPresenca, sessao.RegistrarFalta).Should().Be(
+            (new AcaoDaSessaoDto(true, null), new AcaoDaSessaoDto(false, SessaoDaBancaErrors.FaltaAntesDaTolerancia().Message)));
+    }
+
+    [Theory(DisplayName = "Na sessão que ficou antes do primeiro dia permitido, só se permite registrar onde já há o que corrigir")]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Handle_EnvioProrrogado_PermiteSoACorrecao(bool haRegistro)
+    {
+        CenarioDasConsultasDaAgenda cenario = new(PermissaoSelecao.SessoesDaBancaConsultar, outras: Registrar);
+        SessaoNaAgenda item = cenario.Sessao(CenarioDaAgendaDeTeste.Presencial, ("2027000001", true), ("2027000002", true));
+        cenario.Mostrar(item);
+        cenario.MostrarPresencas(haRegistro ? [Falta(cenario, item, 0)] : []);
+        cenario.Agenda.TerminarOEnvioEm(CenarioDaAgendaDeTeste.Inicio);
+        cenario.Agenda.PassarOTempoAte(CenarioDaAgendaDeTeste.Inicio);
+
+        SessaoAgendadaDto sessao = (await cenario.ListarAsync()).Itens.Single();
+
+        (sessao.RegistrarPresenca!.Permitida, sessao.RegistrarFalta!.Permitida).Should().Be((haRegistro, haRegistro));
     }
 
     [Theory(DisplayName = "A unidade e quem só integra a banca não recebem a presença, que nem é consultada")]
@@ -106,7 +138,7 @@ public sealed class PresencasNaListaDeSessoesTests
 
         SessaoAgendadaDto sessao = (await cenario.ListarAsync()).Itens.Single();
 
-        (sessao.RegistrarPresenca, sessao.Acoes, sessao.Participantes[0].Remarcar).Should().Be((null, null, null));
+        (sessao.RegistrarPresenca, sessao.RegistrarFalta, sessao.Acoes, sessao.Participantes[0].Remarcar).Should().Be((null, null, null, null));
         sessao.Participantes[0].Presenca.Should().NotBeNull();
     }
 
@@ -120,8 +152,8 @@ public sealed class PresencasNaListaDeSessoesTests
         cenario.Mostrar(item);
         JsonSerializer.Serialize((await cenario.ListarAsync()).Itens.Single(), Json).Should().NotContain("toleranciaDeAtrasoDaPessoaCandidataEmMinutos");
 
-        cenario.InformarTolerancia(15, item.Sessao.AgendadaEm.AddDays(-1));
-        cenario.InformarTolerancia(30, item.Sessao.AgendadaEm.AddDays(1));
+        cenario.Presencas.InformarTolerancia(15, item.Sessao.AgendadaEm.AddDays(-1));
+        cenario.Presencas.InformarTolerancia(30, item.Sessao.AgendadaEm.AddDays(1));
 
         (await cenario.ListarAsync()).Itens.Single().ToleranciaDeAtrasoDaPessoaCandidataEmMinutos.Should().Be(15);
     }

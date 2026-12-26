@@ -11,6 +11,7 @@ using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Services.AnaliseDosCadastros;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.CadastroDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -44,6 +45,7 @@ internal sealed class CenarioDasPresencas
     internal IMotivoDeDecisaoDoProcessoRepository Motivos { get; } = Substitute.For<IMotivoDeDecisaoDoProcessoRepository>();
     internal IAtoDoProcessoRepository Atos { get; } = Substitute.For<IAtoDoProcessoRepository>();
     internal ICifradorDeTextoSensivel Cifrador { get; } = Substitute.For<ICifradorDeTextoSensivel>();
+    internal ParametrosDaEntrevistaEmMemoria Parametros { get; } = new([]);
     internal Guid MotivoDaFalta => DoEdital[0].MotivoDeDecisaoOrigemId;
     internal Guid OutroMotivoDaFalta => DoEdital[1].MotivoDeDecisaoOrigemId;
     internal Guid MotivoFavoravel => DoEdital[2].MotivoDeDecisaoOrigemId;
@@ -62,8 +64,18 @@ internal sealed class CenarioDasPresencas
         SessaoAgendada sessao, string? justificativa, PrecondicaoIfMatch? precondicao, params PresencaInformada[]? registros) =>
         RegistrarPresencasCommandHandler.Handle(new(Agenda.Alvo(sessao, precondicao), registros, justificativa),
             new PreparoDasPresencas(Cifrador), Agenda.Travas(),
-            new RegistroDasPresencas(new(Agenda.SobTrava(), Agenda.Agenda), SituacaoDaBanca(), MotivosDaFalta(), Agenda.Agenda, new(Agenda.Unidade)),
+            new RegistroDasPresencas(new(Agenda.SobTrava(), Agenda.Agenda), Leitura(), Agenda.Agenda, new(Agenda.Unidade)),
             Agenda.Autoria(), CancellationToken.None);
+
+    /// <summary>A unidade define a tolerância de atraso da pessoa candidata na análise da banca.</summary>
+    internal void InformarTolerancia(int minutos, DateTimeOffset instante) => Parametros.Definicoes.Add(DefinicaoDosParametrosDaEntrevista.Registrar(
+        Agenda.Banca.ProcessoSeletivoId, Agenda.Banca.BancaId, Parametros.Definicoes.LastOrDefault(),
+        ParametrosDaEntrevista.Conferir(30, minutos, null, null).Value!, CenarioDaAgendaDeTeste.Presidencia, instante));
+
+    internal ToleranciaDaPessoaNaSessao Tolerancias() => new(Agenda.Processos, Agenda.Codecs, Parametros);
+
+    private LeituraParaRegistrarPresencas Leitura() =>
+        new(SituacaoDaBanca(), MotivosDaFalta(), Agenda.Agenda, Agenda.Chamadas(), Tolerancias());
 
     internal LeituraDaSituacaoDaBanca SituacaoDaBanca() => new(Agenda.Configuracoes(),
         new(new LeituraDosCiclosDosItens(Atos, new DeclaracoesDeCicloNovoDasVersoes(Agenda.Processos, Agenda.Codecs))));

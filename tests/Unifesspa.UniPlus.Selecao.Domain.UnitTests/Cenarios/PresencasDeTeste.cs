@@ -4,6 +4,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios.SessaoAgendadaBuilder;
@@ -21,6 +22,12 @@ internal sealed class PresencasDeTeste
 
     internal SessaoAgendada Sessao { get; }
 
+    /// <summary>O primeiro dia permitido da chamada; o da sessão, até o teste prorrogar o envio.</summary>
+    internal PrimeiroDiaPermitido DiaPermitido { get; set; } = PrimeiroDia;
+
+    /// <summary>A tolerância de atraso que valia quando a sessão foi marcada; nula quando não informada.</summary>
+    internal int? Tolerancia { get; set; }
+
     internal IReadOnlyList<ParticipanteDaSessao> Participantes { get; }
 
     internal PresencaPedida Presente(int pessoa = 0) => new(Participantes[pessoa].Id, SituacaoDaPresenca.Presente, null);
@@ -35,7 +42,7 @@ internal sealed class PresencasDeTeste
         [.. Participantes.Select(pessoa => new PresencaDaParticipacao(pessoa.Id,
             _registros.Where(registro => registro.ParticipacaoId == pessoa.Id).Select(static registro => registro.Numero).DefaultIfEmpty().Max(),
             Vigentes().SingleOrDefault(vigente => vigente.ParticipacaoId == pessoa.Id)))],
-        [Motivo, OutroMotivo], resultadoPublicado);
+        [Motivo, OutroMotivo], resultadoPublicado, DiaPermitido, Tolerancia);
 
     internal Result<PresencasConferidas> Conferir(IReadOnlyList<PresencaPedida> pedidas, bool justificada = false,
         DateTimeOffset? agora = null, bool resultadoPublicado = false, params FieldError[] doPedido) =>

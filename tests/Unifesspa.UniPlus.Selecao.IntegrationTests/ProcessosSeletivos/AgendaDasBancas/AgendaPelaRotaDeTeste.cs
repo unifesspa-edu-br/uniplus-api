@@ -31,8 +31,6 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.AtribuicaoDosCadastros;
 
-using Wolverine;
-
 /// <summary>Uma pessoa que usa a agenda da banca pela API, com as permissões e a designação que o teste lhe dá.</summary>
 internal sealed class AgendaPelaRotaDeTeste(
     CascadingFixture fixture, WebApplicationFactory<HostAssemblyMarker> host, CenarioDeDesignacaoParaAutorizacao cenario, VinculosDaBanca banca) : IAsyncDisposable
@@ -54,7 +52,7 @@ internal sealed class AgendaPelaRotaDeTeste(
         host.Services.GetRequiredService<RegistroDeDecisoesDeTeste>().Registrados.Where(registro => registro.AtorContaId == Conta);
 
     /// <summary>
-    /// A API com o envio dos documentos terminado na véspera e, se pedido, com o registro de acesso fora do ar, para tudo ou só para um
+    /// A API com o envio dos documentos terminado anteontem e, se pedido, com o registro de acesso fora do ar, para tudo ou só para um
     /// tipo de dado.
     /// </summary>
     internal static async Task<AgendaPelaRotaDeTeste> CriarAsync(ApisDaAgenda apis, CascadingFixture fixture, bool porVideoconferencia = false,
@@ -71,11 +69,7 @@ internal sealed class AgendaPelaRotaDeTeste(
     private static void TrocarServicos(IServiceCollection servicos, CascadingFixture fixture, bool registroForaDoAr, string? tipoSemRegistro)
     {
         servicos.TrocarServicoDeTeste(ServiceDescriptor.Singleton<IChamadasPublicadasReader>(
-            new EnvioTerminadoNaVespera(() => AssuncaoPelaRotaDeTeste.CriarContexto(fixture))));
-        servicos.ConfigureWolverine(static opcoes =>
-        {
-            opcoes.CodeGeneration.AlwaysUseServiceLocationFor<IChamadasPublicadasReader>();
-        });
+            new EnvioTerminadoAnteontem(() => AssuncaoPelaRotaDeTeste.CriarContexto(fixture))));
         if (registroForaDoAr) servicos.TrocarServicoDeTeste(ServiceDescriptor.Singleton<IRegistroOperacionalRestrito, RegistroQueFalha>());
         if (tipoSemRegistro is not null) SemRegistroDoTipo(servicos, tipoSemRegistro);
     }

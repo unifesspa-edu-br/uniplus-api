@@ -35558,15 +35558,31 @@
       ],
       "oQueAconteceu": [
         "A sessão começa antes do dia seguinte ao fim do envio dos documentos da chamada. Até lá, a pessoa convocada ainda pode enviar documentos. Nada foi gravado.",
-        "Quando o envio é prorrogado, o primeiro dia permitido também muda, e a sessão já marcada pode ficar antes dele. Nesse caso, ela não recebe novas pessoas até ser remarcada."
+        "Quando o envio é prorrogado, o primeiro dia permitido também muda, e a sessão já marcada pode ficar antes dele. Nesse caso, ela não recebe novas pessoas nem registro novo de presença ou falta até ser remarcada. A correção de um registro já feito continua aceita."
       ],
       "comoResolver": [
-        "Marque o início no dia informado na mensagem ou depois dele. Para incluir pessoas em uma sessão que ficou antes desse dia, remarque-a primeiro."
+        "Marque o início no dia informado na mensagem ou depois dele. Para incluir pessoas ou registrar presença ou falta em uma sessão que ficou antes desse dia, remarque-a primeiro."
       ],
       "ondeAparece": [
         "Agendamento de sessão da banca",
         "Alteração de sessão da banca",
-        "Inclusão de pessoas em sessão da banca"
+        "Inclusão de pessoas em sessão da banca",
+        "Registro de presença e falta em sessão da banca"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.sessao_da_banca.falta_antes_da_tolerancia",
+      "requisitos": [
+        "UNI-REQ-0662"
+      ],
+      "oQueAconteceu": [
+        "A sessão começou, mas a tolerância de atraso da pessoa candidata ainda não terminou. Vale a tolerância que estava informada quando a sessão foi marcada. Nada foi gravado."
+      ],
+      "comoResolver": [
+        "Aguarde o fim da tolerância, contada do início da sessão, para registrar a falta. Se a pessoa já compareceu, registre a presença."
+      ],
+      "ondeAparece": [
+        "Registro de presença e falta em sessão da banca"
       ]
     },
     {

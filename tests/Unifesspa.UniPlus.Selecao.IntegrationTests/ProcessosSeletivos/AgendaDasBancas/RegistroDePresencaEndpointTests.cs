@@ -11,6 +11,7 @@ using Microsoft.EntityFrameworkCore;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.AtribuicaoDosCadastros;
@@ -158,6 +159,40 @@ public sealed class RegistroDePresencaEndpointTests(CascadingFixture fixture, Ap
         await ConferirGravadaAsync(remarcada, sessao, versao: 4);
     }
 
+    [Fact(DisplayName = "A falta espera a tolerância que valia quando a sessão foi marcada; a presença é aceita desde o início")]
+    public async Task Registrar_FaltaDentroDaTolerancia_RecusaSoAFalta()
+    {
+        await using AgendaPelaRotaDeTeste agenda = await CriarAsync(apis, fixture);
+        await using MotivosDaFaltaDeTeste motivos = new(agenda.Cenario, agenda.Banca);
+        Guid motivo = await motivos.IncluirAsync();
+        await InformarToleranciaAsync(agenda, minutos: 30);
+        (Guid sessao, Guid participacao) = await SessaoIniciadaAsync(agenda);
+        await EntrarNaBancaAsync(agenda, FuncaoNaBanca.Presidencia);
+
+        using HttpResponseMessage falta = await RegistrarAsync(agenda, sessao, "\"1\"", Registro(participacao, Falta, motivo));
+
+        await ConferirRecusaDoRegistroAsync(falta, HttpStatusCode.Conflict, "registros[0].situacao", "falta_antes_da_tolerancia");
+        await ConferirAcoesDoRegistroAsync(agenda, presenca: true, falta: false);
+        using HttpResponseMessage presenca = await RegistrarAsync(agenda, sessao, "\"1\"", Registro(participacao, Presente));
+        await ConferirGravadaAsync(presenca, sessao, versao: 2);
+    }
+
+    [Fact(DisplayName = "A sessão antes do primeiro dia permitido não recebe registro novo, mas o que já existe é corrigido")]
+    public async Task Registrar_SessaoAntesDoDiaPermitido_SoCorrige()
+    {
+        await using AgendaPelaRotaDeTeste agenda = await CriarAsync(apis, fixture);
+        (Guid sessao, Guid participacao) = await SessaoIniciadaAsync(agenda);
+        await EntrarNaBancaAsync(agenda, FuncaoNaBanca.Presidencia);
+
+        await ConferirRegistroNovoRecusadoAsync(agenda, sessao, participacao);
+        await AgendaDasBancasNoBancoDeTeste.ComecarAsync(agenda.Cenario.Contexto, sessao);
+        using HttpResponseMessage registrada = await RegistrarAsync(agenda, sessao, "\"1\"", Registro(participacao, Presente));
+        await ConferirGravadaAsync(registrada, sessao, versao: 2);
+        await AgendaDasBancasNoBancoDeTeste.MoverParaAntesDoDiaPermitidoAsync(agenda.Cenario.Contexto, sessao);
+        await ConferirAcoesDoRegistroAsync(agenda, presenca: true, falta: true);
+        await ConferirCorrecaoAceitaAsync(agenda, sessao, participacao);
+    }
+
     [Fact]
     public async Task Resumo_MotivosDaEtapa_TrazSoOsDesfavoraveis()
     {
@@ -199,6 +234,50 @@ public sealed class RegistroDePresencaEndpointTests(CascadingFixture fixture, Ap
         await agenda.ConcederPerfilAsync(Perfil);
         await agenda.DesignarAsync(funcao);
         return agenda.Conta;
+    }
+
+    // A definição é anterior à marcação da sessão, que é quando a tolerância se fixa.
+    private static async Task InformarToleranciaAsync(AgendaPelaRotaDeTeste agenda, int minutos)
+    {
+        agenda.Cenario.Contexto.Add(DefinicaoDosParametrosDaEntrevista.Registrar(agenda.Cenario.ProcessoId, agenda.Banca.BancaId, null,
+            ParametrosDaEntrevista.Conferir(30, minutos, null, null).Value!, ComandosDaAgendaNaTransacao.Autora, DateTimeOffset.UtcNow.AddMinutes(-1)));
+        await agenda.Cenario.Contexto.SaveChangesAsync();
+    }
+
+    private static async Task ConferirRegistroNovoRecusadoAsync(AgendaPelaRotaDeTeste agenda, Guid sessao, Guid participacao)
+    {
+        await AgendaDasBancasNoBancoDeTeste.MoverParaAntesDoDiaPermitidoAsync(agenda.Cenario.Contexto, sessao);
+
+        using HttpResponseMessage resposta = await RegistrarAsync(agenda, sessao, "\"1\"", Registro(participacao, Presente));
+
+        await ConferirRecusaDoRegistroAsync(resposta, HttpStatusCode.UnprocessableEntity, "registros[0]", "antes_do_dia_permitido");
+        await ConferirAcoesDoRegistroAsync(agenda, presenca: false, falta: false);
+        (await RegistrosAsync(agenda, participacao)).Should().Be(0);
+    }
+
+    // A correção é a falta, porque repetir a presença já registrada é recusado.
+    private static async Task ConferirCorrecaoAceitaAsync(AgendaPelaRotaDeTeste agenda, Guid sessao, Guid participacao)
+    {
+        await using MotivosDaFaltaDeTeste motivos = new(agenda.Cenario, agenda.Banca);
+        Guid motivo = await motivos.IncluirAsync();
+
+        using HttpResponseMessage corrigida = await CorrigirAsync(agenda, sessao, "\"2\"", Registro(participacao, Falta, motivo));
+
+        await ConferirGravadaAsync(corrigida, sessao, versao: 3);
+    }
+
+    private static async Task ConferirRecusaDoRegistroAsync(HttpResponseMessage resposta, HttpStatusCode status, string campo, string codigo)
+    {
+        string completo = $"uniplus.selecao.sessao_da_banca.{codigo}";
+        await DisputaPelaRotaDeTeste.ConferirRecusaAsync(resposta, status, completo);
+        (await CamposECodigosAsync(resposta)).Should().Equal((campo, completo));
+    }
+
+    private static async Task ConferirAcoesDoRegistroAsync(AgendaPelaRotaDeTeste agenda, bool presenca, bool falta)
+    {
+        JsonElement lida = await SessaoAsync(agenda);
+        (lida.GetProperty("registrarPresenca").GetProperty("permitida").GetBoolean(),
+            lida.GetProperty("registrarFalta").GetProperty("permitida").GetBoolean()).Should().Be((presenca, falta));
     }
 
     private static string Caminho(Guid sessao) => $"{Sessoes}/{sessao}/presencas";

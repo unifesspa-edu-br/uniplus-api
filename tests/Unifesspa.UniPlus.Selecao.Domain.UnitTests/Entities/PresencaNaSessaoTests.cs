@@ -6,6 +6,7 @@ using Unifesspa.UniPlus.Selecao.Domain.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios;
 
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios.SessaoAgendadaBuilder;
@@ -66,10 +67,42 @@ public sealed class PresencaNaSessaoTests
     public void RegistrarPresenca_AcaoDaConsulta_TrazAMesmaMensagemDaRecusa()
     {
         SessaoAgendada sessao = _presencas.Sessao;
-        sessao.RegistrarPresenca(resultadoPublicado: false, Inicio).Permitida.Should().BeTrue();
-        sessao.RegistrarPresenca(resultadoPublicado: false, Agora).Motivo.Should().Be(SessaoDaBancaErrors.AindaNaoComecou().Message);
-        sessao.RegistrarPresenca(resultadoPublicado: true, Agora).Motivo.Should().Be(SessaoDaBancaErrors.ResultadoPublicado().Message);
+        sessao.RegistrarPresenca(Situacao(), Inicio).Permitida.Should().BeTrue();
+        sessao.RegistrarPresenca(Situacao(), Agora).Motivo.Should().Be(SessaoDaBancaErrors.AindaNaoComecou().Message);
+        sessao.RegistrarPresenca(Situacao(resultadoPublicado: true), Agora).Motivo.Should().Be(SessaoDaBancaErrors.ResultadoPublicado().Message);
+        sessao.RegistrarFalta(Situacao(), null, Agora).Motivo.Should().Be(SessaoDaBancaErrors.AindaNaoComecou().Message);
     }
+
+    [Theory(DisplayName = "A consulta só permite a falta depois da tolerância, e a presença desde o início")]
+    [InlineData(null, 0, true)]
+    [InlineData(15, 0, false)]
+    [InlineData(15, 14, false)]
+    [InlineData(15, 15, true)]
+    public void RegistrarFalta_AcaoDaConsulta_EsperaATolerancia(int? tolerancia, int minutos, bool permitida)
+    {
+        DateTimeOffset agora = Inicio.AddMinutes(minutos);
+
+        AcaoDaSessao falta = _presencas.Sessao.RegistrarFalta(Situacao(), tolerancia, agora);
+
+        falta.Motivo.Should().Be(permitida ? null : SessaoDaBancaErrors.FaltaAntesDaTolerancia().Message);
+        _presencas.Sessao.RegistrarPresenca(Situacao(), agora).Permitida.Should().BeTrue();
+    }
+
+    [Theory(DisplayName = "Depois de prorrogado o envio, a consulta só permite registrar se já há o que corrigir")]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Registrar_AcaoDaConsultaAntesDoDiaPermitido_DependeDeHaverRegistro(bool haRegistro)
+    {
+        PrimeiroDiaPermitido prorrogado = PrimeiroDiaDepoisDe(Inicio);
+        SituacaoDaSessaoNoRegistro situacao = new(ResultadoPublicado: false, prorrogado, haRegistro);
+        string? motivo = haRegistro ? null : SessaoDaBancaErrors.RegistroAntesDoDiaPermitido(prorrogado.Dia).Message;
+
+        _presencas.Sessao.RegistrarPresenca(situacao, Inicio).Motivo.Should().Be(motivo);
+        _presencas.Sessao.RegistrarFalta(situacao, null, Inicio).Motivo.Should().Be(motivo);
+    }
+
+    private static SituacaoDaSessaoNoRegistro Situacao(bool resultadoPublicado = false) =>
+        new(resultadoPublicado, PrimeiroDia, HaRegistroVigente: false);
 
     [Fact]
     public void ToString_DadosDoPedido_NaoTrazASituacao() => _presencas.Falta().ToString().Should().Be(nameof(PresencaPedida));

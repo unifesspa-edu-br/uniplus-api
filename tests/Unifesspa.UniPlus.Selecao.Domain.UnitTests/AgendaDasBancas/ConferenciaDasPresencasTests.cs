@@ -11,6 +11,25 @@ using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios.SessaoAgendadaB
 
 public sealed class ConferenciaDasPresencasTests
 {
+    private static readonly (string? Campo, string Codigo)[] RecusasNaSessaoIniciada =
+    [
+        (null, AvaliacaoDaConvocacaoErrorCodes.ResultadoPublicado),
+        ("registros[4].situacao", CodigosDeValidacao.Obrigatorio),
+        ("registros[2].participacaoId", CodigosDeValidacao.Regra),
+        ("registros[3].participacaoId", SessaoDaBancaErrorCodes.ParticipacaoMudou),
+        ("registros[5]", SessaoDaBancaErrorCodes.AntesDoDiaPermitido),
+        ("registros[6]", SessaoDaBancaErrorCodes.AntesDoDiaPermitido),
+        ("registros[7]", SessaoDaBancaErrorCodes.AntesDoDiaPermitido),
+        ("registros[1].situacao", SessaoDaBancaErrorCodes.FaltaAntesDaTolerancia),
+        ("registros[5].situacao", SessaoDaBancaErrorCodes.FaltaAntesDaTolerancia),
+        ("registros[6].situacao", SessaoDaBancaErrorCodes.FaltaAntesDaTolerancia),
+        ("registros[5].motivoId", SessaoDaBancaErrorCodes.MotivoDaFaltaInvalido),
+        ("registros[6].motivoId", SessaoDaBancaErrorCodes.MotivoDaFaltaInvalido),
+        ("registros[7].motivoId", SessaoDaBancaErrorCodes.MotivoDaFaltaInvalido),
+        ("registros[0]", SessaoDaBancaErrorCodes.PresencaSemAlteracao),
+        ("justificativaDaCorrecao", AvaliacaoDaConvocacaoErrorCodes.JustificativaInvalida),
+    ];
+
     private readonly PresencasDeTeste _presencas = new(pessoas: 6);
 
     [Theory]
@@ -46,6 +65,58 @@ public sealed class ConferenciaDasPresencasTests
             ("registros[7].motivoId", SessaoDaBancaErrorCodes.MotivoDaFaltaInvalido),
             ("registros[0]", SessaoDaBancaErrorCodes.PresencaSemAlteracao),
             ("justificativaDaCorrecao", AvaliacaoDaConvocacaoErrorCodes.JustificativaInvalida));
+    }
+
+    [Fact(DisplayName = "A falta espera o início mais a tolerância; a presença é aceita desde o início")]
+    public void Conferir_FaltaDentroDaTolerancia_RecusaSoAFalta()
+    {
+        _presencas.Tolerancia = 15;
+        PresencaPedida[] pedidas = [_presencas.Presente(0), _presencas.Falta(1)];
+
+        Recusas(_presencas.Conferir(pedidas, agora: Inicio)).Should().Equal(("registros[1].situacao", SessaoDaBancaErrorCodes.FaltaAntesDaTolerancia));
+        Recusas(_presencas.Conferir(pedidas, agora: Inicio.AddMinutes(15).AddMicroseconds(-1)))
+            .Should().Equal(("registros[1].situacao", SessaoDaBancaErrorCodes.FaltaAntesDaTolerancia));
+        _presencas.Conferir(pedidas, agora: Inicio.AddMinutes(15)).IsSuccess.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Conferir_SessaoQueNaoComecou_NaoConfereATolerancia()
+    {
+        _presencas.Tolerancia = 15;
+
+        Recusas(_presencas.Conferir([_presencas.Falta()], agora: Inicio.AddMicroseconds(-1)))
+            .Should().Equal((null, SessaoDaBancaErrorCodes.AindaNaoComecou));
+    }
+
+    [Fact]
+    public void Conferir_CorrecaoDePresencaParaFaltaDentroDaTolerancia_Recusa()
+    {
+        _presencas.Registrar(_presencas.Presente());
+        _presencas.Tolerancia = 15;
+
+        Recusas(_presencas.Conferir([_presencas.Falta()], justificada: true))
+            .Should().Equal(("registros[0].situacao", SessaoDaBancaErrorCodes.FaltaAntesDaTolerancia));
+    }
+
+    [Fact(DisplayName = "Depois de prorrogado o envio, não há registro novo, mas quem já tem registro o corrige")]
+    public void Conferir_SessaoAntesDoDiaPermitido_RecusaSoQuemNaoTemRegistro()
+    {
+        _presencas.Registrar(_presencas.Presente(0));
+        _presencas.DiaPermitido = PrimeiroDiaDepoisDe(Inicio);
+
+        Recusas(_presencas.Conferir([_presencas.Falta(0), _presencas.Presente(1), _presencas.Falta(2)], justificada: true)).Should().Equal(
+            ("registros[1]", SessaoDaBancaErrorCodes.AntesDoDiaPermitido), ("registros[2]", SessaoDaBancaErrorCodes.AntesDoDiaPermitido));
+        _presencas.Conferir([_presencas.Falta(0)], justificada: true).IsSuccess.Should().BeTrue();
+    }
+
+    [Fact(DisplayName = "As recusas do momento da sessão saem junto das demais, depois das de participação e antes das do motivo")]
+    public void Conferir_DentroDaToleranciaEAntesDoDiaPermitido_DevolveASequenciaInteira()
+    {
+        _presencas.Registrar(_presencas.Presente(0), _presencas.Presente(1));
+        (_presencas.Tolerancia, _presencas.DiaPermitido) = (15, PrimeiroDiaDepoisDe(Inicio));
+        FieldError[] doPedido = [new("registros[4].situacao", new DomainError(CodigosDeValidacao.Obrigatorio, "Informe a situação."))];
+
+        Recusas(_presencas.Conferir(TodasErradas(), resultadoPublicado: true, doPedido: doPedido)).Should().Equal(RecusasNaSessaoIniciada);
     }
 
     private PresencaPedida[] TodasErradas() =>

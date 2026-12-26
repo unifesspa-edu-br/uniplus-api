@@ -48,11 +48,15 @@ public sealed record SessaoAgendadaDto
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public AcoesDaSessaoDto? Acoes { get; init; }
 
-    /// <summary>
-    /// Registrar ou corrigir agora a presença ou a falta das pessoas; só vem para quem conduz a banca, e não vem na banca encerrada.
-    /// </summary>
+    /// <summary>Registrar ou corrigir agora a presença das pessoas; só vem para quem conduz a banca, e não vem na banca encerrada.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public AcaoDaSessaoDto? RegistrarPresenca { get; init; }
+
+    /// <summary>
+    /// Registrar agora a falta, o que também espera a tolerância de atraso; só vem para quem conduz a banca, e não vem na banca encerrada.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public AcaoDaSessaoDto? RegistrarFalta { get; init; }
 
     /// <summary>Quanto se espera pela pessoa convocada, como valia quando a sessão foi marcada; só vem quando a unidade tinha informado.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
