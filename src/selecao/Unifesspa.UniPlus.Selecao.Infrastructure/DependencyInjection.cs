@@ -249,6 +249,7 @@ public static class SelecaoInfrastructureRegistration
     private static void AddIntegracoesExternasEAcervoPublico(this IServiceCollection services)
     {
         services.AddGeoClient();
+        GeradorDePdf.GeradorDePdfRegistration.AddGeradorDePdf(services);
         services.AddScoped<IGovBrAuthService, GovBrAuthService>();
 
         // Acervo público (ADR-0132): a escrita, pela materialização da divulgação, e o endereço que
