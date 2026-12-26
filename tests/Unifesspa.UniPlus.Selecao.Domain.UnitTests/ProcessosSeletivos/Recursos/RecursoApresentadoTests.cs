@@ -156,12 +156,13 @@ public sealed class RecursoApresentadoTests
     [Fact(DisplayName = "O código de verificação cobre cada dado do documento e a ausência do SHA-256")]
     public void IntegridadeConfere_CobreOsDocumentos()
     {
-        DocumentoNoRecurso enviado = new(Guid.CreateVersion7(), Guid.CreateVersion7(), "Laudo", HashSha256: null);
+        DocumentoNoRecurso enviado = new(Guid.CreateVersion7(), Guid.CreateVersion7(), OcorrenciaId: null, "Laudo", HashSha256: null);
         RecursoApresentado recurso = Apresentar(ComDocumentos(enviado), PublicadoEm).Value!;
         DocumentoNoRecurso[] outros =
         [
             enviado with { ArquivoId = Guid.CreateVersion7() },
             enviado with { ExigenciaId = Guid.CreateVersion7() },
+            enviado with { OcorrenciaId = "membro-1" },
             enviado with { NomeDoDocumento = "Outro" },
             enviado with { HashSha256 = new string('a', 64) },
         ];
@@ -173,7 +174,7 @@ public sealed class RecursoApresentadoTests
     [Fact(DisplayName = "O mesmo arquivo é o mesmo conteúdo, com ou sem o SHA-256 e em qualquer ordem; outro arquivo é outro conteúdo")]
     public void ApresentarDeNovo_ComparaOsDocumentosPeloArquivo()
     {
-        DocumentoNoRecurso laudo = new(Guid.CreateVersion7(), Guid.CreateVersion7(), "Laudo", HashSha256: null);
+        DocumentoNoRecurso laudo = new(Guid.CreateVersion7(), Guid.CreateVersion7(), OcorrenciaId: null, "Laudo", HashSha256: null);
         DocumentoNoRecurso complementar = laudo with { ArquivoId = Guid.CreateVersion7(), NomeDoDocumento = "Documento complementar" };
         RecursoApresentado recurso = Apresentar(ComDocumentos(laudo, complementar), PublicadoEm).Value!;
         EnvioDoRecurso repetido = ComDocumentos(complementar, laudo with { HashSha256 = new string('a', 64) });

@@ -15,6 +15,7 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Cryptography;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.Recursos;
 
 internal sealed class CenarioDosIndicesDaInscricao(InscricaoDbFixture fixture)
 {
@@ -27,9 +28,14 @@ internal sealed class CenarioDosIndicesDaInscricao(InscricaoDbFixture fixture)
     public Guid CorrecaoPendenteId { get; private set; }
     public const string TextoDaCorrecaoPendente = "Conteúdo fictício da alteração";
 
-    public async Task GravarAsync()
+    public Task GravarAsync() => GravarNoProcessoAsync(Guid.CreateVersion7());
+
+    /// <summary>Grava o mesmo conteúdo numa inscrição de processo publicado, onde o banco aceita prazo de recurso.</summary>
+    public async Task GravarEmProcessoPublicadoAsync() => await GravarNoProcessoAsync(await _inscricoes.PublicarProcessoAsync());
+
+    private async Task GravarNoProcessoAsync(Guid processoId)
     {
-        await _arquivos.GravarAsync();
+        await _arquivos.GravarNoProcessoAsync(processoId);
         await using UniPlusDbContext db = _inscricoes.CriarDbContext();
         PreenchimentoId = await db.PreenchimentosDoFormulario.Where(p => p.InscricaoId == InscricaoId).Select(p => p.Id).SingleAsync();
         CorrecaoPendenteId = await db.CorrecoesPendentes.Where(a => a.InscricaoId == InscricaoId).Select(a => a.Id).SingleAsync();
@@ -47,6 +53,15 @@ internal sealed class CenarioDosIndicesDaInscricao(InscricaoDbFixture fixture)
         db.EnderecosDaInscricao.Add(new EnderecoDaInscricaoRecord { Id = Guid.CreateVersion7(), InscricaoId = InscricaoId, PreenchimentoId = PreenchimentoId, DadoCodigo = "ENDERECO_RESIDENCIAL", Origem = OrigemDaResposta.Informada });
         db.AceitesDaInscricao.Add(new AceiteDaInscricaoRecord { Id = Guid.CreateVersion7(), InscricaoId = InscricaoId, PreenchimentoId = PreenchimentoId, Ordem = 1, TermoCodigo = "TERMO", VersaoId = Guid.CreateVersion7(), HashVersao = "hash" });
     }
+
+    public async Task<Guid> AcrescentarPrazoDeRecursoAsync()
+    {
+        await using UniPlusDbContext db = _inscricoes.CriarDbContext();
+        Guid processoId = await db.Inscricoes.Where(i => i.Id == InscricaoId).Select(i => i.ProcessoSeletivoId).SingleAsync();
+        return await PrazoDeRecursoNoBanco.AcrescentarAsync(db, processoId);
+    }
+
+    public UniPlusDbContext CriarDbContext() => _inscricoes.CriarDbContext();
 
     public async Task<int> ExecutarAsync(string sql)
     {

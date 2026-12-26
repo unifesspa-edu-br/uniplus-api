@@ -26,9 +26,8 @@ public sealed class GravacaoDoRecursoTests(InscricaoDbFixture fixture) : IClassF
     {
         CenarioDoRecursoGravado cenario = await CenarioDoRecursoGravado.CriarAsync(fixture);
         await cenario.GravarAsync();
-        DocumentoNoRecurso documento = new(Guid.CreateVersion7(), Guid.CreateVersion7(), "Laudo", HashSha256: null);
-        EnvioDoRecurso semDocumento = CenarioDoRecursoGravado.Envio(OutroTexto, CenarioDoRecursoGravado.Classificacao, CenarioDoRecursoGravado.Homologacao);
-        EnvioDoRecurso alteracao = semDocumento with { Conteudo = semDocumento.Conteudo.ComDocumentos([documento]) };
+        DocumentoNoRecurso documento = new(Guid.CreateVersion7(), Guid.CreateVersion7(), OcorrenciaId: null, "Laudo", HashSha256: null);
+        EnvioDoRecurso alteracao = ContraAsDuasDecisoesCom(documento);
 
         await AcrescentarAsync(cenario, await cenario.LerAsync(), alteracao);
 
@@ -39,6 +38,13 @@ public sealed class GravacaoDoRecursoTests(InscricaoDbFixture fixture) : IClassF
         lido.DecisoesNaVersao(1).Should().Equal(CenarioDoRecursoGravado.Classificacao);
         lido.DecisoesAtuais().Should().BeEquivalentTo([CenarioDoRecursoGravado.Classificacao, CenarioDoRecursoGravado.Homologacao]);
         lido.Versoes.Should().OnlyContain(versao => lido.IntegridadeConfere(versao, cenario.Inscricao.Numero));
+    }
+
+    private static EnvioDoRecurso ContraAsDuasDecisoesCom(DocumentoNoRecurso documento)
+    {
+        EnvioDoRecurso semDocumento = CenarioDoRecursoGravado.Envio(OutroTexto, CenarioDoRecursoGravado.Classificacao, CenarioDoRecursoGravado.Homologacao);
+
+        return semDocumento with { Conteudo = semDocumento.Conteudo.ComDocumentos([documento]) };
     }
 
     [Fact(DisplayName = "A lista da inscrição traz o recurso com o conteúdo decifrado")]

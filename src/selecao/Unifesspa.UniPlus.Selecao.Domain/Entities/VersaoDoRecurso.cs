@@ -114,6 +114,7 @@ public sealed class VersaoDoRecurso : IForensicEntity
     {
         ["arquivoId"] = documento.ArquivoId.ToString(),
         ["exigenciaId"] = documento.ExigenciaId.ToString(),
+        ["ocorrenciaId"] = documento.OcorrenciaId,
         ["nome"] = documento.NomeDoDocumento,
         ["sha256"] = documento.HashSha256,
     };

@@ -60,7 +60,7 @@ public sealed class ArquivosDoRecurso(IReadOnlyList<ApresentacaoDeDocumento> doc
         .. from arquivo in Confirmados()
            let documento = DocumentoDe(arquivo)
            where documento is not null
-           select new DocumentoNoRecurso(arquivo.Id, documento.ExigenciaId, documento.NomeDoDocumento, arquivo.HashSha256),
+           select new DocumentoNoRecurso(arquivo.Id, documento.ExigenciaId, documento.MembroId, documento.NomeDoDocumento, arquivo.HashSha256),
     ];
 
     /// <summary>Marca como apresentados os arquivos que a versão inclui.</summary>
