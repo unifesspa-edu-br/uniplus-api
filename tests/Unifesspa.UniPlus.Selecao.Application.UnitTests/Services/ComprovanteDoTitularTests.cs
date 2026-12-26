@@ -240,6 +240,22 @@ public sealed class ComprovanteDoTitularTests
             .Should().Equal("Integrante 1", "Você (candidato)", "Integrante 2");
     }
 
+    [Theory(DisplayName = "O nome informado do familiar titula a ficha dele, ao dono e a quem opera o processo, que já o lê entre as respostas")]
+    [InlineData(VisaoDoComprovante.Titular)]
+    [InlineData(VisaoDoComprovante.Unidade)]
+    public void Montar_FamiliarComNome_TituloIgualAResposta(VisaoDoComprovante visao)
+    {
+        Inscricao inscricao = UmaInscricao();
+        ComprovanteInscricao comprovante = Emitir(inscricao, Respostas(), grupos: OcorrenciasDaFamilia("NOME_MEMBRO_FAMILIA"));
+
+        ComprovanteDaInscricaoDto dto = Montar(inscricao, comprovante, Envelope(grupos: [GrupoDeComposicao("NOME_MEMBRO_FAMILIA")]), visao: visao);
+
+        IReadOnlyList<OcorrenciaDoComprovanteDto> familia = dto.Formulario.Secoes.SelectMany(static s => s.Grupos).Single().Ocorrencias;
+        familia.Select(static o => o.Titulo).Should().Equal(PersonasDeTeste.Candidatas[2].Nome, "Você (candidato)", PersonasDeTeste.NomeKevinCarvalho);
+        familia[2].Itens.Select(static i => i.Valor!.Value.ToString()).Should().Contain(PersonasDeTeste.NomeKevinCarvalho);
+        dto.Inscricao.Envio.HashIntegridade.Should().Be(comprovante.HashIntegridade);
+    }
+
     private static void ConferirCabecalho(ComprovanteDaInscricaoDto dto, Inscricao inscricao, ComprovanteInscricao comprovante)
     {
         dto.Inscricao.InscricaoId.Should().Be(inscricao.Id);
@@ -274,7 +290,7 @@ public sealed class ComprovanteDoTitularTests
     }
 
 
-    private static GrupoColetado GrupoDeComposicao()
+    private static GrupoColetado GrupoDeComposicao(string codigoDoNome = "NOME_MEMBRO")
     {
         DadoColetado parentesco = DadoColetadoDeTeste.Coletando("PARENTESCO_MEMBRO_FAMILIA", 0)
             .ComRotulo("Parentesco")
@@ -284,20 +300,20 @@ public sealed class ComprovanteDoTitularTests
         return GrupoColetadoDeTeste.Agrupando("COMPOSICAO_FAMILIAR", 1)
             .ComOcorrencias(1, null)
             .IncluindoOCandidato()
-            .ComCampos(parentesco, Texto("NOME_MEMBRO", "Nome do membro", 1))
+            .ComCampos(parentesco, Texto(codigoDoNome, "Nome do membro", 1))
             .Construir();
     }
 
 
-    private static Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> OcorrenciasDaFamilia()
+    private static Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> OcorrenciasDaFamilia(string codigoDoNome = "NOME_MEMBRO")
     {
         return new(StringComparer.Ordinal)
         {
             ["COMPOSICAO_FAMILIAR"] =
             [
-                new("m1", Respostas(("PARENTESCO_MEMBRO_FAMILIA", "MAE"), ("NOME_MEMBRO", PersonasDeTeste.Candidatas[2].Nome))),
-                new("m2", Respostas(("PARENTESCO_MEMBRO_FAMILIA", "PROPRIO_CANDIDATO"), ("NOME_MEMBRO", PersonasDeTeste.NomeFernandaDrumond))),
-                new("m3", Respostas(("PARENTESCO_MEMBRO_FAMILIA", "IRMAO"), ("NOME_MEMBRO", PersonasDeTeste.NomeKevinCarvalho))),
+                new("m1", Respostas(("PARENTESCO_MEMBRO_FAMILIA", "MAE"), (codigoDoNome, PersonasDeTeste.Candidatas[2].Nome))),
+                new("m2", Respostas(("PARENTESCO_MEMBRO_FAMILIA", "PROPRIO_CANDIDATO"), (codigoDoNome, PersonasDeTeste.NomeFernandaDrumond))),
+                new("m3", Respostas(("PARENTESCO_MEMBRO_FAMILIA", "IRMAO"), (codigoDoNome, PersonasDeTeste.NomeKevinCarvalho))),
             ],
         };
     }

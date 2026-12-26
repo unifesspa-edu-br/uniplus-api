@@ -20,10 +20,9 @@ internal static class ItensDoComprovante
 
     public static IReadOnlyList<SecaoDoComprovanteDto> Secoes(ComprovanteLido lido, DadosDaVersao dados)
     {
-        Dictionary<string, string> titulos = TitulosDasOcorrencias.Dos(dados.Grupos, lido.Comprovante.Grupos);
+        Dictionary<(string Grupo, string OcorrenciaId), string> titulos = TitulosDasOcorrencias.Dos(dados.Grupos, lido);
         IReadOnlyList<SecaoDaInscricaoDto> secoes = ItensDaInscricao.Secoes(
-            CandidatoDoComprovante.SemOsDadosDoNome(lido.Respostas), lido.Grupos, dados, podeRevelar: false,
-            lido.Visao == VisaoDoComprovante.Titular ? FormaDoIdentificador.Completo : FormaDoIdentificador.Mascarado);
+            CandidatoDoComprovante.SemOsDadosDoNome(lido.Respostas), lido.Grupos, dados, podeRevelar: false, lido.FormaDosIdentificadores);
 
         return [.. secoes.Select(s => new SecaoDoComprovanteDto(
             s.Codigo, s.Titulo, Itens(s.Itens), [.. s.Grupos.Select(g => Grupo(g, titulos, lido.NumerosDasOcorrencias))]))];
@@ -32,13 +31,13 @@ internal static class ItensDoComprovante
     public static IReadOnlyList<ItemDoComprovanteDto> Derivados(ComprovanteLido lido, DadosDaVersao dados) =>
         Itens(ItensDaInscricao.Derivados(lido.Comprovante.Derivados, dados));
 
-    private static GrupoDoComprovanteDto Grupo(GrupoDaInscricaoDto grupo, Dictionary<string, string> titulos,
+    private static GrupoDoComprovanteDto Grupo(GrupoDaInscricaoDto grupo, Dictionary<(string Grupo, string OcorrenciaId), string> titulos,
         IReadOnlyDictionary<CodigoDoDadoNaOcorrencia, JsonElement> numeros) =>
         new(
             grupo.Codigo,
             grupo.Rotulo,
             [.. grupo.Ocorrencias.Select(o => new OcorrenciaDoComprovanteDto(
-                o.Id, titulos.GetValueOrDefault(o.Id, o.Id), Itens(ComCpfsDoDono(grupo.Codigo, o, numeros))))]);
+                o.Id, titulos.GetValueOrDefault((grupo.Codigo, o.Id), o.Id), Itens(ComCpfsDoDono(grupo.Codigo, o, numeros))))]);
 
     // Toda resposta com formato de CPF é montada mascarada. A que veio da área cifrada só chega ao dono, que a vê completa; os
     // demais números de documento já saem completos para ele.

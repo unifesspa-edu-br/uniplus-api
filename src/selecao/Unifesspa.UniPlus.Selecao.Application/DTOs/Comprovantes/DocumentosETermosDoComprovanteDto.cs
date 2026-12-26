@@ -8,7 +8,10 @@ public sealed record TermoAceitoDoComprovanteDto(string FormularioCodigo, string
 /// <c>Dispensado</c>...), a consequência escrita de não atender e, de cada arquivo, só o que o candidato precisa guardar.
 /// </summary>
 /// <param name="Nome">O nome do documento exigido.</param>
-/// <param name="Integrante">Quem apresenta o documento, <c>Você (candidato)</c> ou <c>Integrante n</c>, quando a exigência é de uma ocorrência de grupo.</param>
+/// <param name="Integrante">
+/// Quem apresenta o documento, quando a exigência é de uma ocorrência de grupo: <c>Você (candidato)</c>, o nome informado do familiar
+/// ou, sem ele, <c>Integrante n</c>.
+/// </param>
 /// <param name="Obrigatorio">Se a exigência é obrigatória.</param>
 /// <param name="Situacao">A situação da exigência no envio, em texto.</param>
 /// <param name="ConsequenciaDoDescumprimento">O que acontece a quem não atende; nula quando a exigência não declara consequência.</param>
@@ -19,7 +22,11 @@ public sealed record DocumentoDoComprovanteDto(
     bool Obrigatorio,
     string Situacao,
     string? ConsequenciaDoDescumprimento,
-    IReadOnlyList<ArquivoDoComprovanteDto> Arquivos);
+    IReadOnlyList<ArquivoDoComprovanteDto> Arquivos)
+{
+    // A impressão padrão do registro levaria o nome do familiar aos logs.
+    public override string ToString() => nameof(DocumentoDoComprovanteDto);
+}
 
 /// <summary>Um arquivo no comprovante: o SHA-256 do conteúdo, o tamanho e o formato (<c>PDF</c>, <c>JPEG</c> ou <c>PNG</c>); nunca o nome nem o local de armazenamento.</summary>
 public sealed record ArquivoDoComprovanteDto(string HashSha256, long TamanhoBytes, string Formato);

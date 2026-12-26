@@ -20,6 +20,10 @@ internal sealed record ComprovanteLido(
     public IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> Grupos { get; } =
         Visao == VisaoDoComprovante.Titular ? Comprovante.GruposComNumerosDeDocumento() : Comprovante.Grupos;
 
+    /// <summary>Como essa visão lê o dado identificador: completo, para o dono; mascarado, para a unidade.</summary>
+    public FormaDoIdentificador FormaDosIdentificadores { get; } =
+        Visao == VisaoDoComprovante.Titular ? FormaDoIdentificador.Completo : FormaDoIdentificador.Mascarado;
+
     /// <summary>Os números de documento das ocorrências que essa visão recebe: nenhum, para a unidade.</summary>
     public IReadOnlyDictionary<CodigoDoDadoNaOcorrencia, JsonElement> NumerosDasOcorrencias { get; } =
         Visao == VisaoDoComprovante.Titular

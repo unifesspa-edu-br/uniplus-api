@@ -1,26 +1,33 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services.Comprovantes;
 
+using System.Text.Json;
+
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 
 /// <summary>
 /// Como o formulário titula cada ocorrência de um grupo repetível: a do próprio candidato é <c>Você (candidato)</c> e as demais
-/// são integrantes, numerados a partir de 1 na ordem da lista.
+/// são integrantes, numerados a partir de 1 na ordem da lista. No comprovante, o nome informado do familiar substitui o número.
 /// </summary>
 internal static class TitulosDasOcorrencias
 {
     public const string DoCandidato = "Você (candidato)";
 
-    /// <summary>O título de cada ocorrência respondida, pelo id dela.</summary>
-    public static Dictionary<string, string> Dos(
-        IReadOnlyList<GrupoDoProcesso> grupos, IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> respondidos)
+    private const string NomeDoFamiliar = "NOME_MEMBRO_FAMILIA";
+
+    /// <summary>
+    /// O título de cada ocorrência respondida: o nome informado do familiar ou, sem ele, o número. O id da ocorrência só é único dentro do
+    /// grupo, e por isso o título se acha pelos dois.
+    /// </summary>
+    public static Dictionary<(string Grupo, string OcorrenciaId), string> Dos(IReadOnlyList<GrupoDoProcesso> grupos, ComprovanteLido lido)
     {
-        Dictionary<string, string> titulos = new(StringComparer.Ordinal);
-        foreach (GrupoDoProcesso grupo in grupos.Where(g => respondidos.ContainsKey(g.Codigo)))
+        Dictionary<(string Grupo, string OcorrenciaId), string> titulos = [];
+        foreach (GrupoDoProcesso grupo in grupos.Where(g => lido.Grupos.ContainsKey(g.Codigo)))
         {
-            foreach ((OcorrenciaDeGrupoInscricao ocorrencia, string titulo) in Do(grupo.IncluiCandidato, respondidos[grupo.Codigo], DoCandidato))
+            foreach ((string id, string titulo) in ComONome(
+                grupo, [.. Do(grupo.IncluiCandidato, lido.Grupos[grupo.Codigo], DoCandidato)], lido.FormaDosIdentificadores))
             {
-                titulos.TryAdd(ocorrencia.Id, titulo);
+                titulos.TryAdd((grupo.Codigo, id), titulo);
             }
         }
 
@@ -43,4 +50,23 @@ internal static class TitulosDasOcorrencias
             yield return (ocorrencia, ocorrencia == doCandidato ? tituloDoCandidato : $"Integrante {++integrante}");
         }
     }
+
+    // Familiares do grupo com o mesmo nome se distinguem pelo número de cada um.
+    private static IEnumerable<(string Id, string Titulo)> ComONome(
+        GrupoDoProcesso grupo, IReadOnlyList<(OcorrenciaDeGrupoInscricao Ocorrencia, string Titulo)> pessoas, FormaDoIdentificador forma)
+    {
+        string?[] nomes = [.. pessoas.Select(p => p.Titulo == DoCandidato ? null : NomeInformado(grupo, p.Ocorrencia, forma))];
+        ILookup<string, string> iguais = nomes.OfType<string>().ToLookup(static nome => nome, StringComparer.OrdinalIgnoreCase);
+        return pessoas.Zip(nomes, (pessoa, nome) => (pessoa.Ocorrencia.Id, Titulo(pessoa.Titulo, nome)));
+
+        string Titulo(string numerado, string? nome) => nome is null ? numerado : iguais[nome].Count() > 1 ? $"{nome} ({numerado})" : nome;
+    }
+
+    // O nome identificador só vira título para quem o lê completo nas respostas.
+    private static string? NomeInformado(GrupoDoProcesso grupo, OcorrenciaDeGrupoInscricao familiar, FormaDoIdentificador forma) =>
+        grupo.Subitens.TryGetValue(NomeDoFamiliar, out DadoDoProcesso? campo)
+        && (!campo.EhIdentificador || forma == FormaDoIdentificador.Completo)
+        && familiar.Respostas.TryGetValue(NomeDoFamiliar, out JsonElement nome) && nome.ValueKind == JsonValueKind.String
+            ? FormaDoItem.TextoOpcional(nome.GetString())
+            : null;
 }

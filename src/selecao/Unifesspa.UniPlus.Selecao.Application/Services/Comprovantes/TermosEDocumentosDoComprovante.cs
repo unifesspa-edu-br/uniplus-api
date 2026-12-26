@@ -38,15 +38,23 @@ internal static class TermosEDocumentosDoComprovante
     /// <param name="grupos">Os grupos por que as exigências podem se repetir, que dão o título de cada pessoa.</param>
     public static IReadOnlyList<DocumentoDoComprovanteDto> Documentos(ComprovanteLido lido, IReadOnlyList<GrupoDoProcesso> grupos)
     {
-        Dictionary<string, string> integrantes = TitulosDasOcorrencias.Dos(grupos, lido.Comprovante.Grupos);
+        Dictionary<(string Grupo, string OcorrenciaId), string> integrantes = TitulosDasOcorrencias.Dos(grupos, lido);
+        RegrasDeComprovacaoDaVersao regras = RegrasDeComprovacaoDaVersao.DaConfiguracaoPublicada(lido.Envelope.Configuracao.Exigencias.RegrasDeComprovacao);
 
-        return [.. lido.Comprovante.Documentos.Select(d => Documento(d, integrantes))];
+        return [.. lido.Comprovante.Documentos.Select(d => Documento(d, Integrante(d, regras, integrantes)))];
     }
 
-    private static DocumentoDoComprovanteDto Documento(DocumentoDoComprovante documento, Dictionary<string, string> integrantes) =>
+    // O comprovante grava a pessoa sem o grupo dela: quem diz o grupo é a exigência, na versão do comprovante.
+    private static string? Integrante(DocumentoDoComprovante documento, RegrasDeComprovacaoDaVersao regras,
+        Dictionary<(string Grupo, string OcorrenciaId), string> integrantes) =>
+        documento.OcorrenciaId is { } ocorrencia && ExigenciaDaInscricao.Localizar(regras, documento.ExigenciaId)?.GrupoRepetido is { } grupo
+            ? integrantes.GetValueOrDefault((grupo, ocorrencia))
+            : null;
+
+    private static DocumentoDoComprovanteDto Documento(DocumentoDoComprovante documento, string? integrante) =>
         new(
             documento.Nome,
-            documento.OcorrenciaId is { } ocorrencia ? integrantes.GetValueOrDefault(ocorrencia) : null,
+            integrante,
             documento.Obrigatorio,
             RotuloDaSituacao(documento.Situacao),
             documento.ConsequenciaDoDescumprimento,
