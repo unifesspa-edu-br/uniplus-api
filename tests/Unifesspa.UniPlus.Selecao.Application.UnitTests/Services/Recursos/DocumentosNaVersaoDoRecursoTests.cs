@@ -4,6 +4,7 @@ using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Recursos;
+using Unifesspa.UniPlus.Selecao.Application.Services.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
@@ -26,8 +27,24 @@ public sealed class DocumentosNaVersaoDoRecursoTests
         await ApresentarAsync();
 
         (await VersaoAtualAsync()).Conteudo.Documentos.Should().Equal(
-            new DocumentoNoRecurso(confirmado.Id, DocumentosNoRecursoDoPsr.Laudo, "Laudo", HashSha256: null));
+            new DocumentoNoRecurso(confirmado.Id, DocumentosNoRecursoDoPsr.Laudo, OcorrenciaId: null, "Laudo", HashSha256: null));
         (confirmado.ApresentadoEm, pendente.ApresentadoEm).Should().Be((Recurso.Relogio.GetUtcNow(), null));
+    }
+
+    [Fact(DisplayName = "A versão registra a pessoa da família de que o documento é")]
+    public void ParaAVersao_DocumentoDeFamiliar_RegistraAPessoa()
+    {
+        DocumentoExigido renda = DocumentoExigidoDeTeste.Novo().ComTipo("RENDA", "Comprovante de renda", "RENDA")
+            .Reidratar(Guid.CreateVersion7());
+        ApresentacaoDeDocumento doFamiliar = ApresentacaoDeDocumento.Criar(
+            Guid.CreateVersion7(), Guid.CreateVersion7(), renda, "COMPOSICAO_FAMILIAR", "membro-1").Value!;
+        ArquivoDaApresentacao arquivo = ArquivoDaApresentacao.IniciarPendente(
+            DocumentoDoArquivo.DoPreenchimento(doFamiliar.Id), doFamiliar.InscricaoId, renda, "application/pdf", 1024,
+            Recurso.Relogio, TimeSpan.FromMinutes(10)).Value!;
+        arquivo.Confirmar("\"etag\"", Recurso.Relogio).IsSuccess.Should().BeTrue();
+
+        new ArquivosDoRecurso([doFamiliar], [arquivo]).ParaAVersao().Should()
+            .ContainSingle().Which.OcorrenciaId.Should().Be("membro-1");
     }
 
     [Fact(DisplayName = "O arquivo já verificado entra na versão com o SHA-256")]

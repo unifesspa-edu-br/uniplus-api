@@ -2636,6 +2636,7 @@ selecao.preenchimentos_do_formulario.modalidade_codigo: Sensivel
 selecao.preenchimentos_do_formulario.modalidade_nome: Sensivel
 selecao.preenchimentos_do_formulario.motivo: Interno
 selecao.preenchimentos_do_formulario.pedido_id: Interno
+selecao.preenchimentos_do_formulario.prazo_de_recurso_id: Interno
 selecao.preenchimentos_do_formulario.prazo_encerrado_no_fim: Interno
 selecao.preenchimentos_do_formulario.recurso_id: Interno
 selecao.preenchimentos_do_formulario.situacao: Interno

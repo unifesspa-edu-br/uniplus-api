@@ -2,7 +2,13 @@ namespace Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes;
 
 using AwesomeAssertions;
 
+using Microsoft.EntityFrameworkCore;
+
 using Npgsql;
+
+using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 
 [Trait("Category", "Integration")]
 [Collection(InscricaoSobreProcessoPublicadoColecao.Nome)]
@@ -60,6 +66,60 @@ public sealed class IndicesDoPreenchimentoTests(InscricaoDbFixture fixture)
     {
         await _cenario.GravarAsync();
         await _cenario.DuplicarAsync("preenchimentos_do_formulario", "'motivo', 'IMPORTACAO'");
+    }
+
+    [Fact(DisplayName = "A mesma pessoa tem o mesmo formulário preenchido na inscrição, numa convocação e num recurso")]
+    public async Task Preenchimentos_InscricaoConvocacaoERecurso_BancoAceitaOsTres()
+    {
+        await GravarOsTresPreenchimentosAsync();
+
+        (await _cenario.ContarAsync("preenchimentos_do_formulario", "inscricao_id = @id")).Should().Be(3);
+    }
+
+    [Theory(DisplayName = "Com os três preenchimentos gravados, a repetição de cada um é recusada")]
+    [InlineData(DaInscricao)]
+    [InlineData("convocacao_id IS NOT NULL")]
+    public async Task Preenchimentos_RepeticaoNaInscricaoOuNaConvocacao_BancoRecusa(string filtro)
+    {
+        await GravarOsTresPreenchimentosAsync();
+        Func<Task> gravar = () => _cenario.DuplicarAsync("preenchimentos_do_formulario", "'motivo', motivo", filtro);
+        await ConferirIndiceAsync(gravar, "ux_preenchimentos_do_formulario_formulario");
+    }
+
+    [Fact(DisplayName = "Com os três preenchimentos gravados, o mesmo recurso não tem um segundo, nem em outro prazo")]
+    public async Task Preenchimentos_RepeticaoNoRecurso_BancoRecusa()
+    {
+        await GravarOsTresPreenchimentosAsync();
+        Guid outroPrazo = await _cenario.AcrescentarPrazoDeRecursoAsync();
+        Func<Task> gravar = () => _cenario.DuplicarAsync("preenchimentos_do_formulario", $"'prazo_de_recurso_id', '{outroPrazo}'", "recurso_id IS NOT NULL");
+        await ConferirIndiceAsync(gravar, "ux_preenchimentos_do_formulario_formulario");
+    }
+
+    [Fact(DisplayName = "Com os três preenchimentos gravados, só o da inscrição é dela, e fora do recurso ficam dois")]
+    public async Task Preenchimentos_InscricaoConvocacaoERecurso_CadaLeituraVeOQueEDela()
+    {
+        await GravarOsTresPreenchimentosAsync();
+        await using UniPlusDbContext db = _cenario.CriarDbContext();
+        DocumentoDaInscricaoRepository repositorio = new(db);
+        string codigo = await db.PreenchimentosDoFormulario.Where(p => p.Id == _cenario.PreenchimentoId).Select(p => p.FormularioCodigo!).SingleAsync();
+
+        (await repositorio.ObterPreenchimentoAsync(_cenario.InscricaoId, codigo)).Should().Be(_cenario.PreenchimentoId);
+        IReadOnlyDictionary<Guid, string> foraDoRecurso = await repositorio.ListarFormulariosDosPreenchimentosAsync(_cenario.InscricaoId);
+        List<Guid> comRecurso = await db.PreenchimentosDoFormulario.Where(p => p.RecursoId != null && p.InscricaoId == _cenario.InscricaoId).Select(p => p.Id).ToListAsync();
+        foraDoRecurso.Should().HaveCount(2).And.ContainKey(_cenario.PreenchimentoId);
+        foraDoRecurso.Keys.Should().NotIntersectWith(comRecurso);
+    }
+
+    private const string DaInscricao = "convocacao_id IS NULL AND recurso_id IS NULL";
+
+    private async Task GravarOsTresPreenchimentosAsync()
+    {
+        await _cenario.GravarEmProcessoPublicadoAsync();
+        Guid prazo = await _cenario.AcrescentarPrazoDeRecursoAsync();
+        await _cenario.DuplicarAsync("preenchimentos_do_formulario",
+            "'convocacao_id', gen_random_uuid(), 'modalidade_codigo', 'LB_PPI', 'modalidade_nome', 'Cota de renda'", DaInscricao);
+        await _cenario.DuplicarAsync("preenchimentos_do_formulario",
+            $"'recurso_id', gen_random_uuid(), 'prazo_de_recurso_id', '{prazo}'", DaInscricao);
     }
 
     [Fact(DisplayName = "Uma segunda correção pendente do preenchimento é recusada")]

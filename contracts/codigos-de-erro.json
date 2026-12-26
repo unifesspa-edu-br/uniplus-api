@@ -7764,7 +7764,7 @@
     {
       "codigo": "uniplus.selecao.inscricao.impedimento",
       "status": 422,
-      "titulo": "Uma resposta impede o envio desta inscrição"
+      "titulo": "Uma resposta impede o envio"
     },
     {
       "codigo": "uniplus.selecao.inscricao.inscricao_cancelada",
@@ -9755,6 +9755,11 @@
       "codigo": "uniplus.selecao.recurso.definitivo_com_bancas_diferentes_do_preliminar",
       "status": 422,
       "titulo": "O resultado definitivo indica bancas diferentes das do resultado preliminar"
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.documento_em_verificacao",
+      "status": 409,
+      "titulo": "O arquivo ainda está em verificação"
     },
     {
       "codigo": "uniplus.selecao.recurso.fora_do_prazo",

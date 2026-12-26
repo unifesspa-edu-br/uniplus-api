@@ -24,8 +24,8 @@ public sealed class ConteudoGuardadoDoRecursoTests : IDisposable
 
     private static readonly DocumentoNoRecurso[] Documentos =
     [
-        new(Guid.CreateVersion7(), Guid.CreateVersion7(), "Laudo", HashSha256: null),
-        new(Guid.CreateVersion7(), Guid.CreateVersion7(), "Documento complementar", new string('a', 64)),
+        new(Guid.CreateVersion7(), Guid.CreateVersion7(), OcorrenciaId: null, "Laudo", HashSha256: null),
+        new(Guid.CreateVersion7(), Guid.CreateVersion7(), OcorrenciaId: "membro-1", "Documento complementar", new string('a', 64)),
     ];
 
     private readonly ServiceProvider _provedor = new ServiceCollection().AddLogging()
