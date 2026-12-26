@@ -29,13 +29,18 @@ using static Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes.CenarioDeInsc
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes.ProcessoComMatrizDaLeiDeTeste;
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes.PublicacaoDoProcessoDeTeste;
 
-/// <summary>Os CPFs informados para a composição familiar na inscrição: gravados cifrados no comprovante e mostrados só ao dono.</summary>
+/// <summary>
+/// Os CPFs informados para a composição familiar na inscrição, gravados cifrados no comprovante e mostrados só ao dono, e o nome de cada
+/// familiar no título da ficha, conforme quem lê. Pessoas fictícias.
+/// </summary>
 [Trait("Category", "Integration")]
 [Collection(InscricaoSobreProcessoPublicadoColecao.Nome)]
 public sealed class NumerosDeDocumentoNoComprovanteTests
 {
     private const string Familia = "COMPOSICAO_FAMILIAR";
     private const string DadoCpf = "CPF_MEMBRO_FAMILIA";
+    private const string DadoNome = "NOME_MEMBRO_FAMILIA";
+    private const string NomeDaMae = "Marina Exemplo";
 
     private const string ComprovanteInteiro =
         "SELECT row_to_json(c)::text, c.sensiveis_cifrados FROM selecao.comprovantes_inscricao c WHERE c.inscricao_id = @id";
@@ -77,6 +82,23 @@ public sealed class NumerosDeDocumentoNoComprovanteTests
         await ConferirGravacaoAsync(inscricao.Id);
     }
 
+    [Theory(DisplayName = "O dono lê o nome do familiar no título; a unidade, só quando ele não é identificador, mesmo no comprovante que o tem em claro")]
+    [InlineData("PESSOAL", NomeDaMae)]
+    [InlineData("IDENTIFICADOR", "Integrante 1")]
+    public async Task Envio_ComNomeDoFamiliar_TituloConformeQuemLe(string classificacao, string paraAUnidade)
+    {
+        await using UniPlusDbContext db = _cenario.CriarDbContext();
+        ProcessoSeletivo processo = ProcessoQuePerguntaOCpfDaFamilia(
+            $"{nameof(Envio_ComNomeDoFamiliar_TituloConformeQuemLe)} {classificacao}", NomeDoMembro(classificacao));
+        (Guid processoId, _) = await PublicarEDivulgarAsync(db, processo, OpcoesDaOrigemEscolar());
+        await EnviarAsync(db, processo, processoId, await _cenario.IniciarComoFernandaAsync(db, processoId), DaMae, nomeDaMae: NomeDaMae);
+        (Inscricao inscricao, _) = await _cenario.RelerAsync(processoId);
+        await GravarComNomeEmClaroAsync(inscricao.Id);
+
+        await ConferirTituloDaMaeAsync(inscricao, numero: 1, paraAUnidade);
+        await ConferirTituloDaMaeAsync(inscricao, numero: 2, paraAUnidade);
+    }
+
     [Fact(DisplayName = "A área cifrada com os CPFs copiada de um comprovante para outro é detectada na leitura")]
     public async Task Leitura_AreaCifradaTrocada_Acusa()
     {
@@ -95,32 +117,39 @@ public sealed class NumerosDeDocumentoNoComprovanteTests
         (await ler.Should().ThrowAsync<InvalidOperationException>()).Which.Message.Should().Contain("não pertencem");
     }
 
-    private static ProcessoSeletivo ProcessoQuePerguntaOCpfDaFamilia(string nome)
+    private static ProcessoSeletivo ProcessoQuePerguntaOCpfDaFamilia(string nome, params DadoColetado[] outrosCampos)
     {
         ProcessoSeletivo processo = ProcessoComAMatrizNormativa(nome);
         GrupoColetado familia = GrupoColetadoDeTeste.Agrupando(Familia, 0)
             .ComOcorrencias(0, null)
             .ComObrigatoriedade(Obrigatoriedade.Sempre)
             .ComCampos(
+            [
                 Campo(DadoColetadoDeTeste.Coletando(DadoCpf, 0).ComRotulo("CPF do membro").DeTexto("CPF"), "IDENTIFICADOR"),
-                Campo(DadoColetadoDeTeste.Coletando(CandidatoComoMembro.DadoParentesco, 1).ComRotulo("Parentesco").DeTexto("LIVRE"), "PESSOAL"))
+                Campo(DadoColetadoDeTeste.Coletando(CandidatoComoMembro.DadoParentesco, 1).ComRotulo("Parentesco").DeTexto("LIVRE"), "PESSOAL"),
+                .. outrosCampos,
+            ])
             .Construir();
         Result definido = processo.DefinirItens([.. processo.Campos.Where(static c => c.GrupoColetadoId is null)], grupos: [familia]);
         definido.IsSuccess.Should().BeTrue(definido.Error?.Message);
         return processo;
     }
 
+    private static DadoColetado NomeDoMembro(string classificacao) => DadoColetadoDeTeste.Coletando(DadoNome, 2).ComRotulo("Nome").DeTexto("LIVRE")
+        .ComObrigatoriedade(Obrigatoriedade.Nunca).ComClassificacao(classificacao).Construir();
+
     private static DadoColetado Campo(DadoColetadoDeTeste campo, string classificacao) =>
         campo.ComObrigatoriedade(Obrigatoriedade.Sempre).ComClassificacao(classificacao).Construir();
 
     private async Task EnviarAsync(
-        UniPlusDbContext db, ProcessoSeletivo processo, Guid processoId, string etag, Cpf daMae, CenarioDeInscricaoPublicada? cenario = null)
+        UniPlusDbContext db, ProcessoSeletivo processo, Guid processoId, string etag, Cpf daMae,
+        CenarioDeInscricaoPublicada? cenario = null, string? nomeDaMae = null)
     {
         InscricaoRequest pedido = PedidoDeEnvio(processo, RespostasDaOrigemEDasCotas(OrigemEscolar.SomentePublica, ep: true, ppi: false, renda: false)) with
         {
             Grupos = new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricaoInput>>(StringComparer.Ordinal)
             {
-                [Familia] = [Membro("mae", daMae, "PAI_OU_MAE"), Membro("irmao", DoIrmao, "IRMAO")],
+                [Familia] = [Membro("mae", daMae, "PAI_OU_MAE", nomeDaMae), Membro("irmao", DoIrmao, "IRMAO")],
             },
         };
 
@@ -129,12 +158,31 @@ public sealed class NumerosDeDocumentoNoComprovanteTests
         envio.IsSuccess.Should().BeTrue(envio.Error?.Message ?? string.Join("; ", envio.Errors.Select(static e => $"{e.Field}: {e.Error.Message}")));
     }
 
-    private static OcorrenciaDeGrupoInscricaoInput Membro(string id, Cpf cpf, string parentesco) =>
-        new(id, new Dictionary<string, JsonElement>(StringComparer.Ordinal)
+    private static OcorrenciaDeGrupoInscricaoInput Membro(string id, Cpf cpf, string parentesco, string? nome = null)
+    {
+        Dictionary<string, JsonElement> respostas = new(StringComparer.Ordinal)
         {
             [DadoCpf] = JsonSerializer.SerializeToElement(cpf.Valor),
             [CandidatoComoMembro.DadoParentesco] = JsonSerializer.SerializeToElement(parentesco),
-        });
+        };
+        if (nome is not null) respostas[DadoNome] = JsonSerializer.SerializeToElement(nome);
+        return new(id, respostas);
+    }
+
+    // Um comprovante posterior da mesma inscrição, com o nome do familiar gravado em claro.
+    private async Task GravarComNomeEmClaroAsync(Guid inscricaoId)
+    {
+        await using UniPlusDbContext gravacao = _cenario.CriarDbContext();
+        Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> grupos = new(StringComparer.Ordinal)
+        {
+            [Familia] = [new("mae", new Dictionary<string, JsonElement> { [DadoNome] = JsonSerializer.SerializeToElement(NomeDaMae) })],
+        };
+        ComprovanteInscricao comprovante = ComprovanteInscricao.Emitir(inscricaoId, "00000106", new DateTimeOffset(2026, 1, 15, 12, 5, 0, TimeSpan.Zero),
+            PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(null, null), new Dictionary<string, JsonElement>(), grupos, []),
+            new Dictionary<string, JsonElement>(), [], ModalidadesDoEnvio.DoComprovante(null, null));
+        await _cenario.NovoRepositorioDeComprovantes(gravacao).AdicionarComprovanteAsync(comprovante);
+        await gravacao.SaveChangesAsync();
+    }
 
     private static MontadorDoComprovante Montador(UniPlusDbContext leitura)
     {
@@ -144,12 +192,12 @@ public sealed class NumerosDeDocumentoNoComprovanteTests
             new CancelamentoDoComprovante(Fuso()));
     }
 
-    private async Task<ComprovanteDaInscricaoDto> LerComoDonoAsync(Guid inscricaoId)
+    private async Task<ComprovanteDaInscricaoDto> LerComoDonoAsync(Guid inscricaoId, int numero = 1)
     {
         await using UniPlusDbContext leitura = _cenario.CriarDbContext();
         InscricaoDoDono dono = new(RepositoriosDaInscricaoDeTeste.Consultas(leitura, _fixture), UsuarioComCpf(PersonasDeTeste.FernandaDrumond));
         Result<ComprovanteDaInscricaoDto> resultado = await ObterComprovanteDaInscricaoQueryHandler.Handle(
-            new ObterComprovanteDaInscricaoQuery(inscricaoId, 1), _cenario.NovoRepositorioDeComprovantes(leitura),
+            new ObterComprovanteDaInscricaoQuery(inscricaoId, numero), _cenario.NovoRepositorioDeComprovantes(leitura),
             Montador(leitura), dono, CancellationToken.None);
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
         return resultado.Value!;
@@ -160,14 +208,28 @@ public sealed class NumerosDeDocumentoNoComprovanteTests
             .Select(static o => (o.Id, o.Itens.Single(static i => i.Rotulo == "CPF do membro").Valor!.Value.GetString()))
             .Should().Equal(("mae", DaMae.Formatado), ("irmao", DoIrmao.Formatado));
 
-    private async Task ConferirOQueAUnidadeVeAsync(Inscricao inscricao)
+    private async Task ConferirTituloDaMaeAsync(Inscricao inscricao, int numero, string paraAUnidade)
+    {
+        TituloDaMae(await LerComoDonoAsync(inscricao.Id, numero)).Should().Be(NomeDaMae);
+        ComprovanteDaInscricaoDto daUnidade = await LerComoUnidadeAsync(inscricao, numero);
+        TituloDaMae(daUnidade).Should().Be(paraAUnidade);
+        JsonSerializer.Serialize(daUnidade).Contains(NomeDaMae, StringComparison.Ordinal).Should().Be(paraAUnidade == NomeDaMae);
+    }
+
+    private static string TituloDaMae(ComprovanteDaInscricaoDto dto) =>
+        dto.Formulario.Secoes.SelectMany(static s => s.Grupos).SelectMany(static g => g.Ocorrencias).Single(static o => o.Id == "mae").Titulo;
+
+    private async Task ConferirOQueAUnidadeVeAsync(Inscricao inscricao) =>
+        JsonSerializer.Serialize(await LerComoUnidadeAsync(inscricao)).Should().NotContainAny(DaMae.Valor, DaMae.Formatado, DoIrmao.Valor, DoIrmao.Formatado);
+
+    private async Task<ComprovanteDaInscricaoDto> LerComoUnidadeAsync(Inscricao inscricao, int numero = 1)
     {
         await using UniPlusDbContext leitura = _cenario.CriarDbContext();
-        ComprovanteNaPosicao posicao = (await _cenario.NovoRepositorioDeComprovantes(leitura).ObterComprovanteAsync(inscricao.Id, 1))!;
+        ComprovanteNaPosicao posicao = (await _cenario.NovoRepositorioDeComprovantes(leitura).ObterComprovanteAsync(inscricao.Id, numero))!;
         Result<ComprovanteDaInscricaoDto> resultado = await Montador(leitura).MontarAsync(inscricao, posicao,
             VisaoDoComprovante.Unidade, CancellationToken.None);
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
-        JsonSerializer.Serialize(resultado.Value).Should().NotContainAny(DaMae.Valor, DaMae.Formatado, DoIrmao.Valor, DoIrmao.Formatado);
+        return resultado.Value!;
     }
 
     private async Task ConferirGravacaoAsync(Guid inscricaoId)

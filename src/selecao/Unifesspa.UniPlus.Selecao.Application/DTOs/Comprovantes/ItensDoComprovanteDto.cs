@@ -21,8 +21,12 @@ public sealed record SecaoDoComprovanteDto(
 /// <summary>Um grupo repetível com as ocorrências que o envio respondeu.</summary>
 public sealed record GrupoDoComprovanteDto(string Codigo, string Rotulo, IReadOnlyList<OcorrenciaDoComprovanteDto> Ocorrencias);
 
-/// <summary>Uma ocorrência de grupo, titulada como o formulário a mostra: <c>Você (candidato)</c> ou <c>Integrante n</c>.</summary>
-public sealed record OcorrenciaDoComprovanteDto(string Id, string Titulo, IReadOnlyList<ItemDoComprovanteDto> Itens);
+/// <summary>Uma ocorrência de grupo: o título é <c>Você (candidato)</c>, o nome informado do familiar ou, sem ele, <c>Integrante n</c>.</summary>
+public sealed record OcorrenciaDoComprovanteDto(string Id, string Titulo, IReadOnlyList<ItemDoComprovanteDto> Itens)
+{
+    // A impressão padrão do registro levaria o nome do familiar aos logs.
+    public override string ToString() => nameof(OcorrenciaDoComprovanteDto);
+}
 
 /// <summary>
 /// Uma resposta no comprovante. O <c>tipo</c> diz como ler o <c>valor</c> e o <c>componente</c>, como exibi-lo;
