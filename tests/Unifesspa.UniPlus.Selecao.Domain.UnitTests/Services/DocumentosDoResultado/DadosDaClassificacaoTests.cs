@@ -30,7 +30,7 @@ public sealed class DadosDaClassificacaoTests
         arquivos.Select(static arquivo => (arquivo.Anexo, arquivo.Parte, arquivo.Total)).Should().Equal(
             (AnexoDoResultado.Classificacao, 1, 1), (AnexoDoResultado.ListaDeEspera, 1, 1));
         arquivos[0].Inscricoes.Should().BeEquivalentTo(dados.Inscricoes.Select(static inscricao => inscricao.InscricaoId));
-        DocumentoComTabelas primeiro = arquivos[0].MontarTabelas();
+        DocumentoComTabelas primeiro = arquivos.Cast<ArquivoPdfAConverter>().First().MontarTabelas();
         primeiro.Assinantes.Nomes.Should().Equal(CadastroDeAssinantesDeTeste.NomeDeBreno);
         primeiro.Assinantes.LocalEData.Should().Be("Marabá/PA, 22 de janeiro de 2027");
     }
@@ -69,7 +69,7 @@ public sealed class DadosDaClassificacaoTests
             $"O documento do resultado {Documento} não foi montado: o nome é publicado e 1 inscrição(ões) do cálculo não o têm."));
     }
 
-    private static string[] Textos(IReadOnlyList<ArquivoAConverter> arquivos) => [.. arquivos
+    private static string[] Textos(IReadOnlyList<ArquivoAConverter> arquivos) => [.. arquivos.Cast<ArquivoPdfAConverter>()
         .SelectMany(static arquivo => arquivo.MontarTabelas().Secoes).SelectMany(static secao => secao.Tabelas)
         .SelectMany(static tabela => tabela.Linhas).SelectMany(static linha => linha)];
 

@@ -31,6 +31,18 @@ public sealed class IdentificacaoDoArquivoDoAnexoTests
         DaListaDeEspera(numero, total).NomeDoArquivo.Should().Be(listaDeEspera);
     }
 
+    [Fact(DisplayName = "A planilha traz o anexo inteiro: o título e o nome do arquivo não têm número de parte, e a extensão é ods")]
+    public void DaPlanilha_SemNumeroDeParte_ComExtensaoOds()
+    {
+        IdentificacaoDoArquivoDoAnexo classificacao = IdentificacaoDoArquivoDoAnexo.DaPlanilhaDaClassificacao(Preliminar);
+        IdentificacaoDoArquivoDoAnexo listaDeEspera = IdentificacaoDoArquivoDoAnexo.DaPlanilhaDaListaDeEspera(Preliminar);
+
+        (classificacao.Titulo, classificacao.NomeDoArquivo).Should()
+            .Be(("Anexo I – Classificação" + FimDoTitulo, "psr-2027-edital-50 – Resultado preliminar – Anexo I.ods"));
+        (listaDeEspera.Titulo, listaDeEspera.NomeDoArquivo).Should()
+            .Be(("Anexo II – Lista de espera" + FimDoTitulo, "psr-2027-edital-50 – Resultado preliminar – Anexo II.ods"));
+    }
+
     [Fact(DisplayName = "O resultado preliminar e o definitivo do mesmo item têm título e nome de arquivo diferentes")]
     public void Da_PreliminarEDefinitivo_Diferem()
     {
