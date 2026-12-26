@@ -47,11 +47,11 @@ public sealed class SituacaoDosConvocados(
         await envios.SemConcluirAsync(chamada, envio, inscricaoIds, cancellationToken).ConfigureAwait(false),
         envio.EnvioAberto(chamada.Origem.Instante) ? SituacaoDoConvocado.AindaPodeEnviar : SituacaoDoConvocado.SemEnvio);
 
-    // Quem não passa por nenhuma análise do resultado não tem o que esperar, e nada fica pendente por ela.
+    // Quem nenhuma banca do resultado avalia fica pendente: a conferência o conta entre os que impedem, e é nesta lista que ele é achado.
     private static SituacaoDoConvocado ComEnvio(IEnumerable<AnaliseDoConvocado> daPessoa, PareceresDosConvocados pareceres)
     {
         AnaliseDoConvocado[] analises = [.. daPessoa];
-        return new(analises.All(static analise => analise.ParecerVigenteId is not null)
+        return new(analises.Length > 0 && analises.All(static analise => analise.ParecerVigenteId is not null)
                 ? ParticipacaoNoResultadoPreliminar.Avaliada
                 : ParticipacaoNoResultadoPreliminar.Pendente,
             [.. analises.Select(analise => Analise(analise, pareceres))]);
