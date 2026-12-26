@@ -2,7 +2,6 @@ namespace Unifesspa.UniPlus.Selecao.Domain.Services;
 
 using System.Text.Json;
 
-using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -61,10 +60,9 @@ internal static class ConteudoDoComprovanteDaConvocacao
     // que ela é «Você»; o das demais é dado delas e o comprovante não precisa dele.
     private static OcorrenciaDeGrupoInscricao SoAIdentidade(AvaliacaoOcorrencia ocorrencia)
     {
-        Dictionary<string, JsonElement> parentesco = ocorrencia.Dados
-            .Where(static d => d.Key == CandidatoComoMembro.DadoParentesco && d.Value is { Estado: EstadoDado.Resolvido, Valor: not null })
-            .ToDictionary(static d => d.Key, static d => d.Value.Valor!.Value, StringComparer.Ordinal);
-        return new(ocorrencia.Id, CandidatoComoMembro.EhDoCandidato(parentesco)
-            ? parentesco : new Dictionary<string, JsonElement>(StringComparer.Ordinal));
+        Dictionary<string, JsonElement> parentesco = new(StringComparer.Ordinal);
+        if (CandidatoComoMembro.EhDoCandidato(ocorrencia.Dados))
+            parentesco[CandidatoComoMembro.DadoParentesco] = ocorrencia.Dados[CandidatoComoMembro.DadoParentesco].Valor!.Value;
+        return new(ocorrencia.Id, parentesco);
     }
 }

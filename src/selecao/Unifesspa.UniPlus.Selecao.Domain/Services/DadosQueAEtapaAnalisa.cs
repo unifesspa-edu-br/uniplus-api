@@ -207,7 +207,7 @@ internal sealed class DadosQueAEtapaAnalisa
         MostraCpfEFamilia
             ? new DocumentosDispensadosPorResposta(formulario, Membros(formulario),
                     _campos.Select(static campo => campo.DadoCodigo).ToHashSet(StringComparer.Ordinal))
-                .Entre(avaliados.Where(documento => _exigencias.DaEtapa.Contains(documento.Documento.Id)))
+                .Entre(avaliados.Where(documento => _exigencias.Abre(documento.Documento.Id)), _exigencias.DaEtapa)
             : null;
 
     private DadosAnalisados DadosDe(AvaliacaoFormulario formulario, DocumentoAvaliado[] vistos) => Reunir(formulario.Dados,

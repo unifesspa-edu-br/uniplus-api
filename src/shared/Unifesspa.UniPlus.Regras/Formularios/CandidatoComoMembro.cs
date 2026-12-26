@@ -6,6 +6,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Entradas;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Errors;
+using Unifesspa.UniPlus.Regras.ValueObjects;
 
 using CampoDoMembro = (string DadoCodigo, bool TemExibicao, Unifesspa.UniPlus.Regras.Formularios.Obrigatoriedade Obrigatoriedade, System.Collections.Generic.IReadOnlyList<Unifesspa.UniPlus.Regras.Formularios.RestricaoValor> Restricoes);
 
@@ -88,5 +89,15 @@ public static class CandidatoComoMembro
         return respostas.TryGetValue(DadoParentesco, out JsonElement parentesco)
             && parentesco.ValueKind == JsonValueKind.String
             && parentesco.GetString() == ProprioCandidato;
+    }
+
+    /// <summary>A ocorrência já avaliada é a do próprio candidato; sem o parentesco resolvido, não se sabe, e a resposta é não.</summary>
+    public static bool EhDoCandidato(IReadOnlyDictionary<string, DadoResolvido> dados)
+    {
+        ArgumentNullException.ThrowIfNull(dados);
+
+        return dados.TryGetValue(DadoParentesco, out DadoResolvido? parentesco)
+            && parentesco is { Estado: EstadoDado.Resolvido, Valor: { } valor }
+            && EhDoCandidato(new Dictionary<string, JsonElement>(StringComparer.Ordinal) { [DadoParentesco] = valor });
     }
 }
