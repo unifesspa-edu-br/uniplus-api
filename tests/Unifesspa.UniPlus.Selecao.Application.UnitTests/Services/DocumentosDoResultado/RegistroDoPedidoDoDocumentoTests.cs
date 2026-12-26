@@ -137,14 +137,19 @@ public sealed class RegistroDoPedidoDoDocumentoTests
     {
         DocumentoDoResultado documento = Documento();
         if (situacao == SituacaoDoDocumentoDoResultado.Pronto)
-            documento.Concluir([Gerado(documento, AnexoDoResultado.Classificacao), Gerado(documento, AnexoDoResultado.ListaDeEspera)], PedidoEm);
+            documento.Concluir(
+            [
+                Gerado(documento, AnexoDoResultado.Classificacao), Gerado(documento, AnexoDoResultado.ListaDeEspera),
+                Gerado(documento, AnexoDoResultado.Classificacao, FormatoDeDocumento.Ods),
+                Gerado(documento, AnexoDoResultado.ListaDeEspera, FormatoDeDocumento.Ods),
+            ], PedidoEm);
         return documento;
     }
 
-    private static Domain.ValueObjects.ArquivoGerado Gerado(DocumentoDoResultado documento, AnexoDoResultado anexo)
+    private static Domain.ValueObjects.ArquivoGerado Gerado(
+        DocumentoDoResultado documento, AnexoDoResultado anexo, FormatoDeDocumento formato = FormatoDeDocumento.Pdf)
     {
-        DocumentoAPublicar registro = DocumentoAPublicar.IniciarGerado(
-            documento.ProcessoSeletivoId, "anexo.pdf", FormatoDeDocumento.Pdf, documento.PrazoAte);
+        DocumentoAPublicar registro = DocumentoAPublicar.IniciarGerado(documento.ProcessoSeletivoId, "anexo", formato, documento.PrazoAte);
         registro.RegistrarGerado(2048, new string('d', 64), PedidoEm);
         return new(anexo, 1, 1, registro, []);
     }

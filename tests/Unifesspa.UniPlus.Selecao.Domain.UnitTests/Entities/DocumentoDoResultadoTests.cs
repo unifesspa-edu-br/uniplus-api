@@ -155,7 +155,8 @@ public sealed class DocumentoDoResultadoTests
 
         (documento.CalculoId, documento.ChamadaId, documento.VersaoDoModelo).Should()
             .Be(((Guid?)null, chamada, VersaoDoModeloDoDocumento.DaHabilitacao));
-        documento.Concluir([Arquivo(AnexoDoResultado.ResultadoDaHabilitacao)], GeradoEm).Should().BeTrue();
+        documento.Concluir([Arquivo(AnexoDoResultado.ResultadoDaHabilitacao), Planilha(AnexoDoResultado.ResultadoDaHabilitacao)], GeradoEm)
+            .Should().BeTrue();
     }
 
     [Theory(DisplayName = "Pedida outra emissão, o pronto fica substituído, a geração no prazo é descartada e a vencida é falha")]

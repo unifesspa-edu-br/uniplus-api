@@ -6,7 +6,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.DocumentosDoResult
 /// </summary>
 public static class VersaoDoModeloDoDocumento
 {
-    public const int DaClassificacao = 1;
+    public const int DaClassificacao = 2;
 
     public const int DaHabilitacao = 1;
 }

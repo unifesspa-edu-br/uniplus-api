@@ -21,12 +21,17 @@ using static PedidoDeTeste;
 /// </summary>
 internal sealed class CenarioDaGeracaoDoDocumento
 {
-    internal const int Arquivos = 2;
+    /// <summary>Os dois anexos da origem de teste, cada um em um PDF e uma planilha.</summary>
+    internal const int Arquivos = 4;
+
+    /// <summary>Os arquivos que passam pelo serviço de PDF.</summary>
+    internal const int Pdfs = 2;
 
     private readonly IArquivosAApagarRepository _arquivosAApagar = Substitute.For<IArquivosAApagarRepository>();
     private readonly IDocumentoAPublicarRepository _documentosAPublicar = Substitute.For<IDocumentoAPublicarRepository>();
     private readonly IUnitOfWork _unidadeDeTrabalho = Substitute.For<IUnitOfWork>();
     private readonly IGeradorDePdf _gerador = Substitute.For<IGeradorDePdf>();
+    private readonly IGeradorDePlanilha _geradorDePlanilha = Substitute.For<IGeradorDePlanilha>();
     private readonly IArmazenamentoDosArquivosVerificados _armazenamento = Substitute.For<IArmazenamentoDosArquivosVerificados>();
     private readonly IDocumentosDoResultadoRepository _documentos = Substitute.For<IDocumentosDoResultadoRepository>();
     private readonly ILogger<GeracaoDoDocumentoDoResultado> _logger = Substitute.For<ILogger<GeracaoDoDocumentoDoResultado>>();
@@ -83,7 +88,8 @@ internal sealed class CenarioDaGeracaoDoDocumento
     {
         OrigensDoDocumento origens = new(Origem);
         ConferenciaDosDadosDoDocumento conferencia = new(Gravacao, origens);
-        GravacaoDosArquivosDoDocumento arquivos = new(_arquivosAApagar, _unidadeDeTrabalho, _gerador, _armazenamento, _documentosAPublicar, Relogio);
+        GravacaoDosArquivosDoDocumento arquivos = new(
+            _arquivosAApagar, _unidadeDeTrabalho, _gerador, _geradorDePlanilha, _armazenamento, _documentosAPublicar, Relogio);
         FimDaGeracaoDoDocumento fim = new(Gravacao, _documentos, origens, conferencia, arquivos, Relogio);
         return new(_documentos, conferencia, new(Nomes), arquivos, fim, Relogio, _logger);
     }
@@ -108,6 +114,7 @@ internal sealed class CenarioDaGeracaoDoDocumento
     {
         _gerador.GerarAsync(Arg.Any<DocumentoComTabelas>(), Arg.Any<CancellationToken>())
             .Returns(chamada => ConverterAsync(chamada.ArgAt<CancellationToken>(1)));
+        _geradorDePlanilha.Gerar(Arg.Any<PlanilhaDoResultado>()).Returns(_ => GerarPlanilha());
         _armazenamento.When(static destino => destino.GravarAsync(
                 Arg.Any<string>(), Arg.Any<ReadOnlyMemory<byte>>(), Arg.Any<string>(), Arg.Any<CancellationToken>()))
             .Do(chamada => Passar("gravar", () =>
@@ -123,6 +130,13 @@ internal sealed class CenarioDaGeracaoDoDocumento
         Passar("converter", () => AoConverter(Conversoes, cancellationToken));
         await AntesDeTerminarAConversao();
         return "%PDF-1.7 arquivo fictício"u8.ToArray();
+    }
+
+    private byte[] GerarPlanilha()
+    {
+        HouveTransacaoNaConversao |= Gravacao.TransacaoAberta;
+        Passar("planilha", static () => { });
+        return "PK planilha fictícia"u8.ToArray();
     }
 
     private void ComAsLeiturasDoDocumento()

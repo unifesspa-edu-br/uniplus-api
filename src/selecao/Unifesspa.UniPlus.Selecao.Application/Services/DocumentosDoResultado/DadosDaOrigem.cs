@@ -15,7 +15,7 @@ internal abstract class DadosDaOrigem
     /// <summary>Os dados de nome a decifrar; vazia quando o documento não mostra nome.</summary>
     public abstract IReadOnlyList<NomeGravado> Nomes { get; }
 
-    /// <summary>Divide os anexos em arquivos, na ordem de publicação. Não usa o banco.</summary>
+    /// <summary>Os arquivos dos anexos, em cada formato, na ordem de publicação. Não usa o banco.</summary>
     /// <param name="nomes">O nome de exibição por inscrição, decifrado de <see cref="Nomes"/>.</param>
     /// <param name="assinantes">A lista gravada no pedido do documento.</param>
     /// <exception cref="ArgumentException">Falta um dado de que os arquivos dependem.</exception>

@@ -65,13 +65,22 @@ internal sealed class CenarioDoDocumentoDoResultado
         new(new ConfiguracaoVigenteDoProcesso(_publicado.Processos, _publicado.Codecs), Documentos, _arquivos,
             new((conta ?? ContaComAsDuas()).Verificador), Relogio);
 
-    /// <summary>Termina a geração com uma parte da lista de espera e duas da classificação, a segunda com as inscrições dadas.</summary>
-    internal void Concluir(params Guid[] inscricoesDaSegundaParte) => Documento.Concluir(
+    /// <summary>
+    /// Termina a geração com a planilha de cada anexo, uma parte em PDF da lista de espera e duas da classificação, a segunda com as
+    /// inscrições dadas.
+    /// </summary>
+    internal void Concluir(params Guid[] inscricoesDaSegundaParte)
+    {
+        Guid daPrimeiraParte = Guid.CreateVersion7();
+        Documento.Concluir(
         [
+            new(AnexoDoResultado.ListaDeEspera, 1, 1, Gravado("anexo-ii.ods", 350, FormatoDeDocumento.Ods), []),
             new(AnexoDoResultado.ListaDeEspera, 1, 1, Gravado("anexo-ii.pdf", 300), []),
+            new(AnexoDoResultado.Classificacao, 1, 1, Gravado("anexo-i.ods", 250, FormatoDeDocumento.Ods), [daPrimeiraParte, .. inscricoesDaSegundaParte]),
             new(AnexoDoResultado.Classificacao, 2, 2, Gravado("anexo-i-parte-2.pdf", 200), inscricoesDaSegundaParte),
-            new(AnexoDoResultado.Classificacao, 1, 2, Gravado("anexo-i-parte-1.pdf", 100), [Guid.CreateVersion7()]),
+            new(AnexoDoResultado.Classificacao, 1, 2, Gravado("anexo-i-parte-1.pdf", 100), [daPrimeiraParte]),
         ], PedidoEm.AddMinutes(2));
+    }
 
     // A segunda pessoa da lista não podia assinar no momento do pedido.
     private static AssinantesDaEmissao Assinantes { get; } = AssinantesDaEmissao.Criar(
@@ -87,9 +96,9 @@ internal sealed class CenarioDoDocumentoDoResultado
         Documentos.ObterDeCalculoDoItemAsync(ProcessoId, itemDoEdital, Documento.Id, Arg.Any<CancellationToken>()).Returns(Documento);
     }
 
-    private DocumentoAPublicar Gravado(string nome, long tamanho)
+    private DocumentoAPublicar Gravado(string nome, long tamanho, FormatoDeDocumento formato = FormatoDeDocumento.Pdf)
     {
-        DocumentoAPublicar documento = DocumentoAPublicar.IniciarGerado(ProcessoId, nome, FormatoDeDocumento.Pdf, PrazoAte);
+        DocumentoAPublicar documento = DocumentoAPublicar.IniciarGerado(ProcessoId, nome, formato, PrazoAte);
         documento.RegistrarGerado(tamanho, new string('d', 64), PedidoEm.AddMinutes(1));
         _gravados.Add(documento);
         return documento;

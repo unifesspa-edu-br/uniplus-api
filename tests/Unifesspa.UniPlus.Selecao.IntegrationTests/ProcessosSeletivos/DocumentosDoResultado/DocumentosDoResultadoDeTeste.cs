@@ -44,15 +44,15 @@ internal static class DocumentosDoResultadoDeTeste
         return calculo;
     }
 
-    /// <summary>O registro de um PDF que o sistema já gravou.</summary>
-    internal static DocumentoAPublicar Gravado(Guid processoId)
+    /// <summary>O registro de um arquivo que o sistema já gravou.</summary>
+    internal static DocumentoAPublicar Gravado(Guid processoId, FormatoDeDocumento formato = FormatoDeDocumento.Pdf)
     {
-        DocumentoAPublicar documento = DocumentoAPublicar.IniciarGerado(processoId, "Resultado preliminar – Anexo I", FormatoDeDocumento.Pdf, PrazoAte);
+        DocumentoAPublicar documento = DocumentoAPublicar.IniciarGerado(processoId, "Resultado preliminar – Anexo I", formato, PrazoAte);
         documento.RegistrarGerado(2048, new string('a', 64), GeradoEm);
         return documento;
     }
 
-    /// <summary>Grava um documento na situação indicada; o pronto tem um arquivo com as inscrições dadas.</summary>
+    /// <summary>Grava um documento na situação indicada; o pronto tem os arquivos com as inscrições dadas.</summary>
     internal static async Task<DocumentoDoResultado> GravarAsync(
         UniPlusDbContext contexto, CalculoDaClassificacao calculo, char digito, SituacaoDoDocumentoDoResultado situacao, params Guid[] inscricoes)
     {
@@ -74,13 +74,22 @@ internal static class DocumentosDoResultadoDeTeste
             _ => true,
         };
 
-    /// <summary>Conclui o documento com um arquivo por anexo, acrescentados ao contexto. As inscrições ficam no da classificação.</summary>
+    /// <summary>
+    /// Conclui o documento com o PDF e a planilha de cada anexo, acrescentados ao contexto. As inscrições ficam nos da classificação.
+    /// </summary>
     internal static bool Concluir(UniPlusDbContext contexto, DocumentoDoResultado documento, params Guid[] inscricoes)
     {
-        DocumentoAPublicar classificacao = Gravado(documento.ProcessoSeletivoId);
-        DocumentoAPublicar listaDeEspera = Gravado(documento.ProcessoSeletivoId);
-        contexto.AddRange(classificacao, listaDeEspera);
-        return documento.Concluir(
-            [new(AnexoDoResultado.Classificacao, 1, 1, classificacao, inscricoes), new(AnexoDoResultado.ListaDeEspera, 1, 1, listaDeEspera, [])], GeradoEm);
+        ArquivoGerado[] arquivos =
+        [
+            Arquivo(documento, AnexoDoResultado.Classificacao, FormatoDeDocumento.Pdf, inscricoes),
+            Arquivo(documento, AnexoDoResultado.ListaDeEspera, FormatoDeDocumento.Pdf, []),
+            Arquivo(documento, AnexoDoResultado.Classificacao, FormatoDeDocumento.Ods, inscricoes),
+            Arquivo(documento, AnexoDoResultado.ListaDeEspera, FormatoDeDocumento.Ods, []),
+        ];
+        contexto.AddRange(arquivos.Select(static arquivo => arquivo.Documento));
+        return documento.Concluir(arquivos, GeradoEm);
     }
+
+    private static ArquivoGerado Arquivo(DocumentoDoResultado documento, AnexoDoResultado anexo, FormatoDeDocumento formato, Guid[] inscricoes) =>
+        new(anexo, 1, 1, Gravado(documento.ProcessoSeletivoId, formato), inscricoes);
 }

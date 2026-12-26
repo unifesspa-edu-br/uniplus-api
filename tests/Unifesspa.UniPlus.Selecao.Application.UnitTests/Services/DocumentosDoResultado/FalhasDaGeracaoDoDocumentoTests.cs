@@ -37,8 +37,8 @@ public sealed class FalhasDaGeracaoDoDocumentoTests
         cenario.Mensagens.Should().ContainSingle().Which.Should().Contain(motivo.ToString());
     }
 
-    [Fact(DisplayName = "O serviço de PDF cai no segundo arquivo: o primeiro continua marcado para apagar e nenhum é registrado")]
-    public async Task Gerar_FalhaNoSegundoArquivo_NadaFicaPronto()
+    [Fact(DisplayName = "O serviço de PDF cai no segundo PDF: os arquivos anteriores continuam marcados para apagar e nenhum é registrado")]
+    public async Task Gerar_FalhaNoSegundoPdf_NadaFicaPronto()
     {
         CenarioDaGeracaoDoDocumento cenario = new();
         cenario.AoConverter = static (conversao, _) =>
@@ -49,8 +49,8 @@ public sealed class FalhasDaGeracaoDoDocumentoTests
 
         await cenario.GerarAsync();
 
-        cenario.ChavesGravadas.Should().ContainSingle();
-        ConferirTerminadoSemArquivos(cenario, SituacaoDoDocumentoDoResultado.Falhou);
+        cenario.ChavesGravadas.Should().HaveCount(2);
+        ConferirTerminadoSemArquivos(cenario, SituacaoDoDocumentoDoResultado.Falhou, marcados: 3);
     }
 
     [Fact(DisplayName = "A origem que não consegue ler os dados faz a geração falhar, sem converter nada")]

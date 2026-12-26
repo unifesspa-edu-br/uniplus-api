@@ -15,6 +15,7 @@ using Unifesspa.UniPlus.Selecao.Application.Queries.DocumentosDoResultado;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 
 /// <summary>Abre a segunda parte da classificação, o arquivo cujas inscrições o teste escolhe.</summary>
@@ -47,6 +48,22 @@ public sealed class AcessoAoArquivoDoResultadoTests
                 Arg.Any<DecisaoPermitida>(), Arg.Any<string>(), Arg.Any<IReadOnlyCollection<Guid>>(), true, Arg.Any<CancellationToken>());
             _ = _armazenamento.GerarUrlDeLeituraAsync(Arg.Any<string>(), "anexo-i-parte-2.pdf", Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>());
         });
+    }
+
+    [Fact(DisplayName = "A planilha abre como o PDF, com o nome dela, e a leitura é registrada em cada inscrição do anexo inteiro")]
+    public async Task Obter_Planilha_RegistraAsInscricoesDoAnexo()
+    {
+        Guid daSegundaParte = Guid.CreateVersion7();
+        CenarioDoDocumentoDoResultado cenario = await ProntoAsync([daSegundaParte]);
+        DecisoesDeAcessoDeTeste conta = cenario.ContaComAsDuas();
+        ArquivoDoResultado planilha = cenario.Documento.Arquivos.First(static arquivo => arquivo.Formato == FormatoDeDocumento.Ods);
+
+        (await AbrirAsync(cenario, conta, arquivoId: planilha.Id)).IsSuccess.Should().BeTrue();
+
+        planilha.InscricaoIds.Should().HaveCount(2).And.Contain(daSegundaParte);
+        await conta.RegistrouCadaInscricaoComAsync(Sensiveis, [.. planilha.InscricaoIds]);
+        await _armazenamento.Received(1).GerarUrlDeLeituraAsync(
+            Arg.Any<string>(), "anexo-i.ods", Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "As inscrições são registradas em grupos de 500, uma vez cada")]

@@ -85,13 +85,15 @@ public static class SelecaoCodegenRegistration
     private static void OptInDaAgendaDeLimpezaDeArquivos(WolverineOptions opts) =>
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IArquivosAApagarRepository>();
 
-    // O pedido, a geração e a consulta do documento: os repositórios são internos, e o gerador de PDF e o armazenamento nascem de fábrica.
+    // O pedido, a geração e a consulta do documento: os repositórios e o gerador de planilha são internos, e o gerador de PDF e o
+    // armazenamento nascem de fábrica.
     private static void OptInDoDocumentoDoResultado(WolverineOptions opts)
     {
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IDocumentosDoResultadoRepository>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IGravacaoDoFimDaGeracao>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<INomesDasInscricoes>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IGeradorDePdf>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IGeradorDePlanilha>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<Unifesspa.UniPlus.Application.Abstractions.Storage.IArmazenamentoDosArquivosVerificados>();
     }
 

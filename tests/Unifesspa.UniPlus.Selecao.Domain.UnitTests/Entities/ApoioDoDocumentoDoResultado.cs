@@ -34,10 +34,10 @@ internal static class ApoioDoDocumentoDoResultado
         DocumentoDoResultado documento = Pedido();
         _ = situacao switch
         {
-            SituacaoDoDocumentoDoResultado.Pronto => documento.Concluir([Arquivo(), Arquivo(AnexoDoResultado.ListaDeEspera)], GeradoEm),
+            SituacaoDoDocumentoDoResultado.Pronto => documento.Concluir(Completos(), GeradoEm),
             SituacaoDoDocumentoDoResultado.Falhou => documento.Falhar(FalhaNaGeracaoDoDocumento.ServicoIndisponivel),
             SituacaoDoDocumentoDoResultado.Descartado => documento.Descartar(),
-            SituacaoDoDocumentoDoResultado.Substituido => documento.Concluir([Arquivo(), Arquivo(AnexoDoResultado.ListaDeEspera)], GeradoEm)
+            SituacaoDoDocumentoDoResultado.Substituido => documento.Concluir(Completos(), GeradoEm)
                 && documento.EncerrarPorNovaEmissao(GeradoEm),
             _ => true,
         };
@@ -47,6 +47,14 @@ internal static class ApoioDoDocumentoDoResultado
     internal static ArquivoGerado Arquivo(
         AnexoDoResultado anexo = AnexoDoResultado.Classificacao, int parte = 1, int total = 1, DocumentoAPublicar? documento = null, params Guid[] inscricoes) =>
         new(anexo, parte, total, documento ?? Gravado(), inscricoes);
+
+    internal static ArquivoGerado Planilha(
+        AnexoDoResultado anexo = AnexoDoResultado.Classificacao, DocumentoAPublicar? documento = null, params Guid[] inscricoes) =>
+        new(anexo, 1, 1, documento ?? Gravado(formato: FormatoDeDocumento.Ods), inscricoes);
+
+    /// <summary>Os arquivos de um documento da classificação com uma parte por anexo: o PDF e a planilha de cada um.</summary>
+    internal static ArquivoGerado[] Completos() =>
+        [Arquivo(), Arquivo(AnexoDoResultado.ListaDeEspera), Planilha(), Planilha(AnexoDoResultado.ListaDeEspera)];
 
     /// <summary>O registro de um arquivo que o sistema já gravou.</summary>
     internal static DocumentoAPublicar Gravado(Guid? processo = null, FormatoDeDocumento formato = FormatoDeDocumento.Pdf)

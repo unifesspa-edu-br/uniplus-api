@@ -4,6 +4,7 @@ using System.Collections.Concurrent;
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 
 using static CenarioDaGeracaoDoDocumento;
@@ -11,20 +12,33 @@ using static PedidoDeTeste;
 
 public sealed class GeracaoDoDocumentoDoResultadoTests
 {
-    [Fact(DisplayName = "A geração marca a remoção, converte e grava um arquivo de cada vez, e o documento fica pronto")]
+    [Fact(DisplayName = "A geração marca a remoção, gera e grava um arquivo de cada vez, e o documento fica pronto")]
     public async Task Gerar_SemFalha_FicaProntoNaOrdem()
     {
         CenarioDaGeracaoDoDocumento cenario = new();
 
         await cenario.GerarAsync();
 
-        string[] umArquivo = ["agendar", "salvar", "converter", "gravar"];
-        cenario.Passos.Should().Equal([.. umArquivo, .. umArquivo]);
+        string[] umAnexo = ["agendar", "salvar", "converter", "gravar", "agendar", "salvar", "planilha", "gravar"];
+        cenario.Passos.Should().Equal([.. umAnexo, .. umAnexo]);
         cenario.Documento.Situacao.Should().Be(SituacaoDoDocumentoDoResultado.Pronto);
         cenario.Documento.Arquivos.Select(static arquivo => (arquivo.Anexo, arquivo.Formato)).Should().Equal(
-            (AnexoDoResultado.Classificacao, FormatoDeDocumento.Pdf), (AnexoDoResultado.ListaDeEspera, FormatoDeDocumento.Pdf));
+            (AnexoDoResultado.Classificacao, FormatoDeDocumento.Pdf), (AnexoDoResultado.Classificacao, FormatoDeDocumento.Ods),
+            (AnexoDoResultado.ListaDeEspera, FormatoDeDocumento.Pdf), (AnexoDoResultado.ListaDeEspera, FormatoDeDocumento.Ods));
         cenario.Registrados.Select(static registro => registro.ObjectKey).Should().Equal(cenario.ChavesGravadas);
         cenario.RemocoesMarcadas.Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "Cada arquivo é registrado com o nome e o tipo de mídia do formato dele")]
+    public async Task Gerar_PdfEPlanilha_RegistraNomeETipoDeMidia()
+    {
+        CenarioDaGeracaoDoDocumento cenario = new();
+
+        await cenario.GerarAsync();
+
+        cenario.Registrados.Select(static registro => (registro.NomeArquivo, registro.TipoDeMidia)).Should().Equal(
+            ("classificacao.pdf", TiposDeMidiaDeArquivo.Pdf), ("classificacao.ods", TiposDeMidiaDeArquivo.Ods),
+            ("lista-de-espera.pdf", TiposDeMidiaDeArquivo.Pdf), ("lista-de-espera.ods", TiposDeMidiaDeArquivo.Ods));
     }
 
     [Fact(DisplayName = "A origem monta os arquivos com os nomes decifrados e a lista de assinantes gravada no pedido")]
@@ -38,14 +52,14 @@ public sealed class GeracaoDoDocumentoDoResultadoTests
         cenario.Origem.AssinantesRecebidos!.Posicoes.Should().Equal(OrigemDeTeste.Assinantes.Posicoes);
     }
 
-    [Fact(DisplayName = "Nenhuma transação fica aberta enquanto um arquivo é convertido")]
+    [Fact(DisplayName = "Nenhuma transação fica aberta enquanto um arquivo é gerado")]
     public async Task Gerar_DuranteAConversao_SemTransacao()
     {
         CenarioDaGeracaoDoDocumento cenario = new();
 
         await cenario.GerarAsync();
 
-        cenario.Conversoes.Should().Be(Arquivos);
+        cenario.Conversoes.Should().Be(Pdfs);
         cenario.HouveTransacaoNaConversao.Should().BeFalse();
     }
 
@@ -133,7 +147,7 @@ public sealed class GeracaoDoDocumentoDoResultadoTests
 
         cenario.Documento.Falha.Should().Be(FalhaNaGeracaoDoDocumento.TempoEsgotado);
         cenario.Registrados.Should().BeEmpty();
-        cenario.RemocoesMarcadas.Should().ContainSingle();
+        cenario.RemocoesMarcadas.Should().HaveCount(Arquivos - 1);
     }
 
     [Fact(DisplayName = "A remoção de cada arquivo é marcada para 24 horas depois do prazo da geração")]
@@ -170,12 +184,14 @@ public sealed class GeracaoDoDocumentoDoResultadoTests
             cenario.Documento.Descartar();
     }
 
-    internal static void ConferirTerminadoSemArquivos(CenarioDaGeracaoDoDocumento cenario, SituacaoDoDocumentoDoResultado situacao)
+    /// <param name="marcados">Quantos arquivos a geração chegou a começar.</param>
+    internal static void ConferirTerminadoSemArquivos(
+        CenarioDaGeracaoDoDocumento cenario, SituacaoDoDocumentoDoResultado situacao, int marcados = Arquivos)
     {
         cenario.Documento.Situacao.Should().Be(situacao);
         cenario.Documento.Arquivos.Should().BeEmpty();
         cenario.Registrados.Should().BeEmpty();
-        cenario.RemocoesMarcadas.Select(static marcada => marcada.ObjectKey).Should().HaveCount(Arquivos).And.Contain(cenario.ChavesGravadas);
+        cenario.RemocoesMarcadas.Select(static marcada => marcada.ObjectKey).Should().HaveCount(marcados).And.Contain(cenario.ChavesGravadas);
     }
 
     private sealed class ConversoesEmAberto

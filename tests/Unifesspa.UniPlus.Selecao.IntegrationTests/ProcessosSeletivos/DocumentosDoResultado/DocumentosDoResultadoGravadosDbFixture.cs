@@ -7,7 +7,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 
 /// <summary>
-/// Um banco com um documento do resultado em cada situação, o pronto com um arquivo, e um PDF gerado que nenhum documento usa. É gravado uma
+/// Um banco com um documento do resultado em cada situação, o pronto com os arquivos, e um PDF gerado que nenhum documento usa. É gravado uma
 /// vez para todos os testes da classe, que só tentam operações recusadas ou desfazem o que fizeram.
 /// </summary>
 public sealed class DocumentosDoResultadoGravadosDbFixture : IAsyncLifetime
