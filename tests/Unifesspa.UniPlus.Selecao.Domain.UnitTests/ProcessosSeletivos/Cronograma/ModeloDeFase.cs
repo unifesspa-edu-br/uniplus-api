@@ -34,6 +34,9 @@ internal sealed record ModeloDeFase(string Codigo, int Ordem)
 
     internal bool AgrupaEtapas { get; init; }
 
+    /// <summary>Nulo mantém o que o cadastro semeado daria ao código.</summary>
+    internal bool? OrganizadaEmChamadas { get; init; }
+
     internal bool NoMesmoMomentoDaAnterior { get; init; }
 
     internal IReadOnlyList<ProdutoDaFase> Produtos { get; init; } = [];
@@ -63,7 +66,7 @@ internal sealed record ModeloDeFase(string Codigo, int Ordem)
     internal FaseCronograma Criar() => FaseCronograma.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!, Origem(), Decisoes(), Publicacoes(), Bancas).Value!;
 
     internal OrigemDoTipoDeFase Origem() => OrigensDoTipoDeFaseDeTeste.Da(
-        OrigemId, Codigo, OrigemData, AgrupaEtapas, permitePedidoDeReenvio: false, ColetaInscricao, ColetaSolicitacaoIsencao).ComNome(Nome);
+        OrigemId, Codigo, OrigemData, AgrupaEtapas, permitePedidoDeReenvio: false, ColetaInscricao, ColetaSolicitacaoIsencao).ComNome(Nome).ComChamadas(OrganizadaEmChamadas);
 
     internal DecisoesDeCronogramaDaFase Decisoes() =>
         new(Ordem, Inicio, Fim, ComUnidade ? UnidadeResponsavel : null) { NoMesmoMomentoDaAnterior = NoMesmoMomentoDaAnterior };
