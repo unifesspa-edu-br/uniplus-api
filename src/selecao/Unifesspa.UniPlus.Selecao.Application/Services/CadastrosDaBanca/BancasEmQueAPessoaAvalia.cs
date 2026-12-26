@@ -27,7 +27,8 @@ public sealed class BancasEmQueAPessoaAvalia(ResolvedorDoAtoDaBancaDaEtapa resol
                 .PodeAsync(verificador, contexto.Ato, processoId, cancellationToken).ConfigureAwait(false);
             if (acesso is ResultadoDoAcesso.IdentidadeIncompleta) return Result<IReadOnlyList<BancaDeAvaliacaoDto>>.Failure(AcessoAoProcesso.Recusa(acesso));
             if (acesso is not ResultadoDoAcesso.Permitido) continue;
-            Result<LeitorDosCadastros> leitor = await quemLe.IdentificarAsync(contexto.Ato, processoId, cancellationToken).ConfigureAwait(false);
+            Result<LeitorDosCadastros> leitor = await quemLe
+                .IdentificarSemRegistrarAsync(contexto.Ato, processoId, cancellationToken).ConfigureAwait(false);
             if (leitor.IsSuccess) bancas.Add(Projetar(contexto, leitor.Value!));
         }
 

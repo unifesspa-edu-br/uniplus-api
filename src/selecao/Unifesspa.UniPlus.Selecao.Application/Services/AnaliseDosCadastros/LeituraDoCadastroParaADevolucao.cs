@@ -28,16 +28,12 @@ public sealed class LeituraDoCadastroParaADevolucao(QuemLeOsCadastros quemLe, IC
     internal async Task<Result<CadastroLidoParaADevolucao>> LerAsync(DevolverCadastroCommand command, CancellationToken cancellationToken)
     {
         Result<LeitorDosCadastros> leitor = await quemLe
-            .IdentificarAsync(command.AtoAutorizado, command.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false);
-        if (leitor.IsFailure)
-        {
-            return Result<CadastroLidoParaADevolucao>.ValidationFailure(leitor.Errors);
-        }
+            .IdentificarQuemConduzAsync(command.AtoAutorizado, command.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false);
 
         // Quem deixou de conduzir depois de a rota decidir o acesso não lê nada.
-        return leitor.Value!.Conduz
-            ? await LerDoCadastroAsync(command, leitor.Value!, cancellationToken).ConfigureAwait(false)
-            : Result<CadastroLidoParaADevolucao>.Failure(AtoAutorizadoDaBanca.DesignacaoMudou);
+        return leitor.IsFailure
+            ? Result<CadastroLidoParaADevolucao>.ValidationFailure(leitor.Errors)
+            : await LerDoCadastroAsync(command, leitor.Value!, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<Result<CadastroLidoParaADevolucao>> LerDoCadastroAsync(

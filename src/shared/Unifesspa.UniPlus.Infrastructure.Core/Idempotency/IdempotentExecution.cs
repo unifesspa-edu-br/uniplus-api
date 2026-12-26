@@ -132,7 +132,7 @@ public sealed partial class IdempotentExecution(
             return executado.ExceptionHandled;
         }
         if (DeveLiberar(executado, contexto.HttpContext.Response.StatusCode, posse.Pedido.DeveGravarMesmoNaRecusa))
-            await DesfazerELiberarAsync(reserva, posse).ConfigureAwait(false);
+            await DesfazerEExecutarAcoesAsync(reserva, posse).ConfigureAwait(false);
         else
             await ConfirmarAsync(contexto.HttpContext, reserva, posse, captura).ConfigureAwait(false);
         return true;
@@ -172,6 +172,17 @@ public sealed partial class IdempotentExecution(
         http.RequestAborted.ThrowIfCancellationRequested();
         Task<byte[]> cifra = encryption.EncryptAsync(IdempotencyOptions.EncryptionKeyName, captura.Content(), http.RequestAborted);
         return await cifra.WaitAsync(options.PrazoDaCifra, time, http.RequestAborted).ConfigureAwait(false);
+    }
+
+    // As ações rodam com a trava e a chave já soltas, e a falha de uma delas sobe antes de a recusa sair. O pedido que o cliente
+    // abandona não as interrompe.
+    private async Task DesfazerEExecutarAcoesAsync(ReservaDeIdempotencia reserva, PosseDaReserva posse)
+    {
+        await DesfazerELiberarAsync(reserva, posse).ConfigureAwait(false);
+        foreach (Func<CancellationToken, Task> acao in posse.Pedido.AcoesAposDesfazer)
+        {
+            await acao(CancellationToken.None).ConfigureAwait(false);
+        }
     }
 
     private async Task DesfazerELiberarAsync(ReservaDeIdempotencia reserva, PosseDaReserva posse)

@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services.VotacaoNasBancas;
 
 using Unifesspa.UniPlus.Authorization.Abstractions;
+using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.CadastrosDaBanca;
@@ -99,6 +100,11 @@ public sealed class ConsultaDaVotacao(LeituraDaAvaliacaoEmVotacao leitura, IVota
     }
 
     // Só pergunta: a consulta já decidiu e registrou o acesso.
-    private Task<bool> AvaliaAsync(PedidoNaVotacao pedido, CancellationToken cancellationToken) => DesignacaoSobTrava.ConferirAsync(
-        verificador, pedido.AtoAutorizado, pedido.ProcessoSeletivoId, PermissaoSelecao.AvaliacoesAvaliar.Requisito, cancellationToken);
+    private async Task<bool> AvaliaAsync(PedidoNaVotacao pedido, CancellationToken cancellationToken)
+    {
+        PermissionRequirement avaliar = PermissaoSelecao.AvaliacoesAvaliar.Requisito;
+        Result<ResourceContext> recurso = pedido.AtoAutorizado.Recurso(pedido.ProcessoSeletivoId, avaliar.Sensibilidade);
+        return recurso.IsSuccess && await verificador.PodeAsync(avaliar, recurso.Value!, cancellationToken)
+            .ConfigureAwait(false) == ResultadoDoAcesso.Permitido;
+    }
 }
