@@ -22,7 +22,8 @@ public sealed class ItemDaChamada(
     {
         DateTimeOffset agora = relogio.GetUtcNow();
         IReadOnlyList<ChamadaPublicadaView> publicadas = await chamadas.DoProcessoAsync(processoId, cancellationToken).ConfigureAwait(false);
-        ChamadaPublicadaView? chamada = publicadas.FirstOrDefault(lida => lida.ChamadaId == chamadaId && !lida.Excluida && lida.PublicadaEm <= agora);
+        ChamadaPublicadaView? chamada = publicadas.FirstOrDefault(
+            lida => lida.ChamadaId == chamadaId && ChamadasDoProcesso.PodeTerResultado(lida, agora));
 
         return chamada is null
             ? Result<IdentidadeDoItemDoEdital?>.Success(null)

@@ -22,6 +22,10 @@ public sealed class ChamadasDoProcesso(
         IReadOnlyList<ChamadaPublicadaView> publicadas = await chamadas.DoProcessoAsync(processoId, cancellationToken).ConfigureAwait(false);
         IReadOnlyList<VersaoConfiguracao> versoes = await processos.ObterVersoesAsync(processoId, cancellationToken).ConfigureAwait(false);
 
-        return new([.. publicadas.Where(chamada => !chamada.Excluida && chamada.PublicadaEm <= instante)], new(versoes, registroCodecs));
+        return new([.. publicadas.Where(chamada => PodeTerResultado(chamada, instante))], new(versoes, registroCodecs));
     }
+
+    /// <summary>Só a chamada publicada até o instante e não excluída tem resultado.</summary>
+    internal static bool PodeTerResultado(ChamadaPublicadaView chamada, DateTimeOffset instante) =>
+        !chamada.Excluida && chamada.PublicadaEm <= instante;
 }
