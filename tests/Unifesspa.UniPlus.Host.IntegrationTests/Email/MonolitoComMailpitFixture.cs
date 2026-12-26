@@ -61,6 +61,9 @@ public sealed class MonolitoComMailpitApiFactory : MonolitoApiFactory
         _portaSmtp = portaSmtp;
     }
 
+    /// <summary>Segura no relay, antes do envio, as mensagens da finalidade dada, como um servidor de e-mail lento.</summary>
+    internal RetencaoNoRelay? Retencao { get; set; }
+
     /// <summary>Quantas das próximas tentativas de entrega o relay deve recusar, como se estivesse fora do ar.</summary>
     public int FalhasPendentes
     {
@@ -142,9 +145,32 @@ public sealed class MonolitoComMailpitApiFactory : MonolitoApiFactory
                 throw new InvalidOperationException("Relay indisponível (simulado).");
             }
 
+            if (fabrica.Retencao is { } retencao) await retencao.EsperarAsync(mensagem.Finalidade, cancellationToken);
+
             await real.EnviarAsync(mensagem, aoIniciarEnvio, aoAceitar, cancellationToken);
         }
     }
+}
+
+internal sealed class RetencaoNoRelay(string finalidade)
+{
+    private readonly TaskCompletionSource _liberada = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private int _retidas;
+
+    public int Retidas => Volatile.Read(ref _retidas);
+
+    public Task EsperarAsync(string finalidadeDaMensagem, CancellationToken cancellationToken)
+    {
+        if (!string.Equals(finalidadeDaMensagem, finalidade, StringComparison.Ordinal))
+        {
+            return Task.CompletedTask;
+        }
+
+        Interlocked.Increment(ref _retidas);
+        return _liberada.Task.WaitAsync(cancellationToken);
+    }
+
+    public void Liberar() => _liberada.TrySetResult();
 }
 
 /// <summary>
