@@ -58,13 +58,17 @@ public sealed class ConteudoLidoPelaBanca(
                 });
     }
 
-    /// <summary>Os motivos que o edital deu à etapa, só dos tipos de decisão que a banca avalia.</summary>
+    /// <summary>
+    /// Os motivos que o edital deu à etapa, só dos tipos de decisão que a banca avalia. O de falta de envio dos documentos não vai à banca:
+    /// quem o aplica é o sistema.
+    /// </summary>
     private async Task<IReadOnlyList<MotivoParaDecidirDto>> MotivosAsync(CadastroNaVersao cadastro, CancellationToken cancellationToken)
     {
         IReadOnlyList<MotivoDeDecisaoDoProcesso>? daVersao = await motivos.ListarDaVersaoPublicadaAsync(
             cadastro.Encaminhamento.ProcessoSeletivoId, cadastro.Versao.NumeroDaVersao, cancellationToken).ConfigureAwait(false);
         BancaDaEtapa banca = cadastro.Banca;
-        return [.. (daVersao ?? []).Where(motivo => motivo.Lugar.EtapaProcessoId == banca.EtapaProcessoId && banca.Tipo.AvaliaODecisao(motivo.Tipo))
+        return [.. (daVersao ?? [])
+            .Where(motivo => motivo.Lugar.EtapaProcessoId == banca.EtapaProcessoId && banca.Tipo.AvaliaODecisao(motivo.Tipo) && !motivo.EhDaFaltaDeEnvio)
             .OrderBy(static motivo => motivo.Tipo).ThenBy(static motivo => motivo.Codigo.Valor, StringComparer.Ordinal)
             .Select(static motivo => new MotivoParaDecidirDto(motivo.MotivoDeDecisaoOrigemId, CodigoComRotulo<TipoMotivoDeDecisao>.De(motivo.Tipo),
                 motivo.Codigo.Valor, motivo.Descricao, CodigoComRotulo<SentidoDoMotivo>.De(motivo.Sentido)))];

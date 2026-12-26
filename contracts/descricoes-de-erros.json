@@ -28060,7 +28060,8 @@
       "codigo": "uniplus.selecao.parecer_da_banca.motivo_invalido",
       "requisitos": [],
       "oQueAconteceu": [
-        "O motivo escolhido não é um dos que o edital dá a esta banca para a decisão informada. O parecer não foi registrado."
+        "O motivo escolhido não é um dos que o edital dá a esta banca para a decisão informada. O parecer não foi registrado.",
+        "Na análise documental, o motivo de falta de envio dos documentos é aplicado pelo sistema, e a banca não o escolhe."
       ],
       "comoResolver": [
         "Escolha um dos motivos que o cadastro apresenta para a decisão."

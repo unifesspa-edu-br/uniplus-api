@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -20,6 +21,20 @@ public sealed class MotivoDeDecisaoDoProcessoTests
             ProcessoParaMotivos.LugarDaFase(processo, "INSCRICAO"),
             ProcessoParaMotivos.Motivo(TipoMotivoDeDecisao.Classificacao, "NOTA_ZERADA", SentidoDoMotivo.Desfavoravel),
             versaoDeEntrada);
+    }
+
+    [Theory(DisplayName = "Só o motivo da análise documental marcado como falta de envio é do sistema")]
+    [InlineData(TipoMotivoDeDecisao.AnaliseDocumental, "SEM_ENVIO", true)]
+    [InlineData(TipoMotivoDeDecisao.AnaliseDocumental, null, false)]
+    [InlineData(TipoMotivoDeDecisao.Classificacao, null, false)]
+    [InlineData(TipoMotivoDeDecisao.IsencaoDaTaxa, "CADASTRO_UNICO", false)]
+    public void EhDaFaltaDeEnvio_SoNaAnaliseDocumentalMarcada(TipoMotivoDeDecisao tipo, string? subclassificacao, bool esperado)
+    {
+        MotivoDeDecisao origem = MotivoDeDecisao.Criar(
+            new CamposDoMotivo(tipo.Codigo(), "MOTIVO", "Motivo", subclassificacao, SentidoDoMotivo.Desfavoravel)).Value!;
+        LugarDaDecisao lugar = LugarDaDecisao.DaFase(Guid.CreateVersion7());
+
+        MotivoDeDecisaoDoProcesso.Copiar(Guid.CreateVersion7(), lugar, origem, 1, justificativa: null).EhDaFaltaDeEnvio.Should().Be(esperado);
     }
 
     [Theory(DisplayName = "A escolha é pendente na versão em que entra e nas anteriores a ela, e deixa de ser na seguinte")]
