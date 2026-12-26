@@ -78,6 +78,16 @@ Capacidades avançadas (sagas, process managers, scheduled messages, event sourc
 > **Emenda (2026-11-22):** o teste de arquitetura que procurava referências a `MediatR.*` em todos os assemblies do produto foi retirado. O pacote não existe no repositório e a proibição está registrada nesta ADR; o teste carregava a solução inteira em cada execução do CI sem proteger regra de arquitetura que outra conferência não cubra.
 >
 > **Emenda (2026-11-29):** fora de Development, o código que o Wolverine gera para cada handler deixa de ser compilado no primeiro uso: é gerado na montagem da imagem e carregado em modo `Static`, conforme a [ADR-0180](0180-codigo-dos-handlers-gerado-na-montagem-da-imagem.md).
+>
+> **Emenda (2026-12-23):** `[NonTransactional]` passa a ser admitido também em dois comandos da Seleção, que consultam o vínculo ativo de graduação na API acadêmica e gravam o resultado: o da pessoa convocada, na habilitação, e o da unidade responsável pela fase, para os convocados da chamada publicada ainda sem resultado ([ADR-0198](0198-consulta-do-vinculo-ativo-de-graduacao-na-api-academica.md)). O motivo é não segurar uma conexão do banco enquanto a API acadêmica responde. Os dois cumprem estas condições:
+>
+> - nenhuma transação fica aberta durante a consulta externa;
+> - a consulta externa termina antes da gravação e, se falhar, nada é gravado;
+> - a gravação é uma única instrução SQL, com todas as pessoas do pedido, e não altera resultado já guardado.
+>
+> Fora das consultas, `[NonTransactional]` também já é usado na entrega de e-mail (`EntregaDeEmail`), que trata mensagem da fila e não é comando. Esta emenda registra essa exceção: cada etapa do envio precisa ficar gravada antes da seguinte, para que uma queda não cause o reenvio de um e-mail já aceito ([ADR-0192](0192-o-pedido-duravel-de-email-contem-so-referencia-e-finalidade.md)). As condições acima valem para os dois comandos, não para ela.
+>
+> Outro comando ou tratador de mensagem só usa `[NonTransactional]` com nova emenda a esta ADR, ainda que cumpra as condições. Um teste de arquitetura confere que, fora das consultas, só esses três o usam. A emenda de 2026-11-14 continua valendo para as consultas.
 
 ## Consequências
 
@@ -104,6 +114,7 @@ Capacidades avançadas (sagas, process managers, scheduled messages, event sourc
 
 - Fitness test ArchUnitNET `Stage1ArchitectureRulesTests.ApplicationEDomain_NaoDependemDeWolverine` (presente nos projetos de arquitetura de Seleção e Portal) falha o build se `Application.Abstractions`, as camadas Application ou Domain desses módulos importarem `Wolverine.*` (ver ADR-0012) — com a exceção estreita de `Wolverine.Attributes` registrada na emenda de 2026-08-04.
 - A proibição do MediatR no produto fica registrada nesta ADR, sem teste de arquitetura dedicado (emenda de 2026-11-22).
+- Teste de arquitetura: fora das consultas, só os comandos previstos na emenda de 2026-12-23 e a entrega de e-mail usam `[NonTransactional]`. Teste de integração: durante a espera pela API acadêmica, a verificação pedida pela pessoa convocada não mantém transação aberta.
 
 ## Prós e contras das opções
 

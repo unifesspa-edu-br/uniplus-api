@@ -322,4 +322,4 @@ O dado de origem `Integracao` pode ser semeado antes de a consulta que o preench
 
 Até a consulta existir, o dado não tem valor. A exigência que depende dele fica indicada como dependente de fase posterior e não impede o envio da inscrição. A ausência de valor nunca é lida como «não».
 
-O primeiro caso é `VINCULO_ATIVO_GRADUACAO_UNIFESSPA` ([api#3964](https://github.com/unifesspa-edu-br/uniplus-api/issues/3964)), usado na habilitação.
+O primeiro caso é `VINCULO_ATIVO_GRADUACAO_UNIFESSPA` ([api#3964](https://github.com/unifesspa-edu-br/uniplus-api/issues/3964)), usado na habilitação. A consulta que o preenche está na [ADR-0198](0198-consulta-do-vinculo-ativo-de-graduacao-na-api-academica.md).
