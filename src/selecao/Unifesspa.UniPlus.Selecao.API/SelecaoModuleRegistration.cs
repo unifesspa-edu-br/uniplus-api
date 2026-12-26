@@ -23,6 +23,7 @@ using Unifesspa.UniPlus.Selecao.Application.Registro;
 using Unifesspa.UniPlus.Selecao.Application.Services.EncaminhamentoAsBancas;
 using Unifesspa.UniPlus.Selecao.Infrastructure;
 using Unifesspa.UniPlus.Selecao.Infrastructure.DocumentoDaConfiguracao;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Observabilidade;
 
 /// <summary>
 /// Registro self-describing do módulo Selecao para o composition root do
@@ -169,6 +170,7 @@ public static class SelecaoModuleRegistration
                 $"{ReconciliacaoDaVerificacaoOptions.SectionName}: Prazo de pelo menos {ReconciliacaoDaVerificacaoOptions.PrazoMinimo} e PrazoMaximo não menor que ele, Intervalo de pelo menos {ReconciliacaoDaVerificacaoOptions.IntervaloMinimo} e TamanhoDoLote positivo.")
             .ValidateOnStart();
         services.AddHostedService<ReconciliacaoDaVerificacaoHostedService>();
+        services.AddMedidasDaVerificacaoDosArquivos();
     }
     private static void RegistrarEncerramentoDoPrazo(IServiceCollection services, IConfiguration configuration)
     {
