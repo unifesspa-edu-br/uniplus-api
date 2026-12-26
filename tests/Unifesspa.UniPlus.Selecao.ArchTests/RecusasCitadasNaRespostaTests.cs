@@ -12,6 +12,7 @@ using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.CadastrosDaBanca;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.NotasDoEnem;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.PareceresDaClassificacao;
+using Unifesspa.UniPlus.Selecao.Application.DTOs.Recursos;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.ResultadoDaChamada;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.VotacaoNasBancas;
 
@@ -63,6 +64,8 @@ public sealed class RecusasCitadasNaRespostaTests
             ParticipacaoTraduzida().ImpedimentosDoParecer.Select(static recusa => recusa.Codigo),
         [(typeof(ConferenciaDoResultadoPreliminarDto).FullName!, nameof(ConferenciaDoResultadoPreliminarDto.Impedimentos))] = static () =>
             ConferenciaTraduzida().Impedimentos.Select(static recusa => recusa.Codigo),
+        [(typeof(RecursoDaInscricaoDto).FullName!, nameof(RecursoDaInscricaoDto.Impedimento))] = static () =>
+            [RecursoTraduzido().Impedimento!.Codigo],
     };
 
     // Controle: uma lista de recusas declarada fora da aplicação também é encontrada pela varredura.
@@ -174,6 +177,10 @@ public sealed class RecusasCitadasNaRespostaTests
         PodeRegistrarParecer = false,
         ImpedimentosDoParecer = [new(CodigoDoDominio, string.Empty)],
     };
+
+    private static RecursoDaInscricaoDto RecursoTraduzido() =>
+        new RecursoDaInscricaoDto(Guid.Empty, null!, null!, [], null, false, false, new(CodigoDoDominio, string.Empty))
+            .ComCodigosPublicos(new CatalogoQueMarca());
 
     private sealed class CatalogoQueMarca : IDomainErrorMapper
     {

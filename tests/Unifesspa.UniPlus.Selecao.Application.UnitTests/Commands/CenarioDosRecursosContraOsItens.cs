@@ -99,7 +99,7 @@ internal sealed class CenarioDosRecursosContraOsItens
     internal RecursoContraOsItensPrevistos RecursoDosItens() =>
         new(
             _publicacao.Prazos, new ConfiguracaoVigenteDoProcesso(_publicacao.Processos, _publicacao.Codecs),
-            new([new ParticipacaoNaClassificacao()]));
+            new([new DecisoesDaPessoaNaClassificacao()]));
 
     private static FaseCronograma FaseDe(string codigo, Guid origem, RegraRecursoFase? recurso, params ProdutoDaFase[] produtos) =>
         FaseDaOrigem(origem, codigo, 1, recurso, produtos);

@@ -19,5 +19,5 @@ public sealed record ResultadoRecorrivel(
 {
     internal Guid? ChamadaId => Ato.OcorrenciaDaPublicacao?.ChamadaId;
 
-    internal PrazoDeRecursoAbertoDto PrazoParaExibir() => new(Prazo.InicioDaAdmissao, Prazo.InicioDaContagem, Prazo.FimExclusivo);
+    internal PrazoDeRecursoAbertoDto PrazoParaExibir() => PrazoDeRecursoAbertoDto.De(Prazo);
 }

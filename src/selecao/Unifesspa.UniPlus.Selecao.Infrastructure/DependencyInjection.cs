@@ -6,6 +6,8 @@ using Authorization;
 
 using Canonicalization;
 
+using Classificacao;
+
 using DocumentoDaConfiguracao;
 
 using Domain.Interfaces;
@@ -171,6 +173,7 @@ public static class SelecaoInfrastructureRegistration
     private static void AddPrazosERecursos(this IServiceCollection services)
     {
         services.AddScoped<IRecursosApresentados, RecursosApresentadosRepository>();
+        services.AddScoped<IResultadoDaPessoaNaClassificacao, ResultadoDaClassificacaoSemCalculoLigado>();
     }
 
     private static void AddCalculoDaClassificacao(this IServiceCollection services)

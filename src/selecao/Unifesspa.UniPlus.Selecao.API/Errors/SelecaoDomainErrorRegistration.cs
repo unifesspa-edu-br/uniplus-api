@@ -33,6 +33,7 @@ internal sealed class SelecaoDomainErrorRegistration : IDomainErrorRegistration
         .. ErrosDaContagemDoPrazoDeRecurso.Mapeamentos(),
         .. ErrosDaApuracaoDaHomologacao.Mapeamentos(),
         .. ErrosDoFormularioDoRecurso.Mapeamentos(),
+        .. ErrosDoRecursoApresentado.Mapeamentos(),
         .. ErrosDoEfeitoSuspensivo.Mapeamentos(),
         .. ErrosDaProvaPresencial.Mapeamentos(),
         .. ErrosDaAssinaturaDasFases.Mapeamentos(),

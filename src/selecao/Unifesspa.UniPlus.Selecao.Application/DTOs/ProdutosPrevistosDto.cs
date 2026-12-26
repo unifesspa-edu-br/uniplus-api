@@ -4,6 +4,7 @@ using System.ComponentModel;
 
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 
 /// <summary>Onde um item que o edital declara publicar está no registro dos atos do processo.</summary>
@@ -80,7 +81,11 @@ public sealed record PrazoDeRecursoAbertoDto(
     [property: Description("Instante em que a contagem do prazo começa.")]
     DateTimeOffset InicioDaContagem,
     [property: Description("Primeiro instante em que o recurso não é mais aceito.")]
-    DateTimeOffset EncerraEm);
+    DateTimeOffset EncerraEm)
+{
+    internal static PrazoDeRecursoAbertoDto De(PrazoDeRecurso prazo) =>
+        new(prazo.InicioDaAdmissao, prazo.InicioDaContagem, prazo.FimExclusivo);
+}
 
 /// <summary>
 /// Um item que o edital declara publicar, congelado com um <c>Id</c> próprio, e a situação dele no
