@@ -64,6 +64,14 @@ internal sealed class EnviosDoCadastro
     internal VinculoVerificado? Vinculo => ComprovantesDaConvocacao
         .Select(static comprovante => comprovante.Vinculo).FirstOrDefault(static vinculo => vinculo is not null);
 
+    /// <summary>
+    /// O vínculo com que se avaliam os documentos de um formulário: o do comprovante dele nesta convocação, ainda que sem resposta. Para o
+    /// formulário que não foi enviado nela, vale o da convocação.
+    /// </summary>
+    internal VinculoVerificado? VinculoDe(string formularioCodigo) =>
+        ComprovantesDaConvocacao.FirstOrDefault(comprovante => string.Equals(comprovante.FormularioCodigo, formularioCodigo, StringComparison.Ordinal))
+            is { } doFormulario ? doFormulario.Vinculo : Vinculo;
+
     /// <summary>O comprovante mais recente do envio informado.</summary>
     internal ComprovanteDoEnvio ComprovanteDe(Guid preenchimentoId)
     {

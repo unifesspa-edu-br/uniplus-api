@@ -36,7 +36,7 @@ public sealed class DocumentosQueAEtapaAnalisaTests
         RegraDeComprovacao deOutraEtapa = Exigir(OutraEtapa, ClassificacaoDeProtecao.Pessoal, (Escola, "PUBLICA"));
 
         DocumentosDaEtapa apurados = DaEtapa(aplicavel, naoExigida, semResposta, deOutraEtapa)
-            .ApurarComDocumentos(Respondido((Escola, "PUBLICA")), Nada).Value!;
+            .ApurarComDocumentos(Respondido((Escola, "PUBLICA")), Nada, new HashSet<Guid>()).Value!;
 
         apurados.Documentos.Select(documento => (documento.Documento, apurados.Indefinida(documento)))
             .Should().Equal((aplicavel.DocumentoExigido!, false), (semResposta.DocumentoExigido!, true));
@@ -52,7 +52,7 @@ public sealed class DocumentosQueAEtapaAnalisaTests
         RegraDeComprovacao daOutra = Exigir(OutraEtapa, ClassificacaoDeProtecao.Sensivel, (Deficiencia, "FISICA"));
 
         DocumentosDaEtapa apurados = DaEtapa(UmDos(daEtapa, daOutra))
-            .ApurarComDocumentos(Respondido((Deficiencia, "FISICA")), outroEntregue ? Entregue(daOutra) : Nada).Value!;
+            .ApurarComDocumentos(Respondido((Deficiencia, "FISICA")), outroEntregue ? Entregue(daOutra) : Nada, new HashSet<Guid>()).Value!;
 
         DocumentoAvaliado unico = apurados.Documentos.Should().ContainSingle().Subject;
         unico.Documento.Should().BeSameAs(daEtapa.DocumentoExigido);
@@ -94,7 +94,7 @@ public sealed class DocumentosQueAEtapaAnalisaTests
     {
         RegraDeComprovacao indefinida = Exigir(Etapa, ClassificacaoDeProtecao.Sensivel, (Escola, "PRIVADA"), (Deficiencia, "FISICA"));
 
-        DocumentosDaEtapa apurados = DaEtapa(indefinida).ApurarComDocumentos(Respondido((Escola, "PUBLICA")), Nada).Value!;
+        DocumentosDaEtapa apurados = DaEtapa(indefinida).ApurarComDocumentos(Respondido((Escola, "PUBLICA")), Nada, new HashSet<Guid>()).Value!;
 
         apurados.Documentos.Should().ContainSingle().Which.Should().Match<DocumentoAvaliado>(documento => apurados.Indefinida(documento));
         apurados.Dados.DoCandidato.Should().BeEmpty();
@@ -111,7 +111,7 @@ public sealed class DocumentosQueAEtapaAnalisaTests
             ExigenciasDaBanca.SoDaEtapa(configuracao, Etapa), configuracao, SemCalculados, FasePosteriorDeTeste.Nenhuma(configuracao));
 
         DocumentosDaEtapa apurados = daEtapa.ApurarComDocumentos(
-            deficiencia is null ? Respondido((Escola, "PUBLICA")) : Respondido((Escola, "PUBLICA"), (Deficiencia, deficiencia)), Nada).Value!;
+            deficiencia is null ? Respondido((Escola, "PUBLICA")) : Respondido((Escola, "PUBLICA"), (Deficiencia, deficiencia)), Nada, new HashSet<Guid>()).Value!;
 
         apurados.PublicoIndefinido.Should().Be(indefinido);
         apurados.Documentos.Should().HaveCount(indefinido ? 1 : 0).And.OnlyContain(documento => apurados.Indefinida(documento));
@@ -128,7 +128,7 @@ public sealed class DocumentosQueAEtapaAnalisaTests
         DadosQueAEtapaAnalisa daEtapa = new(ExibicaoDeTeste.Quando(Deficiencia, Operador.Igual, "FISICA"),
             ExigenciasDaBanca.SoDaEtapa(configuracao, Etapa), configuracao, SemCalculados, FasePosteriorDeTeste.Nenhuma(configuracao));
 
-        DocumentosDaEtapa apurados = daEtapa.ApurarComDocumentos(Respondido((Deficiencia, deficiencia)), Nada).Value!;
+        DocumentosDaEtapa apurados = daEtapa.ApurarComDocumentos(Respondido((Deficiencia, deficiencia)), Nada, new HashSet<Guid>()).Value!;
 
         apurados.Comprovacao.DocumentoDa(deOutraEtapa.DocumentoExigido!.Id).Should().BeSameAs(deOutraEtapa.DocumentoExigido);
     }
@@ -138,7 +138,7 @@ public sealed class DocumentosQueAEtapaAnalisaTests
     {
         RegraDeComprovacao repetida = Exigir(Etapa, ClassificacaoDeProtecao.Pessoal);
 
-        Result<DocumentosDaEtapa> apurados = DaEtapa(repetida, repetida).ApurarComDocumentos(Respondido(), Nada);
+        Result<DocumentosDaEtapa> apurados = DaEtapa(repetida, repetida).ApurarComDocumentos(Respondido(), Nada, new HashSet<Guid>());
 
         apurados.IsFailure.Should().BeTrue();
     }

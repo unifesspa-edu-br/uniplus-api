@@ -79,7 +79,7 @@ public sealed class DadosDosDocumentosSoParaConferirTests
     private static DocumentosDaEtapa Apurar(RegraDeComprovacao[] exigencias, params (string Dado, string Valor)[] respostas) =>
         DaBanca(exigencias).ApurarComDocumentos(new(respostas.ToDictionary(static resposta => resposta.Dado,
             static resposta => DadoResolvido.Resolvido(JsonSerializer.SerializeToElement(resposta.Valor)), StringComparer.Ordinal), [], [], [], []),
-            new Dictionary<Guid, IReadOnlyList<ApresentacaoDocumento>>()).Value!;
+            new Dictionary<Guid, IReadOnlyList<ApresentacaoDocumento>>(), new HashSet<Guid>()).Value!;
 
     private static DadosQueAEtapaAnalisa DaBanca(RegraDeComprovacao[] exigencias)
     {

@@ -69,7 +69,7 @@ public sealed class DocumentosDoCadastro(AcessoAoConteudoDoCadastro acesso, Leit
             preenchimentoId is { } envio ? lido.Envios.ComprovanteDe(envio) : null)
         {
             Indefinida = apurado.Etapa.Indefinida(avaliado),
-            VinculoNaoVerificado = lido.Envios.Vinculo is null && !DocumentosDaEtapa.SeAplica(avaliado) && ExigenciasDoVinculoAtivo.Cita(avaliado.Documento),
+            VinculoNaoVerificado = lido.Envios.VinculoDe(avaliado.Documento.FormularioCodigo.Valor) is null && !DocumentosDaEtapa.SeAplica(avaliado) && ExigenciasDoVinculoAtivo.Cita(avaliado.Documento),
             Pessoa = apurado.PessoaDe(avaliado),
             Comprovados = apurado.Comprovados.GetValueOrDefault((avaliado.Documento.Id, avaliado.OcorrenciaId)),
         };

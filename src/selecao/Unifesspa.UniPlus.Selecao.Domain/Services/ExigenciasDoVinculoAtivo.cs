@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.Services;
 
 using Entities;
 
+using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 
 /// <summary>
@@ -29,4 +30,11 @@ public static class ExigenciasDoVinculoAtivo
     /// <summary>Se alguma condição da exigência cita o vínculo.</summary>
     internal static bool Cita(DocumentoExigido exigencia) =>
         exigencia.Condicoes.Any(static c => string.Equals(c.Dado, CodigoDoDado, StringComparison.Ordinal));
+
+    /// <summary>Devolve os dados disponíveis para avaliar a exigência.</summary>
+    internal static IReadOnlyDictionary<string, DadoResolvido> DadosDaExigencia(
+        Guid exigenciaId, IReadOnlyDictionary<string, DadoResolvido> dados, IReadOnlySet<Guid> exigenciasSemVinculo) =>
+        exigenciasSemVinculo.Contains(exigenciaId)
+            ? dados.Where(static par => par.Key != CodigoDoDado).ToDictionary(static par => par.Key, static par => par.Value, StringComparer.Ordinal)
+            : dados;
 }

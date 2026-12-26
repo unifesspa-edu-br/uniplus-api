@@ -48,24 +48,29 @@ public static class ExigenciasDeFasePosterior
     /// <param name="regras">As regras de comprovação da versão.</param>
     /// <param name="formulario">O formulário avaliado, com os dados da pessoa candidata e os de cada membro.</param>
     /// <param name="deFasePosterior">O que só se conhece depois da fase da etapa.</param>
-    internal static IReadOnlySet<Guid> NaEtapa(RegrasDeComprovacaoDaVersao regras, AvaliacaoFormulario formulario, DadosDeFasePosterior deFasePosterior)
+    /// <param name="exigenciasSemVinculo">As exigências avaliadas sem o vínculo ativo de graduação.</param>
+    internal static IReadOnlySet<Guid> NaEtapa(RegrasDeComprovacaoDaVersao regras, AvaliacaoFormulario formulario, DadosDeFasePosterior deFasePosterior,
+        IReadOnlySet<Guid> exigenciasSemVinculo)
     {
         Dictionary<string, IReadOnlyList<OcorrenciaDoGrupo>> ocorrencias = AvaliacaoDaInscricao.OcorrenciasVisiveis(formulario);
 
         return Bloqueadas(regras, (documento, grupoRepetido) =>
         {
-            if (grupoRepetido is null) return AguardaDadoPosterior(documento, formulario.Dados, deFasePosterior);
+            if (grupoRepetido is null) return AguardaDadoPosterior(documento, formulario.Dados, deFasePosterior, exigenciasSemVinculo);
             IReadOnlyList<OcorrenciaDoGrupo> membros = ocorrencias.GetValueOrDefault(grupoRepetido, []);
             return membros.Count == 0
                 ? deFasePosterior.Grupo(grupoRepetido)
-                : membros.Any(membro => AguardaDadoPosterior(documento, membro.ComOsDadosDaPessoa(formulario.Dados), deFasePosterior));
+                : membros.Any(membro => AguardaDadoPosterior(documento, membro.ComOsDadosDaPessoa(formulario.Dados), deFasePosterior, exigenciasSemVinculo));
         });
     }
 
     private static bool AguardaDadoPosterior(
-        DocumentoExigido documento, IReadOnlyDictionary<string, DadoResolvido> dados, DadosDeFasePosterior deFasePosterior) =>
-        documento.AplicavelPara(dados) == Ternario.Indeterminado
-        && documento.Condicoes.Select(static condicao => condicao.Dado).Any(dado => SemValorAinda(dados, dado) && deFasePosterior.Dado(dado));
+        DocumentoExigido documento, IReadOnlyDictionary<string, DadoResolvido> dados, DadosDeFasePosterior deFasePosterior, IReadOnlySet<Guid> exigenciasSemVinculo)
+    {
+        IReadOnlyDictionary<string, DadoResolvido> dadosDaExigencia = ExigenciasDoVinculoAtivo.DadosDaExigencia(documento.Id, dados, exigenciasSemVinculo);
+        return documento.AplicavelPara(dadosDaExigencia) == Ternario.Indeterminado
+            && documento.Condicoes.Select(static condicao => condicao.Dado).Any(dado => SemValorAinda(dadosDaExigencia, dado) && deFasePosterior.Dado(dado));
+    }
 
     private static bool SemValorAinda(IReadOnlyDictionary<string, DadoResolvido> dados, string dado) =>
         !dados.TryGetValue(dado, out DadoResolvido? resolvido) || resolvido.Estado == EstadoDado.Indeterminado;

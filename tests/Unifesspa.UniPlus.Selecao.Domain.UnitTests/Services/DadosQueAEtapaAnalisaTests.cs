@@ -154,7 +154,7 @@ public sealed class DadosQueAEtapaAnalisaTests
     public void Membro_OcorrenciaRepetida_Falha() =>
         Regra(ComBanca(ExibicaoDeTeste.Quando(Escola, Operador.Igual, "PUBLICA"))).ApurarComDocumentos(
                 Formulario(Resolvidos((Escola, "PUBLICA")), (Familia, [new(Mae, Resolvidos()), new(Mae, Resolvidos())])),
-                EntradaDaAvaliacaoDaInscricao.SemApresentacoes)
+                EntradaDaAvaliacaoDaInscricao.SemApresentacoes, new HashSet<Guid>())
             .IsFailure.Should().BeTrue();
 
     [Fact(DisplayName = "O mesmo identificador de ocorrência em dois grupos não troca o membro de um pelo do outro")]

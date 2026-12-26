@@ -104,6 +104,17 @@ public sealed class EnviosDoCadastroTests
         Envios([], comprovantes).Vinculo!.PossuiVinculo.Should().BeFalse();
     }
 
+    [Fact(DisplayName = "Cada formulário usa o comprovante dele nesta convocação; o que não foi enviado nela usa o vínculo da convocação")]
+    public void VinculoDe_ComprovanteMaisRecenteDeCadaFormulario()
+    {
+        EnviosDoCadastro envios = Envios([], [Comprovante(Segunda, Habilitacao, 0, true), Comprovante(Segunda, Habilitacao, 1),
+            Comprovante(Segunda, Renda, 2, false), Comprovante(Primeira, "OUTRO", 3, true)]);
+
+        envios.VinculoDe(Habilitacao).Should().BeNull();
+        envios.VinculoDe(Renda)!.PossuiVinculo.Should().BeFalse();
+        envios.VinculoDe("OUTRO")!.PossuiVinculo.Should().BeFalse();
+    }
+
     [Fact(DisplayName = "O vínculo gravado em outra convocação não vale nesta, ainda que as respostas daquele envio valham")]
     public void Vinculo_DeOutraConvocacao()
     {
