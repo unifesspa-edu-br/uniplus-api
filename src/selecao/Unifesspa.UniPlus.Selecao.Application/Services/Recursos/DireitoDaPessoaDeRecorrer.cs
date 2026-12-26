@@ -12,7 +12,7 @@ public sealed class DireitoDaPessoaDeRecorrer(IEnumerable<IDecisoesDaPessoaNoRes
     private readonly Dictionary<TipoMotivoDeDecisao, IDecisoesDaPessoaNoResultado> _porTipo =
         decisoesPorTipo.ToDictionary(static decisoes => decisoes.TipoDeDecisao);
 
-    /// <summary>Se o sistema consegue receber recurso contra o resultado, com esta configuração; se não, ninguém consegue recorrer.</summary>
+    /// <summary>Se esta configuração garante que o sistema conseguirá identificar quem pode recorrer.</summary>
     public bool RecebeRecurso(ConfiguracaoPublicada configuracao, RecursoContraOResultado recurso)
     {
         ArgumentNullException.ThrowIfNull(recurso);
