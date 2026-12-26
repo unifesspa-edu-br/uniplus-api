@@ -131,3 +131,7 @@ A política de falhas do tratador descarta a finalidade desconhecida e, esgotada
 O pedido antigo pendente sem tentativa anterior pode ser enviado depois da troca. O texto antigo em claro desaparece com a limpeza dos recebidos já tratados, conforme o roteiro.
 
 Pode haver falsa suspeita se o processo cair e a mensagem voltar com a tentativa já gravada maior que 1, embora a versão antiga não tenha enviado. Isso pode deixar de enviar um aviso; o conteúdo permanece para conciliação pelo prazo configurado, que por padrão é de 72 horas. Se a versão antiga cair depois de enviar e antes de gravar a tentativa, a mensagem volta como primeira entrega e pode ser enviada duas vezes, como já ocorria antes. O `Message-ID` do e-mail usa a mesma identificação da mensagem, o que ajuda a conciliar (api#3771). O servidor de e-mail da universidade tem comportamento padrão: a mensagem que ele aceitou está na fila dele e não se reenvia.
+
+## Emenda 3 (2026-12-23) — a entrega do e-mail roda fora da transação automática do Wolverine
+
+A entrega do e-mail roda fora da transação automática do Wolverine, com `[NonTransactional]`, para que cada etapa fique gravada antes da seguinte. A exceção está registrada na emenda de 2026-12-23 da [ADR-0003](0003-wolverine-como-backbone-cqrs.md). O funcionamento da entrega não muda.
