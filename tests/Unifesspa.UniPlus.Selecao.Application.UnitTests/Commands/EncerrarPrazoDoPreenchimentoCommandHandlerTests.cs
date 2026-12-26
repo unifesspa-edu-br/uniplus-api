@@ -5,6 +5,7 @@ using AwesomeAssertions;
 using NSubstitute;
 
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
+using Unifesspa.UniPlus.Ingresso.Contracts;
 using Unifesspa.UniPlus.Selecao.Application.Commands.DocumentosDaInscricao;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -116,5 +117,6 @@ public sealed class EncerrarPrazoDoPreenchimentoCommandHandlerTests
         return preenchimento;
     }
 
-    private EncerrarPrazoDoPreenchimentoCommandHandler Handler() => new(_encerramento, _inscricoes, _unidade, _relogio, _cenario.ResolverPrazo());
+    private EncerrarPrazoDoPreenchimentoCommandHandler Handler() => new(_encerramento, _inscricoes, _unidade, _relogio,
+        new(_cenario.ResolverPrazo(), Substitute.For<IConvocacaoReader>(), _cenario.Processos, _cenario.Codecs));
 }

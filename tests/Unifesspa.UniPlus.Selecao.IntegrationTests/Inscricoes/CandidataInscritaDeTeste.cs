@@ -14,7 +14,6 @@ using Microsoft.Extensions.DependencyInjection;
 
 using Unifesspa.UniPlus.Host;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
-using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Monolito.Persistencia;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
@@ -36,16 +35,20 @@ internal sealed class CandidataInscritaDeTeste : IAsyncDisposable
     private static readonly DateTimeOffset NaHabilitacao = new(2026, 2, 5, 12, 0, 0, TimeSpan.Zero);
 
     private readonly CascadingFixture _fixture;
-    private readonly RelogioControlado _relogio = new();
+    private readonly RelogioControlado _relogio;
     private readonly WebApplicationFactory<HostAssemblyMarker> _host;
     private readonly HttpClient _cliente;
+    private readonly HostDaCandidataDeTeste? _hostProprio;
 
-    private CandidataInscritaDeTeste(CascadingFixture fixture, ProcessoSeletivo processo)
+    private CandidataInscritaDeTeste(CascadingFixture fixture, ProcessoSeletivo processo, HostDaCandidataDeTeste? host)
     {
         _fixture = fixture;
         Processo = processo;
+        _hostProprio = host is null ? new HostDaCandidataDeTeste(fixture) : null;
+        HostDaCandidataDeTeste usado = host ?? _hostProprio!;
+        _relogio = usado.Relogio;
         _relogio.ParaNo(NaInscricao);
-        _host = CriarHost(fixture, _relogio);
+        _host = usado.Host;
         _cliente = _host.CreateClient();
     }
 
@@ -60,9 +63,10 @@ internal sealed class CandidataInscritaDeTeste : IAsyncDisposable
 
     /// <param name="respostas">As respostas às perguntas que o processo acrescenta ao formulário de inscrição.</param>
     /// <param name="dadosCalculados">Os dados calculados que a publicação congela, quando o processo cita um além dos da família.</param>
+    /// <param name="host">O host que a classe de testes mantém para todas as candidatas; sem ele, a candidata tem o próprio.</param>
     public static async Task<CandidataInscritaDeTeste> CriarAsync(
         CascadingFixture fixture, ProcessoSeletivo processo, IReadOnlyDictionary<string, JsonElement>? respostas = null,
-        IReadOnlyDictionary<string, DadoDerivadoCongelado>? dadosCalculados = null)
+        IReadOnlyDictionary<string, DadoDerivadoCongelado>? dadosCalculados = null, HostDaCandidataDeTeste? host = null)
     {
         await using (AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope())
         {
@@ -71,7 +75,7 @@ internal sealed class CandidataInscritaDeTeste : IAsyncDisposable
                 dadosCalculados: dadosCalculados ?? ProcessoComFamiliaNaHabilitacaoDeTeste.DadosCalculadosComAMaioridade);
         }
 
-        CandidataInscritaDeTeste candidata = new(fixture, processo);
+        CandidataInscritaDeTeste candidata = new(fixture, processo, host);
         candidata.InscricaoId = await candidata.EnviarInscricaoAsync(respostas ?? new Dictionary<string, JsonElement>());
         candidata._relogio.ParaNo(NaHabilitacao);
         return candidata;
@@ -193,6 +197,9 @@ internal sealed class CandidataInscritaDeTeste : IAsyncDisposable
         return await (cliente ?? _cliente).SendAsync(pedido);
     }
 
+    /// <summary>Os serviços do host, com o relógio da candidata.</summary>
+    public IServiceProvider Servicos => _host.Services;
+
     /// <summary>O mesmo host, com um interceptador que segura um comando do banco.</summary>
     public WebApplicationFactory<HostAssemblyMarker> HostComPausa(DbCommandInterceptor pausa) => HostComInterceptador(pausa);
 
@@ -236,7 +243,7 @@ internal sealed class CandidataInscritaDeTeste : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         _cliente.Dispose();
-        await _host.DisposeAsync();
+        if (_hostProprio is not null) await _hostProprio.DisposeAsync();
     }
 
     private async Task<Guid> EnviarInscricaoAsync(IReadOnlyDictionary<string, JsonElement> respostas)
@@ -255,11 +262,4 @@ internal sealed class CandidataInscritaDeTeste : IAsyncDisposable
         InscricaoRequest completo = PedidoDeEnvio(Processo, respostas);
         return Processo.GruposColetados.Any(static g => g.Codigo == "COMPOSICAO_FAMILIAR") ? completo : completo with { Grupos = null };
     }
-
-    private static WebApplicationFactory<HostAssemblyMarker> CriarHost(CascadingFixture fixture, TimeProvider relogio) =>
-        fixture.Factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(servicos =>
-        {
-            servicos.TrocarServicoDeTeste(ServiceDescriptor.Singleton<TimeProvider>(relogio));
-            servicos.TrocarServicoDeTeste(ServiceDescriptor.Singleton<IConferenciaEnderecoGeo>(GeoQueConfirma()));
-        }));
 }

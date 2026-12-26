@@ -43,8 +43,8 @@ internal static class ProcessoComHabilitacaoDeTeste
     internal const string DocumentoDoTrabalhadorRural = "DECLARACAO_RURAL";
     internal const string FaseDaPreHabilitacao = "fase_pre_habilitacao";
 
-    private const string PreHabilitacao = "PRE_HABILITACAO";
-    private const string DadoDoTrabalhadorRural = "TRABALHADOR_RURAL";
+    internal const string PreHabilitacao = "PRE_HABILITACAO";
+    internal const string DadoDoTrabalhadorRural = "TRABALHADOR_RURAL";
     private const string PerguntaFacultativa = "PESCADOR_ARTESANAL";
     internal const string DocumentoDaPerguntaFacultativa = "DECLARACAO_DE_PESCADOR";
     internal const string DocumentoDaAtividade = "COMPROVANTE_DE_ATIVIDADE";
@@ -297,7 +297,7 @@ internal static class ProcessoComHabilitacaoDeTeste
         .Construir();
 
     /// <summary>Os documentos da habilitação; o do trabalhador rural só entra quando o cenário o pede.</summary>
-    private static void DefinirDocumentos(ProcessoSeletivo processo, Guid fase, string? documentoDoTrabalhadorRural = null)
+    internal static void DefinirDocumentos(ProcessoSeletivo processo, Guid fase, string? documentoDoTrabalhadorRural = null)
     {
         CondicaoGatilho naBaixaRenda = Condicao(DadoDaModalidadeDaConvocacao, Operador.AlgumDe, BaixaRenda);
         List<DocumentoExigido> exigencias = [Exigencia(fase, DocumentoDeTodos, []), Exigencia(fase, DocumentoDaBaixaRenda, [naBaixaRenda])];

@@ -8,6 +8,7 @@ using Microsoft.Extensions.Time.Testing;
 using NSubstitute;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Ingresso.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Commands.DocumentosDaInscricao;
 using Unifesspa.UniPlus.Selecao.Application.Services;
@@ -116,6 +117,18 @@ internal sealed class CenarioDoEncerramentoDoPrazo(InscricaoDbFixture fixture)
         await _inscricoes.Comprovantes(db).AdicionarComprovanteAsync(comprovante);
     }
 
+    /// <summary>Um comprovante de convocação mais recente que o da inscrição e sem documentos.</summary>
+    internal async Task GravarComprovanteDeConvocacaoAsync()
+    {
+        await using UniPlusDbContext db = fixture.CreateDbContext();
+        ComprovanteInscricao comprovante = ComprovanteInscricao.EmitirDaConvocacao(InscricaoId, "12345678", Fim.AddHours(-1),
+            PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(null, null), CenarioDaInscricaoGravada.Respostas(), CenarioDaInscricaoGravada.SemGrupos(), []),
+            CenarioDaInscricaoGravada.Respostas(), [],
+            new ConvocacaoDoComprovante(Guid.CreateVersion7(), "HABILITACAO", Guid.CreateVersion7(), new("AC", "Ampla concorrência")));
+        await _inscricoes.Comprovantes(db).AdicionarComprovanteAsync(comprovante);
+        await db.SaveChangesAsync();
+    }
+
     private static DocumentoExigido Exigencia() => new DocumentoExigidoBuilder().ComTipo(new CopiaDoTipoDeDocumento(
         Guid.CreateVersion7(), "LAUDO", "Laudo", "SAUDE", ProtecaoDoDocumentoDeTeste.Pessoal)).Construir();
 
@@ -153,9 +166,14 @@ internal sealed class CenarioDoEncerramentoDoPrazo(InscricaoDbFixture fixture)
             inscricoes = RepositorioQueDisputa(inscricoes);
         EncerrarPrazoDoPreenchimentoCommandHandler handler = new(new EncerramentoDoPrazoRepository(db),
             inscricoes, db, _relogio,
-            new PrazoDoFormularioResolver(processos, CenarioDeInscricaoPublicada.RegistroCodecs));
+            FimDoPrazo(processos));
         await handler.Handle(new EncerrarPrazoDoPreenchimentoCommand(PreenchimentoId, fim), CancellationToken.None);
     }
+
+    internal static FimDoPrazoDoPreenchimento FimDoPrazo(ProcessoSeletivoRepository processos) => new(
+        new PrazoDoFormularioResolver(processos, CenarioDeInscricaoPublicada.RegistroCodecs), Substitute.For<IConvocacaoReader>(),
+        processos, CenarioDeInscricaoPublicada.RegistroCodecs);
+
     private IInscricaoRepository RepositorioQueDisputa(IInscricaoRepository original)
     {
         IInscricaoRepository disputa = Substitute.For<IInscricaoRepository>();

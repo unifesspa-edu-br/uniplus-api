@@ -91,6 +91,7 @@ public static class RegistroDasInscricoesNaApplication
         services.AddScoped<PrazoDoFormularioResolver>();
         services.AddScoped<PermissaoParaAlterarArquivosResolver>();
         services.AddScoped<PrazosAEncerrarDoProcesso>();
+        services.AddScoped<FimDoPrazoDoPreenchimento>();
         services.AddScoped<VersaoDaInscricaoResolver>();
         services.AddScoped<ContextoDaVersaoFixadaResolver>();
     }

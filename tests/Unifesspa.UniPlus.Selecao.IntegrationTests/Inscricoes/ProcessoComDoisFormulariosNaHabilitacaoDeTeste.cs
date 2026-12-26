@@ -33,6 +33,15 @@ internal static class ProcessoComDoisFormulariosNaHabilitacaoDeTeste
         return processo;
     }
 
+    /// <summary>Os mesmos dois formulários, em que só o da família pede documentos.</summary>
+    internal static ProcessoSeletivo MontarComDocumentos(string nome)
+    {
+        ProcessoSeletivo processo = Montar(nome);
+        Guid fase = processo.CronogramaFases.Single(static f => f.Chave.Valor == ProcessoComHabilitacaoDeTeste.FaseDaChamada).Id;
+        ProcessoComHabilitacaoDeTeste.DefinirDocumentos(processo, fase);
+        return processo;
+    }
+
     private static DadoColetado NaInscricao() => DadoColetadoDeTeste.Coletando(PerguntaDaInscricao, 1)
         .ComRotulo("Você é trabalhador rural?")
         .ComObrigatoriedade(Obrigatoriedade.Sempre)
