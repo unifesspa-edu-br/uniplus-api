@@ -84,17 +84,23 @@ public sealed class OperacoesDuranteOCalculoTests(CascadingFixture fixture) : IA
         Cenario cenario = await _apoio.PrepararComNotasAsync();
         (Guid outra, Guid mudada) = (cenario.Inscricoes[0], cenario.Inscricoes[1]);
         await _apoio.NoBancoAsync(banco => MudarAsync(banco, mudada, antes));
+        await using WebApplicationFactory<HostAssemblyMarker> host = EsperaPelaTravaNoHost.Derivar(_host);
         await using TransacaoDoRepositorio mudanca = await TransacaoDoRepositorio.IniciarAsync(fixture.Factory.Services);
-        await mudanca.Processos.TravarParaMudarAInscricaoAsync(cenario.Processo.ProcessoId);
-        await MudarAsync(mudanca.Banco, mudada, depois);
+        await TravarEMudarAsync(mudanca, cenario.Processo.ProcessoId, mudada, depois);
 
-        Task<HttpResponseMessage> pedido = PedirAsync(EsperaPelaTravaNoHost.Derivar(_host), cenario);
+        Task<HttpResponseMessage> pedido = PedirAsync(host, cenario);
         await AguardarCalculoEsperandoAsync(mudanca.Pid);
         await mudanca.ConfirmarAsync();
 
         await CorpoAsync(await pedido.WaitAsync(EsperaPelaTravaNoHost.EsperaLonga), HttpStatusCode.Created);
         Guid[] esperadas = entraNoCalculo ? [outra, mudada] : [outra];
         (await _apoio.GravadosAsync(cenario)).Should().ContainSingle().Which.Inscricoes.Select(static i => i.InscricaoId).Should().BeEquivalentTo(esperadas);
+    }
+
+    private static async Task TravarEMudarAsync(TransacaoDoRepositorio mudanca, Guid processo, Guid inscricao, SituacaoInscricao situacao)
+    {
+        await mudanca.Processos.TravarParaMudarAInscricaoAsync(processo);
+        await MudarAsync(mudanca.Banco, inscricao, situacao);
     }
 
     private static Task<int> MudarAsync(UniPlusDbContext banco, Guid inscricao, SituacaoInscricao situacao) =>
