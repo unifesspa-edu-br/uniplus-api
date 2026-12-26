@@ -81,7 +81,7 @@ public sealed class ParticipacaoDosConvocadosTests
         (await ObterAsync(chamada)).Participacao!.Codigo.Should().Be(ParticipacaoNoResultadoPreliminar.Pendente.Codigo());
     }
 
-    [Fact(DisplayName = "Depois do prazo, quem não enviou sai sem envio e sem análises; quem enviou em outra convocação, pendente")]
+    [Fact(DisplayName = "Depois do prazo, quem não enviou nesta convocação sai sem envio e sem análises, mesmo tendo enviado em outra")]
     public async Task Pessoa_SemEnvio_NaoTemAnalises()
     {
         _cenario.Chamadas.Convocar(_chamada);
@@ -93,7 +93,7 @@ public sealed class ParticipacaoDosConvocadosTests
 
         ConvocacaoView emOutra = _cenario.Chamadas.Convocados.Single();
         _cenario.Chamadas.Enviar(emOutra.InscricaoId, Guid.CreateVersion7());
-        await ConferirPendenteAsync(SituacaoDaAnaliseDaPessoa.Pendente);
+        (await ObterAsync()).Participacao!.Codigo.Should().Be(ParticipacaoNoResultadoPreliminar.SemEnvio.Codigo());
     }
 
     [Fact(DisplayName = "Com o envio ainda aberto, quem não enviou está pendente e sem análises")]
@@ -167,11 +167,10 @@ public sealed class ParticipacaoDosConvocadosTests
         (await AguardamAsync(_etapa.Produtos.Single().Id)).Should().Be(new AguardamEncaminhamentoDto(0, 0));
     }
 
-    [Fact(DisplayName = "Quem deve passar por análise e só enviou em outra convocação está pendente e conta como quem aguarda encaminhamento")]
-    public async Task Pessoa_EnvioSoEmOutraConvocacao_PendenteEAguarda()
+    [Fact(DisplayName = "Quem enviou e ainda não foi à banca da análise está pendente e conta como quem aguarda encaminhamento")]
+    public async Task Pessoa_ComEnvioSemBanca_PendenteEAguarda()
     {
-        _cenario.Chamadas.Convocar(_chamada, modalidade: SemHeteroidentificacao);
-        _cenario.Chamadas.Enviar(_cenario.Chamadas.Convocados.Single().InscricaoId, Guid.CreateVersion7());
+        _cenario.QueEnviou(_chamada, SemHeteroidentificacao);
 
         await ConferirPendenteAsync(SituacaoDaAnaliseDaPessoa.Pendente);
         AguardamEncaminhamentoDto aguardam = await AguardamAsync(_habilitacao.Produtos.Single().Id);

@@ -97,19 +97,22 @@ public sealed class ConferenciaDoResultadoPreliminarTests
             "Banca de análise documental 1", "Banca de análise documental 2");
     }
 
-    [Fact(DisplayName = "Depois do fim do envio, conta quem não enviou; o formulário da inscrição não conta e o envio em outra convocação conta")]
+    [Fact(DisplayName = "Depois do fim do envio, conta quem não enviou nesta convocação; não contam o formulário da inscrição nem o envio em outra")]
     public async Task Obter_DepoisDoEnvio_ContaQuemNaoEnviou()
     {
         ChamadaPublicadaView chamada = ChamadaComFormulario(FimDoEnvio);
         ConvocacaoView enviou = _cenario.Convocar(chamada);
         ConvocacaoView emOutra = _cenario.Convocar(chamada);
+        ConvocacaoView nasDuas = _cenario.Convocar(chamada);
         ConvocacaoView soNaInscricao = _cenario.Convocar(chamada);
         _cenario.Convocar(chamada);
         _cenario.Enviar(enviou.InscricaoId, enviou.Id);
         _cenario.Enviar(emOutra.InscricaoId, Guid.CreateVersion7());
+        _cenario.Enviar(nasDuas.InscricaoId, Guid.CreateVersion7());
+        _cenario.Enviar(nasDuas.InscricaoId, nasDuas.Id);
         _cenario.Enviar(soNaInscricao.InscricaoId, convocacaoId: null);
 
-        (await ObterAsync(chamada)).SemEnvio.Should().Be(2);
+        (await ObterAsync(chamada)).SemEnvio.Should().Be(3);
     }
 
     [Fact(DisplayName = "Quem enviou só parte dos formulários obrigatórios da fase não concluiu o envio")]

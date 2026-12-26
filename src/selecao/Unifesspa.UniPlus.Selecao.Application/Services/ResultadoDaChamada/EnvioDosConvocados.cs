@@ -29,14 +29,13 @@ public sealed class EnvioDosConvocados(ILeitorDosEnviosDasInscricoes leitor)
         ChamadaLocalizada chamada, FormulariosDaChamada envio, IReadOnlyCollection<Guid> inscricaoIds, CancellationToken cancellationToken)
     {
         EnviosDasInscricoes envios = await leitor.ListarAsync(inscricaoIds, cancellationToken).ConfigureAwait(false);
+        // O formulário é enviado em toda chamada (UNI-REQ-0552): só conta o enviado numa convocação desta.
+        HashSet<Guid> daChamada = [.. chamada.Convocados.Select(static convocado => convocado.Id)];
         ILookup<Guid, CodigoDoFormulario> porInscricao = envios.Formularios
-            .Where(EhDeConvocacao).ToLookup(static enviado => enviado.InscricaoId, static enviado => CodigoDoFormulario.Criar(enviado.FormularioCodigo).Value!);
+            .Where(enviado => enviado.ConvocacaoId is { } convocacaoId && daChamada.Contains(convocacaoId))
+            .ToLookup(static enviado => enviado.InscricaoId, static enviado => CodigoDoFormulario.Criar(enviado.FormularioCodigo).Value!);
         ColetaDeclarada coleta = envio.Versao.Lida.Configuracao.Coleta;
 
         return inscricaoIds.Where(inscricaoId => !coleta.EnvioDaConvocacaoConcluido(chamada.Produto.FaseId, porInscricao[inscricaoId].ToHashSet())).ToHashSet();
     }
-
-    // O formulário sem convocação é o da própria inscrição. O enviado em outra convocação não conclui o envio desta, mas também não prova
-    // que a pessoa deixou de enviar: aqui ele conta, e ela sai pendente, nunca sem envio.
-    private static bool EhDeConvocacao(FormularioEnviado enviado) => enviado.ConvocacaoId is not null;
 }
