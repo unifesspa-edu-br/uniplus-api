@@ -77,6 +77,7 @@
          cada projeto que precisa, em vez de copiado: três cópias divergiriam na primeira correção. -->
     <Compile Include="../Shared/RegrasDoPreenchimentoDeTeste.cs" Link="RegrasDoPreenchimentoDeTeste.cs" />
     <Compile Include="../Shared/RecursoContraAClassificacaoDoPsr.cs" Link="RecursoContraAClassificacaoDoPsr.cs" />
+    <Compile Include="../Shared/DocumentosNoRecursoDoPsr.cs" Link="DocumentosNoRecursoDoPsr.cs" />
     <Compile Include="../Shared/ComparacaoDaExportacaoHistorica.cs" Link="ComparacaoDaExportacaoHistorica.cs" />
     <Compile Include="../Shared/OrigensDoTipoDeFaseDeTeste.cs" Link="OrigensDoTipoDeFaseDeTeste.cs" />
     <Compile Include="../Shared/EnvelopesDeReferenciaDeTeste.cs" Link="EnvelopesDeReferenciaDeTeste.cs" />

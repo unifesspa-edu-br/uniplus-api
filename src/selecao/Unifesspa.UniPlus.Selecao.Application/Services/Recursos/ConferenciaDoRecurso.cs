@@ -2,19 +2,26 @@ namespace Unifesspa.UniPlus.Selecao.Application.Services.Recursos;
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Formularios;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Recursos;
 using Unifesspa.UniPlus.Selecao.Application.Services.Inscricoes;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
 
-/// <summary>Lê o pedido de recurso e reúne as recusas dele. O relógio é lido depois da trava do processo.</summary>
-public sealed class ConferenciaDoRecurso(ConsultaDoRecursoApresentado consulta, RelogioDoEnvio relogio, DireitoDaPessoaDeRecorrer direito)
+/// <summary>
+/// Lê o pedido de recurso e reúne as recusas dele. O relógio e os documentos são lidos depois das travas do processo e da inscrição. A
+/// falta de documento não impede o recurso (UNI-REQ-0133), nem a do que o edital marcou como obrigatório.
+/// </summary>
+public sealed class ConferenciaDoRecurso(
+    ConsultaDoRecursoApresentado consulta, RelogioDoEnvio relogio, DireitoDaPessoaDeRecorrer direito, IDocumentosDoRecurso documentos)
 {
     public async Task<Result<PedidoDeRecurso>> LerAsync(
         Guid processoSeletivoId, Guid prazoId, RecursoRequest request, string acao, CancellationToken cancellationToken)
     {
-        Result<SituacaoNoPrazo> situacao = await consulta.SituacaoAsync(processoSeletivoId, prazoId, acao, cancellationToken).ConfigureAwait(false);
+        Result<SituacaoNoPrazo> situacao = await consulta.SituacaoTravadaAsync(processoSeletivoId, prazoId, acao, cancellationToken).ConfigureAwait(false);
 
-        return situacao.IsFailure ? Result<PedidoDeRecurso>.Failure(situacao.Error!) : LerCorpo(situacao.Value!, request);
+        return situacao.IsFailure
+            ? Result<PedidoDeRecurso>.Failure(situacao.Error!)
+            : await LerCorpoAsync(situacao.Value!, request, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -39,7 +46,7 @@ public sealed class ConferenciaDoRecurso(ConsultaDoRecursoApresentado consulta, 
         ];
     }
 
-    private Result<PedidoDeRecurso> LerCorpo(SituacaoNoPrazo situacao, RecursoRequest request)
+    private async Task<Result<PedidoDeRecurso>> LerCorpoAsync(SituacaoNoPrazo situacao, RecursoRequest request, CancellationToken cancellationToken)
     {
         Result<CorpoDoRecurso> corpo = CorpoDoRecurso.De(request);
         if (corpo.IsFailure)
@@ -51,16 +58,18 @@ public sealed class ConferenciaDoRecurso(ConsultaDoRecursoApresentado consulta, 
 
         return envio.IsFailure
             ? Result<PedidoDeRecurso>.Failure(envio.Error!)
-            : Montar(situacao, corpo.Value!, envio.Value!);
+            : Montar(situacao, corpo.Value!, envio.Value!, await documentos
+                .ListarArquivosDoPrazoAsync(situacao.Inscricao.Id, situacao.Resultado.Prazo.Id, cancellationToken).ConfigureAwait(false));
     }
 
-    private static Result<PedidoDeRecurso> Montar(SituacaoNoPrazo situacao, CorpoDoRecurso corpo, EnvioDasRespostas envio)
+    private static Result<PedidoDeRecurso> Montar(SituacaoNoPrazo situacao, CorpoDoRecurso corpo, EnvioDasRespostas envio, ArquivosDoRecurso arquivos)
     {
         Result<FormularioDoRecursoConferido> formulario = ConferenciaDoFormularioDoRecurso.Conferir(situacao.Resultado, corpo.Preenchimento, envio);
 
         return formulario.IsFailure
             ? Result<PedidoDeRecurso>.ValidationFailure(formulario.Errors)
             : Result<PedidoDeRecurso>.Success(new(
-                situacao, new EnvioDoRecurso(corpo.Decisoes, formulario.Value!.Conteudo), formulario.Value!.Recusas, envio.Instante));
+                situacao, new EnvioDoRecurso(corpo.Decisoes, formulario.Value!.Conteudo.ComDocumentos(arquivos.ParaAVersao())), arquivos,
+                formulario.Value.Recusas, envio.Instante));
     }
 }

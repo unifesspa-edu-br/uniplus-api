@@ -269,4 +269,26 @@ public sealed class ArquivoDaApresentacaoTests
 
         arquivo.MensagemAoCandidato.Should().Be("Não recebemos este arquivo. Envie-o novamente.");
     }
+
+    [Fact(DisplayName = "O arquivo confirmado consta do recurso desde a primeira versão que o inclui, qualquer que seja a verificação")]
+    public void ApresentarNoRecurso_Confirmado_GuardaOPrimeiroInstante()
+    {
+        ArquivoDaApresentacao arquivo = EmVerificacao();
+        arquivo.ApresentarNoRecurso(DateTimeOffset.UnixEpoch);
+        arquivo.PedirReenvio().Should().BeTrue();
+
+        arquivo.ApresentarNoRecurso(DateTimeOffset.UnixEpoch.AddDays(1));
+
+        (arquivo.ApresentadoEm, arquivo.Situacao).Should().Be((DateTimeOffset.UnixEpoch, SituacaoDoArquivoDoCandidato.ReenvioNecessario));
+    }
+
+    [Fact(DisplayName = "O arquivo que a pessoa não confirmou não pode constar do recurso")]
+    public void ApresentarNoRecurso_Pendente_Lanca()
+    {
+        ArquivoDaApresentacao arquivo = ArquivoDaApresentacao.IniciarPendente(
+            DocumentoDoArquivo.DoPreenchimento(Guid.NewGuid()), Guid.NewGuid(), Exigencia(), "application/pdf", 1024, TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
+
+        FluentActions.Invoking(() => arquivo.ApresentarNoRecurso(DateTimeOffset.UnixEpoch)).Should().Throw<InvalidOperationException>();
+        arquivo.JaFoiApresentado.Should().BeFalse();
+    }
 }

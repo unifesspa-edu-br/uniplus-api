@@ -102,7 +102,7 @@ internal sealed class HistoricoDosDocumentosNoEnvio(UniPlusDbContext contexto, I
     private async Task CompletarAsync(Guid inscricaoId, List<HistoricoDoDocumento> registros, CancellationToken cancellationToken)
     {
         if (registros.Count == 0) return;
-        Dictionary<Guid, string> fases = (await ComMudancasAsync(contexto.PreenchimentosDoFormulario.Where(p => p.InscricaoId == inscricaoId), cancellationToken)
+        Dictionary<Guid, string> fases = (await ComMudancasAsync(contexto.PreenchimentosDoFormulario.ForaDeRecurso().Where(p => p.InscricaoId == inscricaoId), cancellationToken)
             .ConfigureAwait(false)).ToDictionary(static p => p.Id, static p => p.FaseChave);
         List<OcorrenciaDeGrupoDaInscricaoRecord> pessoas = await ComMudancasAsync(
             contexto.OcorrenciasDeGrupoDaInscricao.Where(p => p.InscricaoId == inscricaoId), cancellationToken).ConfigureAwait(false);

@@ -162,7 +162,7 @@ public sealed class ArquivosDaInscricao
 
     public string? NomeParaDownload(Guid arquivoId) => ArquivosComRotulo()
         .Where(item => item.Arquivo.Id == arquivoId)
-        .Select(item => ArquivoDaApresentacaoDto.NomeDeDownload(item.Arquivo, ApresentacaoDe(item.Arquivo), item.Rotulo))
+        .Select(item => ArquivoDaApresentacaoDto.NomeDeDownload(item.Arquivo, ApresentacaoDe(item.Arquivo).NomeDoDocumento, item.Rotulo))
         .SingleOrDefault();
 
     private IEnumerable<(ArquivoDaApresentacao Arquivo, string Rotulo)> ArquivosComRotulo() => Arquivos

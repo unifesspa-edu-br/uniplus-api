@@ -10,7 +10,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Cryptography;
 
 /// <summary>
-/// Onde ficam as respostas do recurso: só na versão, num conteúdo cifrado e preso a ela. É o único lugar que as grava e as lê.
+/// Onde ficam as respostas do recurso e a relação dos documentos dele: só na versão, num conteúdo cifrado e preso a ela. É o único
+/// lugar que os grava e os lê.
 /// </summary>
 internal sealed class ConteudoGuardadoDoRecurso(IUniPlusEncryptionService encryption, IUniPlusBlindIndexService blindIndex)
 {
@@ -24,7 +25,7 @@ internal sealed class ConteudoGuardadoDoRecurso(IUniPlusEncryptionService encryp
     public async Task GuardarAsync(VersaoDoRecurso versao, CancellationToken cancellationToken)
     {
         ConteudoDoRecurso conteudo = versao.Conteudo;
-        byte[] plano = JsonSerializer.SerializeToUtf8Bytes(new Gravado(conteudo.Respostas, conteudo.Grupos, conteudo.Aceites), OpcoesJson);
+        byte[] plano = JsonSerializer.SerializeToUtf8Bytes(new Gravado(conteudo.Respostas, conteudo.Grupos, conteudo.Aceites, conteudo.Documentos), OpcoesJson);
         ConteudoCifradoDoRegistro cifrado = await _cifra.CifrarAsync(versao.Id, plano, cancellationToken).ConfigureAwait(false);
         versao.GuardarCifrado(cifrado.Cifrado, cifrado.Hmac);
     }
@@ -36,11 +37,12 @@ internal sealed class ConteudoGuardadoDoRecurso(IUniPlusEncryptionService encryp
             .DecifrarAsync(versao.Id, new ConteudoCifradoDoRegistro(versao.ConteudoCifrado, versao.ConteudoHmac), cancellationToken).ConfigureAwait(false);
         Gravado gravado = ObjetoDeValorGravado.DesserializarDocumentoNaoNulo(
             () => JsonSerializer.Deserialize<Gravado>(plano, OpcoesJson), nameof(VersaoDoRecurso.Conteudo));
-        versao.Restaurar(ConteudoDoRecurso.Criar(gravado.Respostas, gravado.Grupos, gravado.Aceites));
+        versao.Restaurar(ConteudoDoRecurso.Criar(gravado.Respostas, gravado.Grupos, gravado.Aceites).ComDocumentos(gravado.Documentos));
     }
 
     private sealed record Gravado(
         IReadOnlyDictionary<string, JsonElement> Respostas,
         IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> Grupos,
-        IReadOnlyList<AceiteDeTermo> Aceites);
+        IReadOnlyList<AceiteDeTermo> Aceites,
+        IReadOnlyList<DocumentoNoRecurso> Documentos);
 }

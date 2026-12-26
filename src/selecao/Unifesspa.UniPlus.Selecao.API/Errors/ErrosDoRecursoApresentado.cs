@@ -16,6 +16,7 @@ internal static class ErrosDoRecursoApresentado
         new(RecursoErrorCodes.VersaoNaoEncontrada, new DomainErrorMapping(StatusCodes.Status404NotFound, RecursoErrorCodes.VersaoNaoEncontrada, "Versão do recurso não encontrada")),
         new(RecursoErrorCodes.JaApresentado, new DomainErrorMapping(StatusCodes.Status409Conflict, RecursoErrorCodes.JaApresentado, "Recurso já apresentado")),
         new(RecursoErrorCodes.ConflitoDeConcorrencia, new DomainErrorMapping(StatusCodes.Status409Conflict, RecursoErrorCodes.ConflitoDeConcorrencia, "O recurso foi gravado por outro envio", RetryableConflict: true)),
+        new(RecursoErrorCodes.DocumentoEmVerificacao, new DomainErrorMapping(StatusCodes.Status409Conflict, RecursoErrorCodes.DocumentoEmVerificacao, "O arquivo ainda está em verificação", RetryableConflict: true)),
         new(RecursoErrorCodes.PrecondicaoRequerida, new DomainErrorMapping(StatusCodes.Status428PreconditionRequired, RecursoErrorCodes.PrecondicaoRequerida, "Não foi possível conferir se o recurso está atualizado")),
         new(RecursoErrorCodes.PrecondicaoFalhou, new DomainErrorMapping(StatusCodes.Status412PreconditionFailed, RecursoErrorCodes.PrecondicaoFalhou, "O recurso foi alterado depois que você o abriu")),
     ];

@@ -15,7 +15,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// <remarks>
 /// O conteúdo só existe em claro na memória: o repositório o cifra ao gravar e o devolve ao ler. O código de verificação cobre os
 /// códigos dos dados respondidos, nunca os valores, porque um valor de poucas opções seria descoberto por tentativa; os valores são
-/// cobertos pelo HMAC que prende o conteúdo cifrado a esta versão.
+/// cobertos pelo HMAC que prende o conteúdo cifrado a esta versão. Os documentos entram inteiros: o arquivo, o documento pedido e o
+/// SHA-256 não revelam o que a pessoa escreveu.
 /// </remarks>
 public sealed class VersaoDoRecurso : IForensicEntity
 {
@@ -96,6 +97,7 @@ public sealed class VersaoDoRecurso : IForensicEntity
             ["respondidos"] = Codigos(conteudo.Respostas),
             ["grupos"] = new JsonObject(conteudo.Grupos.OrderBy(static g => g.Key, StringComparer.Ordinal).Select(static g =>
                 KeyValuePair.Create<string, JsonNode?>(g.Key, new JsonArray([.. g.Value.Select(static o => Codigos(o.Respostas))])))),
+            ["documentos"] = new JsonArray([.. conteudo.Documentos.Select(Documento)]),
         }));
 
     private static JsonObject Decisao(DecisaoContestada decisao) => new()
@@ -106,6 +108,14 @@ public sealed class VersaoDoRecurso : IForensicEntity
         ["tipoDoAlvo"] = decisao.Alvo?.Tipo.Codigo(),
         ["alvo"] = decisao.Alvo?.Valor,
         ["chamadaId"] = decisao.ChamadaId?.ToString(),
+    };
+
+    private static JsonObject Documento(DocumentoNoRecurso documento) => new()
+    {
+        ["arquivoId"] = documento.ArquivoId.ToString(),
+        ["exigenciaId"] = documento.ExigenciaId.ToString(),
+        ["nome"] = documento.NomeDoDocumento,
+        ["sha256"] = documento.HashSha256,
     };
 
     private static JsonArray Codigos(IReadOnlyDictionary<string, JsonElement> respostas) =>

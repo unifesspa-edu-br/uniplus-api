@@ -88,6 +88,7 @@ internal sealed class EstadoDosProcessos(Dictionary<string, string[]> tabelas)
         ["bancas_requeridas"] = ColunasNovasDasBancas,
         ["bancas_da_etapa"] = ColunasNovasDasBancas,
         ["atos_do_processo"] = ["aceita_identidade_com_contexto"],
+        ["preenchimentos_do_formulario"] = ["prazo_de_recurso_id"],
     };
 
     private static Task<string[]> LerTabelaAsync(BancoParadoNaMigrationAnterior banco, string tabela) =>

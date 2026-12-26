@@ -21914,7 +21914,10 @@
         "Remoção de arquivo do rascunho da inscrição",
         "Acesso do candidato ao próprio arquivo da inscrição",
         "Acesso administrativo a documento da inscrição",
-        "Abertura de um arquivo do cadastro pela banca"
+        "Abertura de um arquivo do cadastro pela banca",
+        "Confirmação do envio de documento do recurso (`POST /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}/documentos/envios/{arquivoId}/confirmacao`)",
+        "Retirada de arquivo do recurso (`DELETE /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}/documentos/arquivos/{arquivoId}`)",
+        "Acesso da pessoa ao próprio arquivo do recurso (`GET /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}/documentos/arquivos/{arquivoId}/acesso`)"
       ]
     },
     {
@@ -21926,11 +21929,13 @@
         "O arquivo só fica disponível para abrir ou baixar depois de verificado. O acesso foi pedido\npara um arquivo que não está verificado (ainda pendente, em verificação, recusado ou com\nreenvio necessário) ou que ainda não tem a chave definitiva de guarda. Isso vale para o\ncandidato, que acessa o próprio arquivo, e para a consulta administrativa."
       ],
       "comoResolver": [
-        "Aguarde a verificação, que em condição normal leva poucos segundos, e peça o acesso de novo.\nSe o arquivo foi recusado ou precisa de reenvio, a tela informa o motivo, e o candidato deve\nenviar outro arquivo."
+        "Aguarde a verificação, que em condição normal leva poucos segundos, e peça o acesso de novo.\nSe o arquivo foi recusado ou precisa de reenvio, a tela informa o motivo, e o candidato deve\nenviar outro arquivo.",
+        "O arquivo do recurso só pode ser trocado enquanto o prazo do recurso está aberto. Depois dele,\no arquivo recusado ou não recebido continua na versão enviada, com o motivo, e o recurso\ncontinua valendo."
       ],
       "ondeAparece": [
         "Acesso do candidato ao próprio arquivo da inscrição",
-        "Acesso administrativo a documento da inscrição"
+        "Acesso administrativo a documento da inscrição",
+        "Acesso da pessoa ao próprio arquivo do recurso (`GET /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}/documentos/arquivos/{arquivoId}/acesso`)"
       ]
     },
     {
@@ -21944,7 +21949,8 @@
         "Confira se o arquivo escolhido tem conteúdo, informe o tamanho real dele e inicie o envio de\nnovo."
       ],
       "ondeAparece": [
-        "Início do envio de documento da inscrição"
+        "Início do envio de documento da inscrição",
+        "Início do envio de documento do recurso (`POST /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}/documentos/envios`)"
       ]
     },
     {
@@ -21960,7 +21966,8 @@
         "Para quem integra: informe na confirmação o ETag que a resposta do armazenamento devolveu ao envio do arquivo. Se\no ETag não foi guardado, envie o arquivo de novo, a partir de um novo início de envio (`POST /api/selecao/processos-seletivos/{id}/inscricao/documentos/envios`), seguido da confirmação (`POST /api/selecao/processos-seletivos/{id}/inscricao/documentos/envios/{arquivoId}/confirmacao`)."
       ],
       "ondeAparece": [
-        "Confirmação do envio de documento da inscrição (`POST /api/selecao/processos-seletivos/{id}/inscricao/documentos/envios/{arquivoId}/confirmacao`)"
+        "Confirmação do envio de documento da inscrição (`POST /api/selecao/processos-seletivos/{id}/inscricao/documentos/envios/{arquivoId}/confirmacao`)",
+        "Confirmação do envio de documento do recurso (`POST /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}/documentos/envios/{arquivoId}/confirmacao`)"
       ]
     },
     {
@@ -21968,13 +21975,16 @@
       "requisitos": [],
       "oQueAconteceu": [
         "O candidato inicia o envio de um arquivo para atender uma exigência documental, e a exigência\ncitada não vale para esta inscrição. Há duas causas, que a mensagem de detalhe distingue:",
-        "- a exigência não existe na versão do edital em que a inscrição está; o rascunho acompanha a\n  versão divulgada, e a exigência que o candidato vê é a dela;\n- a exigência existe na versão, mas não é da fase que coleta a inscrição: só a exigência dessa\n  fase recebe arquivo do candidato nesse passo."
+        "- a exigência não existe na versão do edital em que a inscrição está; o rascunho acompanha a\n  versão divulgada, e a exigência que o candidato vê é a dela;\n- a exigência existe na versão, mas não é da fase que coleta a inscrição: só a exigência dessa\n  fase recebe arquivo do candidato nesse passo.",
+        "No recurso, a exigência citada não está entre os documentos que o formulário do recurso aceita, na versão do edital que rege o prazo."
       ],
       "comoResolver": [
-        "Volte ao passo \"Documentos\" da inscrição, que mostra as exigências da versão em que a inscrição\nestá, e envie o arquivo para uma exigência dessa lista."
+        "Volte ao passo \"Documentos\" da inscrição, que mostra as exigências da versão em que a inscrição\nestá, e envie o arquivo para uma exigência dessa lista.",
+        "No recurso, escolha um dos documentos que o formulário do recurso mostra."
       ],
       "ondeAparece": [
-        "Início do envio de documento da inscrição"
+        "Início do envio de documento da inscrição",
+        "Início do envio de documento do recurso (`POST /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}/documentos/envios`)"
       ]
     },
     {
@@ -22007,7 +22017,8 @@
         "Converta ou gere de novo o arquivo em um dos formatos que a exigência aceita (PDF, JPEG ou PNG)\ne inicie o envio de novo."
       ],
       "ondeAparece": [
-        "Início do envio de documento da inscrição"
+        "Início do envio de documento da inscrição",
+        "Início do envio de documento do recurso (`POST /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}/documentos/envios`)"
       ]
     },
     {
@@ -22039,7 +22050,8 @@
         "Inicie um novo envio do arquivo, envie-o ao novo endereço dentro do prazo e só então confirme."
       ],
       "ondeAparece": [
-        "Confirmação do envio de documento da inscrição"
+        "Confirmação do envio de documento da inscrição",
+        "Confirmação do envio de documento do recurso (`POST /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}/documentos/envios/{arquivoId}/confirmacao`)"
       ]
     },
     {
@@ -22068,7 +22080,8 @@
         "Não repita a confirmação. Consulte a situação do arquivo na inscrição: se está em verificação\nou verificado, a confirmação já valeu. Para enviar outro arquivo, inicie um novo envio."
       ],
       "ondeAparece": [
-        "Confirmação do envio de documento da inscrição"
+        "Confirmação do envio de documento da inscrição",
+        "Confirmação do envio de documento do recurso (`POST /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}/documentos/envios/{arquivoId}/confirmacao`)"
       ]
     },
     {
@@ -22084,7 +22097,8 @@
         "Envie um arquivo menor, dentro do limite informado, e inicie o envio de novo."
       ],
       "ondeAparece": [
-        "Início do envio de documento da inscrição"
+        "Início do envio de documento da inscrição",
+        "Início do envio de documento do recurso (`POST /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}/documentos/envios`)"
       ]
     },
     {
@@ -32336,7 +32350,10 @@
       ],
       "ondeAparece": [
         "Apresentação do recurso (`POST /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}`)",
-        "Alteração do recurso (`PUT /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}`)"
+        "Alteração do recurso (`PUT /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}`)",
+        "Início do envio de documento do recurso (`POST /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}/documentos/envios`)",
+        "Confirmação do envio de documento do recurso (`POST /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}/documentos/envios/{arquivoId}/confirmacao`)",
+        "Retirada de arquivo do recurso (`DELETE /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}/documentos/arquivos/{arquivoId}`)"
       ]
     },
     {
@@ -32405,6 +32422,21 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.recurso.documento_em_verificacao",
+      "requisitos": [
+        "UNI-REQ-0272"
+      ],
+      "oQueAconteceu": [
+        "O arquivo que você pediu para retirar já consta do recurso apresentado e ainda está em verificação. Retirá-lo agora faria o sistema perder o resultado da verificação."
+      ],
+      "comoResolver": [
+        "Aguarde a verificação, que em condição normal leva poucos segundos, e retire o arquivo depois, enquanto o prazo do recurso estiver aberto."
+      ],
+      "ondeAparece": [
+        "Retirada de arquivo do recurso (`DELETE /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}/documentos/arquivos/{arquivoId}`)"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.recurso.fora_do_prazo",
       "requisitos": [
         "UNI-REQ-0272",
@@ -32419,7 +32451,10 @@
       "ondeAparece": [
         "Apresentação do recurso (`POST /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}`)",
         "Alteração do recurso (`PUT /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}`)",
-        "Lista de recursos da inscrição, como motivo de não ser possível apresentar"
+        "Lista de recursos da inscrição, como motivo de não ser possível apresentar",
+        "Início do envio de documento do recurso (`POST /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}/documentos/envios`)",
+        "Confirmação do envio de documento do recurso (`POST /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}/documentos/envios/{arquivoId}/confirmacao`)",
+        "Retirada de arquivo do recurso (`DELETE /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}/documentos/arquivos/{arquivoId}`)"
       ]
     },
     {
@@ -32483,7 +32518,8 @@
       "ondeAparece": [
         "Apresentação do recurso (`POST /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}`)",
         "Alteração do recurso (`PUT /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}`)",
-        "Consulta do formulário do recurso"
+        "Consulta do formulário do recurso",
+        "Início do envio de documento do recurso (`POST /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}/documentos/envios`)"
       ]
     },
     {
@@ -32500,7 +32536,11 @@
       "ondeAparece": [
         "Apresentação do recurso (`POST /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}`)",
         "Alteração do recurso (`PUT /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}`)",
-        "Consulta do recurso, das versões, do comprovante e do formulário do recurso"
+        "Consulta do recurso, das versões, do comprovante e do formulário do recurso",
+        "Início do envio de documento do recurso (`POST /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}/documentos/envios`)",
+        "Confirmação do envio de documento do recurso (`POST /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}/documentos/envios/{arquivoId}/confirmacao`)",
+        "Retirada de arquivo do recurso (`DELETE /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}/documentos/arquivos/{arquivoId}`)",
+        "Acesso da pessoa ao próprio arquivo do recurso (`GET /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}/documentos/arquivos/{arquivoId}/acesso`)"
       ]
     },
     {
@@ -32566,7 +32606,8 @@
         "Apresentação do recurso (`POST /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}`)",
         "Alteração do recurso (`PUT /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}`)",
         "Consulta do formulário do recurso",
-        "Lista de recursos da inscrição, como motivo de não ser possível apresentar"
+        "Lista de recursos da inscrição, como motivo de não ser possível apresentar",
+        "Início do envio de documento do recurso (`POST /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}/documentos/envios`)"
       ]
     },
     {
@@ -32583,7 +32624,8 @@
       "ondeAparece": [
         "Apresentação do recurso (`POST /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}`)",
         "Alteração do recurso (`PUT /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}`)",
-        "Consulta do formulário do recurso"
+        "Consulta do formulário do recurso",
+        "Início do envio de documento do recurso (`POST /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}/documentos/envios`)"
       ]
     },
     {

@@ -51,7 +51,7 @@ public sealed class ApresentacaoEAlteracaoDoRecursoTests
         Result<RecursoRecebidoDto> resposta = await cenario.Apresentar(CenarioDoRecurso.Pedido(OutroTexto));
 
         resposta.Error!.Code.Should().Be(RecursoErrorCodes.JaApresentado);
-        (await Atual(cenario)).Versao.Should().Be(1);
+        (await cenario.ObterRecurso()).Versao.Should().Be(1);
     }
 
     [Fact(DisplayName = "Prazo, decisão, justificativa e termo com problema saem todos na mesma resposta")]
@@ -122,7 +122,7 @@ public sealed class ApresentacaoEAlteracaoDoRecursoTests
         Result<RecursoRecebidoDto> resposta = await cenario.Alterar(CenarioDoRecurso.Pedido(OutroTexto), "\"1\"");
 
         resposta.Value!.Recibo.Versao.Should().Be(2);
-        RecursoDto atual = await Atual(cenario);
+        RecursoDto atual = await cenario.ObterRecurso();
         atual.ETag.Should().Be("\"2\"");
         atual.Respostas[CenarioDoRecurso.Justificativa].GetString().Should().Be(OutroTexto);
         Result<IReadOnlyList<VersaoDoRecursoDto>> versoes = await ListarVersoesDoRecursoQueryHandler.Handle(
@@ -164,13 +164,10 @@ public sealed class ApresentacaoEAlteracaoDoRecursoTests
         Result<RecursoRecebidoDto> resposta = await cenario.Alterar(CenarioDoRecurso.Pedido(OutroTexto), "\"1\"");
 
         resposta.Errors.Should().ContainSingle().Which.Error.Code.Should().Be(RecursoErrorCodes.ForaDoPrazo);
-        (await Atual(cenario)).PodeAlterar.Should().BeFalse();
+        (await cenario.ObterRecurso()).PodeAlterar.Should().BeFalse();
     }
 
     [Fact(DisplayName = "Não se altera o recurso que não foi apresentado")]
     public async Task Alterar_SemRecurso_NaoEncontra() =>
         (await new CenarioDoRecurso().Alterar(CenarioDoRecurso.Pedido(), "\"1\"")).Error!.Code.Should().Be(RecursoErrorCodes.NaoApresentado);
-
-    private static async Task<RecursoDto> Atual(CenarioDoRecurso cenario) => (await ObterRecursoQueryHandler.Handle(
-        new(CenarioDoRecurso.ProcessoId, cenario.Prazo.Id), cenario.Consulta, cenario.Relogio, CancellationToken.None)).Value!;
 }

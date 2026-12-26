@@ -228,6 +228,10 @@ internal static class ExcecoesDeAcessoDasAcoes
         Acao(typeof(RecursosDaInscricaoController), nameof(RecursosDaInscricaoController.ObterComprovante)),
         Acao(typeof(RecursosDaInscricaoController), nameof(RecursosDaInscricaoController.Apresentar)),
         Acao(typeof(RecursosDaInscricaoController), nameof(RecursosDaInscricaoController.Alterar)),
+        Acao(typeof(DocumentosDoRecursoController), nameof(DocumentosDoRecursoController.IniciarEnvio)),
+        Acao(typeof(DocumentosDoRecursoController), nameof(DocumentosDoRecursoController.ConfirmarEnvio)),
+        Acao(typeof(DocumentosDoRecursoController), nameof(DocumentosDoRecursoController.Acesso)),
+        Acao(typeof(DocumentosDoRecursoController), nameof(DocumentosDoRecursoController.RetirarArquivo)),
         Acao(typeof(ResultadosDaInscricaoController), nameof(ResultadosDaInscricaoController.Listar)),
     };
 

@@ -98,6 +98,7 @@ public static class SelecaoInfrastructureRegistration
         services.AddInscricoesEPrazos();
         services.AddCadastrosDasBancas();
         services.AddManifestacaoDeInteresse();
+        services.AddPrazosERecursos();
     }
 
     private static void AddPublicacaoDosAtos(this IServiceCollection services)
@@ -167,12 +168,13 @@ public static class SelecaoInfrastructureRegistration
         services.AddScoped<IEncerramentoDoPrazoRepository, EncerramentoDoPrazoRepository>();
         services.AddScoped<IComprovanteDaInscricaoRepository, ComprovanteDaInscricaoRepository>();
         services.AddScoped<IGeradorDeNumeroInscricao, GeradorDeNumeroInscricao>();
-        services.AddPrazosERecursos();
     }
 
     private static void AddPrazosERecursos(this IServiceCollection services)
     {
         services.AddScoped<IRecursosApresentados, RecursosApresentadosRepository>();
+        services.AddScoped<IDocumentosDoRecurso, DocumentosDoRecursoRepository>();
+        services.AddScoped<ITravaDaInscricao, TravaDaInscricao>();
         services.AddScoped<IResultadoDaPessoaNaClassificacao, ResultadoDaClassificacaoSemCalculoLigado>();
     }
 

@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Application.DTOs.Recursos;
 
+using System.ComponentModel;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -12,7 +13,8 @@ public sealed record RecursoDto(
     IReadOnlyList<DecisaoContestadaDto> Decisoes,
     IReadOnlyDictionary<string, JsonElement> Respostas,
     IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricaoInput>> Grupos,
-    IReadOnlyList<AceiteDeTermoInput> Aceites)
+    IReadOnlyList<AceiteDeTermoInput> Aceites,
+    [property: Description("Os arquivos enviados no recurso, inclusive os que ainda não constam da última versão. Não voltam no pedido de alteração: o sistema inclui na versão nova os que não foram retirados.")] IReadOnlyList<DocumentoDoRecursoDto> Documentos)
 {
     /// <summary>A marca da versão, que sai no cabeçalho <c>ETag</c>.</summary>
     [JsonIgnore]

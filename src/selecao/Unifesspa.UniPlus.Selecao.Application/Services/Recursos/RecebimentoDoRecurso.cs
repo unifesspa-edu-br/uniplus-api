@@ -10,9 +10,9 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// <summary>A versão recebida e se o pedido a criou; o reenvio do mesmo conteúdo devolve a que já estava gravada.</summary>
 public sealed record VersaoRecebida(Guid PrazoDeRecursoId, string NumeroInscricao, VersaoDoRecurso Versao, bool Criada);
 
-/// <summary>Recebe o recurso novo e a alteração dele, sem confirmar a transação.</summary>
+/// <summary>Recebe o recurso novo e a alteração dele, com os documentos de cada versão, sem confirmar a transação.</summary>
 public sealed class RecebimentoDoRecurso(
-    ConferenciaDoRecurso conferencia, IRecursosApresentados recursos, IComprovanteDaInscricaoRepository comprovantes)
+    ConferenciaDoRecurso conferencia, IRecursosApresentados recursos, IDocumentosDoRecurso documentos, IComprovanteDaInscricaoRepository comprovantes)
 {
     public async Task<Result<VersaoRecebida>> ApresentarAsync(PedidoDeRecurso pedido, CancellationToken cancellationToken)
     {
@@ -65,19 +65,25 @@ public sealed class RecebimentoDoRecurso(
 
     private async Task<Result<VersaoRecebida>> GravarNovoAsync(PedidoDeRecurso pedido, CancellationToken cancellationToken)
     {
-        Guid comprovanteId = await comprovantes.ObterIdDoMaisRecenteAsync(pedido.Inscricao.Id, cancellationToken).ConfigureAwait(false)
-            ?? throw new InvalidOperationException($"A inscrição enviada {pedido.Inscricao.Id} não tem comprovante.");
-        InscricaoDoRecurso inscricao = new(pedido.Inscricao.Id, pedido.NumeroDaInscricao, comprovanteId);
-        Result<RecursoApresentado> novo = RecursoApresentado.Apresentar(pedido.Prazo, inscricao, pedido.Envio, pedido.Instante);
+        Guid comprovanteId = await ObterComprovanteDaInscricaoAsync(pedido.Inscricao.Id, cancellationToken).ConfigureAwait(false);
+        PreenchimentoDoRecurso? comDocumentos = await documentos
+            .ObterPreenchimentoAsync(pedido.Inscricao.Id, pedido.Prazo.Id, cancellationToken).ConfigureAwait(false);
+        Result<RecursoApresentado> novo = RecursoApresentado.Apresentar(
+            pedido.Prazo, new(pedido.Inscricao.Id, pedido.NumeroDaInscricao, comprovanteId), pedido.Envio, pedido.Instante, comDocumentos?.RecursoId);
         if (novo.IsFailure)
         {
             return Result<VersaoRecebida>.ValidationFailure(novo.Errors);
         }
 
         await recursos.AdicionarAsync(novo.Value!, cancellationToken).ConfigureAwait(false);
+        pedido.Arquivos.RegistrarApresentacao(novo.Value!.VersaoAtual);
 
-        return Recebida(pedido, novo.Value!.VersaoAtual, criada: true);
+        return Recebida(pedido, novo.Value.VersaoAtual, criada: true);
     }
+
+    private async Task<Guid> ObterComprovanteDaInscricaoAsync(Guid inscricaoId, CancellationToken cancellationToken) =>
+        await comprovantes.ObterIdDoMaisRecenteAsync(inscricaoId, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException($"A inscrição enviada {inscricaoId} não tem comprovante.");
 
     private async Task<Result<VersaoRecebida>> GravarVersaoAsync(
         PedidoDeRecurso pedido, RecursoApresentado apresentado, CancellationToken cancellationToken)
@@ -90,6 +96,7 @@ public sealed class RecebimentoDoRecurso(
         }
 
         await recursos.AcrescentarVersaoAsync(apresentado, versao.Value!, cancellationToken).ConfigureAwait(false);
+        pedido.Arquivos.RegistrarApresentacao(versao.Value!);
 
         return Recebida(pedido, versao.Value!, criada: true);
     }

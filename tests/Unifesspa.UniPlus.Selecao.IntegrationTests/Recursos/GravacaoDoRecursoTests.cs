@@ -11,6 +11,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes;
 
@@ -25,13 +26,16 @@ public sealed class GravacaoDoRecursoTests(InscricaoDbFixture fixture) : IClassF
     {
         CenarioDoRecursoGravado cenario = await CenarioDoRecursoGravado.CriarAsync(fixture);
         await cenario.GravarAsync();
-        EnvioDoRecurso alteracao = CenarioDoRecursoGravado.Envio(OutroTexto, CenarioDoRecursoGravado.Classificacao, CenarioDoRecursoGravado.Homologacao);
+        DocumentoNoRecurso documento = new(Guid.CreateVersion7(), Guid.CreateVersion7(), "Laudo", HashSha256: null);
+        EnvioDoRecurso semDocumento = CenarioDoRecursoGravado.Envio(OutroTexto, CenarioDoRecursoGravado.Classificacao, CenarioDoRecursoGravado.Homologacao);
+        EnvioDoRecurso alteracao = semDocumento with { Conteudo = semDocumento.Conteudo.ComDocumentos([documento]) };
 
         await AcrescentarAsync(cenario, await cenario.LerAsync(), alteracao);
 
         RecursoApresentado lido = await cenario.LerAsync();
         lido.Versoes.OrderBy(static versao => versao.Numero).Select(static versao => versao.Conteudo)
             .Should().Equal(CenarioDoRecursoGravado.Envio().Conteudo, alteracao.Conteudo);
+        lido.VersaoAtual.Conteudo.Documentos.Should().Equal(documento);
         lido.DecisoesNaVersao(1).Should().Equal(CenarioDoRecursoGravado.Classificacao);
         lido.DecisoesAtuais().Should().BeEquivalentTo([CenarioDoRecursoGravado.Classificacao, CenarioDoRecursoGravado.Homologacao]);
         lido.Versoes.Should().OnlyContain(versao => lido.IntegridadeConfere(versao, cenario.Inscricao.Numero));

@@ -34,6 +34,10 @@ internal sealed class InstrucaoDeBloqueio
     public static InstrucaoDeBloqueio CalculoDaClassificacaoCompartilhado { get; } =
         new("SELECT pg_advisory_xact_lock_shared(hashtextextended('selecao.calculo_da_classificacao:' || {1}::text, 0))");
 
+    /// <summary>A linha da inscrição, exclusiva entre os pedidos do mesmo recurso. Não impede a inserção de linha com chave estrangeira para a inscrição.</summary>
+    public static InstrucaoDeBloqueio InscricaoExclusivaQueAceitaLinhasFilhas { get; } =
+        new("SELECT 1 FROM selecao.inscricoes WHERE id = {1} FOR NO KEY UPDATE");
+
     /// <summary>A linha da banca, compartilhada: quem altera sua composição em montagem.</summary>
     public static InstrucaoDeBloqueio BancaCompartilhada { get; } =
         new("SELECT 1 FROM selecao.bancas WHERE id = {1} AND processo_seletivo_id = {2} FOR SHARE");

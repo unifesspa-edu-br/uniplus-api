@@ -30,7 +30,7 @@ public sealed class SincronizacaoDasLinhasDaConvocacaoTests(InscricaoDbFixture f
     [Fact(DisplayName = "A pessoa, a resposta e o endereço guardados por outra convocação são atualizados no lugar")]
     public async Task Sincronizar_GuardadoEmOutraConvocacao_AtualizaAsLinhasNoLugar()
     {
-        Guid inscricao = await GravarInscricaoAsync();
+        Guid inscricao = await GravarInscricaoAsync(Guid.CreateVersion7());
         PreenchimentoDoFormularioRecord primeira = Preenchimento(inscricao);
         PreenchimentoDoFormularioRecord segunda = Preenchimento(inscricao);
         LinhasDaInscricao guardadas = Membro(primeira, "antes");
@@ -55,25 +55,36 @@ public sealed class SincronizacaoDasLinhasDaConvocacaoTests(InscricaoDbFixture f
     [Fact(DisplayName = "A resposta e o endereço de um recurso não se confundem com os de fora dele")]
     public async Task Sincronizar_MesmoDadoEmRecursoDiferente_MantemAsDuasLinhas()
     {
-        Guid inscricao = await GravarInscricaoAsync();
-        PreenchimentoDoFormularioRecord semRecurso = Preenchimento(inscricao);
-        PreenchimentoDoFormularioRecord doRecurso = Preenchimento(inscricao);
-        doRecurso.RecursoId = Guid.CreateVersion7();
+        (PreenchimentoDoFormularioRecord semRecurso, PreenchimentoDoFormularioRecord doRecurso) = await PreenchimentosForaEDentroDeRecursoAsync();
         LinhasDaInscricao guardadas = NoNivelSuperior("antes", semRecurso, doRecurso);
         await GravarAsync(guardadas, semRecurso, doRecurso);
 
-        await SincronizarAsync(inscricao, NoNivelSuperior("depois", semRecurso, doRecurso));
+        await SincronizarAsync(semRecurso.InscricaoId, NoNivelSuperior("depois", semRecurso, doRecurso));
 
-        LinhasDaInscricao lidas = await LerAsync(inscricao);
+        ConferirCadaUmaNoSeuRecurso(await LerAsync(semRecurso.InscricaoId), guardadas);
+    }
+
+    private static void ConferirCadaUmaNoSeuRecurso(LinhasDaInscricao lidas, LinhasDaInscricao guardadas)
+    {
         lidas.Respostas.Select(static r => (r.Id, r.RecursoId, r.ValorTexto)).Should().BeEquivalentTo(
             guardadas.Respostas.Select(static r => (r.Id, r.RecursoId, "depois")));
         lidas.Enderecos.Select(static e => (e.Id, e.RecursoId, e.Logradouro)).Should().BeEquivalentTo(
             guardadas.Enderecos.Select(static e => (e.Id, e.RecursoId, "depois")));
     }
 
-    private async Task<Guid> GravarInscricaoAsync()
+    private async Task<(PreenchimentoDoFormularioRecord SemRecurso, PreenchimentoDoFormularioRecord DoRecurso)> PreenchimentosForaEDentroDeRecursoAsync()
     {
-        Inscricao inscricao = NovaInscricao(PersonasDeTeste.FernandaDrumond, Guid.CreateVersion7());
+        Guid processo = await _cenario.PublicarProcessoAsync();
+        Guid inscricao = await GravarInscricaoAsync(processo);
+        PreenchimentoDoFormularioRecord doRecurso = Preenchimento(inscricao);
+        doRecurso.RecursoId = Guid.CreateVersion7();
+        doRecurso.PrazoDeRecursoId = await _cenario.AcrescentarPrazoDeRecursoAsync(processo);
+        return (Preenchimento(inscricao), doRecurso);
+    }
+
+    private async Task<Guid> GravarInscricaoAsync(Guid processo)
+    {
+        Inscricao inscricao = NovaInscricao(PersonasDeTeste.FernandaDrumond, processo);
         await _cenario.GravarAsync(inscricao);
         return inscricao.Id;
     }

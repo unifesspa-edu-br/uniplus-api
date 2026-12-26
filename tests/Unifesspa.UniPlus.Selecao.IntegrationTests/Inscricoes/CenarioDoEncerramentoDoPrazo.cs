@@ -146,6 +146,14 @@ internal sealed class CenarioDoEncerramentoDoPrazo(InscricaoDbFixture fixture)
         return arquivo;
     }
 
+    /// <summary>Acrescenta à inscrição um documento de recurso cujo preenchimento também está enviado, e devolve o arquivo dele.</summary>
+    internal async Task<ArquivoDaApresentacao> AcrescentarRecursoAsync()
+    {
+        await using UniPlusDbContext db = fixture.CreateDbContext();
+        PreenchimentoDoFormularioRecord enviado = await db.PreenchimentosDoFormulario.AsNoTracking().SingleAsync(p => p.Id == PreenchimentoId);
+        return (await CenarioDoDocumentoDeRecurso.AcrescentarRecursoAsync(db, _processo.Id, enviado)).DoRecurso.Arquivo;
+    }
+
     internal void DefinirAgora(DateTimeOffset agora) => _relogio.SetUtcNow(agora);
 
     internal async Task RetificarFimAsync(DateTimeOffset fim)

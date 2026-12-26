@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Application.Abstractions.Authentication;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -83,6 +84,41 @@ public sealed class InscricaoDoDono(IConsultasDaInscricaoDoDono inscricaoReposit
             .ObterDonoDaAtivaPorProcessoECpfAsync(processoSeletivoId, cpf.Value!, cancellationToken).ConfigureAwait(false);
         Result<DonoDaInscricao> conferido = Conferir(dono, cpf.Value!);
         return conferido.IsSuccess ? Result<Guid>.Success(conferido.Value!.InscricaoId) : Result<Guid>.Failure(conferido.Error!);
+    }
+
+    /// <summary>
+    /// A mesma inscrição de <see cref="ObterAtivaAsync"/>, travada até o fim da transação. É lida depois da trava, para já trazer o que o
+    /// pedido anterior gravou.
+    /// </summary>
+    internal async Task<Result<Inscricao>> ObterAtivaTravadaAsync(
+        Guid processoSeletivoId, string acao, ITravaDaInscricao trava, CancellationToken cancellationToken)
+    {
+        Result<Cpf> cpf = CpfDoToken(userContext, acao);
+        if (cpf.IsFailure)
+        {
+            return Result<Inscricao>.Failure(cpf.Error!);
+        }
+
+        Guid? travada = await TravarAtivaDoCpfAsync(processoSeletivoId, cpf.Value!, trava, cancellationToken).ConfigureAwait(false);
+        Result<Inscricao> ativa = await ObterAtivaDoCpfAsync(processoSeletivoId, cpf.Value!, cancellationToken).ConfigureAwait(false);
+
+        // A travada pode ter sido cancelada, e outra enviada, antes da releitura: essa outra não está travada.
+        return ativa.IsSuccess && ativa.Value!.Id != travada
+            ? Result<Inscricao>.Failure(Inscricao.NaoEncontrada)
+            : ativa;
+    }
+
+    /// <summary>Trava a inscrição ativa que o CPF tiver no processo e devolve o id dela, ou nulo quando não há nenhuma.</summary>
+    private async Task<Guid?> TravarAtivaDoCpfAsync(Guid processoId, Cpf cpf, ITravaDaInscricao trava, CancellationToken cancellationToken)
+    {
+        DonoDaInscricao? dono = await inscricaoRepository
+            .ObterDonoDaAtivaPorProcessoECpfAsync(processoId, cpf, cancellationToken).ConfigureAwait(false);
+        if (dono is not null)
+        {
+            await trava.TravarAsync(dono.InscricaoId, cancellationToken).ConfigureAwait(false);
+        }
+
+        return dono?.InscricaoId;
     }
 
     public async Task<Result<Inscricao>> ObterAtivaDoCpfAsync(Guid processoId, Cpf cpf, CancellationToken cancellationToken)

@@ -59,8 +59,8 @@ public sealed class DocumentoDaInscricaoRepository : IDocumentoDaInscricaoReposi
     }
 
     public async Task<IReadOnlyDictionary<Guid, string>> ListarFormulariosDosPreenchimentosAsync(Guid inscricaoId, CancellationToken cancellationToken = default) =>
-        await _context.PreenchimentosDoFormulario.AsNoTracking()
-            .Where(p => p.InscricaoId == inscricaoId && p.FormularioCodigo != null && p.RecursoId == null)
+        await _context.PreenchimentosDoFormulario.AsNoTracking().ForaDeRecurso()
+            .Where(p => p.InscricaoId == inscricaoId && p.FormularioCodigo != null)
             .ToDictionaryAsync(p => p.Id, p => p.FormularioCodigo!, cancellationToken).ConfigureAwait(false);
 
     public async Task<Guid?> ObterPreenchimentoAsync(Guid inscricaoId, string formularioCodigo, CancellationToken cancellationToken = default)
@@ -101,8 +101,8 @@ public sealed class DocumentoDaInscricaoRepository : IDocumentoDaInscricaoReposi
 
     public async Task<ApresentacaoDeDocumento?> ObterApresentacaoVigenteAsync(
         Guid inscricaoId, Guid exigenciaId, string? grupoCodigo, string? membroId, CancellationToken cancellationToken = default) =>
-        await _context.ApresentacoesDeDocumento.SingleOrDefaultAsync(a => a.InscricaoId == inscricaoId && a.ExigenciaId == exigenciaId
-            && a.RecursoId == null && a.GrupoCodigo == grupoCodigo && a.MembroId == membroId, cancellationToken).ConfigureAwait(false);
+        await _context.ApresentacoesDeDocumento.ForaDeRecurso().SingleOrDefaultAsync(a => a.InscricaoId == inscricaoId && a.ExigenciaId == exigenciaId
+            && a.GrupoCodigo == grupoCodigo && a.MembroId == membroId, cancellationToken).ConfigureAwait(false);
 
     public async Task<ArquivoDaApresentacao?> ObterArquivoAsync(Guid id, CancellationToken cancellationToken = default) =>
         await _context.ArquivosDaApresentacao.FirstOrDefaultAsync(a => a.Id == id, cancellationToken).ConfigureAwait(false);

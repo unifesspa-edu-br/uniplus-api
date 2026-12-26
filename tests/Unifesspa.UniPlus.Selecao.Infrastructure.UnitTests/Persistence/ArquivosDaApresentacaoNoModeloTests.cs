@@ -71,7 +71,7 @@ public sealed class ArquivosDaApresentacaoNoModeloTests
     [Theory]
     [InlineData("ck_arquivos_da_apresentacao_documento_ou_solto", "(situacao IN ('SUBSTITUIDO', 'RETIRADO') AND apresentacao_id IS NULL AND apresentacao_correcao_id IS NULL AND apresentado_em IS NOT NULL AND exigencia_id IS NOT NULL) OR (situacao NOT IN ('SUBSTITUIDO', 'RETIRADO') AND num_nonnulls(apresentacao_id, apresentacao_correcao_id) = 1)")]
     [InlineData("ck_arquivos_da_apresentacao_copias_so_no_solto", "situacao IN ('SUBSTITUIDO', 'RETIRADO') OR num_nonnulls(exigencia_id, recurso_id, grupo_codigo, membro_id) = 0")]
-    [InlineData("ck_arquivos_da_apresentacao_apresentado", "apresentado_em IS NULL OR (situacao IN ('VERIFICADO', 'SUBSTITUIDO', 'RETIRADO') AND apresentacao_correcao_id IS NULL)")]
+    [InlineData("ck_arquivos_da_apresentacao_apresentado", "apresentado_em IS NULL OR (situacao <> 'PENDENTE' AND apresentacao_correcao_id IS NULL)")]
     public void Restricao_DoArquivo_TemExpressaoEsperada(string nome, string sql) =>
         ModeloDaSelecao.SqlDaRestricao(typeof(ArquivoDaApresentacao), nome).Should().Be(sql);
 }

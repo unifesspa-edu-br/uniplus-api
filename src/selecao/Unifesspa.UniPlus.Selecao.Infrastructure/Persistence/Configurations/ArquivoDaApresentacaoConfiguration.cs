@@ -28,13 +28,13 @@ internal sealed class ArquivoDaApresentacaoConfiguration : IEntityTypeConfigurat
             t.HasCheckConstraint("ck_arquivos_da_apresentacao_motivo_da_recusa",
                 $"motivo_da_recusa IN ({SqlDosCodigosDeContrato.Lista(MotivosDeRecusaSemOriginal.Valores)})");
             string soltos = $"{SqlDosCodigosDeContrato.Literal(SituacaoDoArquivoDoCandidato.Substituido)}, {SqlDosCodigosDeContrato.Literal(SituacaoDoArquivoDoCandidato.Retirado)}";
-            string verificado = SqlDosCodigosDeContrato.Literal(SituacaoDoArquivoDoCandidato.Verificado);
+            string pendente = SqlDosCodigosDeContrato.Literal(SituacaoDoArquivoDoCandidato.Pendente);
             t.HasCheckConstraint("ck_arquivos_da_apresentacao_documento_ou_solto",
                 $"(situacao IN ({soltos}) AND apresentacao_id IS NULL AND apresentacao_correcao_id IS NULL AND apresentado_em IS NOT NULL AND exigencia_id IS NOT NULL) OR (situacao NOT IN ({soltos}) AND num_nonnulls(apresentacao_id, apresentacao_correcao_id) = 1)");
             t.HasCheckConstraint("ck_arquivos_da_apresentacao_copias_so_no_solto",
                 $"situacao IN ({soltos}) OR num_nonnulls(exigencia_id, recurso_id, grupo_codigo, membro_id) = 0");
             t.HasCheckConstraint("ck_arquivos_da_apresentacao_apresentado",
-                $"apresentado_em IS NULL OR (situacao IN ({verificado}, {soltos}) AND apresentacao_correcao_id IS NULL)");
+                $"apresentado_em IS NULL OR (situacao <> {pendente} AND apresentacao_correcao_id IS NULL)");
             t.HasComment(
             "O arquivo de uma apresentação de documento da inscrição. O conteúdo fica no armazenamento privado, cifrado pelo " +
             "próprio armazenamento; o nome original do arquivo não é guardado.");
@@ -49,7 +49,7 @@ internal sealed class ArquivoDaApresentacaoConfiguration : IEntityTypeConfigurat
         builder.Property(a => a.RecursoId).HasComment("Copiado do documento quando o arquivo fica solto, para localizar o recurso ao qual pertencia.");
         builder.Property(a => a.GrupoCodigo).HasMaxLength(FormaDoGrupo.CodigoMaxLength).HasComment("Copiado do documento quando o arquivo fica solto, para localizar o grupo ao qual pertencia.");
         builder.Property(a => a.MembroId).HasComment("Copiado do documento quando o arquivo fica solto, para localizar a pessoa à qual pertencia.");
-        builder.Property(a => a.ApresentadoEm).ClassificaComo(ClassificacaoDeProtecao.Pessoal).HasComment("Recebe o fim do prazo e permanece se ele for reaberto.");
+        builder.Property(a => a.ApresentadoEm).ClassificaComo(ClassificacaoDeProtecao.Pessoal).HasComment("Quando o arquivo passou a constar do que a pessoa apresentou: o fim do prazo do formulário ou a gravação da versão do recurso. Não muda depois.");
         builder.Property(a => a.Formato).HasMaxLength(4).IsRequired()
             .HasComment("Formato do arquivo.");
         builder.Property(a => a.TamanhoMaximoBytes)

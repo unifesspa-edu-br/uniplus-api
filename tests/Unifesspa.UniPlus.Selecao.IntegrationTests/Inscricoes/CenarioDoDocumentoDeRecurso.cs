@@ -15,6 +15,7 @@ using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.Recursos;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>
@@ -23,6 +24,7 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 /// </summary>
 internal sealed class CenarioDoDocumentoDeRecurso(CenarioDeInscricaoPublicada cenario)
 {
+    public const string FormularioDoRecurso = "RECURSO_RESULTADO";
     public static readonly string HashDaInscricao = new('a', 64);
     public static readonly string HashDoRecurso = new('b', 64);
 
@@ -53,26 +55,38 @@ internal sealed class CenarioDoDocumentoDeRecurso(CenarioDeInscricaoPublicada ce
 
     private static async Task<Gravado> GravarDocumentosAsync(UniPlusDbContext db, Guid processoId, PreenchimentoDoFormularioRecord preenchimento)
     {
-        Guid recursoId = Guid.CreateVersion7();
-        PreenchimentoDoFormularioRecord doRecurso = PreenchimentoDoRecurso(preenchimento, recursoId);
-        db.PreenchimentosDoFormulario.Add(doRecurso);
         DocumentoComArquivo daInscricao = Acrescentar(db, preenchimento, recurso: null, HashDaInscricao);
-        DocumentoComArquivo recurso = Acrescentar(db, doRecurso, recursoId, HashDoRecurso);
-        ArquivoDaApresentacao retirado = AcrescentarRetirado(db, recurso.Documento);
-        await db.SaveChangesAsync();
+        (DocumentoComArquivo recurso, ArquivoDaApresentacao retirado) = await AcrescentarRecursoAsync(db, processoId, preenchimento);
         return new(processoId, preenchimento.InscricaoId, preenchimento, daInscricao, recurso, retirado);
     }
 
-    private static PreenchimentoDoFormularioRecord PreenchimentoDoRecurso(PreenchimentoDoFormularioRecord daInscricao, Guid recursoId) => new()
+    /// <summary>
+    /// Grava, na inscrição dona do preenchimento, um documento de recurso com um arquivo ligado e outro já retirado. O preenchimento do
+    /// recurso fica na mesma situação do informado, para que só o recurso os diferencie.
+    /// </summary>
+    internal static async Task<(DocumentoComArquivo DoRecurso, ArquivoDaApresentacao Retirado)> AcrescentarRecursoAsync(
+        UniPlusDbContext db, Guid processoId, PreenchimentoDoFormularioRecord daInscricao)
+    {
+        PreenchimentoDoFormularioRecord preenchimento = PreenchimentoDoRecurso(daInscricao, await PrazoDeRecursoNoBanco.AcrescentarAsync(db, processoId));
+        db.PreenchimentosDoFormulario.Add(preenchimento);
+        DocumentoComArquivo doRecurso = Acrescentar(db, preenchimento, preenchimento.RecursoId, HashDoRecurso);
+        ArquivoDaApresentacao retirado = AcrescentarRetirado(db, doRecurso.Documento);
+        await db.SaveChangesAsync();
+        return (doRecurso, retirado);
+    }
+
+    private static PreenchimentoDoFormularioRecord PreenchimentoDoRecurso(PreenchimentoDoFormularioRecord daInscricao, Guid prazoId) => new()
     {
         Id = Guid.CreateVersion7(),
         InscricaoId = daInscricao.InscricaoId,
-        FormularioCodigo = "RECURSO_RESULTADO",
+        FormularioCodigo = FormularioDoRecurso,
         FaseChave = daInscricao.FaseChave,
         VersaoConfiguracaoId = daInscricao.VersaoConfiguracaoId,
         Motivo = MotivoDoPreenchimento.Formulario,
-        Situacao = SituacaoDoPreenchimento.Rascunho,
-        RecursoId = recursoId,
+        Situacao = daInscricao.Situacao,
+        EnviadoEm = daInscricao.EnviadoEm,
+        RecursoId = Guid.CreateVersion7(),
+        PrazoDeRecursoId = prazoId,
         CreatedAt = daInscricao.CreatedAt,
     };
 

@@ -26,9 +26,11 @@ internal sealed class CenarioDosArquivosDaInscricao(InscricaoDbFixture fixture)
     public Guid CorrecaoPendenteId { get; private set; }
     public Guid ExigenciaId { get; private set; }
 
-    public async Task GravarAsync()
+    public Task GravarAsync() => GravarNoProcessoAsync(Guid.CreateVersion7());
+
+    public async Task GravarNoProcessoAsync(Guid processoId)
     {
-        Inscricao inscricao = CenarioDaInscricaoGravada.NovaInscricao(PersonasDeTeste.FernandaDrumond, Guid.CreateVersion7());
+        Inscricao inscricao = CenarioDaInscricaoGravada.NovaInscricao(PersonasDeTeste.FernandaDrumond, processoId);
         await _inscricoes.GravarAsync(inscricao);
         await using UniPlusDbContext db = _inscricoes.CriarDbContext();
         Guid preenchimento = await db.PreenchimentosDoFormulario.Where(p => p.InscricaoId == inscricao.Id).Select(p => p.Id).SingleAsync();
