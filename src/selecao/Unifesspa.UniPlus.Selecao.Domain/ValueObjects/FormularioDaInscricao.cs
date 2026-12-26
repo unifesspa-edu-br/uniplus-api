@@ -195,16 +195,39 @@ public sealed class FormularioDaInscricao : IEquatable<FormularioDaInscricao>
         new(VersaoFormularioId, Preenchimento, Derivados, DefinicoesDasRespostas,
             formularios.ComRetiradosDe(FormulariosDasRespostas).ComOsCalculadosGravadosDe(FormulariosDasRespostas, Derivados.Keys), DatasDeReferenciaDosDerivados);
 
-    /// <summary>Separa as respostas cifradas e omite CPF e número da CIN do comprovante.</summary>
+    /// <summary>
+    /// Separa as respostas cifradas e omite CPF e número da CIN do comprovante. O número de documento de cada ocorrência de
+    /// grupo vai à área cifrada, com o código que diz o grupo, a ocorrência e o dado.
+    /// </summary>
     internal PreenchimentoDoCandidato PreenchimentoParaOComprovante()
     {
         Dictionary<string, JsonElement> respostas = Preenchimento.Respostas
-            .Where(r => r.Key != ConjuntoBasicoDaInscricao.CinNumero && !EhCpf(r.Key))
+            .Where(r => !EhCpfOuNumeroDaCin(r.Key))
             .ToDictionary(static r => r.Key, static r => r.Value, StringComparer.Ordinal);
+        Dictionary<string, JsonElement> cifradas = new(
+            RespostasPorCifra(respostas, true).Concat(NumerosDeDocumentoDasOcorrencias()), StringComparer.Ordinal);
         return PreenchimentoDoCandidato.Criar(Preenchimento.Opcoes, RespostasPorCifra(respostas, false),
             SemNumerosDeDocumentoNosGrupos(Preenchimento.Grupos), Preenchimento.Aceites)
-            .ComRespostasSensiveis(RespostasPorCifra(respostas, true));
+            .ComRespostasSensiveis(cifradas);
     }
+
+    private IEnumerable<KeyValuePair<string, JsonElement>> NumerosDeDocumentoDasOcorrencias() =>
+        from grupo in Preenchimento.Grupos
+        from ocorrencia in grupo.Value
+        from resposta in NumerosDeDocumentoDe(ocorrencia)
+        select KeyValuePair.Create(new CodigoDoDadoNaOcorrencia(grupo.Key, ocorrencia.Id, resposta.Key).Codigo, resposta.Value);
+
+    // O CPF da própria pessoa aparece só no cartão: na ocorrência dela não se guarda o CPF nem o número da CIN, que é o mesmo.
+    private IEnumerable<KeyValuePair<string, JsonElement>> NumerosDeDocumentoDe(OcorrenciaDeGrupoInscricao ocorrencia)
+    {
+        bool daPropriaPessoa = CandidatoComoMembro.EhDoCandidato(ocorrencia.Respostas);
+        return ocorrencia.Respostas.Where(r => EhNumeroDeDocumento(r.Key) && !(daPropriaPessoa && EhCpfOuNumeroDaCin(r.Key)));
+    }
+
+    private bool EhNumeroDeDocumento(string codigo) =>
+        DefinicoesDasRespostas.TryGetValue(codigo, out DefinicaoDaResposta? definicao) && (definicao.Identificador || EhCpf(codigo));
+
+    private bool EhCpfOuNumeroDaCin(string codigo) => codigo == ConjuntoBasicoDaInscricao.CinNumero || EhCpf(codigo);
 
     private bool EhCpf(string codigo) =>
         ConjuntoBasicoDaInscricao.EhCpf(codigo, DefinicoesDasRespostas.TryGetValue(codigo, out DefinicaoDaResposta? definicao) ? definicao.Formato : null);
@@ -222,14 +245,18 @@ public sealed class FormularioDaInscricao : IEquatable<FormularioDaInscricao>
             .ToDictionary(static r => r.Key, static r => r.Value, StringComparer.Ordinal);
 
     /// <summary>
-    /// As respostas de cada ocorrência de grupo excluem identificadores e dados de cifra individual,
-    /// além dos códigos sem definição.
+    /// As respostas de cada ocorrência de grupo excluem identificadores, dados de cifra individual e o CPF reconhecido pelo
+    /// formato, além dos códigos sem definição.
     /// </summary>
     public Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> SemNumerosDeDocumentoNosGrupos(
         IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> grupos) =>
         grupos.ToDictionary(
             static g => g.Key,
             g => (IReadOnlyList<OcorrenciaDeGrupoInscricao>)
-                [.. g.Value.Select(o => new OcorrenciaDeGrupoInscricao(o.Id, RespostasPorCifra(o.Respostas, false)))],
+                [.. g.Value.Select(o => new OcorrenciaDeGrupoInscricao(o.Id, EmClaroNaOcorrencia(o.Respostas)))],
             StringComparer.Ordinal);
+
+    private Dictionary<string, JsonElement> EmClaroNaOcorrencia(IReadOnlyDictionary<string, JsonElement> respostas) =>
+        RespostasPorCifra(respostas, false).Where(r => !EhCpf(r.Key))
+            .ToDictionary(static r => r.Key, static r => r.Value, StringComparer.Ordinal);
 }

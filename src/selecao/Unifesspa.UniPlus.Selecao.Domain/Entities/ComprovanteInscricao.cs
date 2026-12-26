@@ -30,6 +30,9 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// valores, em <see cref="SensiveisHmac"/>, prende um ao outro. O hash cobre os códigos dos dados
 /// sensíveis, nunca os valores, para que apagar as colunas deles seja detectado.
 /// </para>
+/// <para>
+/// O número de documento de cada ocorrência de grupo vai à mesma área, sob o <see cref="CodigoDoDadoNaOcorrencia"/> dela.
+/// </para>
 /// </remarks>
 public sealed class ComprovanteInscricao : IForensicEntity
 {
@@ -74,7 +77,8 @@ public sealed class ComprovanteInscricao : IForensicEntity
 
     /// <summary>
     /// As respostas identificadoras e de cifra individual desta submissão, em claro só em memória: o repositório as cifra
-    /// ao gravar (<see cref="SensiveisCifrados"/>) e as devolve ao ler. O hash cobre apenas os códigos.
+    /// ao gravar (<see cref="SensiveisCifrados"/>) e as devolve ao ler. O hash cobre apenas os códigos, que no dado de
+    /// ocorrência são os de <see cref="CodigoDoDadoNaOcorrencia"/>.
     /// </summary>
     public IReadOnlyDictionary<string, JsonElement> RespostasSensiveis { get; private set; } =
         new Dictionary<string, JsonElement>(StringComparer.Ordinal);
@@ -203,15 +207,31 @@ public sealed class ComprovanteInscricao : IForensicEntity
         RespostasSensiveis = decifradas;
     }
 
-    /// <summary>As respostas em claro e todas as respostas restauradas da área cifrada.</summary>
-    public IReadOnlyDictionary<string, JsonElement> TodasAsRespostas() => JuntarRespostas(RespostasSensiveis);
+    /// <summary>As respostas em claro e as de fora de grupo restauradas da área cifrada.</summary>
+    public IReadOnlyDictionary<string, JsonElement> TodasAsRespostas() =>
+        Juntar(Respostas, RespostasSensiveis.Where(static r => !CodigoDoDadoNaOcorrencia.EhDeOcorrencia(r.Key)));
 
     /// <summary>As respostas em claro e, da área cifrada, apenas as de cifra individual.</summary>
     public IReadOnlyDictionary<string, JsonElement> RespostasDaUnidade() =>
-        JuntarRespostas(RespostasSensiveis.Where(static r => DefinicaoDaResposta.EhDadoComCifraIndividual(r.Key)));
+        Juntar(Respostas, RespostasSensiveis.Where(static r => DefinicaoDaResposta.EhDadoComCifraIndividual(r.Key)));
 
-    private Dictionary<string, JsonElement> JuntarRespostas(IEnumerable<KeyValuePair<string, JsonElement>> cifradas) =>
-        Respostas.Concat(cifradas).ToDictionary(static r => r.Key, static r => r.Value, StringComparer.Ordinal);
+    /// <summary>Os números de documento das ocorrências de grupo restaurados da área cifrada, que só o dono recebe.</summary>
+    public IReadOnlyDictionary<CodigoDoDadoNaOcorrencia, JsonElement> NumerosDeDocumentoDasOcorrencias() =>
+        RespostasSensiveis.Where(static r => CodigoDoDadoNaOcorrencia.EhDeOcorrencia(r.Key))
+            .ToDictionary(static r => CodigoDoDadoNaOcorrencia.Ler(r.Key), static r => r.Value);
+
+    /// <summary>Os grupos como o dono os lê: cada número de documento de volta na ocorrência em que foi informado.</summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> GruposComNumerosDeDocumento()
+    {
+        ILookup<(string, string), KeyValuePair<string, JsonElement>> numeros = NumerosDeDocumentoDasOcorrencias()
+            .ToLookup(static n => (n.Key.Grupo, n.Key.OcorrenciaId), static n => KeyValuePair.Create(n.Key.Dado, n.Value));
+        return Grupos.ToDictionary(static g => g.Key, g => (IReadOnlyList<OcorrenciaDeGrupoInscricao>)
+            [.. g.Value.Select(o => o with { Respostas = Juntar(o.Respostas, numeros[(g.Key, o.Id)]) })], StringComparer.Ordinal);
+    }
+
+    private static Dictionary<string, JsonElement> Juntar(
+        IReadOnlyDictionary<string, JsonElement> emClaro, IEnumerable<KeyValuePair<string, JsonElement>> cifradas) =>
+        emClaro.Concat(cifradas).ToDictionary(static r => r.Key, static r => r.Value, StringComparer.Ordinal);
 
     /// <summary>Recalcula o hash a partir do conteúdo, como faria quem audita o comprovante.</summary>
     public bool IntegridadeConfere() =>

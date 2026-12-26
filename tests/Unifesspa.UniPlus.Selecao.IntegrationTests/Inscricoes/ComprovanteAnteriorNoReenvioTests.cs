@@ -62,6 +62,7 @@ public sealed class ComprovanteAnteriorNoReenvioTests(InscricaoDbFixture fixture
     {
         IReadOnlyDictionary<string, JsonElement> respostas = anterior.Grupos[Familia].Single().Respostas;
         respostas["PARENTESCO_MEMBRO_FAMILIA"].GetString().Should().Be("Mãe");
-        respostas.Keys.Should().NotContain("RG_NUMERO_MEMBRO", "o comprovante não guarda o número de documento das pessoas da família");
+        respostas.Keys.Should().NotContain("RG_NUMERO_MEMBRO", "o número de documento das pessoas da família não fica em claro");
+        anterior.RespostasSensiveis[$"{Familia}/membro-1/RG_NUMERO_MEMBRO"].GetString().Should().Be("7654321");
     }
 }
