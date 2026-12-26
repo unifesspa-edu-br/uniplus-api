@@ -13,12 +13,15 @@ using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Queries.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Application.Services.AgendaDasBancas;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.CadastroDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Contracts;
 using Unifesspa.UniPlus.Selecao.Domain.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>As consultas da agenda, por quem agenda ou por quem está designado à banca, sobre as sessões que o teste declarar.</summary>
 internal sealed class CenarioDasConsultasDaAgenda
@@ -33,6 +36,8 @@ internal sealed class CenarioDasConsultasDaAgenda
     internal CenarioDasConsultasDaAgenda(PermissaoSelecao permissao, string? forma = "PRESENCIAL", params PermissaoSelecao[] outras)
     {
         Agenda = new(forma);
+        Presencas = new(Agenda);
+        Parametros = new(Leituras);
         _acesso = new DecisoesDeAcessoDeTeste("servidora", [permissao, .. outras]).DesignadaA(Agenda.Banca.BancaId);
         ResourceContext banca = Agenda.Ato.Recurso(Agenda.Banca.ProcessoSeletivoId, permissao.Requisito.Sensibilidade).Value!;
         Acesso = new(Agenda.Ato, (DecisaoPermitida)_acesso.Decidir(permissao.Requisito, banca));
@@ -41,9 +46,13 @@ internal sealed class CenarioDasConsultasDaAgenda
         Reader.LerNumerosAsync(default!, default).ReturnsForAnyArgs(
             chamada => chamada.Arg<IReadOnlyCollection<Guid>>().ToDictionary(id => id, id => _numeros[id]));
         Mostrar();
+        MostrarPresencas();
     }
 
     internal CenarioDaAgendaDeTeste Agenda { get; }
+    internal CenarioDasPresencas Presencas { get; }
+    internal ParametrosDaEntrevistaEmMemoria Parametros { get; }
+    internal List<string> Leituras { get; } = [];
     internal AcessoAAgendaDasBancas Acesso { get; private set; }
     internal IAgendaDasBancasReader Reader { get; } = Substitute.For<IAgendaDasBancasReader>();
     internal ICadastrosDaBancaReader Cadastros { get; } = Substitute.For<ICadastrosDaBancaReader>();
@@ -77,6 +86,19 @@ internal sealed class CenarioDasConsultasDaAgenda
     internal void Mostrar(params SessaoNaAgenda[] sessoes) => Reader.ListarSessoesAsync(default!, default)
         .ReturnsForAnyArgs(new PaginaDaAgenda<SessaoNaAgenda>(sessoes, null, null));
 
+    /// <summary>A unidade define a tolerância de atraso da pessoa candidata na análise da banca.</summary>
+    internal void InformarTolerancia(int minutos, DateTimeOffset instante) => Parametros.Definicoes.Add(DefinicaoDosParametrosDaEntrevista.Registrar(
+        Agenda.Banca.ProcessoSeletivoId, Agenda.Banca.BancaId, Parametros.Definicoes.LastOrDefault(),
+        ParametrosDaEntrevista.Conferir(30, minutos, null, null).Value!, CenarioDaAgendaDeTeste.Presidencia, instante));
+
+    /// <summary>O registro que vale em cada participação, como a leitura o devolve.</summary>
+    internal void MostrarPresencas(params PresencaNaAgenda[] presencas)
+    {
+        Reader.ListarPresencasAsync(default!, default).ReturnsForAnyArgs(presencas);
+        Reader.ListarImpedidasDeRemarcarAsync(default!, default).ReturnsForAnyArgs(
+            [.. presencas.Where(presenca => presenca.Situacao == SituacaoDaPresenca.Falta).Select(presenca => presenca.ParticipacaoId)]);
+    }
+
     internal void MostrarSemSessao(params ConvocacaoSemSessao[] convocacoes) => Reader.ListarConvocacoesSemSessaoAsync(default!, default)
         .ReturnsForAnyArgs(new PaginaDaAgenda<ConvocacaoSemSessao>(convocacoes, null, null));
 
@@ -85,13 +107,17 @@ internal sealed class CenarioDasConsultasDaAgenda
 
     internal Task<PaginaDaAgenda<SessaoAgendadaDto>> ListarAsync(Guid? chamadaId = null) => ListarSessoesDaBancaQueryHandler.Handle(
         new(Agenda.Banca.ProcessoSeletivoId, Acesso, chamadaId, PrimeiraPagina),
-        new ListagemDasSessoes(Reader, Agenda.Chamadas(), new(new(Verificador), Identificacao), Agenda.Relogio, Agenda.Cadastros), CancellationToken.None);
+        new ListagemDasSessoes(Reader, Agenda.Chamadas(), Pessoas(), Agenda.Relogio, Agenda.Cadastros,
+            new(Agenda.Processos, Agenda.Codecs, Parametros)), CancellationToken.None);
+
+    private LeituraDasPessoasDaPagina Pessoas() => new(Verificador, new(Verificador), Identificacao,
+        new(Reader, Presencas.SituacaoDaBanca(), Presencas.MotivosDaFalta()), Reader);
 
     internal Task<PaginaDaAgenda<ConvocacaoSemSessaoDto>> ListarSemSessaoAsync(Guid? chamadaId = null) =>
         ListarConvocacoesSemSessaoQueryHandler.Handle(new(Agenda.Banca.ProcessoSeletivoId, Acesso, chamadaId, PrimeiraPagina), Reader, new(new(Verificador), Identificacao), CancellationToken.None);
 
     internal Task<ResumoDasSessoesDto> ResumirAsync() => ObterResumoDasSessoesQueryHandler.Handle(new(Agenda.Banca.ProcessoSeletivoId, Agenda.Ato),
-        new ResumoDasSessoes(Cadastros, Agenda.Chamadas(), Agenda.Configuracoes()), CancellationToken.None);
+        new ResumoDasSessoes(Cadastros, Agenda.Chamadas(), Agenda.Configuracoes(), Presencas.MotivosDaFalta()), CancellationToken.None);
 
     internal Task<Result<LinksDaSessaoDto>> AbrirLinksAsync(Guid sessaoId) => ObterLinksDaSessaoQueryHandler.Handle(
         new(Acesso, sessaoId), new AberturaDosLinksDaSessao(Agenda.Agenda, Verificador, Agenda.Cifrador), CancellationToken.None);

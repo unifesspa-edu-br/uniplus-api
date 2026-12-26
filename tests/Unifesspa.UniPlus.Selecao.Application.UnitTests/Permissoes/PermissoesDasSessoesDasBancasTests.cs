@@ -34,6 +34,15 @@ public sealed class PermissoesDasSessoesDasBancasTests
         definicao.Requisito.VerificacoesDeContexto.Should().Equal(ConducaoDoTrabalhoDaBancaCheck.NomeDaVerificacao);
     }
 
+    [Fact(DisplayName = "Registrar a presença exige, além da banca da etapa, a condução dela")]
+    public void Catalogo_RegistrarPresenca_ExigeAConducaoDaBanca()
+    {
+        DefinicaoDePermissao definicao = Conferir(PermissaoSelecao.SessoesDaBancaRegistrarPresenca, "selecao:sessoes-da-banca:registrar-presenca");
+
+        definicao.Requisito.VerificacoesDeContexto.Should().Equal(ConducaoDoTrabalhoDaBancaCheck.NomeDaVerificacao);
+        ((int)PermissaoSelecao.SessoesDaBancaRegistrarPresenca).Should().Be(46);
+    }
+
     private static DefinicaoDePermissao Conferir(PermissaoSelecao permissao, string codigo)
     {
         DefinicaoDePermissao definicao = CatalogoDePermissoes<PermissaoSelecao>.Obter(permissao);

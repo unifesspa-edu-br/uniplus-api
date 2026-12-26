@@ -24,8 +24,9 @@ public sealed record AcessoAAgendaDasBancas(AtoAutorizadoDaBanca Ato, DecisaoPer
     /// <summary>Se quem tem o acesso marca e altera as sessões, por conduzir a banca ou pela unidade.</summary>
     internal bool PodeAgendar => PermissoesDeAgendar.Any(DadoPor);
 
-    /// <summary>Se o acesso foi dado pela designação na banca, para a conduzir ou para a consultar, e não pela unidade.</summary>
-    internal bool ComoBanca => PelaConducao || DadoPor(PermissaoSelecao.SessoesDaBancaConsultar);
+    /// <summary>Se o acesso foi dado pela designação na banca, para conduzir, consultar ou registrar presença.</summary>
+    internal bool ComoBanca => PelaConducao || DadoPor(PermissaoSelecao.SessoesDaBancaConsultar)
+        || DadoPor(PermissaoSelecao.SessoesDaBancaRegistrarPresenca);
 
     /// <summary>
     /// O que ainda precisa ser permitido, na ordem em que é conferido, a quem entrou só para marcar: estar designado à banca ou indicar a banca
@@ -46,7 +47,7 @@ public sealed record AcessoAAgendaDasBancas(AtoAutorizadoDaBanca Ato, DecisaoPer
 
     /// <summary>A permissão que depende da designação na banca e sustenta o acesso, conferida de novo ao gravar; nula quando nenhuma depende dela.</summary>
     internal PermissionRequirement? PermissaoPelaDesignacao =>
-        PelaConducao ? Decisao.Requisito
+        PelaConducao || DadoPor(PermissaoSelecao.SessoesDaBancaRegistrarPresenca) ? Decisao.Requisito
         : string.Equals(DecisaoDaLeitura.Requisito.Permissao, PermissaoSelecao.SessoesDaBancaConsultar.Codigo, StringComparison.Ordinal)
             ? DecisaoDaLeitura.Requisito
             : null;

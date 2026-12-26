@@ -20,7 +20,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>Marcação e alteração das sessões de uma banca de etapa, por quem a conduz, ou pela unidade que cuida das bancas quando também
-/// está designado à banca ou indica a banca das pessoas convocadas.</summary>
+/// está designado à banca ou indica a banca das pessoas convocadas, e registro da presença por quem a conduz.</summary>
 /// <remarks>As respostas trazem só o identificador e a versão da sessão: ficam guardadas para repetição, sem nova conferência de acesso.</remarks>
 [ApiController]
 [Authorize]
@@ -138,6 +138,36 @@ public sealed class SessoesDaBancaController(ICommandBus commandBus, IDomainErro
         LinksPedidos links = new(request.LinkDaEntrevista, request.LinkDaDiscussao);
         return Resposta(await commandBus.Send(new InformarLinksDaSessaoCommand(
             Alvo(processoSeletivoId, sessaoId, precondicao.Value!), links), HttpContext.RequestAborted).ConfigureAwait(false));
+    }
+
+    /// <summary>
+    /// Registra a presença ou a falta de pessoas de uma sessão, a partir do início dela, ou corrige o que já se registrou, todas ou nenhuma.
+    /// </summary>
+    [HttpPost("{sessaoId:guid}/presencas")]
+    [EndpointName("RegistrarPresencasNaSessaoDaBanca")]
+    [ExigeAgendaDasBancas(PermissaoSelecao.SessoesDaBancaRegistrarPresenca)]
+    [RequiresIdempotencyKey]
+    [PrecondicaoObrigatoria]
+    [EmiteETag(Descricao = DescricaoDoSelo)]
+    [VendorMediaType(Resource = "sessao-da-banca-gravada", Versions = [1])]
+    [ProducesResponseType(typeof(SessaoDaBancaGravadaDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status412PreconditionFailed)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status428PreconditionRequired)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
+    public async Task<IActionResult> RegistrarPresencas(Guid processoSeletivoId, Guid faseId, Guid etapaId, Guid bancaId, Guid sessaoId,
+        [FromHeader(Name = "If-Match")] string? ifMatch, [FromBody] RegistrarPresencasRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        Result<PrecondicaoIfMatch> precondicao = PrecondicaoDaSessaoDaBanca.Exigir(ifMatch);
+        if (precondicao.IsFailure) return precondicao.ToActionResult(mapper);
+        return Resposta(await commandBus.Send(new RegistrarPresencasCommand(Alvo(processoSeletivoId, sessaoId, precondicao.Value!),
+            request.ParaOComando(), request.JustificativaDaCorrecao), HttpContext.RequestAborted).ConfigureAwait(false));
     }
 
     private SessaoAAlterar Alvo(Guid processoId, Guid sessaoId, PrecondicaoIfMatch precondicao) =>

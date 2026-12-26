@@ -64,17 +64,31 @@ internal sealed class CenarioDaAgendaDeTeste
         daEtapa.DeclararSessaoELiberacao(FormaDeclarada(forma), null);
         Banca = new(Guid.CreateVersion7(), daEtapa.Id, Guid.CreateVersion7());
         VersaoDaChamada = DivulgacaoDeTeste.VersaoSemReferenciaTemporal(Banca.ProcessoSeletivoId);
-        VersaoConfiguracao vigente = DivulgacaoDeTeste.VersaoSemReferenciaTemporal(Banca.ProcessoSeletivoId);
-        Ato = AtoNaVersao(vigente.Id);
+        VersaoVigente = DivulgacaoDeTeste.VersaoSemReferenciaTemporal(Banca.ProcessoSeletivoId);
+        ConfiguracaoPublicada configuracao = BancaQueAvaliaCadastrosDeTeste.Configuracao(daEtapa);
+        Etapa = configuracao.Avaliacao.Etapas.Single();
+        Ato = AtoNaVersao(VersaoVigente.Id);
         _permissoes.DesignadaA(Banca.BancaId);
         EntrarPor(PermissaoSelecao.SessoesDaBancaAgendar);
-        DivulgacaoDeTeste.ConfigurarVersao(Processos, Codecs, VersaoDaChamada, BancaQueAvaliaCadastrosDeTeste.Configuracao(daEtapa));
-        Processos.ObterVersaoDoProcessoAsync(Banca.ProcessoSeletivoId, VersaoDaChamada.Id, Arg.Any<CancellationToken>()).Returns(VersaoDaChamada);
-        DefinirVigente(vigente);
+        PublicarAsVersoes(configuracao);
         PassarOTempoAte(Instante);
         TerminarOEnvioEm(InstanteEmBelem.Em(2027, 2, 2, 23, 59));
         PrepararLeituras();
     }
+
+    private void PublicarAsVersoes(ConfiguracaoPublicada configuracao)
+    {
+        DivulgacaoDeTeste.ConfigurarDivulgada(Processos, Codecs, VersaoVigente, configuracao);
+        DivulgacaoDeTeste.ConfigurarVersao(Processos, Codecs, VersaoDaChamada, configuracao);
+        Processos.ObterVersaoDoProcessoAsync(Banca.ProcessoSeletivoId, VersaoDaChamada.Id, Arg.Any<CancellationToken>()).Returns(VersaoDaChamada);
+        DefinirVigente(VersaoVigente);
+    }
+
+    /// <summary>A etapa da banca no edital.</summary>
+    internal EtapaProcesso Etapa { get; }
+
+    /// <summary>Os registros de presença das sessões do cenário.</summary>
+    internal PresencasEmMemoria Presencas { get; } = new();
 
     internal IProcessoSeletivoRepository Processos { get; } = Substitute.For<IProcessoSeletivoRepository>();
     internal IComposicaoDaBancaRepository Composicoes { get; } = Substitute.For<IComposicaoDaBancaRepository>();
@@ -87,6 +101,7 @@ internal sealed class CenarioDaAgendaDeTeste
     internal TimeProvider Relogio { get; } = Substitute.For<TimeProvider>();
     internal BancaNaChamada Banca { get; }
     internal VersaoConfiguracao VersaoDaChamada { get; }
+    internal VersaoConfiguracao VersaoVigente { get; }
     internal AtoAutorizadoDaBanca Ato { get; }
     internal AcessoAAgendaDasBancas Acesso { get; private set; } = null!;
     internal IVerificadorDeAcesso Verificador => _permissoes.Verificador;
@@ -97,7 +112,7 @@ internal sealed class CenarioDaAgendaDeTeste
 
     private AtoAutorizadoDaBanca AtoNaVersao(Guid versaoId) => new(versaoId,
         new UnidadeDaFase(Guid.CreateVersion7(), UnidadesDeTeste.Ceps.OrigemId), Guid.CreateVersion7(),
-        VinculosDaBanca.From(Guid.CreateVersion7(), Banca.BancaId, Guid.CreateVersion7(), versaoId).Value!);
+        VinculosDaBanca.From(Guid.CreateVersion7(), Banca.BancaId, Etapa.Id, versaoId).Value!);
 
     /// <summary>Quem pede passa a ter entrado pela permissão informada.</summary>
     internal void EntrarPor(PermissaoSelecao permissao) => Acesso = new(Ato, (DecisaoPermitida)_permissoes.Decidir(
@@ -122,11 +137,11 @@ internal sealed class CenarioDaAgendaDeTeste
     internal Task<Result<SessaoDaBancaGravadaDto>> AgendarNaChamadaAsync(
         Guid? chamadaId, DadosDaSessaoNoPedido dados, params ParticipantePedido[]? participantes) =>
         AgendarSessaoDaBancaCommandHandler.Handle(new(Banca.ProcessoSeletivoId, Acesso, chamadaId, dados, participantes), Travas(),
-            new(SobTrava(), Agenda, Chamadas(), Locais(), new(Unidade)), new AutoriaDoAto(_usuario, Relogio), CancellationToken.None);
+            new(SobTrava(), Agenda, Chamadas(), Locais(), new(Unidade)), Autoria(), CancellationToken.None);
 
     internal Task<Result<SessaoDaBancaGravadaDto>> AlterarAsync(SessaoAgendada sessao, DadosDaSessaoNoPedido dados, PrecondicaoIfMatch? precondicao = null) =>
         AlterarSessaoDaBancaCommandHandler.Handle(new(Alvo(sessao, precondicao), dados), Travas(),
-            new(new(SobTrava(), Agenda), Chamadas(), Locais(), Agenda, new(Unidade)), new AutoriaDoAto(_usuario, Relogio), CancellationToken.None);
+            new(new(SobTrava(), Agenda), Chamadas(), Locais(), Agenda, new(Unidade)), Autoria(), CancellationToken.None);
 
     internal Task<Result<SessaoDaBancaGravadaDto>> IncluirAsync(SessaoAgendada sessao, params ParticipantePedido[]? participantes) =>
         IncluirComPrecondicaoAsync(sessao, null, participantes);
@@ -134,7 +149,7 @@ internal sealed class CenarioDaAgendaDeTeste
     internal Task<Result<SessaoDaBancaGravadaDto>> IncluirComPrecondicaoAsync(
         SessaoAgendada sessao, PrecondicaoIfMatch? precondicao, params ParticipantePedido[]? participantes) =>
         IncluirParticipantesNaSessaoCommandHandler.Handle(new(Alvo(sessao, precondicao), participantes), Travas(),
-            new(new(SobTrava(), Agenda), Chamadas(), Agenda, new(Unidade)), new AutoriaDoAto(_usuario, Relogio), CancellationToken.None);
+            new(new(SobTrava(), Agenda), Chamadas(), Agenda, new(Unidade)), Autoria(), CancellationToken.None);
 
     internal Task<Result<SessaoDaBancaGravadaDto>> InformarLinksAsync(
         SessaoAgendada sessao, string? entrevista, string? discussao, PrecondicaoIfMatch? precondicao = null) =>
@@ -186,6 +201,7 @@ internal sealed class CenarioDaAgendaDeTeste
         AvaliacaoNaAgenda avaliacao = _pessoas[^1];
         (SessaoAgendada sessao, IReadOnlyList<ParticipanteDaSessao> participantes) = Agendada(dados ?? Presencial, pessoa, avaliacao);
         _pessoas[^1] = avaliacao with { ParticipacaoVigente = new(participantes[0].Id, sessao) };
+        Presencas.Acompanhar(sessao, participantes);
         Agenda.ObterNaBancaAsync(sessao.Id, Banca.BancaId, Arg.Any<CancellationToken>()).Returns(sessao);
         Agenda.ListarConvocacoesQueJaParticiparamAsync(sessao.Id, Arg.Any<CancellationToken>()).Returns([pessoa.ConvocacaoId]);
         return (sessao, pessoa with { ParticipacaoAnteriorId = participantes[0].Id });
@@ -226,12 +242,14 @@ internal sealed class CenarioDaAgendaDeTeste
         _ => SessaoDaBanca.Criar(forma, null, "https://salas.example.org/banca", "banca").Value!,
     };
 
-    private SessaoAAlterar Alvo(SessaoAgendada sessao, PrecondicaoIfMatch? precondicao) =>
+    internal SessaoAAlterar Alvo(SessaoAgendada sessao, PrecondicaoIfMatch? precondicao = null) =>
         new(Banca.ProcessoSeletivoId, Acesso, sessao.Id, precondicao ?? PrecondicaoIfMatch.DeTags([sessao.ETag]));
 
-    private TravasDaAgenda Travas() => new(Composicoes, Agenda, Avaliacoes);
+    internal TravasDaAgenda Travas() => new(Processos, Composicoes, Agenda, Avaliacoes);
 
-    private AcessoAAgendaSobTrava SobTrava() => new(Verificador, Processos, Cadastros);
+    internal AutoriaDoAto Autoria() => new(_usuario, Relogio);
+
+    internal AcessoAAgendaSobTrava SobTrava() => new(Verificador, Processos, Cadastros);
 
     private (SessaoAgendada Sessao, IReadOnlyList<ParticipanteDaSessao> Participantes) Agendada(
         DadosDaSessaoNoPedido dados, ParticipantePedido pessoa, AvaliacaoNaAgenda avaliacao)
@@ -281,7 +299,8 @@ internal sealed class CenarioDaAgendaDeTeste
     {
         Agenda.ObterChamadaAsync(Banca, Arg.Any<CancellationToken>()).Returns(new ChamadaNaBanca(VersaoDaChamada.Id));
         Agenda.ListarAvaliacoesNaAgendaAsync(Banca, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
-            .Returns(chamada => [.. Citadas(chamada).Reverse()]);
+            .Returns(chamada => [.. Citadas(chamada).Select(Presencas.ComAFalta).Reverse()]);
+        Presencas.Responder(Agenda);
         Agenda.ListarAvaliacoesAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Banca.BancaId, Arg.Any<CancellationToken>())
             .Returns(chamada => [.. Citadas(chamada).Select(avaliacao => avaliacao.AvaliacaoId)]);
         Agenda.ListarSessoesDasParticipacoesAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Banca.BancaId, Arg.Any<CancellationToken>())

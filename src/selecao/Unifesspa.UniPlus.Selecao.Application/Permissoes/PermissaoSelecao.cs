@@ -489,4 +489,15 @@ public enum PermissaoSelecao
         BaseLegal = "Lei nº 13.709/2018 (LGPD), art. 7º, III",
         EscopoContextoObrigatorio = [CamposDeContexto.UnidadeProprietariaId])]
     ManifestacoesDeInteresseConsultar = 48,
+
+    /// <summary>Registrar a presença e a falta nas sessões da banca que a pessoa conduz.</summary>
+    [Permissao(
+        "selecao:sessoes-da-banca:registrar-presenca",
+        "Registrar presença e falta nas sessões da banca",
+        "Registra e corrige, com justificativa, a presença ou a falta das pessoas convocadas nas sessões da banca e vê o que já foi registrado, na unidade que cuida das bancas, quando a pessoa está na presidência ou na vice-presidência da banca da etapa ou substitui uma delas. Serve para a banca guardar quem compareceu e não permite marcar nem alterar sessões.",
+        ClassificacaoDeProtecao.Sensivel,
+        BaseLegal = "Lei nº 13.709/2018 (LGPD), art. 11, II, a",
+        EscopoNaBanca = EscopoNaBanca.Etapa,
+        VerificacoesDeContexto = [ConducaoDoTrabalhoDaBancaCheck.NomeDaVerificacao])]
+    SessoesDaBancaRegistrarPresenca = 46,
 }

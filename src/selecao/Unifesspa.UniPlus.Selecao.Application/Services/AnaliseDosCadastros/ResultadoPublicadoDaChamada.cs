@@ -27,6 +27,20 @@ public sealed class ResultadoPublicadoDaChamada(LeituraDosCiclosDosItens leitura
     internal async Task<Result<bool>> VerificarAsync(BancaNaChamada banca, ConfiguracaoVigente vigente, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(banca);
+
+        Result<IReadOnlySet<Guid>> publicadas = await PublicadasAsync(banca, [banca.ChamadaId], vigente, cancellationToken)
+            .ConfigureAwait(false);
+        return publicadas.IsFailure
+            ? Result<bool>.Failure(publicadas.Error!)
+            : Result<bool>.Success(publicadas.Value!.Count > 0);
+    }
+
+    /// <summary>As chamadas, dentre as informadas, com resultado publicado nesta banca. Os ciclos se leem uma vez para todas.</summary>
+    internal async Task<Result<IReadOnlySet<Guid>>> PublicadasAsync(BancaNaChamada banca, IReadOnlyCollection<Guid> chamadaIds,
+        ConfiguracaoVigente vigente, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(banca);
+        ArgumentNullException.ThrowIfNull(chamadaIds);
         ArgumentNullException.ThrowIfNull(vigente);
 
         Result<CiclosDosItensDoEdital> ciclos = await leituraDosCiclos
@@ -34,8 +48,11 @@ public sealed class ResultadoPublicadoDaChamada(LeituraDosCiclosDosItens leitura
 
         BancaNaChamada doEdital = banca with { BancaId = vigente.BancasDaUnidade.DeclaradaNoEdital(banca.BancaId) };
         return ciclos.IsFailure
-            ? Result<bool>.Failure(ciclos.Error!)
-            : Result<bool>.Success(Ocorrencias(doEdital, vigente.Configuracao).Any(ocorrencia => ciclos.Value!.CicloVigenteDe(ocorrencia).EstaPublicado));
+            ? Result<IReadOnlySet<Guid>>.Failure(ciclos.Error!)
+            : Result<IReadOnlySet<Guid>>.Success(chamadaIds
+                .Where(chamadaId => Ocorrencias(doEdital with { ChamadaId = chamadaId }, vigente.Configuracao)
+                    .Any(ocorrencia => ciclos.Value!.CicloVigenteDe(ocorrencia).EstaPublicado))
+                .ToHashSet());
     }
 
     private static IEnumerable<OcorrenciaDaPublicacao> Ocorrencias(BancaNaChamada banca, ConfiguracaoPublicada configuracao) =>

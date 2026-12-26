@@ -59,6 +59,11 @@ public sealed class AcessoAAgendaEndpointTests(CascadingFixture fixture, ApisDaA
         Aceitas<SessoesDaBancaController>(nameof(SessoesDaBancaController.InformarLinks)).Should().Equal(conduzir);
     }
 
+    [Fact(DisplayName = "Só a permissão própria registra a presença: a de conduzir e a de agendar não bastam")]
+    public void RegistrarPresencas_DeclaraSoAPermissaoPropria() =>
+        Aceitas<SessoesDaBancaController>(nameof(SessoesDaBancaController.RegistrarPresencas))
+            .Should().Equal(PermissaoSelecao.SessoesDaBancaRegistrarPresenca);
+
     [Theory]
     [MemberData(nameof(Leituras))]
     public async Task Ler_SemIdentidade_Responde401(string rota)

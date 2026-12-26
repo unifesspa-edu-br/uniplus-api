@@ -47,6 +47,22 @@ internal sealed class AgendaDasBancasReader(UniPlusDbContext contexto) : IAgenda
         return await contexto.Inscricoes.AsNoTracking().Where(inscricao => inscricaoIds.Contains(inscricao.Id))
             .ToDictionaryAsync(inscricao => inscricao.Id, inscricao => inscricao.NumeroInscricao!, cancellationToken).ConfigureAwait(false);
     }
+    public async Task<IReadOnlyList<PresencaNaAgenda>> ListarPresencasAsync(
+        IReadOnlyCollection<Guid> participacaoIds, CancellationToken cancellationToken) =>
+        await Presencas(participacaoIds).ToListAsync(cancellationToken).ConfigureAwait(false);
+
+    public async Task<IReadOnlyList<Guid>> ListarImpedidasDeRemarcarAsync(
+        IReadOnlyCollection<Guid> participacaoIds, CancellationToken cancellationToken) =>
+        await ImpedidasDeRemarcar(participacaoIds).ToListAsync(cancellationToken).ConfigureAwait(false);
+
+    // Só a correção tem justificativa. A consulta verifica se há uma, sem trazer o texto cifrado.
+    internal IQueryable<PresencaNaAgenda> Presencas(IReadOnlyCollection<Guid> participacaoIds) =>
+        from presenca in PresencasVigentes.Todas(contexto)
+        where participacaoIds.Contains(presenca.ParticipacaoId)
+        select new PresencaNaAgenda(presenca.ParticipacaoId, presenca.Situacao, presenca.MotivoId, presenca.RegistradaEm, presenca.Justificativa != null);
+
+    internal IQueryable<Guid> ImpedidasDeRemarcar(IReadOnlyCollection<Guid> participacaoIds) =>
+        PresencasVigentes.Faltas(contexto).Where(falta => participacaoIds.Contains(falta.ParticipacaoId)).Select(falta => falta.ParticipacaoId);
 
     internal IQueryable<ParticipacaoNaSessao> Participacoes(IReadOnlyCollection<Guid> sessaoIds)
     {

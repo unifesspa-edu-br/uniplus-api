@@ -12,6 +12,9 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </summary>
 public static class SessaoDaBancaErrors
 {
+    private const string ComoLiberarARemarcacao =
+        "Se o registro foi feito por engano, a presidência ou a vice-presidência precisa corrigi-lo antes, com justificativa.";
+
     public static DomainError NaoEncontrada() =>
         new(SessaoDaBancaErrorCodes.NaoEncontrada, "Sessão não encontrada nesta banca.");
 
@@ -87,4 +90,42 @@ public static class SessaoDaBancaErrors
 
     public static DomainError SemAlteracao() =>
         new(SessaoDaBancaErrorCodes.SemAlteracao, "A sessão já está como informado. Altere ao menos um dado.");
+
+    public static DomainError RemarcacaoDaPessoaImpedida() =>
+        new(SessaoDaBancaErrorCodes.RemarcacaoImpedida,
+            $"Esta pessoa não pode ser remarcada por causa do registro da banca nesta sessão. {ComoLiberarARemarcacao}");
+
+    public static DomainError RemarcacaoDaSessaoImpedida() =>
+        new(SessaoDaBancaErrorCodes.RemarcacaoImpedida,
+            $"Há pessoa nesta sessão que não pode ser remarcada por causa do registro da banca. {ComoLiberarARemarcacao}");
+
+    public static DomainError ResultadoPublicado() =>
+        new(AvaliacaoDaConvocacaoErrorCodes.ResultadoPublicado, "O resultado já foi publicado. A presença e a falta não podem mais ser registradas nem corrigidas.");
+
+    public static DomainError AindaNaoComecou() =>
+        new(SessaoDaBancaErrorCodes.AindaNaoComecou, "Esta sessão ainda não começou. Registre a presença ou a falta a partir do início dela.");
+
+    public static DomainError ParticipacaoRepetida() =>
+        new(CodigosDeValidacao.Regra, "Esta pessoa aparece mais de uma vez no pedido. Informe cada pessoa uma só vez.");
+
+    public static DomainError PessoaForaDaSessao() =>
+        new(SessaoDaBancaErrorCodes.ParticipacaoMudou, "Esta pessoa não está mais nesta sessão. Atualize a agenda e refaça o registro.");
+
+    public static DomainError FaltaSemMotivo() =>
+        new(SessaoDaBancaErrorCodes.MotivoDaFaltaInvalido, "Informe o motivo da falta.");
+
+    public static DomainError MotivoForaDoEdital() =>
+        new(SessaoDaBancaErrorCodes.MotivoDaFaltaInvalido, "O edital desta chamada não prevê este motivo para a falta. Escolha um dos motivos apresentados.");
+
+    public static DomainError MotivoNaPresenca() =>
+        new(SessaoDaBancaErrorCodes.MotivoDaFaltaInvalido, "O motivo só é informado na falta. Retire-o do registro de presença.");
+
+    public static DomainError PresencaSemAlteracao() =>
+        new(SessaoDaBancaErrorCodes.PresencaSemAlteracao, "O registro desta pessoa já está como informado. Retire-a do pedido ou mude o registro.");
+
+    public static DomainError CorrecaoSemJustificativa() =>
+        new(AvaliacaoDaConvocacaoErrorCodes.JustificativaInvalida, "Informe a justificativa para corrigir um registro já feito.");
+
+    public static DomainError JustificativaSemCorrecao() =>
+        new(AvaliacaoDaConvocacaoErrorCodes.JustificativaInvalida, "Nenhum registro deste pedido corrige outro. Retire a justificativa.");
 }

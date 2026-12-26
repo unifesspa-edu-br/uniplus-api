@@ -19,6 +19,9 @@ internal static class RegistroDaAgendaDasBancasNaApplication
         services.AddScoped<AlteracaoDosDadosDaSessao>();
         services.AddScoped<InclusaoDeParticipantesNaSessao>();
         services.AddScoped<InformacaoDosLinksDaSessao>();
+        services.AddScoped<MotivosDaFaltaNaChamada>();
+        services.AddScoped<PreparoDasPresencas>();
+        services.AddScoped<RegistroDasPresencas>();
         AddConsultaDaAgenda(services);
     }
 
@@ -28,6 +31,8 @@ internal static class RegistroDaAgendaDasBancasNaApplication
         services.AddScoped<CapacidadesNaAgendaDasBancas>();
         services.AddScoped<ToleranciaDaPessoaNaSessao>();
         services.AddScoped<NomesNaAgenda>();
+        services.AddScoped<PresencasParaQuemConduz>();
+        services.AddScoped<LeituraDasPessoasDaPagina>();
         services.AddScoped<ListagemDasSessoes>();
         services.AddScoped<ResumoDasSessoes>();
         services.AddScoped<AberturaDosLinksDaSessao>();

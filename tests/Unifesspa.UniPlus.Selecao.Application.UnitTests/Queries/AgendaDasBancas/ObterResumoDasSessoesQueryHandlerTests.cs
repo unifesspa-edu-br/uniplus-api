@@ -29,9 +29,29 @@ public sealed class ObterResumoDasSessoesQueryHandlerTests
         ResumoDasSessoesDto resumo = await cenario.ResumirAsync();
 
         CodigoComRotulo<FormaDaSessao> presencial = CodigoComRotulo<FormaDaSessao>.De(FormaDaSessao.Presencial);
-        resumo.Chamadas.Should().Equal(new ChamadaDaAgendaDto(cenario.Agenda.Banca.ChamadaId, 1, presencial, new(2027, 2, 3)),
-            new ChamadaDaAgendaDto(segunda, 2, presencial, new(2027, 2, 3)));
+        resumo.Chamadas.Select(static lida => (lida.Id, lida.Numero, lida.FormaDaSessao, lida.PrimeiroDiaPermitido)).Should().Equal(
+            (cenario.Agenda.Banca.ChamadaId, 1, presencial, new(2027, 2, 3)), (segunda, 2, presencial, new(2027, 2, 3)));
         await cenario.Cadastros.Received(1).ListarOrigensAsync(new CadastrosVisiveis(cenario.Agenda.Banca.BancaId), Arg.Any<CancellationToken>());
+    }
+
+    [Fact(DisplayName = "Os motivos da falta são só os desfavoráveis do edital da chamada, em ordem de código, para quem quer que abra o resumo")]
+    public async Task Handle_MotivosDaFalta_SaoOsDesfavoraveisDoEdital()
+    {
+        CenarioDasConsultasDaAgenda cenario = new(PermissaoSelecao.SessoesDaBancaConsultar);
+        Encaminhar(cenario, Origem(cenario, cenario.Agenda.Banca.ChamadaId, 1, "AC"));
+
+        (await cenario.ResumirAsync()).Chamadas.Single().MotivosDaFalta.Should().Equal(cenario.Presencas.DoEdital.Take(2)
+            .Select(motivo => new MotivoDaFaltaDto(motivo.MotivoDeDecisaoOrigemId, motivo.Codigo.Valor, motivo.Descricao)));
+    }
+
+    [Fact]
+    public async Task Handle_EditalSemMotivo_TrazAListaVazia()
+    {
+        CenarioDasConsultasDaAgenda cenario = new(PermissaoSelecao.SessoesDaBancaConsultar);
+        cenario.Presencas.Motivos.ListarDaVersaoPublicadaAsync(default, default, default).ReturnsForAnyArgs([]);
+        Encaminhar(cenario, Origem(cenario, cenario.Agenda.Banca.ChamadaId, 1, "AC"));
+
+        JsonSerializer.Serialize(await cenario.ResumirAsync(), Json).Should().Contain("\"motivosDaFalta\":[]");
     }
 
     [Fact]

@@ -7,6 +7,17 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// <summary>Uma participação a criar; a sessão de origem é nula para quem não tinha sessão.</summary>
 internal sealed record ParticipanteConferido(Guid AvaliacaoId, Guid? ParticipacaoAnteriorId, SessaoAgendada? SessaoDeOrigem);
 
+/// <summary>Um registro de presença ou de falta a criar.</summary>
+/// <param name="ParticipacaoId">A participação da pessoa.</param>
+/// <param name="Numero">O número do registro entre os da participação.</param>
+/// <param name="Situacao">Se a pessoa compareceu.</param>
+/// <param name="MotivoId">O motivo da falta; nulo na presença.</param>
+/// <param name="Corrige">Se o registro corrige o que valia, e por isso leva a justificativa.</param>
+public sealed record PresencaConferida(Guid ParticipacaoId, int Numero, SituacaoDaPresenca Situacao, Guid? MotivoId, bool Corrige)
+{
+    public override string ToString() => nameof(PresencaConferida);
+}
+
 /// <summary>O agendamento que passou por todas as conferências. Só a raiz o cria.</summary>
 public sealed class AgendamentoConferido
 {
@@ -78,5 +89,17 @@ public sealed class LinksConferidos
     /// <summary>Se a sessão já tinha um link da entrevista, que dá lugar a outro.</summary>
     internal bool TrocaOLinkDaEntrevista { get; }
 
+    internal DateTimeOffset Instante { get; }
+}
+
+/// <summary>Os registros de presença que passaram por todas as conferências. Só a raiz os cria, e só valem para a sessão como estava então.</summary>
+public sealed class PresencasConferidas
+{
+    internal PresencasConferidas(SessaoAgendada sessao, IReadOnlyList<PresencaConferida> registros, DateTimeOffset instante) =>
+        (SessaoId, VersaoDaSessao, Registros, Instante) = (sessao.Id, sessao.VersaoDaSessao, registros, instante);
+
+    internal Guid SessaoId { get; }
+    internal int VersaoDaSessao { get; }
+    internal IReadOnlyList<PresencaConferida> Registros { get; }
     internal DateTimeOffset Instante { get; }
 }

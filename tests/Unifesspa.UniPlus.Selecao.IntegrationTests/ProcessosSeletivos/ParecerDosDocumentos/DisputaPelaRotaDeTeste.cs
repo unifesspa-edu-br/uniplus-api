@@ -130,7 +130,7 @@ internal static class DisputaPelaRotaDeTeste
     }
 
     // O item de resultado da fase, publicado sem chamada.
-    private static async Task IncluirResultadoSemChamadaAsync(UniPlusDbContext banco, Guid processoId)
+    internal static async Task IncluirResultadoSemChamadaAsync(UniPlusDbContext banco, Guid processoId)
     {
         FaseCronograma fase = await banco.Set<FaseCronograma>().Include(item => item.Produtos)
             .SingleAsync(item => item.ProcessoSeletivoId == processoId);

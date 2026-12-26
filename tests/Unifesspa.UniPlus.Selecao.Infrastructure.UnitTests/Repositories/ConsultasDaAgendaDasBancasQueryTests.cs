@@ -49,6 +49,20 @@ public sealed class ConsultasDaAgendaDasBancasQueryTests : IDisposable
         sql.Should().Contain("inscricao_id = @").And.MatchRegex(@"ORDER BY \w+\.inicia_em, \w+\.id");
     }
 
+    [Fact(DisplayName = "A presença das pessoas da página vem em uma consulta só, sem trazer a justificativa cifrada")]
+    public void Presencas_VariasPessoas_UmaConsultaSemAJustificativa()
+    {
+        string sql = Reader().Presencas([Guid.CreateVersion7(), Guid.CreateVersion7()]).ToQueryString();
+
+        sql.Should().Contain("participacao_id = ANY (").And.MatchRegex(@"numero_da_alteracao = \w+\.numero_da_ultima_alteracao");
+        sql.Should().MatchRegex(@"justificativa_cifrada IS NOT NULL").And.NotMatchRegex(@"justificativa_cifrada\s*(,|\n)");
+    }
+
+    [Fact(DisplayName = "Para saber quem não pode ser remarcado, só o identificador da participação sai do banco")]
+    public void ImpedidasDeRemarcar_SoTrazAParticipacao() =>
+        Reader().ImpedidasDeRemarcar([Guid.CreateVersion7()]).ToQueryString().Should()
+            .MatchRegex(@"SELECT \w+\.participacao_id\s+FROM").And.Contain("situacao = 'FALTA'").And.NotContain("motivo_id");
+
     public void Dispose() => _contexto.Dispose();
 
     private AgendaDasBancasReader Reader() => new(_contexto);

@@ -55,7 +55,7 @@ public sealed class ConferenciaDaAlteracaoTests
     {
         FieldError semTermino = new("termino", new DomainError(CodigosDeValidacao.Obrigatorio, "Informe o término."));
         SessaoPedida pedida = new SessaoAgendadaBuilder().Das(Inicio, null).ComLocal(Local).Pedida();
-        Sessao().ConferirAlteracao(pedida, PrimeiroDia, [semTermino], Inicio).Errors.Select(Resumo)
+        Sessao().ConferirAlteracao(pedida, PrimeiroDia, haFaltaVigente: false, [semTermino], Inicio).Errors.Select(Resumo)
             .Should().Equal(("termino", CodigosDeValidacao.Obrigatorio), ("local", SessaoDaBancaErrorCodes.AcessoInvalido));
     }
 
@@ -65,7 +65,7 @@ public sealed class ConferenciaDaAlteracaoTests
         SessaoAgendada presencial = new SessaoAgendadaBuilder().Presencial().Build();
         SessaoPedida pedida = new SessaoAgendadaBuilder().Das(Inicio.AddHours(1), Termino.AddHours(1)).Pedida();
 
-        presencial.Alterar(presencial.ConferirAlteracao(pedida, PrimeiroDia, [], Agora).Value!, autor: null);
+        presencial.Alterar(presencial.ConferirAlteracao(pedida, PrimeiroDia, haFaltaVigente: false, [], Agora).Value!, autor: null);
 
         (presencial.IniciaEm, presencial.Local).Should().Be((Inicio.AddHours(1), Local));
     }
@@ -75,14 +75,14 @@ public sealed class ConferenciaDaAlteracaoTests
     {
         SessaoAgendada presencial = new SessaoAgendadaBuilder().Presencial().Build();
 
-        presencial.ConferirAlteracao(new SessaoAgendadaBuilder().Pedida(), PrimeiroDia, [], Agora).Errors.Select(Resumo)
+        presencial.ConferirAlteracao(new SessaoAgendadaBuilder().Pedida(), PrimeiroDia, haFaltaVigente: false, [], Agora).Errors.Select(Resumo)
             .Should().Equal((null, SessaoDaBancaErrorCodes.SemAlteracao));
     }
 
     private static SessaoAgendada Sessao() => new SessaoAgendadaBuilder().Build();
 
     private static Result<AlteracaoConferida> Conferir(SessaoAgendadaBuilder pedido, DateTimeOffset agora) =>
-        Sessao().ConferirAlteracao(pedido.Pedida(), PrimeiroDia, [], agora);
+        Sessao().ConferirAlteracao(pedido.Pedida(), PrimeiroDia, haFaltaVigente: false, [], agora);
 
     private static IEnumerable<(string? Campo, string Codigo)> Recusas(SessaoAgendadaBuilder pedido, DateTimeOffset? agora = null) =>
         Conferir(pedido, agora ?? Agora).Errors.Select(Resumo);

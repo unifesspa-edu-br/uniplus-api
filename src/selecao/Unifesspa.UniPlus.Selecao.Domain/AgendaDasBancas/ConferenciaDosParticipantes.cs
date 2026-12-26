@@ -60,7 +60,8 @@ internal sealed class ConferenciaDosParticipantes
         from convocacao in _aConferir
         where !convocacao.ParticipacaoMudou && convocacao.SessaoDeOrigem is not null
         let recusa = convocacao.SessaoDeOrigem!.Id == destino?.Id
-            ? SessaoDaBancaErrors.JaEstaNaSessao() : convocacao.SessaoDeOrigem.RecusaParaPassarParticipantes(agora)
+            ? SessaoDaBancaErrors.JaEstaNaSessao()
+            : convocacao.SessaoDeOrigem.RecusaParaRemarcar(convocacao.Avaliacao!.ParticipacaoVigente!.FaltaVigente, agora)
         where recusa is not null
         select new FieldError(convocacao.CampoDaParticipacao, recusa);
 

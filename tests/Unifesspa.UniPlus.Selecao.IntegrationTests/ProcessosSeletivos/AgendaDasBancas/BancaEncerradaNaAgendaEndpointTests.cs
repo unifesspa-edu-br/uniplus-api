@@ -92,7 +92,7 @@ public sealed class BancaEncerradaNaAgendaEndpointTests(CascadingFixture fixture
     private static object Participantes(Guid convocacaoId) => new { participantes = new[] { new { convocacaoId } } };
 
     // O encerramento pela API é recusado enquanto há pessoa sem resultado; o teste o grava direto, numa banca que já tem sessão marcada.
-    private static async Task EncerrarNoBancoAsync(AgendaPelaRotaDeTeste agenda)
+    internal static async Task EncerrarNoBancoAsync(AgendaPelaRotaDeTeste agenda)
     {
         UniPlusDbContext contexto = agenda.Cenario.Contexto;
         IdentidadeDaBanca identidade = await contexto.Set<IdentidadeDaBanca>().SingleAsync(banca => banca.Id == agenda.Banca.BancaId);

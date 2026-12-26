@@ -1,0 +1,162 @@
+namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries.AgendaDasBancas;
+
+using System.Text.Json;
+
+using AwesomeAssertions;
+
+using NSubstitute;
+
+using Unifesspa.UniPlus.Application.Abstractions.Respostas;
+using Unifesspa.UniPlus.Selecao.Application.DTOs.AgendaDasBancas;
+using Unifesspa.UniPlus.Selecao.Application.Permissoes;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.AgendaDasBancas;
+using Unifesspa.UniPlus.Selecao.Domain.AgendaDasBancas;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
+
+public sealed class PresencasNaListaDeSessoesTests
+{
+    private const PermissaoSelecao Registrar = PermissaoSelecao.SessoesDaBancaRegistrarPresenca;
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
+    [Fact(DisplayName = "Quem conduz a banca recebe a presença, o motivo do edital e se pode registrar")]
+    public async Task Handle_QuemRegistra_RecebeAPresenca()
+    {
+        CenarioDasConsultasDaAgenda cenario = new(PermissaoSelecao.SessoesDaBancaConsultar, outras: Registrar);
+        SessaoNaAgenda item = cenario.Sessao(CenarioDaAgendaDeTeste.Presencial, ("2027000001", true), ("2027000002", true), ("2027000003", true));
+        cenario.Mostrar(item);
+        cenario.Agenda.PassarOTempoAte(CenarioDaAgendaDeTeste.Inicio);
+        cenario.MostrarPresencas(Falta(cenario, item, 0) with { Corrigida = true },
+            new(item.Participacoes[1].ParticipacaoId, SituacaoDaPresenca.Presente, null, CenarioDaAgendaDeTeste.Inicio, false));
+
+        SessaoAgendadaDto sessao = (await cenario.ListarAsync()).Itens.Single();
+
+        ConferirFaltaCorrigida(sessao.Participantes[0].Presenca!, cenario.Presencas.MotivoDaFalta);
+        (sessao.Participantes[1].Presenca!.Situacao.Codigo, sessao.Participantes[1].Presenca!.Motivo).Should().Be(("PRESENTE", null));
+        sessao.Participantes[2].Presenca.Should().BeNull();
+        sessao.RegistrarPresenca.Should().Be(new AcaoDaSessaoDto(true, null));
+    }
+
+    [Theory(DisplayName = "A unidade e quem só integra a banca não recebem a presença, que nem é consultada")]
+    [InlineData(PermissaoSelecao.SessoesDaBancaAgendar)]
+    [InlineData(PermissaoSelecao.SessoesDaBancaConsultar)]
+    public async Task Handle_QuemNaoRegistra_NaoRecebeNemConsultaAPresenca(PermissaoSelecao permissao)
+    {
+        CenarioDasConsultasDaAgenda cenario = new(permissao);
+        SessaoNaAgenda item = cenario.Sessao(CenarioDaAgendaDeTeste.Presencial, ("2027000001", true));
+        cenario.Mostrar(item);
+        cenario.MostrarPresencas(Falta(cenario, item, 0));
+
+        string json = JsonSerializer.Serialize((await cenario.ListarAsync()).Itens.Single(), Json);
+
+        json.Should().NotContain("presenca").And.NotContain("registrarPresenca").And.NotContainEquivalentOf("falta").And.NotContain("MOTIVO_A");
+        await cenario.Reader.DidNotReceiveWithAnyArgs().ListarPresencasAsync(default!, default);
+        await cenario.Presencas.Motivos.DidNotReceiveWithAnyArgs().ListarDaVersaoPublicadaAsync(default, default, default);
+    }
+
+    [Fact]
+    public async Task Handle_AntesDoInicioOuComResultado_DizPorQueNaoSeRegistra()
+    {
+        CenarioDasConsultasDaAgenda cenario = new(PermissaoSelecao.SessoesDaBancaConsultar, outras: Registrar);
+        cenario.Mostrar(cenario.Sessao(CenarioDaAgendaDeTeste.Presencial, ("2027000001", true)));
+        (await cenario.ListarAsync()).Itens.Single().RegistrarPresenca
+            .Should().Be(new AcaoDaSessaoDto(false, SessaoDaBancaErrors.AindaNaoComecou().Message));
+
+        cenario.Agenda.PassarOTempoAte(CenarioDaAgendaDeTeste.Inicio);
+        cenario.Presencas.PublicarResultado();
+        (await cenario.ListarAsync()).Itens.Single().RegistrarPresenca
+            .Should().Be(new AcaoDaSessaoDto(false, SessaoDaBancaErrors.ResultadoPublicado().Message));
+    }
+
+    [Fact(DisplayName = "Quem agenda recebe, por pessoa, se ela pode ser remarcada, sem saber o que a banca registrou")]
+    public async Task Handle_QuemAgenda_RecebeQuemPodeSerRemarcado()
+    {
+        CenarioDasConsultasDaAgenda cenario = new(PermissaoSelecao.SessoesDaBancaAgendar);
+        SessaoNaAgenda item = cenario.Sessao(CenarioDaAgendaDeTeste.Presencial, ("2027000001", true), ("2027000002", true));
+        cenario.Mostrar(item);
+        cenario.MostrarPresencas(Falta(cenario, item, 0));
+        cenario.Agenda.PassarOTempoAte(CenarioDaAgendaDeTeste.Termino.AddMinutes(1));
+
+        SessaoAgendadaDto sessao = (await cenario.ListarAsync()).Itens.Single();
+
+        sessao.Participantes.Select(participante => participante.Remarcar).Should().Equal(
+            new AcaoDaSessaoDto(false, SessaoDaBancaErrors.RemarcacaoDaPessoaImpedida().Message), new AcaoDaSessaoDto(true, null));
+        sessao.Acoes!.AlterarDados.Should().Be(new AcaoDaSessaoDto(false, SessaoDaBancaErrors.RemarcacaoDaSessaoImpedida().Message));
+        sessao.Acoes.PassarParticipantes.Permitida.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Handle_QuemSoConsulta_NaoRecebeSePodeRemarcar()
+    {
+        CenarioDasConsultasDaAgenda cenario = new(PermissaoSelecao.SessoesDaBancaConsultar, outras: Registrar);
+        cenario.Mostrar(cenario.Sessao(CenarioDaAgendaDeTeste.Presencial, ("2027000001", true)));
+
+        JsonSerializer.Serialize((await cenario.ListarAsync()).Itens.Single(), Json).Should().NotContain("remarcar\"").And.NotContain("acoes");
+        await cenario.Reader.DidNotReceiveWithAnyArgs().ListarImpedidasDeRemarcarAsync(default!, default);
+    }
+
+    [Fact(DisplayName = "Na banca encerrada a presença continua visível, sem o que se pode fazer com ela")]
+    public async Task Handle_BancaEncerrada_TrazSoAPresenca()
+    {
+        CenarioDasConsultasDaAgenda cenario = new(PermissaoSelecao.SessoesDaBancaConduzir, outras: Registrar);
+        SessaoNaAgenda item = cenario.Sessao(CenarioDaAgendaDeTeste.Presencial, ("2027000001", true));
+        cenario.Mostrar(item);
+        cenario.MostrarPresencas(Falta(cenario, item, 0));
+        cenario.Agenda.EncerrarABanca();
+
+        SessaoAgendadaDto sessao = (await cenario.ListarAsync()).Itens.Single();
+
+        (sessao.RegistrarPresenca, sessao.Acoes, sessao.Participantes[0].Remarcar).Should().Be((null, null, null));
+        sessao.Participantes[0].Presenca.Should().NotBeNull();
+    }
+
+    [Theory(DisplayName = "Todos recebem a tolerância que valia quando a sessão foi marcada, ausente se a unidade não a tinha informado")]
+    [InlineData(PermissaoSelecao.SessoesDaBancaAgendar)]
+    [InlineData(PermissaoSelecao.SessoesDaBancaConsultar)]
+    public async Task Handle_Tolerancia_EAQueValiaQuandoFoiMarcada(PermissaoSelecao permissao)
+    {
+        CenarioDasConsultasDaAgenda cenario = new(permissao);
+        SessaoNaAgenda item = cenario.Sessao(CenarioDaAgendaDeTeste.Presencial, ("2027000001", true));
+        cenario.Mostrar(item);
+        JsonSerializer.Serialize((await cenario.ListarAsync()).Itens.Single(), Json).Should().NotContain("toleranciaDeAtrasoDaPessoaCandidataEmMinutos");
+
+        cenario.InformarTolerancia(15, item.Sessao.AgendadaEm.AddDays(-1));
+        cenario.InformarTolerancia(30, item.Sessao.AgendadaEm.AddDays(1));
+
+        (await cenario.ListarAsync()).Itens.Single().ToleranciaDeAtrasoDaPessoaCandidataEmMinutos.Should().Be(15);
+    }
+
+    [Fact]
+    public void ToString_RegistrosComAPresenca_NaoAImprimem()
+    {
+        PresencaNaAgenda presenca = new(Guid.Empty, SituacaoDaPresenca.Falta, Guid.Empty, default, true);
+        MotivoDaPresencaDto motivo = new(Guid.Empty, "Descrição");
+        PresencaNaSessaoDto dto = new(CodigoComRotulo<SituacaoDaPresenca>.De(SituacaoDaPresenca.Falta), motivo, default, true);
+
+        $"{presenca}{motivo}{dto}".Should().Be($"{nameof(PresencaNaAgenda)}{nameof(MotivoDaPresencaDto)}{nameof(PresencaNaSessaoDto)}");
+    }
+
+    [Fact(DisplayName = "A falha de um motivo fora da versão do edital não diz a situação nem o motivo da pessoa")]
+    public async Task Handle_MotivoForaDaVersao_FalhaSemDizerODaPessoa()
+    {
+        CenarioDasConsultasDaAgenda cenario = new(PermissaoSelecao.SessoesDaBancaConsultar, outras: Registrar);
+        SessaoNaAgenda item = cenario.Sessao(CenarioDaAgendaDeTeste.Presencial, ("2027000001", true));
+        Guid motivoId = Guid.CreateVersion7();
+        cenario.Mostrar(item);
+        cenario.MostrarPresencas(Falta(cenario, item, 0) with { MotivoId = motivoId });
+
+        string mensagem = (await cenario.Invoking(static alvo => alvo.ListarAsync()).Should().ThrowAsync<InvalidOperationException>()).Which.Message;
+
+        mensagem.Should().Contain("versão do edital").And.NotContain(motivoId.ToString()).And.NotContainEquivalentOf("falta").And.NotContainEquivalentOf("motivo");
+    }
+
+    private static void ConferirFaltaCorrigida(PresencaNaSessaoDto falta, Guid motivoId)
+    {
+        (falta.Situacao.Codigo, falta.Situacao.Rotulo, falta.RegistradaEm, falta.Corrigida)
+            .Should().Be(("FALTA", "Falta", CenarioDaAgendaDeTeste.Inicio, true));
+        falta.Motivo.Should().Be(new MotivoDaPresencaDto(motivoId, "Descrição de MOTIVO_A"));
+    }
+
+    private static PresencaNaAgenda Falta(CenarioDasConsultasDaAgenda cenario, SessaoNaAgenda item, int pessoa) =>
+        new(item.Participacoes[pessoa].ParticipacaoId, SituacaoDaPresenca.Falta, cenario.Presencas.MotivoDaFalta, CenarioDaAgendaDeTeste.Inicio, false);
+}

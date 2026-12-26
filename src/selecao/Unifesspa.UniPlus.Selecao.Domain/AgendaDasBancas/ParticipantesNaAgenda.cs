@@ -14,4 +14,8 @@ public sealed record ParticipantePedido(Guid ConvocacaoId, Guid? ParticipacaoAnt
 public sealed record AvaliacaoNaAgenda(Guid AvaliacaoId, Guid ConvocacaoId, Guid BancaId, Guid ChamadaId, ParticipacaoNaAgenda? ParticipacaoVigente);
 
 /// <summary>Uma participação e a sessão dela, travada para gravação, porque a saída da pessoa também a altera.</summary>
-public sealed record ParticipacaoNaAgenda(Guid ParticipacaoId, SessaoAgendada Sessao);
+public sealed record ParticipacaoNaAgenda(Guid ParticipacaoId, SessaoAgendada Sessao)
+{
+    /// <summary>Se o registro que vale na participação é de falta: enquanto valer, a pessoa não é marcada em outra sessão.</summary>
+    public bool FaltaVigente { get; init; }
+}

@@ -143,7 +143,7 @@ public sealed class ConsultaDaAgendaEndpointTests(CascadingFixture fixture, Apis
 
         JsonElement chamada = (await agenda.CorpoAsync(Resumo, "resumo-das-sessoes-da-banca")).GetProperty("chamadas").EnumerateArray().Single();
 
-        LeituraPelaRotaDeTeste.Campos(chamada).Should().Equal("id", "numero", "formaDaSessao", "primeiroDiaPermitido");
+        LeituraPelaRotaDeTeste.Campos(chamada).Should().Equal("id", "numero", "formaDaSessao", "primeiroDiaPermitido", "motivosDaFalta");
         chamada.GetProperty("id").GetGuid().Should().Be(agenda.ChamadaId);
         chamada.GetProperty("formaDaSessao").GetProperty("codigo").GetString().Should().Be("PRESENCIAL");
         chamada.GetProperty("primeiroDiaPermitido").GetString().Should().MatchRegex(@"^\d{4}-\d{2}-\d{2}$");
@@ -173,7 +173,7 @@ public sealed class ConsultaDaAgendaEndpointTests(CascadingFixture fixture, Apis
     private static async Task ConferirParticipanteSemNomeAsync(AgendaPelaRotaDeTeste agenda, JsonElement sessao, ConvocacaoDaChamada convocacao)
     {
         JsonElement participante = sessao.GetProperty("participantes").EnumerateArray().Single();
-        LeituraPelaRotaDeTeste.Campos(participante).Should().Equal("participacaoId", "convocacaoId", "numeroInscricao");
+        LeituraPelaRotaDeTeste.Campos(participante).Should().Equal("participacaoId", "convocacaoId", "numeroInscricao", "remarcar");
         participante.GetProperty("numeroInscricao").GetString().Should().Be(await NumeroAsync(agenda, convocacao));
     }
 

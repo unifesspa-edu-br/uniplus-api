@@ -47,6 +47,23 @@ public sealed class LeituraDaSituacaoDaBanca(ConfiguracaoVigenteDoProcesso confi
                 new(ato.RecusaPorConfiguracaoAlterada(vigente.Value!.VersaoConfiguracaoId), ResultadoPublicado: false));
     }
 
+    /// <summary>As chamadas, dentre as informadas, com resultado publicado. Configuração e ciclos se leem uma vez para todas.</summary>
+    internal async Task<Result<IReadOnlySet<Guid>>> LerChamadasComResultadoAsync(AtoAutorizadoDaBanca ato,
+        Guid processoId, IReadOnlyList<Guid> chamadaIds, DateTimeOffset instante, CancellationToken cancellationToken)
+    {
+        if (chamadaIds.Count == 0)
+        {
+            return Result<IReadOnlySet<Guid>>.Success(new HashSet<Guid>());
+        }
+
+        Result<ConfiguracaoVigente> vigente = await configuracoes
+            .LerAsync(processoId, instante, cancellationToken).ConfigureAwait(false);
+        return vigente.IsFailure
+            ? Result<IReadOnlySet<Guid>>.Failure(vigente.Error!)
+            : await resultado.PublicadasAsync(Banca(ato, processoId, chamadaIds[0]), chamadaIds, vigente.Value!, cancellationToken)
+                .ConfigureAwait(false);
+    }
+
     private static BancaNaChamada Banca(AtoAutorizadoDaBanca ato, Guid processoId, Guid chamadaId) =>
         new(processoId, chamadaId, ato.Vinculos.BancaId, ato.TipoFaseOrigemId, ato.Vinculos.EtapaId);
 }

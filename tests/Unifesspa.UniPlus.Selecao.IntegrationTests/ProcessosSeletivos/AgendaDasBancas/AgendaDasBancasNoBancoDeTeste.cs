@@ -61,6 +61,14 @@ internal sealed class AgendaDasBancasNoBancoDeTeste(ProcessoSeletivoDbFixture fi
             WHERE id = {sessaoId}
             """);
 
+    /// <summary>Move para agora o período da sessão já marcada, que o comando não aceita no passado: em andamento ou, se pedido, já terminada.</summary>
+    internal static async Task ComecarAsync(UniPlusDbContext contexto, Guid sessaoId, bool terminada = false)
+    {
+        DateTimeOffset termino = DateTimeOffset.UtcNow.AddMinutes(terminada ? -5 : 50);
+        await contexto.Database.ExecuteSqlAsync(
+            $"UPDATE selecao.sessoes_da_banca SET inicia_em = {termino.AddHours(-1)}, termina_em = {termino} WHERE id = {sessaoId}");
+    }
+
     /// <summary>Encaminha à banca a convocação de uma nova inscrição na chamada do cenário, ou em outra, e devolve o pedido de quem não tem sessão.</summary>
     internal async Task<ParticipantePedido> NovaPessoaAsync(Guid? chamadaId = null)
     {
