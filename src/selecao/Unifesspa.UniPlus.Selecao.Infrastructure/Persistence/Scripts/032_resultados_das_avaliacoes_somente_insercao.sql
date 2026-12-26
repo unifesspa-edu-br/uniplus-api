@@ -3,8 +3,8 @@ SELECT plataforma.garantir_gatilho('selecao.resultados_das_avaliacoes', 'trg_res
 SELECT plataforma.garantir_gatilho('selecao.resultados_das_avaliacoes', 'trg_resultados_das_avaliacoes_bloqueia_truncate',
     $definicao$CREATE TRIGGER trg_resultados_das_avaliacoes_bloqueia_truncate BEFORE TRUNCATE ON selecao.resultados_das_avaliacoes FOR EACH STATEMENT EXECUTE FUNCTION selecao.fn_proteger_historico_da_inscricao()$definicao$);
 
--- A conferência fica para o fim da transação porque o ato e os resultados se gravam juntos, em qualquer ordem. As publicações com
--- contexto são sempre originais: a errata e a retificação não têm linha lá e por isso são recusadas.
+-- As conferências ficam para o fim da transação porque a publicação com contexto e os resultados se gravam juntos, em qualquer ordem.
+-- As publicações com contexto são sempre originais: a errata e a retificação não têm linha lá e por isso são recusadas.
 CREATE OR REPLACE FUNCTION selecao.verificar_publicacao_do_resultado() RETURNS trigger
 LANGUAGE plpgsql AS $$
 BEGIN
@@ -21,7 +21,7 @@ BEGIN
         RAISE EXCEPTION 'O ato não é a publicação do preliminar da chamada e da banca da avaliação.'
             USING ERRCODE = '23514', CONSTRAINT = 'ck_resultados_das_avaliacoes_publicacao';
     END IF;
-    IF NEW.origem = 'PARECER' AND NOT EXISTS (
+    IF NOT EXISTS (
         SELECT 1 FROM selecao.avaliacoes_da_convocacao WHERE id = NEW.avaliacao_id AND parecer_vigente_id = NEW.parecer_id) THEN
         RAISE EXCEPTION 'O parecer não é o que vale para a avaliação.'
             USING ERRCODE = '23514', CONSTRAINT = 'ck_resultados_das_avaliacoes_parecer_vigente';
@@ -31,7 +31,57 @@ END;
 $$;
 
 SELECT plataforma.garantir_gatilho('selecao.resultados_das_avaliacoes', 'verificar_publicacao_do_resultado',
-    $definicao$CREATE CONSTRAINT TRIGGER verificar_publicacao_do_resultado AFTER INSERT ON selecao.resultados_das_avaliacoes DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION selecao.verificar_publicacao_do_resultado()$definicao$);
+    $definicao$CREATE CONSTRAINT TRIGGER verificar_publicacao_do_resultado AFTER INSERT ON selecao.resultados_das_avaliacoes DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN ((new.avaliacao_id IS NOT NULL)) EXECUTE FUNCTION selecao.verificar_publicacao_do_resultado()$definicao$);
+
+-- Quem publica confere antes, com o processo travado, se a convocação é da chamada, se o prazo terminou e se faltou o envio: o banco não
+-- tem essas provas.
+CREATE OR REPLACE FUNCTION selecao.verificar_publicacao_da_falta_de_envio() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1
+        FROM selecao.publicacoes_com_contexto publicacao
+        JOIN selecao.inscricoes inscricao ON inscricao.processo_seletivo_id = publicacao.processo_seletivo_id
+        WHERE publicacao.ato_id = NEW.ato_id
+            AND publicacao.papel_do_item = 'PRELIMINAR'
+            AND publicacao.banca_id IS NULL
+            AND inscricao.id = NEW.inscricao_id) THEN
+        RAISE EXCEPTION 'O ato não é a publicação do preliminar de todas as bancas no processo da inscrição.'
+            USING ERRCODE = '23514', CONSTRAINT = 'ck_resultados_das_avaliacoes_publicacao';
+    END IF;
+    RETURN NULL;
+END;
+$$;
+
+SELECT plataforma.garantir_gatilho('selecao.resultados_das_avaliacoes', 'verificar_publicacao_da_falta_de_envio',
+    $definicao$CREATE CONSTRAINT TRIGGER verificar_publicacao_da_falta_de_envio AFTER INSERT ON selecao.resultados_das_avaliacoes DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN ((new.convocacao_id IS NOT NULL)) EXECUTE FUNCTION selecao.verificar_publicacao_da_falta_de_envio()$definicao$);
+
+-- Roda nos dois tipos de resultado porque qualquer um deles pode ser gravado por último.
+CREATE OR REPLACE FUNCTION selecao.verificar_tipo_unico_do_resultado() RETURNS trigger
+LANGUAGE plpgsql AS $$
+DECLARE
+    v_convocacao_id uuid := COALESCE(NEW.convocacao_id, (
+        SELECT encaminhamento.convocacao_id
+        FROM selecao.avaliacoes_da_convocacao avaliacao
+        JOIN selecao.encaminhamentos_da_convocacao encaminhamento ON encaminhamento.id = avaliacao.encaminhamento_id
+        WHERE avaliacao.id = NEW.avaliacao_id));
+BEGIN
+    IF EXISTS (SELECT 1 FROM selecao.resultados_das_avaliacoes WHERE ato_id = NEW.ato_id AND convocacao_id = v_convocacao_id)
+        AND EXISTS (
+            SELECT 1
+            FROM selecao.encaminhamentos_da_convocacao encaminhamento
+            JOIN selecao.avaliacoes_da_convocacao avaliacao ON avaliacao.encaminhamento_id = encaminhamento.id
+            JOIN selecao.resultados_das_avaliacoes resultado ON resultado.avaliacao_id = avaliacao.id
+            WHERE encaminhamento.convocacao_id = v_convocacao_id AND resultado.ato_id = NEW.ato_id) THEN
+        RAISE EXCEPTION 'A mesma convocação não pode ter resultado de avaliação e falta de envio na mesma publicação.'
+            USING ERRCODE = '23514', CONSTRAINT = 'ck_resultados_das_avaliacoes_tipo_unico';
+    END IF;
+    RETURN NULL;
+END;
+$$;
+
+SELECT plataforma.garantir_gatilho('selecao.resultados_das_avaliacoes', 'verificar_tipo_unico_do_resultado',
+    $definicao$CREATE CONSTRAINT TRIGGER verificar_tipo_unico_do_resultado AFTER INSERT ON selecao.resultados_das_avaliacoes DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION selecao.verificar_tipo_unico_do_resultado()$definicao$);
 
 -- A chamada e a banca do resultado são as do encaminhamento; trocá-lo mudaria o que já foi publicado.
 CREATE OR REPLACE FUNCTION selecao.manter_encaminhamento_da_avaliacao() RETURNS trigger

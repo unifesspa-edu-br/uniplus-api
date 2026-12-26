@@ -9,30 +9,39 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.ParecerDosDocumentos;
 
-/// <summary>Cria atos de publicação do resultado da chamada em que está um cadastro fictício.</summary>
+/// <summary>Cria atos de publicação do resultado de uma chamada fictícia.</summary>
 internal sealed class PublicacaoDoPreliminarDeTeste
 {
     private readonly Guid _fase = Guid.CreateVersion7();
     private readonly CenarioDeDesignacaoParaAutorizacao _cenario;
     private readonly Guid _documento;
 
-    private PublicacaoDoPreliminarDeTeste(CenarioDeDesignacaoParaAutorizacao cenario, EncaminhamentoDaConvocacao encaminhamento, Guid documento)
+    private PublicacaoDoPreliminarDeTeste(CenarioDeDesignacaoParaAutorizacao cenario, Guid chamada, Guid documento)
     {
         _cenario = cenario;
         _documento = documento;
-        Encaminhamento = encaminhamento;
+        ChamadaId = chamada;
     }
 
-    internal EncaminhamentoDaConvocacao Encaminhamento { get; }
+    internal Guid ChamadaId { get; }
 
-    internal static async Task<PublicacaoDoPreliminarDeTeste> DaAvaliacaoAsync(
-        CenarioDeDesignacaoParaAutorizacao cenario, AvaliacaoDaConvocacao avaliacao)
+    /// <summary>A publicação da chamada em que está a avaliação.</summary>
+    internal static Task<PublicacaoDoPreliminarDeTeste> DaAvaliacaoAsync(
+        CenarioDeDesignacaoParaAutorizacao cenario, AvaliacaoDaConvocacao avaliacao) =>
+        DaChamadaAsync(cenario, EncaminhamentoDa(cenario, avaliacao).ChamadaId);
+
+    /// <summary>A publicação de uma chamada de que ninguém foi a uma banca.</summary>
+    internal static Task<PublicacaoDoPreliminarDeTeste> SemEncaminhamentoAsync(CenarioDeDesignacaoParaAutorizacao cenario) =>
+        DaChamadaAsync(cenario, Guid.CreateVersion7());
+
+    internal static EncaminhamentoDaConvocacao EncaminhamentoDa(CenarioDeDesignacaoParaAutorizacao cenario, AvaliacaoDaConvocacao avaliacao) =>
+        cenario.Contexto.EncaminhamentosDaConvocacao.Local.Single(e => e.Id == avaliacao.EncaminhamentoId);
+
+    private static async Task<PublicacaoDoPreliminarDeTeste> DaChamadaAsync(CenarioDeDesignacaoParaAutorizacao cenario, Guid chamada)
     {
-        EncaminhamentoDaConvocacao encaminhamento = await cenario.Contexto.EncaminhamentosDaConvocacao
-            .SingleAsync(e => e.Id == avaliacao.EncaminhamentoId);
         Guid documento = await cenario.Contexto.Set<DocumentoAPublicar>()
             .Where(d => d.ProcessoSeletivoId == cenario.ProcessoId).Select(static d => d.Id).FirstAsync();
-        return new(cenario, encaminhamento, documento);
+        return new(cenario, chamada, documento);
     }
 
     /// <summary>O preliminar da chamada; sem banca informada, a publicação é de todas as bancas.</summary>
@@ -66,7 +75,7 @@ internal sealed class PublicacaoDoPreliminarDeTeste
         Registrar(PublicacaoDoItemDoEdital.Correcao(Item(PapelDaPublicacaoPrevista.Preliminar)), corrigido.Id);
 
     private ContextoDaPublicacao Contexto(Guid? chamada, Guid? banca) =>
-        new(chamada ?? Encaminhamento.ChamadaId, Encaminhamento.VersaoConfiguracaoId, banca);
+        new(chamada ?? ChamadaId, _cenario.VersaoId, banca);
 
     private IdentidadeDoItemDoEdital Item(PapelDaPublicacaoPrevista papel) => IdentidadeDoItemDoEdital.DaFase(_fase, "RESULTADO", papel);
 
