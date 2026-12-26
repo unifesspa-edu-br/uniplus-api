@@ -180,6 +180,7 @@ public static class SelecaoModuleRegistration
                 $"{EncerramentoDoPrazoOptions.SectionName}: intervalo mínimo de {EncerramentoDoPrazoOptions.IntervaloMinimo} e tamanho do lote positivo.")
             .ValidateOnStart();
         services.AddHostedService<EncerramentoDoPrazoHostedService>();
+        services.AddHostedService<EncerramentoDoPrazoDasConvocacoesHostedService>();
     }
 
 }

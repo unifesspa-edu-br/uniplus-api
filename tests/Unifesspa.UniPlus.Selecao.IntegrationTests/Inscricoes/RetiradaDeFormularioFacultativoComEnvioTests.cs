@@ -67,7 +67,7 @@ public sealed class RetiradaDeFormularioFacultativoComEnvioTests(InscricaoDbFixt
         FakeTimeProvider relogio = new(CenarioDoEncerramentoDoPrazo.Fim.AddDays(1));
         ProcessoSeletivoRepository processos = ProcessoSeletivoRepositoryDeTeste.Criar(db);
         EncerrarPrazoDoPreenchimentoCommandHandler handler = new(new EncerramentoDoPrazoRepository(db),
-            RepositoriosDaInscricaoDeTeste.Inscricoes(db, fixture, relogio: relogio), db, relogio, new PrazoDoFormularioResolver(processos, RegistroCodecs));
+            RepositoriosDaInscricaoDeTeste.Inscricoes(db, fixture, relogio: relogio), db, relogio, CenarioDoEncerramentoDoPrazo.FimDoPrazo(processos));
         await handler.Handle(new EncerrarPrazoDoPreenchimentoCommand(inscricao.Id, CenarioDoEncerramentoDoPrazo.Fim), CancellationToken.None);
         db.ChangeTracker.Clear();
         PreenchimentoDoFormularioRecord complemento = await db.PreenchimentosDoFormulario.SingleAsync(p => p.InscricaoId == inscricaoId && p.FormularioCodigo == Formulario);
