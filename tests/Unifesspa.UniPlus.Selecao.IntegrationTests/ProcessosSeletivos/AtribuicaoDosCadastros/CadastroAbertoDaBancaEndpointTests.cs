@@ -62,6 +62,25 @@ public sealed class CadastroAbertoDaBancaEndpointTests(CascadingFixture fixture)
         declarados.GetRawText().Should().NotContain("ESTADO_CIVIL").And.NotContain("SOLTEIRO");
     }
 
+    [Fact(DisplayName = "Na análise documental, o cadastro aberto traz a resposta que dispensou o documento, com o documento dela")]
+    public async Task Abrir_DocumentoDispensadoPorResposta_TrazARespostaEODocumento()
+    {
+        await using ArquivosDoCadastroDeTeste cenario = await ArquivosDoCadastroDeTeste.CriarNaAnaliseDocumentalAsync(fixture, DeQuemEEstrangeiro());
+        CadastroComArquivos cadastro = await cenario.NovoAsync(await cenario.Leitura.HabilitarAsync());
+        await cenario.ResponderAsync(cadastro, "NACIONALIDADE", "NATO");
+
+        JsonElement aberto = await cenario.Leitura.CorpoAsync(Cadastro(cadastro.CadastroId), Tipo);
+
+        JsonElement linha = aberto.GetProperty("respostasQueDispensaram").EnumerateArray().Should().ContainSingle().Subject;
+        Campos(linha).Should().BeEquivalentTo("resposta", "documentos");
+        JsonElement resposta = linha.GetProperty("resposta");
+        (resposta.GetProperty("dadoCodigo").GetString(), resposta.GetProperty("valor").GetProperty("codigo").GetString())
+            .Should().Be(("NACIONALIDADE", "NATO"));
+        JsonElement documento = linha.GetProperty("documentos").EnumerateArray().Should().ContainSingle().Subject;
+        (documento.GetProperty("exigencia").GetProperty("nome").GetString(), documento.GetProperty("outraRespostaTambemDispensou").GetBoolean())
+            .Should().Be(("Laudo médico", false));
+    }
+
     [Fact]
     public async Task Abrir_BancaComItensDeConferencia_TrazOsDaVersaoDaChamadaNaOrdemDoEdital()
     {

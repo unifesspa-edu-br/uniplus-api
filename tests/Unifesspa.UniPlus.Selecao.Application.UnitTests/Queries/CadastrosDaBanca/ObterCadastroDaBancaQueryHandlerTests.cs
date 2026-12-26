@@ -49,6 +49,7 @@ public sealed class ObterCadastroDaBancaQueryHandlerTests
         Itens = [],
         DadosDeclarados = [],
         DadosCalculados = [],
+        RespostasQueDispensaram = [],
         ImpedimentosDoParecer = [new(AvaliacaoDaConvocacaoErrorCodes.SemEnvio, AvaliacaoDaConvocacaoErrors.SemEnvio().Message)],
     };
 

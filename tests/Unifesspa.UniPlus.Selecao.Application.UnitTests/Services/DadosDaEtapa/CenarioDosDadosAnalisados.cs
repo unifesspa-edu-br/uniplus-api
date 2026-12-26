@@ -35,6 +35,7 @@ internal sealed class CenarioDosDadosAnalisados
     internal const string Familia = "COMPOSICAO_FAMILIAR";
     internal const string NomeDoMembro = "NOME_MEMBRO_FAMILIA";
     internal const string CpfDoMembro = "CPF_MEMBRO_FAMILIA";
+    internal const string ContaNoFgtsDoMembro = "TEM_CONTA_FGTS_MEMBRO_FAMILIA";
     internal const string NomeDeQuemEDaFamilia = "Pessoa de teste";
     internal const string Dependentes = "DEPENDENTES";
     internal const string CpfDoDependente = "CPF_DEPENDENTE";
@@ -191,6 +192,18 @@ internal sealed class CenarioDosDadosAnalisados
         return this;
     }
 
+    /// <summary>A resposta do último familiar informado sobre ter conta no FGTS.</summary>
+    internal CenarioDosDadosAnalisados ComContaNoFgts(bool tem)
+    {
+        (string grupo, OcorrenciaDeGrupoInscricao pessoa) = _pessoas[^1];
+        Dictionary<string, JsonElement> respostas = new(pessoa.Respostas, StringComparer.Ordinal)
+        {
+            [ContaNoFgtsDoMembro] = JsonSerializer.SerializeToElement(tem),
+        };
+        _pessoas[^1] = (grupo, pessoa with { Respostas = respostas });
+        return this;
+    }
+
     internal CenarioDosDadosAnalisados ComDependente(string id, string cpf) => ComPessoa(Dependentes, id, (CpfDoDependente, cpf));
 
     private CenarioDosDadosAnalisados ComPessoa(string grupo, string id, params (string Dado, string Valor)[] respostas)
@@ -271,7 +284,8 @@ internal sealed class CenarioDosDadosAnalisados
             DadoColetadoDeTeste.Coletando(NomeDoMembro, 1).ComClassificacao("IDENTIFICADOR").DeTexto("NOME_PESSOA").Construir(),
             DadoColetadoDeTeste.Coletando(IdadeDoMembro.Nascimento, 2).ComClassificacao("PESSOAL").DoTipo(TipoDeCampo.Data).Construir(),
             DadoColetadoDeTeste.Coletando(CpfDoMembro, 3).ComClassificacao("IDENTIFICADOR").DeTexto("CPF")
-                .ComObrigatoriedade(cpfObrigatorio ? Obrigatoriedade.Sempre : Obrigatoriedade.Nunca).Construir()).Construir();
+                .ComObrigatoriedade(cpfObrigatorio ? Obrigatoriedade.Sempre : Obrigatoriedade.Nunca).Construir(),
+            DadoColetadoDeTeste.Coletando(ContaNoFgtsDoMembro, 4).ComClassificacao("PESSOAL").Construir()).Construir();
 
     private static GrupoColetado GrupoDosDependentes(FormularioProcesso formulario) =>
         GrupoColetadoDeTeste.Agrupando(Dependentes, 7).NoFormulario(formulario).ComCampos(

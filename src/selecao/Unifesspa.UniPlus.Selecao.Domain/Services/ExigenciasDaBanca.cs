@@ -27,8 +27,8 @@ internal sealed class ExigenciasDaBanca
     internal IReadOnlySet<Guid> SoParaConferir { get; }
 
     /// <summary>
-    /// Se a banca vê o CPF, da pessoa candidata ou de outra, e os dados de cada pessoa da família: a que analisa os documentos da habilitação e
-    /// a que os confere antes dela, na pré-análise.
+    /// Se a banca vê o CPF, da pessoa candidata ou de outra, os dados de cada pessoa da família e as respostas que dispensaram documentos: a
+    /// que analisa os documentos da habilitação e a que os confere antes dela, na pré-análise.
     /// </summary>
     internal bool MostraCpfEFamilia { get; private init; }
 

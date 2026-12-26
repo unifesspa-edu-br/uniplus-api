@@ -14,6 +14,12 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.AnaliseDosDocum
 internal sealed record DocumentosDaEtapa(
     IReadOnlyList<DocumentoAvaliado> Documentos, DadosAnalisados Dados, bool PublicoIndefinido, ComprovacaoDoCadastro Comprovacao)
 {
+    /// <summary>
+    /// Os documentos da etapa que uma resposta do formulário dispensou; nulo para a banca que não os recebe e quando não se sabe se a pessoa
+    /// passa pela etapa.
+    /// </summary>
+    internal IReadOnlyList<DocumentoDispensado>? Dispensados { get; init; }
+
     /// <summary>O de quem não passa pela etapa.</summary>
     internal static DocumentosDaEtapa Nenhum(ComprovacaoDoCadastro comprovacao) =>
         new([], DadosAnalisados.Nenhum, PublicoIndefinido: false, comprovacao);

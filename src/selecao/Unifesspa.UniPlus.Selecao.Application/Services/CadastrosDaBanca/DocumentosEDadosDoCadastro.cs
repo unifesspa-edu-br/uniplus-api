@@ -29,6 +29,9 @@ internal sealed record DocumentosEDadosDoCadastro(
     /// <summary>O valor desses dados: o que a pessoa candidata declarou e os dados calculados.</summary>
     internal required DadosAnalisadosLidos DadosLidos { get; init; }
 
+    /// <summary>Os documentos que uma resposta dispensou; nulo para quem não os recebe.</summary>
+    internal IReadOnlyList<DispensaLida>? Dispensas { get; init; }
+
     /// <summary>Os nomes da pessoa candidata e, para a banca que os vê, o CPF dela e as pessoas da família.</summary>
     internal required IdentificacaoNoCadastro Identificacao { get; init; }
 

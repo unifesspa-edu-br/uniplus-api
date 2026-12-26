@@ -86,6 +86,15 @@ public sealed record CadastroAbertoDto(
     public required IReadOnlyList<DadosCalculadosDaPessoaDto> DadosCalculados { get; init; }
 
     /// <summary>
+    /// Os documentos que deixaram de ser pedidos por causa de uma resposta do formulário, uma linha por pessoa e pergunta: primeiro as
+    /// respostas de sim ou não. O que não é pedido só por outro motivo, como a modalidade ou a idade, não aparece. Só vem na análise
+    /// documental e na conferência dos reenviados; vazia quando nenhuma resposta dispensou documento e ausente enquanto não se sabe se a
+    /// pessoa passa pela etapa.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<RespostaQueDispensouDto>? RespostasQueDispensaram { get; init; }
+
+    /// <summary>
     /// O que impede agora quem consulta de registrar o parecer, com os códigos e as mensagens que o registro daria; vazia quando
     /// nada impede e ausente no cadastro decidido por votação, em que a consulta da votação responde. Serve para avisar antes: quem
     /// decide é o registro.

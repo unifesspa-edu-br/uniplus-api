@@ -53,6 +53,7 @@ public sealed class DocumentosDoCadastro(AcessoAoConteudoDoCadastro acesso, Leit
             PublicoIndefinido = apurado.Etapa.PublicoIndefinido,
             ComprovantesDasRespostas = [.. lido.Envios.ComprovantesDasRespostas.Select(static comprovante => comprovante.Id)],
             Identificacao = apurado.Identificacao,
+            Dispensas = apurado.Dispensas,
             DadosLidos = new(apurado.Respostas, apurado.Calculados, apurado.Rotulos, permissoes),
         };
     }

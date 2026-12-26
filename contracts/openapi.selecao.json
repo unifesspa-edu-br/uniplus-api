@@ -29839,6 +29839,15 @@
               "$ref": "#/components/schemas/DadosCalculadosDaPessoaDto"
             }
           },
+          "respostasQueDispensaram": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/RespostaQueDispensouDto"
+            }
+          },
           "impedimentosDoParecer": {
             "type": [
               "null",
@@ -39507,6 +39516,37 @@
               "string"
             ],
             "format": "uuid"
+          }
+        }
+      },
+      "DocumentoDispensadoDto": {
+        "required": [
+          "exigencia",
+          "outraRespostaTambemDispensou"
+        ],
+        "type": "object",
+        "properties": {
+          "exigencia": {
+            "$ref": "#/components/schemas/ExigenciaDoItemDto"
+          },
+          "outraRespostaTambemDispensou": {
+            "type": "boolean"
+          },
+          "grupoRotulo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "pessoa": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PessoaDoItemDto"
+              }
+            ]
           }
         }
       },
@@ -51930,6 +51970,34 @@
         ],
         "type": "string",
         "description": "- \u0060ATENDIDO\u0060: Atendido\n- \u0060NAO_ATENDIDO\u0060: N\u00E3o atendido\n- \u0060NAO_SE_APLICA\u0060: N\u00E3o se aplica"
+      },
+      "RespostaQueDispensouDto": {
+        "required": [
+          "resposta",
+          "documentos"
+        ],
+        "type": "object",
+        "properties": {
+          "resposta": {
+            "$ref": "#/components/schemas/DadoAnalisadoDto"
+          },
+          "documentos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DocumentoDispensadoDto"
+            }
+          },
+          "pessoa": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PessoaDoItemDto"
+              }
+            ]
+          }
+        }
       },
       "RestricaoValorDto": {
         "required": [

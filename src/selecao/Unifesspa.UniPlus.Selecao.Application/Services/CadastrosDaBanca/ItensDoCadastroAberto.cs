@@ -19,6 +19,9 @@ using Unifesspa.UniPlus.Selecao.Domain.Services;
 internal sealed record ItensDoCadastro(
     Guid AvaliacaoId, IReadOnlyList<ItemDoCadastroDto> Itens, ItensDaAnalise Analise, DocumentosEDadosDoCadastro Lido)
 {
+    /// <summary>As respostas que dispensaram documentos; nulo para a banca que não as recebe.</summary>
+    internal IReadOnlyList<RespostaQueDispensouDto>? RespostasQueDispensaram { get; init; }
+
     /// <summary>O envio mais recente de um formulário desta convocação; nulo quando nenhum foi enviado.</summary>
     internal DateTimeOffset? EnviadoEm => Lido.EnviadoEm;
 
@@ -58,7 +61,10 @@ public sealed class ItensDoCadastroAberto(DocumentosDoCadastro documentos)
         Dictionary<Guid, ItemDaAnalise> aDecidir = analise.ADecidir.ToDictionary(static item => item.ItemId);
         DadosDaVersao versao = DadosDaVersao.DosFormularios(pedido.Cadastro.Versao.Lida, [.. pedido.Cadastro.Versao.Configuracao.Coleta.Formularios]);
         return new(pedido.AvaliacaoId, [.. lido.Documentos.Select(documento => Item(documento, pedido, aDecidir) with
-            { DadosComprovados = documento.Comprovados?.ComoAparecem(versao, lido.DadosLidos) })], analise, lido);
+            { DadosComprovados = documento.Comprovados?.ComoAparecem(versao, lido.DadosLidos) })], analise, lido)
+        {
+            RespostasQueDispensaram = RespostasQueDispensaramDoCadastro.Montar(pedido.Cadastro.Versao, versao, lido),
+        };
     }
 
     private static ItemDoCadastroDto Item(DocumentoDoCadastro documento, CadastroALer pedido, Dictionary<Guid, ItemDaAnalise> aDecidir)

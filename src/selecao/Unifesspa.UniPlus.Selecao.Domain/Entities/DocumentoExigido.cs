@@ -372,6 +372,32 @@ public sealed class DocumentoExigido : EntityBase, IParteDoProcesso
         return _condicoes.Count == 0 ? Ternario.Falso : AvaliarCondicoes(dadosResolvidos);
     }
 
+    /// <summary>
+    /// Os dados respondidos no formulário sem os quais a exigência seria pedida. Em cada cláusula que não é falsa por outro motivo, são os
+    /// que, sozinhos, a tornam falsa.
+    /// </summary>
+    /// <param name="dadosResolvidos">Os dados com que a exigência foi avaliada.</param>
+    /// <param name="perguntados">Os dados que o formulário pergunta; os demais, como a modalidade e os calculados, são outro motivo.</param>
+    internal IReadOnlyList<string> RespostasQueDispensam(
+        IReadOnlyDictionary<string, DadoResolvido> dadosResolvidos, IReadOnlySet<string> perguntados)
+    {
+        if (Aplicabilidade == Aplicabilidade.Geral) return [];
+
+        HashSet<string> decidiram = new(StringComparer.Ordinal);
+        foreach (IGrouping<int, CondicaoGatilho> clausula in _condicoes.GroupBy(static c => c.Clausula))
+        {
+            ILookup<bool, CondicaoGatilho> respondidas = clausula.ToLookup(
+                c => perguntados.Contains(c.Dado) && dadosResolvidos.GetValueOrDefault(c.Dado) is { Estado: EstadoDado.Resolvido });
+            if (respondidas[false].Any(c => EhFalsa(c, dadosResolvidos))) continue;
+            decidiram.UnionWith(respondidas[true].Where(c => EhFalsa(c, dadosResolvidos)).Select(static c => c.Dado));
+        }
+
+        return [.. decidiram];
+    }
+
+    private static bool EhFalsa(CondicaoGatilho condicao, IReadOnlyDictionary<string, DadoResolvido> dadosResolvidos) =>
+        PredicadoDnf.CriarDeCondicoesAgrupadas([(condicao.Clausula, condicao.ParaCondicaoDnf())]).Value!.Avaliar(dadosResolvidos) == Ternario.Falso;
+
     private Ternario AvaliarCondicoes(IReadOnlyDictionary<string, DadoResolvido> dadosResolvidos)
     {
         PredicadoDnf predicado = PredicadoDnf.CriarDeCondicoesAgrupadas(
