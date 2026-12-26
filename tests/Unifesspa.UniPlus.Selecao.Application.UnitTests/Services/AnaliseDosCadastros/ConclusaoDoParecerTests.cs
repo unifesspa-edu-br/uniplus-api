@@ -48,11 +48,23 @@ public sealed class ConclusaoDoParecerTests
     public async Task Concluir_EstadoEConteudoRecusados_RespondeSoAsRecusasDoEstado()
     {
         CenarioDoParecerDeTeste cenario = CenarioDoParecerDeTeste.ComTudoRecusado();
+        cenario.RegistrarAFalta();
 
         Codigos(await cenario.ConcluirAsync(Invalido(cenario))).Should().Equal(
             AtoDaBancaErrorCodes.ConfiguracaoMudou, AvaliacaoDaConvocacaoErrorCodes.ResultadoPublicado,
             AvaliacaoDaConvocacaoErrorCodes.EnvioEmAndamento, AvaliacaoDaConvocacaoErrorCodes.NaoAtribuidaAVoce,
-            InscricaoErrorCodes.InscricaoCancelada);
+            InscricaoErrorCodes.InscricaoCancelada, AvaliacaoDaConvocacaoErrorCodes.FaltaRegistrada);
+    }
+
+    [Fact]
+    public async Task Concluir_PessoaComFalta_RecusaSemGravar()
+    {
+        CenarioDoParecerDeTeste cenario = new();
+        cenario.RegistrarAFalta();
+
+        Codigos(await cenario.ConcluirAsync()).Should().Equal(AvaliacaoDaConvocacaoErrorCodes.FaltaRegistrada);
+
+        await ConferirQueNadaSeGravouAsync(cenario);
     }
 
     [Fact]

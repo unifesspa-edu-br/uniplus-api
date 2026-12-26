@@ -41,4 +41,7 @@ public sealed record SituacaoDaSessaoNoRegistro(bool ResultadoPublicado, Primeir
 /// <param name="ParticipacaoId">A participação.</param>
 /// <param name="UltimoNumero">O número do último registro dela, inclusive os que deixaram de valer; zero quando não há nenhum.</param>
 /// <param name="Vigente">O registro que vale; nulo quando não há.</param>
-public sealed record PresencaDaParticipacao(Guid ParticipacaoId, int UltimoNumero, PresencaNaSessao? Vigente);
+/// <param name="TemVotoVigente">Se há voto que vale sobre o cadastro da pessoa.</param>
+/// <param name="TemParecerVigente">Se o cadastro da pessoa tem parecer que vale.</param>
+public sealed record PresencaDaParticipacao(
+    Guid ParticipacaoId, int UltimoNumero, PresencaNaSessao? Vigente, bool TemVotoVigente, bool TemParecerVigente);

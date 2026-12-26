@@ -142,7 +142,7 @@ public sealed class SessoesDaBancaController(ICommandBus commandBus, IDomainErro
 
     /// <summary>
     /// Registra a presença, a partir do início da sessão, ou a falta, depois da tolerância de atraso, ou corrige o que já se registrou.
-    /// Grava todos os registros do pedido ou nenhum.
+    /// A falta é recusada para quem já tem voto ou parecer que vale. Grava todos os registros do pedido ou nenhum.
     /// </summary>
     [HttpPost("{sessaoId:guid}/presencas")]
     [EndpointName("RegistrarPresencasNaSessaoDaBanca")]

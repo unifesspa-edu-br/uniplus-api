@@ -35,8 +35,8 @@ public sealed class RegistroDoVoto(LeituraDaAvaliacaoEmVotacao leitura, LeituraD
     private async Task<Result<VotoDaVotacaoRegistradoDto>> VotarAsync(VotarNaAvaliacaoCommand command, AvaliacaoEmVotacao lida,
         VotoLido voto, AvaliacaoTravada travada, CancellationToken cancellationToken)
     {
-        Result<IReadOnlyList<FieldError>> daSituacao = await situacao.RecusasAsync(command.AtoAutorizado, lida.Encaminhamento,
-            voto.Documentos.EnviouNestaConvocacao, travada.Atuacao.Instante, cancellationToken).ConfigureAwait(false);
+        Result<IReadOnlyList<FieldError>> daSituacao = await situacao.RecusasParaVotarAsync(command.AtoAutorizado, lida.Encaminhamento,
+            travada.Avaliacao.Id, voto.Documentos.EnviouNestaConvocacao, travada.Atuacao.Instante, cancellationToken).ConfigureAwait(false);
         if (daSituacao.IsFailure) return Result<VotoDaVotacaoRegistradoDto>.ValidationFailure(daSituacao.Errors);
 
         Result<VotoRegistrado> registrado = travada.Votacoes.Votar(

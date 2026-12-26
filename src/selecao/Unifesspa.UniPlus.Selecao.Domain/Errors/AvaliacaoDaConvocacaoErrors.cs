@@ -54,6 +54,17 @@ public static class AvaliacaoDaConvocacaoErrors
     public static DomainError JaConcluida() =>
         new(AvaliacaoDaConvocacaoErrorCodes.JaConcluida, "Devolva o cadastro para nova análise antes de atribuí-lo.");
 
+    public static DomainError JaConcluidaNaFalta() =>
+        new(AvaliacaoDaConvocacaoErrorCodes.JaConcluida,
+            "O cadastro desta pessoa já tem parecer, e por isso a falta não pode ser registrada. Antes, devolva o cadastro para nova análise.");
+
+    public static DomainError JaTemVoto() =>
+        new(AvaliacaoDaConvocacaoErrorCodes.JaTemVoto, "Já há voto sobre esta pessoa, e por isso a falta não pode ser registrada.");
+
+    public static DomainError FaltaRegistrada() =>
+        new(AvaliacaoDaConvocacaoErrorCodes.FaltaRegistrada,
+            "A falta desta pessoa está registrada, e por isso não há voto nem parecer sobre o cadastro dela. Se o registro estiver errado, corrija-o antes.");
+
     public static DomainError NaoConcluida() =>
         new(AvaliacaoDaConvocacaoErrorCodes.NaoConcluida, "Só é possível devolver um cadastro com parecer registrado ou, na banca que decide por votação, com a votação encerrada.");
 

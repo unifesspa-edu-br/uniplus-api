@@ -5,28 +5,37 @@ using Unifesspa.UniPlus.Selecao.Domain.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
 /// <summary>
-/// Os bloqueios de quem agenda, altera ou inclui participantes, sempre na mesma ordem, para que dois pedidos nunca esperem um pelo outro:
-/// a banca, as sessões e as avaliações, cada grupo na ordem do identificador. O instante do ato e toda leitura que decide vêm depois do
-/// último.
+/// Os bloqueios de quem agenda, altera, inclui participantes ou registra presença, sempre na mesma ordem, para que dois pedidos nunca
+/// esperem um pelo outro: a banca, as sessões e as avaliações, cada grupo na ordem do identificador. O instante do ato e toda leitura
+/// que decide vêm depois do último.
 /// </summary>
 /// <remarks>
 /// A banca, compartilhada, segura a retificação que a retira, e o processo não é bloqueado (ADR-0170, emenda 7). A sessão decide a disputa
 /// entre quem a altera e quem põe ou tira pessoas dela; a avaliação, a disputa pela mesma pessoa. As sessões de origem são as das
 /// participações que o pedido cita: a participação não muda de sessão, e a que deixou de valer é recusada na conferência.
+/// <para>Quem altera a sessão ou registra presença bloqueia também as avaliações de quem está nela, porque o voto e o parecer, que não
+/// convivem com a falta, bloqueiam a avaliação e não a sessão.</para>
 /// </remarks>
 public sealed class TravasDaAgenda(IProcessoSeletivoRepository processos, IComposicaoDaBancaRepository composicoes,
     IAgendaDasBancasRepository agenda, IAvaliacoesDaConvocacaoRepository avaliacoes)
 {
     /// <summary>
-    /// Os bloqueios de quem registra presença ou falta: o processo, a banca e a sessão. Só aqui o processo é bloqueado, compartilhado e antes
-    /// da banca, porque o registro depende de o resultado não estar publicado, e quem publica bloqueia o processo.
+    /// Os bloqueios de quem registra presença ou falta: o processo, a banca, a sessão e as avaliações dela. Só aqui o processo é bloqueado,
+    /// compartilhado e antes da banca, porque o registro depende de o resultado não estar publicado, e quem publica bloqueia o processo.
     /// </summary>
     internal async Task TomarParaRegistrarPresencasAsync(SessaoAAlterar sessao, CancellationToken cancellationToken)
     {
         Guid bancaId = sessao.Acesso.Ato.Vinculos.BancaId;
         await processos.TravarParaLeituraAsync(sessao.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false);
         await composicoes.TravarParaDecidirAsync(sessao.ProcessoSeletivoId, bancaId, cancellationToken).ConfigureAwait(false);
-        await agenda.TravarSessoesAsync([sessao.SessaoId], bancaId, cancellationToken).ConfigureAwait(false);
+        await TravarASessaoComAsAvaliacoesAsync(sessao.SessaoId, bancaId, cancellationToken).ConfigureAwait(false);
+    }
+
+    internal async Task TomarParaAlterarAsync(SessaoAAlterar sessao, CancellationToken cancellationToken)
+    {
+        Guid bancaId = sessao.Acesso.Ato.Vinculos.BancaId;
+        await composicoes.TravarParaDecidirAsync(sessao.ProcessoSeletivoId, bancaId, cancellationToken).ConfigureAwait(false);
+        await TravarASessaoComAsAvaliacoesAsync(sessao.SessaoId, bancaId, cancellationToken).ConfigureAwait(false);
     }
 
     internal Task TomarAsync(BancaNaChamada banca, IReadOnlyList<ParticipantePedido> participantes, CancellationToken cancellationToken) =>
@@ -42,6 +51,13 @@ public sealed class TravasDaAgenda(IProcessoSeletivoRepository processos, ICompo
         Guid[] sessoes = [.. sessoesDoPedido.Union(await SessoesDeOrigemAsync(participantes, bancaId, cancellationToken).ConfigureAwait(false))];
         if (sessoes.Length > 0) await agenda.TravarSessoesAsync(sessoes, bancaId, cancellationToken).ConfigureAwait(false);
         IReadOnlyList<Guid> cadastros = await AvaliacoesAsync(participantes, bancaId, cancellationToken).ConfigureAwait(false);
+        if (cadastros.Count > 0) await avaliacoes.TravarAsync(cadastros, bancaId, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task TravarASessaoComAsAvaliacoesAsync(Guid sessaoId, Guid bancaId, CancellationToken cancellationToken)
+    {
+        await agenda.TravarSessoesAsync([sessaoId], bancaId, cancellationToken).ConfigureAwait(false);
+        IReadOnlyList<Guid> cadastros = await agenda.ListarAvaliacoesDaSessaoAsync(sessaoId, cancellationToken).ConfigureAwait(false);
         if (cadastros.Count > 0) await avaliacoes.TravarAsync(cadastros, bancaId, cancellationToken).ConfigureAwait(false);
     }
 

@@ -15,7 +15,7 @@ public static class AlterarSessaoDaBancaCommandHandler
         ArgumentNullException.ThrowIfNull(alteracao);
         ArgumentNullException.ThrowIfNull(autoria);
         PedidoDeAlteracao pedido = PedidoDeAlteracao.De(command);
-        await travas.TomarAsync(command.Sessao, participantes: [], cancellationToken).ConfigureAwait(false);
+        await travas.TomarParaAlterarAsync(command.Sessao, cancellationToken).ConfigureAwait(false);
         return await alteracao.AlterarAsync(pedido, autoria.Autora(), autoria.Agora(), cancellationToken).ConfigureAwait(false);
     }
 }

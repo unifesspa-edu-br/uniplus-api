@@ -23,6 +23,10 @@ public sealed class ConferenciaDasPresencasTests
         ("registros[1].situacao", SessaoDaBancaErrorCodes.FaltaAntesDaTolerancia),
         ("registros[5].situacao", SessaoDaBancaErrorCodes.FaltaAntesDaTolerancia),
         ("registros[6].situacao", SessaoDaBancaErrorCodes.FaltaAntesDaTolerancia),
+        ("registros[1].situacao", AvaliacaoDaConvocacaoErrorCodes.JaTemVoto),
+        ("registros[5].situacao", AvaliacaoDaConvocacaoErrorCodes.JaTemVoto),
+        ("registros[5].situacao", AvaliacaoDaConvocacaoErrorCodes.JaConcluida),
+        ("registros[6].situacao", AvaliacaoDaConvocacaoErrorCodes.JaConcluida),
         ("registros[5].motivoId", SessaoDaBancaErrorCodes.MotivoDaFaltaInvalido),
         ("registros[6].motivoId", SessaoDaBancaErrorCodes.MotivoDaFaltaInvalido),
         ("registros[7].motivoId", SessaoDaBancaErrorCodes.MotivoDaFaltaInvalido),
@@ -114,9 +118,41 @@ public sealed class ConferenciaDasPresencasTests
     {
         _presencas.Registrar(_presencas.Presente(0), _presencas.Presente(1));
         (_presencas.Tolerancia, _presencas.DiaPermitido) = (15, PrimeiroDiaDepoisDe(Inicio));
+        _presencas.ComVoto.UnionWith([1, 2, 4]);
+        _presencas.ComParecer.UnionWith([2, 3]);
         FieldError[] doPedido = [new("registros[4].situacao", new DomainError(CodigosDeValidacao.Obrigatorio, "Informe a situação."))];
 
         Recusas(_presencas.Conferir(TodasErradas(), resultadoPublicado: true, doPedido: doPedido)).Should().Equal(RecusasNaSessaoIniciada);
+    }
+
+    [Fact]
+    public void Conferir_FaltaDeQuemTemVoto_RecusaSoAFalta()
+    {
+        _presencas.ComVoto.UnionWith([0, 1]);
+
+        Recusas(_presencas.Conferir([_presencas.Falta(0), _presencas.Presente(1), _presencas.Falta(2)]))
+            .Should().Equal(("registros[0].situacao", AvaliacaoDaConvocacaoErrorCodes.JaTemVoto));
+    }
+
+    [Fact]
+    public void Conferir_FaltaDeQuemTemParecerAntesDeQuemTemVoto_RecusaNaOrdemDasEntradas()
+    {
+        _presencas.ComParecer.Add(0);
+        _presencas.ComVoto.Add(1);
+
+        Recusas(_presencas.Conferir([_presencas.Falta(0), _presencas.Falta(1)])).Should().Equal(
+            ("registros[0].situacao", AvaliacaoDaConvocacaoErrorCodes.JaConcluida),
+            ("registros[1].situacao", AvaliacaoDaConvocacaoErrorCodes.JaTemVoto));
+    }
+
+    [Fact]
+    public void Conferir_CorrecaoParaFaltaDeQuemTemParecer_RecusaComOTextoDaFalta()
+    {
+        _presencas.Registrar(_presencas.Presente());
+        _presencas.ComParecer.Add(0);
+
+        _presencas.Conferir([_presencas.Falta()], justificada: true).Errors.Should().ContainSingle()
+            .Which.Should().Be(new FieldError("registros[0].situacao", AvaliacaoDaConvocacaoErrors.JaConcluidaNaFalta()));
     }
 
     private PresencaPedida[] TodasErradas() =>

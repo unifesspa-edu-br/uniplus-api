@@ -15669,6 +15669,22 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.avaliacao.falta_registrada",
+      "requisitos": [
+        "UNI-REQ-0662"
+      ],
+      "oQueAconteceu": [
+        "A pessoa tem falta registrada na sessão da banca e, por isso, não se vota nem se registra parecer sobre o cadastro dela. Nada foi gravado."
+      ],
+      "comoResolver": [
+        "Se o registro da falta estiver errado, quem conduz a banca precisa corrigi-lo antes."
+      ],
+      "ondeAparece": [
+        "Registro do parecer da banca sobre os documentos de um cadastro",
+        "Registro do voto em um cadastro da banca que decide por votação"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.avaliacao.filtro_de_situacao_invalido",
       "requisitos": [
         "UNI-REQ-0646"
@@ -15703,15 +15719,34 @@
     },
     {
       "codigo": "uniplus.selecao.avaliacao.ja_concluida",
-      "requisitos": [],
+      "requisitos": [
+        "UNI-REQ-0662"
+      ],
       "oQueAconteceu": [
-        "O cadastro já tem parecer registrado e, por isso, não pode ser atribuído a outra pessoa. Nenhum cadastro do pedido foi atribuído."
+        "O cadastro já tem parecer registrado.",
+        "Na atribuição, ele não pode ser entregue a outra pessoa, e nenhum cadastro do pedido é atribuído. No registro de presença e falta, a falta da pessoa não pode ser registrada, e nada é gravado."
       ],
       "comoResolver": [
-        "Se o cadastro precisa ser analisado de novo, devolva-o para nova análise antes de atribuí-lo."
+        "Se o cadastro precisa ser analisado de novo, ou a pessoa não compareceu, devolva-o para nova análise antes de atribuí-lo ou de registrar a falta."
       ],
       "ondeAparece": [
-        "Atribuição e redistribuição de cadastros da banca por quem a conduz"
+        "Atribuição e redistribuição de cadastros da banca por quem a conduz",
+        "Registro de presença e falta em sessão da banca"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.avaliacao.ja_tem_voto",
+      "requisitos": [
+        "UNI-REQ-0662"
+      ],
+      "oQueAconteceu": [
+        "A falta não pode ser registrada porque já há voto sobre a pessoa. Os votos de uma votação devolvida para nova análise não contam. Nada foi gravado."
+      ],
+      "comoResolver": [
+        "Se a pessoa compareceu, registre a presença. Com a votação já encerrada, devolver o cadastro para nova análise desfaz os votos, e a falta passa a ser aceita."
+      ],
+      "ondeAparece": [
+        "Registro de presença e falta em sessão da banca"
       ]
     },
     {

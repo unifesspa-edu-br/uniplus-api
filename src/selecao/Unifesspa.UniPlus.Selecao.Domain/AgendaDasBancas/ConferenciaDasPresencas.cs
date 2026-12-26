@@ -40,6 +40,7 @@ internal sealed class ConferenciaDasPresencas
         .. from registro in _aConferir where registro.ParticipacaoMudou
            select new FieldError(registro.CampoDaParticipacao, SessaoDaBancaErrors.PessoaForaDaSessao()),
         .. DoMomentoDeCadaRegistro(),
+        .. DaFaltaDeQuemABancaJaAnalisou(),
         .. from registro in _aConferir where registro.DoMotivo is not null
            select new FieldError(registro.CampoDoMotivo, registro.DoMotivo!),
         .. from registro in _aConferir where registro.SemAlteracao
@@ -57,9 +58,12 @@ internal sealed class ConferenciaDasPresencas
     [
         .. from registro in _aConferir where registro.Primeiro && _daSessao.DoRegistroNovo is not null
            select new FieldError(registro.Campo, _daSessao.DoRegistroNovo!),
-        .. from registro in _aConferir where registro.Pedida.Situacao == SituacaoDaPresenca.Falta && _daSessao.DaFalta is not null
+        .. from registro in _aConferir where registro.Falta && _daSessao.DaFalta is not null
            select new FieldError(registro.CampoDaSituacao, _daSessao.DaFalta!),
     ];
+
+    private IEnumerable<FieldError> DaFaltaDeQuemABancaJaAnalisou() =>
+        _aConferir.Where(static registro => registro.Falta).SelectMany(static registro => registro.DaAnaliseJaFeita());
 
     // A justificativa só sobra quando todos os registros são o primeiro da pessoa. Se algum ainda não pode ser comparado, não se sabe.
     private IEnumerable<FieldError> DaJustificativa()
@@ -94,9 +98,24 @@ internal sealed class ConferenciaDasPresencas
 
         internal string CampoDaSituacao => $"{Campo}.situacao";
 
+        internal bool Falta => Pedida.Situacao == SituacaoDaPresenca.Falta;
+
         internal bool ParticipacaoMudou => Pedida.ParticipacaoId is not null && Lida is null;
 
         internal bool Primeiro => Lida is { Vigente: null };
+
+        internal IEnumerable<FieldError> DaAnaliseJaFeita()
+        {
+            if (Lida is { TemVotoVigente: true })
+            {
+                yield return new(CampoDaSituacao, AvaliacaoDaConvocacaoErrors.JaTemVoto());
+            }
+
+            if (Lida is { TemParecerVigente: true })
+            {
+                yield return new(CampoDaSituacao, AvaliacaoDaConvocacaoErrors.JaConcluidaNaFalta());
+            }
+        }
 
         internal bool SemAlteracao => DoMotivo is null && Lida?.Vigente is { } vigente
             && vigente.Situacao == Pedida.Situacao && vigente.MotivoId == Pedida.MotivoId;

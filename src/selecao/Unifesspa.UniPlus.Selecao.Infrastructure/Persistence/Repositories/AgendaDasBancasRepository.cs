@@ -28,6 +28,10 @@ internal sealed class AgendaDasBancasRepository(UniPlusDbContext contexto, IOpti
         await AvaliacaoNaBanca.Da(contexto, bancaId).Where(par => convocacaoIds.Contains(par.Encaminhamento.ConvocacaoId))
             .Select(par => par.AvaliacaoId).ToListAsync(cancellationToken).ConfigureAwait(false);
 
+    public async Task<IReadOnlyList<Guid>> ListarAvaliacoesDaSessaoAsync(Guid sessaoId, CancellationToken cancellationToken) =>
+        await ParticipacaoVigente.Entre(contexto.ParticipantesDaSessao).Where(participante => participante.SessaoId == sessaoId)
+            .Select(participante => participante.AvaliacaoId).ToListAsync(cancellationToken).ConfigureAwait(false);
+
     public Task<LinksCifradosDaSessao?> ObterLinksAsync(Guid sessaoId, Guid bancaId, CancellationToken cancellationToken) =>
         contexto.SessoesDaBanca.Where(sessao => sessao.Id == sessaoId && sessao.BancaId == bancaId)
             .Select(sessao => new LinksCifradosDaSessao(sessao.LinkDaEntrevista, sessao.LinkDaDiscussao))
@@ -57,7 +61,8 @@ internal sealed class AgendaDasBancasRepository(UniPlusDbContext contexto, IOpti
         Guid sessaoId, IReadOnlyCollection<Guid> participacaoIds, CancellationToken cancellationToken)
     {
         List<ParticipacaoComPresenca> lidas = await Presencas(sessaoId, participacaoIds).ToListAsync(cancellationToken).ConfigureAwait(false);
-        return [.. lidas.Select(static lida => new PresencaDaParticipacao(lida.ParticipacaoId, lida.UltimoNumero ?? 0, lida.Vigente))];
+        return [.. lidas.Select(static lida => new PresencaDaParticipacao(
+            lida.ParticipacaoId, lida.UltimoNumero ?? 0, lida.Vigente, lida.TemVotoVigente, lida.TemParecerVigente))];
     }
 
     public Task<int> ContarSessoesMarcadasAsync(Guid bancaId, DateTimeOffset agora, CancellationToken cancellationToken)
@@ -70,6 +75,9 @@ internal sealed class AgendaDasBancasRepository(UniPlusDbContext contexto, IOpti
 
     public Task<bool> HaFaltaVigenteAsync(Guid sessaoId, CancellationToken cancellationToken) =>
         FaltasDaSessao(sessaoId).AnyAsync(cancellationToken);
+
+    public Task<bool> TemFaltaVigenteAsync(Guid avaliacaoId, CancellationToken cancellationToken) =>
+        FaltasDaAvaliacao(avaliacaoId).AnyAsync(cancellationToken);
 
     public Task<ChamadaNaBanca?> ObterChamadaAsync(BancaNaChamada banca, CancellationToken cancellationToken)
     {
@@ -111,18 +119,28 @@ internal sealed class AgendaDasBancasRepository(UniPlusDbContext contexto, IOpti
     {
         IQueryable<PresencaNaSessao> todas = contexto.PresencasNaSessao;
         IQueryable<PresencaNaSessao> vigentes = PresencasVigentes.Todas(contexto);
+        IQueryable<VotoDaAvaliacao> votos = VotosVigentes.Todos(contexto);
+        IQueryable<AvaliacaoDaConvocacao> avaliacoes = contexto.AvaliacoesDaConvocacao;
         return from participante in ParticipacaoVigente.Entre(contexto.ParticipantesDaSessao)
                where participante.SessaoId == sessaoId && participacaoIds.Contains(participante.Id)
                from vigente in vigentes.Where(dela => dela.ParticipacaoId == participante.Id).DefaultIfEmpty()
                select new ParticipacaoComPresenca(participante.Id,
-                   todas.Where(dela => dela.ParticipacaoId == participante.Id).Max(dela => (int?)dela.Numero), vigente);
+                   todas.Where(dela => dela.ParticipacaoId == participante.Id).Max(dela => (int?)dela.Numero), vigente,
+                   votos.Any(voto => voto.AvaliacaoId == participante.AvaliacaoId),
+                   avaliacoes.Any(avaliacao => avaliacao.Id == participante.AvaliacaoId && avaliacao.ParecerVigenteId != null));
     }
 
-    internal IQueryable<ParticipanteDaSessao> FaltasDaSessao(Guid sessaoId)
+    internal IQueryable<ParticipanteDaSessao> FaltasDaSessao(Guid sessaoId) =>
+        ComFaltaVigente().Where(participante => participante.SessaoId == sessaoId);
+
+    internal IQueryable<ParticipanteDaSessao> FaltasDaAvaliacao(Guid avaliacaoId) =>
+        ComFaltaVigente().Where(participante => participante.AvaliacaoId == avaliacaoId);
+
+    private IQueryable<ParticipanteDaSessao> ComFaltaVigente()
     {
         IQueryable<PresencaNaSessao> faltas = PresencasVigentes.Faltas(contexto);
         return ParticipacaoVigente.Entre(contexto.ParticipantesDaSessao)
-            .Where(participante => participante.SessaoId == sessaoId && faltas.Any(falta => falta.ParticipacaoId == participante.Id));
+            .Where(participante => faltas.Any(falta => falta.ParticipacaoId == participante.Id));
     }
 
     internal IQueryable<AvaliacaoComParticipacao> NaAgenda(BancaNaChamada banca, IReadOnlyCollection<Guid> convocacaoIds)
@@ -140,5 +158,6 @@ internal sealed class AgendaDasBancasRepository(UniPlusDbContext contexto, IOpti
 
     internal sealed record AvaliacaoComParticipacao(Guid AvaliacaoId, Guid ConvocacaoId, Guid? ParticipacaoId, SessaoAgendada? Sessao, bool FaltaVigente);
 
-    internal sealed record ParticipacaoComPresenca(Guid ParticipacaoId, int? UltimoNumero, PresencaNaSessao? Vigente);
+    internal sealed record ParticipacaoComPresenca(
+        Guid ParticipacaoId, int? UltimoNumero, PresencaNaSessao? Vigente, bool TemVotoVigente, bool TemParecerVigente);
 }

@@ -36,8 +36,14 @@ public static class AvaliacaoDaConvocacaoErrorCodes
     /// <summary>Nenhum documento do cadastro cabe à banca, e por isso não há parecer a registrar.</summary>
     public const string SemItemADecidir = "AvaliacaoDaConvocacao.SemItemADecidir";
 
-    /// <summary>O cadastro já tem parecer e só pode ser atribuído depois de devolvido.</summary>
+    /// <summary>O cadastro já tem parecer: só depois de devolvido pode ser atribuído, ou a pessoa receber falta.</summary>
     public const string JaConcluida = "AvaliacaoDaConvocacao.JaConcluida";
+
+    /// <summary>Há voto que vale sobre o cadastro, e a pessoa não pode receber falta.</summary>
+    public const string JaTemVoto = "AvaliacaoDaConvocacao.JaTemVoto";
+
+    /// <summary>A pessoa tem falta registrada, e não se vota nem se registra parecer sobre o cadastro dela.</summary>
+    public const string FaltaRegistrada = "AvaliacaoDaConvocacao.FaltaRegistrada";
 
     /// <summary>O cadastro não tem parecer vigente, e por isso não há o que devolver.</summary>
     public const string NaoConcluida = "AvaliacaoDaConvocacao.NaoConcluida";

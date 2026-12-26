@@ -55,7 +55,7 @@ public sealed class AlterarSessaoDaBancaCommandHandlerTests
     }
 
     [Fact]
-    public async Task Handle_Alteracao_BloqueiaABancaEASessaoAntesDoRelogio()
+    public async Task Handle_Alteracao_BloqueiaBancaSessaoEAvaliacoesAntesDoRelogio()
     {
         CenarioDaAgendaDeTeste cenario = new();
         SessaoAgendada sessao = cenario.NovaSessao().Sessao;
@@ -64,13 +64,19 @@ public sealed class AlterarSessaoDaBancaCommandHandlerTests
 
         Received.InOrder(() =>
         {
-            _ = cenario.Composicoes.TravarParaDecidirAsync(cenario.Banca.ProcessoSeletivoId, cenario.Banca.BancaId, Arg.Any<CancellationToken>());
-            _ = cenario.Agenda.TravarSessoesAsync(Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Single() == sessao.Id), cenario.Banca.BancaId, Arg.Any<CancellationToken>());
+            TomarOsBloqueios(cenario, sessao);
             _ = cenario.Relogio.GetUtcNow();
             _ = cenario.Processos.ObterVersaoVigenteAsync(cenario.Banca.ProcessoSeletivoId, Instante, Arg.Any<CancellationToken>());
             _ = cenario.Agenda.ObterNaBancaAsync(sessao.Id, cenario.Banca.BancaId, Arg.Any<CancellationToken>());
         });
-        await cenario.Avaliacoes.DidNotReceive().TravarAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+    }
+
+    private static void TomarOsBloqueios(CenarioDaAgendaDeTeste cenario, SessaoAgendada sessao)
+    {
+        _ = cenario.Composicoes.TravarParaDecidirAsync(cenario.Banca.ProcessoSeletivoId, cenario.Banca.BancaId, Arg.Any<CancellationToken>());
+        _ = cenario.Agenda.TravarSessoesAsync(Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Single() == sessao.Id), cenario.Banca.BancaId, Arg.Any<CancellationToken>());
+        _ = cenario.Agenda.ListarAvaliacoesDaSessaoAsync(sessao.Id, Arg.Any<CancellationToken>());
+        _ = cenario.Avaliacoes.TravarAsync(Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Count == 1), cenario.Banca.BancaId, Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "Versão vigente, existência da sessão e versão lida: a primeira recusa interrompe as outras")]
