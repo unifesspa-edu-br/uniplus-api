@@ -12,7 +12,9 @@ using Microsoft.Extensions.DependencyInjection;
 
 using Unifesspa.UniPlus.Host;
 using Unifesspa.UniPlus.Monolito.Persistencia;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem.ApoioDaImportacaoDeNotasDeTeste;
@@ -89,6 +91,21 @@ public sealed partial class ConfirmacaoDaImportacaoDasNotasEndpointTests
         await ExigirConfirmacaoQueValeECalculoAsync(host, cenario);
     }
 
+    [Fact(DisplayName = "Depois do período da fase, a confirmação é aceita, e a importação de arquivo continua recusada")]
+    public async Task Confirmar_DepoisDoPeriodoDaFase_Aceita()
+    {
+        Cenario cenario = await _apoio.PrepararComNotasImportadasAsync();
+        await using WebApplicationFactory<HostAssemblyMarker> depoisDoPeriodo =
+            HostComCalculoDeTeste.Criar(fixture, umaOpcao: true, ajustar: ComAImportacaoEncerrada);
+        using HttpClient cliente = depoisDoPeriodo.CreateClient();
+
+        using HttpResponseMessage importacao = await ImportarAsync(cliente, cenario, ArquivoComRedacaoDaSegundaPessoa("900"));
+        (await CorpoAsync(importacao, HttpStatusCode.UnprocessableEntity)).GetRawText()
+            .Should().Contain("uniplus.selecao.notas_do_enem.fora_do_periodo_da_fase");
+        await CorpoAsync(await ConfirmarNoAsync(depoisDoPeriodo, cenario), HttpStatusCode.Created);
+        await AguardarCalculoAsync(cenario);
+    }
+
     private WebApplicationFactory<HostAssemblyMarker> HostQueRetem(RetencaoDaConfirmacao retencao) =>
         EsperaPelaTravaNoHost.Derivar(HostComCalculoDeTeste.Criar(fixture, umaOpcao: true)).WithWebHostBuilder(builder =>
             builder.ConfigureTestServices(servicos => servicos.ConfigureDbContext<MonolitoDbContext>(opcoes => opcoes.AddInterceptors(retencao))));
@@ -116,6 +133,28 @@ public sealed partial class ConfirmacaoDaImportacaoDasNotasEndpointTests
         using (resposta)
             resposta.IsSuccessStatusCode.Should().BeTrue(await resposta.Content.ReadAsStringAsync());
     }
+
+    // A fase da banca de importação é a que vai até 2100 no processo de teste; a versão publicada é lida com ela já encerrada.
+    private static ConfiguracaoPublicada ComAImportacaoEncerrada(ConfiguracaoPublicada publicada) => new(
+        new CronogramaDeclarado(publicada.Cronograma.Localidade, publicada.Cronograma.AlgoritmoContagemPrazo,
+            [.. publicada.Cronograma.CronogramaFases.Select(static fase => fase.Fim?.Year == 2100 ? Encerrada(fase) : fase)]),
+        publicada.Avaliacao, publicada.Vagas, publicada.Exigencias, publicada.Coleta, publicada.DivulgacaoETaxa,
+        publicada.IdentificadorLegivel)
+    {
+        DatasDeReferenciaDosDados = publicada.DatasDeReferenciaDosDados,
+        DonosDosDadosCalculados = publicada.DonosDosDadosCalculados,
+    };
+
+    private static FaseCronograma Encerrada(FaseCronograma fase) => FaseCronograma.Reidratar(
+        fase.Chave,
+        fase.Id,
+        new OrigemDoTipoDeFase(fase.TipoFaseOrigemId, fase.Codigo, fase.OrigemData, fase.AgrupaEtapas, fase.PermitePedidoDeReenvio,
+            fase.ColetaInscricao, fase.ColetaSolicitacaoIsencao, fase.OrganizadaEmChamadas)
+        { Nome = fase.TipoFaseNome },
+        new DecisoesDeCronogramaDaFase(fase.Ordem, fase.Inicio, new DateTimeOffset(2025, 12, 31, 0, 0, 0, TimeSpan.Zero),
+            fase.UnidadeResponsavel),
+        new PublicacoesDaFase([.. fase.Produtos], fase.RegraRecurso),
+        [.. fase.BancasRequeridas]);
 
     private Task<HttpResponseMessage> ConfirmarNoAsync(WebApplicationFactory<HostAssemblyMarker> host, Cenario cenario) =>
         EnviarAsync(Requisicao(HttpMethod.Post, Rota(cenario)), chave: null, host);
