@@ -97,6 +97,13 @@ internal sealed class CenarioDaAgendaDeTeste
     internal IAvaliacoesDaConvocacaoRepository Avaliacoes { get; } = Substitute.For<IAvaliacoesDaConvocacaoRepository>();
     internal IChamadasPublicadasReader ChamadasPublicadas { get; } = Substitute.For<IChamadasPublicadasReader>();
     internal ICifradorDeLinkDaSala Cifrador { get; } = Substitute.For<ICifradorDeLinkDaSala>();
+    internal ICifradorDeTextoSensivel CifradorDoMotivo { get; } = Substitute.For<ICifradorDeTextoSensivel>();
+
+    /// <summary>O motivo da remarcação que os pedidos de agendar, alterar e incluir levam; nulo, eles vão sem motivo.</summary>
+    internal string? MotivoDaRemarcacao { get; set; }
+
+    /// <summary>O motivo como o substituto da cifra o devolve.</summary>
+    internal static TextoSensivelCifrado MotivoCifrado { get; } = TextoSensivelCifrado.Reidratar([9, 8, 7]);
     internal IUnitOfWork Unidade { get; } = Substitute.For<IUnitOfWork>();
     internal TimeProvider Relogio { get; } = Substitute.For<TimeProvider>();
     internal BancaNaChamada Banca { get; }
@@ -136,11 +143,11 @@ internal sealed class CenarioDaAgendaDeTeste
 
     internal Task<Result<SessaoDaBancaGravadaDto>> AgendarNaChamadaAsync(
         Guid? chamadaId, DadosDaSessaoNoPedido dados, params ParticipantePedido[]? participantes) =>
-        AgendarSessaoDaBancaCommandHandler.Handle(new(Banca.ProcessoSeletivoId, Acesso, chamadaId, dados, participantes), Travas(),
-            new(SobTrava(), Agenda, Chamadas(), Locais(), new(Unidade)), Autoria(), CancellationToken.None);
+        AgendarSessaoDaBancaCommandHandler.Handle(new(Banca.ProcessoSeletivoId, Acesso, chamadaId, dados, participantes, MotivoDaRemarcacao),
+            Preparo(), Travas(), new(SobTrava(), Agenda, Chamadas(), Locais(), new(Unidade)), Autoria(), CancellationToken.None);
 
     internal Task<Result<SessaoDaBancaGravadaDto>> AlterarAsync(SessaoAgendada sessao, DadosDaSessaoNoPedido dados, PrecondicaoIfMatch? precondicao = null) =>
-        AlterarSessaoDaBancaCommandHandler.Handle(new(Alvo(sessao, precondicao), dados), Travas(),
+        AlterarSessaoDaBancaCommandHandler.Handle(new(Alvo(sessao, precondicao), dados, MotivoDaRemarcacao), Preparo(), Travas(),
             new(new(SobTrava(), Agenda), Chamadas(), Locais(), Agenda, new(Unidade)), Autoria(), CancellationToken.None);
 
     internal Task<Result<SessaoDaBancaGravadaDto>> IncluirAsync(SessaoAgendada sessao, params ParticipantePedido[]? participantes) =>
@@ -148,8 +155,10 @@ internal sealed class CenarioDaAgendaDeTeste
 
     internal Task<Result<SessaoDaBancaGravadaDto>> IncluirComPrecondicaoAsync(
         SessaoAgendada sessao, PrecondicaoIfMatch? precondicao, params ParticipantePedido[]? participantes) =>
-        IncluirParticipantesNaSessaoCommandHandler.Handle(new(Alvo(sessao, precondicao), participantes), Travas(),
-            new(new(SobTrava(), Agenda), Chamadas(), Agenda, new(Unidade)), Autoria(), CancellationToken.None);
+        IncluirParticipantesNaSessaoCommandHandler.Handle(new(Alvo(sessao, precondicao), participantes, MotivoDaRemarcacao), Preparo(),
+            Travas(), new(new(SobTrava(), Agenda), Chamadas(), Agenda, new(Unidade)), Autoria(), CancellationToken.None);
+
+    internal PreparoDoMotivoDaRemarcacao Preparo() => new(CifradorDoMotivo);
 
     internal Task<Result<SessaoDaBancaGravadaDto>> InformarLinksAsync(
         SessaoAgendada sessao, string? entrevista, string? discussao, PrecondicaoIfMatch? precondicao = null) =>
@@ -259,8 +268,8 @@ internal sealed class CenarioDaAgendaDeTeste
             dados.Local is null ? FormaDaSessao.Videoconferencia : FormaDaSessao.Presencial,
             PrimeiroDiaPermitido.DepoisDoEnvio(dados.Inicio!.Value.AddDays(-1), new ResolvedorFusoDeTeste().Resolver().Value!));
         AgendamentoConferido conferido = SessaoAgendada
-            .ConferirAgendamento(Banca, pedida, [pessoa], [avaliacao], regras, [], dados.Inicio!.Value.AddDays(-2)).Value!;
-        return SessaoAgendada.Agendar(conferido, Presidencia);
+            .ConferirAgendamento(Banca, pedida, new([pessoa], false), [avaliacao], regras, [], dados.Inicio!.Value.AddDays(-2)).Value!;
+        return SessaoAgendada.Agendar(conferido, null, Presidencia);
     }
 
     // O substituto da cifra põe um byte na frente do link, para o teste distinguir o que está cifrado do que está em claro.
@@ -276,6 +285,7 @@ internal sealed class CenarioDaAgendaDeTeste
         _usuario.UserId.Returns(Presidencia.ContaId);
         Cifrador.DecifrarAsync(Arg.Any<LinkDaSalaCifrado>(), Arg.Any<CancellationToken>())
             .Returns(chamada => LinkDaSala.DeBytes(chamada.Arg<LinkDaSalaCifrado>().ParaBytes()[1..]));
+        CifradorDoMotivo.CifrarAsync(Arg.Any<TextoSensivel>(), Arg.Any<CancellationToken>()).Returns(MotivoCifrado);
         PrepararChamadas();
         Cadastros.ListarParaLeituraAsync(default, default!, default).ReturnsForAnyArgs(new Dictionary<Guid, CadastroNaRevisao>());
         Cadastros.ListarEncerradasAsync(default, default!, default).ReturnsForAnyArgs(new HashSet<Guid>());
@@ -299,7 +309,7 @@ internal sealed class CenarioDaAgendaDeTeste
     {
         Agenda.ObterChamadaAsync(Banca, Arg.Any<CancellationToken>()).Returns(new ChamadaNaBanca(VersaoDaChamada.Id));
         Agenda.ListarAvaliacoesNaAgendaAsync(Banca, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
-            .Returns(chamada => [.. Citadas(chamada).Select(Presencas.ComAFalta).Reverse()]);
+            .Returns(chamada => [.. Citadas(chamada).Select(Presencas.ComORegistro).Reverse()]);
         Presencas.Responder(Agenda);
         Agenda.ListarAvaliacoesAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Banca.BancaId, Arg.Any<CancellationToken>())
             .Returns(chamada => [.. Citadas(chamada).Select(avaliacao => avaliacao.AvaliacaoId)]);

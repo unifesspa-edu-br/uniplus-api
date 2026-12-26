@@ -47,8 +47,8 @@ public interface IAgendaDasBancasRepository
     /// <summary>Quantas sessões da banca ainda não terminaram e têm alguém.</summary>
     Task<int> ContarSessoesMarcadasAsync(Guid bancaId, DateTimeOffset agora, CancellationToken cancellationToken);
 
-    /// <summary>Se alguém que ainda está na sessão tem falta que vale.</summary>
-    Task<bool> HaFaltaVigenteAsync(Guid sessaoId, CancellationToken cancellationToken);
+    /// <summary>A presença ou a falta que vale de cada pessoa da sessão, para quem a tem.</summary>
+    Task<IReadOnlyList<RegistroDaBancaNaParticipacao>> ListarRegistrosDaSessaoAsync(Guid sessaoId, CancellationToken cancellationToken);
 
     /// <summary>Se a pessoa da avaliação tem falta que vale na sessão em que está.</summary>
     Task<bool> TemFaltaVigenteAsync(Guid avaliacaoId, CancellationToken cancellationToken);

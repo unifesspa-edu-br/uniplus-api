@@ -12,8 +12,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 /// </summary>
 internal static class ConferenciaDaAgenda
 {
-    internal static IEnumerable<FieldError> DoAgendamento(
-        SessaoPedida pedida, ConferenciaDosParticipantes participantes, RegrasDaChamada? regras, DateTimeOffset agora) =>
+    internal static IEnumerable<FieldError> DoAgendamento(SessaoPedida pedida, ConferenciaDosParticipantes participantes,
+        RegrasDaChamada? regras, bool motivoInformado, DateTimeOffset agora) =>
     [
         .. participantes.Repetidas(),
         .. ConferenciaDosDadosDaSessao.DoPeriodo(pedida.Periodo, agora),
@@ -23,26 +23,31 @@ internal static class ConferenciaDaAgenda
         .. DaQuantidadeDePessoas(regras?.Forma, participantes.PessoasDaSessao([]), SessaoDaBancaErrors.UmaPessoaPorVideoconferencia()),
         .. participantes.ComParticipacaoQueMudou(),
         .. participantes.Indisponiveis(destino: null, agora),
+        .. ConferenciaDoMotivoDaRemarcacao.De(participantes.ParaRemarcar(destino: null), motivoInformado),
     ];
 
     /// <summary>
-    /// Quando falta um extremo do período, não se sabe o que o pedido muda, e só o local e o registro de falta são conferidos.
+    /// Quando falta um extremo do período, não se sabe o que o pedido muda, e só o local e o registro da banca são conferidos.
     /// </summary>
-    internal static IEnumerable<FieldError> DaAlteracao(
-        SessaoAgendada sessao, SessaoPedida pedida, PrimeiroDiaPermitido primeiroDia, bool haFaltaVigente, DateTimeOffset agora)
+    internal static IEnumerable<FieldError> DaAlteracao(SessaoAgendada sessao, SessaoPedida pedida, PrimeiroDiaPermitido primeiroDia,
+        RemarcacaoDaSessao remarcacao, DateTimeOffset agora)
     {
-        IEnumerable<FieldError> daFalta = SemCampo(SessaoAgendada.RecusaParaRemarcarASessao(haFaltaVigente));
+        IEnumerable<FieldError> doRegistro =
+        [
+            .. SemCampo(SessaoAgendada.RecusaParaRemarcarASessao(remarcacao.Situacao)),
+            .. ConferenciaDoMotivoDaRemarcacao.De([remarcacao.Situacao], remarcacao.MotivoInformado),
+        ];
         IEnumerable<FieldError> doLocal = ConferenciaDosDadosDaSessao.DoLocal(pedida.Local, sessao.Forma);
-        if (!pedida.Periodo.Completa) return [.. daFalta, .. doLocal];
+        if (!pedida.Periodo.Completa) return [.. doRegistro, .. doLocal];
         if (sessao.JaEstaComo(pedida)) return [new(null, SessaoDaBancaErrors.SemAlteracao())];
         return sessao.RecusaParaAlterarDados(agora) is { } recusa
             ? [new(null, recusa)]
-            : [.. daFalta, .. ConferenciaDosDadosDaSessao.DoPeriodo(pedida.Periodo, agora), .. doLocal,
+            : [.. doRegistro, .. ConferenciaDosDadosDaSessao.DoPeriodo(pedida.Periodo, agora), .. doLocal,
                 .. ConferenciaDosDadosDaSessao.DoPrimeiroDia(pedida.Periodo, primeiroDia, agora)];
     }
 
     internal static IEnumerable<FieldError> DaInclusao(SessaoAgendada sessao, ConferenciaDosParticipantes participantes,
-        PrimeiroDiaPermitido primeiroDia, IReadOnlyCollection<Guid> convocacoesQueJaParticiparam, DateTimeOffset agora) =>
+        PrimeiroDiaPermitido primeiroDia, IReadOnlyCollection<Guid> convocacoesQueJaParticiparam, bool motivoInformado, DateTimeOffset agora) =>
     [
         .. participantes.Repetidas(),
         .. participantes.ForaDaChamada(),
@@ -50,6 +55,7 @@ internal static class ConferenciaDaAgenda
         .. DaQuantidadeDePessoas(sessao.Forma, participantes.PessoasDaSessao(convocacoesQueJaParticiparam), SessaoDaBancaErrors.SalaDeOutraPessoa()),
         .. participantes.ComParticipacaoQueMudou(),
         .. participantes.Indisponiveis(sessao, agora),
+        .. ConferenciaDoMotivoDaRemarcacao.De(participantes.ParaRemarcar(sessao), motivoInformado),
     ];
 
     /// <summary>Se a sessão desta forma comporta essa quantidade de pessoas, contando as que já saíram dela.</summary>

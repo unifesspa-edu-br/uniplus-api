@@ -36,8 +36,8 @@ public sealed class SessaoAgendadaTests
         SessaoAgendadaBuilder cenario = new();
         RegrasDaChamada regras = cenario.Regras();
         AgendamentoConferido conferido = SessaoAgendada.ConferirAgendamento(
-            Banca, cenario.Pedida(), [Pedido(avaliacao)], [avaliacao], regras, [], Agora).Value!;
-        SessaoAgendada.Agendar(conferido, Autor).Sessao.VersaoConfiguracaoId.Should().Be(regras.VersaoConfiguracaoId);
+            Banca, cenario.Pedida(), SemMotivo([Pedido(avaliacao)]), [avaliacao], regras, [], Agora).Value!;
+        SessaoAgendada.Agendar(conferido, null, Autor).Sessao.VersaoConfiguracaoId.Should().Be(regras.VersaoConfiguracaoId);
     }
 
     [Fact]
@@ -66,8 +66,8 @@ public sealed class SessaoAgendadaTests
         (SessaoAgendada origem, IReadOnlyList<ParticipanteDaSessao> saem) = new SessaoAgendadaBuilder().Presencial().Com(avaliacoes).Agendar();
         AvaliacaoNaAgenda[] comSessao = [.. avaliacoes.Select((avaliacao, i) => avaliacao with { ParticipacaoVigente = new(saem[i].Id, origem) })];
         SessaoAgendada destino = new SessaoAgendadaBuilder().Presencial().Build();
-        InclusaoConferida conferida = destino.ConferirInclusao([.. comSessao.Select(Pedido)], comSessao, PrimeiroDia, [], [], Agora).Value!;
-        destino.Incluir(conferida, Autor).Select(entra => entra.ParticipacaoAnteriorId).Should().Equal(saem.Select(sai => (Guid?)sai.Id));
+        InclusaoConferida conferida = destino.ConferirInclusao(SemMotivo([.. comSessao.Select(Pedido)]), comSessao, PrimeiroDia, [], [], Agora).Value!;
+        destino.Incluir(conferida, null, Autor).Select(entra => entra.ParticipacaoAnteriorId).Should().Equal(saem.Select(sai => (Guid?)sai.Id));
         (origem.VersaoDaSessao, destino.VersaoDaSessao, destino.NumeroDoAviso, destino.NumeroDaUltimaAlteracao).Should().Be((2, 2, 1, 0));
     }
 
@@ -76,9 +76,9 @@ public sealed class SessaoAgendadaTests
     {
         SessaoAgendada sessao = new SessaoAgendadaBuilder().Presencial().Build();
         AvaliacaoNaAgenda avaliacao = Avaliacao();
-        InclusaoConferida conferida = sessao.ConferirInclusao([Pedido(avaliacao)], [avaliacao], PrimeiroDia, [], [], Agora).Value!;
-        sessao.Incluir(conferida, Autor);
-        FluentActions.Invoking(() => sessao.Incluir(conferida, Autor)).Should().Throw<InvalidOperationException>();
+        InclusaoConferida conferida = sessao.ConferirInclusao(SemMotivo([Pedido(avaliacao)]), [avaliacao], PrimeiroDia, [], [], Agora).Value!;
+        sessao.Incluir(conferida, null, Autor);
+        FluentActions.Invoking(() => sessao.Incluir(conferida, null, Autor)).Should().Throw<InvalidOperationException>();
     }
 
     [Fact]

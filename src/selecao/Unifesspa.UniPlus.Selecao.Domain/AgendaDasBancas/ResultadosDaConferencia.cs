@@ -6,7 +6,11 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>Uma participação a criar; a sessão de origem é nula para quem não tinha sessão.</summary>
-internal sealed record ParticipanteConferido(Guid AvaliacaoId, Guid? ParticipacaoAnteriorId, SessaoAgendada? SessaoDeOrigem);
+internal sealed record ParticipanteConferido(Guid AvaliacaoId, Guid? ParticipacaoAnteriorId, SessaoAgendada? SessaoDeOrigem)
+{
+    /// <summary>Se a participação nova guarda o motivo da remarcação.</summary>
+    public bool ExigeMotivo { get; init; }
+}
 
 /// <summary>Um registro de presença ou de falta a criar.</summary>
 /// <param name="ParticipacaoId">A participação da pessoa.</param>
@@ -49,12 +53,13 @@ public sealed class AgendamentoConferido
 /// <summary>A alteração que passou por todas as conferências. Só a raiz a cria, e só vale para a sessão como estava então.</summary>
 public sealed class AlteracaoConferida
 {
-    internal AlteracaoConferida(SessaoAgendada sessao, SessaoPedida pedida, DateTimeOffset instante) =>
-        (SessaoId, VersaoDaSessao, Pedida, Instante) = (sessao.Id, sessao.VersaoDaSessao, pedida, instante);
+    internal AlteracaoConferida(SessaoAgendada sessao, SessaoPedida pedida, bool exigeMotivo, DateTimeOffset instante) =>
+        (SessaoId, VersaoDaSessao, Pedida, ExigeMotivo, Instante) = (sessao.Id, sessao.VersaoDaSessao, pedida, exigeMotivo, instante);
 
     internal Guid SessaoId { get; }
     internal int VersaoDaSessao { get; }
     internal SessaoPedida Pedida { get; }
+    internal bool ExigeMotivo { get; }
     internal DateTimeOffset Instante { get; }
 }
 

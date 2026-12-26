@@ -39,14 +39,17 @@ public sealed class RemarcacaoDeQuemFaltouNaGravacaoTests
     }
 
     [Fact]
-    public async Task Handle_FaltaCorrigidaParaPresente_AceitaARemarcacao()
+    public async Task Handle_FaltaCorrigidaParaPresente_AceitaARemarcacaoComOMotivo()
     {
         await RegistrarFaltaAsync();
         Agenda.EntrarPor(CenarioDasPresencas.Registrar);
         (await _presencas.CorrigirAsync(_sessao, CenarioDasPresencas.Presente(_pessoa.ParticipacaoAnteriorId))).IsSuccess.Should().BeTrue();
         Agenda.EntrarPor(PermissaoSelecao.SessoesDaBancaAgendar);
 
+        Agenda.MotivoDaRemarcacao = "Motivo de teste";
         (await Agenda.AlterarAsync(_sessao, OutroDia)).IsSuccess.Should().BeTrue();
+        // A alteração deixa o registro anterior só como histórico, e o pedido seguinte já não remarca ninguém com registro.
+        Agenda.MotivoDaRemarcacao = null;
         (await Agenda.AgendarAsync(OutroDia with { Inicio = OutroDia.Inicio!.Value.AddHours(2), Termino = OutroDia.Termino!.Value.AddHours(2) }, _pessoa))
             .IsSuccess.Should().BeTrue();
     }
@@ -61,7 +64,7 @@ public sealed class RemarcacaoDeQuemFaltouNaGravacaoTests
         Received.InOrder(() =>
         {
             _ = Agenda.Agenda.TravarSessoesAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Agenda.Banca.BancaId, Arg.Any<CancellationToken>());
-            _ = Agenda.Agenda.HaFaltaVigenteAsync(_sessao.Id, Arg.Any<CancellationToken>());
+            _ = Agenda.Agenda.ListarRegistrosDaSessaoAsync(_sessao.Id, Arg.Any<CancellationToken>());
         });
     }
 

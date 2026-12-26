@@ -51,7 +51,8 @@ public sealed class SessoesDaBancaController(ICommandBus commandBus, IDomainErro
         ArgumentNullException.ThrowIfNull(request);
         DadosDaSessaoNoPedido dados = new(request.Inicio, request.Termino, request.Local);
         return Resposta(await commandBus.Send(new AgendarSessaoDaBancaCommand(processoSeletivoId, AcessoAAgendaNaRequisicao.Acesso(HttpContext),
-            request.ChamadaId, dados, ParticipanteDaSessaoRequest.ParaOComando(request.Participantes)), cancellationToken).ConfigureAwait(false));
+            request.ChamadaId, dados, ParticipanteDaSessaoRequest.ParaOComando(request.Participantes), request.MotivoDaRemarcacao),
+            cancellationToken).ConfigureAwait(false));
     }
 
     /// <summary>Muda a data, o horário ou o local de uma sessão, antes do início ou depois do término.</summary>
@@ -80,7 +81,8 @@ public sealed class SessoesDaBancaController(ICommandBus commandBus, IDomainErro
         if (precondicao.IsFailure) return precondicao.ToActionResult(mapper);
         DadosDaSessaoNoPedido dados = new(request.Inicio, request.Termino, request.Local);
         return Resposta(await commandBus.Send(new AlterarSessaoDaBancaCommand(
-            Alvo(processoSeletivoId, sessaoId, precondicao.Value!), dados), HttpContext.RequestAborted).ConfigureAwait(false));
+            Alvo(processoSeletivoId, sessaoId, precondicao.Value!), dados, request.MotivoDaRemarcacao), HttpContext.RequestAborted)
+            .ConfigureAwait(false));
     }
 
     /// <summary>Põe pessoas convocadas em uma sessão já marcada, inclusive as que saem de outra, todas ou nenhuma.</summary>
@@ -108,7 +110,8 @@ public sealed class SessoesDaBancaController(ICommandBus commandBus, IDomainErro
         Result<PrecondicaoIfMatch> precondicao = PrecondicaoDaSessaoDaBanca.Exigir(ifMatch);
         if (precondicao.IsFailure) return precondicao.ToActionResult(mapper);
         return Resposta(await commandBus.Send(new IncluirParticipantesNaSessaoCommand(Alvo(processoSeletivoId, sessaoId, precondicao.Value!),
-            ParticipanteDaSessaoRequest.ParaOComando(request.Participantes)), HttpContext.RequestAborted).ConfigureAwait(false));
+            ParticipanteDaSessaoRequest.ParaOComando(request.Participantes), request.MotivoDaRemarcacao), HttpContext.RequestAborted)
+            .ConfigureAwait(false));
     }
 
     /// <summary>Informa à mão o link da entrevista, o da discussão ou os dois, a qualquer momento da sessão.</summary>

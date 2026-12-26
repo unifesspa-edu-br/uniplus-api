@@ -61,14 +61,23 @@ internal sealed class ConferenciaDosParticipantes
         where !convocacao.ParticipacaoMudou && convocacao.SessaoDeOrigem is not null
         let recusa = convocacao.SessaoDeOrigem!.Id == destino?.Id
             ? SessaoDaBancaErrors.JaEstaNaSessao()
-            : convocacao.SessaoDeOrigem.RecusaParaRemarcar(convocacao.Avaliacao!.ParticipacaoVigente!.FaltaVigente, agora)
+            : convocacao.SessaoDeOrigem.RecusaParaRemarcar(convocacao.Avaliacao!.ParticipacaoVigente!.ParaRemarcar, agora)
         where recusa is not null
         select new FieldError(convocacao.CampoDaParticipacao, recusa);
 
+    /// <summary>A situação de cada pessoa que o pedido remarca, nula quando não se sabe. Sem as avaliações lidas, nada se sabe.</summary>
+    /// <param name="destino">A sessão que recebe as pessoas, onde quem já está não é remarcado; nula ao agendar uma nova.</param>
+    internal IReadOnlyCollection<SituacaoParaRemarcar?> ParaRemarcar(SessaoAgendada? destino) => _aConferir.Count == 0
+        ? [null]
+        : [.. _aConferir.Select(convocacao => convocacao.ParaRemarcar(destino))];
+
     internal IReadOnlyList<ParticipanteConferido> Aceitos() => _todas.Count == 0 || _aConferir.Count != _todas.Count
         ? throw new InvalidOperationException("O pedido sem recusa precisa ter participantes, com as avaliações lidas.")
-        : [.. _aConferir.Select(convocacao =>
-            new ParticipanteConferido(convocacao.Avaliacao!.AvaliacaoId, convocacao.Pedido.ParticipacaoAnteriorId, convocacao.SessaoDeOrigem))];
+        : [.. _aConferir.Select(static convocacao =>
+            new ParticipanteConferido(convocacao.Avaliacao!.AvaliacaoId, convocacao.Pedido.ParticipacaoAnteriorId, convocacao.SessaoDeOrigem)
+            {
+                ExigeMotivo = convocacao.ParaRemarcar(destino: null) == SituacaoParaRemarcar.ExigeMotivo,
+            })];
 
     private static bool EhDa(AvaliacaoNaAgenda avaliacao, Guid convocacaoId, BancaNaChamada banca) =>
         avaliacao.ConvocacaoId == convocacaoId && avaliacao.BancaId == banca.BancaId && avaliacao.ChamadaId == banca.ChamadaId;
@@ -82,5 +91,17 @@ internal sealed class ConferenciaDosParticipantes
         internal SessaoAgendada? SessaoDeOrigem => Avaliacao?.ParticipacaoVigente?.Sessao;
 
         internal bool ParticipacaoMudou => Avaliacao is not null && Pedido.ParticipacaoAnteriorId != Avaliacao.ParticipacaoVigente?.ParticipacaoId;
+
+        internal SituacaoParaRemarcar? ParaRemarcar(SessaoAgendada? destino)
+        {
+            if (Avaliacao is null || ParticipacaoMudou)
+            {
+                return null;
+            }
+
+            return Avaliacao.ParticipacaoVigente is { } atual && atual.Sessao.Id != destino?.Id
+                ? atual.ParaRemarcar
+                : SituacaoParaRemarcar.Livre;
+        }
     }
 }

@@ -13,7 +13,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 internal sealed class ProjecaoDaSessao(LeiturasDaPagina leituras)
 {
     // Nulas para quem não pode agendar e na banca encerrada.
-    private readonly IReadOnlySet<Guid>? _impedidas = leituras.Encerrada ? null : leituras.Pessoas.ImpedidasDeRemarcar;
+    private readonly IReadOnlyDictionary<Guid, SituacaoParaRemarcar>? _paraRemarcar =
+        leituras.Encerrada ? null : leituras.Pessoas.ParaRemarcar;
 
     internal SessaoAgendadaDto Projetar(SessaoNaAgenda item) =>
         ComOsLinksInformados(item.Sessao, Montar(item, leituras.PrimeirosDias[item.Sessao.ChamadaId]));
@@ -45,8 +46,8 @@ internal sealed class ProjecaoDaSessao(LeiturasDaPagina leituras)
                 vigente.ParticipacaoId, vigente.ConvocacaoId, leituras.Pessoas.Numeros[vigente.InscricaoId], leituras.Pessoas.Nomes.GetValueOrDefault(vigente.InscricaoId))
             {
                 Presenca = leituras.Pessoas.Presencas?.PorParticipacao.GetValueOrDefault(vigente.ParticipacaoId),
-                Remarcar = _impedidas is null
-                    ? null : Acao(item.Sessao.RemarcarPessoa(_impedidas.Contains(vigente.ParticipacaoId), leituras.Agora)),
+                Remarcar = _paraRemarcar is null
+                    ? null : DeRemarcar(item.Sessao.RemarcarPessoa(_paraRemarcar.GetValueOrDefault(vigente.ParticipacaoId), leituras.Agora)),
             });
 
     // Só para quem conduz a banca, e não na banca encerrada.
@@ -68,14 +69,15 @@ internal sealed class ProjecaoDaSessao(LeiturasDaPagina leituras)
 
     private AcoesDaSessaoDto? Acoes(SessaoNaAgenda item, PrimeiroDiaPermitido primeiroDia)
     {
-        if (_impedidas is null)
+        if (_paraRemarcar is null)
         {
             return null;
         }
 
-        bool haFaltaVigente = item.Vigentes.Any(vigente => _impedidas.Contains(vigente.ParticipacaoId));
-        AcoesDaSessao acoes = item.Sessao.Acoes(item.ConvocacoesQueJaParticiparam, primeiroDia, haFaltaVigente, leituras.Agora);
-        AcoesDaSessaoDto dto = new(Acao(acoes.AlterarDados), Acao(acoes.IncluirParticipantes), Acao(acoes.PassarParticipantes));
+        SituacaoParaRemarcar daSessao = item.Vigentes
+            .Select(vigente => _paraRemarcar.GetValueOrDefault(vigente.ParticipacaoId)).DefaultIfEmpty().Max();
+        AcoesDaSessao acoes = item.Sessao.Acoes(item.ConvocacoesQueJaParticiparam, primeiroDia, daSessao, leituras.Agora);
+        AcoesDaSessaoDto dto = new(DeRemarcar(acoes.AlterarDados), Acao(acoes.IncluirParticipantes), Acao(acoes.PassarParticipantes));
         return leituras.PelaConducao && item.Sessao.Forma == FormaDaSessao.Videoconferencia
             ? ComOsLinksAInformar(dto, item.Sessao.RecusasParaInformarLinks()) : dto;
     }
@@ -86,4 +88,6 @@ internal sealed class ProjecaoDaSessao(LeiturasDaPagina leituras)
     private static AcaoDaSessaoDto Acao(AcaoDaSessao acao) => new(acao.Permitida, acao.Motivo);
 
     private static AcaoDaSessaoDto Acao(DomainError? recusa) => new(recusa is null, recusa?.Message);
+
+    private static AcaoDeRemarcarDto DeRemarcar(AcaoDaSessao acao) => new(acao.Permitida, acao.Motivo, acao.ExigeMotivoDaRemarcacao);
 }

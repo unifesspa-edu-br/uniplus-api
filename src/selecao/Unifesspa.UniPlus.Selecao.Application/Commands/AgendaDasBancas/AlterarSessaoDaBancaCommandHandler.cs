@@ -7,15 +7,18 @@ using Unifesspa.UniPlus.Selecao.Application.Services.AgendaDasBancas;
 
 public static class AlterarSessaoDaBancaCommandHandler
 {
-    public static async Task<Result<SessaoDaBancaGravadaDto>> Handle(AlterarSessaoDaBancaCommand command, TravasDaAgenda travas,
-        AlteracaoDosDadosDaSessao alteracao, AutoriaDoAto autoria, CancellationToken cancellationToken)
+    public static async Task<Result<SessaoDaBancaGravadaDto>> Handle(AlterarSessaoDaBancaCommand command, PreparoDoMotivoDaRemarcacao preparo,
+        TravasDaAgenda travas, AlteracaoDosDadosDaSessao alteracao, AutoriaDoAto autoria, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
+        ArgumentNullException.ThrowIfNull(preparo);
         ArgumentNullException.ThrowIfNull(travas);
         ArgumentNullException.ThrowIfNull(alteracao);
         ArgumentNullException.ThrowIfNull(autoria);
         PedidoDeAlteracao pedido = PedidoDeAlteracao.De(command);
+        MotivoDaRemarcacaoPreparado motivo = await preparo
+            .PrepararAsync(command.MotivoDaRemarcacao, pedido.Recusas, cancellationToken).ConfigureAwait(false);
         await travas.TomarParaAlterarAsync(command.Sessao, cancellationToken).ConfigureAwait(false);
-        return await alteracao.AlterarAsync(pedido, autoria.Autora(), autoria.Agora(), cancellationToken).ConfigureAwait(false);
+        return await alteracao.AlterarAsync(pedido, motivo, autoria.Autora(), autoria.Agora(), cancellationToken).ConfigureAwait(false);
     }
 }

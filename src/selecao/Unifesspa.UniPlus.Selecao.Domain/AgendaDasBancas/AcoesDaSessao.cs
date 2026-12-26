@@ -11,7 +11,13 @@ public sealed record AcaoDaSessao
 
     public string? Motivo { get; }
 
+    /// <summary>Se o pedido precisa trazer o motivo da remarcação; sempre falso nas ações que não remarcam.</summary>
+    public bool ExigeMotivoDaRemarcacao { get; private init; }
+
     internal static AcaoDaSessao De(DomainError? recusa) => new(recusa?.Message);
+
+    internal static AcaoDaSessao DeRemarcacao(DomainError? recusa, SituacaoParaRemarcar situacao) =>
+        new(recusa?.Message) { ExigeMotivoDaRemarcacao = recusa is null && situacao == SituacaoParaRemarcar.ExigeMotivo };
 }
 
 /// <summary>O que se pode fazer agora com a sessão, pelas mesmas regras que recusam o pedido.</summary>

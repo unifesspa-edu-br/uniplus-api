@@ -40,7 +40,7 @@ public sealed class RegistroDeAcessoNaListaDeSessoesTests
             sessoes[0].Participacoes[0].InscricaoId, sessoes[1].Participacoes[0].InscricaoId);
     }
 
-    [Fact(DisplayName = "O registro vem antes do nome, da presença e do impedimento de remarcar")]
+    [Fact(DisplayName = "O registro vem antes do nome, da presença e do registro que decide a remarcação")]
     public async Task Handle_QuemVeTudo_RegistraAntesDeLer()
     {
         (CenarioDasConsultasDaAgenda cenario, _) = Mostrar(Conduzir, Registrar);
@@ -54,7 +54,7 @@ public sealed class RegistroDeAcessoNaListaDeSessoesTests
             _ = cenario.Identificacao.LerNomesAsync(Arg.Any<Guid>(), Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>());
             _ = cenario.Reader.LerNumerosAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>());
             _ = cenario.Reader.ListarPresencasAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>());
-            _ = cenario.Reader.ListarImpedidasDeRemarcarAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>());
+            _ = cenario.Reader.ListarRegistrosDaBancaAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>());
         });
     }
 
@@ -73,7 +73,7 @@ public sealed class RegistroDeAcessoNaListaDeSessoesTests
         await cenario.Identificacao.DidNotReceiveWithAnyArgs().LerNomesAsync(default, default!, default);
         await cenario.Reader.DidNotReceiveWithAnyArgs().LerNumerosAsync(default!, default);
         await cenario.Reader.DidNotReceiveWithAnyArgs().ListarPresencasAsync(default!, default);
-        await cenario.Reader.DidNotReceiveWithAnyArgs().ListarImpedidasDeRemarcarAsync(default!, default);
+        await cenario.Reader.DidNotReceiveWithAnyArgs().ListarRegistrosDaBancaAsync(default!, default);
     }
 
     // Duas sessões, cada uma com uma pessoa presente, e na primeira alguém que já não participa.

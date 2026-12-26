@@ -45,9 +45,10 @@ internal sealed class AgendaDasBancasRepository(UniPlusDbContext contexto, IOpti
     {
         ArgumentNullException.ThrowIfNull(banca);
         List<AvaliacaoComParticipacao> lidas = await NaAgenda(banca, convocacaoIds).ToListAsync(cancellationToken).ConfigureAwait(false);
+        Dictionary<Guid, SituacaoParaRemarcar> situacoes = await LerSituacoesAsync(lidas, cancellationToken).ConfigureAwait(false);
         return [.. lidas.Select(lida => new AvaliacaoNaAgenda(lida.AvaliacaoId, lida.ConvocacaoId, banca.BancaId, banca.ChamadaId,
             lida is { ParticipacaoId: { } participacaoId, Sessao: { } sessao }
-                ? new(participacaoId, sessao) { FaltaVigente = lida.FaltaVigente } : null))];
+                ? new(participacaoId, sessao) { ParaRemarcar = situacoes.GetValueOrDefault(participacaoId) } : null))];
     }
 
     public async Task<IReadOnlyList<Guid>> ListarConvocacoesQueJaParticiparamAsync(Guid sessaoId, CancellationToken cancellationToken) =>
@@ -73,8 +74,8 @@ internal sealed class AgendaDasBancasRepository(UniPlusDbContext contexto, IOpti
             .CountAsync(cancellationToken);
     }
 
-    public Task<bool> HaFaltaVigenteAsync(Guid sessaoId, CancellationToken cancellationToken) =>
-        FaltasDaSessao(sessaoId).AnyAsync(cancellationToken);
+    public async Task<IReadOnlyList<RegistroDaBancaNaParticipacao>> ListarRegistrosDaSessaoAsync(Guid sessaoId, CancellationToken cancellationToken) =>
+        await RegistrosDaSessao(sessaoId).ToListAsync(cancellationToken).ConfigureAwait(false);
 
     public Task<bool> TemFaltaVigenteAsync(Guid avaliacaoId, CancellationToken cancellationToken) =>
         FaltasDaAvaliacao(avaliacaoId).AnyAsync(cancellationToken);
@@ -119,44 +120,51 @@ internal sealed class AgendaDasBancasRepository(UniPlusDbContext contexto, IOpti
     {
         IQueryable<PresencaNaSessao> todas = contexto.PresencasNaSessao;
         IQueryable<PresencaNaSessao> vigentes = PresencasVigentes.Todas(contexto);
-        IQueryable<VotoDaAvaliacao> votos = VotosVigentes.Todos(contexto);
-        IQueryable<AvaliacaoDaConvocacao> avaliacoes = contexto.AvaliacoesDaConvocacao;
+        IQueryable<Guid> comVoto = RegistrosDaBanca.AvaliacoesComVoto(contexto);
+        IQueryable<Guid> comParecer = RegistrosDaBanca.AvaliacoesComParecer(contexto);
         return from participante in ParticipacaoVigente.Entre(contexto.ParticipantesDaSessao)
                where participante.SessaoId == sessaoId && participacaoIds.Contains(participante.Id)
                from vigente in vigentes.Where(dela => dela.ParticipacaoId == participante.Id).DefaultIfEmpty()
                select new ParticipacaoComPresenca(participante.Id,
                    todas.Where(dela => dela.ParticipacaoId == participante.Id).Max(dela => (int?)dela.Numero), vigente,
-                   votos.Any(voto => voto.AvaliacaoId == participante.AvaliacaoId),
-                   avaliacoes.Any(avaliacao => avaliacao.Id == participante.AvaliacaoId && avaliacao.ParecerVigenteId != null));
+                   comVoto.Contains(participante.AvaliacaoId), comParecer.Contains(participante.AvaliacaoId));
     }
 
-    internal IQueryable<ParticipanteDaSessao> FaltasDaSessao(Guid sessaoId) =>
-        ComFaltaVigente().Where(participante => participante.SessaoId == sessaoId);
+    internal IQueryable<RegistroDaBancaNaParticipacao> RegistrosDaSessao(Guid sessaoId) =>
+        RegistrosDaBanca.De(contexto,
+            ParticipacaoVigente.Entre(contexto.ParticipantesDaSessao).Where(participante => participante.SessaoId == sessaoId));
 
-    internal IQueryable<ParticipanteDaSessao> FaltasDaAvaliacao(Guid avaliacaoId) =>
-        ComFaltaVigente().Where(participante => participante.AvaliacaoId == avaliacaoId);
+    internal IQueryable<RegistroDaBancaNaParticipacao> RegistrosDasParticipacoes(IReadOnlyCollection<Guid> participacaoIds) =>
+        RegistrosDaBanca.DasParticipacoes(contexto, participacaoIds);
 
-    private IQueryable<ParticipanteDaSessao> ComFaltaVigente()
+    internal IQueryable<ParticipanteDaSessao> FaltasDaAvaliacao(Guid avaliacaoId)
     {
         IQueryable<PresencaNaSessao> faltas = PresencasVigentes.Faltas(contexto);
         return ParticipacaoVigente.Entre(contexto.ParticipantesDaSessao)
-            .Where(participante => faltas.Any(falta => falta.ParticipacaoId == participante.Id));
+            .Where(participante => participante.AvaliacaoId == avaliacaoId && faltas.Any(falta => falta.ParticipacaoId == participante.Id));
     }
 
     internal IQueryable<AvaliacaoComParticipacao> NaAgenda(BancaNaChamada banca, IReadOnlyCollection<Guid> convocacaoIds)
     {
         IQueryable<ParticipanteDaSessao> vigentes = ParticipacaoVigente.Entre(contexto.ParticipantesDaSessao);
         IQueryable<SessaoAgendada> sessoes = contexto.SessoesDaBanca;
-        IQueryable<PresencaNaSessao> faltas = PresencasVigentes.Faltas(contexto);
         return from par in AvaliacaoNaBanca.Da(contexto, banca.BancaId)
                where par.Encaminhamento.ChamadaId == banca.ChamadaId && convocacaoIds.Contains(par.Encaminhamento.ConvocacaoId)
                from participante in vigentes.Where(vigente => vigente.AvaliacaoId == par.AvaliacaoId).DefaultIfEmpty()
                from sessao in sessoes.Where(dela => dela.Id == participante!.SessaoId).DefaultIfEmpty()
-               select new AvaliacaoComParticipacao(par.AvaliacaoId, par.Encaminhamento.ConvocacaoId, (Guid?)participante!.Id, sessao,
-                   faltas.Any(falta => falta.ParticipacaoId == participante!.Id));
+               select new AvaliacaoComParticipacao(par.AvaliacaoId, par.Encaminhamento.ConvocacaoId, (Guid?)participante!.Id, sessao);
     }
 
-    internal sealed record AvaliacaoComParticipacao(Guid AvaliacaoId, Guid ConvocacaoId, Guid? ParticipacaoId, SessaoAgendada? Sessao, bool FaltaVigente);
+    private async Task<Dictionary<Guid, SituacaoParaRemarcar>> LerSituacoesAsync(
+        IReadOnlyList<AvaliacaoComParticipacao> lidas, CancellationToken cancellationToken)
+    {
+        Guid[] participacaoIds = [.. lidas.Select(static lida => lida.ParticipacaoId).OfType<Guid>()];
+        return await RegistrosDasParticipacoes(participacaoIds)
+            .ToDictionaryAsync(static registro => registro.ParticipacaoId, static registro => registro.ParaRemarcar, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    internal sealed record AvaliacaoComParticipacao(Guid AvaliacaoId, Guid ConvocacaoId, Guid? ParticipacaoId, SessaoAgendada? Sessao);
 
     internal sealed record ParticipacaoComPresenca(
         Guid ParticipacaoId, int? UltimoNumero, PresencaNaSessao? Vigente, bool TemVotoVigente, bool TemParecerVigente);

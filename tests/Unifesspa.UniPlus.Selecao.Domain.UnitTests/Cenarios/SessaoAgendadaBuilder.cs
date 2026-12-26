@@ -32,6 +32,12 @@ internal sealed class SessaoAgendadaBuilder
     internal static ParticipantePedido Pedido(AvaliacaoNaAgenda avaliacao) =>
         new(avaliacao.ConvocacaoId, avaliacao.ParticipacaoVigente?.ParticipacaoId);
 
+    /// <summary>A sessão de quem não tem presença nem falta, em pedido sem motivo da remarcação.</summary>
+    internal static readonly RemarcacaoDaSessao SemRegistro = new(SituacaoParaRemarcar.Livre, MotivoInformado: false);
+
+    internal static ParticipantesPedidos SemMotivo(IReadOnlyList<ParticipantePedido> participantes) =>
+        new(participantes, MotivoInformado: false);
+
     internal static PrimeiroDiaPermitido PrimeiroDiaDepoisDe(DateTimeOffset fimDoEnvio) =>
         PrimeiroDiaPermitido.DepoisDoEnvio(fimDoEnvio, TimeZoneInfo.FindSystemTimeZoneById(FusoInstitucional.ZoneId));
 
@@ -72,12 +78,12 @@ internal sealed class SessaoAgendadaBuilder
     internal Result<AgendamentoConferido> Conferir() => Conferir([.. _avaliacoes.Select(Pedido)]);
 
     internal Result<AgendamentoConferido> Conferir(IReadOnlyList<ParticipantePedido> participantes) =>
-        SessaoAgendada.ConferirAgendamento(Banca, Pedida(), participantes, _avaliacoes, Regras(), [], Agora);
+        SessaoAgendada.ConferirAgendamento(Banca, Pedida(), SemMotivo(participantes), _avaliacoes, Regras(), [], Agora);
 
     internal (SessaoAgendada Sessao, IReadOnlyList<ParticipanteDaSessao> Participantes) Agendar()
     {
         AgendamentoConferido conferido = Conferir().Value ?? throw new InvalidOperationException("O cenário precisa ser aceito.");
-        return SessaoAgendada.Agendar(conferido, Autor);
+        return SessaoAgendada.Agendar(conferido, null, Autor);
     }
 
     internal SessaoAgendada Build() => Agendar().Sessao;

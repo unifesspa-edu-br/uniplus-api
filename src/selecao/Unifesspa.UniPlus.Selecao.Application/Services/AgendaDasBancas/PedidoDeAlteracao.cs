@@ -10,5 +10,6 @@ internal sealed record PedidoDeAlteracao(SessaoAAlterar Alvo, SessaoPedida Sessa
     public override string ToString() => nameof(PedidoDeAlteracao);
 
     internal static PedidoDeAlteracao De(AlterarSessaoDaBancaCommand command) =>
-        new(command.Sessao, LeituraDosDadosDaSessao.Ler(command.Dados), [.. LeituraDosDadosDaSessao.Ausentes(command.Dados)]);
+        new(command.Sessao, LeituraDosDadosDaSessao.Ler(command.Dados),
+            [.. LeituraDosDadosDaSessao.Ausentes(command.Dados), .. PreparoDoMotivoDaRemarcacao.Recusas(command.MotivoDaRemarcacao)]);
 }

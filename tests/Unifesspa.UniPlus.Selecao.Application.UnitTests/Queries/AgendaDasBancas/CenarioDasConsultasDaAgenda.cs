@@ -86,8 +86,8 @@ internal sealed class CenarioDasConsultasDaAgenda
     internal void MostrarPresencas(params PresencaNaAgenda[] presencas)
     {
         Reader.ListarPresencasAsync(default!, default).ReturnsForAnyArgs(presencas);
-        Reader.ListarImpedidasDeRemarcarAsync(default!, default).ReturnsForAnyArgs(
-            [.. presencas.Where(presenca => presenca.Situacao == SituacaoDaPresenca.Falta).Select(presenca => presenca.ParticipacaoId)]);
+        Reader.ListarRegistrosDaBancaAsync(default!, default).ReturnsForAnyArgs(
+            [.. presencas.Select(presenca => new RegistroDaBancaNaParticipacao(presenca.ParticipacaoId, presenca.Situacao, false, false))]);
     }
 
     internal void MostrarSemSessao(params ConvocacaoSemSessao[] convocacoes) => Reader.ListarConvocacoesSemSessaoAsync(default!, default)

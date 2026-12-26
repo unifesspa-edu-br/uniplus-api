@@ -17,36 +17,38 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 public sealed class InclusaoDeParticipantesNaSessao(
     SessaoParaAlterar sessoes, LeituraDasRegrasDaChamada chamadas, IAgendaDasBancasRepository agenda, GravacaoDaAgenda gravacao)
 {
-    internal async Task<Result<SessaoDaBancaGravadaDto>> IncluirAsync(SessaoAAlterar alvo, ParticipantesNoPedido participantes, PessoaDaBanca autora,
-        DateTimeOffset instante, CancellationToken cancellationToken)
+    internal async Task<Result<SessaoDaBancaGravadaDto>> IncluirAsync(PedidoDeInclusao pedido, MotivoDaRemarcacaoPreparado motivo,
+        PessoaDaBanca autora, DateTimeOffset instante, CancellationToken cancellationToken)
     {
-        Result<SessaoAgendada> obtida = await sessoes.ObterAsync(alvo, instante, cancellationToken).ConfigureAwait(false);
+        Result<SessaoAgendada> obtida = await sessoes.ObterAsync(pedido.Alvo, instante, cancellationToken).ConfigureAwait(false);
         if (obtida.Value is not { } sessao)
         {
             return Result<SessaoDaBancaGravadaDto>.ValidationFailure(obtida.Errors);
         }
 
-        Result<InclusaoConferida> conferida = await ConferirAsync(sessao, participantes, instante, cancellationToken).ConfigureAwait(false);
+        Result<InclusaoConferida> conferida = await ConferirAsync(sessao, pedido, motivo.Informado, instante, cancellationToken)
+            .ConfigureAwait(false);
         return conferida.IsSuccess
-            ? await GravarAsync(sessao, conferida.Value!, autora, cancellationToken).ConfigureAwait(false)
+            ? await GravarAsync(sessao, conferida.Value!, motivo.Cifrado, autora, cancellationToken).ConfigureAwait(false)
             : Result<SessaoDaBancaGravadaDto>.ValidationFailure(conferida.Errors);
     }
 
-    private async Task<Result<InclusaoConferida>> ConferirAsync(
-        SessaoAgendada sessao, ParticipantesNoPedido participantes, DateTimeOffset instante, CancellationToken cancellationToken)
+    private async Task<Result<InclusaoConferida>> ConferirAsync(SessaoAgendada sessao, PedidoDeInclusao pedido, bool motivoInformado,
+        DateTimeOffset instante, CancellationToken cancellationToken)
     {
+        ParticipantesNoPedido participantes = pedido.Participantes;
         BancaNaChamada banca = new(sessao.ProcessoSeletivoId, sessao.BancaId, sessao.ChamadaId);
         IReadOnlyList<AvaliacaoNaAgenda>? avaliacoes = participantes.QuantidadeAceita
             ? await agenda.ListarAvaliacoesNaAgendaAsync(banca, participantes.ConvocacaoIds, cancellationToken).ConfigureAwait(false) : null;
         PrimeiroDiaPermitido primeiroDia = await chamadas.PrimeiroDiaAsync(sessao, cancellationToken).ConfigureAwait(false);
         IReadOnlyList<Guid> jaParticiparam = await agenda.ListarConvocacoesQueJaParticiparamAsync(sessao.Id, cancellationToken).ConfigureAwait(false);
-        return sessao.ConferirInclusao(participantes.Todos, avaliacoes, primeiroDia, jaParticiparam, participantes.Recusas, instante);
+        return sessao.ConferirInclusao(new(participantes.Todos, motivoInformado), avaliacoes, primeiroDia, jaParticiparam, pedido.Recusas, instante);
     }
 
-    private Task<Result<SessaoDaBancaGravadaDto>> GravarAsync(
-        SessaoAgendada sessao, InclusaoConferida conferida, PessoaDaBanca autora, CancellationToken cancellationToken)
+    private Task<Result<SessaoDaBancaGravadaDto>> GravarAsync(SessaoAgendada sessao, InclusaoConferida conferida,
+        TextoSensivelCifrado? motivo, PessoaDaBanca autora, CancellationToken cancellationToken)
     {
-        agenda.Adicionar(sessao.Incluir(conferida, autora));
+        agenda.Adicionar(sessao.Incluir(conferida, motivo, autora));
         return gravacao.GravarAsync(sessao, SessaoDaBancaErrors.PrecondicaoFalhou(), cancellationToken);
     }
 }

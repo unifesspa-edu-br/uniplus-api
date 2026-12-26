@@ -15,15 +15,21 @@ internal static class RegistroDaAgendaDasBancasNaApplication
         services.AddScoped<LocalDaSessaoPresencial>();
         services.AddScoped<SessaoParaAlterar>();
         services.AddScoped<GravacaoDaAgenda>();
+        services.AddScoped<PreparoDoMotivoDaRemarcacao>();
         services.AddScoped<AgendamentoDaSessao>();
         services.AddScoped<AlteracaoDosDadosDaSessao>();
         services.AddScoped<InclusaoDeParticipantesNaSessao>();
         services.AddScoped<InformacaoDosLinksDaSessao>();
+        AddRegistroDasPresencas(services);
+        AddConsultaDaAgenda(services);
+    }
+
+    private static void AddRegistroDasPresencas(IServiceCollection services)
+    {
         services.AddScoped<MotivosDaFaltaNaChamada>();
         services.AddScoped<PreparoDasPresencas>();
         services.AddScoped<LeituraParaRegistrarPresencas>();
         services.AddScoped<RegistroDasPresencas>();
-        AddConsultaDaAgenda(services);
     }
 
     private static void AddConsultaDaAgenda(IServiceCollection services)

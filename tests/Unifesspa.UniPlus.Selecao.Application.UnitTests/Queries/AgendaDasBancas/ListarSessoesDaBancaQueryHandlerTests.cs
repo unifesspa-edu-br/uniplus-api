@@ -35,7 +35,7 @@ public sealed class ListarSessoesDaBancaQueryHandlerTests
 
         SessaoAgendadaDto sessao = (await cenario.ListarAsync()).Itens.Single();
 
-        sessao.Acoes.Should().Be(new AcoesDaSessaoDto(new(true, null), new(true, null), new(true, null)));
+        sessao.Acoes.Should().Be(new AcoesDaSessaoDto(new(true, null, false), new(true, null), new(true, null)));
         (sessao.Id, sessao.VersaoDaSessao, sessao.PrecisaRemarcar).Should().Be((item.Sessao.Id, item.Sessao.VersaoDaSessao, false));
     }
 
@@ -48,11 +48,11 @@ public sealed class ListarSessoesDaBancaQueryHandlerTests
         DateTimeOffset durante = CenarioDaAgendaDeTeste.Inicio.AddMinutes(30);
         cenario.Agenda.PassarOTempoAte(durante);
         PrimeiroDiaPermitido primeiroDia = await cenario.Agenda.Chamadas().PrimeiroDiaAsync(item.Sessao, CancellationToken.None);
-        AcoesDaSessao esperadas = item.Sessao.Acoes(item.ConvocacoesQueJaParticiparam, primeiroDia, haFaltaVigente: false, durante);
+        AcoesDaSessao esperadas = item.Sessao.Acoes(item.ConvocacoesQueJaParticiparam, primeiroDia, SituacaoParaRemarcar.Livre, durante);
 
         AcoesDaSessaoDto acoes = (await cenario.ListarAsync()).Itens.Single().Acoes!;
 
-        acoes.AlterarDados.Should().Be(new AcaoDaSessaoDto(false, esperadas.AlterarDados.Motivo));
+        acoes.AlterarDados.Should().Be(new AcaoDeRemarcarDto(false, esperadas.AlterarDados.Motivo, false));
         acoes.IncluirParticipantes.Should().Be(new AcaoDaSessaoDto(false, esperadas.IncluirParticipantes.Motivo));
         acoes.PassarParticipantes.Should().Be(new AcaoDaSessaoDto(false, esperadas.PassarParticipantes.Motivo));
         acoes.AlterarDados.Motivo.Should().NotBeNullOrWhiteSpace();

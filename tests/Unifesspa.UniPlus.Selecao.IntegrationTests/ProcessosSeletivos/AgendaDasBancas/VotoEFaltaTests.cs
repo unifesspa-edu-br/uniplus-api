@@ -141,6 +141,38 @@ public sealed class VotoEFaltaTests(ProcessoSeletivoDbFixture fixture) : IClassF
         votou.Should().BeTrue();
     }
 
+    [Fact(DisplayName = "A recusa de alterar é a mesma para a falta e para a presença de quem já tem voto, mesmo com o motivo")]
+    public async Task Alterar_FaltaOuPresencaComVoto_MesmaRecusa()
+    {
+        await using CenarioDoVoto comFalta = await CriarCenarioAsync();
+        await RegistrarNaSessaoTerminadaAsync(comFalta, comFalta.FaltaAsync);
+        await using CenarioDoVoto comVoto = await CriarCenarioAsync();
+        await RegistrarNaSessaoTerminadaAsync(comVoto, comVoto.PresencaAsync);
+        await comVoto.VotarAsync(comVoto.Agenda.Contexto, votacao: 1);
+
+        (await AlterarComMotivoAsync(comFalta)).Should().Be(SessaoDaBancaErrors.RemarcacaoDaSessaoImpedida().Message);
+        (await AlterarComMotivoAsync(comVoto)).Should().Be(SessaoDaBancaErrors.RemarcacaoDaSessaoImpedida().Message);
+    }
+
+    private async Task RegistrarNaSessaoTerminadaAsync(
+        CenarioDoVoto cenario, Func<TransacaoQueRetemBloqueios, Task<Result<SessaoDaBancaGravadaDto>>> registrar)
+    {
+        await ComecarAsync(cenario.Agenda.Contexto, cenario.SessaoId, terminada: true);
+        await using TransacaoQueRetemBloqueios transacao = await TransacaoQueRetemBloqueios.IniciarAsync(fixture);
+        (await registrar(transacao)).IsSuccess.Should().BeTrue();
+        await transacao.ConfirmarAsync();
+    }
+
+    private async Task<string> AlterarComMotivoAsync(CenarioDoVoto cenario)
+    {
+        await using TransacaoQueRetemBloqueios transacao = await TransacaoQueRetemBloqueios.IniciarAsync(fixture);
+        Result<SessaoDaBancaGravadaDto> alteracao = await new ComandosDaAgendaNaTransacao(transacao, cenario.Agenda)
+        {
+            MotivoDaRemarcacao = "Motivo fictício.",
+        }.AlterarAsync(cenario.SessaoId, 2, Presencial with { Local = "Sala 4 do prédio de teste" });
+        return alteracao.Errors.Should().ContainSingle().Which.Error.Message;
+    }
+
     private async Task<CenarioDoVoto> CriarCenarioAsync()
     {
         AgendaDasBancasNoBancoDeTeste agenda = await CriarAsync(fixture);

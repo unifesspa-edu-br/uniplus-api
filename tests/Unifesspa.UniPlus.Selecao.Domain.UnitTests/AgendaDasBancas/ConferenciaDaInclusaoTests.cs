@@ -21,7 +21,7 @@ public sealed class ConferenciaDaInclusaoTests
     {
         FieldError daQuantidade = new("participantes", new DomainError(CodigosDeValidacao.Obrigatorio, "Informe ao menos uma convocação."));
         SessaoAgendada sessao = new SessaoAgendadaBuilder().Presencial().Build();
-        sessao.ConferirInclusao([], null, PrimeiroDia, [], [daQuantidade], Inicio).Errors.Select(Resumo)
+        sessao.ConferirInclusao(SemMotivo([]), null, PrimeiroDia, [], [daQuantidade], Inicio).Errors.Select(Resumo)
             .Should().Equal((null, SessaoDaBancaErrorCodes.JaIniciada));
     }
 
@@ -42,7 +42,7 @@ public sealed class ConferenciaDaInclusaoTests
     {
         SessaoAgendada sessao = new SessaoAgendadaBuilder().Presencial().Build();
         AvaliacaoNaAgenda avaliacao = Avaliacao();
-        sessao.ConferirInclusao([Pedido(avaliacao)], [avaliacao], PrimeiroDiaDepoisDe(Inicio), [], [], Agora).Errors.Select(Resumo)
+        sessao.ConferirInclusao(SemMotivo([Pedido(avaliacao)]), [avaliacao], PrimeiroDiaDepoisDe(Inicio), [], [], Agora).Errors.Select(Resumo)
             .Should().Equal((null, SessaoDaBancaErrorCodes.AntesDoDiaPermitido));
     }
 
@@ -51,7 +51,7 @@ public sealed class ConferenciaDaInclusaoTests
     {
         FieldError daQuantidade = new("participantes", new DomainError(CodigosDeValidacao.Tamanho, "Quantidade acima do limite."));
         ParticipantePedido pedido = new(Guid.NewGuid(), null);
-        new SessaoAgendadaBuilder().Build().ConferirInclusao([pedido, pedido], null, PrimeiroDiaDepoisDe(Inicio), [Guid.NewGuid()], [daQuantidade], Agora)
+        new SessaoAgendadaBuilder().Build().ConferirInclusao(SemMotivo([pedido, pedido]), null, PrimeiroDiaDepoisDe(Inicio), [Guid.NewGuid()], [daQuantidade], Agora)
             .Errors.Select(Resumo).Should().Equal(("participantes", CodigosDeValidacao.Tamanho),
                 ("participantes[1].convocacaoId", CodigosDeValidacao.Regra), (null, SessaoDaBancaErrorCodes.AntesDoDiaPermitido));
     }
@@ -61,7 +61,7 @@ public sealed class ConferenciaDaInclusaoTests
     {
         AvaliacaoNaAgenda semSessao = Avaliacao();
         new SessaoAgendadaBuilder().Presencial().Build()
-            .ConferirInclusao([new(semSessao.ConvocacaoId, Guid.NewGuid())], [semSessao], PrimeiroDia, [], [], Agora).Errors.Select(Resumo)
+            .ConferirInclusao(SemMotivo([new(semSessao.ConvocacaoId, Guid.NewGuid())]), [semSessao], PrimeiroDia, [], [], Agora).Errors.Select(Resumo)
             .Should().Equal(("participantes[0].participacaoAnteriorId", SessaoDaBancaErrorCodes.ParticipacaoMudou));
     }
 
@@ -69,7 +69,7 @@ public sealed class ConferenciaDaInclusaoTests
     public void Conferir_ParticipacaoCitadaQueNaoEAVigente_RecusaPorTerMudadoENaoConfereAOrigem()
     {
         (SessaoAgendada destino, AvaliacaoNaAgenda avaliacao) = DestinoEPessoaDeOutraSessao();
-        destino.ConferirInclusao([new(avaliacao.ConvocacaoId, Guid.NewGuid())], [avaliacao], PrimeiroDia, [], [], Inicio).Errors.Select(Resumo)
+        destino.ConferirInclusao(SemMotivo([new(avaliacao.ConvocacaoId, Guid.NewGuid())]), [avaliacao], PrimeiroDia, [], [], Inicio).Errors.Select(Resumo)
             .Should().Equal(("participantes[0].participacaoAnteriorId", SessaoDaBancaErrorCodes.ParticipacaoMudou));
     }
 
@@ -82,7 +82,7 @@ public sealed class ConferenciaDaInclusaoTests
     {
         (SessaoAgendada destino, AvaliacaoNaAgenda avaliacao) = DestinoEPessoaDeOutraSessao();
         Result<InclusaoConferida> resultado = destino.ConferirInclusao(
-            [Pedido(avaliacao)], [avaliacao], PrimeiroDia, [], [], Inicio.AddMinutes(minutosDepoisDoInicioDaOrigem));
+            SemMotivo([Pedido(avaliacao)]), [avaliacao], PrimeiroDia, [], [], Inicio.AddMinutes(minutosDepoisDoInicioDaOrigem));
         resultado.Errors.Select(Resumo).Should().Equal(
             aceita ? [] : [("participantes[0].participacaoAnteriorId", SessaoDaBancaErrorCodes.ParticipanteIndisponivel)]);
     }
@@ -105,7 +105,7 @@ public sealed class ConferenciaDaInclusaoTests
         AvaliacaoNaAgenda semSessao = Avaliacao();
         SessaoAgendada destino = new SessaoAgendadaBuilder().Das(Inicio.AddDays(1), Termino.AddDays(1)).Build();
         ParticipantePedido[] pedidos = [Pedido(emAndamento), Pedido(emAndamento), Pedido(deOutraChamada), new(semSessao.ConvocacaoId, Guid.NewGuid())];
-        destino.ConferirInclusao(pedidos, [emAndamento, deOutraChamada, semSessao], PrimeiroDiaDepoisDe(Inicio.AddDays(1)), [], [], Inicio)
+        destino.ConferirInclusao(SemMotivo(pedidos), [emAndamento, deOutraChamada, semSessao], PrimeiroDiaDepoisDe(Inicio.AddDays(1)), [], [], Inicio)
             .Errors.Select(Resumo).Should().Equal(
                 ("participantes[1].convocacaoId", CodigosDeValidacao.Regra),
                 ("participantes[2].convocacaoId", SessaoDaBancaErrorCodes.ParticipanteForaDaChamada),
@@ -124,7 +124,7 @@ public sealed class ConferenciaDaInclusaoTests
     }
 
     private static Result<InclusaoConferida> Conferir(SessaoAgendada sessao, AvaliacaoNaAgenda[] avaliacoes, Guid[] jaParticiparam) =>
-        sessao.ConferirInclusao([.. avaliacoes.Select(Pedido)], avaliacoes, PrimeiroDia, jaParticiparam, [], Agora);
+        sessao.ConferirInclusao(SemMotivo([.. avaliacoes.Select(Pedido)]), avaliacoes, PrimeiroDia, jaParticiparam, [], Agora);
 
     private static IEnumerable<(string? Campo, string Codigo)> Recusas(SessaoAgendada sessao, AvaliacaoNaAgenda[] avaliacoes, Guid[] jaParticiparam) =>
         Conferir(sessao, avaliacoes, jaParticiparam).Errors.Select(Resumo);
