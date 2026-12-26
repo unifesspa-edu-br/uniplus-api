@@ -83,6 +83,26 @@ public sealed class ProjecaoDaAvaliacaoDaInscricaoTests
             .Pendencias.Select(static p => p.DadoCodigo).Should().Equal("PEDIU_FATOR");
     }
 
+    [Theory(DisplayName = "O documento só sai como dispensado quando a dispensa não depende de quem são as pessoas ainda não informadas")]
+    [InlineData(true, false, true)]
+    [InlineData(true, true, false)]
+    [InlineData(false, false, false)]
+    public void Documento_DispensadoPeloGrupo(bool dispensado, bool aguardaPessoas, bool naResposta)
+    {
+        DocumentoExigido documento = Documento(FaseDaInscricao, PapelDoFormularioDeTeste.Inscricao);
+        DocumentoAvaliado avaliado = new(documento, SituacaoDoDocumento.Pendente, null, null, [], null, DispensadoPeloGrupo: dispensado) { DispensaAguardaPessoas = aguardaPessoas };
+
+        ResultadoDaAvaliacaoDaInscricao resultado = FormularioDeTeste.AvaliacaoSemOcultos with
+        {
+            Documentos = new DocumentosDaInscricao([avaliado], new Dictionary<Guid, IReadOnlyList<PendenciaDaAvaliacao>>(), []),
+        };
+
+        AvaliacaoDaInscricaoDto avaliacao = ProjecaoDaAvaliacaoDaInscricao
+            .Projetar(resultado, ContextoDeTeste(), Substitute.For<IEnderecoNoAcervoPublico>(), ArquivosVazios()).Value!;
+
+        avaliacao.Documentos.Fases.SelectMany(static f => f.Documentos).Should().ContainSingle().Which.DispensadoPeloGrupo.Should().Be(naResposta);
+    }
+
     [Fact(DisplayName = "O documento traz ao portal os formatos, o limite efetivo, a quantidade mínima e os arquivos enviados da própria exigência e ocorrência")]
     public void Documento_TrazOQueOPortalPrecisaParaEnviar()
     {
