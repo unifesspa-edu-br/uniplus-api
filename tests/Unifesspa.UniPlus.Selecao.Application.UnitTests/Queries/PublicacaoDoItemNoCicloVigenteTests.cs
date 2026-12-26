@@ -248,7 +248,7 @@ public sealed class PublicacaoDoItemNoCicloVigenteTests
     {
         ConfiguracaoVigente vigente = await Vigente();
         ProdutosPrevistosDoProcessoDto projetado = ProjecaoDosProdutosPrevistos.Projetar(new(
-            CenarioDosProdutosPrevistos.NomeDoProcesso, vigente, ciclos, new HashSet<string>([Materia], StringComparer.Ordinal), AtoDoProcessoDto, new RecursosContraOsPreliminares(new Dictionary<Guid, PrazoDeRecurso>(), new HashSet<Guid>(), Agora), new HashSet<Guid>()),
+            CenarioDosProdutosPrevistos.NomeDoProcesso, vigente, ciclos, new HashSet<string>([Materia], StringComparer.Ordinal), AtoDoProcessoDto, new RecursosContraOsPreliminares(new Dictionary<Guid, PrazoDeRecurso>(), new HashSet<Guid>(), Agora), new HashSet<Guid>(), static _ => null),
             new(AlcancaOProcessoInteiro: true, [], []));
 
         return projetado.Fases.SelectMany(f => f.Produtos).Single(p => p.Id == produto.Id);

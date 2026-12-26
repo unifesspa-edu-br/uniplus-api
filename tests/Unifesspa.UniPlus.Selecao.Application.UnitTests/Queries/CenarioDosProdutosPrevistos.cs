@@ -13,6 +13,7 @@ using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProdutosPrevistos;
 using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Application.Services.Recursos;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -169,7 +170,7 @@ internal sealed class CenarioDosProdutosPrevistos
 
     internal async Task<Result<ProdutosPrevistosDoProcessoDto>> Consultar() =>
         await new ListarProdutosPrevistosDoProcessoQueryHandler(
-            new ConfiguracaoVigenteDoProcesso(Processos, Codecs), new LeituraDosCiclosDosItens(Atos, new DeclaracoesDeCicloNovoDasVersoes(Processos, Codecs)), new LeituraDoQueOsAtosMostram(Documentos, Certames), PublicacoesDoCalculo, Tipos, new RecursoContraOsItensPrevistos(Prazos, new ConfiguracaoVigenteDoProcesso(Processos, Codecs)), new LeituraDoInstanteDoComando(new RelogioFixo(Agora), _fuso))
+            new ConfiguracaoVigenteDoProcesso(Processos, Codecs), new LeituraDosCiclosDosItens(Atos, new DeclaracoesDeCicloNovoDasVersoes(Processos, Codecs)), new LeituraDoQueOsAtosMostram(Documentos, Certames), PublicacoesDoCalculo, Tipos, new RecursoContraOsItensPrevistos(Prazos, new ConfiguracaoVigenteDoProcesso(Processos, Codecs), new([new ParticipacaoNaClassificacao()])), new LeituraDoInstanteDoComando(new RelogioFixo(Agora), _fuso))
             .Handle(new ListarProdutosPrevistosDoProcessoQuery(ProcessoId), Acesso.Servico(), Processos, CancellationToken.None);
 
     internal async Task<ProdutoPrevistoDto> ItemDaFase(Guid produtoId)

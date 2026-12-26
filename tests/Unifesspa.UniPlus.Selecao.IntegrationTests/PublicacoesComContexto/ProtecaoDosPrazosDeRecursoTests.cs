@@ -12,7 +12,7 @@ public sealed class ProtecaoDosPrazosDeRecursoTests(BancoDasPublicacoesComContex
     [Theory(DisplayName = "O prazo gravado não é alterado, apagado nem esvaziado")]
     [InlineData("UPDATE selecao.prazos_de_recurso SET fim_exclusivo = fim_exclusivo + interval '1 day'")]
     [InlineData("DELETE FROM selecao.prazos_de_recurso")]
-    [InlineData("TRUNCATE selecao.prazos_de_recurso")]
+    [InlineData("TRUNCATE selecao.prazos_de_recurso CASCADE")]
     public async Task PrazoGravado_NaoMuda(string comando)
     {
         await using NpgsqlConnection conexao = await banco.AbrirAsync();

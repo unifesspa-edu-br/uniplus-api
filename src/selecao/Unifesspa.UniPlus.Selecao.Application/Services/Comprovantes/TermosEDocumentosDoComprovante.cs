@@ -13,11 +13,15 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </summary>
 internal static class TermosEDocumentosDoComprovante
 {
-    public static IReadOnlyList<TermoAceitoDoComprovanteDto> Termos(ComprovanteLido lido)
-    {
-        Dictionary<TermoNoFormulario, string> nomes = NomesDosTermos(lido.Envelope.Configuracao.Coleta);
+    public static IReadOnlyList<TermoAceitoDoComprovanteDto> Termos(ComprovanteLido lido) =>
+        Termos(lido.Envelope.Configuracao.Coleta, lido.Comprovante.Aceites);
 
-        return [.. lido.Comprovante.Aceites.Select(a => new TermoAceitoDoComprovanteDto(
+    /// <summary>Os termos aceitos, com o nome que a versão lhes deu.</summary>
+    public static IReadOnlyList<TermoAceitoDoComprovanteDto> Termos(ColetaDeclarada coleta, IReadOnlyList<AceiteDeTermo> aceites)
+    {
+        Dictionary<TermoNoFormulario, string> nomes = NomesDosTermos(coleta);
+
+        return [.. aceites.Select(a => new TermoAceitoDoComprovanteDto(
             a.FormularioCodigo, a.Codigo, nomes.GetValueOrDefault(new TermoNoFormulario(a.FormularioCodigo, a.Codigo), a.Codigo), a.VersaoId, a.HashVersao))];
     }
 

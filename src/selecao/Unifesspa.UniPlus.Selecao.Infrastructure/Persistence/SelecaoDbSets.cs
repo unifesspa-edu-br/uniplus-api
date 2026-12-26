@@ -86,6 +86,12 @@ public static class SelecaoDbSets
 
         public DbSet<EscolhaDaListaDeConferencia> EscolhasDaListaDeConferencia => contexto.Set<EscolhaDaListaDeConferencia>();
 
+        public DbSet<RecursoApresentado> RecursosApresentados => contexto.Set<RecursoApresentado>();
+
+        public DbSet<DecisaoContestadaNoRecurso> DecisoesRecorridas => contexto.Set<DecisaoContestadaNoRecurso>();
+
+        public DbSet<VersaoDoRecurso> VersoesDoRecurso => contexto.Set<VersaoDoRecurso>();
+
         public DbSet<ApresentacaoDeDocumento> ApresentacoesDeDocumento => contexto.Set<ApresentacaoDeDocumento>();
 
         public DbSet<ArquivoAApagar> ArquivosAApagar => contexto.Set<ArquivoAApagar>();

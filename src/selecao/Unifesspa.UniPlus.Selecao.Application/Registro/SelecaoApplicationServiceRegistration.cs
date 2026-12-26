@@ -17,6 +17,7 @@ using Services.NotasDoEnem;
 using Services.PessoasDoCalculo;
 using Services.Rascunhos;
 using Services.Rascunhos.Descricoes;
+using Services.Recursos;
 using Services.Retificacao;
 
 using Unifesspa.UniPlus.Application.Abstractions.ArquivosEnviados;
@@ -230,17 +231,23 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<ConferenciaDoTipoDeAto>();
         services.AddScoped<ConferenciaDoTipoDoAtoAvulso>();
         services.AddScoped<ConferenciaDoAtoCorrigido>();
-        services.AddScoped<DocumentosUtilizaveisNoAto>();
-        services.AddScoped<AlcanceDosDocumentosAPublicar>();
-        services.AddScoped<ConferenciaDosDocumentosDoAto>();
-        services.AddScoped<ConferenciaDoPedidoDoAto>();
+        AddConferenciaDosDocumentosDoAto(services);
         services.AddScoped<PreparacaoDaPublicacaoDoAtoAvulso>();
         services.AddScoped<ConfiguracaoVigenteDoProcesso>();
         AddPublicacaoPelaFase(services);
         AddConflitosDoRetornoDoInep(services);
         AddCiclosEPrazosDeRecurso(services);
         services.AddResultadoDaChamada();
+        AddDireitoDeRecorrer(services);
         AddApuracaoDaHomologacao(services);
+    }
+
+    private static void AddConferenciaDosDocumentosDoAto(IServiceCollection services)
+    {
+        services.AddScoped<DocumentosUtilizaveisNoAto>();
+        services.AddScoped<AlcanceDosDocumentosAPublicar>();
+        services.AddScoped<ConferenciaDosDocumentosDoAto>();
+        services.AddScoped<ConferenciaDoPedidoDoAto>();
     }
 
     private static void AddPublicacaoPelaFase(IServiceCollection services)
@@ -277,6 +284,12 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<ConferenciaDosRecursosAntesDoDefinitivo>();
         services.AddScoped<ConferenciaDoUltimoCalculo>();
         services.AddScoped<ConferenciaDoCalculoNaPublicacao>();
+    }
+
+    private static void AddDireitoDeRecorrer(IServiceCollection services)
+    {
+        services.AddScoped<IDecisoesDaPessoaNoResultado, ParticipacaoNaClassificacao>();
+        services.AddScoped<DireitoDaPessoaDeRecorrer>();
     }
 
     private static void AddApuracaoDaHomologacao(IServiceCollection services)

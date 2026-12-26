@@ -131,7 +131,7 @@ public sealed class PublicadoComCalculoNosProdutosPrevistosTests
         CiclosDosItensDoEdital ciclos = new(CadeiasDosProdutosPrevistos.De(_cenario.AtosDoProcesso), declarado ? [new(item, 1)] : []);
         return ProjecaoDosProdutosPrevistos.Projetar(
             new(NomeDoProcesso, vigente, ciclos, new HashSet<string>([Materia]), static _ => null!,
-                new RecursosContraOsPreliminares(new Dictionary<Guid, PrazoDeRecurso>(), new HashSet<Guid>(), Agora), atosComCalculo),
+                new RecursosContraOsPreliminares(new Dictionary<Guid, PrazoDeRecurso>(), new HashSet<Guid>(), Agora), atosComCalculo, static _ => null),
             new(AlcancaOProcessoInteiro: true, [], []))
             .Fases.SelectMany(f => f.Produtos).Single(p => p.Id == _preliminar.Id);
     }
