@@ -6,9 +6,11 @@ using System.Text.Json;
 
 using AwesomeAssertions;
 
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
+using Unifesspa.UniPlus.Host;
 using Unifesspa.UniPlus.Ingresso.Contracts;
 using Unifesspa.UniPlus.Selecao.Contracts;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -116,12 +118,18 @@ public sealed class VerificacaoDoVinculoEndpointTests(CascadingFixture fixture)
     {
         await using CandidataInscritaDeTeste candidata = await InscreverAsync(nameof(Verificar_DuranteAEspera_NaoSeguraTransacao));
         Guid convocacao = await ConvocarAsync(candidata);
+        await using WebApplicationFactory<HostAssemblyMarker> host = candidata.HostComTransacoesDoPedido($"/convocacoes/{convocacao}/consulta-de-vinculo");
+        using HttpClient cliente = host.CreateClient();
+        TransacoesDoPedido transacoes = host.Services.GetRequiredService<TransacoesDoPedido>();
         int? abertas = null;
         _academico.PossuiVinculo = true;
-        _academico.DuranteAEspera = async () => abertas = await TransacoesAbertasPelaVerificacaoAsync(candidata);
+        _academico.DuranteAEspera = async () => abertas = await transacoes.AbertasAsync();
 
-        await VerificarAsync(candidata, convocacao);
+        using HttpResponseMessage resposta = await candidata.VerificarVinculoAsync(convocacao, cliente);
 
+        resposta.StatusCode.Should().Be(HttpStatusCode.OK);
+        resposta.Headers.CacheControl!.NoStore.Should().BeTrue();
+        transacoes.Aberturas.Should().BeGreaterThan(0);
         abertas.Should().Be(0);
     }
 
@@ -212,14 +220,6 @@ public sealed class VerificacaoDoVinculoEndpointTests(CascadingFixture fixture)
 
     private static Task<int> GuardadasAsync(CandidataInscritaDeTeste candidata) => candidata.ConsultarAsync(db =>
         db.Set<ConsultaDeVinculoRecord>().CountAsync(c => c.InscricaoId == candidata.InscricaoId));
-
-    // A última leitura antes da espera é a da resposta guardada: uma transação aberta apareceria com ela.
-    private static Task<int> TransacoesAbertasPelaVerificacaoAsync(CandidataInscritaDeTeste candidata) => candidata.ConsultarAsync(db =>
-        db.Database.SqlQuery<int>($"""
-            SELECT count(*)::int AS "Value" FROM pg_stat_activity
-            WHERE datname = current_database() AND pid <> pg_backend_pid()
-              AND state LIKE 'idle in transaction%' AND query LIKE '%consultas_de_vinculo%'
-            """).SingleAsync());
 
     private static Task<VinculoVerificado> GuardarAsync(
         CandidataInscritaDeTeste candidata, ChamadaDaVerificacao chamada, bool possui, DateTimeOffset em) =>

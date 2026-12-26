@@ -6,13 +6,16 @@ using System.Text.Json;
 
 using AwesomeAssertions;
 
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 using Unifesspa.UniPlus.Authorization.Contracts;
+using Unifesspa.UniPlus.Host;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -87,11 +90,16 @@ public sealed class VinculosDaPropostaEndpointTests(CascadingFixture fixture)
     public async Task Get_DuranteAEspera_NaoSeguraTransacao()
     {
         await using CenarioDaPublicacaoDeChamada cenario = await CriarAsync("vínculo sem transação");
+        await using WebApplicationFactory<HostAssemblyMarker> host = cenario.HostComTransacoesDoPedido("/proposta/convocados/vinculo-ativo");
+        using HttpClient cliente = host.CreateClient();
+        TransacoesDoPedido transacoes = host.Services.GetRequiredService<TransacoesDoPedido>();
         int? abertas = null;
-        cenario.Academico.DuranteAEspera = async () => abertas = await TransacoesAbertasPelaConsultaAsync(cenario);
+        cenario.Academico.DuranteAEspera = async () => abertas = await transacoes.AbertasAsync();
 
-        using HttpResponseMessage resposta = await ConsultarAsync(cenario);
+        using HttpResponseMessage resposta = await cenario.ConsultarAsync(Caminho(cenario.OfertaCursoId), _conta, cliente: cliente);
 
+        resposta.StatusCode.Should().Be(HttpStatusCode.OK);
+        transacoes.Aberturas.Should().BeGreaterThan(0);
         abertas.Should().Be(0);
     }
 
@@ -152,14 +160,6 @@ public sealed class VinculosDaPropostaEndpointTests(CascadingFixture fixture)
     private static Task<int> GuardadasAsync(CenarioDaPublicacaoDeChamada cenario) => NoBancoAsync(cenario, contexto =>
         contexto.Set<ConsultaDeVinculoRecord>().CountAsync(guardada =>
             guardada.InscricaoId == cenario.PrimeiraInscricaoId || guardada.InscricaoId == cenario.SegundaInscricaoId));
-
-    // A última leitura antes da espera é a do CPF, nas respostas da inscrição.
-    private static Task<int> TransacoesAbertasPelaConsultaAsync(CenarioDaPublicacaoDeChamada cenario) => NoBancoAsync(cenario, static contexto =>
-        contexto.Database.SqlQuery<int>($"""
-            SELECT count(*)::int AS "Value" FROM pg_stat_activity
-            WHERE datname = current_database() AND pid <> pg_backend_pid()
-              AND state LIKE 'idle in transaction%' AND query LIKE '%respostas_da_inscricao%'
-            """).SingleAsync());
 
     private static async Task<int> NoBancoAsync(CenarioDaPublicacaoDeChamada cenario, Func<UniPlusDbContext, Task<int>> consulta)
     {
