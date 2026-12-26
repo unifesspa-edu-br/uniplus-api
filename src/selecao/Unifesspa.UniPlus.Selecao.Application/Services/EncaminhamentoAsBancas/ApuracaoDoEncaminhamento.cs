@@ -13,33 +13,21 @@ internal enum SituacaoDoEncaminhamento
     NaoDeterminada = 3,
 }
 
-/// <summary>Por que não há como dizer a que bancas a pessoa falta ir.</summary>
-internal enum CausaDaIndeterminacao
-{
-    DadosDaInscricaoNaoDizemSePassaPelaEtapa = 1,
-    EditalSemBancaParaAModalidade = 2,
-}
-
 /// <summary>
-/// O encaminhamento de uma convocação. As causas, ligadas a uma pessoa, podem revelar a modalidade ou a deficiência dela: fora do servidor
-/// só vão contagens.
+/// O encaminhamento de uma convocação. Fora do servidor só vão contagens.
 /// </summary>
 /// <param name="ConvocacaoId">A convocação.</param>
 /// <param name="Situacao">O ponto em que está.</param>
-/// <param name="Causas">Só na situação não determinada; ao menos uma.</param>
-internal sealed record ApuracaoDoEncaminhamento(Guid ConvocacaoId, SituacaoDoEncaminhamento Situacao, IReadOnlyList<CausaDaIndeterminacao> Causas)
+internal sealed record ApuracaoDoEncaminhamento(Guid ConvocacaoId, SituacaoDoEncaminhamento Situacao)
 {
     /// <param name="convocacaoId">A convocação.</param>
-    /// <param name="pendentes">As análises a que ela ainda não foi, só dos lugares por que passa.</param>
-    /// <param name="modalidade">A modalidade em que a pessoa foi convocada.</param>
+    /// <param name="haAnaliseAQueIr">Se falta a ela alguma análise, dos lugares por que passa, que alguma banca pode fazer.</param>
+    /// <param name="haAnaliseSemBanca">Se falta a ela alguma análise para a qual o edital não deu banca à modalidade dela.</param>
     /// <param name="haEtapaIndeterminada">Se os dados não dizem se ela passa por um lugar com análise a que ainda não foi.</param>
     internal static ApuracaoDoEncaminhamento De(
         Guid convocacaoId, bool haAnaliseAQueIr, bool haAnaliseSemBanca, bool haEtapaIndeterminada)
     {
-        List<CausaDaIndeterminacao> causas = [];
-        if (haEtapaIndeterminada) causas.Add(CausaDaIndeterminacao.DadosDaInscricaoNaoDizemSePassaPelaEtapa);
-        if (haAnaliseSemBanca) causas.Add(CausaDaIndeterminacao.EditalSemBancaParaAModalidade);
-        SituacaoDoEncaminhamento semCausa = haAnaliseAQueIr ? SituacaoDoEncaminhamento.EsperandoBanca : SituacaoDoEncaminhamento.Encaminhada;
-        return new(convocacaoId, causas.Count > 0 ? SituacaoDoEncaminhamento.NaoDeterminada : semCausa, causas);
+        SituacaoDoEncaminhamento determinada = haAnaliseAQueIr ? SituacaoDoEncaminhamento.EsperandoBanca : SituacaoDoEncaminhamento.Encaminhada;
+        return new(convocacaoId, haEtapaIndeterminada || haAnaliseSemBanca ? SituacaoDoEncaminhamento.NaoDeterminada : determinada);
     }
 }
