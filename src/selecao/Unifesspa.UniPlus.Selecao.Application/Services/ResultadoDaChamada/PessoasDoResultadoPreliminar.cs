@@ -18,7 +18,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 /// Nenhuma leitura se repete por pessoa.
 /// </summary>
 public sealed class PessoasDoResultadoPreliminar(
-    LocalizacaoDaChamada localizacao, IInscricoesPorNumeroReader leitor, IAcessoNaFaseDoProcesso acessos, SituacaoDosConvocados situacoes)
+    LocalizacaoDaChamada localizacao, IInscricoesPorNumeroReader leitor, IAcessoNaFaseDoProcesso acessos, ParticipacaoDosConvocados situacoes)
 {
     public async Task<Result<PaginaDePessoasDoResultadoDto>> ListarAsync(
         ListarPessoasDoResultadoPreliminarQuery pedido, CancellationToken cancellationToken)

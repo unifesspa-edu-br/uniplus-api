@@ -21,7 +21,7 @@ internal sealed record SituacaoDoConvocado(ParticipacaoNoResultadoPreliminar Par
 /// Em que ponto está cada pessoa de uma página do resultado. É dado sensível e decifra pareceres: só o chama quem já decidiu e registrou o
 /// acesso.
 /// </summary>
-public sealed class SituacaoDosConvocados(
+public sealed class ParticipacaoDosConvocados(
     EnvioDosConvocados envios, AnalisesDosConvocados analisesDosConvocados, LeituraDosPareceresDosConvocados leituraDosPareceres)
 {
     internal async Task<Result<IReadOnlyDictionary<Guid, SituacaoDoConvocado>>> ApurarAsync(
