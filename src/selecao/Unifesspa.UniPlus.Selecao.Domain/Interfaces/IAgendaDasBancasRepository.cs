@@ -39,6 +39,9 @@ public interface IAgendaDasBancasRepository
     Task<IReadOnlyList<PresencaDaParticipacao>> ListarPresencasAsync(
         Guid sessaoId, IReadOnlyCollection<Guid> participacaoIds, CancellationToken cancellationToken);
 
+    /// <summary>Quantas sessões da banca ainda não terminaram e têm alguém.</summary>
+    Task<int> ContarSessoesMarcadasAsync(Guid bancaId, DateTimeOffset agora, CancellationToken cancellationToken);
+
     /// <summary>Se alguém que ainda está na sessão tem falta que vale.</summary>
     Task<bool> HaFaltaVigenteAsync(Guid sessaoId, CancellationToken cancellationToken);
 

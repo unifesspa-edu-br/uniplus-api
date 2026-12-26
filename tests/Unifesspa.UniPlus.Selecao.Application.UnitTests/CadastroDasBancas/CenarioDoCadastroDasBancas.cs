@@ -79,6 +79,8 @@ internal sealed class CenarioDoCadastroDasBancas
 
     internal IReexamesDosRecursos Reexames { get; } = Substitute.For<IReexamesDosRecursos>();
 
+    internal IAgendaDasBancasRepository Agenda { get; } = Substitute.For<IAgendaDasBancasRepository>();
+
     internal AtuacoesNasBancasEmMemoria Atuacoes { get; }
 
     /// <summary>As listas ativas do cadastro da Configuração.</summary>
@@ -154,7 +156,7 @@ internal sealed class CenarioDoCadastroDasBancas
 
     internal Task<Result> Encerrar(Guid banca, Guid? etapa = null) =>
         new EncerrarBancaCommandHandler(
-                Acesso, SobTrava, Avaliacoes, Julgamentos, Reexames, CenarioDaFormaDeEncaminhamento.Autoria(), Processo.Unidade())
+                Acesso, SobTrava, Avaliacoes, Julgamentos, Reexames, Agenda, CenarioDaFormaDeEncaminhamento.Autoria(), Processo.Unidade())
             .Handle(new(NoLugar(banca, etapa)), CancellationToken.None);
 
     /// <summary>A revisão do cadastro que a unidade leria agora.</summary>
@@ -170,6 +172,9 @@ internal sealed class CenarioDoCadastroDasBancas
 
     internal void DeixarSemReexame(Guid banca, int recursos) =>
         Reexames.ContarSemConclusaoNaBancaAsync(banca, Arg.Any<CancellationToken>()).Returns(recursos);
+
+    internal void MarcarSessoes(Guid banca, int sessoes) =>
+        Agenda.ContarSessoesMarcadasAsync(banca, CenarioDaFormaDeEncaminhamento.Agora, Arg.Any<CancellationToken>()).Returns(sessoes);
 
     /// <summary>As recusas da operação feita sem a permissão de designar, que volta a valer depois dela.</summary>
     internal async Task<string[]> SemPermissaoAsync(Func<Task<string[]>> operacao)

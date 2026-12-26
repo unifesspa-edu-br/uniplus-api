@@ -73,13 +73,15 @@ public static class CadastroDaBancaErrors
     /// <param name="pessoasSemResultado">Quantas pessoas a banca recebeu e ainda não têm o resultado dela.</param>
     /// <param name="julgamentosSemDecisao">Quantos julgamentos de recurso estão na banca sem decisão.</param>
     /// <param name="reexamesSemConclusao">Quantos recursos têm documento que a banca ainda não reexaminou.</param>
-    public static DomainError BancaComPendencias(int pessoasSemResultado, int julgamentosSemDecisao, int reexamesSemConclusao)
+    /// <param name="sessoesMarcadas">Quantas sessões da banca ainda não terminaram.</param>
+    public static DomainError BancaComPendencias(int pessoasSemResultado, int julgamentosSemDecisao, int reexamesSemConclusao, int sessoesMarcadas)
     {
         string[] pendencias =
         [
             .. Pendencia(pessoasSemResultado, "pessoa sem resultado", "pessoas sem resultado"),
             .. Pendencia(julgamentosSemDecisao, "julgamento de recurso sem decisão", "julgamentos de recurso sem decisão"),
             .. Pendencia(reexamesSemConclusao, "reexame de recurso sem conclusão", "reexames de recurso sem conclusão"),
+            .. Pendencia(sessoesMarcadas, "sessão marcada", "sessões marcadas"),
         ];
         return new(CadastroDaBancaErrorCodes.BancaComPendencias, $"A banca ainda tem {Enumerar(pendencias)}.");
     }

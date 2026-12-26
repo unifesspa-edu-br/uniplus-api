@@ -18,7 +18,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 /// </summary>
 public sealed class EncerrarBancaCommandHandler(
     AcessoAoCadastroDasBancas acesso, CadastroDaBancaSobTrava sobTrava, IAvaliacoesDaConvocacaoRepository avaliacoes,
-    IJulgamentosDeRecurso julgamentos, IReexamesDosRecursos reexames, AutoriaDoAto autoria, IUnitOfWork unidade)
+    IJulgamentosDeRecurso julgamentos, IReexamesDosRecursos reexames, IAgendaDasBancasRepository agenda,
+    AutoriaDoAto autoria, IUnitOfWork unidade)
 {
     public async Task<Result> Handle(EncerrarBancaCommand comando, CancellationToken cancellationToken)
     {
@@ -58,15 +59,16 @@ public sealed class EncerrarBancaCommandHandler(
         return await ConferirPendenciasAsync(cadastro, cancellationToken).ConfigureAwait(false);
     }
 
-    // As três contagens acontecem sempre, para a recusa dizer de uma vez tudo o que falta.
+    // As contagens acontecem sempre, para a recusa dizer de uma vez tudo o que falta.
     private async Task<Result> ConferirPendenciasAsync(CadastroDaBanca cadastro, CancellationToken cancellationToken)
     {
         int pessoas = await avaliacoes.ContarSemResultadoNaBancaAsync(cadastro.Id, cancellationToken).ConfigureAwait(false);
         int doJulgamento = await julgamentos
             .ContarSemDecisaoNaBancaAsync(cadastro.ProcessoSeletivoId, cadastro.Id, cancellationToken).ConfigureAwait(false);
         int doReexame = await reexames.ContarSemConclusaoNaBancaAsync(cadastro.Id, cancellationToken).ConfigureAwait(false);
-        return pessoas == 0 && doJulgamento == 0 && doReexame == 0
+        int marcadas = await agenda.ContarSessoesMarcadasAsync(cadastro.Id, autoria.Agora(), cancellationToken).ConfigureAwait(false);
+        return pessoas == 0 && doJulgamento == 0 && doReexame == 0 && marcadas == 0
             ? Result.Success()
-            : Result.Failure(CadastroDaBancaErrors.BancaComPendencias(pessoas, doJulgamento, doReexame));
+            : Result.Failure(CadastroDaBancaErrors.BancaComPendencias(pessoas, doJulgamento, doReexame, marcadas));
     }
 }

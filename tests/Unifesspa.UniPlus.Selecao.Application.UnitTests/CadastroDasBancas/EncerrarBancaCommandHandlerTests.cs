@@ -31,12 +31,15 @@ public sealed class EncerrarBancaCommandHandlerTests
         recusas.Should().BeEquivalentTo(RecusasNaOrdem, static opcoes => opcoes.WithStrictOrdering());
     }
 
-    [Theory(DisplayName = "A recusa diz quantas pessoas esperam o resultado, e nada é gravado")]
-    [InlineData(1, "A banca ainda tem 1 pessoa sem resultado.")]
-    [InlineData(12, "A banca ainda tem 12 pessoas sem resultado.")]
-    public async Task Encerrar_ComPendencias_DizQuantas(int pessoas, string mensagem)
+    [Theory(DisplayName = "A recusa diz quantas pessoas esperam o resultado e quantas sessões estão marcadas, e nada é gravado")]
+    [InlineData(1, 0, "A banca ainda tem 1 pessoa sem resultado.")]
+    [InlineData(12, 0, "A banca ainda tem 12 pessoas sem resultado.")]
+    [InlineData(0, 1, "A banca ainda tem 1 sessão marcada.")]
+    [InlineData(2, 3, "A banca ainda tem 2 pessoas sem resultado e 3 sessões marcadas.")]
+    public async Task Encerrar_ComPendencias_DizQuantas(int pessoas, int sessoes, string mensagem)
     {
         _cenario.DeixarSemResultado(_cenario.Documental, pessoas);
+        _cenario.MarcarSessoes(_cenario.Documental, sessoes);
 
         Result recusa = await _cenario.Encerrar(_cenario.Documental);
 
