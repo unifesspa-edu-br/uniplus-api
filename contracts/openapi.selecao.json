@@ -25311,6 +25311,400 @@
         ]
       }
     },
+    "/api/selecao/processos-seletivos/{processoSeletivoId}/resultados-preliminares": {
+      "get": {
+        "tags": [
+          "Resultados preliminares"
+        ],
+        "operationId": "ListarResultadosPreliminares",
+        "parameters": [
+          {
+            "name": "processoSeletivoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/vnd.uniplus.resultados-preliminares-do-processo.v1\u002Bjson": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ResultadoPreliminarDaChamadaDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "Not Acceptable",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/chamadas/{chamadaId}/produtos/{produtoId}/resultado-preliminar": {
+      "get": {
+        "tags": [
+          "Resultados preliminares"
+        ],
+        "operationId": "ObterResultadoPreliminarDaChamada",
+        "parameters": [
+          {
+            "name": "processoSeletivoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "faseId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "chamadaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "produtoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/vnd.uniplus.resultado-preliminar-da-chamada.v1\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConferenciaDoResultadoPreliminarDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "Not Acceptable",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/chamadas/{chamadaId}/produtos/{produtoId}/resultado-preliminar/pessoas": {
+      "get": {
+        "tags": [
+          "Resultados preliminares"
+        ],
+        "operationId": "ListarPessoasDoResultadoPreliminar",
+        "parameters": [
+          {
+            "name": "processoSeletivoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "faseId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "chamadaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "produtoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "Cursor opaco AES-GCM emitido pelo servidor no header Link da p\u00E1gina anterior. Ausente na primeira p\u00E1gina. Cliente trata como string opaca \u2014 n\u00E3o decodificar (ADR-0026, ADR-0031).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Tamanho m\u00E1ximo da p\u00E1gina de resultados. Limites configurados em CursorPaginationOptions; valores fora do intervalo retornam 422 com code uniplus.pagination.limit_invalido (ADR-0026).",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "direction",
+            "in": "query",
+            "description": "Dire\u00E7\u00E3o de navega\u00E7\u00E3o keyset (ADR-0089): \u0027next\u0027 (default) avan\u00E7a, \u0027prev\u0027 retrocede. Normalmente o cliente apenas segue o cursor opaco do rel=\u0022prev\u0022/rel=\u0022next\u0022 do header Link \u2014 que j\u00E1 inclui o direction correto.",
+            "schema": {
+              "enum": [
+                "next",
+                "prev"
+              ],
+              "type": "string",
+              "default": "next"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "Link": {
+                "description": "Links de navega\u00E7\u00E3o da pagina\u00E7\u00E3o (RFC 5988/8288). rel=\u0022self\u0022 sempre presente; rel=\u0022prev\u0022/rel=\u0022next\u0022 quando h\u00E1 p\u00E1gina anterior/pr\u00F3xima (ADR-0089). Cada link carrega o cursor opaco no par\u00E2metro \u0060cursor\u0060 e o \u0060direction\u0060 correspondente (ADR-0026).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Page-Size": {
+                "description": "Quantidade de itens retornados na p\u00E1gina atual (sempre menor ou igual ao limit efetivo).",
+                "schema": {
+                  "type": "integer",
+                  "format": "int32"
+                }
+              }
+            },
+            "content": {
+              "application/vnd.uniplus.pessoas-do-resultado-preliminar.v1\u002Bjson": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PessoaDoResultadoPreliminarDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "Not Acceptable",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Gone",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-uniplus-paginated": true
+      }
+    },
     "/api/selecao/processos-seletivos/{processoId}/fases/{faseId}/bancas/{bancaId}/substituicoes": {
       "post": {
         "tags": [
@@ -27695,6 +28089,25 @@
           }
         }
       },
+      "AguardamEncaminhamentoDto": {
+        "required": [
+          "esperandoBanca",
+          "naoDeterminado"
+        ],
+        "type": "object",
+        "properties": {
+          "esperandoBanca": {
+            "type": "integer",
+            "description": "Pessoas que ainda v\u00E3o a alguma banca prevista no edital: o sistema as encaminha quando a banca estiver pronta, ou algu\u00E9m indica a banca.",
+            "format": "int32"
+          },
+          "naoDeterminado": {
+            "type": "integer",
+            "description": "Pessoas para as quais n\u00E3o se sabe a que banca enviar, porque os dados da inscri\u00E7\u00E3o n\u00E3o bastam ou porque o edital n\u00E3o tem banca para a modalidade delas. Esperar n\u00E3o resolve: a unidade precisa corrigir a causa.",
+            "format": "int32"
+          }
+        }
+      },
       "AjusteDoQuadroFixadoDto": {
         "required": [
           "vagasRetiradas",
@@ -27979,6 +28392,30 @@
           },
           "formaDeEncaminhamento": {
             "$ref": "#/components/schemas/FormaDeEncaminhamentoDaAnaliseDto"
+          }
+        }
+      },
+      "AnaliseDaPessoaDto": {
+        "required": [
+          "assunto",
+          "situacao",
+          "motivos"
+        ],
+        "type": "object",
+        "properties": {
+          "assunto": {
+            "description": "O tipo da banca que faz a an\u00E1lise.",
+            "$ref": "#/components/schemas/TipoDeBanca"
+          },
+          "situacao": {
+            "$ref": "#/components/schemas/SituacaoDaAnaliseDaPessoa"
+          },
+          "motivos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MotivoDaAnaliseDto"
+            },
+            "description": "Os motivos dos documentos n\u00E3o aceitos ou, sem nenhum, o do parecer. Vazia na an\u00E1lise pendente."
           }
         }
       },
@@ -29659,6 +30096,39 @@
           },
           "modoDeDeliberacao": {
             "$ref": "#/components/schemas/ModoDeDeliberacaoCodigo"
+          }
+        }
+      },
+      "BancaDoResultadoPreliminarDto": {
+        "required": [
+          "bancaId",
+          "nome",
+          "total",
+          "concluidas",
+          "faltam"
+        ],
+        "type": "object",
+        "properties": {
+          "bancaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "total": {
+            "type": "integer",
+            "description": "Avalia\u00E7\u00F5es que a banca recebeu desta chamada.",
+            "format": "int32"
+          },
+          "concluidas": {
+            "type": "integer",
+            "description": "Avalia\u00E7\u00F5es com parecer que vale. A devolvida para nova an\u00E1lise n\u00E3o conta.",
+            "format": "int32"
+          },
+          "faltam": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -31882,6 +32352,104 @@
           "vagasCortadasPorEscassez": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "ConferenciaDoResultadoPreliminarDto": {
+        "required": [
+          "chamadaId",
+          "chamadaNumero",
+          "faseNome",
+          "ciclo",
+          "fimDoEnvio",
+          "produto",
+          "politicaDeDivulgacao",
+          "bancas",
+          "totalDePessoas",
+          "contaPodeVerPessoas",
+          "impedimentos"
+        ],
+        "type": "object",
+        "properties": {
+          "chamadaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "chamadaNumero": {
+            "type": "integer",
+            "description": "N\u00FAmero da chamada na fase.",
+            "format": "int32"
+          },
+          "faseNome": {
+            "type": "string"
+          },
+          "ciclo": {
+            "type": "integer",
+            "description": "Ciclo do resultado: 1 at\u00E9 uma retifica\u00E7\u00E3o exigir novo resultado, depois o ciclo seguinte.",
+            "format": "int32"
+          },
+          "fimDoEnvio": {
+            "type": "string",
+            "description": "\u00DAltimo instante em que algu\u00E9m envia algo: o fim da chamada ou o de um formul\u00E1rio dela que termine depois.",
+            "format": "date-time"
+          },
+          "produto": {
+            "$ref": "#/components/schemas/ProdutoDoResultadoPreliminarDto"
+          },
+          "politicaDeDivulgacao": {
+            "$ref": "#/components/schemas/PoliticaDeDivulgacaoDoResultadoDto"
+          },
+          "bancas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BancaDoResultadoPreliminarDto"
+            }
+          },
+          "totalDePessoas": {
+            "type": "integer",
+            "description": "Quantas pessoas a chamada convocou. N\u00E3o \u00E9 a soma das bancas: uma pessoa pode passar por mais de uma.",
+            "format": "int32"
+          },
+          "contaPodeVerPessoas": {
+            "type": "boolean",
+            "description": "Se a conta pode ver as an\u00E1lises de cada pessoa na unidade que conduz a fase."
+          },
+          "semEnvio": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Quantas pessoas n\u00E3o enviaram todos os formul\u00E1rios obrigat\u00F3rios da chamada. Quem os enviou em outra convoca\u00E7\u00E3o n\u00E3o conta. S\u00F3 vem depois do fim do envio.",
+            "format": "int32"
+          },
+          "aguardamEncaminhamento": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Quantas pessoas enviaram todos os formul\u00E1rios obrigat\u00F3rios e ainda n\u00E3o foram a todas as bancas que devem avali\u00E1-las. S\u00F3 vem depois do fim do envio.",
+                "$ref": "#/components/schemas/AguardamEncaminhamentoDto"
+              }
+            ]
+          },
+          "prazoPrevisto": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "O prazo de recurso que a publica\u00E7\u00E3o abriria se fosse feita agora; nulo quando n\u00E3o cabe recurso ou quando o calend\u00E1rio da vers\u00E3o n\u00E3o cobre o prazo.",
+                "$ref": "#/components/schemas/PrazoPrevistoDoRecursoDto"
+              }
+            ]
+          },
+          "impedimentos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImpedimentoDoResultadoDto"
+            },
+            "description": "O que impede publicar o resultado agora, na ordem em que se resolve; vazia quando nada impede."
           }
         }
       },
@@ -43412,6 +43980,22 @@
           }
         }
       },
+      "ImpedimentoDoResultadoDto": {
+        "required": [
+          "codigo",
+          "mensagem"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "string",
+            "description": "C\u00F3digo da recusa, o mesmo que a publica\u00E7\u00E3o devolveria."
+          },
+          "mensagem": {
+            "type": "string"
+          }
+        }
+      },
       "ImpedimentoDto": {
         "required": [
           "quando",
@@ -45990,6 +46574,29 @@
           }
         }
       },
+      "MotivoDaAnaliseDto": {
+        "required": [
+          "codigo",
+          "descricao",
+          "itensDoEdital"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "string"
+          },
+          "descricao": {
+            "type": "string"
+          },
+          "itensDoEdital": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Os itens do edital que os documentos descumprem; pode vir vazia."
+          }
+        }
+      },
       "MotivoDaConfirmacaoSemValor": {
         "required": [
           "codigo",
@@ -48336,6 +48943,30 @@
           }
         }
       },
+      "ParticipacaoNoResultadoPreliminar": {
+        "required": [
+          "codigo",
+          "rotulo"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "$ref": "#/components/schemas/ParticipacaoNoResultadoPreliminarCodigo"
+          },
+          "rotulo": {
+            "type": "string"
+          }
+        }
+      },
+      "ParticipacaoNoResultadoPreliminarCodigo": {
+        "enum": [
+          "AVALIADA",
+          "PENDENTE",
+          "SEM_ENVIO"
+        ],
+        "type": "string",
+        "description": "- \u0060AVALIADA\u0060: Avaliada \u2014 Todas as an\u00E1lises por que a pessoa passa foram conclu\u00EDdas.\n- \u0060PENDENTE\u0060: Pendente \u2014 Falta concluir alguma an\u00E1lise, a pessoa ainda n\u00E3o foi \u00E0 banca dela, ou nenhuma banca deste resultado a avalia.\n- \u0060SEM_ENVIO\u0060: Sem envio \u2014 O prazo terminou, e a pessoa n\u00E3o enviou todos os formul\u00E1rios obrigat\u00F3rios da chamada."
+      },
       "PedidoDeBuscaNosCadastros": {
         "required": [
           "termo"
@@ -48844,6 +49475,64 @@
           }
         }
       },
+      "PessoaDoResultadoPreliminarDto": {
+        "type": "object",
+        "properties": {
+          "numeroInscricao": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "participacao": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ParticipacaoNoResultadoPreliminar"
+              }
+            ]
+          },
+          "analises": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/AnaliseDaPessoaDto"
+            },
+            "description": "Uma por an\u00E1lise por que a pessoa passa; vazia para quem n\u00E3o concluiu o envio."
+          }
+        }
+      },
+      "PoliticaDeDivulgacaoDoResultadoDto": {
+        "required": [
+          "numeroDaVersao",
+          "camposPublicos",
+          "justificativa"
+        ],
+        "type": "object",
+        "properties": {
+          "numeroDaVersao": {
+            "type": "integer",
+            "description": "N\u00FAmero da vers\u00E3o do edital que a chamada segue.",
+            "format": "int32"
+          },
+          "camposPublicos": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "justificativa": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "PosicaoNoArquivoNoFio": {
         "required": [
           "linha"
@@ -49054,6 +49743,25 @@
             "format": "date-time"
           },
           "encerraEm": {
+            "type": "string",
+            "description": "Primeiro instante em que o recurso n\u00E3o \u00E9 mais aceito.",
+            "format": "date-time"
+          }
+        }
+      },
+      "PrazoPrevistoDoRecursoDto": {
+        "required": [
+          "inicio",
+          "fim"
+        ],
+        "type": "object",
+        "properties": {
+          "inicio": {
+            "type": "string",
+            "description": "Primeiro instante em que o recurso \u00E9 aceito: o da publica\u00E7\u00E3o.",
+            "format": "date-time"
+          },
+          "fim": {
             "type": "string",
             "description": "Primeiro instante em que o recurso n\u00E3o \u00E9 mais aceito.",
             "format": "date-time"
@@ -50054,6 +50762,22 @@
               "type": "string"
             },
             "description": "Chaves locais das bancas que publicam, na ordem em que a lista \u00E9 mostrada; cada banca s\u00F3 uma vez. Omitir a lista e enviar lista vazia valem o mesmo; na substitui\u00E7\u00E3o integral, omitir retira a lista j\u00E1 declarada."
+          }
+        }
+      },
+      "ProdutoDoResultadoPreliminarDto": {
+        "required": [
+          "produtoId",
+          "nome"
+        ],
+        "type": "object",
+        "properties": {
+          "produtoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
+            "type": "string"
           }
         }
       },
@@ -52666,6 +53390,48 @@
         "type": "string",
         "description": "- \u0060DEFERIDA\u0060: Deferida\n- \u0060INDEFERIDA\u0060: Indeferida"
       },
+      "ResultadoPreliminarDaChamadaDto": {
+        "required": [
+          "faseId",
+          "faseNome",
+          "chamadaId",
+          "chamadaNumero",
+          "ciclo",
+          "produto",
+          "situacao"
+        ],
+        "type": "object",
+        "properties": {
+          "faseId": {
+            "type": "string",
+            "description": "Identificador da fase na vers\u00E3o vigente do edital, o mesmo das rotas da fase.",
+            "format": "uuid"
+          },
+          "faseNome": {
+            "type": "string"
+          },
+          "chamadaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "chamadaNumero": {
+            "type": "integer",
+            "description": "N\u00FAmero da chamada na fase.",
+            "format": "int32"
+          },
+          "ciclo": {
+            "type": "integer",
+            "description": "Ciclo do resultado: 1 at\u00E9 uma retifica\u00E7\u00E3o exigir novo resultado, depois o ciclo seguinte.",
+            "format": "int32"
+          },
+          "produto": {
+            "$ref": "#/components/schemas/ProdutoDoResultadoPreliminarDto"
+          },
+          "situacao": {
+            "$ref": "#/components/schemas/SituacaoDoResultadoPreliminar"
+          }
+        }
+      },
       "ResultadoSemUnanimidade": {
         "required": [
           "codigo",
@@ -53115,6 +53881,30 @@
             ]
           }
         }
+      },
+      "SituacaoDaAnaliseDaPessoa": {
+        "required": [
+          "codigo",
+          "rotulo"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "$ref": "#/components/schemas/SituacaoDaAnaliseDaPessoaCodigo"
+          },
+          "rotulo": {
+            "type": "string"
+          }
+        }
+      },
+      "SituacaoDaAnaliseDaPessoaCodigo": {
+        "enum": [
+          "DEFERIDA",
+          "INDEFERIDA",
+          "PENDENTE"
+        ],
+        "type": "string",
+        "description": "- \u0060DEFERIDA\u0060: Deferida \u2014 O parecer que vale defere.\n- \u0060INDEFERIDA\u0060: Indeferida \u2014 O parecer que vale indefere.\n- \u0060PENDENTE\u0060: Pendente \u2014 Ainda n\u00E3o h\u00E1 parecer que vale."
       },
       "SituacaoDaClassificacaoDoItem": {
         "required": [
@@ -53693,6 +54483,30 @@
         ],
         "type": "string",
         "description": "- \u0060ABERTO\u0060: Aberta \u2014 A publica\u00E7\u00E3o prevista ainda n\u00E3o foi realizada no ciclo vigente.\n- \u0060PUBLICADO\u0060: Publicada \u2014 A publica\u00E7\u00E3o prevista foi realizada no ciclo vigente."
+      },
+      "SituacaoDoResultadoPreliminar": {
+        "required": [
+          "codigo",
+          "rotulo"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "$ref": "#/components/schemas/SituacaoDoResultadoPreliminarCodigo"
+          },
+          "rotulo": {
+            "type": "string"
+          }
+        }
+      },
+      "SituacaoDoResultadoPreliminarCodigo": {
+        "enum": [
+          "EM_ENVIO",
+          "EM_AVALIACAO",
+          "PUBLICADO"
+        ],
+        "type": "string",
+        "description": "- \u0060EM_ENVIO\u0060: Em envio \u2014 O per\u00EDodo de envio da chamada, ou o de um formul\u00E1rio dela, ainda n\u00E3o terminou.\n- \u0060EM_AVALIACAO\u0060: Em avalia\u00E7\u00E3o \u2014 O per\u00EDodo de envio terminou, e o resultado do ciclo ainda n\u00E3o foi publicado.\n- \u0060PUBLICADO\u0060: Publicado \u2014 O resultado preliminar da chamada foi publicado no ciclo vigente."
       },
       "SituacaoDosPareceresDto": {
         "required": [
@@ -55765,6 +56579,9 @@
     },
     {
       "name": "RegrasCatalogo"
+    },
+    {
+      "name": "Resultados preliminares"
     },
     {
       "name": "SubstituicoesDaBanca"
