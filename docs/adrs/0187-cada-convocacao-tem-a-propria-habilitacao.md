@@ -132,3 +132,13 @@ Esta emenda substitui, no complemento de 13/12/2026, a declaração da forma de 
 A banca de destino de uma convocação é dado sensível. A banca só é lida por quem tem permissão efetiva e designação nela e por quem tem a permissão de indicar a banca, na unidade responsável pela fase; a indicação de falta de banca, por quem tem permissão para dados sensíveis na consulta da proposta.
 
 A chamada fixa a versão do edital, mas não a lista de conferência escolhida pela unidade ([ADR-0172](0172-esquema-json-versionado-do-documento-de-configuracao.md)).
+
+## Emenda 6 (2026-12-24) — entrevista marcada quando a pessoa conclui o envio
+
+**Contexto.** Escolher a banca sem olhar a agenda pode mandar a pessoa a uma banca sem horário, havendo outra livre.
+
+**Decisão.** Na análise em modo automático cuja banca faz entrevista por videoconferência, o sistema define a banca e o horário juntos, quando a pessoa conclui o envio. Ele marca o primeiro horário livre entre as bancas confirmadas e completas que atendem à modalidade dela. Se mais de uma banca tem esse horário, vai para a que tem menos pessoas candidatas da chamada e, no empate, segue a ordem do edital. Sem horário livre, o envio vale, a pessoa espera sem banca e aparece para a unidade como «sem horário».
+
+Nessas análises, esta regra vale no lugar da forma de escolher a banca prevista na emenda do modo de distribuição. Nas demais, nada muda.
+
+**Consequências.** O encaminhamento e a entrevista são gravados juntos. A análise sem duração de entrevista informada e a banca sem horários cadastrados não recebem pessoas no automático. Uma falha não desfaz o envio, e o sistema tenta de novo sem repetir a marcação.

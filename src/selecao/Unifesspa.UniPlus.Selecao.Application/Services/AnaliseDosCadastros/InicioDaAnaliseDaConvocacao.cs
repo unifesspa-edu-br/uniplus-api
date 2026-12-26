@@ -6,12 +6,13 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Kernel.Tempo;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Services.Convocacoes;
-using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 
 /// <summary>
-/// Lê o período de envio das chamadas, o de cada uma e o dos formulários obrigatórios dela, e diz a partir de que dia os cadastros podem
-/// ser analisados: enquanto a pessoa convocada pode mudar o que enviou, a banca que decide não assume, não recebe, não abre nem dá parecer.
+/// Lê o período de envio das chamadas, o de cada uma e o dos formulários obrigatórios dela, e diz o primeiro dia depois do envio: é a partir
+/// dele que a banca pode se reunir e que os cadastros podem ser analisados. Enquanto a pessoa convocada pode mudar o que enviou, a banca que
+/// decide não assume, não recebe, não abre nem dá parecer.
 /// </summary>
 public sealed class InicioDaAnaliseDaConvocacao(IChamadasPublicadasReader chamadas, IProcessoSeletivoRepository processos,
     IRegistroCodecsEnvelope registroCodecs, IResolvedorFusoInstitucional fuso)
@@ -40,40 +41,64 @@ public sealed class InicioDaAnaliseDaConvocacao(IChamadasPublicadasReader chamad
         }
 
         Result<TimeZoneInfo> zona = fuso.Resolver();
-        return zona.IsFailure
-            ? Result<IReadOnlyDictionary<Guid, InicioDaAnalise>>.Failure(zona.Error!)
-            : await LerNoFusoAsync(processoId, chamadaIds, zona.Value!, instante, cancellationToken).ConfigureAwait(false);
+        return zona.IsSuccess
+            ? Inicios(await DepoisDoEnvioAsync(processoId, chamadaIds, zona.Value!, cancellationToken).ConfigureAwait(false),
+                zona.Value!.DiaCivilDe(instante))
+            : Result<IReadOnlyDictionary<Guid, InicioDaAnalise>>.Failure(zona.Error!);
     }
 
-    private async Task<Result<IReadOnlyDictionary<Guid, InicioDaAnalise>>> LerNoFusoAsync(Guid processoId,
-        IReadOnlyCollection<Guid> chamadaIds, TimeZoneInfo zona, DateTimeOffset instante, CancellationToken cancellationToken)
+    /// <summary>
+    /// O primeiro dia depois do envio de cada chamada informada. Falha quando a versão de uma delas ou o fuso não podem ser lidos: nunca se
+    /// presume o prazo.
+    /// </summary>
+    internal async Task<Result<IReadOnlyDictionary<Guid, PrimeiroDiaPermitido>>> LerPrimeirosDiasAsync(
+        Guid processoId, IReadOnlyCollection<Guid> chamadaIds, CancellationToken cancellationToken)
+    {
+        if (chamadaIds.Count == 0)
+        {
+            return Result<IReadOnlyDictionary<Guid, PrimeiroDiaPermitido>>.Success(new Dictionary<Guid, PrimeiroDiaPermitido>());
+        }
+
+        Result<TimeZoneInfo> zona = fuso.Resolver();
+        return zona.IsSuccess
+            ? await DepoisDoEnvioAsync(processoId, chamadaIds, zona.Value!, cancellationToken).ConfigureAwait(false)
+            : Result<IReadOnlyDictionary<Guid, PrimeiroDiaPermitido>>.Failure(zona.Error!);
+    }
+
+    private async Task<Result<IReadOnlyDictionary<Guid, PrimeiroDiaPermitido>>> DepoisDoEnvioAsync(
+        Guid processoId, IReadOnlyCollection<Guid> chamadaIds, TimeZoneInfo zona, CancellationToken cancellationToken)
     {
         IReadOnlyList<ChamadaPublicadaView> publicadas = await chamadas.DoProcessoAsync(processoId, cancellationToken).ConfigureAwait(false);
         VersoesDoProcessoLidas versoes = await VersoesDoProcessoLidas
             .DoProcessoAsync(processos, registroCodecs, processoId, cancellationToken).ConfigureAwait(false);
-        return Inicios(chamadaIds.Distinct().Select(id => Publicada(publicadas, id)), versoes, zona, instante);
+        return PrimeirosDias(chamadaIds.Distinct().Select(id => Publicada(publicadas, id)), versoes, zona);
     }
 
-    private static Result<IReadOnlyDictionary<Guid, InicioDaAnalise>> Inicios(IEnumerable<ChamadaPublicadaView> publicadas,
-        VersoesDoProcessoLidas versoes, TimeZoneInfo zona, DateTimeOffset instante)
+    private static Result<IReadOnlyDictionary<Guid, PrimeiroDiaPermitido>> PrimeirosDias(
+        IEnumerable<ChamadaPublicadaView> publicadas, VersoesDoProcessoLidas versoes, TimeZoneInfo zona)
     {
-        DateOnly hoje = zona.DiaCivilDe(instante);
-        Dictionary<Guid, InicioDaAnalise> inicios = [];
+        Dictionary<Guid, PrimeiroDiaPermitido> dias = [];
         foreach (ChamadaPublicadaView chamada in publicadas)
         {
             Result<FormulariosDaChamada> pedidos = FormulariosDaConvocacao.DaChamada(PedidoDaChamada.De(chamada), versoes);
             if (pedidos.IsFailure)
             {
-                return Result<IReadOnlyDictionary<Guid, InicioDaAnalise>>.Failure(pedidos.Error!);
+                return Result<IReadOnlyDictionary<Guid, PrimeiroDiaPermitido>>.Failure(pedidos.Error!);
             }
 
-            inicios.Add(chamada.ChamadaId, new(zona.DiaCivilDe(pedidos.Value!.FimDoEnvio()).AddDays(1), hoje));
+            dias.Add(chamada.ChamadaId, PrimeiroDiaPermitido.DepoisDoEnvio(pedidos.Value!.FimDoEnvio(), zona));
         }
 
-        return Result<IReadOnlyDictionary<Guid, InicioDaAnalise>>.Success(inicios);
+        return Result<IReadOnlyDictionary<Guid, PrimeiroDiaPermitido>>.Success(dias);
     }
+
+    private static Result<IReadOnlyDictionary<Guid, InicioDaAnalise>> Inicios(
+        Result<IReadOnlyDictionary<Guid, PrimeiroDiaPermitido>> dias, DateOnly hoje) => dias.IsSuccess
+        ? Result<IReadOnlyDictionary<Guid, InicioDaAnalise>>.Success(
+            dias.Value!.ToDictionary(static daChamada => daChamada.Key, daChamada => new InicioDaAnalise(daChamada.Value.Dia, hoje)))
+        : Result<IReadOnlyDictionary<Guid, InicioDaAnalise>>.Failure(dias.Error!);
 
     private static ChamadaPublicadaView Publicada(IReadOnlyList<ChamadaPublicadaView> publicadas, Guid chamadaId) =>
         publicadas.FirstOrDefault(chamada => chamada.ChamadaId == chamadaId)
-            ?? throw new InvalidOperationException($"A chamada {chamadaId} do cadastro não foi encontrada entre as publicadas.");
+            ?? throw new InvalidOperationException($"A chamada {chamadaId} não foi encontrada entre as publicadas.");
 }

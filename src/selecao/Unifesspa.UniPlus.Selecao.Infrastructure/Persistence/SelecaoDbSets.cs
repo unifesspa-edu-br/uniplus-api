@@ -185,6 +185,12 @@ public static class SelecaoDbSets
         public DbSet<VotoDaAvaliacao> VotosDaAvaliacao => contexto.Set<VotoDaAvaliacao>();
         public DbSet<VotacaoDaAvaliacao> VotacoesDaAvaliacao => contexto.Set<VotacaoDaAvaliacao>();
 
+        public DbSet<SessaoAgendada> SessoesDaBanca => contexto.Set<SessaoAgendada>();
+
+        public DbSet<AlteracaoDaSessao> AlteracoesDaSessao => contexto.Set<AlteracaoDaSessao>();
+
+        public DbSet<ParticipanteDaSessao> ParticipantesDaSessao => contexto.Set<ParticipanteDaSessao>();
+
         public DbSet<GeracaoDeEnvioAoInep> GeracoesDeEnvioAoInep => contexto.Set<GeracaoDeEnvioAoInep>();
         public DbSet<RecebimentoDeParteDoEnvio> RecebimentosDePartesDoEnvio => contexto.Set<RecebimentoDeParteDoEnvio>();
 

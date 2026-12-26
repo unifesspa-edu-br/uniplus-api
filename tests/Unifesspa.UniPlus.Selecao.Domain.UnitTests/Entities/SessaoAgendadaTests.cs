@@ -1,0 +1,101 @@
+namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
+
+using AwesomeAssertions;
+
+using Unifesspa.UniPlus.Selecao.Domain.AgendaDasBancas;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios;
+
+using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios.SessaoAgendadaBuilder;
+
+public sealed class SessaoAgendadaTests
+{
+    [Fact]
+    public void Agendar_Presencial_GravaOsDadosEmUtcEComecaOsNumeros()
+    {
+        SessaoAgendada sessao = new SessaoAgendadaBuilder().Presencial($"  {Local}  ").Build();
+        (sessao.ProcessoSeletivoId, sessao.BancaId, sessao.ChamadaId).Should().Be((Banca.ProcessoSeletivoId, Banca.BancaId, Banca.ChamadaId));
+        (sessao.Forma, sessao.Local, sessao.LinkDaEntrevista, sessao.LinkDaDiscussao).Should().Be((FormaDaSessao.Presencial, Local, null, null));
+        (sessao.VersaoDaSessao, sessao.NumeroDoAviso, sessao.NumeroDaUltimaAlteracao).Should().Be((1, 1, 0));
+        (sessao.AgendadaPorEmissor, sessao.AgendadaPorContaId, sessao.AgendadaEm).Should().Be((Autor.Emissor, Autor.ContaId, Agora));
+        (sessao.IniciaEm, sessao.IniciaEm.Offset, sessao.TerminaEm).Should().Be((Inicio, TimeSpan.Zero, Termino));
+    }
+
+    [Fact]
+    public void Agendar_Videoconferencia_FicaSemLocalESemLinks()
+    {
+        SessaoAgendada sessao = new SessaoAgendadaBuilder().Build();
+        (sessao.Forma, sessao.Local, sessao.LinkDaEntrevista, sessao.LinkDaDiscussao).Should().Be((FormaDaSessao.Videoconferencia, null, null, null));
+    }
+
+    [Fact]
+    public void Agendar_VersaoDaConfiguracao_EADasRegrasDaChamada()
+    {
+        AvaliacaoNaAgenda avaliacao = Avaliacao();
+        SessaoAgendadaBuilder cenario = new();
+        RegrasDaChamada regras = cenario.Regras();
+        AgendamentoConferido conferido = SessaoAgendada.ConferirAgendamento(
+            Banca, cenario.Pedida(), [Pedido(avaliacao)], [avaliacao], regras, [], Agora).Value!;
+        SessaoAgendada.Agendar(conferido, Autor).Sessao.VersaoConfiguracaoId.Should().Be(regras.VersaoConfiguracaoId);
+    }
+
+    [Fact]
+    public void Agendar_DuasPessoas_CriaUmaParticipacaoParaCadaAvaliacao()
+    {
+        AvaliacaoNaAgenda[] avaliacoes = [Avaliacao(), Avaliacao()];
+        (SessaoAgendada sessao, IReadOnlyList<ParticipanteDaSessao> participantes) = new SessaoAgendadaBuilder().Presencial().Com(avaliacoes).Agendar();
+        participantes.Select(participante => participante.AvaliacaoId).Should().Equal(avaliacoes.Select(avaliacao => avaliacao.AvaliacaoId));
+        participantes.Should().OnlyContain(participante => participante.SessaoId == sessao.Id && participante.ParticipacaoAnteriorId == null
+            && participante.IncluidaPorContaId == Autor.ContaId && participante.IncluidaPorEmissor == Autor.Emissor && participante.IncluidaEm == Agora);
+    }
+
+    [Fact]
+    public void Agendar_QuemJaTemSessao_CitaAParticipacaoAnteriorEAumentaAVersaoDaOrigem()
+    {
+        (SessaoAgendada origem, AvaliacaoNaAgenda avaliacao) = ComPessoa();
+        (SessaoAgendada nova, IReadOnlyList<ParticipanteDaSessao> participantes) = new SessaoAgendadaBuilder().Com(avaliacao).Agendar();
+        participantes.Should().ContainSingle().Which.ParticipacaoAnteriorId.Should().Be(avaliacao.ParticipacaoVigente!.ParticipacaoId);
+        (origem.VersaoDaSessao, origem.NumeroDoAviso, nova.VersaoDaSessao).Should().Be((2, 1, 1));
+    }
+
+    [Fact]
+    public void Incluir_PessoasDaMesmaOrigem_AumentaUmaVezAVersaoDeCadaSessaoEMantemOAviso()
+    {
+        AvaliacaoNaAgenda[] avaliacoes = [Avaliacao(), Avaliacao()];
+        (SessaoAgendada origem, IReadOnlyList<ParticipanteDaSessao> saem) = new SessaoAgendadaBuilder().Presencial().Com(avaliacoes).Agendar();
+        AvaliacaoNaAgenda[] comSessao = [.. avaliacoes.Select((avaliacao, i) => avaliacao with { ParticipacaoVigente = new(saem[i].Id, origem) })];
+        SessaoAgendada destino = new SessaoAgendadaBuilder().Presencial().Build();
+        InclusaoConferida conferida = destino.ConferirInclusao([.. comSessao.Select(Pedido)], comSessao, PrimeiroDia, [], [], Agora).Value!;
+        destino.Incluir(conferida, Autor).Select(entra => entra.ParticipacaoAnteriorId).Should().Equal(saem.Select(sai => (Guid?)sai.Id));
+        (origem.VersaoDaSessao, destino.VersaoDaSessao, destino.NumeroDoAviso, destino.NumeroDaUltimaAlteracao).Should().Be((2, 2, 1, 0));
+    }
+
+    [Fact]
+    public void Incluir_AMesmaConferenciaDuasVezes_LancaPorErroDeProgramacao()
+    {
+        SessaoAgendada sessao = new SessaoAgendadaBuilder().Presencial().Build();
+        AvaliacaoNaAgenda avaliacao = Avaliacao();
+        InclusaoConferida conferida = sessao.ConferirInclusao([Pedido(avaliacao)], [avaliacao], PrimeiroDia, [], [], Agora).Value!;
+        sessao.Incluir(conferida, Autor);
+        FluentActions.Invoking(() => sessao.Incluir(conferida, Autor)).Should().Throw<InvalidOperationException>();
+    }
+
+    [Fact]
+    public void Vigentes_PessoaQuePassouAOutraSessao_ValeSoAUltima()
+    {
+        AvaliacaoNaAgenda avaliacao = Avaliacao();
+        (SessaoAgendada origem, IReadOnlyList<ParticipanteDaSessao> primeiras) = new SessaoAgendadaBuilder().Com(avaliacao).Agendar();
+        AvaliacaoNaAgenda comSessao = avaliacao with { ParticipacaoVigente = new(primeiras[0].Id, origem) };
+        IReadOnlyList<ParticipanteDaSessao> segundas = new SessaoAgendadaBuilder().Com(comSessao).Agendar().Participantes;
+        IReadOnlyList<ParticipanteDaSessao> deOutraPessoa = new SessaoAgendadaBuilder().Agendar().Participantes;
+        ParticipacaoVigente.Entre(new[] { primeiras[0], segundas[0], deOutraPessoa[0] }.AsQueryable()).Should().Equal(segundas[0], deOutraPessoa[0]);
+    }
+
+    private static (SessaoAgendada Sessao, AvaliacaoNaAgenda Avaliacao) ComPessoa()
+    {
+        AvaliacaoNaAgenda avaliacao = Avaliacao();
+        (SessaoAgendada sessao, IReadOnlyList<ParticipanteDaSessao> participantes) = new SessaoAgendadaBuilder().Com(avaliacao).Agendar();
+        return (sessao, avaliacao with { ParticipacaoVigente = new(participantes[0].Id, sessao) });
+    }
+}

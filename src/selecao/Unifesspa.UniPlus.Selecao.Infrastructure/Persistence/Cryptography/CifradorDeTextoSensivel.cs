@@ -6,9 +6,11 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 internal sealed class CifradorDeTextoSensivel(IUniPlusEncryptionService cifra) : ICifradorDeTextoSensivel
 {
-    public async Task<TextoSensivelCifrado> CifrarAsync(TextoSensivel texto, CancellationToken cancellationToken) =>
-        TextoSensivelCifrado.Reidratar(await cifra.EncryptAsync(SelecaoEncryptionKeys.SensiveisAesGcm, texto.ParaBytes(), cancellationToken).ConfigureAwait(false));
+    private readonly CifraDosDadosSensiveis _sensiveis = new(cifra);
 
-    public async Task<TextoSensivel> DecifrarAsync(TextoSensivelCifrado cifrado, CancellationToken cancellationToken) =>
-        TextoSensivel.DeBytes(await cifra.DecryptAsync(SelecaoEncryptionKeys.SensiveisAesGcm, cifrado.ParaBytes(), cancellationToken).ConfigureAwait(false));
+    public Task<TextoSensivelCifrado> CifrarAsync(TextoSensivel texto, CancellationToken cancellationToken) =>
+        _sensiveis.CifrarAsync(texto.ParaBytes(), TextoSensivelCifrado.Reidratar, cancellationToken);
+
+    public Task<TextoSensivel> DecifrarAsync(TextoSensivelCifrado cifrado, CancellationToken cancellationToken) =>
+        _sensiveis.DecifrarAsync(cifrado.ParaBytes(), TextoSensivel.DeBytes, cancellationToken);
 }

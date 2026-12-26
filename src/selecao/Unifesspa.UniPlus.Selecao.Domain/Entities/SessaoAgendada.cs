@@ -1,0 +1,275 @@
+namespace Unifesspa.UniPlus.Selecao.Domain.Entities;
+
+using System.Globalization;
+
+using Unifesspa.UniPlus.Kernel.Domain.Entities;
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Domain.AgendaDasBancas;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+
+/// <summary>
+/// A sessão que uma banca marcou com pessoas convocadas de uma chamada (UNI-REQ-0662). Cada operação tem dois passos: a conferência
+/// recebe os dados já lidos e devolve todas as recusas; a gravação recebe só o que foi conferido.
+/// </summary>
+/// <remarks>
+/// As conferências recebem também as recusas que quem chama já encontrou no pedido, como o campo obrigatório ausente e a quantidade
+/// de participantes, e as devolvem no lugar delas na ordem. O dado que elas recusam chega nulo e não é conferido.
+/// </remarks>
+public sealed class SessaoAgendada : EntityBase
+{
+    public const int ComprimentoMaximoDoLocal = SessaoDaBanca.ComprimentoMaximoDoLocal;
+
+    public Guid ProcessoSeletivoId { get; private init; }
+    public Guid BancaId { get; private init; }
+    public Guid ChamadaId { get; private init; }
+
+    /// <summary>A versão da configuração que rege a chamada.</summary>
+    public Guid VersaoConfiguracaoId { get; private init; }
+
+    /// <summary>A forma que a banca declara na versão da chamada; não muda depois.</summary>
+    public FormaDaSessao Forma { get; private init; }
+
+    public DateTimeOffset IniciaEm { get; private set; }
+    public DateTimeOffset TerminaEm { get; private set; }
+    public JanelaDeTempo Periodo => new(IniciaEm, TerminaEm);
+
+    /// <summary>O local da sessão presencial; nulo na videoconferência.</summary>
+    public string? Local { get; private set; }
+
+    /// <summary>O link da sala em que a pessoa convocada é ouvida; nulo enquanto não há link. Agendar e alterar não o mudam.</summary>
+    public LinkDaSalaCifrado? LinkDaEntrevista { get; private init; }
+
+    /// <summary>O link da sala em que só a banca se reúne, com as mesmas regras; a pessoa convocada nunca o vê.</summary>
+    public LinkDaSalaCifrado? LinkDaDiscussao { get; private init; }
+
+    /// <summary>Cresce em toda alteração, entrada ou saída de participante; quem altera informa a versão que leu.</summary>
+    public int VersaoDaSessao { get; private set; }
+
+    /// <summary>O ETag forte da sessão: identifica a versão dela, e não o conteúdo da resposta.</summary>
+    public string ETag => ETagDaVersao(VersaoDaSessao);
+
+    /// <summary>Cresce só quando muda algo que a pessoa convocada precisa saber.</summary>
+    public int NumeroDoAviso { get; private set; }
+
+    /// <summary>Cresce a cada alteração; zero enquanto não há nenhuma.</summary>
+    public int NumeroDaUltimaAlteracao { get; private set; }
+
+    public string AgendadaPorEmissor { get; private init; } = null!;
+    public string AgendadaPorContaId { get; private init; } = null!;
+    public DateTimeOffset AgendadaEm { get; private init; }
+
+    private SessaoAgendada() { }
+
+    /// <summary>O ETag forte de uma versão da sessão, para quem só tem o número dela.</summary>
+    public static string ETagDaVersao(int versaoDaSessao) => string.Create(CultureInfo.InvariantCulture, $"\"{versaoDaSessao}\"");
+
+    /// <param name="banca">A banca e a chamada da sessão.</param>
+    /// <param name="pedida">Os dados do pedido.</param>
+    /// <param name="participantes">As convocações do pedido.</param>
+    /// <param name="avaliacoes">As avaliações lidas dessas convocações; nula quando a quantidade ou a chamada foi recusada.</param>
+    /// <param name="regras">O que a chamada permite; nulo quando a chamada não foi informada ou não existe.</param>
+    /// <param name="recusasDoPedido">As recusas já encontradas no pedido, que saem primeiro.</param>
+    /// <param name="agora">O instante lido depois da última trava.</param>
+    public static Result<AgendamentoConferido> ConferirAgendamento(BancaNaChamada banca, SessaoPedida pedida,
+        IReadOnlyList<ParticipantePedido> participantes, IReadOnlyCollection<AvaliacaoNaAgenda>? avaliacoes, RegrasDaChamada? regras,
+        IReadOnlyList<FieldError> recusasDoPedido, DateTimeOffset agora)
+    {
+        ArgumentNullException.ThrowIfNull(pedida);
+        DateTimeOffset instante = EmUtc(agora);
+        ConferenciaDosParticipantes conferencia = ConferenciaDosParticipantes.De(banca, participantes, avaliacoes);
+        return Concluir<AgendamentoConferido>(recusasDoPedido, ConferenciaDaAgenda.DoAgendamento(pedida, conferencia, regras, instante),
+            () => new(banca, Lidas(regras), Completa(pedida), conferencia.Aceitos(), instante));
+    }
+
+    /// <summary>
+    /// Cria a sessão e as participações dela, com o primeiro número de aviso. A versão das sessões de onde saem pessoas também cresce.
+    /// </summary>
+    public static (SessaoAgendada Sessao, IReadOnlyList<ParticipanteDaSessao> Participantes) Agendar(
+        AgendamentoConferido conferido, PessoaDaBanca autor)
+    {
+        ArgumentNullException.ThrowIfNull(conferido);
+        ArgumentNullException.ThrowIfNull(autor);
+        SessaoAgendada sessao = Nova(conferido, autor);
+        sessao.Gravar(conferido.Pedida);
+        return (sessao, sessao.CriarParticipacoes(conferido.Participantes, autor, conferido.Instante));
+    }
+
+    /// <summary>Alterar a sessão ou incluir participantes exige o <c>If-Match</c>: sem ele, nada se lê nem se trava.</summary>
+    public static Result ExigirPrecondicao(PrecondicaoIfMatch precondicao)
+    {
+        ArgumentNullException.ThrowIfNull(precondicao);
+        return precondicao.Presente ? Result.Success() : Result.Failure(SessaoDaBancaErrors.PrecondicaoRequerida());
+    }
+
+    /// <summary>Confere se quem altera leu a sessão como ela está.</summary>
+    public Result ConferirPrecondicao(PrecondicaoIfMatch precondicao)
+    {
+        Result exigida = ExigirPrecondicao(precondicao);
+        return exigida.IsFailure || precondicao.Casa(ETag) ? exigida : Result.Failure(SessaoDaBancaErrors.PrecondicaoFalhou());
+    }
+
+    /// <summary>Confere a alteração do início, do término e do local, que não mudam durante a sessão.</summary>
+    /// <param name="pedida">O período do pedido, mesmo quando não muda, e o local quando muda.</param>
+    /// <param name="primeiroDia">O primeiro dia em que a banca pode se reunir.</param>
+    /// <param name="recusasDoPedido">As recusas já encontradas no pedido, que saem primeiro.</param>
+    /// <param name="agora">O instante lido depois da última trava.</param>
+    public Result<AlteracaoConferida> ConferirAlteracao(SessaoPedida pedida, PrimeiroDiaPermitido primeiroDia,
+        IReadOnlyList<FieldError> recusasDoPedido, DateTimeOffset agora)
+    {
+        ArgumentNullException.ThrowIfNull(pedida);
+        DateTimeOffset instante = EmUtc(agora);
+        SessaoPedida alterada = pedida.MantendoOLocal(Local);
+        return Concluir<AlteracaoConferida>(recusasDoPedido, ConferenciaDaAgenda.DaAlteracao(this, alterada, primeiroDia, instante),
+            () => new(this, Completa(alterada), instante));
+    }
+
+    /// <summary>
+    /// Muda a sessão e devolve o registro de como ela estava, que quem chama grava junto. O número do aviso também cresce, porque o
+    /// horário e o local interessam às pessoas da sessão.
+    /// </summary>
+    /// <param name="conferida">A alteração conferida sobre esta sessão, sem outra mudança no meio.</param>
+    /// <param name="autor">Quem altera; nulo quando é o sistema.</param>
+    public AlteracaoDaSessao Alterar(AlteracaoConferida conferida, PessoaDaBanca? autor)
+    {
+        ArgumentNullException.ThrowIfNull(conferida);
+        ExigirAMesmaSessao(conferida.SessaoId, conferida.VersaoDaSessao);
+        AlteracaoDaSessao alteracao = AlteracaoDaSessao.Registrar(this, autor, conferida.Instante);
+        Gravar(conferida.Pedida);
+        NumeroDaUltimaAlteracao = alteracao.Numero;
+        NumeroDoAviso++;
+        VersaoDaSessao++;
+        return alteracao;
+    }
+
+    /// <param name="participantes">As convocações do pedido.</param>
+    /// <param name="avaliacoes">As avaliações lidas dessas convocações; nula quando a quantidade foi recusada.</param>
+    /// <param name="primeiroDia">O primeiro dia em que a banca pode se reunir.</param>
+    /// <param name="convocacoesQueJaParticiparam">As convocações de todas as participações da sessão, inclusive as que deixaram de valer.</param>
+    /// <param name="recusasDoPedido">As recusas já encontradas no pedido, que saem depois da do momento da sessão.</param>
+    /// <param name="agora">O instante lido depois da última trava.</param>
+    public Result<InclusaoConferida> ConferirInclusao(IReadOnlyList<ParticipantePedido> participantes, IReadOnlyCollection<AvaliacaoNaAgenda>? avaliacoes,
+        PrimeiroDiaPermitido primeiroDia, IReadOnlyCollection<Guid> convocacoesQueJaParticiparam, IReadOnlyList<FieldError> recusasDoPedido, DateTimeOffset agora)
+    {
+        DateTimeOffset instante = EmUtc(agora);
+        if (RecusaParaIncluirParticipantes(instante) is { } recusa)
+        {
+            return Result<InclusaoConferida>.Failure(recusa);
+        }
+
+        ConferenciaDosParticipantes conferencia = ConferenciaDosParticipantes.De(new(ProcessoSeletivoId, BancaId, ChamadaId), participantes, avaliacoes);
+        return Concluir<InclusaoConferida>(recusasDoPedido,
+            ConferenciaDaAgenda.DaInclusao(this, conferencia, primeiroDia, convocacoesQueJaParticiparam, instante),
+            () => new(this, conferencia.Aceitos(), instante));
+    }
+
+    /// <summary>
+    /// Cria as participações conferidas. Não muda o número do aviso: cada pessoa incluída é avisada com o atual. A versão das sessões
+    /// de onde saem pessoas também cresce.
+    /// </summary>
+    public IReadOnlyList<ParticipanteDaSessao> Incluir(InclusaoConferida conferida, PessoaDaBanca autor)
+    {
+        ArgumentNullException.ThrowIfNull(conferida);
+        ArgumentNullException.ThrowIfNull(autor);
+        ExigirAMesmaSessao(conferida.SessaoId, conferida.VersaoDaSessao);
+        VersaoDaSessao++;
+        return CriarParticipacoes(conferida.Participantes, autor, conferida.Instante);
+    }
+
+    /// <summary>O que se pode fazer agora com a sessão. Incluir responde por uma pessoa que nunca esteve nela.</summary>
+    /// <param name="convocacoesQueJaParticiparam">As convocações de todas as participações da sessão, inclusive as que deixaram de valer.</param>
+    /// <param name="primeiroDia">O primeiro dia em que a banca pode se reunir.</param>
+    /// <param name="agora">O instante da consulta.</param>
+    public AcoesDaSessao Acoes(IReadOnlyCollection<Guid> convocacoesQueJaParticiparam, PrimeiroDiaPermitido primeiroDia, DateTimeOffset agora)
+    {
+        ArgumentNullException.ThrowIfNull(convocacoesQueJaParticiparam);
+        DateTimeOffset instante = EmUtc(agora);
+        int comMaisUma = convocacoesQueJaParticiparam.Distinct().Count() + 1;
+        DomainError? daSala = ConferenciaDaAgenda.Comporta(Forma, comMaisUma) ? null : SessaoDaBancaErrors.SalaDeOutraPessoa();
+        return new(
+            AcaoDaSessao.De(RecusaParaAlterarDados(instante)),
+            AcaoDaSessao.De(RecusaParaIncluirParticipantes(instante) ?? RecusaPeloPrimeiroDia(primeiroDia) ?? daSala),
+            AcaoDaSessao.De(RecusaParaPassarParticipantes(instante)));
+    }
+
+    /// <summary>Se a sessão ficou antes do primeiro dia permitido, porque o envio foi prorrogado depois de ela ser marcada.</summary>
+    public bool PrecisaRemarcar(PrimeiroDiaPermitido primeiroDia) => RecusaPeloPrimeiroDia(primeiroDia) is not null;
+
+    /// <summary>Se a sessão já tem o início, o término e o local do pedido.</summary>
+    internal bool JaEstaComo(SessaoPedida pedida) => pedida.Periodo == Periodo && string.Equals(pedida.Local, Local, StringComparison.Ordinal);
+
+    internal DomainError? RecusaPeloPrimeiroDia(PrimeiroDiaPermitido primeiroDia)
+    {
+        ArgumentNullException.ThrowIfNull(primeiroDia);
+        return primeiroDia.Admite(IniciaEm) ? null : SessaoDaBancaErrors.AntesDoDiaPermitido(primeiroDia.Dia);
+    }
+
+    internal DomainError? RecusaParaAlterarDados(DateTimeOffset agora) => EstaEmAndamento(agora) ? SessaoDaBancaErrors.EmAndamento() : null;
+
+    internal DomainError? RecusaParaPassarParticipantes(DateTimeOffset agora) =>
+        EstaEmAndamento(agora) ? SessaoDaBancaErrors.SessaoDeOrigemEmAndamento() : null;
+
+    private DomainError? RecusaParaIncluirParticipantes(DateTimeOffset agora) =>
+        Periodo.PosicaoDe(agora) == PosicaoNaJanela.Antes ? null : SessaoDaBancaErrors.JaComecouParaIncluir();
+
+    private bool EstaEmAndamento(DateTimeOffset agora) => Periodo.PosicaoDe(agora) == PosicaoNaJanela.Dentro;
+
+    private IReadOnlyList<ParticipanteDaSessao> CriarParticipacoes(IReadOnlyList<ParticipanteConferido> participantes, PessoaDaBanca autor, DateTimeOffset instante)
+    {
+        foreach (SessaoAgendada origem in participantes.Select(participante => participante.SessaoDeOrigem).OfType<SessaoAgendada>().DistinctBy(sessao => sessao.Id))
+        {
+            origem.VersaoDaSessao++;
+        }
+
+        return [.. participantes.Select(participante => ParticipanteDaSessao.Incluir(sessaoId: Id, avaliacaoId: participante.AvaliacaoId,
+            participacaoAnteriorId: participante.ParticipacaoAnteriorId, autor, instante))];
+    }
+
+    private static SessaoAgendada Nova(AgendamentoConferido conferido, PessoaDaBanca autor) =>
+        new()
+        {
+            ProcessoSeletivoId = conferido.Banca.ProcessoSeletivoId,
+            BancaId = conferido.Banca.BancaId,
+            ChamadaId = conferido.Banca.ChamadaId,
+            VersaoConfiguracaoId = conferido.VersaoConfiguracaoId,
+            Forma = conferido.Forma,
+            VersaoDaSessao = 1,
+            NumeroDoAviso = 1,
+            AgendadaPorEmissor = autor.Emissor,
+            AgendadaPorContaId = autor.ContaId,
+            AgendadaEm = conferido.Instante,
+        };
+
+    private void Gravar(SessaoPedida pedida)
+    {
+        IniciaEm = pedida.Periodo.Inicio!.Value;
+        TerminaEm = pedida.Periodo.Fim!.Value;
+        Local = pedida.Local;
+    }
+
+    private static Result<T> Concluir<T>(IReadOnlyList<FieldError> recusasDoPedido, IEnumerable<FieldError> encontradas, Func<T> conferido)
+    {
+        ArgumentNullException.ThrowIfNull(recusasDoPedido);
+        FieldError[] recusas = [.. recusasDoPedido, .. encontradas];
+        return recusas.Length > 0 ? Result<T>.ValidationFailure(recusas) : Result<T>.Success(conferido());
+    }
+
+    private static RegrasDaChamada Lidas(RegrasDaChamada? regras) =>
+        regras ?? throw new ArgumentNullException(nameof(regras), "Sem recusa no pedido, as regras da chamada precisam ter sido lidas.");
+
+    private static SessaoPedida Completa(SessaoPedida pedida) =>
+        pedida.Periodo.Completa ? pedida : throw new ArgumentException("O período incompleto precisa chegar com a recusa dele.", nameof(pedida));
+
+    private void ExigirAMesmaSessao(Guid sessaoConferidaId, int versaoConferida)
+    {
+        if (sessaoConferidaId != Id || versaoConferida != VersaoDaSessao)
+        {
+            throw new InvalidOperationException("A conferência não foi feita sobre a sessão como ela está.");
+        }
+    }
+
+    private static DateTimeOffset EmUtc(DateTimeOffset instante) => JanelaDeTempo.EmUtc(instante)!.Value;
+}

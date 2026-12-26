@@ -127,13 +127,7 @@ public enum PermissaoSelecao
         "Gera o arquivo com os CPFs completos das inscrições enviadas de uma edição do ENEM, na unidade responsável pela fase, quando a pessoa exerce a presidência da banca que consulta o INEP, titular ou vice durante a substituição registrada.",
         ClassificacaoDeProtecao.Identificador,
         BaseLegal = "Lei nº 13.709/2018 (LGPD), art. 7º, III",
-        EscopoContextoObrigatorio =
-        [
-            CamposDeContexto.UnidadeProprietariaId,
-            "processoId",
-            CamposDeContexto.FaseId,
-            CamposDeContexto.BancaId,
-        ],
+        EscopoNaBanca = EscopoNaBanca.Fase,
         VerificacoesDeContexto = [ExercicioDaPresidenciaDaBancaCheck.NomeDaVerificacao])]
     EnviosInepGerar = 12,
 
@@ -144,13 +138,7 @@ public enum PermissaoSelecao
         "Importa o arquivo de retorno do INEP com as notas do ENEM e confirma o fim da importação, na unidade responsável pela fase, quando a pessoa exerce a presidência da banca que consulta o INEP, titular ou vice durante a substituição registrada.",
         ClassificacaoDeProtecao.Pessoal,
         BaseLegal = "Lei nº 13.709/2018 (LGPD), art. 7º, III",
-        EscopoContextoObrigatorio =
-        [
-            CamposDeContexto.UnidadeProprietariaId,
-            "processoId",
-            CamposDeContexto.FaseId,
-            CamposDeContexto.BancaId,
-        ],
+        EscopoNaBanca = EscopoNaBanca.Fase,
         VerificacoesDeContexto = [ExercicioDaPresidenciaDaBancaCheck.NomeDaVerificacao])]
     NotasEnemImportar = 13,
 
@@ -264,15 +252,7 @@ public enum PermissaoSelecao
         "Alcança a avaliação de uma inscrição numa etapa, na unidade responsável pela fase, quando a pessoa está designada à banca da etapa. Não libera item algum: cada dado e cada documento sai pela permissão da sua classe.",
         ClassificacaoDeProtecao.Pessoal,
         BaseLegal = "Lei nº 13.709/2018 (LGPD), art. 7º, III",
-        EscopoContextoObrigatorio =
-        [
-            CamposDeContexto.UnidadeProprietariaId,
-            "processoId",
-            CamposDeContexto.FaseId,
-            CamposDeContexto.EtapaId,
-            CamposDeContexto.BancaId,
-            CamposDeContexto.InscricaoId,
-        ],
+        EscopoNaBanca = EscopoNaBanca.InscricaoNaEtapa,
         VerificacoesDeContexto = [DesignacaoNaBancaCheck.NomeCanonico])]
     AvaliacoesConsultar = 24,
 
@@ -312,13 +292,7 @@ public enum PermissaoSelecao
         "Consulta os lotes importados do retorno do INEP e as inscrições que ainda não apareceram em nenhum arquivo da edição, na unidade responsável pela fase, quando a pessoa está designada à banca que consulta o INEP.",
         ClassificacaoDeProtecao.Pessoal,
         BaseLegal = "Lei nº 13.709/2018 (LGPD), art. 7º, III",
-        EscopoContextoObrigatorio =
-        [
-            CamposDeContexto.UnidadeProprietariaId,
-            "processoId",
-            CamposDeContexto.FaseId,
-            CamposDeContexto.BancaId,
-        ],
+        EscopoNaBanca = EscopoNaBanca.Fase,
         VerificacoesDeContexto = [DesignacaoNaBancaCheck.NomeCanonico])]
     LotesDoRetornoDoInepConsultar = 28,
 
@@ -329,13 +303,7 @@ public enum PermissaoSelecao
         "Consulta quem gerou cada arquivo de envio ao INEP, quando e com quantos CPFs, na unidade responsável pela fase, quando a pessoa está designada à banca que consulta o INEP.",
         ClassificacaoDeProtecao.Pessoal,
         BaseLegal = "Lei nº 13.709/2018 (LGPD), art. 7º, III",
-        EscopoContextoObrigatorio =
-        [
-            CamposDeContexto.UnidadeProprietariaId,
-            "processoId",
-            CamposDeContexto.FaseId,
-            CamposDeContexto.BancaId,
-        ],
+        EscopoNaBanca = EscopoNaBanca.Fase,
         VerificacoesDeContexto = [DesignacaoNaBancaCheck.NomeCanonico])]
     EnviosDoInepConsultar = 29,
 
@@ -346,13 +314,7 @@ public enum PermissaoSelecao
         "Emite, por inscrição, o parecer da homologação das inscrições, na unidade responsável pela fase, como titular da banca designada à homologação das inscrições da fase.",
         ClassificacaoDeProtecao.Pessoal,
         BaseLegal = "Lei nº 13.709/2018 (LGPD), art. 7º, III",
-        EscopoContextoObrigatorio =
-        [
-            CamposDeContexto.UnidadeProprietariaId,
-            "processoId",
-            CamposDeContexto.FaseId,
-            CamposDeContexto.BancaId,
-        ],
+        EscopoNaBanca = EscopoNaBanca.Fase,
         VerificacoesDeContexto = [DesignacaoNaBancaCheck.NomeCanonico])]
     InscricoesEmitirParecerDeHomologacaoInscricao = 30,
 
@@ -363,13 +325,7 @@ public enum PermissaoSelecao
         "Escolher a linha do retorno do INEP de cada curso quando a mesma pessoa tem duas linhas",
         ClassificacaoDeProtecao.Pessoal,
         BaseLegal = "Lei nº 13.709/2018 (LGPD), art. 7º, III",
-        EscopoContextoObrigatorio =
-        [
-            CamposDeContexto.UnidadeProprietariaId,
-            "processoId",
-            CamposDeContexto.FaseId,
-            CamposDeContexto.BancaId,
-        ],
+        EscopoNaBanca = EscopoNaBanca.Fase,
         VerificacoesDeContexto = [DesignacaoNaBancaCheck.NomeCanonico])]
     NotasEnemResolverConflito = 31,
 
@@ -380,7 +336,7 @@ public enum PermissaoSelecao
         "Consulta a classificação das inscrições do processo seletivo e as pendências que impedem calculá-la, na unidade responsável pela fase do resultado, mesmo quando ela não é a unidade proprietária do processo.",
         ClassificacaoDeProtecao.Pessoal,
         BaseLegal = "Lei nº 13.709/2018 (LGPD), art. 7º, III",
-        EscopoContextoObrigatorio = [CamposDeContexto.UnidadeProprietariaId, "processoId"])]
+        EscopoContextoObrigatorio = [CamposDeContexto.UnidadeProprietariaId, CamposDeContexto.ProcessoId])]
     ClassificacaoConsultar = 32,
 
     /// <summary>Pedir o cálculo da classificação das inscrições.</summary>
@@ -390,7 +346,7 @@ public enum PermissaoSelecao
         "Pede o cálculo da classificação das inscrições do processo seletivo, na unidade responsável pela fase do resultado, mesmo quando ela não é a unidade proprietária do processo. Cada cálculo fica registrado e não altera os anteriores.",
         ClassificacaoDeProtecao.Pessoal,
         BaseLegal = "Lei nº 13.709/2018 (LGPD), art. 7º, III",
-        EscopoContextoObrigatorio = [CamposDeContexto.UnidadeProprietariaId, "processoId"])]
+        EscopoContextoObrigatorio = [CamposDeContexto.UnidadeProprietariaId, CamposDeContexto.ProcessoId])]
     ClassificacaoCalcular = 33,
 
     /// <summary>Emitir, por inscrição, o parecer sobre a classificação calculada.</summary>
@@ -417,14 +373,7 @@ public enum PermissaoSelecao
         "Vê a lista dos cadastros que a banca recebeu, com o número e o nome de cada pessoa, a situação e com quem cada um está, e assume os disponíveis, na unidade responsável pela fase, quando a pessoa está designada à banca da etapa.",
         ClassificacaoDeProtecao.Sensivel,
         BaseLegal = "Lei nº 13.709/2018 (LGPD), art. 11, II, a",
-        EscopoContextoObrigatorio =
-        [
-            CamposDeContexto.UnidadeProprietariaId,
-            "processoId",
-            CamposDeContexto.FaseId,
-            CamposDeContexto.EtapaId,
-            CamposDeContexto.BancaId,
-        ],
+        EscopoNaBanca = EscopoNaBanca.Etapa,
         VerificacoesDeContexto = [DesignacaoNaBancaCheck.NomeCanonico])]
     AvaliacoesAvaliar = 35,
 
@@ -435,14 +384,7 @@ public enum PermissaoSelecao
         "Vê a lista dos cadastros que a banca recebeu, abre qualquer um deles e os atribui e redistribui com justificativa, na unidade responsável pela fase, quando a pessoa está na presidência ou na vice-presidência da banca da etapa ou substitui uma delas.",
         ClassificacaoDeProtecao.Sensivel,
         BaseLegal = "Lei nº 13.709/2018 (LGPD), art. 11, II, a",
-        EscopoContextoObrigatorio =
-        [
-            CamposDeContexto.UnidadeProprietariaId,
-            "processoId",
-            CamposDeContexto.FaseId,
-            CamposDeContexto.EtapaId,
-            CamposDeContexto.BancaId,
-        ],
+        EscopoNaBanca = EscopoNaBanca.Etapa,
         VerificacoesDeContexto = [ConducaoDoTrabalhoDaBancaCheck.NomeDaVerificacao])]
     AvaliacoesConduzir = 36,
 
@@ -473,4 +415,36 @@ public enum PermissaoSelecao
         ],
         VerificacoesDeContexto = [IntegranteDaBancaCheck.NomeDaVerificacao])]
     ConvocadosDaAvaliacaoBiopsicossocialConsultar = 41,
+
+    /// <summary>Agendar as sessões das bancas com as pessoas convocadas.</summary>
+    [Permissao(
+        "selecao:sessoes-da-banca:agendar",
+        "Agendar as sessões das bancas",
+        "Marca e altera as sessões em que as bancas recebem as pessoas convocadas, na unidade que cuida das bancas. Sozinha, não abre a agenda de nenhuma banca: é preciso também estar designado à banca ou ter a permissão de indicar a banca das pessoas convocadas, porque a agenda mostra quem está em cada banca. Não abre os links das salas.",
+        ClassificacaoDeProtecao.Sensivel,
+        BaseLegal = "Lei nº 13.709/2018 (LGPD), art. 11, II, a",
+        EscopoNaBanca = EscopoNaBanca.Etapa)]
+    SessoesDaBancaAgendar = 42,
+
+    /// <summary>Consultar as sessões da banca a que a pessoa está designada.</summary>
+    [Permissao(
+        "selecao:sessoes-da-banca:consultar",
+        "Consultar as sessões da banca",
+        "Vê as sessões da banca, o número de inscrição e o nome de quem participa de cada uma e os links das salas, na unidade que cuida das bancas, quando a pessoa está designada à banca da etapa. Serve para a banca saber quem recebe, quando e onde.",
+        ClassificacaoDeProtecao.Sensivel,
+        BaseLegal = "Lei nº 13.709/2018 (LGPD), art. 11, II, a",
+        EscopoNaBanca = EscopoNaBanca.Etapa,
+        VerificacoesDeContexto = [DesignacaoNaBancaCheck.NomeCanonico])]
+    SessoesDaBancaConsultar = 43,
+
+    /// <summary>Agendar as sessões da banca que a pessoa conduz.</summary>
+    [Permissao(
+        "selecao:sessoes-da-banca:conduzir",
+        "Agendar as sessões da banca que conduz",
+        "Marca e altera as sessões em que a banca recebe as pessoas convocadas, escolhe quem participa de cada uma, vê o número de inscrição e o nome de quem tem e de quem não tem sessão, na unidade que cuida das bancas, quando a pessoa está na presidência ou na vice-presidência da banca da etapa ou substitui uma delas. Serve para a banca organizar o próprio atendimento e não abre os links das salas.",
+        ClassificacaoDeProtecao.Sensivel,
+        BaseLegal = "Lei nº 13.709/2018 (LGPD), art. 11, II, a",
+        EscopoNaBanca = EscopoNaBanca.Etapa,
+        VerificacoesDeContexto = [ConducaoDoTrabalhoDaBancaCheck.NomeDaVerificacao])]
+    SessoesDaBancaConduzir = 44,
 }

@@ -3,7 +3,6 @@ namespace Unifesspa.UniPlus.Selecao.Application.Queries.CapacidadesNaBanca;
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
-using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Application.Services.CadastrosDaBanca;
 
@@ -19,24 +18,35 @@ public static class ObterCapacidadesNaBancaQueryHandler
     public static async Task<Result<CapacidadesNaBancaDto>> Handle(
         ObterCapacidadesNaBancaQuery query,
         ResolvedorDoAtoDaBancaDoInep contextos,
-        ResolvedorDoAtoDaBancaDaHomologacao homologacao,
+        BancasEmQueAPessoaEmiteParecer parecer,
         BancasEmQueAPessoaAvalia avaliacao,
-        ResolvedorDoAtoDaBancaDaClassificacao classificacao,
+        ResolvedorDoAtoDaAgendaDasBancas agenda,
         IVerificadorDeAcesso verificador,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
+        ArgumentNullException.ThrowIfNull(parecer);
         ArgumentNullException.ThrowIfNull(avaliacao);
 
         Guid processoId = query.ProcessoSeletivoId;
         Result<CapacidadesNaBancaDto> doInep = await DoInepAsync(contextos, verificador, processoId, cancellationToken).ConfigureAwait(false);
         if (doInep.IsFailure) return doInep;
-        Result<IReadOnlyList<BancaParaEmitirParecerDto>> deHomologacao = await DaHomologacaoAsync(homologacao, verificador, processoId, cancellationToken).ConfigureAwait(false);
+        Result<IReadOnlyList<BancaParaEmitirParecerDto>> deHomologacao = await parecer.DaHomologacaoAsync(processoId, cancellationToken).ConfigureAwait(false);
         if (deHomologacao.IsFailure) return Result<CapacidadesNaBancaDto>.Failure(deHomologacao.Error!);
         Result<IReadOnlyList<BancaDeAvaliacaoDto>> deAvaliacao = await avaliacao.ConsultarAsync(processoId, cancellationToken).ConfigureAwait(false);
         if (deAvaliacao.IsFailure) return Result<CapacidadesNaBancaDto>.Failure(deAvaliacao.Error!);
-        return Combinar(doInep.Value!, deHomologacao.Value!, deAvaliacao.Value!,
-            await DaClassificacaoAsync(classificacao, verificador, processoId, cancellationToken).ConfigureAwait(false));
+        Result<CapacidadesNaBancaDto> semAsSessoes = Combinar(doInep.Value!, deHomologacao.Value!, deAvaliacao.Value!, await parecer.DaClassificacaoAsync(processoId, cancellationToken).ConfigureAwait(false));
+        return ComAsSessoes(semAsSessoes,
+            await CapacidadesNaAgendaDasBancas.ConsultarAsync(agenda, verificador, processoId, cancellationToken).ConfigureAwait(false));
+    }
+
+    private static Result<CapacidadesNaBancaDto> ComAsSessoes(
+        Result<CapacidadesNaBancaDto> capacidades, Result<IReadOnlyList<BancaComSessoesDto>> comSessoes)
+    {
+        if (capacidades.IsFailure) return capacidades;
+        return comSessoes.IsSuccess
+            ? Result<CapacidadesNaBancaDto>.Success(capacidades.Value! with { BancasComSessoes = comSessoes.Value! })
+            : Result<CapacidadesNaBancaDto>.Failure(comSessoes.Error!);
     }
 
     private static async Task<Result<CapacidadesNaBancaDto>> DoInepAsync(
@@ -47,24 +57,6 @@ public static class ObterCapacidadesNaBancaQueryHandler
         return doProcesso.IsFailure
             ? Result<CapacidadesNaBancaDto>.Failure(doProcesso.Error!)
             : await CapacidadesNosAtosDoInep.ConsultarAsync(verificador, processoId, doProcesso.Value!, cancellationToken).ConfigureAwait(false);
-    }
-
-    private static async Task<Result<IReadOnlyList<BancaParaEmitirParecerDto>>> DaHomologacaoAsync(
-        ResolvedorDoAtoDaBancaDaHomologacao homologacao, IVerificadorDeAcesso verificador, Guid processoId, CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(homologacao);
-        return await CapacidadeDeEmitirParecer.ConsultarAsync(
-            verificador, processoId, await homologacao.ContextosAsync(processoId, cancellationToken).ConfigureAwait(false),
-            PermissaoSelecao.InscricoesEmitirParecerDeHomologacaoInscricao, cancellationToken).ConfigureAwait(false);
-    }
-
-    private static async Task<Result<IReadOnlyList<BancaParaEmitirParecerDto>>> DaClassificacaoAsync(
-        ResolvedorDoAtoDaBancaDaClassificacao classificacao, IVerificadorDeAcesso verificador, Guid processoId, CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(classificacao);
-        return await CapacidadeDeEmitirParecer.ConsultarAsync(
-            verificador, processoId, await classificacao.ContextosAsync(processoId, cancellationToken).ConfigureAwait(false),
-            PermissaoSelecao.InscricoesEmitirParecerDeClassificacao, cancellationToken).ConfigureAwait(false);
     }
 
     private static Result<CapacidadesNaBancaDto> Combinar(

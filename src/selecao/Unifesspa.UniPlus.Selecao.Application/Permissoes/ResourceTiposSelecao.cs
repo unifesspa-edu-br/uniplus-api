@@ -36,4 +36,7 @@ public static class ResourceTiposSelecao
 
     /// <summary>Tipo <c>banca-da-fase</c>.</summary>
     public const string BancaDaFase = "banca-da-fase";
+
+    /// <summary>Tipo <c>sessao-da-banca</c>.</summary>
+    public const string SessaoDaBanca = "sessao-da-banca";
 }

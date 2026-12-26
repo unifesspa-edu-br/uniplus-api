@@ -1,0 +1,49 @@
+namespace Unifesspa.UniPlus.Selecao.Application.Services.AgendaDasBancas;
+
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Application.DTOs.AgendaDasBancas;
+using Unifesspa.UniPlus.Selecao.Domain.AgendaDasBancas;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+
+/// <summary>Confere e grava uma sessão nova, com os bloqueios já tomados (<see cref="TravasDaAgenda"/>).</summary>
+public sealed class AgendamentoDaSessao(
+    AcessoAAgendaSobTrava acessos, IAgendaDasBancasRepository agenda, LeituraDasRegrasDaChamada chamadas, LocalDaSessaoPresencial locais,
+    GravacaoDaAgenda gravacao)
+{
+    internal async Task<Result<SessaoDaBancaGravadaDto>> AgendarAsync(
+        PedidoDeAgendamento pedido, PessoaDaBanca autora, DateTimeOffset instante, CancellationToken cancellationToken)
+    {
+        if (await acessos.RecusaAsync(pedido.Acesso, pedido.Banca.ProcessoSeletivoId, instante, cancellationToken).ConfigureAwait(false) is { } recusa)
+        {
+            return Result<SessaoDaBancaGravadaDto>.Failure(recusa);
+        }
+
+        Result<AgendamentoConferido> conferido = await ConferirAsync(pedido, instante, cancellationToken).ConfigureAwait(false);
+        return conferido.IsSuccess
+            ? await GravarAsync(conferido.Value!, autora, cancellationToken).ConfigureAwait(false)
+            : Result<SessaoDaBancaGravadaDto>.ValidationFailure(conferido.Errors);
+    }
+
+    private async Task<Result<AgendamentoConferido>> ConferirAsync(PedidoDeAgendamento pedido, DateTimeOffset instante, CancellationToken cancellationToken)
+    {
+        RegrasDaChamada? regras = pedido.ChamadaInformada
+            ? await chamadas.LerAsync(pedido.Banca, cancellationToken).ConfigureAwait(false) : null;
+        IReadOnlyList<AvaliacaoNaAgenda>? avaliacoes = pedido is { ChamadaInformada: true, Participantes.QuantidadeAceita: true }
+            ? await agenda.ListarAvaliacoesNaAgendaAsync(pedido.Banca, pedido.Participantes.ConvocacaoIds, cancellationToken).ConfigureAwait(false) : null;
+        SessaoPedida sessao = regras is null ? pedido.Sessao : await locais
+            .CompletarAsync(pedido.Sessao, regras.Forma, pedido.Banca, regras.VersaoConfiguracaoId, cancellationToken).ConfigureAwait(false);
+        return SessaoAgendada.ConferirAgendamento(pedido.Banca, sessao, pedido.Participantes.Todos, avaliacoes, regras, pedido.Recusas, instante);
+    }
+
+    // A sessão nova não disputa com ninguém: a que pode ter mudado é a de onde alguém sai.
+    private Task<Result<SessaoDaBancaGravadaDto>> GravarAsync(
+        AgendamentoConferido conferido, PessoaDaBanca autora, CancellationToken cancellationToken)
+    {
+        (SessaoAgendada sessao, IReadOnlyList<ParticipanteDaSessao> participantes) = SessaoAgendada.Agendar(conferido, autora);
+        agenda.Adicionar(sessao, participantes);
+        return gravacao.GravarAsync(sessao, SessaoDaBancaErrors.ParticipacaoCitadaNaoVigente(), cancellationToken);
+    }
+}
