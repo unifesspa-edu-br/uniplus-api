@@ -38,16 +38,18 @@ public sealed class CadastroForaDoLugarDaRotaEndpointTests(CascadingFixture fixt
         await ConferirQueAbreNaBancaDeleAsync(cenario.Leitura, daAnalise);
     }
 
-    [Fact(DisplayName = "O cadastro e o arquivo de quem está nas duas bancas não abrem pela rota da outra etapa")]
-    public async Task Abrir_CadastroEArquivoPelaRotaDeOutraEtapa_RespondeComoInexistente()
+    [Fact(DisplayName = "O cadastro, o arquivo e o CPF de quem está nas duas bancas não abrem pela rota da outra etapa")]
+    public async Task Abrir_CadastroArquivoECpfPelaRotaDeOutraEtapa_RespondeComoInexistente()
     {
         await using ArquivosDoCadastroDeTeste cenario = await CriarComPreAnaliseAsync(fixture, TipoDeBanca.AnaliseDocumental);
         CadastroComArquivos cadastro = await cenario.NovoAsync(
             await cenario.Leitura.HabilitarAsync(), SituacaoDoArquivoDoCandidato.Verificado);
+        await cenario.IdentificarAsync(cadastro);
         VinculosDaBanca outra = await DesignarNaHeteroidentificacaoAsync(cenario, FuncaoNaBanca.Presidencia);
 
         await ConferirQueAbreNaBancaDeleAsync(cenario.Leitura, cadastro);
         await ConferirComoInexistentesAsync(cenario.Leitura, outra, cadastro);
+        await ConferirCpfSoNaBancaDeleAsync(cenario.Leitura, outra, cadastro);
     }
 
     [Fact(DisplayName = "A etapa que não é a da banca da rota recebe a recusa do processo inexistente, no cadastro e no arquivo")]
@@ -94,6 +96,18 @@ public sealed class CadastroForaDoLugarDaRotaEndpointTests(CascadingFixture fixt
             using HttpResponseMessage resposta = await leitura.ObterAsync(caminho);
             resposta.StatusCode.Should().Be(HttpStatusCode.OK, await resposta.Content.ReadAsStringAsync());
         }
+    }
+
+    private static async Task ConferirCpfSoNaBancaDeleAsync(LeituraPelaRotaDeTeste leitura, VinculosDaBanca outra, CadastroComArquivos cadastro)
+    {
+        string caminho = $"{Cadastro(cadastro.CadastroId)}/cpf/revelacao";
+        using HttpResponseMessage naDele = await leitura.Pessoa.EnviarAsync(leitura.Rota(caminho), corpo: null, comChave: false);
+        using HttpResponseMessage naOutra = await leitura.Pessoa.EnviarAsync(
+            Rota(leitura, outra.EtapaId!.Value, outra, caminho), corpo: null, comChave: false);
+
+        naDele.StatusCode.Should().Be(HttpStatusCode.OK, await naDele.Content.ReadAsStringAsync());
+        naOutra.StatusCode.Should().Be(HttpStatusCode.NotFound, await naOutra.Content.ReadAsStringAsync());
+        (await AssuncaoPelaRotaDeTeste.CorpoAsync(naOutra)).GetProperty("code").GetString().Should().Be(CadastroNaoEncontrado);
     }
 
     private static string[] Caminhos(Guid cadastro, Guid arquivo) => [Cadastro(cadastro), Caminho(cadastro, arquivo)];
