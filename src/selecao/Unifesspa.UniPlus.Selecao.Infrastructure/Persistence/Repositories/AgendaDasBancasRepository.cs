@@ -60,6 +60,14 @@ internal sealed class AgendaDasBancasRepository(UniPlusDbContext contexto, IOpti
         return [.. lidas.Select(static lida => new PresencaDaParticipacao(lida.ParticipacaoId, lida.UltimoNumero ?? 0, lida.Vigente))];
     }
 
+    public Task<int> ContarSessoesMarcadasAsync(Guid bancaId, DateTimeOffset agora, CancellationToken cancellationToken)
+    {
+        IQueryable<ParticipanteDaSessao> vigentes = ParticipacaoVigente.Entre(contexto.ParticipantesDaSessao);
+        return contexto.SessoesDaBanca
+            .Where(sessao => sessao.BancaId == bancaId && sessao.TerminaEm > agora && vigentes.Any(vigente => vigente.SessaoId == sessao.Id))
+            .CountAsync(cancellationToken);
+    }
+
     public Task<bool> HaFaltaVigenteAsync(Guid sessaoId, CancellationToken cancellationToken) =>
         FaltasDaSessao(sessaoId).AnyAsync(cancellationToken);
 

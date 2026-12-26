@@ -17595,11 +17595,11 @@
       "codigo": "uniplus.selecao.cadastro_de_bancas.banca_com_pendencias",
       "requisitos": [],
       "oQueAconteceu": [
-        "A banca ainda tem trabalho por fazer: pessoas sem o resultado dela, julgamentos de recurso sem decisão ou reexames de recurso sem conclusão. Por isso não pode ser encerrada. Nada mudou.",
+        "A banca ainda tem trabalho por fazer: pessoas sem o resultado dela, julgamentos de recurso sem decisão, reexames de recurso sem conclusão ou sessões marcadas que não terminaram. Por isso não pode ser encerrada. Nada mudou.",
         "A mensagem da resposta diz quantos são, em cada caso."
       ],
       "comoResolver": [
-        "Conclua na banca a análise das pessoas, decida os julgamentos de recurso e conclua os reexames; depois tente encerrá-la de novo. O reexame só se faz depois do fim do prazo do recurso."
+        "Conclua na banca a análise das pessoas, decida os julgamentos de recurso, conclua os reexames e espere terminarem as sessões marcadas; depois tente encerrá-la de novo. O reexame só se faz depois do fim do prazo do recurso."
       ],
       "ondeAparece": [
         "Ao encerrar uma banca"

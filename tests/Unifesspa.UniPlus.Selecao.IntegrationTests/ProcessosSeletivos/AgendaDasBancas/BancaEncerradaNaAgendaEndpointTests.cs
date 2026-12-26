@@ -34,6 +34,7 @@ public sealed class BancaEncerradaNaAgendaEndpointTests(CascadingFixture fixture
         using HttpResponseMessage resposta = await agenda.GravarAsync("encerramento", new { });
 
         await ConferirRecusaAsync(resposta, "uniplus.selecao.cadastro_de_bancas.banca_com_pendencias");
+        (await resposta.Content.ReadAsStringAsync()).Should().Contain("1 pessoa sem resultado e 1").And.Contain("marcada");
     }
 
     [Theory(DisplayName = "A banca encerrada não marca, não altera e não recebe pessoa na sessão")]
