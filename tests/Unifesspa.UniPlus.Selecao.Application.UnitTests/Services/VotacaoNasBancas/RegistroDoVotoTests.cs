@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.VotacaoNasBancas;
 
+using System.Text.Json;
+
 using AwesomeAssertions;
 
 using NSubstitute;
@@ -132,6 +134,45 @@ public sealed class RegistroDoVotoTests
             .Should().Equal(AvaliacaoDaConvocacaoErrors.SemEnvio().Code);
         await NadaGravadoAsync(caso);
     }
+
+    [Fact]
+    public async Task Votar_PessoaComFalta_Recusa() => await RecusaAsync(
+        caso =>
+        {
+            RegistrarAFalta(caso);
+            return caso.Cenario.Atos.VotarAsync(caso.Cadastro);
+        },
+        AvaliacaoDaConvocacaoErrorCodes.FaltaRegistrada);
+
+    [Fact(DisplayName = "As recusas saem juntas: conteúdo, situação, falta e lugar")]
+    public async Task Votar_PessoaComFaltaEOutrasRecusas_DevolveASequenciaInteira()
+    {
+        CenarioDeVotacaoDeTeste caso = CenarioDeVotacaoDeTeste.Criar();
+        caso.Cenario.PublicarResultado(caso.Cadastro);
+        caso.Cenario.SituacaoDaInscricao = SituacaoInscricao.Cancelada;
+        RegistrarAFalta(caso);
+        caso.Cenario.AtuarComo(caso.Cenario.Atos.Suplente());
+
+        Codigos(await caso.Cenario.Atos.VotarAsync(caso.Cadastro, observacao: null)).Should().Equal(
+            CodigosDeValidacao.Obrigatorio, AvaliacaoDaConvocacaoErrors.ResultadoPublicado().Code, "Inscricao.InscricaoCancelada",
+            AvaliacaoDaConvocacaoErrorCodes.FaltaRegistrada, VotacaoDaBancaErrorCodes.SemLugar);
+        await NadaGravadoAsync(caso);
+    }
+
+    [Fact]
+    public async Task ConsultarVotacao_PessoaComFalta_NaoRevelaAFalta()
+    {
+        CenarioDeVotacaoDeTeste caso = CenarioDeVotacaoDeTeste.Criar();
+        RegistrarAFalta(caso);
+
+        VotacaoDaAvaliacaoDto votacao = (await caso.Cenario.Atos.ConsultarVotacaoAsync(caso.Cadastro)).Value!;
+
+        JsonSerializer.Serialize(votacao).Should().NotContain("falta_registrada").And.NotContain("FaltaRegistrada");
+        await caso.Cenario.Agenda.DidNotReceiveWithAnyArgs().TemFaltaVigenteAsync(default, default);
+    }
+
+    private static void RegistrarAFalta(CenarioDeVotacaoDeTeste caso) =>
+        caso.Cenario.Agenda.TemFaltaVigenteAsync(caso.Cadastro.Avaliacao.Id, Arg.Any<CancellationToken>()).Returns(true);
 
     [Fact]
     public async Task Votar_InscricaoCancelada_Recusa()

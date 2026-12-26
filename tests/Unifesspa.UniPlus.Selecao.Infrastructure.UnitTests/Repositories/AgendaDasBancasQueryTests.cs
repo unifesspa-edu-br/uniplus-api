@@ -33,6 +33,20 @@ public sealed class AgendaDasBancasQueryTests : IDisposable
         sql.Should().MatchRegex(@"\w+\.numero_da_alteracao = \w+\.numero_da_ultima_alteracao").And.MatchRegex(@"\w+\.numero > \w+\.numero");
     }
 
+    [Fact(DisplayName = "O voto e o parecer que valem vêm só como existência, sem trazer conteúdo cifrado")]
+    public void Presencas_DaSessao_TraduzOVotoEOParecerVigentes()
+    {
+        string sql = Agenda().Presencas(Guid.CreateVersion7(), [Guid.CreateVersion7()]).ToQueryString();
+
+        sql.Should().Contain("selecao.votos_da_avaliacao").And.Contain("selecao.devolucoes_da_avaliacao").And.Contain("parecer_vigente_id IS NOT NULL");
+        sql.Should().MatchRegex(@"\w+\.numero >= \w+\.numero_da_votacao").And.NotContain("conteudo").And.NotContain("marcacoes");
+    }
+
+    [Fact]
+    public void FaltasDaAvaliacao_ConsultaAoBanco_TraduzOFiltroPelaAvaliacaoEPelaSituacao() =>
+        Agenda().FaltasDaAvaliacao(Guid.CreateVersion7()).ToQueryString().Should()
+            .Contain("situacao = 'FALTA'").And.Contain("avaliacao_id = @").And.Contain("numero_da_ultima_alteracao");
+
     [Fact]
     public void FaltasDaSessao_ConsultaAoBanco_TraduzOFiltroPelaSituacao() =>
         Agenda().FaltasDaSessao(Guid.CreateVersion7()).ToQueryString().Should()

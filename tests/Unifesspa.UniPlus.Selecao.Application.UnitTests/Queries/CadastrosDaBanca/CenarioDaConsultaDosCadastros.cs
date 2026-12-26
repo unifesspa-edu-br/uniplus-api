@@ -147,6 +147,7 @@ internal sealed partial class CenarioDaConsultaDosCadastros
     internal IDesignacoesDeQuemAvaliaRepository Designacoes { get; } = Substitute.For<IDesignacoesDeQuemAvaliaRepository>();
     internal IMotivoDeDecisaoDoProcessoRepository Motivos { get; } = Substitute.For<IMotivoDeDecisaoDoProcessoRepository>();
     internal IAvaliacoesDaConvocacaoRepository Avaliacoes { get; } = Substitute.For<IAvaliacoesDaConvocacaoRepository>();
+    internal IAgendaDasBancasRepository Agenda { get; } = Substitute.For<IAgendaDasBancasRepository>();
     internal ICadastroDaBancaRepository Cadastramento { get; } = Substitute.For<ICadastroDaBancaRepository>();
     internal ICifradorDoParecer Cifrador { get; } = Substitute.For<ICifradorDoParecer>();
     internal IRascunhosDaConferenciaRepository Rascunhos { get; } = Substitute.For<IRascunhosDaConferenciaRepository>();
@@ -407,7 +408,7 @@ internal sealed partial class CenarioDaConsultaDosCadastros
 
     internal ConferenciaDoEstadoParaOParecer Conferencia() => new(new(Verificador, Designacoes), new(Avaliacoes, Processo.Configuracoes),
         Avaliacoes, SituacaoDaBanca(), Inicio(),
-        new(Processo.Inscricoes));
+        new(Processo.Inscricoes), Agenda);
 
     private ImpedimentosDoParecer DoParecer() => new(Conferencia(), new(Processo.Inscricoes), _relogio);
 

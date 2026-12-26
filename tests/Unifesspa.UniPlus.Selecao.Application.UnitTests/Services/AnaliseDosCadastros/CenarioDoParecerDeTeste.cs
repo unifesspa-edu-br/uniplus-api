@@ -112,6 +112,7 @@ internal sealed class CenarioDoParecerDeTeste
     internal ICadastroDaBancaRepository Cadastros { get; } = Substitute.For<ICadastroDaBancaRepository>();
     internal IVerificadorDeAcesso Verificador { get; } = Substitute.For<IVerificadorDeAcesso>();
     internal ICifradorDoParecer Cifrador { get; } = Substitute.For<ICifradorDoParecer>();
+    internal IAgendaDasBancasRepository Agenda { get; } = Substitute.For<IAgendaDasBancasRepository>();
     private readonly List<Guid> _enviosNovos = [];
 
     internal IRascunhosDaConferenciaRepository Rascunhos { get; } = Substitute.For<IRascunhosDaConferenciaRepository>();
@@ -170,6 +171,8 @@ internal sealed class CenarioDoParecerDeTeste
             [], new Dictionary<(string Grupo, string OcorrenciaId), string>(), DecisoesDaProjecao.Vazia),
     });
 
+    internal void RegistrarAFalta() => Agenda.TemFaltaVigenteAsync(Avaliacao.Id, Arg.Any<CancellationToken>()).Returns(true);
+
     internal PedidoSobreOCadastro Pedido(string? etag = null, string? versaoDasMarcacoes = null) =>
         new(_processoId, Ato, Avaliacao.Id, PrecondicaoIfMatch.DeTags([etag ?? ETag]), versaoDasMarcacoes);
 
@@ -183,7 +186,7 @@ internal sealed class CenarioDoParecerDeTeste
         Conferencia().ConferirAsync(pedido ?? Pedido(), relido ?? Relido(), Pessoa, Instante, CancellationToken.None);
 
     private ConferenciaDoEstadoParaOParecer Conferencia() => new(new(Verificador, Designacoes), Busca(), Avaliacoes,
-        SituacaoDaBanca(), InicioDaAnalise(), new(Inscricoes));
+        SituacaoDaBanca(), InicioDaAnalise(), new(Inscricoes), Agenda);
 
     private InicioDaAnaliseDaConvocacao InicioDaAnalise() => new(Chamadas, Processos, _codecs, DivulgacaoDeTeste.Fuso());
 

@@ -18,6 +18,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.AtribuicaoDosCadastros;
 
@@ -71,9 +72,7 @@ internal sealed class VotacaoPelaRotaDeTeste(CascadingFixture fixture, CenarioDe
     internal async Task<CadastroEmVotacao> NovoCadastroAsync()
     {
         Guid avaliacaoId = await cadastros.NovoCadastroConvocadoAsync();
-        Guid encaminhamentoId = (await cadastros.CadastroAsync(avaliacaoId)).EncaminhamentoId;
-        EncaminhamentoDaConvocacao encaminhamento = await Banco.EncaminhamentosDaConvocacao.AsNoTracking()
-            .SingleAsync(item => item.Id == encaminhamentoId);
+        EncaminhamentoDaConvocacao encaminhamento = await EncaminhamentoAsync(avaliacaoId);
         await IncluirComprovanteAsync(encaminhamento);
         return new(avaliacaoId, encaminhamento.ConvocacaoId, encaminhamento.InscricaoId);
     }
@@ -139,11 +138,50 @@ internal sealed class VotacaoPelaRotaDeTeste(CascadingFixture fixture, CenarioDe
     internal Task<int> VotosAsync(CadastroEmVotacao cadastro) =>
         Banco.VotosDaAvaliacao.AsNoTracking().CountAsync(voto => voto.AvaliacaoId == cadastro.AvaliacaoId);
 
+    /// <summary>Se o banco ainda conta algum voto sobre o cadastro.</summary>
+    internal Task<bool> HaVotoVigenteAsync(CadastroEmVotacao cadastro) =>
+        VotosVigentes.Todos(Banco).AnyAsync(voto => voto.AvaliacaoId == cadastro.AvaliacaoId);
+
+    /// <summary>Põe o cadastro em uma sessão da banca com falta registrada, direto no banco: a banca que vota não declara sessão.</summary>
+    internal async Task RegistrarFaltaNoBancoAsync(CadastroEmVotacao cadastro)
+    {
+        Guid sessaoId = Guid.CreateVersion7();
+        await InserirSessaoAsync(sessaoId, await EncaminhamentoAsync(cadastro.AvaliacaoId));
+        ParticipanteDaSessao participacao = ParticipanteDaSessao.Incluir(
+            sessaoId, cadastro.AvaliacaoId, null, new PessoaDaBanca("emissor", "quem-agenda"), DateTimeOffset.UtcNow);
+        Banco.Add(participacao);
+        await Banco.SaveChangesAsync();
+        await InserirFaltaAsync(participacao.Id);
+    }
+
+    private Task<int> InserirSessaoAsync(Guid sessaoId, EncaminhamentoDaConvocacao encaminhamento) => Banco.Database.ExecuteSqlAsync($"""
+            INSERT INTO selecao.sessoes_da_banca
+                (id, processo_seletivo_id, banca_id, chamada_id, versao_configuracao_id, forma, inicia_em, termina_em, local,
+                 versao_da_sessao, numero_do_aviso, numero_da_ultima_alteracao, agendada_por_emissor, agendada_por_conta_id,
+                 agendada_em, created_at)
+            VALUES ({sessaoId}, {cadastros.ProcessoId}, {encaminhamento.BancaId}, {encaminhamento.ChamadaId},
+                {encaminhamento.VersaoConfiguracaoId}, 'PRESENCIAL', now() - interval '1 hour', now(), 'Sala 3 do prédio de teste',
+                1, 1, 0, 'emissor', 'quem-agenda', now(), now())
+            """);
+
+    private Task<int> InserirFaltaAsync(Guid participacaoId) => Banco.Database.ExecuteSqlAsync($"""
+            INSERT INTO selecao.presencas_na_sessao
+                (id, participacao_id, numero, numero_da_alteracao, situacao, motivo_id, registrada_por_emissor,
+                 registrada_por_conta_id, registrada_em)
+            VALUES ({Guid.CreateVersion7()}, {participacaoId}, 1, 0, 'FALTA', {Guid.CreateVersion7()}, 'emissor', 'quem-registra', now())
+            """);
+
     public async ValueTask DisposeAsync()
     {
         await Banco.MotivosDeDecisaoDoProcesso.Where(motivo => motivo.MotivoDeDecisaoOrigemId == MotivoDesfavoravel).ExecuteDeleteAsync();
         await Banco.MotivosDeDecisao.Where(motivo => motivo.Id == MotivoDesfavoravel).ExecuteDeleteAsync();
         await cadastros.DisposeAsync();
+    }
+
+    private async Task<EncaminhamentoDaConvocacao> EncaminhamentoAsync(Guid avaliacaoId)
+    {
+        Guid encaminhamentoId = (await cadastros.CadastroAsync(avaliacaoId)).EncaminhamentoId;
+        return await Banco.EncaminhamentosDaConvocacao.AsNoTracking().SingleAsync(item => item.Id == encaminhamentoId);
     }
 
     private async Task<LeituraPelaRotaDeTeste> TitularAsync(FuncaoNaBanca funcao)

@@ -57,6 +57,8 @@ internal static class ErrosDoParecerDaBanca
         new(AvaliacaoDaConvocacaoErrorCodes.SemEnvio, new DomainErrorMapping(StatusCodes.Status409Conflict, "uniplus.selecao.avaliacao.sem_envio", "O convocado não enviou os documentos")),
         new(AvaliacaoDaConvocacaoErrorCodes.SemItemADecidir, new DomainErrorMapping(StatusCodes.Status409Conflict, "uniplus.selecao.avaliacao.sem_item_a_decidir", "O cadastro não tem documento a decidir")),
         new(AvaliacaoDaConvocacaoErrorCodes.JaConcluida, new DomainErrorMapping(StatusCodes.Status409Conflict, "uniplus.selecao.avaliacao.ja_concluida", "O cadastro já tem parecer")),
+        new(AvaliacaoDaConvocacaoErrorCodes.JaTemVoto, new DomainErrorMapping(StatusCodes.Status409Conflict, "uniplus.selecao.avaliacao.ja_tem_voto", "Já há voto sobre esta pessoa")),
+        new(AvaliacaoDaConvocacaoErrorCodes.FaltaRegistrada, new DomainErrorMapping(StatusCodes.Status409Conflict, "uniplus.selecao.avaliacao.falta_registrada", "A pessoa tem falta registrada")),
         new(AvaliacaoDaConvocacaoErrorCodes.NaoConcluida, new DomainErrorMapping(StatusCodes.Status409Conflict, "uniplus.selecao.avaliacao.nao_concluida", "O cadastro ainda não tem parecer")),
     ];
 

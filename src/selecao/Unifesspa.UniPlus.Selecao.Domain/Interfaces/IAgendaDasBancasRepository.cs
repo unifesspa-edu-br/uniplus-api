@@ -16,6 +16,11 @@ public interface IAgendaDasBancasRepository
     /// <summary>As avaliações que a banca faz das convocações. Não carrega a avaliação, e cabe ler antes dos bloqueios.</summary>
     Task<IReadOnlyList<Guid>> ListarAvaliacoesAsync(IReadOnlyCollection<Guid> convocacaoIds, Guid bancaId, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// As avaliações de quem está na sessão. Cabe ler depois do bloqueio da sessão, que impede pôr ou tirar pessoas dela.
+    /// </summary>
+    Task<IReadOnlyList<Guid>> ListarAvaliacoesDaSessaoAsync(Guid sessaoId, CancellationToken cancellationToken);
+
     /// <summary>Os links cifrados da sessão, ou nulos quando ela não existe ou é de outra banca. Não carrega a sessão.</summary>
     Task<LinksCifradosDaSessao?> ObterLinksAsync(Guid sessaoId, Guid bancaId, CancellationToken cancellationToken);
 
@@ -44,6 +49,9 @@ public interface IAgendaDasBancasRepository
 
     /// <summary>Se alguém que ainda está na sessão tem falta que vale.</summary>
     Task<bool> HaFaltaVigenteAsync(Guid sessaoId, CancellationToken cancellationToken);
+
+    /// <summary>Se a pessoa da avaliação tem falta que vale na sessão em que está.</summary>
+    Task<bool> TemFaltaVigenteAsync(Guid avaliacaoId, CancellationToken cancellationToken);
 
     /// <summary>A chamada na banca, ou nula quando ela não encaminhou nenhuma convocação à banca.</summary>
     Task<ChamadaNaBanca?> ObterChamadaAsync(BancaNaChamada banca, CancellationToken cancellationToken);

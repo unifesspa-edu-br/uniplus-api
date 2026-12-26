@@ -57,6 +57,9 @@ internal sealed class AvaliacaoEmVotacaoDeTeste
     internal IReadOnlyList<DesignacaoNaBanca> OutrosIntegrantes { get; }
     internal DesignacaoNaBanca Suplente { get; }
 
+    internal IReadOnlyList<VotoDaAvaliacao> VotosVigentes() => [.. VotoVigente.Entre(
+        _votos.AsQueryable(), _encerradas.Where(votacao => _devolvidas.Contains(votacao.Id)).AsQueryable())];
+
     /// <summary>A coleção como é montada do que já está gravado.</summary>
     internal VotacoesDaAvaliacao Votacoes => new(Id, _votos, _encerradas, _devolvidas);
 

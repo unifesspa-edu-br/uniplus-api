@@ -28,6 +28,12 @@ internal sealed class PresencasDeTeste
     /// <summary>A tolerância de atraso que valia quando a sessão foi marcada; nula quando não informada.</summary>
     internal int? Tolerancia { get; set; }
 
+    /// <summary>A posição das pessoas sobre quem já há voto que vale.</summary>
+    internal HashSet<int> ComVoto { get; } = [];
+
+    /// <summary>A posição das pessoas cujo cadastro tem parecer que vale.</summary>
+    internal HashSet<int> ComParecer { get; } = [];
+
     internal IReadOnlyList<ParticipanteDaSessao> Participantes { get; }
 
     internal PresencaPedida Presente(int pessoa = 0) => new(Participantes[pessoa].Id, SituacaoDaPresenca.Presente, null);
@@ -39,9 +45,9 @@ internal sealed class PresencasDeTeste
         [.. PresencaVigente.Entre(_registros.AsQueryable(), Participantes.AsQueryable(), new[] { Sessao }.AsQueryable())];
 
     internal PresencasLidas Lidas(bool resultadoPublicado = false) => new(
-        [.. Participantes.Select(pessoa => new PresencaDaParticipacao(pessoa.Id,
+        [.. Participantes.Select((pessoa, posicao) => new PresencaDaParticipacao(pessoa.Id,
             _registros.Where(registro => registro.ParticipacaoId == pessoa.Id).Select(static registro => registro.Numero).DefaultIfEmpty().Max(),
-            Vigentes().SingleOrDefault(vigente => vigente.ParticipacaoId == pessoa.Id)))],
+            Vigentes().SingleOrDefault(vigente => vigente.ParticipacaoId == pessoa.Id), ComVoto.Contains(posicao), ComParecer.Contains(posicao)))],
         [Motivo, OutroMotivo], resultadoPublicado, DiaPermitido, Tolerancia);
 
     internal Result<PresencasConferidas> Conferir(IReadOnlyList<PresencaPedida> pedidas, bool justificada = false,

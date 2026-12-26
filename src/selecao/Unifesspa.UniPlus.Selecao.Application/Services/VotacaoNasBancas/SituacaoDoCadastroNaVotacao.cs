@@ -21,6 +21,21 @@ public sealed class SituacaoDoCadastroNaVotacao(ConferenciaDoEstadoParaOParecer 
         return envios.ComprovantesDaConvocacao(encaminhamento.InscricaoId, encaminhamento.ConvocacaoId).Any();
     }
 
+    /// <summary>
+    /// As recusas de votar: as de <see cref="RecusasAsync"/> e a da falta registrada. A falta fica fora daquelas porque a consulta da
+    /// votação as mostra, e não deve revelar a presença de quem foi convocado.
+    /// </summary>
+    internal async Task<Result<IReadOnlyList<FieldError>>> RecusasParaVotarAsync(AtoAutorizadoDaBanca ato,
+        EncaminhamentoDaConvocacao encaminhamento, Guid avaliacaoId, bool enviou, DateTimeOffset instante, CancellationToken cancellationToken)
+    {
+        Result<IReadOnlyList<FieldError>> daSituacao = await RecusasAsync(ato, encaminhamento, enviou, instante, cancellationToken)
+            .ConfigureAwait(false);
+        return daSituacao.IsFailure
+            ? daSituacao
+            : Result<IReadOnlyList<FieldError>>.Success(await conferencia
+                .ComARecusaDaFaltaAsync(daSituacao.Value!, avaliacaoId, cancellationToken).ConfigureAwait(false));
+    }
+
     /// <summary>As recusas, todas juntas. Falha quando a configuração, a publicação ou o prazo de envio não podem ser lidos.</summary>
     internal async Task<Result<IReadOnlyList<FieldError>>> RecusasAsync(AtoAutorizadoDaBanca ato,
         EncaminhamentoDaConvocacao encaminhamento, bool enviou, DateTimeOffset instante, CancellationToken cancellationToken)

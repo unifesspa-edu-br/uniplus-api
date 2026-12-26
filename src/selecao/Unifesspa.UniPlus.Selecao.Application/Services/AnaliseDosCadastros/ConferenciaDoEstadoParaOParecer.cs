@@ -47,7 +47,7 @@ internal sealed record CadastroLiberado(AvaliacaoDaConvocacao Avaliacao, Designa
 /// </summary>
 public sealed class ConferenciaDoEstadoParaOParecer(DesignacaoDeQuemAvaliaSobTrava quemAvalia, BuscaDoCadastroSobTrava busca,
     IAvaliacoesDaConvocacaoRepository avaliacoes, LeituraDaSituacaoDaBanca situacaoDaBanca, InicioDaAnaliseDaConvocacao inicioDaAnalise,
-    ConferenciaDaInscricaoDoCadastro inscricao)
+    ConferenciaDaInscricaoDoCadastro inscricao, IAgendaDasBancasRepository agenda)
 {
     internal async Task<Result<CadastroLiberado>> ConferirAsync(PedidoSobreOCadastro pedido, CadastroRelido relido, PessoaDaBanca pessoa,
         DateTimeOffset instante, CancellationToken cancellationToken)
@@ -112,10 +112,18 @@ public sealed class ConferenciaDoEstadoParaOParecer(DesignacaoDeQuemAvaliaSobTra
 
         DomainError? cancelada = await inscricao
             .RecusaDaCanceladaAsync(relido.Encaminhamento.InscricaoId, cancellationToken).ConfigureAwait(false);
-        FieldError[] recusas = SituacaoParaOParecer.JuntasComAInscricaoCancelada(
+        FieldError[] daSituacao = SituacaoParaOParecer.JuntasComAInscricaoCancelada(
             situacao.Value!.Recusas(cadastro.Avaliacao, cadastro.Designacao.Id, relido.Documentos), cancelada);
+        FieldError[] recusas = await ComARecusaDaFaltaAsync(daSituacao, cadastro.Avaliacao.Id, cancellationToken).ConfigureAwait(false);
         return recusas.Length == 0 ? Result.Success() : Result.ValidationFailure(recusas);
     }
+
+    /// <summary>Acrescenta às recusas a da falta, quando a pessoa do cadastro tem falta registrada na sessão.</summary>
+    internal async Task<FieldError[]> ComARecusaDaFaltaAsync(
+        IReadOnlyList<FieldError> recusas, Guid avaliacaoId, CancellationToken cancellationToken) =>
+        await agenda.TemFaltaVigenteAsync(avaliacaoId, cancellationToken).ConfigureAwait(false)
+            ? [.. recusas, new FieldError(null, AvaliacaoDaConvocacaoErrors.FaltaRegistrada())]
+            : [.. recusas];
 
     private DomainError? RecusaPorLeituraDesatualizada(PedidoSobreOCadastro pedido, CadastroRelido relido, AvaliacaoDaConvocacao avaliacao)
     {

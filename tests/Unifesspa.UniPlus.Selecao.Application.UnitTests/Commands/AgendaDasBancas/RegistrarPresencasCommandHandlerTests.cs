@@ -34,6 +34,8 @@ public sealed class RegistrarPresencasCommandHandlerTests
         ("registros[1].participacaoId", CodigosDeValidacao.Regra),
         ("registros[4].participacaoId", SessaoDaBancaErrorCodes.ParticipacaoMudou),
         ("registros[5].participacaoId", SessaoDaBancaErrorCodes.ParticipacaoMudou),
+        ("registros[0].situacao", AvaliacaoDaConvocacaoErrorCodes.JaTemVoto),
+        ("registros[0].situacao", AvaliacaoDaConvocacaoErrorCodes.JaConcluida),
         ("registros[4].motivoId", SessaoDaBancaErrorCodes.MotivoDaFaltaInvalido),
         ("registros[5].motivoId", SessaoDaBancaErrorCodes.MotivoDaFaltaInvalido),
         ("registros[0]", SessaoDaBancaErrorCodes.PresencaSemAlteracao),
@@ -103,7 +105,7 @@ public sealed class RegistrarPresencasCommandHandlerTests
             (1, SituacaoDaPresenca.Falta, null), (2, SituacaoDaPresenca.Presente, Cifrada));
     }
 
-    [Fact(DisplayName = "A cifra vem antes de qualquer bloqueio, e os bloqueios são o processo, a banca e a sessão")]
+    [Fact(DisplayName = "A cifra vem antes de qualquer bloqueio, e os bloqueios são o processo, a banca, a sessão e as avaliações dela")]
     public async Task Handle_Correcao_CifraEBloqueiaNaOrdem()
     {
         await RegistrarFaltaAnteriorAsync();
@@ -143,11 +145,23 @@ public sealed class RegistrarPresencasCommandHandlerTests
         await RegistrarFaltaAnteriorAsync();
         _cenario.PublicarResultado();
         Agenda.PassarOTempoAte(Inicio.AddMinutes(-1));
+        Agenda.Presencas.ComVoto.Add(_participacaoId);
+        Agenda.Presencas.ComParecer.Add(_participacaoId);
 
         Result<SessaoDaBancaGravadaDto> resultado = await _cenario.PedirAsync(_sessao, new string('a', 501), null, TudoErrado());
 
         await ConferirSemGravarAsync(Agenda, resultado, RecusasDeTudo);
         await _cenario.Cifrador.DidNotReceiveWithAnyArgs().CifrarAsync(default!, default);
+    }
+
+    [Fact]
+    public async Task Handle_FaltaDeQuemTemVoto_NaoGravaEAPresencaEAceita()
+    {
+        Agenda.Presencas.ComVoto.Add(_participacaoId);
+
+        await ConferirSemGravarAsync(Agenda, await _cenario.RegistrarAsync(_sessao, _cenario.Falta(_participacaoId)),
+            ("registros[0].situacao", AvaliacaoDaConvocacaoErrorCodes.JaTemVoto));
+        (await _cenario.RegistrarAsync(_sessao, Presente(_participacaoId))).IsSuccess.Should().BeTrue();
     }
 
     [Theory]
@@ -218,13 +232,15 @@ public sealed class RegistrarPresencasCommandHandlerTests
         _ = Agenda.Processos.TravarParaLeituraAsync(Agenda.Banca.ProcessoSeletivoId, Arg.Any<CancellationToken>());
         _ = Agenda.Composicoes.TravarParaDecidirAsync(Agenda.Banca.ProcessoSeletivoId, Agenda.Banca.BancaId, Arg.Any<CancellationToken>());
         _ = Agenda.Agenda.TravarSessoesAsync(Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Single() == _sessao.Id), Agenda.Banca.BancaId, Arg.Any<CancellationToken>());
+        _ = Agenda.Agenda.ListarAvaliacoesDaSessaoAsync(_sessao.Id, Arg.Any<CancellationToken>());
+        _ = Agenda.Avaliacoes.TravarAsync(Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Count == 1), Agenda.Banca.BancaId, Arg.Any<CancellationToken>());
     }
 
     // A falta de que o teste parte, sem as chamadas que ela fez aos colaboradores.
     private async Task RegistrarFaltaAnteriorAsync()
     {
         (await _cenario.RegistrarAsync(_sessao, _cenario.Falta(_participacaoId))).IsSuccess.Should().BeTrue();
-        foreach (object colaborador in new object[] { Agenda.Processos, Agenda.Composicoes, Agenda.Agenda, Agenda.Relogio, Agenda.Unidade, _cenario.Atos })
+        foreach (object colaborador in new object[] { Agenda.Processos, Agenda.Composicoes, Agenda.Agenda, Agenda.Avaliacoes, Agenda.Relogio, Agenda.Unidade, _cenario.Atos })
         {
             colaborador.ClearReceivedCalls();
         }
