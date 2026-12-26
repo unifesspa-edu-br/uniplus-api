@@ -25,6 +25,7 @@ public sealed class EnvioDaConvocacaoTests
     private const string Habilitacao = "HABILITACAO";
     private const string Profissao = "PROFISSAO";
     private const string Familia = "FAMILIA";
+    private const string CpfDoFamiliar = "CPF_MEMBRO_FAMILIA";
 
     private static readonly Guid InscricaoId = Guid.Parse("01a12693-0000-7000-8000-0000000000e1");
     private static readonly Guid Exigencia = Guid.Parse("01a12693-0000-7000-8000-0000000000d1");
@@ -122,6 +123,51 @@ public sealed class EnvioDaConvocacaoTests
     [Fact(DisplayName = "O comprovante com documento por pessoa, grupo de outro formulário e nome cifrado tem o hash fixo")]
     public void Enviar_ComDocumentoGrupoENomeCifrado_TemOHashFixo() =>
         Enviar(Abrir()).HashIntegridade.Should().Be("d527f772ff06a79afe169f6f150412c3c17c93b35014f6f4f03bf0449aac447d");
+
+    [Fact(DisplayName = "O CPF de cada familiar informado no formulário da convocação vai à área cifrada, e o da própria pessoa não é guardado")]
+    public void Enviar_FamiliaComCpf_GuardaCifradoOCpfDeCadaFamiliar()
+    {
+        RespostasAdmitidas comFamilia = DaHabilitacaoComFamilia();
+        PreenchimentoDaConvocacao preenchimento = PreenchimentoDaConvocacao.Abrir(Convocada(true), Convocacao, Habilitacao,
+            PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(OfertaDoProcesso, null), Respostas([]), SemGrupos(), SemAceites()),
+            [], comFamilia);
+        ApuracaoDoEnvio apuracao = new(Avaliacao(SituacaoDoDocumento.NaoExigido), SemDerivados(), DefinicoesDosDerivados, []);
+
+        ComprovanteInscricao comprovante = preenchimento.Enviar(FamiliaComCpfs(), comFamilia, apuracao, NoPrazo).Value!;
+
+        comprovante.NumerosDeDocumentoDasOcorrencias().Select(static n => (n.Key.OcorrenciaId, n.Value.GetString())).Should().BeEquivalentTo(
+            [("mae", PersonasDeTeste.KevinCarvalho.Valor), ("irmao", PersonasDeTeste.ErickIsaacRamos.Valor)]);
+        comprovante.Grupos[Familia].Should().OnlyContain(static p => !p.Respostas.ContainsKey(CpfDoFamiliar));
+        comprovante.IntegridadeConfere().Should().BeTrue();
+    }
+
+    private static RespostasAdmitidas DaHabilitacaoComFamilia() => DaHabilitacao with
+    {
+        Definicoes = new Dictionary<string, DefinicaoDaResposta>(DaHabilitacao.Definicoes, StringComparer.Ordinal)
+        {
+            [CandidatoComoMembro.DadoParentesco] = Texto(),
+            [CpfDoFamiliar] = Texto() with { Formato = "CPF" },
+        },
+        SubitensPorGrupo = new Dictionary<string, IReadOnlySet<string>>(StringComparer.Ordinal)
+        {
+            [Familia] = new HashSet<string>(StringComparer.Ordinal) { CandidatoComoMembro.DadoParentesco, CpfDoFamiliar },
+        },
+    };
+
+    private static PreenchimentoDoCandidato FamiliaComCpfs() => PreenchimentoDoCandidato.ParaValidacao(
+        OpcoesDeCursoDaInscricao.Reidratar(null, null), Respostas((Profissao, "Pescadora")),
+        new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>(StringComparer.Ordinal)
+        {
+            [Familia] =
+            [
+                MembroComCpf("eu", CandidatoComoMembro.ProprioCandidato, PersonasDeTeste.FernandaDrumond.Valor),
+                MembroComCpf("mae", "PAI_OU_MAE", PersonasDeTeste.KevinCarvalho.Valor),
+                MembroComCpf("irmao", "IRMAO", PersonasDeTeste.ErickIsaacRamos.Valor),
+            ],
+        }, SemAceites());
+
+    private static OcorrenciaDeGrupoInscricao MembroComCpf(string id, string parentesco, string cpf) =>
+        new(id, Respostas((CandidatoComoMembro.DadoParentesco, parentesco), (CpfDoFamiliar, cpf)));
 
     [Fact(DisplayName = "Prazo encerrado, resposta de fora e documento ausente saem na mesma recusa, e nada muda")]
     public void Enviar_VariasCausas_SomaAsRecusasSemAlterar()
