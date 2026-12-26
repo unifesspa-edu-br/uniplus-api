@@ -5562,6 +5562,11 @@
       "titulo": "A configuração congelada não tem a forma que a projeção pública espera"
     },
     {
+      "codigo": "uniplus.selecao.chamada.nao_encontrada",
+      "status": 404,
+      "titulo": "Chamada não encontrada"
+    },
+    {
       "codigo": "uniplus.selecao.chave_local.invalida",
       "status": 422,
       "titulo": "A chave local é inválida"

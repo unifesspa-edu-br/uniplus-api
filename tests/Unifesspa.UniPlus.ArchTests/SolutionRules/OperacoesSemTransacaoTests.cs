@@ -25,7 +25,8 @@ public sealed class OperacoesSemTransacaoTests
     {
         IArchRule regra = MethodMembers().That().HaveAnyAttributes(typeof(NonTransactionalAttribute))
             .And().AreNotDeclaredIn(Types().That().ResideInNamespaceMatching(@"^Unifesspa\.UniPlus\..+\.Queries(\.|$)"))
-            .Should().BeDeclaredIn(typeof(VerificarVinculoNaConvocacaoCommandHandler)).OrShould().BeDeclaredIn(typeof(EntregaDeEmail))
+            .Should().BeDeclaredIn(typeof(VerificarVinculoNaConvocacaoCommandHandler))
+            .OrShould().BeDeclaredIn(typeof(VerificarVinculoDosConvocadosCommandHandler)).OrShould().BeDeclaredIn(typeof(EntregaDeEmail))
             .Because("as demais operações gravam e precisam da transação aberta para elas");
 
         regra.Check(ArquiteturaDasTravas.Produto);

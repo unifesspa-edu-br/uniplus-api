@@ -23,8 +23,6 @@ public static class RegistroDasConvocacoesNaApplication
         services.AddScoped<ArquivoEnviadoNaConvocacao>();
         services.AddScoped<ArquivosDoFormularioDaConvocacao>();
         services.AddScoped<MontadorDoComprovanteDaConvocacao>();
-        services.AddScoped<ResumosDasConvocacoes>();
-        services.AddScoped<PrazosAEncerrarDasConvocacoes>();
         return services.AddVerificacaoDoVinculo().AddEnvioDaConvocacao();
     }
 
@@ -33,6 +31,8 @@ public static class RegistroDasConvocacoesNaApplication
         services.AddScoped<ConsultaAoSistemaAcademico>();
         services.AddScoped<ConsultaDoVinculoPorChamada>();
         services.AddScoped<VerificacaoDoVinculoNaConvocacao>();
+        services.AddScoped<ChamadaAVerificar>();
+        services.AddScoped<VerificacaoDoVinculoDosConvocados>();
         services.AddScoped<IVinculoDosConvocados, VinculoDosConvocados>();
         services.AddScoped<IConsultaDoVinculoDasInscricoes, ConsultaDoVinculoDasInscricoes>();
         return services;
@@ -43,6 +43,8 @@ public static class RegistroDasConvocacoesNaApplication
         services.AddScoped<ConferenciaDoEnvioDaConvocacao>();
         services.AddScoped<RegistroDoEnvioDaConvocacao>();
         services.AddScoped<EnvioDoFormularioDaConvocacao>();
+        services.AddScoped<ResumosDasConvocacoes>();
+        services.AddScoped<PrazosAEncerrarDasConvocacoes>();
         return services;
     }
 }

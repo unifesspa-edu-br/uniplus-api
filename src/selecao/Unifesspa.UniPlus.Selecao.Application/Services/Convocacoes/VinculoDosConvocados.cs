@@ -26,14 +26,15 @@ public sealed class VinculoDosConvocados(IChamadasPublicadasReader chamadas, IPr
         ChamadaPublicadaView chamada = (await chamadas.DoProcessoAsync(processoSeletivoId, cancellationToken).ConfigureAwait(false))
             .FirstOrDefault(publicada => publicada.ChamadaId == chamadaId)
             ?? throw new InvalidOperationException($"A chamada {chamadaId} não foi encontrada entre as publicadas do processo.");
-        Result<bool> seAplica = await SeAplicaAsync(processoSeletivoId, chamada, cancellationToken).ConfigureAwait(false);
+        Result<bool> seAplica = await SeAplicaAsync(processos, registroCodecs, processoSeletivoId, chamada, cancellationToken).ConfigureAwait(false);
         return seAplica.IsFailure
             ? Result<IReadOnlyDictionary<Guid, SituacaoDoVinculoAtivo>>.Failure(seAplica.Error!)
             : Result<IReadOnlyDictionary<Guid, SituacaoDoVinculoAtivo>>.Success(
                 await SituacoesAsync(chamada, seAplica.Value, inscricaoIds, cancellationToken).ConfigureAwait(false));
     }
 
-    private async Task<Result<bool>> SeAplicaAsync(Guid processoSeletivoId, ChamadaPublicadaView chamada, CancellationToken cancellationToken)
+    internal static async Task<Result<bool>> SeAplicaAsync(IProcessoSeletivoRepository processos, IRegistroCodecsEnvelope registroCodecs,
+        Guid processoSeletivoId, ChamadaPublicadaView chamada, CancellationToken cancellationToken)
     {
         VersoesDoProcessoLidas versoes = await VersoesDoProcessoLidas
             .DoProcessoAsync(processos, registroCodecs, processoSeletivoId, cancellationToken).ConfigureAwait(false);

@@ -656,7 +656,11 @@
         }
       },
       "unifesspa.uniplus.ingresso.contracts": {
-        "type": "Project"
+        "type": "Project",
+        "dependencies": {
+          "Unifesspa.UniPlus.Authorization": "[1.0.0, )",
+          "Unifesspa.UniPlus.Kernel": "[1.0.0, )"
+        }
       },
       "unifesspa.uniplus.kernel": {
         "type": "Project"

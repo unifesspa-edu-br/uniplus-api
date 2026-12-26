@@ -15,7 +15,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Errors;
 /// </summary>
 internal static class RespostaDoResultadoDaChamada
 {
-    public static async Task ResponderAsync(AuthorizationFilterContext context, Task<ResultadoDoAcesso> decisao)
+    public static async Task ResponderAsync(AuthorizationFilterContext context, Task<ResultadoDoAcesso> decisao, DomainError? recusa = null)
     {
         // A recusa encerra o pedido antes dos filtros de ação, onde o [ResponseCache] atuaria.
         context.HttpContext.Response.Headers.CacheControl = "no-store";
@@ -25,7 +25,7 @@ internal static class RespostaDoResultadoDaChamada
 
         context.Result = RespostaDoAcesso.Para(
             resultado,
-            () => Result.Failure(ResultadoDaChamadaErrors.NaoEncontrado()).ToActionResult(servicos.GetRequiredService<IDomainErrorMapper>()),
+            () => Result.Failure(recusa ?? ResultadoDaChamadaErrors.NaoEncontrado()).ToActionResult(servicos.GetRequiredService<IDomainErrorMapper>()),
             () => RotaDoProcesso.Impedido(servicos));
     }
 }

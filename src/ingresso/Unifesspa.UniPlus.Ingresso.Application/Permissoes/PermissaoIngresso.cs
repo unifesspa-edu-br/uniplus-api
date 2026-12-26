@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Ingresso.Application.Permissoes;
 using Unifesspa.UniPlus.Authorization.Catalogo;
 using Unifesspa.UniPlus.Authorization.Decisao;
 using Unifesspa.UniPlus.Authorization.Projecao;
+using Unifesspa.UniPlus.Ingresso.Contracts;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 
 /// <summary>Permissões do módulo Ingresso (ADR-0078, ADR-0151).</summary>
@@ -29,8 +30,8 @@ public enum PermissaoIngresso
 
     /// <summary>Consultar quem foi convocado, na unidade que conduz a fase.</summary>
     [Permissao(
-        "ingresso:convocacoes:consultar",
-        "Consultar convocados",
+        PermissaoDeConsultarConvocados.Codigo,
+        PermissaoDeConsultarConvocados.Nome,
         "Consultar número da inscrição, curso, modalidade, posição e situação de cada convocação",
         ClassificacaoDeProtecao.Pessoal,
         BaseLegal = "Lei nº 13.709/2018 (LGPD), art. 7º, III",
