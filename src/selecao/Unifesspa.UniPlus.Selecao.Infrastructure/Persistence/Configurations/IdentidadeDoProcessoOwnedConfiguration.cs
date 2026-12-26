@@ -51,6 +51,8 @@ internal static class IdentidadeDoProcessoOwnedConfiguration
             .HasComment("Identificador legível escolhido no cadastro; dele derivam o endereço público do certame e a chave no acervo.");
         identidade.Property(x => x.OrigemCandidatos).HasColumnName("origem_candidatos").HasMaxLength(TamanhoDoCodigoDeContrato.Maximo).IsRequired()
             .HasComment("Como os candidatos chegam ao processo.");
+        identidade.Property(x => x.TipoDeAtoDeReferenciaDaAnalise).HasColumnName("tipo_ato_referencia_analise").HasMaxLength(128)
+            .HasComment("Tipo de ato de referência das análises das chamadas.");
         identidade.HasIndex(x => x.IdentificadorLegivel).IsUnique().HasDatabaseName(NomeDoIndiceDoIdentificadorLegivel);
     }
 

@@ -21,37 +21,45 @@ public static class ConferenciaDasBancas
     [
         new("cronograma_banca_de_recursos_sem_candidatos_atendidos",
             "Cronograma: a banca que julga recurso não define candidatos atendidos",
-            static (_, cronograma, _, _) => Veredicto.Recusado(cronograma.RecusasDasDeclaracoes(ExigenciaDeBancaDeRecurso.CodigosDosCandidatosAtendidos))),
+            static (_, cronograma, _, _, _, _) => Veredicto.Recusado(cronograma.RecusasDasDeclaracoes(ExigenciaDeBancaDeRecurso.CodigosDosCandidatosAtendidos))),
         new("cronograma_recurso_com_banca_que_julga",
             "Cronograma: todo recurso tem a banca que o julga em 1ª instância, na fase ou na etapa",
-            static (_, cronograma, etapas, _) => Veredicto.Com(QuemJulgaORecurso.SemBanca(cronograma, etapas), QuemJulgaIndeterminado(cronograma, etapas))),
+            static (_, cronograma, etapas, _, _, _) => Veredicto.Com(QuemJulgaORecurso.SemBanca(cronograma, etapas), QuemJulgaIndeterminado(cronograma, etapas))),
         new("cronograma_instancia_superior_admitida_pelo_tipo_de_banca",
             "Cronograma: o recurso que admite instância superior não recai sobre item avaliado por tipo de banca que o encerra na 1ª instância",
-            static (_, cronograma, etapas, _) => Veredicto.Com(QuemJulgaORecurso.InstanciaSuperiorNaoAdmitida(cronograma, etapas), QuemJulgaIndeterminado(cronograma, etapas))),
+            static (_, cronograma, etapas, _, _, _) => Veredicto.Com(QuemJulgaORecurso.InstanciaSuperiorNaoAdmitida(cronograma, etapas), QuemJulgaIndeterminado(cronograma, etapas))),
         new("cronograma_instancia_superior_com_banca_da_segunda_instancia",
             "Cronograma: o recurso que admite instância superior tem a banca que o julga em 2ª instância: na fase, a própria fase a prevê; na etapa, ela ou a fase em que acontece",
-            static (_, cronograma, etapas, _) => ConferenciaDaSegundaInstancia.Faltas(cronograma, etapas)),
+            static (_, cronograma, etapas, _, _, _) => ConferenciaDaSegundaInstancia.Faltas(cronograma, etapas)),
         new("cronograma_banca_da_segunda_instancia_com_recurso_para_julgar",
             "Cronograma: cada banca que julga o recurso em 2ª instância tem recurso para julgar: na etapa, um recurso da própria etapa que admite instância superior; na fase, o recurso da fase, ou o de uma etapa dela sem banca de 2ª instância própria, que admite instância superior",
-            static (_, cronograma, etapas, _) => ConferenciaDaSegundaInstancia.Sobras(cronograma, etapas)),
+            static (_, cronograma, etapas, _, _, _) => ConferenciaDaSegundaInstancia.Sobras(cronograma, etapas)),
         new("cronograma_uma_banca_da_segunda_instancia_por_fase_ou_etapa",
             "Cronograma: cada fase ou etapa tem no máximo uma banca que julga o recurso em 2ª instância",
-            static (_, cronograma, etapas, _) => ConferenciaDaSegundaInstancia.Excessos(cronograma, etapas)),
+            static (_, cronograma, etapas, _, _, _) => ConferenciaDaSegundaInstancia.Excessos(cronograma, etapas)),
         new("cronograma_homologacao_das_inscricoes_com_banca",
             "Cronograma: toda fase que homologa as inscrições tem a banca de homologação das inscrições, nela ou nas etapas dela",
-            static (origem, cronograma, etapas, _) => ExigenciaDasBancasDaHomologacao.BancaDeHomologacaoDasInscricoes(origem, cronograma, etapas)),
+            static (origem, cronograma, etapas, _, _, _) => ExigenciaDasBancasDaHomologacao.BancaDeHomologacaoDasInscricoes(origem, cronograma, etapas)),
         new("cronograma_banca_da_consulta_ao_inep_definida",
             "Cronograma: cada etapa da nota do ENEM tem uma banca de importação das notas do ENEM na etapa ou na fase dela",
-            static (_, cronograma, etapas, _) => BancaDaConsultaDoInep.Conferir(cronograma, etapas)),
+            static (_, cronograma, etapas, _, _, _) => BancaDaConsultaDoInep.Conferir(cronograma, etapas)),
         new("cronograma_importacao_externa_com_banca_de_importacao_de_candidatos",
             "Cronograma: o processo que importa candidatos de fora tem a banca de importação de candidatos, em alguma fase ou etapa",
-            static (origem, cronograma, etapas, _) => ExigenciaDasBancasDaHomologacao.BancaDeImportacaoDeCandidatos(origem, cronograma, etapas)),
+            static (origem, cronograma, etapas, _, _, _) => ExigenciaDasBancasDaHomologacao.BancaDeImportacaoDeCandidatos(origem, cronograma, etapas)),
         new("cronograma_banca_com_regra_de_deliberacao",
             "Cronograma: toda banca declara a regra de deliberação; em ato individual sem votação do recurso, uma só pessoa decide o recurso que a banca julga",
-            static (_, cronograma, etapas, _) => Veredicto.Com(ConferirRegrasDeDeliberacao(cronograma, etapas), FasesEEtapasComBancasRecusadas(cronograma, etapas))),
+            static (_, cronograma, etapas, _, _, _) => Veredicto.Com(ConferirRegrasDeDeliberacao(cronograma, etapas), FasesEEtapasComBancasRecusadas(cronograma, etapas))),
+        new("cronograma_quem_avaliou_com_impedimento", "Cronograma: o critério de atribuição respeita o impedimento", static (_, c, e, _, f, t) => Veredicto.Com(ConferenciaDasDeclaracoesDoRecurso.Causas(c, e, ConferenciaDasDeclaracoesDoRecurso.Regra.Impedimento, f, t), FasesEEtapasComBancasRecusadas(c, e))),
+        new("cronograma_quem_avaliou_com_outra_banca", "Cronograma: o critério de atribuição corresponde à banca julgadora", static (_, c, e, _, f, t) => Veredicto.Com(ConferenciaDasDeclaracoesDoRecurso.Causas(c, e, ConferenciaDasDeclaracoesDoRecurso.Regra.OutraBanca, f, t), FasesEEtapasComBancasRecusadas(c, e))),
+        new("cronograma_criterio_de_atribuicao_do_recurso", "Cronograma: o critério de atribuição se aplica à banca", static (_, c, e, _, f, t) => Veredicto.Com(ConferenciaDasDeclaracoesDoRecurso.Causas(c, e, ConferenciaDasDeclaracoesDoRecurso.Regra.Criterio, f, t), QuemJulgaIndeterminado(c, e))),
+        new("cronograma_redesignacao_de_recurso", "Cronograma: a redesignação de recurso se aplica à banca", static (_, c, e, _, f, t) => Veredicto.Com(ConferenciaDasDeclaracoesDoRecurso.Causas(c, e, ConferenciaDasDeclaracoesDoRecurso.Regra.Redesignacao, f, t), QuemJulgaIndeterminado(c, e))),
+        new("cronograma_quem_avaliou_com_decisao_de_uma_pessoa", "Cronograma: o critério de atribuição corresponde à decisão contestada", static (_, c, e, _, f, t) => Veredicto.Com(ConferenciaDasDeclaracoesDoRecurso.Causas(c, e, ConferenciaDasDeclaracoesDoRecurso.Regra.Decisao, f, t), QuemJulgaIndeterminado(c, e))),
+        new("cronograma_banca_que_julga_o_recurso_nao_se_aplica", "Cronograma: a declaração da banca que julga o recurso se aplica à banca", static (_, c, e, _, f, t) => Veredicto.Com(ConferenciaDasDeclaracoesDoRecurso.Causas(c, e, ConferenciaDasDeclaracoesDoRecurso.Regra.BancaNaoSeAplica, f, t), QuemJulgaIndeterminado(c, e))),
+        new("cronograma_banca_que_julga_o_recurso_divergente", "Cronograma: as bancas avaliadoras concordam sobre quem julga o recurso", static (_, c, e, _, f, t) => Veredicto.Com(ConferenciaDasDeclaracoesDoRecurso.Causas(c, e, ConferenciaDasDeclaracoesDoRecurso.Regra.BancaDivergente, f, t), QuemJulgaIndeterminado(c, e))),
+        new("cronograma_criterios_de_atribuicao_do_recurso_diferentes", "Cronograma: as bancas julgadoras concordam sobre o critério de atribuição do recurso", static (_, c, e, _, f, t) => Veredicto.Com(ConferenciaDasDeclaracoesDoRecurso.Causas(c, e, ConferenciaDasDeclaracoesDoRecurso.Regra.CriteriosDiferentes, f, t), QuemJulgaIndeterminado(c, e))),
         new("cronograma_banca_com_o_minimo_de_integrantes",
             "Cronograma: toda banca tem ao menos o mínimo de integrantes que o quórum e os corretores das etapas julgadas exigem",
-            static (_, cronograma, etapas, corretores) => Veredicto.Com(ConferirMinimoDeIntegrantes(cronograma, etapas, corretores), EtapaJulgadaIndeterminada(cronograma, etapas))),
+            static (_, cronograma, etapas, corretores, _, _) => Veredicto.Com(ConferirMinimoDeIntegrantes(cronograma, etapas, corretores), EtapaJulgadaIndeterminada(cronograma, etapas))),
     ];
 
     public static IReadOnlyList<FieldError> ConferirRegrasDeDeliberacao(CronogramaDoProcesso cronograma, EtapasDoProcesso etapas)
@@ -81,8 +89,9 @@ public static class ConferenciaDasBancas
     }
 
     public static IReadOnlyList<ItemConformidade> Itens(
-        OrigemCandidatos? origem, CronogramaDoProcesso cronograma, EtapasDoProcesso etapas, CorretoresDasEtapas corretores) =>
-        [.. ItensDaBanca.Select(item => item.Projetar(origem, cronograma, etapas, corretores))];
+        OrigemCandidatos? origem, CronogramaDoProcesso cronograma, EtapasDoProcesso etapas, CorretoresDasEtapas corretores,
+        ConferenciasDasBancasPorChave? fases = null, ConferenciasDasBancasPorChave? dasEtapas = null) =>
+        [.. ItensDaBanca.Select(item => item.Projetar(origem, cronograma, etapas, corretores, fases, dasEtapas))];
 
     internal static DomainError RegraDeDeliberacaoAusente(string citacaoDaBanca, string onde) =>
         new(BancaErrorCodes.RegraDeDeliberacaoObrigatoria, $"A banca '{citacaoDaBanca}' da {onde} não declara a regra de deliberação.");
@@ -180,11 +189,12 @@ public static class ConferenciaDasBancas
     private sealed record ItemDaBanca(
         string Codigo,
         string Mensagem,
-        Func<OrigemCandidatos?, CronogramaDoProcesso, EtapasDoProcesso, CorretoresDasEtapas, Veredicto> Julgar)
+        Func<OrigemCandidatos?, CronogramaDoProcesso, EtapasDoProcesso, CorretoresDasEtapas, ConferenciasDasBancasPorChave?, ConferenciasDasBancasPorChave?, Veredicto> Julgar)
     {
-        internal ItemConformidade Projetar(OrigemCandidatos? origem, CronogramaDoProcesso cronograma, EtapasDoProcesso etapas, CorretoresDasEtapas corretores)
+        internal ItemConformidade Projetar(OrigemCandidatos? origem, CronogramaDoProcesso cronograma, EtapasDoProcesso etapas, CorretoresDasEtapas corretores,
+            ConferenciasDasBancasPorChave? fases, ConferenciasDasBancasPorChave? dasEtapas)
         {
-            Veredicto veredicto = Julgar(origem, cronograma, etapas, corretores);
+            Veredicto veredicto = Julgar(origem, cronograma, etapas, corretores, fases, dasEtapas);
             return veredicto.NoItem(Codigo, DimensaoConformidade.Cronograma, Mensagem);
         }
     }

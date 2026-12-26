@@ -29,6 +29,8 @@ internal static class DeclaracoesDaBancaNoModelo
         {
             restricoes.HasCheckConstraint($"ck_{tabela}_limite_de_cadastros_por_avaliador", "limite_de_cadastros_por_avaliador IS NULL OR limite_de_cadastros_por_avaliador > 0");
             restricoes.HasCheckConstraint($"ck_{tabela}_forma_de_atribuicao", $"forma_de_atribuicao IS NULL OR forma_de_atribuicao IN ({SqlDosCodigosDeContrato.Lista<FormaDeAtribuicaoAosAvaliadores>()})");
+            restricoes.HasCheckConstraint($"ck_{tabela}_criterio_atribuicao_recurso", $"criterio_atribuicao_do_recurso IS NULL OR criterio_atribuicao_do_recurso IN ({SqlDosCodigosDeContrato.Lista<CriterioDeAtribuicaoDoRecurso>()})");
+            restricoes.HasCheckConstraint($"ck_{tabela}_banca_que_julga_recurso", $"banca_que_julga_o_recurso IS NULL OR banca_que_julga_o_recurso IN ({SqlDosCodigosDeContrato.Lista<BancaQueJulgaORecurso>()})");
             restricoes.HasCheckConstraint($"ck_{tabela}_forma_da_sessao",
                 "((forma_da_sessao IS NULL AND local_da_sessao IS NULL AND endereco_institucional_da_sessao IS NULL) OR " +
                 $"(forma_da_sessao = {SqlDosCodigosDeContrato.Literal(FormaDaSessao.Presencial)} AND local_da_sessao IS NOT NULL AND length(btrim(local_da_sessao)) > 0 AND endereco_institucional_da_sessao IS NULL) OR " +
@@ -39,6 +41,7 @@ internal static class DeclaracoesDaBancaNoModelo
             valor.ClassificaPorPadrao(ClassificacaoDeProtecao.Interno);
             valor.Property(v => v.LimiteDeCadastrosPorAvaliador).HasColumnName("limite_de_cadastros_por_avaliador").HasComment("Limite de cadastros por avaliador da banca.");
             valor.Property(v => v.FormaDeAtribuicaoAosAvaliadores).HasColumnName("forma_de_atribuicao").HasColumnType("text").HasComment("Forma de atribuição dos cadastros aos avaliadores da banca.");
+            valor.Property(v => v.CriterioDeAtribuicaoDoRecurso).HasColumnName("criterio_atribuicao_do_recurso").HasColumnType("text").HasComment("Critério declarado para atribuição do recurso.");
         });
         banca.Navigation(distribuicao).IsRequired();
         banca.OwnsOne(sessao, valor =>

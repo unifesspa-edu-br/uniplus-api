@@ -25,6 +25,10 @@ public sealed class BancaRequeridaConfiguration : IEntityTypeConfiguration<Banca
 
         builder.ClassificaPorPadrao(ClassificacaoDeProtecao.Interno);
 
+        builder.Property(b => b.PresidenciaPodeRedesignarAnalise).HasComment("Indica se a presidência pode redesignar a análise.");
+        builder.Property(b => b.PresidenciaPodeRedesignarRecurso).HasComment("Indica se a presidência pode redesignar o recurso.");
+        builder.Property(b => b.BancaQueJulgaORecurso).HasColumnName("banca_que_julga_o_recurso").HasColumnType("text").HasComment("Banca que julga o recurso contra a decisão desta banca.");
+
         ConfigurarTipoDocumentoDoTermo(builder);
         DeclaracoesDaBancaNoModelo.Configurar(builder, b => b.Distribuicao, b => b.Sessao, b => b.Liberacao, b => b.ImpedeQuemAvaliouDeJulgarORecurso, "bancas_requeridas");
         RestricoesDaFaixaDeIntegrantes.Configurar(builder, "bancas_requeridas");

@@ -27,11 +27,18 @@ internal static class LeituraDaIdentificacao
         IdentificadorLegivel? identificador = Identificador(identificacao.IdentificadorLegivel, recusadas);
 
         return new(
-            new IdentidadeDoProcessoDeclarada(identificacao.Nome, identificacao.OrigemCandidatos, identificador, tipo, unidade?.Cadastro),
+            Identidade(identificacao, identificador, tipo, unidade),
             localidade,
             algoritmo,
             recusadas);
     }
+
+    private static IdentidadeDoProcessoDeclarada Identidade(
+        IdentificacaoNoDocumento identificacao, IdentificadorLegivel? identificador, TipoProcessoSnapshot? tipo, UnidadeCitada? unidade) =>
+        new(identificacao.Nome, identificacao.OrigemCandidatos, identificador, tipo, unidade?.Cadastro)
+        {
+            TipoDeAtoDeReferenciaDaAnalise = identificacao.TipoDeAtoDeReferenciaDaAnalise,
+        };
 
     private static T? Citado<T>(
         string? codigo, Func<string?, T?> noCadastro, string campo, DomainError naoEncontrado, List<ParteRecusada> recusadas)

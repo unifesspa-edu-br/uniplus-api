@@ -148,6 +148,14 @@ public sealed record BancaDaEtapaDto(
 {
     /// <summary>Indica se quem avaliou fica impedido de julgar o recurso; ausente significa que o autor não declarou.</summary>
     public bool? ImpedeQuemAvaliouDeJulgarORecurso { get; init; }
+    /// <summary>Quem recebe o recurso quando uma só pessoa decide; nulo significa não declarado.</summary>
+    public string? CriterioDeAtribuicaoDoRecurso { get; init; }
+    /// <summary>Se a presidência pode redesignar análise já atribuída; nulo significa não declarado.</summary>
+    public bool? PresidenciaPodeRedesignarAnalise { get; init; }
+    /// <summary>Se a presidência pode redesignar recurso já atribuído; nulo significa não declarado.</summary>
+    public bool? PresidenciaPodeRedesignarRecurso { get; init; }
+    /// <summary>Quem julga o recurso contra a decisão desta banca; nulo significa não declarado.</summary>
+    public string? BancaQueJulgaORecurso { get; init; }
 }
 
 /// <summary>Projeção de leitura de <c>RecursoDaEtapa</c>.</summary>

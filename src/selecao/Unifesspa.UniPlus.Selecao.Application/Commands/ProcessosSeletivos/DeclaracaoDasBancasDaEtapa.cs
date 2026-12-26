@@ -68,10 +68,11 @@ internal sealed class DeclaracaoDasBancasDaEtapa(
     {
         Result<RegraDeDeliberacao?> regra = MontagemDaRegraDeDeliberacao.Montar(declarada.RegraDeDeliberacao, banca);
         Result<ConsequenciaDoDescumprimento?> consequencia = ConsequenciaDaAusenciaNaBanca.Ler(declarada.ConsequenciaDaAusencia, $"{banca}.consequenciaDaAusencia");
-        Result<DistribuicaoDosCadastrosDaBanca> distribuicao = DistribuicaoDosCadastrosDaBanca.Criar(declarada.LimiteDeCadastrosPorAvaliador, declarada.FormaDeAtribuicaoAosAvaliadores, citacao);
+        Result<DistribuicaoDosCadastrosDaBanca> distribuicao = DistribuicaoDosCadastrosDaBanca.Criar(declarada.LimiteDeCadastrosPorAvaliador, declarada.FormaDeAtribuicaoAosAvaliadores, citacao, declarada.CriterioDeAtribuicaoDoRecurso);
+        Result<BancaQueJulgaORecurso?> julgamento = DeclaracaoDaBancaQueJulgaORecurso.Ler(declarada.BancaQueJulgaORecurso);
         Result<SessaoELiberacaoDaBanca> declaracoes = ConferenciaDasDeclaracoesDaBanca.Conferir(declarada.FormaDaSessao, declarada.DeclaracaoDeParticipacao, citacao);
         return (regra, consequencia.Value, declaracoes, [.. regra.Errors, .. consequencia.Errors, .. ViolacaoDaConsequencia(tipo, consequencia.Value, banca),
-            .. distribuicao.Errors.Concat(declaracoes.Errors).Select(erro => new FieldError($"{banca}.{erro.Field}", erro.Error))]);
+            .. distribuicao.Errors.Concat(julgamento.Errors).Concat(declaracoes.Errors).Select(erro => new FieldError($"{banca}.{erro.Field}", erro.Error))]);
     }
 
     private BancaDaEtapa Nova(
@@ -79,7 +80,9 @@ internal sealed class DeclaracaoDasBancasDaEtapa(
         IReadOnlyCollection<BancaDaEtapa> gravadas, string citacao)
     {
         BancaDaEtapa nova = BancaDaEtapa.Criar(gravadas.FirstOrDefault(gravada => gravada.Id == declarada.Id)?.Chave ?? chaves.Formar(tipo.Codigo.Codigo()), tipo, conferidas.Regra, declarada.Id, conferidas.Consequencia);
-        nova.DeclararDistribuicaoDosCadastros(declarada.LimiteDeCadastrosPorAvaliador, declarada.FormaDeAtribuicaoAosAvaliadores, citacao);
+        nova.DeclararDistribuicaoDosCadastros(declarada.LimiteDeCadastrosPorAvaliador, declarada.FormaDeAtribuicaoAosAvaliadores, citacao, declarada.CriterioDeAtribuicaoDoRecurso);
+        nova.DeclararRedesignacao(declarada.PresidenciaPodeRedesignarAnalise, declarada.PresidenciaPodeRedesignarRecurso);
+        nova.DeclararBancaQueJulgaORecurso(DeclaracaoDaBancaQueJulgaORecurso.Ler(declarada.BancaQueJulgaORecurso).Value);
         nova.DeclararSessaoELiberacao(conferidas.Declaracoes.Sessao, conferidas.Declaracoes.Liberacao);
         nova.DeclararImpedimentoDeQuemAvaliou(declarada.ImpedeQuemAvaliouDeJulgarORecurso);
 

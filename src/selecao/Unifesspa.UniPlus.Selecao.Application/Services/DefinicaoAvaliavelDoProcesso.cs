@@ -196,7 +196,7 @@ public static class DefinicaoAvaliavelDoProcesso
     {
         Dictionary<string, DominioDeValores> dominios = VocabularioDeDados.DominiosDinamicos(processo, catalogo.Values, descricoesDasModalidades);
         List<DerivacaoDoDado> derivacoes = [];
-        return DerivacoesOrdenadas(processo.DerivacoesEfetivas(), catalogo, dominios, derivacoes);
+        return DerivacoesOrdenadas(processo.Declaracao().DerivacoesEfetivas(), catalogo, dominios, derivacoes);
     }
 
     private static Result<IReadOnlyList<DerivacaoDoDado>> DerivacoesOrdenadas(

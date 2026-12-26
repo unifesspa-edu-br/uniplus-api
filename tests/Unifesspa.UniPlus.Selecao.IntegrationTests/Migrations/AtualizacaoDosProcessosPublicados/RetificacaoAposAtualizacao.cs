@@ -220,9 +220,11 @@ internal static class RetificacaoAposAtualizacao
         JsonObject semMotivo = corpo.DeepClone().AsObject();
         semMotivo["configuracao"]!["motivosDeDecisao"]!.AsArray().RemoveAt(semMotivo["configuracao"]!["motivosDeDecisao"]!.AsArray().Count - 1);
         await ConferirRecusaSemMotivoFavoravelAsync(cliente, servicos, processo, semMotivo);
+        VersaoConfiguracao[] versoesAnteriores = await TrocaDoRemanejamentoNoRetrato.LerVersoesAsync(servicos, processo);
         using HttpResponseMessage resposta = await EnvioUnicoDaRetificacaoDeTeste.EnviarAsync(cliente, processo, corpo);
         resposta.StatusCode.Should().Be(HttpStatusCode.NoContent, await resposta.Content.ReadAsStringAsync());
         resposta.Headers.ETag.Should().NotBeNull();
+        await TrocaDoRemanejamentoNoRetrato.ConferirVersoesAnterioresAsync(servicos, processo, versoesAnteriores);
         await TrocaDoRemanejamentoNoRetrato.ConferirVersaoAsync(servicos, processo);
         await PreenchimentoDaRetificacao.ConferirExportacoesAsync(cliente, processo, numeroAnterior, anterior, corpo["configuracao"]!.AsObject());
         await ConferirHomologacaoGravadaAsync(cliente, processo, anterior, corpo["configuracao"]!.AsObject());

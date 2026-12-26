@@ -124,7 +124,14 @@ internal sealed class CenarioDasExigenciasNaRetificacao
         return resposta;
     }
 
-    public async Task<AnaliseDaRetificacaoDto> AnalisarAsync(JsonObject enviado)
+    public async Task<AnaliseDaRetificacaoDto> AnalisarAsync(JsonObject enviado, string? tipoDoAto = null)
+    {
+        Result<AnaliseDaRetificacaoDto> analise = await ResultadoDaAnaliseAsync(enviado, tipoDoAto);
+        analise.IsSuccess.Should().BeTrue(analise.Error?.Message);
+        return analise.Value!;
+    }
+
+    public async Task<Result<AnaliseDaRetificacaoDto>> ResultadoDaAnaliseAsync(JsonObject enviado, string? tipoDoAto = null)
     {
         IProjecaoDaVersaoPublicada projecao = Substitute.For<IProjecaoDaVersaoPublicada>();
         projecao.Projetar(Arg.Any<VersaoPublicada>()).Returns(Result<JsonObject>.Success((JsonObject)Documento.DeepClone()));
@@ -132,9 +139,9 @@ internal sealed class CenarioDasExigenciasNaRetificacao
         Servicos.Repositorio.ObterComConfiguracaoAsync(Processo.Id, Arg.Any<CancellationToken>()).Returns(Processo);
         IVerificadorDeAcesso acesso = Substitute.For<IVerificadorDeAcesso>();
         acesso.ExigirAsync(default!, default, default).ReturnsForAnyArgs(ResultadoDoAcesso.Permitido);
-        Result<AnaliseDaRetificacaoDto> analise = await Analise(acesso).AnalisarAsync(Consulta(Comando(enviado, null)), CancellationToken.None);
-        analise.IsSuccess.Should().BeTrue(analise.Error?.Message);
-        return analise.Value!;
+        AnalisarRetificacaoQuery consulta = Consulta(Comando(enviado, null));
+        if (tipoDoAto is not null) consulta = consulta with { TipoAtoCodigo = tipoDoAto };
+        return await Analise(acesso).AnalisarAsync(consulta, CancellationToken.None);
     }
 
     /// <summary>O cadastro de tipos de documento de agora, tanto o da leitura do documento quanto o do congelamento.</summary>

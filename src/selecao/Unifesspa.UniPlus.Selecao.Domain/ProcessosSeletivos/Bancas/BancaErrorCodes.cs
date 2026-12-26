@@ -3,10 +3,20 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 /// <summary>Códigos de recusa da identificação das bancas, da regra de deliberação delas e da banca que o recurso exige.</summary>
 public static class BancaErrorCodes
 {
+    public const string BancaQueJulgaORecursoNaoSeAplica = "Banca.BancaQueJulgaORecursoNaoSeAplica";
+    public const string BancaQueJulgaORecursoDivergente = "Banca.BancaQueJulgaORecursoDivergente";
+    public const string CriteriosDeAtribuicaoDoRecursoDiferentes = "Banca.CriteriosDeAtribuicaoDoRecursoDiferentes";
+    public const string QuemAvaliouComImpedimento = "Banca.QuemAvaliouComImpedimento";
+    public const string QuemAvaliouComOutraBanca = "Banca.QuemAvaliouComOutraBanca";
+    public const string CriterioDeAtribuicaoDoRecursoNaoSeAplica = "Banca.CriterioDeAtribuicaoDoRecursoNaoSeAplica";
+    public const string RedesignacaoDeRecursoNaoSeAplica = "Banca.RedesignacaoDeRecursoNaoSeAplica";
+    public const string QuemAvaliouSemDecisaoDeUmaPessoa = "Banca.QuemAvaliouSemDecisaoDeUmaPessoa";
     public const string PapelIncompativelComEtapaDeConferencia = "Banca.PapelIncompativelComEtapaDeConferencia";
     public const string LimiteDeCadastrosInvalido = "Banca.LimiteDeCadastrosInvalido";
     public const string FormaDeAtribuicaoInvalida = "Banca.FormaDeAtribuicaoInvalida";
     public const string NaoPermiteAssumir = "Banca.NaoPermiteAssumir";
+    public const string CriterioDeAtribuicaoDoRecursoInvalido = "Banca.CriterioDeAtribuicaoDoRecursoInvalido";
+    public const string BancaQueJulgaORecursoInvalida = "Banca.BancaQueJulgaORecursoInvalida";
     public const string FormaDaSessaoIncoerente = "Banca.FormaDaSessaoIncoerente";
     public const string LiberacaoDaDeclaracaoIncoerente = "Banca.LiberacaoDaDeclaracaoIncoerente";
     public const string ConsequenciaDaAusenciaInvalida = "Banca.ConsequenciaDaAusenciaInvalida";

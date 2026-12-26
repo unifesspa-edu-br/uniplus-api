@@ -11,7 +11,19 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 internal static class ErrosDaBanca
 {
     internal static IEnumerable<KeyValuePair<string, DomainErrorMapping>> Mapeamentos() =>
-        [.. DaIdentificacaoDaBanca(), .. DaFaixaDeIntegrantes(), .. DaCompetenciaPorModalidade(), .. DaDistribuicaoDosCadastros(), .. DaDeclaracaoDaRegra(), .. DaExigenciaNaPublicacao()];
+        [.. DaIdentificacaoDaBanca(), .. DaFaixaDeIntegrantes(), .. DaCompetenciaPorModalidade(), .. DaDistribuicaoDosCadastros(), .. DaDeclaracaoDaRegra(), .. DaExigenciaNaPublicacao(), .. DasDeclaracoesDoRecurso()];
+
+    private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> DasDeclaracoesDoRecurso() =>
+    [
+        new(BancaErrorCodes.BancaQueJulgaORecursoNaoSeAplica, new(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.banca_que_julga_o_recurso_nao_se_aplica", "A declaração da banca que julga o recurso não se aplica")),
+        new(BancaErrorCodes.BancaQueJulgaORecursoDivergente, new(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.banca_que_julga_o_recurso_divergente", "As bancas declaram julgamentos diferentes")),
+        new(BancaErrorCodes.CriteriosDeAtribuicaoDoRecursoDiferentes, new(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.criterios_de_atribuicao_do_recurso_diferentes", "As bancas declaram critérios de atribuição diferentes")),
+        new(BancaErrorCodes.QuemAvaliouComImpedimento, new(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.quem_avaliou_com_impedimento", "O critério de atribuição contraria o impedimento")),
+        new(BancaErrorCodes.QuemAvaliouComOutraBanca, new(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.quem_avaliou_com_outra_banca", "O critério de atribuição contraria a banca julgadora")),
+        new(BancaErrorCodes.CriterioDeAtribuicaoDoRecursoNaoSeAplica, new(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.criterio_de_atribuicao_do_recurso_nao_se_aplica", "O critério de atribuição não se aplica à banca")),
+        new(BancaErrorCodes.RedesignacaoDeRecursoNaoSeAplica, new(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.redesignacao_de_recurso_nao_se_aplica", "A redesignação de recurso não se aplica à banca")),
+        new(BancaErrorCodes.QuemAvaliouSemDecisaoDeUmaPessoa, new(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.quem_avaliou_sem_decisao_de_uma_pessoa", "A decisão contestada não foi tomada por uma pessoa")),
+    ];
 
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> DaIdentificacaoDaBanca() =>
     [
@@ -46,6 +58,8 @@ internal static class ErrosDaBanca
         new(BancaErrorCodes.LimiteDeCadastrosInvalido, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.limite_de_cadastros_invalido", "Limite de cadastros inválido")),
         new(BancaErrorCodes.FormaDeAtribuicaoInvalida, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.forma_de_atribuicao_invalida", "A forma de distribuir os cadastros não é reconhecida")),
         new(BancaErrorCodes.NaoPermiteAssumir, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.nao_permite_assumir", "A banca não permite assumir cadastros")),
+        new(BancaErrorCodes.CriterioDeAtribuicaoDoRecursoInvalido, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.criterio_de_atribuicao_do_recurso_invalido", "O critério de atribuição do recurso não é reconhecido")),
+        new(BancaErrorCodes.BancaQueJulgaORecursoInvalida, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.banca_que_julga_o_recurso_invalida", "A banca que julga o recurso não é reconhecida")),
     ];
 
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> DaDeclaracaoDaRegra() =>

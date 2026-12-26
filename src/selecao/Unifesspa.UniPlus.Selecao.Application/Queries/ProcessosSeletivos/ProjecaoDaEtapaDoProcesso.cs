@@ -77,6 +77,10 @@ internal static class ProjecaoDaEtapaDoProcesso
         FormaDaSessao = ProjecaoDasDeclaracoesDaBanca.Sessao(banca.Sessao),
         DeclaracaoDeParticipacao = ProjecaoDasDeclaracoesDaBanca.Declaracao(banca.Liberacao),
         ImpedeQuemAvaliouDeJulgarORecurso = banca.ImpedeQuemAvaliouDeJulgarORecurso,
+        CriterioDeAtribuicaoDoRecurso = banca.Distribuicao.CriterioDeAtribuicaoDoRecurso?.Codigo(),
+        PresidenciaPodeRedesignarAnalise = banca.PresidenciaPodeRedesignarAnalise,
+        PresidenciaPodeRedesignarRecurso = banca.PresidenciaPodeRedesignarRecurso,
+        BancaQueJulgaORecurso = banca.BancaQueJulgaORecurso?.Codigo(),
     };
 
     private static BancaDaEtapaDto ProjetarTipoEDeliberacaoDaBanca(BancaDaEtapa banca) => new(

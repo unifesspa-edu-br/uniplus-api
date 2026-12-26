@@ -144,12 +144,8 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
 
     private readonly List<ConfiguracaoDerivacaoDado> _regrasDerivacao = [];
 
-    /// <summary>As regras de derivação configuradas no processo; as da oferta de vagas entram em <see cref="DerivacoesEfetivas"/>.</summary>
+    /// <summary>As regras de derivação configuradas no processo.</summary>
     public IReadOnlyCollection<ConfiguracaoDerivacaoDado> RegrasDerivacao => _regrasDerivacao.AsReadOnly();
-
-    /// <summary>As derivações configuradas e as que a oferta de vagas define.</summary>
-    public IReadOnlyList<ConfiguracaoDerivacaoDado> DerivacoesEfetivas() =>
-        Declaracao().DerivacoesEfetivas();
 
     private readonly List<RegraDeComprovacao> _regrasDeComprovacao = [];
 
@@ -560,6 +556,7 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
             {
                 plano.RetirarBancas(_identidadesDasBancas);
                 Aplicar(planejado, plano.ConferenciasDasBancas(_identidadesDasBancas));
+                Identidade = Identidade.Retificada(plano);
                 ManifestacaoDeInteresse = plano.Manifestacao ?? ManifestacaoDeInteresse;
                 AplicarPreenchimentoDaRetificacao(plano.Preenchimento);
                 if (plano.OrdemDeAlocacao is not null) Classificacao?.RetificarOrdemDeAlocacao(plano.OrdemDeAlocacao);

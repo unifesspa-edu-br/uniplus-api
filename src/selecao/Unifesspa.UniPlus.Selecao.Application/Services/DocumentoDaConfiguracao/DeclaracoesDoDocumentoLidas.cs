@@ -88,7 +88,10 @@ internal static class DeclaracoesDoDocumentoLidas
         CodigoDoCatalogo<OrigemCandidatos>(Texto(bloco, "origemCandidatos")),
         Texto(bloco, "localidadeCodigoIbge"),
         Texto(bloco, "identificadorLegivel"),
-        Referencia(Objeto(bloco, "algoritmoContagemPrazo")));
+        Referencia(Objeto(bloco, "algoritmoContagemPrazo")))
+    {
+        TipoDeAtoDeReferenciaDaAnalise = Texto(bloco, "tipoDeAtoDeReferenciaDaAnalise"),
+    };
 
     private static FaseNoDocumento Fase(int posicao, JsonObject fase) => new(
         posicao,

@@ -26,4 +26,6 @@ internal sealed record BlocosDaPublicacao
     public required CalendarioDiasUteisCongelado? CalendarioDiasUteis { get; init; }
 
     public required IdentificadorLegivel? IdentificadorLegivel { get; init; }
+
+    public string? TipoDeAtoDeReferenciaDaAnalise { get; init; }
 }

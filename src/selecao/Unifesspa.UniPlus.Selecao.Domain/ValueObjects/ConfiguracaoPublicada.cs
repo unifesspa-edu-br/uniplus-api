@@ -47,6 +47,8 @@ public sealed class ConfiguracaoPublicada
     public ColetaDeclarada Coleta { get; }
     public DivulgacaoETaxaDeclaradas DivulgacaoETaxa { get; }
     public IdentificadorLegivel? IdentificadorLegivel { get; }
+
+    public string? TipoDeAtoDeReferenciaDaAnalise { get; init; }
     public DeclaracaoDaProvaPresencial? ProvaPresencial { get; init; }
     public DeclaracaoDaImportacaoDoResultado? ImportacaoDoResultado { get; init; }
     public CadastroDeReservaPorChamada CadastroDeReserva { get; init; } = CadastroDeReservaPorChamada.SemReserva;

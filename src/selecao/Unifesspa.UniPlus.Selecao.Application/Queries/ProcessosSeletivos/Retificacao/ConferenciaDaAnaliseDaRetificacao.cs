@@ -34,42 +34,45 @@ public sealed class ConferenciaDaAnaliseDaRetificacao(
         {
             return Result<AnaliseDaRetificacaoDto>.ValidationFailure(instante.Errors);
         }
-        return await ConferirTipoAsync(query, processo, origem, instante.Value, origem.Documento.Alteracoes.PartesAlteradas(), ct).ConfigureAwait(false);
+        return await ConferirTipoAsync(query, processo, origem, instante.Value, ct).ConfigureAwait(false);
     }
 
     private async Task<Result<AnaliseDaRetificacaoDto>> ConferirTipoAsync(AnalisarRetificacaoQuery query, ProcessoSeletivo processo,
-        OrigemDoCongelamento origem, InstanteDoComando instante, IReadOnlyList<ParteAlterada> partes, CancellationToken ct)
+        RetificacaoPeloDocumento origem, InstanteDoComando instante, CancellationToken ct)
     {
         DadosDoAto ato = new(null, null, null, null, null, query.TipoAtoCodigo);
         Result<TipoAtoPublicadoView>? tipo = await atos.ConferirOTipoAsync(ato, instante, ct).ConfigureAwait(false);
+        IReadOnlyList<FieldError> referencia = await atos.ConferirReferenciaAsync(processo, ato, origem, instante, ct).ConfigureAwait(false);
         if (tipo is { IsFailure: true })
         {
-            return AnaliseDaRetificacao.Resposta(partes, tipo.Errors);
+            return AnaliseDaRetificacao.Resposta(origem.Documento.Alteracoes.PartesAlteradas(), [.. tipo.Errors, .. referencia]);
         }
-        return await ConferirConfiguracaoAsync(query, processo, origem, instante, partes, tipo?.Value, ct).ConfigureAwait(false);
+        return await ConferirConfiguracaoAsync(query, processo, origem, instante, tipo?.Value, referencia, ct).ConfigureAwait(false);
     }
 
     private async Task<Result<AnaliseDaRetificacaoDto>> ConferirConfiguracaoAsync(AnalisarRetificacaoQuery query, ProcessoSeletivo processo,
-        OrigemDoCongelamento origem, InstanteDoComando instante, IReadOnlyList<ParteAlterada> partes, TipoAtoPublicadoView? tipo, CancellationToken ct)
+        RetificacaoPeloDocumento origem, InstanteDoComando instante, TipoAtoPublicadoView? tipo,
+        IReadOnlyList<FieldError> referencia, CancellationToken ct)
     {
         IReadOnlyList<Guid> linhagem = await processos.ObterAtosCriadoresAsync(processo.Id, ct).ConfigureAwait(false);
         Result<OrigemDoCongelamento> aplicada = await origem.AplicarAoProcessoAsync(aplicacao, processo, instante, ct).ConfigureAwait(false);
         if (aplicada.IsFailure)
         {
-            return AnaliseDaRetificacao.Resposta(partes, aplicada.Errors);
+            return AnaliseDaRetificacao.Resposta(origem.Documento.Alteracoes.PartesAlteradas(), [.. referencia, .. aplicada.Errors]);
         }
         PeriodoDeInscricaoConferido periodo = ResolucaoDoPeriodoDeInscricao.Resolver(processo, query.PeriodoInscricaoInicio, query.PeriodoInscricaoFim);
         ReferenciasDaOperacao referencias = ReferenciasDaOperacao.DaAnalise(instante, tipo, linhagem, periodo.Periodo);
         Result<ConferenciaDaConfiguracao> resultado = await conferencia.ConferirODocumentoAsync(processo, referencias, aplicada.Value!, null, null, ct).ConfigureAwait(false);
-        return Responder(resultado, partes, periodo, processo, aplicada.Value!);
+        return Responder(resultado, origem.Documento.Alteracoes.PartesAlteradas(), periodo, processo, aplicada.Value!, referencia);
     }
 
     private static Result<AnaliseDaRetificacaoDto> Responder(Result<ConferenciaDaConfiguracao> resultado,
-        IReadOnlyList<ParteAlterada> partes, PeriodoDeInscricaoConferido periodo, ProcessoSeletivo processo, OrigemDoCongelamento origem)
+        IReadOnlyList<ParteAlterada> partes, PeriodoDeInscricaoConferido periodo, ProcessoSeletivo processo, OrigemDoCongelamento origem,
+        IReadOnlyList<FieldError> referencia)
     {
         if (resultado.IsFailure)
         {
-            return Result<AnaliseDaRetificacaoDto>.ValidationFailure(resultado.Errors);
+            return Result<AnaliseDaRetificacaoDto>.ValidationFailure([.. referencia, .. resultado.Errors]);
         }
         ConferenciaDaConfiguracao conferida = resultado.Value!;
         IReadOnlyList<FieldError> causas = ConferenciaDaConfiguracaoAoCongelar.NaOrdemDaResposta(
@@ -79,7 +82,7 @@ public sealed class ConferenciaDaAnaliseDaRetificacao(
             ? [.. ChecklistDeConformidade.ItensDasDeclaracoesAusentes(origem.DeclaracaoConferida(processo), leituras.Cadastros, conferida.Operacao.Condicoes.DeclaracoesAusentes)
                 .Select(static item => new ItemConformidadeDto(item.Codigo, item.Dimensao, item.Mensagem, item.Ok))]
             : [];
-        return Result<AnaliseDaRetificacaoDto>.Success(new AnaliseDaRetificacaoDto(partes, [.. causas.Select(Orientar)]) { DeclaracoesMantidasAusentes = itens });
+        return Result<AnaliseDaRetificacaoDto>.Success(new AnaliseDaRetificacaoDto(partes, [.. referencia, .. causas.Select(Orientar)]) { DeclaracoesMantidasAusentes = itens });
     }
 
     private static FieldError Orientar(FieldError causa) =>

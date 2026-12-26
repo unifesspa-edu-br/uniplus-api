@@ -285,7 +285,7 @@ internal sealed class ServicosDoCongelamentoDeTeste
 
     public LeituraDoInstanteDoComando LeituraDoInstante() => new(Relogio, FusoDoInstante ?? Fuso);
 
-    public ConferenciaDoAtoEDoDocumento AtoEDocumento() => new(Documentos, Repositorio, new ConferenciaDoTipoDeAto(TiposDeAto), Anexos(), LeituraDoInstante());
+    public ConferenciaDoAtoEDoDocumento AtoEDocumento() => new(Documentos, Repositorio, Atos, new ConferenciaDoTipoDeAto(TiposDeAto), Anexos(), LeituraDoInstante());
 
     public LeituraDaBaseDaRetificacao LeituraDaBase() => new(Repositorio, Codecs);
 

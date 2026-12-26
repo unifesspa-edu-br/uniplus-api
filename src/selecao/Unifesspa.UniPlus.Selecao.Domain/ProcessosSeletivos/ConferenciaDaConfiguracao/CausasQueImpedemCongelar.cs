@@ -212,6 +212,7 @@ internal static class CausasQueImpedemCongelar
         .. BancaDaConsultaDoInep.Conferir(contexto.Cronograma, contexto.Etapas).Causas,
         .. ExigenciaDasBancasDaHomologacao.BancaDeImportacaoDeCandidatos(contexto.Configuracao.Identidade.OrigemCandidatos, contexto.Cronograma, contexto.Etapas).Causas,
         .. ConferenciaDasBancas.ConferirRegrasDeDeliberacao(contexto.Cronograma, contexto.Etapas),
+        .. ConferenciaDasDeclaracoesDoRecurso.Conferir(contexto.Cronograma, contexto.Etapas, contexto.Configuracao.Cronograma.ConferenciasDasBancas, contexto.Configuracao.Avaliacao.ConferenciasDasBancas),
         .. ConferenciaDasBancas.ConferirMinimoDeIntegrantes(contexto.Cronograma, contexto.Etapas, contexto.Cadastros.Corretores),
         .. ConferenciaDasCompetenciasDasBancas.ConferirComPublicos(contexto.Cronograma, contexto.Etapas, contexto.Configuracao.Cronograma.ConferenciasDasBancas,
             contexto.Configuracao.Avaliacao.ConferenciasDasBancas, contexto.Configuracao.Vagas.ModalidadesOferecidas,

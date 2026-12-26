@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 
 /// <summary>
 /// De quem é o processo: de onde vêm os candidatos, o identificador legível, o tipo e a unidade que o administra. A declaração que
@@ -59,6 +60,8 @@ public sealed class IdentidadeDoProcessoDeclarada
 
     public UnidadeAdministradoraSnapshot? UnidadeAdministradora { get; private set; }
 
+    public string? TipoDeAtoDeReferenciaDaAnalise { get; internal init; }
+
     /// <summary>
     /// A identidade completa, para quem lê um processo que já passou pela conferência. Faltar qualquer dos cinco campos é defeito de
     /// quem chama, e não recusa a um cliente: a completude os exige antes de o processo ser gravado.
@@ -74,5 +77,14 @@ public sealed class IdentidadeDoProcessoDeclarada
     /// seria recusada pelo mapeamento, e mudar no lugar alteraria a declaração já tirada.
     /// </summary>
     internal IdentidadeDoProcessoDeclarada ComIdentificadorLegivel(IdentificadorLegivel novo) =>
-        new(Nome, OrigemCandidatos, novo, TipoProcesso is null ? null : TipoProcesso with { }, UnidadeAdministradora is null ? null : UnidadeAdministradora with { });
+        new(Nome, OrigemCandidatos, novo, TipoProcesso is null ? null : TipoProcesso with { }, UnidadeAdministradora is null ? null : UnidadeAdministradora with { })
+        {
+            TipoDeAtoDeReferenciaDaAnalise = TipoDeAtoDeReferenciaDaAnalise,
+        };
+
+    internal IdentidadeDoProcessoDeclarada Retificada(PlanoDaRetificacao plano) =>
+        !plano.MudaOTipoDeAtoDeReferenciaDaAnalise ? this : new(Nome, OrigemCandidatos, IdentificadorLegivel, TipoProcesso is null ? null : TipoProcesso with { }, UnidadeAdministradora is null ? null : UnidadeAdministradora with { })
+        {
+            TipoDeAtoDeReferenciaDaAnalise = plano.TipoDeAtoDeReferenciaDaAnalise,
+        };
 }

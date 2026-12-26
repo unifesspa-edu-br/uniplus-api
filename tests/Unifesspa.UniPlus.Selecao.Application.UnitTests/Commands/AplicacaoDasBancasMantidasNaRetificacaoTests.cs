@@ -7,6 +7,7 @@ using AwesomeAssertions;
 using NSubstitute;
 
 using Unifesspa.UniPlus.Configuracao.Contracts;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
@@ -15,6 +16,7 @@ using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.Retificacao;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
@@ -24,6 +26,85 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 
 public sealed class AplicacaoDasBancasMantidasNaRetificacaoTests
 {
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AplicarAsync_DeclaracoesPublicadasTrocadasOuRetiradas_AplicaNovosValores(bool trocar)
+    {
+        ProcessoSeletivo processo = ProcessoSeletivoConformeBuilder.Criar("Processo seletivo", [BancasDeTeste.DaFase(TipoDeBanca.Entrevista)], out _);
+        BancaRequerida banca = processo.CronogramaFases.Single().BancasRequeridas.First();
+        DeclararRecursoPublicado(banca);
+        VersaoConfiguracao versao = PublicacaoDeTeste.Publicar(processo);
+        DocumentoDaRetificacao documento = DocumentoComRecurso(processo.CronogramaFases.Single(), banca,
+            trocar ? "SOMENTE_OUTRO_AVALIADOR" : null, trocar ? false : null, trocar ? true : null, trocar ? "OUTRA_BANCA_DA_ANALISE" : null);
+        Result<DocumentoAplicado> resultado = await Servico().AplicarAsync(documento, versao, processo,
+            new InstanteDoComando(DateTimeOffset.UtcNow, DateOnly.FromDateTime(DateTime.UtcNow)), CancellationToken.None);
+        resultado.IsSuccess.Should().BeTrue();
+        banca.Distribuicao.CriterioDeAtribuicaoDoRecurso?.Codigo().Should().Be(trocar ? "SOMENTE_OUTRO_AVALIADOR" : null);
+        banca.PresidenciaPodeRedesignarAnalise.Should().Be(trocar ? false : null);
+        banca.PresidenciaPodeRedesignarRecurso.Should().Be(trocar ? true : null);
+        banca.BancaQueJulgaORecurso?.Codigo().Should().Be(trocar ? "OUTRA_BANCA_DA_ANALISE" : null);
+    }
+
+    private static void DeclararRecursoPublicado(BancaRequerida banca)
+    {
+        banca.DeclararDistribuicaoDosCadastros(null, null, "banca", "SEM_PREFERENCIA");
+        banca.DeclararRedesignacao(true, false);
+        banca.DeclararBancaQueJulgaORecurso(BancaQueJulgaORecurso.PropriaBanca);
+    }
+
+    [Fact]
+    public async Task AplicarAsync_CriterioAlterado_PreservaLimiteEFormaPublicados()
+    {
+        ProcessoSeletivo processo = ProcessoSeletivoConformeBuilder.Criar("Processo seletivo", [BancasDeTeste.DaFase(TipoDeBanca.Entrevista)], out _);
+        BancaRequerida banca = processo.CronogramaFases.Single().BancasRequeridas.First();
+        banca.DeclararDistribuicaoDosCadastros(7, "MANUAL", "banca").IsSuccess.Should().BeTrue();
+        VersaoConfiguracao versao = PublicacaoDeTeste.Publicar(processo);
+        DocumentoDaRetificacao documento = DocumentoComRecurso(processo.CronogramaFases.Single(), banca, "SEM_PREFERENCIA", null, null, null);
+        Result<DocumentoAplicado> resultado = await Servico().AplicarAsync(documento, versao, processo,
+            new InstanteDoComando(DateTimeOffset.UtcNow, DateOnly.FromDateTime(DateTime.UtcNow)), CancellationToken.None);
+        resultado.IsSuccess.Should().BeTrue();
+        banca.Distribuicao.LimiteDeCadastrosPorAvaliador.Should().Be(7);
+        banca.Distribuicao.FormaDeAtribuicaoAosAvaliadores?.Codigo().Should().Be("MANUAL");
+        banca.Distribuicao.CriterioDeAtribuicaoDoRecurso?.Codigo().Should().Be("SEM_PREFERENCIA");
+    }
+
+    [Theory]
+    [InlineData(null, "QUEM_AVALIOU", true, false, "OUTRA_BANCA_DA_ANALISE")]
+    [InlineData("SEM_PREFERENCIA", "SOMENTE_OUTRO_AVALIADOR", false, true, "PROPRIA_BANCA")]
+    [InlineData("SEM_PREFERENCIA", null, null, null, null)]
+    public async Task AplicarAsync_DeclaracoesDoRecursoAlteradas_AplicaValores(string? anterior, string? criterio, bool? analise, bool? recurso, string? julgamento)
+    {
+        ProcessoSeletivo processo = ProcessoSeletivoConformeBuilder.Criar("Processo seletivo", [BancasDeTeste.DaFase(TipoDeBanca.Entrevista)], out _);
+        BancaRequerida banca = processo.CronogramaFases.Single().BancasRequeridas.First();
+        banca.DeclararDistribuicaoDosCadastros(null, null, "banca", anterior);
+        VersaoConfiguracao versao = PublicacaoDeTeste.Publicar(processo);
+        DocumentoDaRetificacao documento = DocumentoComRecurso(processo.CronogramaFases.Single(), banca, criterio, analise, recurso, julgamento);
+        Result<DocumentoAplicado> resultado = await Servico().AplicarAsync(documento, versao, processo,
+            new InstanteDoComando(DateTimeOffset.UtcNow, DateOnly.FromDateTime(DateTime.UtcNow)), CancellationToken.None);
+        resultado.IsSuccess.Should().BeTrue();
+        banca.Distribuicao.CriterioDeAtribuicaoDoRecurso?.Codigo().Should().Be(criterio);
+        banca.PresidenciaPodeRedesignarAnalise.Should().Be(analise);
+        banca.PresidenciaPodeRedesignarRecurso.Should().Be(recurso);
+        banca.BancaQueJulgaORecurso?.Codigo().Should().Be(julgamento);
+    }
+
+    private static DocumentoDaRetificacao DocumentoComRecurso(FaseCronograma fase, BancaRequerida banca, string? criterio, bool? analise, bool? recurso, string? julgamento)
+    {
+        DocumentoDaRetificacao documento = Documento(fase, banca);
+        BancaNoDocumento declarada = documento.Declaracoes.Fases.Single().Bancas.Single() with
+        {
+            CriterioDeAtribuicaoDoRecurso = criterio,
+            PresidenciaPodeRedesignarAnalise = analise,
+            PresidenciaPodeRedesignarRecurso = recurso,
+            BancaQueJulgaORecurso = julgamento,
+        };
+        FaseNoDocumento faseDeclarada = documento.Declaracoes.Fases.Single() with { Bancas = [declarada] };
+        AlteracoesDoDocumento.Alteracao alteracao = new("/cronograma/fases", fase.Chave.Valor,
+            $"bancasRequeridas/{banca.Chave.Valor}/criterioDeAtribuicaoDoRecurso", "/criterioDeAtribuicaoDoRecurso", TipoDaAlteracao.CampoAlterado);
+        return documento with { Declaracoes = documento.Declaracoes with { Fases = [faseDeclarada] }, Alteracoes = new([alteracao]) };
+    }
+
     [Fact]
     public async Task AplicarAsync_RegraRemovidaDaBancaMantida_AplicaETraduzAPosicao()
     {

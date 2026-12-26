@@ -15,6 +15,21 @@ using static Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading.Retific
 public sealed class AnaliseDaRetificacaoEndpointTests(CascadingFixture fixture)
 {
     [Fact]
+    public async Task Analisar_ReferenciaInexistente_RetornaRecusaNoCampo()
+    {
+        (HttpClient client, Guid id, _) = await PublicadoAsync(fixture, nameof(Analisar_ReferenciaInexistente_RetornaRecusaNoCampo));
+        (JsonObject documento, string etag) = await EnvioUnicoDaRetificacaoDeTeste.LerAVersaoVigenteAsync(client, id);
+        documento["identificacao"]!["tipoDeAtoDeReferenciaDaAnalise"] = "TIPO_INEXISTENTE";
+        using HttpRequestMessage pedido = Pedido(id, documento, etag);
+        using HttpResponseMessage resposta = await client.SendAsync(pedido);
+        resposta.StatusCode.Should().Be(HttpStatusCode.OK, await resposta.Content.ReadAsStringAsync());
+        JsonElement corpo = await resposta.Content.ReadFromJsonAsync<JsonElement>();
+        corpo.GetProperty("errors").EnumerateArray().Should().Contain(erro =>
+            erro.GetProperty("field").GetString() == "identificacao.tipoDeAtoDeReferenciaDaAnalise"
+            && erro.GetProperty("code").GetString() == "uniplus.selecao.processo_seletivo.tipo_de_ato_sem_versao_vigente");
+    }
+
+    [Fact]
     public async Task Analisar_SemMudanca_RetornaPartesVaziasSemETag()
     {
         (HttpClient client, Guid id, _) = await PublicadoAsync(fixture, nameof(Analisar_SemMudanca_RetornaPartesVaziasSemETag));

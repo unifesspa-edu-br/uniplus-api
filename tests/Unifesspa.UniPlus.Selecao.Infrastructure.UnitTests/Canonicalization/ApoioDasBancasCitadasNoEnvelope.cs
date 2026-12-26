@@ -23,6 +23,22 @@ internal static class ApoioDasBancasCitadasNoEnvelope
 
     internal static string Hash(JsonObject envelope) => PerfilCanonicoV1.Instancia.HashHex(Bytes(envelope));
 
+    internal static void RetirarDeclaracoesDaVersao0068(JsonObject envelope)
+    {
+        envelope.Remove("tipoDeAtoDeReferenciaDaAnalise");
+        IEnumerable<JsonNode?> fases = envelope["cronogramaFases"]?["fases"]?.AsArray() ?? [];
+        IEnumerable<JsonNode?> etapas = envelope["etapas"]?.AsArray() ?? [];
+        foreach (JsonNode? fase in fases) RetirarDeclaracoesDasBancas(fase?["bancasRequeridas"]);
+        foreach (JsonNode? etapa in etapas) RetirarDeclaracoesDasBancas(etapa?["bancas"]);
+    }
+
+    private static void RetirarDeclaracoesDasBancas(JsonNode? bancas)
+    {
+        foreach (JsonNode? banca in bancas?.AsArray() ?? [])
+            foreach (string chave in ChavesDaBancaNoEnvelope.DaEtapa("0.0.68").Except(ChavesDaBancaNoEnvelope.DaEtapa("0.0.67")))
+                banca!.AsObject().Remove(chave);
+    }
+
     internal static JsonObject Fase(ProdutoDaFase[] produtos, params BancaRequerida[] bancas)
     {
         OrigemDoTipoDeFase origem = OrigensDoTipoDeFaseDeTeste.Da(Guid.NewGuid(), "SELECAO", OrigemDataFase.NoEdital, false, false, false, false);

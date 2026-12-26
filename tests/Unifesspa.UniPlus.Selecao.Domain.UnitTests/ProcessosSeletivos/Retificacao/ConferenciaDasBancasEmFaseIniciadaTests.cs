@@ -13,6 +13,35 @@ using static FaseDaRetificacaoDeTeste;
 public sealed class ConferenciaDasBancasEmFaseIniciadaTests
 {
     [Theory]
+    [InlineData("criterioDeAtribuicaoDoRecurso")]
+    [InlineData("presidenciaPodeRedesignarAnalise")]
+    [InlineData("presidenciaPodeRedesignarRecurso")]
+    [InlineData("bancaQueJulgaORecurso")]
+    public void Conferir_DeclaracaoDoRecursoConformeAndamento_ProtegeFaseIniciada(string campo)
+    {
+        (FaseCronograma fase, EtapaProcesso etapa) = Base(1);
+        AlteracoesDoDocumento.Alteracao alteracao = new("/cronograma/fases", fase.Chave.Valor,
+            $"bancasRequeridas/banca/{campo}", "/recurso", TipoDaAlteracao.CampoAlterado);
+        Conferir(fase, etapa, false, alteracao).Should().BeEmpty();
+        Conferir(fase, etapa, true, alteracao).Single().Error.Code.Should().Be(RetificacaoErrorCodes.FaseEmAndamentoAlterada);
+        (fase, etapa) = Base(-1);
+        alteracao = alteracao with { Chave = fase.Chave.Valor };
+        Conferir(fase, etapa, true, alteracao).Single().Error.Code.Should().Be(RetificacaoErrorCodes.FaseConcluidaAlterada);
+    }
+
+    [Fact]
+    public void Conferir_DuasDeclaracoesIndependentesEmFaseIniciada_AcumulaRecusas()
+    {
+        (FaseCronograma fase, EtapaProcesso etapa) = Base(1);
+        AlteracoesDoDocumento.Alteracao recurso = new("/cronograma/fases", fase.Chave.Valor,
+            "bancasRequeridas/banca/bancaQueJulgaORecurso", "/recurso", TipoDaAlteracao.CampoAlterado);
+        AlteracoesDoDocumento.Alteracao impedimento = AlteracaoDeImpedimento(fase, etapa, false);
+        Conferir(fase, etapa, true, recurso, impedimento).Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            ("/recurso", RetificacaoErrorCodes.FaseEmAndamentoAlterada),
+            ("/impedimento", RetificacaoErrorCodes.FaseEmAndamentoAlterada));
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void Conferir_ImpedimentoEmFaseNaoIniciada_NaoRecusa(bool naEtapa)

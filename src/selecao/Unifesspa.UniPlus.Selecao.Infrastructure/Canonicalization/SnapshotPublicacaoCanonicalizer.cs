@@ -43,7 +43,7 @@ public sealed class SnapshotPublicacaoCanonicalizer : ISnapshotPublicacaoCanonic
     /// <summary>
     /// Versão da forma do envelope (ADR-0109 D1). O codec reconhece as versões anteriores e preserva suas regras de leitura.
     /// </summary>
-    internal const string SchemaVersionAtual = VersoesDoEnvelope.Versao0067;
+    internal const string SchemaVersionAtual = VersoesDoEnvelope.Versao0068;
 
     /// <summary>
     /// Projeta o processo seletivo e os dados do edital no envelope canônico.
@@ -90,7 +90,16 @@ public sealed class SnapshotPublicacaoCanonicalizer : ISnapshotPublicacaoCanonic
         payload["periodo"] = SerializarPeriodo(entrada.Dados);
         payload["hashesEdital"] = SerializacaoDoEdital.SerializarHashesEdital(entrada.Dados, entrada.HashDocumento);
         payload["identificadorLegivel"] = identidade.IdentificadorLegivel.Valor;
+        payload["tipoDeAtoDeReferenciaDaAnalise"] = entrada.ConfiguracaoPublicada is null
+            ? entrada.Processo.Identidade.TipoDeAtoDeReferenciaDaAnalise
+            : entrada.ConfiguracaoPublicada.TipoDeAtoDeReferenciaDaAnalise;
         payload["nome"] = HashCanonicalComputer.NormalizeNfc(identidade.Nome);
+        ProjetarDadosDoEdital(payload, entrada);
+    }
+
+    private static void ProjetarDadosDoEdital(JsonObject payload, EntradaCanonicalizacao entrada)
+    {
+        IdentidadeDoProcessoConferida identidade = entrada.Processo.Identidade.Conferida();
         payload["dadosCitadosSemPergunta"] = SerializacaoDoEdital.SerializarApresentacaoDosPressupostos(entrada.DadosDeCatalogo.ApresentacaoDosPressupostos);
         payload["tiposDeAto"] = SerializacaoDoEdital.SerializarTiposDeAto(entrada.DadosDeCatalogo.TiposDeAtoCongelados);
         payload["localidade"] = SerializacaoDoEdital.SerializarLocalidade(entrada.Processo, entrada.FusoHorario);
