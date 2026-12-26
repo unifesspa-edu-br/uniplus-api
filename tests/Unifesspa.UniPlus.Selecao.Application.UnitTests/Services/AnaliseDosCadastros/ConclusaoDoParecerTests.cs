@@ -106,6 +106,23 @@ public sealed class ConclusaoDoParecerTests
         await ConferirQueNadaSeGravouAsync(cenario);
     }
 
+    [Theory(DisplayName = "Com a lista escolhida pela unidade, o parecer só é recusado quando chega envio depois da leitura")]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Concluir_ComListaDaUnidade_SoRecusaQuandoChegaEnvio(bool envio)
+    {
+        CenarioDoParecerDeTeste cenario = new() { EscolhaDaListaId = Guid.CreateVersion7() };
+        cenario.Cifrador.When(cifrador => cifrador.CifrarAsync(Arg.Any<ParecerEmClaro>(), Arg.Any<CancellationToken>())).Do(_ =>
+        {
+            if (envio) cenario.ReceberEnvio();
+        });
+
+        Result<ParecerRegistradoDto> resultado = await cenario.ConcluirAsync();
+
+        Codigos(resultado).Should().Equal(envio ? [AvaliacaoDaConvocacaoErrorCodes.PrecondicaoFalhou] : []);
+        cenario.Avaliacoes.Received(envio ? 0 : 1).AdicionarParecer(Arg.Any<ParecerDaBanca>());
+    }
+
     [Fact]
     public async Task Concluir_MarcacoesSalvasQueJaNaoExistem_RecusaSemGravar()
     {
