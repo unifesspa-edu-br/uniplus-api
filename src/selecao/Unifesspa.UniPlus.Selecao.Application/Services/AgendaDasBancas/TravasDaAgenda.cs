@@ -14,8 +14,21 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 /// entre quem a altera e quem põe ou tira pessoas dela; a avaliação, a disputa pela mesma pessoa. As sessões de origem são as das
 /// participações que o pedido cita: a participação não muda de sessão, e a que deixou de valer é recusada na conferência.
 /// </remarks>
-public sealed class TravasDaAgenda(IComposicaoDaBancaRepository composicoes, IAgendaDasBancasRepository agenda, IAvaliacoesDaConvocacaoRepository avaliacoes)
+public sealed class TravasDaAgenda(IProcessoSeletivoRepository processos, IComposicaoDaBancaRepository composicoes,
+    IAgendaDasBancasRepository agenda, IAvaliacoesDaConvocacaoRepository avaliacoes)
 {
+    /// <summary>
+    /// Os bloqueios de quem registra presença ou falta: o processo, a banca e a sessão. Só aqui o processo é bloqueado, compartilhado e antes
+    /// da banca, porque o registro depende de o resultado não estar publicado, e quem publica bloqueia o processo.
+    /// </summary>
+    internal async Task TomarParaRegistrarPresencasAsync(SessaoAAlterar sessao, CancellationToken cancellationToken)
+    {
+        Guid bancaId = sessao.Acesso.Ato.Vinculos.BancaId;
+        await processos.TravarParaLeituraAsync(sessao.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false);
+        await composicoes.TravarParaDecidirAsync(sessao.ProcessoSeletivoId, bancaId, cancellationToken).ConfigureAwait(false);
+        await agenda.TravarSessoesAsync([sessao.SessaoId], bancaId, cancellationToken).ConfigureAwait(false);
+    }
+
     internal Task TomarAsync(BancaNaChamada banca, IReadOnlyList<ParticipantePedido> participantes, CancellationToken cancellationToken) =>
         TomarAsync(banca.ProcessoSeletivoId, banca.BancaId, [], participantes, cancellationToken);
 

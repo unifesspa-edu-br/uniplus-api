@@ -32,6 +32,16 @@ public interface IAgendaDasBancasRepository
     /// <summary>As convocações de todas as participações da sessão, inclusive as que deixaram de valer, sem repetição.</summary>
     Task<IReadOnlyList<Guid>> ListarConvocacoesQueJaParticiparamAsync(Guid sessaoId, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// As participações informadas que ainda valem na sessão, com o que já se registrou de presença em cada uma. A que não é da sessão ou
+    /// deixou de valer fica fora do resultado.
+    /// </summary>
+    Task<IReadOnlyList<PresencaDaParticipacao>> ListarPresencasAsync(
+        Guid sessaoId, IReadOnlyCollection<Guid> participacaoIds, CancellationToken cancellationToken);
+
+    /// <summary>Se alguém que ainda está na sessão tem falta que vale.</summary>
+    Task<bool> HaFaltaVigenteAsync(Guid sessaoId, CancellationToken cancellationToken);
+
     /// <summary>A chamada na banca, ou nula quando ela não encaminhou nenhuma convocação à banca.</summary>
     Task<ChamadaNaBanca?> ObterChamadaAsync(BancaNaChamada banca, CancellationToken cancellationToken);
 
@@ -43,4 +53,7 @@ public interface IAgendaDasBancasRepository
 
     /// <summary>Inclui as participações na transação atual, sem confirmá-la.</summary>
     void Adicionar(IReadOnlyCollection<ParticipanteDaSessao> participantes);
+
+    /// <summary>Inclui os registros de presença na transação atual, sem confirmá-la.</summary>
+    void Adicionar(IReadOnlyCollection<PresencaNaSessao> presencas);
 }

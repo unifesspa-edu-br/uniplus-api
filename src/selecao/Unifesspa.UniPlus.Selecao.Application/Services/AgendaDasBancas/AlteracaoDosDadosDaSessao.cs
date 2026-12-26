@@ -38,7 +38,8 @@ public sealed class AlteracaoDosDadosDaSessao(
         BancaNaChamada banca = new(sessao.ProcessoSeletivoId, sessao.BancaId, sessao.ChamadaId);
         SessaoPedida pedida = await locais
             .CompletarAsync(pedido.Sessao, sessao.Forma, banca, sessao.VersaoConfiguracaoId, cancellationToken).ConfigureAwait(false);
-        return sessao.ConferirAlteracao(pedida, primeiroDia, pedido.Recusas, instante);
+        bool haFaltaVigente = await agenda.HaFaltaVigenteAsync(sessao.Id, cancellationToken).ConfigureAwait(false);
+        return sessao.ConferirAlteracao(pedida, primeiroDia, haFaltaVigente, pedido.Recusas, instante);
     }
 
     private Task<Result<SessaoDaBancaGravadaDto>> GravarAsync(

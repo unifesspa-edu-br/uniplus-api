@@ -78,7 +78,7 @@ public sealed class SessaoAgendadaConfiguration : IEntityTypeConfiguration<Sessa
 
     private static void ConfigurarNumeros(EntityTypeBuilder<SessaoAgendada> builder)
     {
-        builder.Property(s => s.VersaoDaSessao).HasComment("Cresce a cada alteração, entrada ou saída de participante.");
+        builder.Property(s => s.VersaoDaSessao).HasComment("Cresce a cada alteração, entrada ou saída de participante e registro de presença.");
         builder.Property(s => s.NumeroDoAviso).HasComment("Cresce só quando muda algo que a pessoa convocada precisa saber.");
         builder.Property(s => s.NumeroDaUltimaAlteracao).HasComment("Número da última alteração registrada, zero enquanto não há nenhuma.");
     }

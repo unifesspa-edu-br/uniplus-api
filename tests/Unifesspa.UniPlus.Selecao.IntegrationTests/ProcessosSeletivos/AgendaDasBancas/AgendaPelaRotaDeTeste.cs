@@ -83,7 +83,14 @@ internal sealed class AgendaPelaRotaDeTeste(
     /// <summary>Daqui em diante os pedidos são de outra pessoa, ainda sem permissão nem designação.</summary>
     internal void EntrarOutraPessoa() => Conta = NovaConta();
 
+    /// <summary>Daqui em diante os pedidos são de quem já entrou antes, com o que lhe foi concedido.</summary>
+    internal void VoltarA(string conta) => Conta = conta;
+
     internal Task ConcederAsync(params PermissaoSelecao[] permissoes) => ConcederNaUnidadeAsync(UnidadesDeTeste.Ceps.OrigemId, permissoes);
+
+    /// <summary>Concede, na unidade da fase, as permissões de um perfil que a instalação cria.</summary>
+    internal Task ConcederPerfilAsync(string perfil) => ConcessoesDeTeste.ConcederPermissoesNaUnidadeAsync(
+        fixture.Factory.Services, Conta, UnidadesDeTeste.Ceps.OrigemId, PerfisDeOperacaoDoRepositorio.PermissoesDo(perfil));
 
     internal Task ConcederNaUnidadeAsync(Guid unidadeId, params PermissaoSelecao[] permissoes) => ConcessoesDeTeste.ConcederPermissoesNaUnidadeAsync(
         fixture.Factory.Services, Conta, unidadeId, [.. permissoes.Select(static permissao => permissao.Codigo)]);

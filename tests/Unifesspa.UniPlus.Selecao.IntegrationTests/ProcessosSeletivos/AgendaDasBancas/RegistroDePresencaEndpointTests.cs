@@ -1,0 +1,279 @@
+namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.AgendaDasBancas;
+
+using System.Net;
+using System.Text;
+using System.Text.Json;
+
+using AwesomeAssertions;
+
+using Microsoft.EntityFrameworkCore;
+
+using Unifesspa.UniPlus.Selecao.Application.Permissoes;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.AtribuicaoDosCadastros;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.ParecerDosDocumentos;
+
+using static AgendaPelaRotaDeTeste;
+
+/// <summary>O registro da presença e da falta pela API: quem registra, o que fica gravado, quem o vê e em que ordem o pedido é recusado.</summary>
+[Collection(CascadingCollection.Name)]
+public sealed class RegistroDePresencaEndpointTests(CascadingFixture fixture, ApisDaAgenda apis) : IClassFixture<ApisDaAgenda>
+{
+    private const string Perfil = "Análise dos convocados";
+    private const string Presente = "PRESENTE";
+    private const string Falta = "FALTA";
+
+    private static readonly (string? Campo, string? Codigo)[] RecusasDeTudo =
+    [
+        (null, "uniplus.selecao.avaliacao.resultado_publicado"),
+        (null, "uniplus.selecao.sessao_da_banca.ainda_nao_comecou"),
+        ("registros[1].participacaoId", "uniplus.validacao.obrigatorio"),
+        ("registros[1].situacao", "uniplus.validacao.formato"),
+        ("registros[2].participacaoId", "uniplus.selecao.sessao_da_banca.participacao_mudou"),
+        ("registros[0].motivoId", "uniplus.selecao.sessao_da_banca.motivo_da_falta_invalido"),
+    ];
+
+    [Theory(DisplayName = "Com o perfil da instalação, a presidência e a vice-presidência, esta sem substituir ninguém, registram, corrigem e veem o registro")]
+    [InlineData(FuncaoNaBanca.Presidencia)]
+    [InlineData(FuncaoNaBanca.VicePresidencia)]
+    public async Task Registrar_QuemConduz_GravaCorrigeEVe(FuncaoNaBanca funcao)
+    {
+        await using AgendaPelaRotaDeTeste agenda = await CriarAsync(apis, fixture);
+        await using MotivosDaFaltaDeTeste motivos = new(agenda.Cenario, agenda.Banca);
+        Guid motivo = await motivos.IncluirAsync();
+        (Guid sessao, Guid participacao) = await SessaoIniciadaAsync(agenda);
+        await EntrarNaBancaAsync(agenda, funcao);
+
+        using HttpResponseMessage registrada = await RegistrarAsync(agenda, sessao, "\"1\"", Registro(participacao, Presente));
+        await ConferirGravadaAsync(registrada, sessao, versao: 2);
+        using HttpResponseMessage corrigida = await CorrigirAsync(agenda, sessao, "\"2\"", Registro(participacao, Falta, motivo));
+        await ConferirGravadaAsync(corrigida, sessao, versao: 3);
+
+        await ConferirFaltaCorrigidaAsync(agenda, motivo);
+        await ConferirHistoricoAsync(agenda, participacao);
+    }
+
+    [Fact(DisplayName = "A unidade e quem só integra a banca não registram, nem recebem o que a banca registrou")]
+    public async Task Registrar_QuemNaoConduz_NaoGravaNemVe()
+    {
+        await using AgendaPelaRotaDeTeste agenda = await CriarAsync(apis, fixture);
+        (Guid sessao, Guid participacao) = await SessaoIniciadaAsync(agenda);
+        string daUnidade = agenda.Conta;
+        await EntrarNaBancaAsync(agenda, FuncaoNaBanca.Presidencia);
+        using HttpResponseMessage registrada = await RegistrarAsync(agenda, sessao, "\"1\"", Registro(participacao, Presente));
+        registrada.StatusCode.Should().Be(HttpStatusCode.Created, await registrada.Content.ReadAsStringAsync());
+
+        await EntrarNaBancaAsync(agenda, FuncaoNaBanca.Integrante);
+        await ConferirQueNaoGravaNemVeAsync(agenda, sessao, participacao);
+        agenda.VoltarA(daUnidade);
+        await ConferirQueNaoGravaNemVeAsync(agenda, sessao, participacao);
+    }
+
+    [Theory(DisplayName = "O If-Match malformado é 400, o ausente é 428 e o de outra versão é 412, sem gravar")]
+    [InlineData("1", HttpStatusCode.BadRequest, "uniplus.selecao.precondicao_malformada")]
+    [InlineData(null, HttpStatusCode.PreconditionRequired, "uniplus.selecao.sessao_da_banca.precondicao_requerida")]
+    [InlineData("\"7\"", HttpStatusCode.PreconditionFailed, "uniplus.selecao.sessao_da_banca.precondicao_falhou")]
+    public async Task Registrar_PrecondicaoRecusada_NaoGrava(string? ifMatch, HttpStatusCode status, string codigo)
+    {
+        await using AgendaPelaRotaDeTeste agenda = await CriarAsync(apis, fixture);
+        (Guid sessao, Guid participacao) = await SessaoIniciadaAsync(agenda);
+        await EntrarNaBancaAsync(agenda, FuncaoNaBanca.Presidencia);
+
+        using HttpResponseMessage resposta = await RegistrarAsync(agenda, sessao, ifMatch, Registro(participacao, Presente));
+
+        await DisputaPelaRotaDeTeste.ConferirRecusaAsync(resposta, status, codigo);
+        (await RegistrosAsync(agenda, participacao)).Should().Be(0);
+    }
+
+    [Fact(DisplayName = "A sessão que não existe é 404, e a banca encerrada recusa com 409 antes de procurá-la")]
+    public async Task Registrar_SessaoInexistenteOuBancaEncerrada_Recusa()
+    {
+        await using AgendaPelaRotaDeTeste agenda = await CriarAsync(apis, fixture);
+        await EntrarNaBancaAsync(agenda, FuncaoNaBanca.Presidencia);
+        object registro = Registro(Guid.CreateVersion7(), Presente);
+
+        using HttpResponseMessage inexistente = await RegistrarAsync(agenda, Guid.CreateVersion7(), "\"1\"", registro);
+        await BancaEncerradaNaAgendaEndpointTests.EncerrarNoBancoAsync(agenda);
+        using HttpResponseMessage encerrada = await RegistrarAsync(agenda, Guid.CreateVersion7(), "\"1\"", registro);
+
+        await DisputaPelaRotaDeTeste.ConferirRecusaAsync(inexistente, HttpStatusCode.NotFound, "uniplus.selecao.sessao_da_banca.nao_encontrada");
+        await DisputaPelaRotaDeTeste.ConferirRecusaAsync(encerrada, HttpStatusCode.Conflict, "uniplus.selecao.cadastro_de_bancas.banca_encerrada");
+    }
+
+    [Fact(DisplayName = "Resultado publicado, sessão que não começou e erros do pedido saem juntos, na ordem do contrato")]
+    public async Task Registrar_TudoErrado_DevolveTodasAsRecusas()
+    {
+        await using AgendaPelaRotaDeTeste agenda = await CriarAsync(apis, fixture);
+        (Guid sessao, Guid participacao) = await SessaoMarcadaAsync(agenda);
+        await EntrarNaBancaAsync(agenda, FuncaoNaBanca.Presidencia);
+        await DisputaPelaRotaDeTeste.PublicarSemChamadaAsync(fixture, agenda.Cenario.ProcessoId);
+
+        using HttpResponseMessage resposta = await CorrigirAsync(agenda, sessao, "\"1\"",
+            Registro(participacao, Falta), Registro(null, "AUSENTE"), Registro(Guid.CreateVersion7(), Presente));
+
+        await DisputaPelaRotaDeTeste.ConferirRecusaAsync(resposta, HttpStatusCode.Conflict, "uniplus.selecao.avaliacao.resultado_publicado");
+        (await CamposECodigosAsync(resposta)).Should().Equal(RecusasDeTudo);
+        (await RegistrosAsync(agenda, participacao)).Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Registrar_MesmaChave_RepeteARespostaEGravaUmaVez()
+    {
+        await using AgendaPelaRotaDeTeste agenda = await CriarAsync(apis, fixture);
+        (Guid sessao, Guid participacao) = await SessaoIniciadaAsync(agenda);
+        await EntrarNaBancaAsync(agenda, FuncaoNaBanca.Presidencia);
+        string chave = Guid.NewGuid().ToString();
+        object corpo = new { registros = new[] { Registro(participacao, Presente) } };
+
+        using HttpResponseMessage original = await agenda.GravarAsync(Caminho(sessao), corpo, "\"1\"", chave);
+        using HttpResponseMessage repetida = await agenda.GravarAsync(Caminho(sessao), corpo, "\"1\"", chave);
+
+        await ConferirGravadaAsync(original, sessao, versao: 2);
+        await ConferirGravadaAsync(repetida, sessao, versao: 2);
+        (await RegistrosAsync(agenda, participacao)).Should().Be(1);
+    }
+
+    [Fact(DisplayName = "Enquanto a falta vale, a unidade não remarca a pessoa, e a recusa não diz o que a banca registrou; corrigida, ela é aceita")]
+    public async Task Remarcar_ComFaltaVigente_RecusaAteACorrecao()
+    {
+        await using AgendaPelaRotaDeTeste agenda = await CriarAsync(apis, fixture);
+        await using MotivosDaFaltaDeTeste motivos = new(agenda.Cenario, agenda.Banca);
+        Guid motivo = await motivos.IncluirAsync();
+        (Guid sessao, Guid participacao) = await SessaoIniciadaAsync(agenda, terminada: true);
+        string daUnidade = agenda.Conta;
+        string daBanca = await EntrarNaBancaAsync(agenda, FuncaoNaBanca.Presidencia);
+        using HttpResponseMessage falta = await RegistrarAsync(agenda, sessao, "\"1\"", Registro(participacao, Falta, motivo));
+        await ConferirGravadaAsync(falta, sessao, versao: 2);
+
+        agenda.VoltarA(daUnidade);
+        await ConferirRemarcacaoImpedidaAsync(agenda, sessao);
+        agenda.VoltarA(daBanca);
+        using HttpResponseMessage corrigida = await CorrigirAsync(agenda, sessao, "\"2\"", Registro(participacao, Presente));
+        await ConferirGravadaAsync(corrigida, sessao, versao: 3);
+        agenda.VoltarA(daUnidade);
+        using HttpResponseMessage remarcada = await RemarcarAsync(agenda, sessao, "\"3\"");
+        await ConferirGravadaAsync(remarcada, sessao, versao: 4);
+    }
+
+    [Fact]
+    public async Task Resumo_MotivosDaEtapa_TrazSoOsDesfavoraveis()
+    {
+        await using AgendaPelaRotaDeTeste agenda = await CriarAsync(apis, fixture);
+        await using MotivosDaFaltaDeTeste motivos = new(agenda.Cenario, agenda.Banca);
+        Guid desfavoravel = await motivos.IncluirAsync();
+        await motivos.IncluirAsync(SentidoDoMotivo.Favoravel);
+        await agenda.ConcederAsync(PermissaoSelecao.SessoesDaBancaAgendar);
+        await agenda.NovaConvocacaoAsync();
+
+        JsonElement chamada = (await agenda.CorpoAsync(Resumo, "resumo-das-sessoes-da-banca")).GetProperty("chamadas")[0];
+
+        JsonElement motivo = chamada.GetProperty("motivosDaFalta").EnumerateArray().Should().ContainSingle().Subject;
+        LeituraPelaRotaDeTeste.Campos(motivo).Should().Equal("id", "codigo", "descricao");
+        motivo.GetProperty("id").GetGuid().Should().Be(desfavoravel);
+    }
+
+    /// <summary>A unidade marca a sessão, com uma pessoa, e continua a ser quem faz os pedidos.</summary>
+    private static async Task<(Guid Sessao, Guid Participacao)> SessaoMarcadaAsync(AgendaPelaRotaDeTeste agenda)
+    {
+        await agenda.ConcederAsync(PermissaoSelecao.SessoesDaBancaAgendar);
+        Guid sessao = await agenda.AgendarAsync((await agenda.NovaConvocacaoAsync()).Id);
+        Guid participacao = await agenda.Cenario.Contexto.ParticipantesDaSessao.AsNoTracking()
+            .Where(participante => participante.SessaoId == sessao).Select(participante => participante.Id).SingleAsync();
+        return (sessao, participacao);
+    }
+
+    private static async Task<(Guid Sessao, Guid Participacao)> SessaoIniciadaAsync(AgendaPelaRotaDeTeste agenda, bool terminada = false)
+    {
+        (Guid sessao, Guid participacao) = await SessaoMarcadaAsync(agenda);
+        await AgendaDasBancasNoBancoDeTeste.ComecarAsync(agenda.Cenario.Contexto, sessao, terminada);
+        return (sessao, participacao);
+    }
+
+    /// <summary>Outra pessoa, com o perfil de quem analisa os convocados e a função informada, passa a fazer os pedidos.</summary>
+    private static async Task<string> EntrarNaBancaAsync(AgendaPelaRotaDeTeste agenda, FuncaoNaBanca funcao)
+    {
+        agenda.EntrarOutraPessoa();
+        await agenda.ConcederPerfilAsync(Perfil);
+        await agenda.DesignarAsync(funcao);
+        return agenda.Conta;
+    }
+
+    private static string Caminho(Guid sessao) => $"{Sessoes}/{sessao}/presencas";
+
+    private static object Registro(Guid? participacaoId, string situacao, Guid? motivoId = null) => new { participacaoId, situacao, motivoId };
+
+    private static Task<HttpResponseMessage> RegistrarAsync(AgendaPelaRotaDeTeste agenda, Guid sessao, string? ifMatch, params object[] registros) =>
+        agenda.GravarAsync(Caminho(sessao), new { registros }, ifMatch);
+
+    private static Task<HttpResponseMessage> CorrigirAsync(AgendaPelaRotaDeTeste agenda, Guid sessao, string ifMatch, params object[] registros) =>
+        agenda.GravarAsync(Caminho(sessao), new { registros, justificativaDaCorrecao = "Registro feito na pessoa errada." }, ifMatch);
+
+    private static Task<HttpResponseMessage> RemarcarAsync(AgendaPelaRotaDeTeste agenda, Guid sessao, string ifMatch) => agenda.GravarAsync(
+        $"{Sessoes}/{sessao}/alteracoes", new { inicio = Inicio, termino = Inicio.AddHours(1), local = "Sala 4 do prédio de teste" }, ifMatch);
+
+    private static async Task<JsonElement> SessaoAsync(AgendaPelaRotaDeTeste agenda) =>
+        (await agenda.CorpoAsync(Sessoes, "sessao-da-banca")).EnumerateArray().Single();
+
+    private static Task<int> RegistrosAsync(AgendaPelaRotaDeTeste agenda, Guid participacao) =>
+        agenda.Cenario.Contexto.PresencasNaSessao.AsNoTracking().CountAsync(registro => registro.ParticipacaoId == participacao);
+
+    private static async Task ConferirGravadaAsync(HttpResponseMessage resposta, Guid sessao, int versao)
+    {
+        JsonElement gravada = await AgendaPelaRotaDeTeste.CorpoAsync(resposta, HttpStatusCode.Created, "sessao-da-banca-gravada");
+        resposta.Headers.ETag!.Tag.Should().Be($"\"{versao}\"");
+        (gravada.GetProperty("id").GetGuid(), gravada.GetProperty("versaoDaSessao").GetInt32()).Should().Be((sessao, versao));
+    }
+
+    private static async Task ConferirFaltaCorrigidaAsync(AgendaPelaRotaDeTeste agenda, Guid motivo)
+    {
+        JsonElement lida = await SessaoAsync(agenda);
+        lida.GetProperty("registrarPresenca").GetProperty("permitida").GetBoolean().Should().BeTrue();
+        JsonElement presenca = lida.GetProperty("participantes")[0].GetProperty("presenca");
+        LeituraPelaRotaDeTeste.Campos(presenca).Should().Equal("situacao", "motivo", "registradaEm", "corrigida");
+        presenca.GetProperty("situacao").GetProperty("codigo").GetString().Should().Be(Falta);
+        (presenca.GetProperty("motivo").GetProperty("id").GetGuid(), presenca.GetProperty("motivo").GetProperty("descricao").GetString())
+            .Should().Be((motivo, MotivosDaFaltaDeTeste.Descricao));
+        presenca.GetProperty("corrigida").GetBoolean().Should().BeTrue();
+        agenda.Registros.Where(static registro => registro.ResourceTipo == ResourceTiposSelecao.Inscricao).Should().ContainSingle()
+            .Which.Permissao.Should().Be(PermissaoSelecao.SessoesDaBancaRegistrarPresenca.Codigo);
+    }
+
+    // O registro corrigido continua no banco, e a justificativa não se lê nele.
+    private static async Task ConferirHistoricoAsync(AgendaPelaRotaDeTeste agenda, Guid participacao)
+    {
+        List<PresencaNaSessao> registros = await agenda.Cenario.Contexto.PresencasNaSessao.AsNoTracking()
+            .Where(registro => registro.ParticipacaoId == participacao).OrderBy(registro => registro.Numero).ToListAsync();
+        registros.Select(static registro => registro.Situacao).Should().Equal(SituacaoDaPresenca.Presente, SituacaoDaPresenca.Falta);
+        registros[0].Justificativa.Should().BeNull();
+        Encoding.UTF8.GetString(registros[1].Justificativa!.ParaBytes()).Should().NotContain("Registro feito");
+    }
+
+    private static async Task ConferirQueNaoGravaNemVeAsync(AgendaPelaRotaDeTeste agenda, Guid sessao, Guid participacao)
+    {
+        using HttpResponseMessage gravacao = await RegistrarAsync(agenda, sessao, "\"2\"", Registro(participacao, Presente));
+
+        await DisputaPelaRotaDeTeste.ConferirRecusaAsync(gravacao, HttpStatusCode.NotFound, "uniplus.selecao.processo_seletivo.nao_encontrado");
+        (await SessaoAsync(agenda)).GetRawText().Should().NotContainEquivalentOf("presenca").And.NotContain(Presente);
+    }
+
+    private static async Task ConferirRemarcacaoImpedidaAsync(AgendaPelaRotaDeTeste agenda, Guid sessao)
+    {
+        using HttpResponseMessage resposta = await RemarcarAsync(agenda, sessao, "\"2\"");
+
+        await DisputaPelaRotaDeTeste.ConferirRecusaAsync(resposta, HttpStatusCode.Conflict, "uniplus.selecao.sessao_da_banca.remarcacao_impedida");
+        (await resposta.Content.ReadAsStringAsync()).Should().NotContainEquivalentOf("falta");
+        JsonElement lida = await SessaoAsync(agenda);
+        lida.GetProperty("participantes")[0].GetProperty("remarcar").GetProperty("permitida").GetBoolean().Should().BeFalse();
+        lida.GetRawText().Should().NotContainEquivalentOf("falta");
+    }
+
+    private static async Task<(string? Campo, string? Codigo)[]> CamposECodigosAsync(HttpResponseMessage resposta)
+    {
+        JsonElement problema = await AssuncaoPelaRotaDeTeste.CorpoAsync(resposta);
+        return [.. problema.GetProperty("errors").EnumerateArray().Select(static erro => (
+            erro.TryGetProperty("field", out JsonElement campo) ? campo.GetString() : null, erro.GetProperty("code").GetString()))];
+    }
+}

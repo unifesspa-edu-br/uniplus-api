@@ -13,6 +13,7 @@ internal static class ErrosDaSessaoDaBanca
         .. DaSessaoJaMarcada(),
         .. DosDadosDaSessao(),
         .. DosParticipantes(),
+        .. DasPresencas(),
     ];
 
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> DaSessaoJaMarcada() =>
@@ -39,5 +40,13 @@ internal static class ErrosDaSessaoDaBanca
         new(SessaoDaBancaErrorCodes.VideoconferenciaComVariasPessoas, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.sessao_da_banca.videoconferencia_com_varias_pessoas", "Videoconferência com mais de uma pessoa")),
         new(SessaoDaBancaErrorCodes.ParticipacaoMudou, new DomainErrorMapping(StatusCodes.Status409Conflict, "uniplus.selecao.sessao_da_banca.participacao_mudou", "A participação da pessoa mudou")),
         new(SessaoDaBancaErrorCodes.ParticipanteIndisponivel, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.sessao_da_banca.participante_indisponivel", "A pessoa não pode mudar de sessão agora")),
+    ];
+
+    private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> DasPresencas() =>
+    [
+        new(SessaoDaBancaErrorCodes.AindaNaoComecou, new DomainErrorMapping(StatusCodes.Status409Conflict, "uniplus.selecao.sessao_da_banca.ainda_nao_comecou", "A sessão ainda não começou")),
+        new(SessaoDaBancaErrorCodes.MotivoDaFaltaInvalido, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.sessao_da_banca.motivo_da_falta_invalido", "Motivo da falta inválido")),
+        new(SessaoDaBancaErrorCodes.PresencaSemAlteracao, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.sessao_da_banca.presenca_sem_alteracao", "O registro da pessoa não mudou")),
+        new(SessaoDaBancaErrorCodes.RemarcacaoImpedida, new DomainErrorMapping(StatusCodes.Status409Conflict, "uniplus.selecao.sessao_da_banca.remarcacao_impedida", "A pessoa não pode ser remarcada")),
     ];
 }

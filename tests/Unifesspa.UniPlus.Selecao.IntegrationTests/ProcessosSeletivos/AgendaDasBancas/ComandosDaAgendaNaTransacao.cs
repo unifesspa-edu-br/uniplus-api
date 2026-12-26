@@ -17,6 +17,7 @@ using Unifesspa.UniPlus.Selecao.Application.Services.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Authorization;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Cryptography;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.AtribuicaoDosCadastros;
@@ -46,6 +47,7 @@ internal sealed class ComandosDaAgendaNaTransacao
     private readonly GravacaoDaAgenda _gravacao;
     private readonly LeituraDasRegrasDaChamada _chamadas;
     private readonly LocalDaSessaoPresencial _locais;
+    private readonly UniPlusDbContext _contexto;
 
     /// <param name="transacao">A transação dos comandos.</param>
     /// <param name="cenario">A banca e a chamada das sessões.</param>
@@ -54,14 +56,14 @@ internal sealed class ComandosDaAgendaNaTransacao
     internal ComandosDaAgendaNaTransacao(TransacaoQueRetemBloqueios transacao, AgendaDasBancasNoBancoDeTeste cenario,
         PessoaDaBanca? quemConduz = null, PessoaDaBanca? quemConsulta = null)
     {
-        _cenario = cenario;
+        (_cenario, _contexto) = (cenario, transacao.Contexto);
         _processos = ProcessoSeletivoRepositoryDeTeste.Criar(transacao.Contexto, Espera);
         _configuracoes = new(_processos, ExemploDeProcessoSeletivo.Registro);
         _agenda = Repositorio(transacao.Contexto);
         (_permissao, _leitura) = Permissoes(quemConduz, quemConsulta);
         _acesso = new(AtribuicaoNaTransacaoDeTeste.Verificador(
             new(transacao.Contexto, new LugarDaBancaNaVersao(_configuracoes)), quemConduz ?? quemConsulta ?? Autora), _processos, new CadastroDaBancaRepository(transacao.Contexto));
-        _travas = new(ApoioDoBloqueioDaBanca.Repositorio(transacao, ApoioDoBloqueioDaBanca.EsperaMaxima), _agenda,
+        _travas = new(_processos, ApoioDoBloqueioDaBanca.Repositorio(transacao, ApoioDoBloqueioDaBanca.EsperaMaxima), _agenda,
             new AvaliacoesDaConvocacaoRepository(transacao.Contexto, Espera));
         (_, _, _, IUnitOfWork unidade) = ApoioDoBloqueioDaBanca.Colaboradores(transacao, cenario.Vinculos);
         _gravacao = new(unidade);
@@ -93,13 +95,28 @@ internal sealed class ComandosDaAgendaNaTransacao
         await IncluirParticipantesNaSessaoCommandHandler.Handle(new(await AlvoAsync(sessaoId, versao), pessoas), _travas,
             new(new(_acesso, _agenda), _chamadas, _agenda, _gravacao), Autoria, CancellationToken.None);
 
-    private async Task<SessaoAAlterar> AlvoAsync(Guid sessaoId, int versao) =>
-        new(_cenario.Banca.ProcessoSeletivoId, await AcessoAsync(), sessaoId, PrecondicaoIfMatch.DeTags([$"\"{versao}\""]));
+    /// <summary>Registra a presença por quem conduz a banca, que o banco confere de novo.</summary>
+    internal async Task<Result<SessaoDaBancaGravadaDto>> RegistrarPresencasAsync(
+        Guid sessaoId, int versao, string? justificativa, params PresencaInformada[] registros) =>
+        await RegistrarPresencasCommandHandler.Handle(
+            new(await AlvoAsync(sessaoId, versao, PermissaoSelecao.SessoesDaBancaRegistrarPresenca), registros, justificativa),
+            new(new CifradorDeTextoSensivel(ApoioDoBloqueioDaBanca.Cifra())), _travas, MontarRegistro(), Autoria, CancellationToken.None);
 
-    private async Task<AcessoAAgendaDasBancas> AcessoAsync()
+    private RegistroDasPresencas MontarRegistro()
+    {
+        LeituraDosCiclosDosItens ciclos = new(new AtoDoProcessoRepository(_contexto),
+            new DeclaracoesDeCicloNovoDasVersoes(_processos, ExemploDeProcessoSeletivo.Registro));
+        return new(new(_acesso, _agenda), new(_configuracoes, new(ciclos)),
+            new(_configuracoes, new MotivoDeDecisaoDoProcessoRepository(_contexto)), _agenda, _gravacao);
+    }
+
+    private async Task<SessaoAAlterar> AlvoAsync(Guid sessaoId, int versao, PermissaoSelecao? permissao = null) =>
+        new(_cenario.Banca.ProcessoSeletivoId, await AcessoAsync(permissao), sessaoId, PrecondicaoIfMatch.DeTags([$"\"{versao}\""]));
+
+    private async Task<AcessoAAgendaDasBancas> AcessoAsync(PermissaoSelecao? permissao = null)
     {
         AtoAutorizadoDaBanca ato = await AtoAsync();
-        return new AcessoAAgendaDasBancas(ato, Permitida(ato, _permissao)) { DecisaoDaLeitura = Permitida(ato, _leitura) };
+        return new AcessoAAgendaDasBancas(ato, Permitida(ato, permissao ?? _permissao)) { DecisaoDaLeitura = Permitida(ato, _leitura) };
     }
 
     private DecisaoPermitida Permitida(AtoAutorizadoDaBanca ato, PermissaoSelecao permissao) => DecisaoDeAcessoDeTeste.Permitida(

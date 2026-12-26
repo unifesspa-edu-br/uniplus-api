@@ -46,7 +46,7 @@ public sealed class SessaoAgendada : EntityBase
     /// <summary>O link da sala em que só a banca se reúne, com as mesmas regras; a pessoa convocada nunca o vê.</summary>
     public LinkDaSalaCifrado? LinkDaDiscussao { get; private set; }
 
-    /// <summary>Cresce em toda alteração, entrada ou saída de participante; quem altera informa a versão que leu.</summary>
+    /// <summary>Cresce em toda alteração, entrada ou saída de participante e registro de presença; quem altera informa a versão que leu.</summary>
     public int VersaoDaSessao { get; private set; }
 
     /// <summary>O ETag forte da sessão: identifica a versão dela, e não o conteúdo da resposta.</summary>
@@ -115,15 +115,16 @@ public sealed class SessaoAgendada : EntityBase
     /// <summary>Confere a alteração do início, do término e do local, que não mudam durante a sessão.</summary>
     /// <param name="pedida">O período do pedido, mesmo quando não muda, e o local quando muda.</param>
     /// <param name="primeiroDia">O primeiro dia em que a banca pode se reunir.</param>
+    /// <param name="haFaltaVigente">Se alguém da sessão tem falta que vale, lida depois da última trava.</param>
     /// <param name="recusasDoPedido">As recusas já encontradas no pedido, que saem primeiro.</param>
     /// <param name="agora">O instante lido depois da última trava.</param>
-    public Result<AlteracaoConferida> ConferirAlteracao(SessaoPedida pedida, PrimeiroDiaPermitido primeiroDia,
+    public Result<AlteracaoConferida> ConferirAlteracao(SessaoPedida pedida, PrimeiroDiaPermitido primeiroDia, bool haFaltaVigente,
         IReadOnlyList<FieldError> recusasDoPedido, DateTimeOffset agora)
     {
         ArgumentNullException.ThrowIfNull(pedida);
         DateTimeOffset instante = EmUtc(agora);
         SessaoPedida alterada = pedida.MantendoOLocal(Local);
-        return Concluir<AlteracaoConferida>(recusasDoPedido, ConferenciaDaAgenda.DaAlteracao(this, alterada, primeiroDia, instante),
+        return Concluir<AlteracaoConferida>(recusasDoPedido, ConferenciaDaAgenda.DaAlteracao(this, alterada, primeiroDia, haFaltaVigente, instante),
             () => new(this, Completa(alterada), instante));
     }
 
@@ -227,18 +228,61 @@ public sealed class SessaoAgendada : EntityBase
         return alteracao;
     }
 
+    /// <summary>
+    /// Confere os registros de presença e de falta de pessoas da sessão. Só o resultado publicado e a sessão que não começou saem antes
+    /// das recusas do pedido; nenhuma recusa interrompe as demais.
+    /// </summary>
+    /// <param name="pedidas">Os registros do pedido e as recusas que ele tem por si.</param>
+    /// <param name="lidas">O que decide se eles são aceitos, lido depois da última trava.</param>
+    /// <param name="agora">O instante lido depois da última trava.</param>
+    public Result<PresencasConferidas> ConferirPresencas(PresencasPedidas pedidas, PresencasLidas lidas, DateTimeOffset agora)
+    {
+        ArgumentNullException.ThrowIfNull(pedidas);
+        ArgumentNullException.ThrowIfNull(lidas);
+        DateTimeOffset instante = EmUtc(agora);
+        ConferenciaDasPresencas conferencia = ConferenciaDasPresencas.De(pedidas, lidas);
+        FieldError[] doMomento = [.. RecusasParaRegistrarPresenca(lidas.ResultadoPublicado, instante).Select(static recusa => new FieldError(null, recusa))];
+        return Concluir<PresencasConferidas>([.. doMomento, .. pedidas.Recusas], conferencia.Recusas(),
+            () => new(this, conferencia.Aceitas(), instante));
+    }
+
+    /// <summary>Cria os registros conferidos. Não muda o número do aviso, porque a pessoa convocada não é avisada deles.</summary>
+    /// <param name="conferidas">Os registros conferidos sobre esta sessão, sem outra mudança no meio.</param>
+    /// <param name="justificativa">A justificativa dos que corrigem outro; nula quando nenhum corrige.</param>
+    /// <param name="autor">Quem registra.</param>
+    public IReadOnlyList<PresencaNaSessao> RegistrarPresencas(PresencasConferidas conferidas, TextoSensivelCifrado? justificativa, PessoaDaBanca autor)
+    {
+        ArgumentNullException.ThrowIfNull(conferidas);
+        ArgumentNullException.ThrowIfNull(autor);
+        ExigirAMesmaSessao(conferidas.SessaoId, conferidas.VersaoDaSessao);
+        VersaoDaSessao++;
+        return [.. conferidas.Registros.Select(registro =>
+            PresencaNaSessao.Registrar(registro, NumeroDaUltimaAlteracao, justificativa, autor, conferidas.Instante))];
+    }
+
+    /// <summary>Se quem conduz a banca pode registrar agora a presença ou a falta de alguém da sessão.</summary>
+    public AcaoDaSessao RegistrarPresenca(bool resultadoPublicado, DateTimeOffset agora) =>
+        AcaoDaSessao.De(RecusasParaRegistrarPresenca(resultadoPublicado, EmUtc(agora)).FirstOrDefault());
+
+    /// <summary>Se uma pessoa da sessão pode ser marcada agora em outra.</summary>
+    /// <param name="faltaVigente">Se o registro que vale para a pessoa é de falta.</param>
+    /// <param name="agora">O instante da consulta.</param>
+    public AcaoDaSessao RemarcarPessoa(bool faltaVigente, DateTimeOffset agora) => AcaoDaSessao.De(RecusaParaRemarcar(faltaVigente, EmUtc(agora)));
+
     /// <summary>O que se pode fazer agora com a sessão. Incluir responde por uma pessoa que nunca esteve nela.</summary>
     /// <param name="convocacoesQueJaParticiparam">As convocações de todas as participações da sessão, inclusive as que deixaram de valer.</param>
     /// <param name="primeiroDia">O primeiro dia em que a banca pode se reunir.</param>
+    /// <param name="haFaltaVigente">Se alguém da sessão tem falta que vale.</param>
     /// <param name="agora">O instante da consulta.</param>
-    public AcoesDaSessao Acoes(IReadOnlyCollection<Guid> convocacoesQueJaParticiparam, PrimeiroDiaPermitido primeiroDia, DateTimeOffset agora)
+    public AcoesDaSessao Acoes(
+        IReadOnlyCollection<Guid> convocacoesQueJaParticiparam, PrimeiroDiaPermitido primeiroDia, bool haFaltaVigente, DateTimeOffset agora)
     {
         ArgumentNullException.ThrowIfNull(convocacoesQueJaParticiparam);
         DateTimeOffset instante = EmUtc(agora);
         int comMaisUma = convocacoesQueJaParticiparam.Distinct().Count() + 1;
         DomainError? daSala = ConferenciaDaAgenda.Comporta(Forma, comMaisUma) ? null : SessaoDaBancaErrors.SalaDeOutraPessoa();
         return new(
-            AcaoDaSessao.De(RecusaParaAlterarDados(instante)),
+            AcaoDaSessao.De(RecusaParaAlterarDados(instante) ?? RecusaParaRemarcarASessao(haFaltaVigente)),
             AcaoDaSessao.De(RecusaParaIncluirParticipantes(instante) ?? RecusaPeloPrimeiroDia(primeiroDia) ?? daSala),
             AcaoDaSessao.De(RecusaParaPassarParticipantes(instante)));
     }
@@ -257,7 +301,21 @@ public sealed class SessaoAgendada : EntityBase
 
     internal DomainError? RecusaParaAlterarDados(DateTimeOffset agora) => EstaEmAndamento(agora) ? SessaoDaBancaErrors.EmAndamento() : null;
 
-    internal DomainError? RecusaParaPassarParticipantes(DateTimeOffset agora) =>
+    /// <summary>A recusa de mudar a data, o horário ou o local quando alguém da sessão tem falta que vale.</summary>
+    internal static DomainError? RecusaParaRemarcarASessao(bool haFaltaVigente) =>
+        haFaltaVigente ? SessaoDaBancaErrors.RemarcacaoDaSessaoImpedida() : null;
+
+    /// <summary>A recusa de marcar em outra sessão uma pessoa desta.</summary>
+    internal DomainError? RecusaParaRemarcar(bool faltaVigente, DateTimeOffset agora) =>
+        faltaVigente ? SessaoDaBancaErrors.RemarcacaoDaPessoaImpedida() : RecusaParaPassarParticipantes(agora);
+
+    private IEnumerable<DomainError> RecusasParaRegistrarPresenca(bool resultadoPublicado, DateTimeOffset agora)
+    {
+        if (resultadoPublicado) yield return SessaoDaBancaErrors.ResultadoPublicado();
+        if (Periodo.PosicaoDe(agora) == PosicaoNaJanela.Antes) yield return SessaoDaBancaErrors.AindaNaoComecou();
+    }
+
+    private DomainError? RecusaParaPassarParticipantes(DateTimeOffset agora) =>
         EstaEmAndamento(agora) ? SessaoDaBancaErrors.SessaoDeOrigemEmAndamento() : null;
 
     private DomainError? RecusaParaIncluirParticipantes(DateTimeOffset agora) =>

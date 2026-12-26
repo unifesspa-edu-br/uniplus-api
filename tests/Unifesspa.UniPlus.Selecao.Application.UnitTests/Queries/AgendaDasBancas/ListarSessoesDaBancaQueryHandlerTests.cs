@@ -48,7 +48,7 @@ public sealed class ListarSessoesDaBancaQueryHandlerTests
         DateTimeOffset durante = CenarioDaAgendaDeTeste.Inicio.AddMinutes(30);
         cenario.Agenda.PassarOTempoAte(durante);
         PrimeiroDiaPermitido primeiroDia = await cenario.Agenda.Chamadas().PrimeiroDiaAsync(item.Sessao, CancellationToken.None);
-        AcoesDaSessao esperadas = item.Sessao.Acoes(item.ConvocacoesQueJaParticiparam, primeiroDia, durante);
+        AcoesDaSessao esperadas = item.Sessao.Acoes(item.ConvocacoesQueJaParticiparam, primeiroDia, haFaltaVigente: false, durante);
 
         AcoesDaSessaoDto acoes = (await cenario.ListarAsync()).Itens.Single().Acoes!;
 

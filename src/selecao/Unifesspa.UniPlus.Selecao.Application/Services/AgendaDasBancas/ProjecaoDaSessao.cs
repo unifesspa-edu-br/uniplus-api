@@ -10,14 +10,16 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 
 /// <summary>Monta a resposta de uma sessão. O que se pode fazer com ela é decidido pela própria sessão, pelas regras que recusam o pedido.</summary>
-/// <param name="nomes">O nome de exibição por inscrição; sem o de alguém, a resposta não o traz.</param>
-/// <param name="numeros">O número de cada inscrição.</param>
-/// <param name="quemAge">O acesso de quem pode agendar nesta banca, que diz se também a conduz; nulo quando a resposta não traz ações.</param>
-/// <param name="agora">O instante da consulta.</param>
-internal sealed class ProjecaoDaSessao(IReadOnlyDictionary<Guid, string> nomes, IReadOnlyDictionary<Guid, string> numeros, AcessoAAgendaDasBancas? quemAge, DateTimeOffset agora)
+internal sealed class ProjecaoDaSessao(LeiturasDaPagina leituras)
 {
-    internal SessaoAgendadaDto Projetar(SessaoNaAgenda item, PrimeiroDiaPermitido primeiroDia) =>
-        ComOsLinksInformados(item.Sessao, new()
+    // Nulas para quem não pode agendar e na banca encerrada.
+    private readonly IReadOnlySet<Guid>? _impedidas = leituras.Encerrada ? null : leituras.Pessoas.ImpedidasDeRemarcar;
+
+    internal SessaoAgendadaDto Projetar(SessaoNaAgenda item) =>
+        ComOsLinksInformados(item.Sessao, Montar(item, leituras.PrimeirosDias[item.Sessao.ChamadaId]));
+
+    private SessaoAgendadaDto Montar(SessaoNaAgenda item, PrimeiroDiaPermitido primeiroDia) =>
+        new()
         {
             Id = item.Sessao.Id,
             ChamadaId = item.Sessao.ChamadaId,
@@ -27,27 +29,43 @@ internal sealed class ProjecaoDaSessao(IReadOnlyDictionary<Guid, string> nomes, 
             Forma = CodigoComRotulo<FormaDaSessao>.De(item.Sessao.Forma),
             Local = item.Sessao.Local,
             PrecisaRemarcar = item.Sessao.PrecisaRemarcar(primeiroDia),
-            Participantes = Participantes(item),
-            Acoes = quemAge is null ? null : Acoes(item, primeiroDia, quemAge.PelaConducao),
-        });
+            Participantes = [.. Participantes(item)],
+            Acoes = Acoes(item, primeiroDia),
+            ToleranciaDeAtrasoDaPessoaCandidataEmMinutos = leituras.Tolerancias[LeiturasDaPagina.Marcada(item.Sessao)],
+            RegistrarPresenca = RegistrarPresenca(item.Sessao),
+        };
 
     private static SessaoAgendadaDto ComOsLinksInformados(SessaoAgendada sessao, SessaoAgendadaDto dto) =>
         sessao.Forma == FormaDaSessao.Videoconferencia
             ? dto with { LinkDaEntrevistaInformado = sessao.LinkDaEntrevista is not null, LinkDaDiscussaoInformado = sessao.LinkDaDiscussao is not null }
             : dto;
 
-    private ParticipanteDaSessaoDto[] Participantes(SessaoNaAgenda item) =>
-        [.. item.Vigentes.OrderBy(vigente => numeros[vigente.InscricaoId], StringComparer.Ordinal).ThenBy(static vigente => vigente.ParticipacaoId)
+    private IEnumerable<ParticipanteDaSessaoDto> Participantes(SessaoNaAgenda item) =>
+        item.Vigentes.OrderBy(vigente => leituras.Pessoas.Numeros[vigente.InscricaoId], StringComparer.Ordinal).ThenBy(static vigente => vigente.ParticipacaoId)
             .Select(vigente => new ParticipanteDaSessaoDto(
-                vigente.ParticipacaoId, vigente.ConvocacaoId, numeros[vigente.InscricaoId], nomes.GetValueOrDefault(vigente.InscricaoId)))];
+                vigente.ParticipacaoId, vigente.ConvocacaoId, leituras.Pessoas.Numeros[vigente.InscricaoId], leituras.Pessoas.Nomes.GetValueOrDefault(vigente.InscricaoId))
+            {
+                Presenca = leituras.Pessoas.Presencas?.PorParticipacao.GetValueOrDefault(vigente.ParticipacaoId),
+                Remarcar = _impedidas is null
+                    ? null : Acao(item.Sessao.RemarcarPessoa(_impedidas.Contains(vigente.ParticipacaoId), leituras.Agora)),
+            });
 
-    private AcoesDaSessaoDto Acoes(SessaoNaAgenda item, PrimeiroDiaPermitido primeiroDia, bool pelaConducao)
+    private AcaoDaSessaoDto? RegistrarPresenca(SessaoAgendada sessao) =>
+        leituras is { Encerrada: false, Pessoas.Presencas: { } presencas }
+            ? Acao(sessao.RegistrarPresenca(presencas.ChamadasComResultado.Contains(sessao.ChamadaId), leituras.Agora)) : null;
+
+    private AcoesDaSessaoDto? Acoes(SessaoNaAgenda item, PrimeiroDiaPermitido primeiroDia)
     {
-        AcoesDaSessao acoes = item.Sessao.Acoes(item.ConvocacoesQueJaParticiparam, primeiroDia, agora);
+        if (_impedidas is null)
+        {
+            return null;
+        }
+
+        bool haFaltaVigente = item.Vigentes.Any(vigente => _impedidas.Contains(vigente.ParticipacaoId));
+        AcoesDaSessao acoes = item.Sessao.Acoes(item.ConvocacoesQueJaParticiparam, primeiroDia, haFaltaVigente, leituras.Agora);
         AcoesDaSessaoDto dto = new(Acao(acoes.AlterarDados), Acao(acoes.IncluirParticipantes), Acao(acoes.PassarParticipantes));
-        return pelaConducao && item.Sessao.Forma == FormaDaSessao.Videoconferencia
-            ? ComOsLinksAInformar(dto, item.Sessao.RecusasParaInformarLinks())
-            : dto;
+        return leituras.PelaConducao && item.Sessao.Forma == FormaDaSessao.Videoconferencia
+            ? ComOsLinksAInformar(dto, item.Sessao.RecusasParaInformarLinks()) : dto;
     }
 
     private static AcoesDaSessaoDto ComOsLinksAInformar(AcoesDaSessaoDto dto, RecusasDosLinks recusas) =>

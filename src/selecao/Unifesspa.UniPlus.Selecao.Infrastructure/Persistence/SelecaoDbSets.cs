@@ -238,6 +238,8 @@ public static class SelecaoDbSets
 
         public DbSet<ManifestacaoDeInteresseRecebida> ManifestacoesDeInteresse => contexto.Set<ManifestacaoDeInteresseRecebida>();
 
+        public DbSet<PresencaNaSessao> PresencasNaSessao => contexto.Set<PresencaNaSessao>();
+
         public DbSet<GeracaoDeEnvioAoInep> GeracoesDeEnvioAoInep => contexto.Set<GeracaoDeEnvioAoInep>();
         public DbSet<RecebimentoDeParteDoEnvio> RecebimentosDePartesDoEnvio => contexto.Set<RecebimentoDeParteDoEnvio>();
 

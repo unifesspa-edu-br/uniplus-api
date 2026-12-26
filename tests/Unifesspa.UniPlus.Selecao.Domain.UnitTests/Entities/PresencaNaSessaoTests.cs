@@ -1,0 +1,76 @@
+namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
+
+using AwesomeAssertions;
+
+using Unifesspa.UniPlus.Selecao.Domain.AgendaDasBancas;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios;
+
+using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios.SessaoAgendadaBuilder;
+
+public sealed class PresencaNaSessaoTests
+{
+    private readonly PresencasDeTeste _presencas = new(pessoas: 2);
+
+    [Fact]
+    public void Registrar_PresencaEFalta_GuardaCadaUmaEQuemRegistrou()
+    {
+        IReadOnlyList<PresencaNaSessao> registros = _presencas.Registrar(_presencas.Presente(0), _presencas.Falta(1));
+        registros.Select(registro => (registro.ParticipacaoId, registro.Situacao, registro.MotivoId)).Should().Equal(
+            (_presencas.Participantes[0].Id, SituacaoDaPresenca.Presente, null),
+            (_presencas.Participantes[1].Id, SituacaoDaPresenca.Falta, PresencasDeTeste.Motivo));
+        registros.Should().OnlyContain(registro => registro.Numero == 1 && registro.NumeroDaAlteracao == 0 && registro.Justificativa == null
+            && registro.RegistradaPorEmissor == Autor.Emissor && registro.RegistradaPorContaId == Autor.ContaId && registro.RegistradaEm == Inicio);
+    }
+
+    [Fact(DisplayName = "Lançar e corrigir mudam a versão da sessão, mas não o número do aviso")]
+    public void Registrar_ECorrigir_NaoMudaONumeroDoAviso()
+    {
+        _presencas.Registrar(_presencas.Falta());
+        _presencas.Corrigir(_presencas.Presente());
+        (_presencas.Sessao.VersaoDaSessao, _presencas.Sessao.NumeroDoAviso, _presencas.Sessao.NumeroDaUltimaAlteracao).Should().Be((3, 1, 0));
+    }
+
+    [Fact]
+    public void Corrigir_JuntoDePrimeiroRegistro_SoACorrecaoLevaAJustificativa()
+    {
+        _presencas.Registrar(_presencas.Falta(0));
+        _presencas.Corrigir(_presencas.Presente(0), _presencas.Presente(1)).Select(registro => (registro.Numero, registro.Justificativa))
+            .Should().Equal((2, PresencasDeTeste.Justificativa), (1, null));
+        _presencas.Vigentes().Select(static vigente => vigente.Situacao).Should().Equal(SituacaoDaPresenca.Presente, SituacaoDaPresenca.Presente);
+    }
+
+    [Fact(DisplayName = "Mudar a data deixa a presença anterior no histórico, e o registro novo não é correção")]
+    public void Alterar_DepoisDaPresenca_ORegistroDeixaDeValerEONumeroContinua()
+    {
+        _presencas.Registrar(_presencas.Presente());
+        SessaoPedida pedida = new SessaoAgendadaBuilder().Presencial().Das(Inicio.AddDays(1), Termino.AddDays(1)).Pedida();
+        _presencas.Sessao.Alterar(_presencas.Sessao.ConferirAlteracao(pedida, PrimeiroDia, haFaltaVigente: false, [], Agora).Value!, Autor);
+        _presencas.Vigentes().Should().BeEmpty();
+        PresencasConferidas conferidas = _presencas.Conferir([_presencas.Presente()], agora: Inicio.AddDays(1)).Value!;
+        PresencaNaSessao nova = _presencas.Sessao.RegistrarPresencas(conferidas, justificativa: null, Autor).Single();
+        (nova.Numero, nova.NumeroDaAlteracao, nova.Justificativa).Should().Be((2, 1, null));
+    }
+
+    [Fact]
+    public void Registrar_AMesmaConferenciaDuasVezes_LancaPorErroDeProgramacao()
+    {
+        PresencasConferidas conferidas = _presencas.Conferir([_presencas.Presente()]).Value!;
+        _presencas.Sessao.RegistrarPresencas(conferidas, justificativa: null, Autor);
+        FluentActions.Invoking(() => _presencas.Sessao.RegistrarPresencas(conferidas, justificativa: null, Autor)).Should().Throw<InvalidOperationException>();
+    }
+
+    [Fact]
+    public void RegistrarPresenca_AcaoDaConsulta_TrazAMesmaMensagemDaRecusa()
+    {
+        SessaoAgendada sessao = _presencas.Sessao;
+        sessao.RegistrarPresenca(resultadoPublicado: false, Inicio).Permitida.Should().BeTrue();
+        sessao.RegistrarPresenca(resultadoPublicado: false, Agora).Motivo.Should().Be(SessaoDaBancaErrors.AindaNaoComecou().Message);
+        sessao.RegistrarPresenca(resultadoPublicado: true, Agora).Motivo.Should().Be(SessaoDaBancaErrors.ResultadoPublicado().Message);
+    }
+
+    [Fact]
+    public void ToString_DadosDoPedido_NaoTrazASituacao() => _presencas.Falta().ToString().Should().Be(nameof(PresencaPedida));
+}

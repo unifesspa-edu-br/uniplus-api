@@ -14965,7 +14965,8 @@
         "Informação dos links das salas de uma sessão da banca",
         "Geração do documento do resultado",
         "Voto, encerramento da votação, devolução da proposta e decisão no julgamento de recurso",
-        "Assunção e atribuição de um recurso onde uma só pessoa decide"
+        "Assunção e atribuição de um recurso onde uma só pessoa decide",
+        "Registro de presença e falta em sessão da banca"
       ]
     },
     {
@@ -14991,7 +14992,8 @@
         "Inclusão de pessoas em sessão da banca",
         "Informação dos links das salas de uma sessão da banca",
         "Voto, encerramento da votação, devolução da proposta e decisão no julgamento de recurso",
-        "Assunção e atribuição de um recurso onde uma só pessoa decide"
+        "Assunção e atribuição de um recurso onde uma só pessoa decide",
+        "Registro de presença e falta em sessão da banca"
       ]
     },
     {
@@ -15716,18 +15718,22 @@
       "codigo": "uniplus.selecao.avaliacao.justificativa_invalida",
       "requisitos": [
         "UNI-REQ-0646",
-        "UNI-REQ-0647"
+        "UNI-REQ-0647",
+        "UNI-REQ-0662"
       ],
       "oQueAconteceu": [
-        "A justificativa da atribuição ou da devolução não foi informada ou passa de 500 caracteres."
+        "A justificativa da atribuição ou da devolução não foi informada ou passa de 500 caracteres.",
+        "No registro de presença e falta, a justificativa não foi informada ao corrigir um registro já feito, ou foi informada sem que nenhum registro do pedido corrija outro."
       ],
       "comoResolver": [
-        "Escreva o motivo da atribuição ou da devolução, com no máximo 500 caracteres."
+        "Escreva o motivo da atribuição ou da devolução, com no máximo 500 caracteres.",
+        "No registro de presença e falta, escreva por que o registro é corrigido ou, se nada é corrigido, retire a justificativa."
       ],
       "ondeAparece": [
         "Atribuição e redistribuição de cadastros da banca por quem a conduz",
         "Devolução de um cadastro para nova análise",
-        "Atribuição do recurso por quem conduz a banca (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/atribuicoes`)"
+        "Atribuição do recurso por quem conduz a banca (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/atribuicoes`)",
+        "Registro de presença e falta em sessão da banca"
       ]
     },
     {
@@ -15885,7 +15891,7 @@
       "codigo": "uniplus.selecao.avaliacao.resultado_publicado",
       "requisitos": [],
       "oQueAconteceu": [
-        "O resultado desta chamada já foi publicado. Depois da publicação, não é possível votar, contar os votos, registrar ou alterar o parecer, nem devolver o cadastro para nova análise."
+        "O resultado desta chamada já foi publicado. Depois da publicação, não é possível votar, contar os votos, registrar ou alterar o parecer, devolver o cadastro para nova análise, nem registrar ou corrigir a presença e a falta."
       ],
       "comoResolver": [
         "Um resultado publicado só se contesta pelo recurso previsto no edital. Em caso de dúvida, procure quem conduz a banca."
@@ -15895,7 +15901,8 @@
         "Devolução de um cadastro para nova análise",
         "Registro do voto em um cadastro da banca que decide por votação",
         "Encerramento da votação de um cadastro",
-        "Registro do parecer da votação de um cadastro"
+        "Registro do parecer da votação de um cadastro",
+        "Registro de presença e falta em sessão da banca"
       ]
     },
     {
@@ -17602,7 +17609,7 @@
       "codigo": "uniplus.selecao.cadastro_de_bancas.banca_encerrada",
       "requisitos": [],
       "oQueAconteceu": [
-        "A banca já foi encerrada. O cadastro e a composição dela não mudam mais, e ela não devolve cadastros para nova análise. Também não se marcam nem se alteram sessões dela, nem se incluem pessoas em sessão. O registro da banca e as sessões já marcadas continuam disponíveis para consulta.",
+        "A banca já foi encerrada. O cadastro e a composição dela não mudam mais, e ela não devolve cadastros para nova análise. Também não se marcam nem se alteram sessões dela, não se incluem pessoas em sessão e não se registram presença e falta. O registro da banca e as sessões já marcadas continuam disponíveis para consulta.",
         "A banca já foi encerrada. O cadastro e a composição dela não mudam mais, ela não devolve cadastros para nova análise e não reexamina documento reenviado em recurso. O registro da banca permanece."
       ],
       "comoResolver": [
@@ -17619,7 +17626,8 @@
         "Marcação de sessão da banca",
         "Alteração de sessão da banca",
         "Inclusão de pessoas em sessão da banca",
-        "Ao concluir o reexame de documento reenviado no recurso"
+        "Ao concluir o reexame de documento reenviado no recurso",
+        "Ao registrar presença e falta em uma sessão da banca"
       ]
     },
     {
@@ -35528,6 +35536,21 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.sessao_da_banca.ainda_nao_comecou",
+      "requisitos": [
+        "UNI-REQ-0662"
+      ],
+      "oQueAconteceu": [
+        "A sessão ainda não começou, e não há presença nem falta a registrar. Nada foi gravado."
+      ],
+      "comoResolver": [
+        "Registre a presença ou a falta a partir do início da sessão."
+      ],
+      "ondeAparece": [
+        "Registro de presença e falta em sessão da banca"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.sessao_da_banca.antes_do_dia_permitido",
       "requisitos": [
         "UNI-REQ-0550",
@@ -35594,6 +35617,22 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.sessao_da_banca.motivo_da_falta_invalido",
+      "requisitos": [
+        "UNI-REQ-0662"
+      ],
+      "oQueAconteceu": [
+        "O motivo da falta não foi informado, não está entre os que o edital da chamada admite para a falta, ou foi informado para quem está presente. Nada foi gravado."
+      ],
+      "comoResolver": [
+        "Na falta, escolha um dos motivos que a tela apresenta. Na presença, retire o motivo.",
+        "Para quem integra: envie em `motivoId` um dos `id` de `motivosDaFalta`, que o resumo das sessões traz para cada chamada."
+      ],
+      "ondeAparece": [
+        "Registro de presença e falta em sessão da banca"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.sessao_da_banca.nao_encontrada",
       "requisitos": [
         "UNI-REQ-0662"
@@ -35607,6 +35646,7 @@
       "ondeAparece": [
         "Alteração de sessão da banca",
         "Inclusão de pessoas em sessão da banca",
+        "Registro de presença e falta em sessão da banca",
         "Abertura dos links de uma sessão da banca",
         "Informação dos links das salas de uma sessão da banca"
       ]
@@ -35617,7 +35657,8 @@
         "UNI-REQ-0662"
       ],
       "oQueAconteceu": [
-        "A participação informada não é a que vale agora para a pessoa convocada. Isso acontece quando outra pessoa a pôs em uma sessão ou a trocou de sessão depois que a agenda foi aberta, ou quando o pedido não diz que ela já tem sessão. Nada foi gravado."
+        "A participação informada não é a que vale agora para a pessoa convocada. Isso acontece quando outra pessoa a pôs em uma sessão ou a trocou de sessão depois que a agenda foi aberta, ou quando o pedido não diz que ela já tem sessão. Nada foi gravado.",
+        "No registro de presença e falta, a pessoa não está mais na sessão."
       ],
       "comoResolver": [
         "Atualize a agenda, confira em que sessão a pessoa está e repita o pedido, se ele ainda for necessário.",
@@ -35625,7 +35666,8 @@
       ],
       "ondeAparece": [
         "Agendamento de sessão da banca",
-        "Inclusão de pessoas em sessão da banca"
+        "Inclusão de pessoas em sessão da banca",
+        "Registro de presença e falta em sessão da banca"
       ]
     },
     {
@@ -35682,7 +35724,7 @@
         "UNI-REQ-0662"
       ],
       "oQueAconteceu": [
-        "A sessão mudou depois que a agenda foi aberta: outra pessoa alterou os dados, incluiu alguém ou levou alguém para outra sessão. Nada foi gravado."
+        "A sessão mudou depois que a agenda foi aberta: outra pessoa alterou os dados, incluiu alguém, levou alguém para outra sessão ou registrou presença. Nada foi gravado."
       ],
       "comoResolver": [
         "Atualize a agenda, confira como a sessão ficou e refaça a operação.",
@@ -35691,7 +35733,8 @@
       "ondeAparece": [
         "Alteração de sessão da banca",
         "Inclusão de pessoas em sessão da banca",
-        "Informação dos links das salas de uma sessão da banca"
+        "Informação dos links das salas de uma sessão da banca",
+        "Registro de presença e falta em sessão da banca"
       ]
     },
     {
@@ -35709,7 +35752,40 @@
       "ondeAparece": [
         "Alteração de sessão da banca",
         "Inclusão de pessoas em sessão da banca",
-        "Informação dos links das salas de uma sessão da banca"
+        "Informação dos links das salas de uma sessão da banca",
+        "Registro de presença e falta em sessão da banca"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.sessao_da_banca.presenca_sem_alteracao",
+      "requisitos": [
+        "UNI-REQ-0662"
+      ],
+      "oQueAconteceu": [
+        "A presença ou a falta da pessoa já está registrada como o pedido informa. Nada foi gravado."
+      ],
+      "comoResolver": [
+        "Retire do pedido quem já está com o registro certo ou mude o registro."
+      ],
+      "ondeAparece": [
+        "Registro de presença e falta em sessão da banca"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.sessao_da_banca.remarcacao_impedida",
+      "requisitos": [
+        "UNI-REQ-0662"
+      ],
+      "oQueAconteceu": [
+        "O registro que a banca fez de uma pessoa nesta sessão não permite remarcá-la. A pessoa não pode ser marcada em outra sessão, e a data, o horário e o local desta sessão não mudam. Nada foi gravado."
+      ],
+      "comoResolver": [
+        "Se o registro foi feito por engano, a presidência ou a vice-presidência da banca precisa corrigi-lo antes, com justificativa."
+      ],
+      "ondeAparece": [
+        "Agendamento de sessão da banca",
+        "Alteração de sessão da banca",
+        "Inclusão de pessoas em sessão da banca"
       ]
     },
     {

@@ -25,16 +25,19 @@ internal static class ConferenciaDaAgenda
         .. participantes.Indisponiveis(destino: null, agora),
     ];
 
-    /// <summary>Quando falta um extremo do período, não se sabe o que o pedido muda, e só o local é conferido.</summary>
+    /// <summary>
+    /// Quando falta um extremo do período, não se sabe o que o pedido muda, e só o local e o registro de falta são conferidos.
+    /// </summary>
     internal static IEnumerable<FieldError> DaAlteracao(
-        SessaoAgendada sessao, SessaoPedida pedida, PrimeiroDiaPermitido primeiroDia, DateTimeOffset agora)
+        SessaoAgendada sessao, SessaoPedida pedida, PrimeiroDiaPermitido primeiroDia, bool haFaltaVigente, DateTimeOffset agora)
     {
+        IEnumerable<FieldError> daFalta = SemCampo(SessaoAgendada.RecusaParaRemarcarASessao(haFaltaVigente));
         IEnumerable<FieldError> doLocal = ConferenciaDosDadosDaSessao.DoLocal(pedida.Local, sessao.Forma);
-        if (!pedida.Periodo.Completa) return doLocal;
+        if (!pedida.Periodo.Completa) return [.. daFalta, .. doLocal];
         if (sessao.JaEstaComo(pedida)) return [new(null, SessaoDaBancaErrors.SemAlteracao())];
         return sessao.RecusaParaAlterarDados(agora) is { } recusa
             ? [new(null, recusa)]
-            : [.. ConferenciaDosDadosDaSessao.DoPeriodo(pedida.Periodo, agora), .. doLocal,
+            : [.. daFalta, .. ConferenciaDosDadosDaSessao.DoPeriodo(pedida.Periodo, agora), .. doLocal,
                 .. ConferenciaDosDadosDaSessao.DoPrimeiroDia(pedida.Periodo, primeiroDia, agora)];
     }
 

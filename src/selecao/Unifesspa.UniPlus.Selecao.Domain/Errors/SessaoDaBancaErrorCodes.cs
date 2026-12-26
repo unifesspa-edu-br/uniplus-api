@@ -44,4 +44,16 @@ public static class SessaoDaBancaErrorCodes
 
     /// <summary>O link da entrevista e o da discussão levam à mesma sala.</summary>
     public const string LinksDaMesmaSala = "uniplus.selecao.sessao_da_banca.links_da_mesma_sala";
+
+    /// <summary>A sessão ainda não começou, e não há presença nem falta a registrar.</summary>
+    public const string AindaNaoComecou = "uniplus.selecao.sessao_da_banca.ainda_nao_comecou";
+
+    /// <summary>O motivo da falta não foi informado, não é admitido pelo edital ou veio com a presença.</summary>
+    public const string MotivoDaFaltaInvalido = "uniplus.selecao.sessao_da_banca.motivo_da_falta_invalido";
+
+    /// <summary>A presença ou a falta da pessoa já está registrada como no pedido.</summary>
+    public const string PresencaSemAlteracao = "uniplus.selecao.sessao_da_banca.presenca_sem_alteracao";
+
+    /// <summary>O registro que a banca fez da pessoa na sessão não permite marcá-la de novo.</summary>
+    public const string RemarcacaoImpedida = "uniplus.selecao.sessao_da_banca.remarcacao_impedida";
 }

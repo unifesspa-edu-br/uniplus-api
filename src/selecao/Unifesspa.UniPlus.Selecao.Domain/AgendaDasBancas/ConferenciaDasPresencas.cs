@@ -1,0 +1,94 @@
+namespace Unifesspa.UniPlus.Selecao.Domain.AgendaDasBancas;
+
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
+
+/// <summary>
+/// As conferências dos registros de presença e de falta, na ordem em que as recusas saem. A repetição de uma participação só é recusada
+/// como repetição, e o registro só é comparado com o anterior quando o motivo dele é aceito.
+/// </summary>
+internal sealed class ConferenciaDasPresencas
+{
+    private const string CampoDaJustificativa = "justificativaDaCorrecao";
+    private readonly IReadOnlyList<RegistroNoPedido> _todos;
+    private readonly IReadOnlyList<RegistroNoPedido> _aConferir;
+    private readonly bool _justificativaInformada;
+
+    private ConferenciaDasPresencas(IReadOnlyList<RegistroNoPedido> todos, bool justificativaInformada)
+    {
+        _todos = todos;
+        _aConferir = [.. todos.Where(static registro => !registro.Repetido)];
+        _justificativaInformada = justificativaInformada;
+    }
+
+    internal static ConferenciaDasPresencas De(PresencasPedidas pedidas, PresencasLidas lidas)
+    {
+        HashSet<Guid> vistas = [];
+        return new([.. pedidas.Registros.Select((pedida, posicao) => new RegistroNoPedido(posicao, pedida,
+            lidas.Participacoes.FirstOrDefault(participacao => participacao.ParticipacaoId == pedida.ParticipacaoId),
+            RecusaDoMotivo(pedida, lidas.MotivosDaFalta),
+            Repetido: pedida.ParticipacaoId is { } participacaoId && !vistas.Add(participacaoId)))], pedidas.JustificativaInformada);
+    }
+
+    internal IEnumerable<FieldError> Recusas() =>
+    [
+        .. from registro in _todos where registro.Repetido
+           select new FieldError(registro.CampoDaParticipacao, SessaoDaBancaErrors.ParticipacaoRepetida()),
+        .. from registro in _aConferir where registro.ParticipacaoMudou
+           select new FieldError(registro.CampoDaParticipacao, SessaoDaBancaErrors.PessoaForaDaSessao()),
+        .. from registro in _aConferir where registro.DoMotivo is not null
+           select new FieldError(registro.CampoDoMotivo, registro.DoMotivo!),
+        .. from registro in _aConferir where registro.SemAlteracao
+           select new FieldError(registro.Campo, SessaoDaBancaErrors.PresencaSemAlteracao()),
+        .. DaJustificativa(),
+    ];
+
+    internal IReadOnlyList<PresencaConferida> Aceitas() => _todos.Count == 0
+        ? throw new InvalidOperationException("O pedido sem recusa precisa ter registros.")
+        : [.. _todos.Select(static registro => new PresencaConferida(registro.Lida!.ParticipacaoId, registro.Lida.UltimoNumero + 1,
+            registro.Pedida.Situacao!.Value, registro.Pedida.MotivoId, registro.Corrige))];
+
+    // A justificativa só sobra quando todos os registros são o primeiro da pessoa. Se algum ainda não pode ser comparado, não se sabe.
+    private IEnumerable<FieldError> DaJustificativa()
+    {
+        if (!_justificativaInformada && _aConferir.Any(static registro => registro.Corrige))
+        {
+            yield return new(CampoDaJustificativa, SessaoDaBancaErrors.CorrecaoSemJustificativa());
+        }
+
+        if (_justificativaInformada && _todos.Count > 0 && _todos.All(static registro => registro.Primeiro))
+        {
+            yield return new(CampoDaJustificativa, SessaoDaBancaErrors.JustificativaSemCorrecao());
+        }
+    }
+
+    private static DomainError? RecusaDoMotivo(PresencaPedida pedida, IReadOnlyCollection<Guid> motivosDaFalta) =>
+        (pedida.Situacao, pedida.MotivoId) switch
+        {
+            (SituacaoDaPresenca.Falta, null) => SessaoDaBancaErrors.FaltaSemMotivo(),
+            (SituacaoDaPresenca.Falta, { } motivoId) when !motivosDaFalta.Contains(motivoId) => SessaoDaBancaErrors.MotivoForaDoEdital(),
+            (SituacaoDaPresenca.Presente, not null) => SessaoDaBancaErrors.MotivoNaPresenca(),
+            _ => null,
+        };
+
+    private sealed record RegistroNoPedido(int Posicao, PresencaPedida Pedida, PresencaDaParticipacao? Lida, DomainError? DoMotivo, bool Repetido)
+    {
+        internal string Campo => $"registros[{Posicao}]";
+
+        internal string CampoDaParticipacao => $"{Campo}.participacaoId";
+
+        internal string CampoDoMotivo => $"{Campo}.motivoId";
+
+        internal bool ParticipacaoMudou => Pedida.ParticipacaoId is not null && Lida is null;
+
+        internal bool Primeiro => Lida is { Vigente: null };
+
+        internal bool SemAlteracao => DoMotivo is null && Lida?.Vigente is { } vigente
+            && vigente.Situacao == Pedida.Situacao && vigente.MotivoId == Pedida.MotivoId;
+
+        // Muda a situação, ou só o motivo da falta, quando ele é aceito.
+        internal bool Corrige => Pedida.Situacao is { } situacao && Lida?.Vigente is { } vigente
+            && (vigente.Situacao != situacao || (DoMotivo is null && vigente.MotivoId != Pedida.MotivoId));
+    }
+}

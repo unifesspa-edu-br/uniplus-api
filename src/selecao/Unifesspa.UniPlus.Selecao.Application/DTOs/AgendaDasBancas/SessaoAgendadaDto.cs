@@ -47,6 +47,16 @@ public sealed record SessaoAgendadaDto
     /// <summary>O que se pode fazer agora com a sessão; só vem para quem a pode alterar, por conduzir a banca ou pela unidade, e não vem na banca encerrada.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public AcoesDaSessaoDto? Acoes { get; init; }
+
+    /// <summary>
+    /// Registrar ou corrigir agora a presença ou a falta das pessoas; só vem para quem conduz a banca, e não vem na banca encerrada.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public AcaoDaSessaoDto? RegistrarPresenca { get; init; }
+
+    /// <summary>Quanto se espera pela pessoa convocada, como valia quando a sessão foi marcada; só vem quando a unidade tinha informado.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? ToleranciaDeAtrasoDaPessoaCandidataEmMinutos { get; init; }
 }
 
 /// <param name="ParticipacaoId">A participação, que quem passa a pessoa para outra sessão informa.</param>
@@ -59,13 +69,21 @@ public sealed record ParticipanteDaSessaoDto(
     string NumeroInscricao,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Nome)
 {
-    // A impressão padrão do registro não mostra o número nem o nome.
+    /// <summary>Se a pessoa compareceu ou faltou; só vem para quem conduz a banca, depois de registrado.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public PresencaNaSessaoDto? Presenca { get; init; }
+
+    /// <summary>Marcar agora esta pessoa em outra sessão; só vem para quem pode agendar, e não vem na banca encerrada.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public AcaoDaSessaoDto? Remarcar { get; init; }
+
+    // A impressão padrão do registro não mostra o número, o nome nem a presença.
     public override string ToString() => nameof(ParticipanteDaSessaoDto);
 }
 
 /// <param name="AlterarDados">Mudar o início, o término e o local.</param>
 /// <param name="IncluirParticipantes">Incluir uma pessoa que nunca esteve na sessão.</param>
-/// <param name="PassarParticipantes">Passar alguém desta sessão para outra.</param>
+/// <param name="PassarParticipantes">Passar alguém desta sessão para outra, só pelo momento dela; <c>remarcar</c> responde por pessoa.</param>
 public sealed record AcoesDaSessaoDto(
     AcaoDaSessaoDto AlterarDados,
     AcaoDaSessaoDto IncluirParticipantes,

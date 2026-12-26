@@ -59,7 +59,7 @@ public sealed class AlteracaoDaSessaoTests
     private static SessaoPedida UmaHoraDepois() => new SessaoAgendadaBuilder().Das(Inicio.AddHours(1), Termino.AddHours(1)).Pedida();
 
     private static AlteracaoConferida Conferir(SessaoAgendada sessao, SessaoPedida pedida) =>
-        sessao.ConferirAlteracao(pedida, PrimeiroDia, [], Agora).Value!;
+        sessao.ConferirAlteracao(pedida, PrimeiroDia, haFaltaVigente: false, [], Agora).Value!;
 
     private static AlteracaoDaSessao Alterar(SessaoAgendada sessao, SessaoPedida pedida) => sessao.Alterar(Conferir(sessao, pedida), Autor);
 }

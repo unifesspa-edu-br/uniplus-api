@@ -16,6 +16,12 @@ public interface IAgendaDasBancasReader
 
     /// <summary>As sessões em que a pessoa da inscrição tem participação vigente, por início, só com o que ela pode saber.</summary>
     Task<IReadOnlyList<SessaoDaPessoaConvocada>> ListarDaInscricaoAsync(Guid inscricaoId, CancellationToken cancellationToken);
+
+    /// <summary>O registro de presença que vale em cada participação informada; a que não tem nenhum fica fora do resultado.</summary>
+    Task<IReadOnlyList<PresencaNaAgenda>> ListarPresencasAsync(IReadOnlyCollection<Guid> participacaoIds, CancellationToken cancellationToken);
+
+    /// <summary>Entre as participações informadas, as que não podem ser remarcadas pelo registro da banca. Não traz o registro.</summary>
+    Task<IReadOnlyList<Guid>> ListarImpedidasDeRemarcarAsync(IReadOnlyCollection<Guid> participacaoIds, CancellationToken cancellationToken);
 }
 
 /// <param name="BancaId">A banca consultada.</param>

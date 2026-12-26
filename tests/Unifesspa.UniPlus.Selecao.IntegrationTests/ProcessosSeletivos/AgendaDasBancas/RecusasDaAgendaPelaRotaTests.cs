@@ -12,6 +12,8 @@ using Unifesspa.UniPlus.Infrastructure.Core.Pagination;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Paginacao;
 using Unifesspa.UniPlus.Kernel.Pagination;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.AtribuicaoDosCadastros;
 
@@ -29,6 +31,7 @@ public sealed class RecusasDaAgendaPelaRotaTests(CascadingFixture fixture, ApisD
         Sessoes,
         $"{Sessoes}/{Guid.CreateVersion7()}/alteracoes",
         $"{Sessoes}/{Guid.CreateVersion7()}/participantes",
+        $"{Sessoes}/{Guid.CreateVersion7()}/presencas",
     };
 
     [Fact(DisplayName = "As consultas da banca recusam com 406 a versão de formato que não existe")]
@@ -90,6 +93,23 @@ public sealed class RecusasDaAgendaPelaRotaTests(CascadingFixture fixture, ApisD
         resposta.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
+    [Theory(DisplayName = "Com o registro de acesso fora do ar, a gravação responde 503 e nada é gravado")]
+    [MemberData(nameof(Gravacoes))]
+    public async Task Gravar_RegistroForaDoAr_Responde503SemGravar(string caminho)
+    {
+        await using AgendaPelaRotaDeTeste agenda = await CriarAsync(apis, fixture, registroForaDoAr: true);
+        await agenda.ConcederAsync(PermissaoSelecao.SessoesDaBancaAgendar, PermissaoSelecao.SessoesDaBancaRegistrarPresenca);
+        await agenda.DesignarAsync(FuncaoNaBanca.Presidencia);
+        Guid convocacao = (await agenda.NovaConvocacaoAsync()).Id;
+
+        using HttpResponseMessage resposta = await agenda.GravarAsync(caminho, agenda.PedidoDeSessao(convocacao), "\"1\"");
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
+        (await resposta.Content.ReadAsStringAsync()).Should().NotContain(convocacao.ToString());
+        (await agenda.Cenario.Contexto.SessoesDaBanca.AsNoTracking()
+            .CountAsync(sessao => sessao.ProcessoSeletivoId == agenda.Cenario.ProcessoId)).Should().Be(0);
+    }
+
     [Fact(DisplayName = "Quem já tem sessão e é marcado sem citar a participação é recusado com 409, ao marcar e ao incluir")]
     public async Task Gravar_ParticipacaoNaoCitada_Responde409()
     {
@@ -115,7 +135,7 @@ public sealed class RecusasDaAgendaPelaRotaTests(CascadingFixture fixture, ApisD
         await using AgendaPelaRotaDeTeste agenda = await CriarComQuemAgendaAsync();
         Guid sessao = await agenda.AgendarAsync((await agenda.NovaConvocacaoAsync()).Id);
         Guid outra = (await agenda.NovaConvocacaoAsync()).Id;
-        await ComecarAgoraAsync(agenda, sessao);
+        await AgendaDasBancasNoBancoDeTeste.ComecarAsync(agenda.Cenario.Contexto, sessao);
 
         using HttpResponseMessage alterada = await agenda.GravarAsync(
             $"{Sessoes}/{sessao}/alteracoes", new { inicio = Inicio, termino = Inicio.AddHours(1), local = "Sala 4" }, "\"1\"");
@@ -133,10 +153,6 @@ public sealed class RecusasDaAgendaPelaRotaTests(CascadingFixture fixture, ApisD
     }
 
     private static object Participantes(Guid convocacaoId) => new { participantes = new[] { new { convocacaoId } } };
-
-    // A API não marca sessão no passado: o teste move o período da que já foi marcada.
-    private static Task<int> ComecarAgoraAsync(AgendaPelaRotaDeTeste agenda, Guid sessaoId) => agenda.Cenario.Contexto.Database.ExecuteSqlAsync(
-        $"UPDATE selecao.sessoes_da_banca SET inicia_em = now() - interval '10 minutes', termina_em = now() + interval '1 hour' WHERE id = {sessaoId}");
 
     // Vencido em qualquer relógio; a expiração é conferida antes da coleção a que o cursor pertence.
     private static async Task<string> CursorExpiradoAsync(AgendaPelaRotaDeTeste agenda)
