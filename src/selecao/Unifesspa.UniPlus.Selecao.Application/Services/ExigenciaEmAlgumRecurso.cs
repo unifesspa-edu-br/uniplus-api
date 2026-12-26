@@ -33,13 +33,36 @@ internal static class ExigenciaEmAlgumRecurso
         return decisiva.Resultado;
     }
 
+    /// <summary>Registra a decisão que permite ou, quando todas recusam, cada negativa.</summary>
+    internal static async Task<ResultadoDoAcesso> ExigirComTodasAsNegativasAsync(IVerificadorDeAcesso verificador,
+        IEnumerable<(PermissionRequirement Requisito, ResourceContext Recurso)> alternativas, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(verificador);
+        ArgumentNullException.ThrowIfNull(alternativas);
+        List<DecisaoDeAcesso> negativas = [];
+        DecisaoDeAcesso? decisiva = await AvaliarAsync(verificador, alternativas, negativas, cancellationToken).ConfigureAwait(false);
+        if (decisiva is null)
+        {
+            return ResultadoDoAcesso.Negado;
+        }
+
+        IReadOnlyCollection<DecisaoDeAcesso> desfecho = decisiva is DecisaoPermitida or SemSujeito ? [decisiva] : negativas;
+        await verificador.RegistrarDesfechoAsync(desfecho, IntencaoDoRegistro.Pedido, cancellationToken).ConfigureAwait(false);
+        return decisiva.Resultado;
+    }
+
     /// <summary>
     /// A decisão que determina o pedido, sem registrá-la: quem chama registra o desfecho antes de entregar qualquer dado. A permitida e a sem
     /// sujeito encerram a busca; sem elas vale a recusa mais específica, e a negada simples só fica enquanto nenhum recurso der
     /// impedimento ou aceite pendente. É nula sem recurso.
     /// </summary>
-    internal static async Task<DecisaoDeAcesso?> DecisaoDeterminanteAsync(IVerificadorDeAcesso verificador,
-        IEnumerable<(PermissionRequirement Requisito, ResourceContext Recurso)> alternativas, CancellationToken cancellationToken)
+    internal static Task<DecisaoDeAcesso?> DecisaoDeterminanteAsync(IVerificadorDeAcesso verificador,
+        IEnumerable<(PermissionRequirement Requisito, ResourceContext Recurso)> alternativas, CancellationToken cancellationToken) =>
+        AvaliarAsync(verificador, alternativas, [], cancellationToken);
+
+    private static async Task<DecisaoDeAcesso?> AvaliarAsync(IVerificadorDeAcesso verificador,
+        IEnumerable<(PermissionRequirement Requisito, ResourceContext Recurso)> alternativas,
+        List<DecisaoDeAcesso> negativas, CancellationToken cancellationToken)
     {
         DecisaoDeAcesso? recusa = null;
         foreach ((PermissionRequirement requisito, ResourceContext recurso) in alternativas)
@@ -50,6 +73,7 @@ internal static class ExigenciaEmAlgumRecurso
                 return decisao;
             }
 
+            negativas.Add(decisao);
             recusa = recusa is not null && decisao.Resultado is ResultadoDoAcesso.Negado ? recusa : decisao;
         }
 

@@ -38,15 +38,20 @@ public sealed class PermissaoDeLerOsCadastrosTests
     public async Task Exigir_SoConduzNaBancaDeAtoIndividual_Nega()
     {
         DecisoesDeAcessoDeTeste acesso = Designada(PermissaoSelecao.AvaliacoesConduzir);
+        string avaliar = PermissaoSelecao.AvaliacoesAvaliar.Codigo;
 
         (await ExigirAsync(acesso, votacao: false)).Should().Be(ResultadoDoAcesso.Negado);
+        await acesso.Verificador.Received(1).RegistrarDesfechoAsync(
+            Arg.Is<IReadOnlyCollection<DecisaoDeAcesso>>(decisoes =>
+                ((DecisaoNegada)decisoes.Single()).Requisito.Permissao == avaliar),
+            IntencaoDoRegistro.Pedido, Arg.Any<CancellationToken>());
         (await PodeAsync(acesso, votacao: false)).Should().Be(ResultadoDoAcesso.Negado);
     }
 
-    [Theory]
+    [Theory(DisplayName = "Sem designação ou permissão na banca que vota, registra as duas negativas")]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task Exigir_SemDesignacaoOuSemPermissao_NegaERegistraUmaSoRecusa(bool semDesignacao)
+    public async Task Exigir_SemDesignacaoOuSemPermissao_NegaERegistraAsDuasRecusas(bool semDesignacao)
     {
         DecisoesDeAcessoDeTeste acesso = semDesignacao
             ? new("avaliadora", PermissaoSelecao.AvaliacoesAvaliar, PermissaoSelecao.AvaliacoesConduzir)
@@ -55,7 +60,7 @@ public sealed class PermissaoDeLerOsCadastrosTests
         (await ExigirAsync(acesso, votacao: true)).Should().Be(ResultadoDoAcesso.Negado);
 
         await acesso.Verificador.Received(1).RegistrarDesfechoAsync(
-            Arg.Is<IReadOnlyCollection<DecisaoDeAcesso>>(decisoes => decisoes.Single().Resultado == ResultadoDoAcesso.Negado),
+            Arg.Is<IReadOnlyCollection<DecisaoDeAcesso>>(decisoes => SaoAsDuasRecusas(decisoes)),
             IntencaoDoRegistro.Pedido, Arg.Any<CancellationToken>());
         (await PodeAsync(acesso, votacao: true)).Should().Be(ResultadoDoAcesso.Negado);
     }
@@ -85,6 +90,12 @@ public sealed class PermissaoDeLerOsCadastrosTests
 
         acesso.Verificador.ReceivedCalls().Should().BeEmpty();
     }
+
+    private static bool SaoAsDuasRecusas(IReadOnlyCollection<DecisaoDeAcesso> decisoes) =>
+        decisoes.Count == 2 &&
+        decisoes.All(decisao => decisao.Resultado == ResultadoDoAcesso.Negado) &&
+        decisoes.OfType<DecisaoNegada>().Any(decisao => decisao.Requisito.Permissao == PermissaoSelecao.AvaliacoesAvaliar.Codigo) &&
+        decisoes.OfType<DecisaoNegada>().Any(decisao => decisao.Requisito.Permissao == PermissaoSelecao.AvaliacoesConduzir.Codigo);
 
     private DecisoesDeAcessoDeTeste Designada(params PermissaoSelecao[] permissoes) =>
         new DecisoesDeAcessoDeTeste("avaliadora", permissoes).DesignadaA(_bancaId);
