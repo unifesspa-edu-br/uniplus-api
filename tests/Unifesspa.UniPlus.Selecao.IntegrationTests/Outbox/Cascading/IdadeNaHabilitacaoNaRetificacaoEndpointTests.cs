@@ -316,10 +316,7 @@ public sealed class IdadeNaHabilitacaoNaRetificacaoEndpointTests(CascadingFixtur
             Nome = $"Idade na habilitação pela retificação {Guid.CreateVersion7()}",
             InicioDaFaseDeResultado = Inicio,
             FimDasInscricoes = Inicio.AddDays(10),
-            // O formulário de teste da habilitação se liga à fase organizada em chamadas, e uma fase assim não publica sem ele.
-            FasesAdicionais = [FaseDoCronogramaPublicavelDeTeste.Criar(
-                FaseDoCronogramaPublicavelDeTeste.OrigemNoEdital("HABILITACAO") with { OrganizadaEmChamadas = naHabilitacao is not null },
-                2, Inicio.AddDays(20), Inicio.AddDays(30))],
+            FasesAdicionais = [FaseDaHabilitacao(comFormulario: naHabilitacao is not null)],
             Complementar = processo =>
             {
                 ExigirTermo(processo);
@@ -327,6 +324,11 @@ public sealed class IdadeNaHabilitacaoNaRetificacaoEndpointTests(CascadingFixtur
             },
         }, Inicio.AddDays(4));
     }
+
+    // O formulário de teste da habilitação se liga à fase organizada em chamadas, e uma fase assim não publica sem ele.
+    private static FaseCronograma FaseDaHabilitacao(bool comFormulario) => FaseDoCronogramaPublicavelDeTeste.Criar(
+        FaseDoCronogramaPublicavelDeTeste.OrigemNoEdital("HABILITACAO") with { OrganizadaEmChamadas = comFormulario },
+        2, Inicio.AddDays(20), Inicio.AddDays(30));
 
     /// <summary>A retificação lê do catálogo a versão do termo que a configuração cita, e por isso ela precisa existir lá.</summary>
     private async Task<VersaoTermoEscolhida> SemearTermoAsync()
