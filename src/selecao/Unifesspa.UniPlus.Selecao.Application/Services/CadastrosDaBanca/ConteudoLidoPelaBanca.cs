@@ -47,7 +47,7 @@ public sealed class ConteudoLidoPelaBanca(
     {
         Result<IReadOnlyList<ItemAConferirDto>> aConferir = await itens.ListarAsync(avaliacaoId, cadastro, leitor, cancellationToken).ConfigureAwait(false);
         if (aConferir.IsFailure) return Result<ConteudoDoCadastro>.Failure(aConferir.Error!);
-        Result<ItensDoCadastro> dosDocumentos = await documentos.ListarAsync(avaliacaoId, cadastro, leitor, cancellationToken).ConfigureAwait(false);
+        Result<ItensDoCadastro> dosDocumentos = await documentos.ListarAsync(avaliacaoId, cadastro, leitor.Decisao, cancellationToken).ConfigureAwait(false);
         return dosDocumentos.IsFailure
             ? Result<ConteudoDoCadastro>.Failure(dosDocumentos.Error!)
             : Result<ConteudoDoCadastro>.Success(

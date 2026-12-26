@@ -45,7 +45,7 @@ public sealed class ItensDeConferenciaDoCadastro(
     {
         if (comCondicao.Length == 0) return [];
         Dictionary<string, ClassificacaoDeProtecao> classes = ClassesDosDados(cadastro.Versao, comCondicao);
-        IPermissoesDaProjecao decisoes = await acesso.DecidirAsync(leitor, [cadastro.Encaminhamento.InscricaoId],
+        IPermissoesDaProjecao decisoes = await acesso.DecidirAsync(leitor.Decisao, [cadastro.Encaminhamento.InscricaoId],
             classes.Values.Select(static classe => (NaturezaDoItem.Dado, classe)), cancellationToken).ConfigureAwait(false);
         return [.. comCondicao.Where(item => DadosDaPessoa(item).All(dado => decisoes.Permite(NaturezaDoItem.Dado, classes[dado])))];
     }

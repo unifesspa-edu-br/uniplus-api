@@ -33,7 +33,7 @@ public sealed class AberturaDoArquivoDoCadastro(AcessoAoCadastro cadastros, IDoc
         ArquivoDaApresentacao? arquivo = await QuePodeSerAbertoAsync(query.ArquivoId, cadastro, leitor, cancellationToken).ConfigureAwait(false);
         if (arquivo is null) return NaoEncontrado();
 
-        await conteudo.RegistrarAberturaDoArquivoAsync(leitor, arquivo.Id, cancellationToken).ConfigureAwait(false);
+        await conteudo.RegistrarAberturaDoArquivoAsync(leitor.Decisao, arquivo.Id, cancellationToken).ConfigureAwait(false);
         return await EmitirAsync(arquivo, new(query.AvaliacaoId, cadastro), query.Forma, leitor, cancellationToken).ConfigureAwait(false);
     }
 
@@ -45,7 +45,7 @@ public sealed class AberturaDoArquivoDoCadastro(AcessoAoCadastro cadastros, IDoc
 
         ApresentacaoDeDocumento? documento = await documentos.ObterApresentacaoAsync(documentoId, cancellationToken).ConfigureAwait(false);
         return documento is not null
-            && AcessoAoConteudoDoCadastro.PermiteOArquivoDeAlguma(leitor, QueUsamOArquivoDe(documento.ExigenciaId, cadastro)) ? arquivo : null;
+            && AcessoAoConteudoDoCadastro.PermiteOArquivoDeAlguma(leitor.Decisao, QueUsamOArquivoDe(documento.ExigenciaId, cadastro)) ? arquivo : null;
     }
 
     // O arquivo enviado numa exigência pode servir também a outra: valem a classe e a base legal da exigência que a banca abre.
@@ -62,7 +62,7 @@ public sealed class AberturaDoArquivoDoCadastro(AcessoAoCadastro cadastros, IDoc
         CancellationToken cancellationToken)
     {
         Result<ItensDoCadastro> mostrados = await itens
-            .ListarAsync(cadastro.AvaliacaoId, cadastro.NaVersao, leitor, cancellationToken).ConfigureAwait(false);
+            .ListarAsync(cadastro.AvaliacaoId, cadastro.NaVersao, leitor.Decisao, cancellationToken).ConfigureAwait(false);
         if (mostrados.IsFailure) return Result<AcessoArquivoDoCandidatoDto>.Failure(mostrados.Error!);
 
         ArquivoDoItemDto? mostrado = mostrados.Value!.Itens.SelectMany(static item => item.Arquivos ?? [])

@@ -117,11 +117,11 @@ internal sealed class CenarioDosDocumentosDoCadastro
             .ToDictionary(static _ => CenarioDosDadosAnalisados.RendaDeclarada, static resposta => resposta.Value, StringComparer.Ordinal)));
 
     internal Task<Result<IReadOnlyDictionary<Guid, DocumentosEDadosDoCadastro>>> TentarObterAsync(params CadastroALer[] cadastros) =>
-        Documentacao().ObterAsync(cadastros, Leitor(), CancellationToken.None);
+        Documentacao().ObterAsync(cadastros, Decisao(), CancellationToken.None);
 
     /// <summary>Os itens como a resposta do cadastro aberto os leva.</summary>
     internal async Task<ItensDoCadastro> ListarItensAsync(CadastroALer cadastro) => (await new ItensDoCadastroAberto(Documentacao())
-        .ListarAsync(cadastro.AvaliacaoId, cadastro.Cadastro, Leitor(), CancellationToken.None)).Value!;
+        .ListarAsync(cadastro.AvaliacaoId, cadastro.Cadastro, Decisao(), CancellationToken.None)).Value!;
 
     /// <summary>O que a pessoa declarou, como a resposta do cadastro aberto o leva.</summary>
     internal async Task<IReadOnlyList<SecaoDeclaradaDto>> ListarDeclaradosAsync(CadastroALer cadastro) =>
@@ -141,8 +141,6 @@ internal sealed class CenarioDosDocumentosDoCadastro
     private DocumentosDoCadastro Documentacao() => new(new(Verificador, Requisicao), new(Processo.Inscricoes, Convocacoes, Envios), Apuracao());
 
     private ApuracaoDosCadastros Apuracao() => new(Processo.Respostas, Processo.Datas, Processo.Fuso);
-
-    private LeitorDosCadastros Leitor() => new(_banca.Id, Guid.CreateVersion7(), Conduz: false, Decisao());
 
     internal async Task<DocumentosEDadosDoCadastro> ObterAsync(CadastroALer cadastro) => (await TentarObterAsync(cadastro)).Value![cadastro.AvaliacaoId];
 
