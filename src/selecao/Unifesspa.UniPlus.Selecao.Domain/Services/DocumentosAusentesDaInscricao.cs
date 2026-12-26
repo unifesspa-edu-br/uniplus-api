@@ -94,16 +94,42 @@ public static class DocumentosAusentesDaInscricao
     private static void RegistrarAusentes(RegraDeComprovacao regra, string? ocorrenciaId, ResultadoDaComprovacao resultado,
         Dictionary<(Guid RegraId, string OcorrenciaId), SituacaoDaComprovacao> porOcorrencia, List<DocumentoAusente> ausentes)
     {
-        DocumentoExigido[] faltantes = [.. regra.EnumerarRegraEItens()
-            .Where(static n => n.Forma == FormaDeComprovacao.Documento && (n.Distincao is null || n.Distincao.ConferivelPelaContagem))
-            .Where(n => SituacaoDe(n, ocorrenciaId, resultado, porOcorrencia) == SituacaoDaComprovacao.PendenteDeComprovacao)
-            .Select(static n => n.DocumentoExigido!)
+        DocumentoExigido[] faltantes = [.. Pendentes(regra.EnumerarRegraEItens(), ocorrenciaId, resultado, porOcorrencia)
             .Where(static d => d.Obrigatorio)];
-        if (faltantes.Length > 0)
+        if (faltantes.Length == 0)
         {
-            ausentes.Add(new DocumentoAusente(faltantes, ocorrenciaId) { UmaBasta = UmDocumentoAtende(regra) });
+            return;
         }
+
+        DocumentoExigido[] citados = AindaNecessarios(faltantes, regra, ocorrenciaId, resultado, porOcorrencia);
+        ausentes.Add(new DocumentoAusente(citados, ocorrenciaId) { UmaBasta = UmDocumentoAtende(regra) });
     }
+
+    // O que um grupo interno já atendido dispensa não se cita. Se só ele tinha o obrigatório, a recusa continua, sobre os
+    // documentos que ainda servem.
+    private static DocumentoExigido[] AindaNecessarios(DocumentoExigido[] faltantes, RegraDeComprovacao regra, string? ocorrenciaId,
+        ResultadoDaComprovacao resultado, Dictionary<(Guid RegraId, string OcorrenciaId), SituacaoDaComprovacao> porOcorrencia)
+    {
+        DocumentoExigido[] pendentes = [.. Pendentes(
+            ForaDeGrupoAtendido(regra, ocorrenciaId, resultado, porOcorrencia), ocorrenciaId, resultado, porOcorrencia)];
+        DocumentoExigido[] obrigatorios = [.. pendentes.Where(static d => d.Obrigatorio)];
+        return obrigatorios.Length > 0 ? obrigatorios : pendentes.Length > 0 ? pendentes : faltantes;
+    }
+
+    private static IEnumerable<DocumentoExigido> Pendentes(IEnumerable<RegraDeComprovacao> regras, string? ocorrenciaId,
+        ResultadoDaComprovacao resultado, Dictionary<(Guid RegraId, string OcorrenciaId), SituacaoDaComprovacao> porOcorrencia) => regras
+        .Where(static n => n.Forma == FormaDeComprovacao.Documento && (n.Distincao is null || n.Distincao.ConferivelPelaContagem))
+        .Where(n => SituacaoDe(n, ocorrenciaId, resultado, porOcorrencia) == SituacaoDaComprovacao.PendenteDeComprovacao)
+        .Select(static n => n.DocumentoExigido!);
+
+    private static IEnumerable<RegraDeComprovacao> ForaDeGrupoAtendido(RegraDeComprovacao regra, string? ocorrenciaId,
+        ResultadoDaComprovacao resultado, Dictionary<(Guid RegraId, string OcorrenciaId), SituacaoDaComprovacao> porOcorrencia) =>
+        regra.Forma == FormaDeComprovacao.Documento
+            ? [regra]
+            : regra.Itens
+                .Where(item => item.Forma != FormaDeComprovacao.QuantidadeMinimaDeItens
+                    || SituacaoDe(item, ocorrenciaId, resultado, porOcorrencia) != SituacaoDaComprovacao.Cumprida)
+                .SelectMany(item => ForaDeGrupoAtendido(item, ocorrenciaId, resultado, porOcorrencia));
 
     private static bool UmDocumentoAtende(RegraDeComprovacao regra) =>
         regra.QuantidadeMinima == 1 && regra.Itens.All(static i => i.Forma == FormaDeComprovacao.Documento);

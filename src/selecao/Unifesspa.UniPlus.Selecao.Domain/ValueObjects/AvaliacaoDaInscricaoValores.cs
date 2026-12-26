@@ -247,6 +247,12 @@ public sealed record DocumentoAvaliado(
     public DocumentoExigido? ExigenciaDeEnvio { get; init; }
 
     public DocumentoExigido QueRecebeOArquivo => ExigenciaDeEnvio ?? Documento;
+
+    /// <summary>
+    /// A dispensa só vale enquanto não se sabe quem são as pessoas de um grupo do formulário: informadas, o conjunto pode
+    /// deixar de estar atendido. Quem pergunta durante o preenchimento trata o documento como ainda pendente.
+    /// </summary>
+    public bool DispensaAguardaPessoas { get; init; }
 }
 
 /// <summary>

@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Application.DTOs;
 
+using System.ComponentModel;
 using System.Text.Json;
 
 using Abstractions;
@@ -93,7 +94,7 @@ public sealed record AvaliacaoDaInscricaoDto(
             [.. ArquivoDaApresentacao.FormatosAceitosPor(avaliado.QueRecebeOArquivo).Select(CodigoComRotulo<FormatoPermitido>.De)],
             ArquivoDaApresentacao.LimiteAnunciadoDe(avaliado.QueRecebeOArquivo), avaliado.QuantidadeMinima,
             [.. arquivos.Where(a => a.ExigenciaId == documento.Id && a.OcorrenciaId == avaliado.OcorrenciaId)], AcoesDoDocumento(avaliado, fase, contexto, permissao))
-        { ExigenciaDeEnvioId = avaliado.ExigenciaDeEnvio?.Id };
+        { ExigenciaDeEnvioId = avaliado.ExigenciaDeEnvio?.Id, DispensadoPeloGrupo = avaliado.DispensadoPeloGrupo && !avaliado.DispensaAguardaPessoas };
     }
 
     private static AcoesDoDocumentoDto AcoesDoDocumento(DocumentoAvaliado avaliado, FaseCronograma fase, ContextoDaVersaoFixada contexto, IPermissaoParaAlterarArquivos permissao)
@@ -184,6 +185,9 @@ public sealed record DocumentoDaInscricaoDto(
     /// formatos e o tamanho máximo anunciados aqui são os dela (UNI-REQ-0665).
     /// </summary>
     public Guid? ExigenciaDeEnvioId { get; init; }
+
+    [Description("Verdadeiro quando o conjunto de que o documento faz parte já foi atendido por outro documento verificado. O documento ainda pode ser enviado.")]
+    public required bool DispensadoPeloGrupo { get; init; }
 }
 
 public sealed record AcoesDoDocumentoDto(bool PodeEnviarArquivo);

@@ -9,6 +9,7 @@ using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
+using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -79,6 +80,24 @@ public sealed class DocumentosNoEnvioDaConvocacaoEndpointTests(CascadingFixture 
             + "ou informe o dado que decide se 'Documento DECLARACAO_RURAL' é exigido."));
     }
 
+    [Fact(DisplayName = "Só o arquivo verificado de um documento do grupo dispensa o outro, e retirá-lo desfaz a dispensa")]
+    public async Task Abrir_GrupoAtendido_MarcaODocumentoQueSobra()
+    {
+        await using CandidataInscritaDeTeste candidata = await CandidataInscritaDeTeste.CriarAsync(fixture,
+            MontarComGrupoQueAguardaDado(nameof(Abrir_GrupoAtendido_MarcaODocumentoQueSobra), alternativaObrigatoria: false));
+        Guid convocacao = (await candidata.ConvocarAsync("AC", candidata.InscricaoId))[0];
+        Guid exigencia = await ExigenciaAsync(candidata, convocacao, DocumentoDaAtividade);
+        Guid arquivo = await AnexarSemVerificarAsync(candidata, convocacao, exigencia);
+        (await DispensadosAsync(candidata, convocacao)).Should().BeEmpty("o arquivo em verificação ainda não atende o grupo");
+        await VerificarAsync(candidata, arquivo);
+        (await DispensadosAsync(candidata, convocacao)).Should().Equal(DocumentoDoTrabalhadorRural);
+        await RetirarAsync(candidata, convocacao, arquivo);
+        (await DispensadosAsync(candidata, convocacao)).Should().BeEmpty();
+        await ConferirQueORecusadoNaoDispensaAsync(candidata, convocacao, exigencia);
+        await AnexarVerificadoAsync(candidata, convocacao, DocumentoDaAtividade);
+        await EnviarAceitoAsync(candidata, convocacao, await ETagAsync(candidata, convocacao));
+    }
+
     [Fact(DisplayName = "A maioridade de cada membro da família é gravada no envio, lida de volta e mantida no reenvio")]
     public async Task Enviar_ComFamilia_GravaEReleAMaioridade()
     {
@@ -147,6 +166,39 @@ public sealed class DocumentosNoEnvioDaConvocacaoEndpointTests(CascadingFixture 
     private static async Task<IEnumerable<int>> ArquivosDoRgNosComprovantesAsync(CandidataInscritaDeTeste candidata, Guid convocacao) =>
         (await ComprovantesAsync(candidata, convocacao))
             .Select(static c => c.Documentos.Single(static d => d.TipoDocumentoCodigo == DocumentoDeTodos).Arquivos.Count);
+
+    private static async Task<Guid> AnexarSemVerificarAsync(CandidataInscritaDeTeste candidata, Guid convocacao, Guid exigencia)
+    {
+        Guid arquivo = (await IniciarAsync(candidata, convocacao, Pedido(exigencia))).Arquivo;
+        await ConfirmarAsync(candidata, convocacao, arquivo);
+        return arquivo;
+    }
+
+    private static async Task RetirarAsync(CandidataInscritaDeTeste candidata, Guid convocacao, Guid arquivo)
+    {
+        using HttpResponseMessage retirado = await candidata.RemoverArquivoAsync(convocacao, Habilitacao, arquivo);
+        retirado.IsSuccessStatusCode.Should().BeTrue(await retirado.Content.ReadAsStringAsync());
+    }
+
+    private static async Task ConferirQueORecusadoNaoDispensaAsync(CandidataInscritaDeTeste candidata, Guid convocacao, Guid exigencia)
+    {
+        Guid recusado = await AnexarSemVerificarAsync(candidata, convocacao, exigencia);
+        await RecusarAsync(candidata, recusado);
+        (await DispensadosAsync(candidata, convocacao)).Should().BeEmpty("o arquivo recusado não atende o grupo");
+        await RetirarAsync(candidata, convocacao, recusado);
+    }
+
+    private static Task<int> RecusarAsync(CandidataInscritaDeTeste candidata, Guid arquivoId) => candidata.ConsultarAsync(async db =>
+    {
+        ArquivoDaApresentacao arquivo = await db.Set<ArquivoDaApresentacao>().SingleAsync(a => a.Id == arquivoId);
+        arquivo.RegistrarRecusa(MotivoDeRecusaDoArquivo.PdfComSenha).Should().BeTrue();
+        return await db.SaveChangesAsync();
+    });
+
+    private static async Task<IEnumerable<string?>> DispensadosAsync(CandidataInscritaDeTeste candidata, Guid convocacao) =>
+        Todos(await DocumentosAsync(candidata, convocacao))
+            .Where(static d => d.GetProperty("dispensadoPeloGrupo").GetBoolean())
+            .Select(static d => d.GetProperty("tipoDocumentoCodigo").GetString());
 
     private static async Task<(string?, string?, string?)> RecusaUnicaAsync(CandidataInscritaDeTeste candidata, Guid convocacao)
     {

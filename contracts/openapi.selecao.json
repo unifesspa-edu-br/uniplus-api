@@ -39832,7 +39832,8 @@
           "tamanhoMaximoBytes",
           "quantidadeMinima",
           "arquivos",
-          "acoes"
+          "acoes",
+          "dispensadoPeloGrupo"
         ],
         "type": "object",
         "properties": {
@@ -39931,6 +39932,10 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "dispensadoPeloGrupo": {
+            "type": "boolean",
+            "description": "Verdadeiro quando o conjunto de que o documento faz parte j\u00E1 foi atendido por outro documento verificado. O documento ainda pode ser enviado."
           }
         }
       },

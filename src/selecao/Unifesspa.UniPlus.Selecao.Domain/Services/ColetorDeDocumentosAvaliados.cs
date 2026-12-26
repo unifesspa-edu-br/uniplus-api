@@ -17,6 +17,7 @@ internal sealed class ColetorDeDocumentosAvaliados(
     ResultadoDaComprovacao resultado, IReadOnlyDictionary<string, AvaliacaoGrupo> grupos, IReadOnlySet<Guid> deFasePosterior)
 {
     private readonly List<DocumentoAvaliado> _documentos = [];
+    private readonly Dictionary<Guid, RegraDeComprovacao> _conjuntos = [];
 
     internal List<DocumentoAvaliado> Coletar(RegrasDeComprovacaoDaVersao regras)
     {
@@ -50,6 +51,7 @@ internal sealed class ColetorDeDocumentosAvaliados(
             return;
         }
 
+        _conjuntos[regra.Id] = regra;
         IReadOnlyList<GrupoDeComprovacao> dosItens = GruposDosItens(regra, ancestrais);
         foreach (RegraDeComprovacao item in regra.Itens)
         {
@@ -69,11 +71,49 @@ internal sealed class ColetorDeDocumentosAvaliados(
     {
         DocumentoExigido documento = regra.DocumentoExigido!;
         SituacaoDoDocumento situacao = DocumentosAvaliadosDaInscricao.Situacao(status, deFasePosterior.Contains(documento.Id));
+        GrupoDeComprovacao[] atendidos = situacao == SituacaoDoDocumento.Satisfeita ? [] :
+        [
+            .. ancestrais.Where(g => g.Forma == FormaDeComprovacao.QuantidadeMinimaDeItens && GrupoAtendido(g.GrupoId, ocorrenciaId)),
+        ];
         return new(documento, situacao, repetido, ocorrenciaId, ancestrais, regra.GrupoDoFormularioParaRepeticao,
             regra.QuantidadeMinima ?? RegraDeComprovacao.QuantidadeMinimaPadrao,
-            DispensadoPeloGrupo: situacao != SituacaoDoDocumento.Satisfeita
-                && ancestrais.Any(g => g.Forma == FormaDeComprovacao.QuantidadeMinimaDeItens && GrupoAtendido(g.GrupoId, ocorrenciaId)));
+            DispensadoPeloGrupo: atendidos.Length > 0)
+        {
+            DispensaAguardaPessoas = atendidos.Length > 0 && !atendidos.Any(g => ValeSemSaberDasPessoas(g, ancestrais)),
+        };
     }
+
+    // O conjunto avaliado por pessoa já está atendido para aquela pessoa, quaisquer que sejam as outras.
+    private bool ValeSemSaberDasPessoas(GrupoDeComprovacao grupo, IReadOnlyList<GrupoDeComprovacao> ancestrais) =>
+        ancestrais.TakeWhile(a => a.GrupoId != grupo.GrupoId).Append(grupo).Any(static a => a.GrupoDoFormularioParaRepeticao is not null)
+        || NaoDependeDePessoas(_conjuntos[grupo.GrupoId]);
+
+    // O grupo de pessoas sem ocorrências vale como não exigido; enquanto a lista não é conhecida, isso ainda pode mudar.
+    private bool NaoDependeDePessoas(RegraDeComprovacao regra)
+    {
+        if (regra.GrupoDoFormularioParaRepeticao is { } grupo)
+        {
+            return !PessoasPorInformar(grupos.GetValueOrDefault(grupo));
+        }
+
+        if (regra.Forma == FormaDeComprovacao.Documento)
+        {
+            return true;
+        }
+
+        return regra.Forma == FormaDeComprovacao.QuantidadeMinimaDeItens && GrupoAtendido(regra.Id, null)
+            ? regra.Itens.Count(item => GrupoAtendido(item.Id, null) && NaoDependeDePessoas(item))
+                >= (regra.QuantidadeMinima ?? RegraDeComprovacao.QuantidadeMinimaPadrao)
+            : regra.Itens.All(NaoDependeDePessoas);
+    }
+
+    private static bool PessoasPorInformar(AvaliacaoGrupo? grupo) => grupo?.Visivel switch
+    {
+        Ternario.Indeterminado => true,
+        Ternario.Verdadeiro => !grupo.ContagemValida || !grupo.OcorrenciaDoCandidatoValida
+            || (grupo.Ocorrencias.Count == 0 && grupo.Estado == EstadoDado.Indeterminado),
+        _ => false,
+    };
 
     private void ColetarDocumento(RegraDeComprovacao regra, IReadOnlyList<GrupoDeComprovacao> ancestrais, string? repetido)
     {

@@ -100,13 +100,13 @@ internal static class ApoioDaAvaliacaoDosDocumentos
     }
 
     /// <param name="exibicaoDaFamilia">Quando o grupo da família aparece; sempre, quando nula.</param>
-    internal static DefinicaoFormulario DefinicaoDoFormularioDaInscricao(PredicadoDnf? exibicaoDaFamilia) =>
+    internal static DefinicaoFormulario DefinicaoDoFormularioDaInscricao(PredicadoDnf? exibicaoDaFamilia, DefinicaoGrupo? grupoDaFamilia = null) =>
         new(
             [new DefinicaoPagina(
                 DefinicaoDoProcesso.CodigoDaPagina(FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Inscricao), Secao),
                 null,
                 [new DefinicaoItem(BaixaRenda, null, Obrigatoriedade.Sempre, []), new DefinicaoItem(PediuFator, null, Obrigatoriedade.Sempre, [])],
-                [DefinicaoDoGrupoDaFamilia(exibicaoDaFamilia)])],
+                [grupoDaFamilia ?? DefinicaoDoGrupoDaFamilia(exibicaoDaFamilia)])],
             [],
             []);
 
@@ -114,12 +114,13 @@ internal static class ApoioDaAvaliacaoDosDocumentos
         Familia, exibicao, Obrigatoriedade.Sempre, 0, null, [new DefinicaoItem(RendaDoMembro, null, Obrigatoriedade.Sempre, [])], incluiCandidato: false);
 
     /// <param name="exibicaoDaFamilia">Quando o grupo da família aparece; sempre, quando nula.</param>
-    internal static ConfiguracaoAvaliavel ComRegrasSemGrupo(IReadOnlyList<RegraDeComprovacao> regrasSemGrupo, PredicadoDnf? exibicaoDaFamilia = null)
+    internal static ConfiguracaoAvaliavel ComRegrasSemGrupo(
+        IReadOnlyList<RegraDeComprovacao> regrasSemGrupo, PredicadoDnf? exibicaoDaFamilia = null, DefinicaoGrupo? grupoDaFamilia = null)
     {
         FormularioProcesso inscricao = Formulario(PapelDoFormularioDeTeste.Inscricao, FaseDaInscricao);
 
         return new(
-            DefinicaoDoFormularioDaInscricao(exibicaoDaFamilia),
+            DefinicaoDoFormularioDaInscricao(exibicaoDaFamilia, grupoDaFamilia),
             new Dictionary<string, IReadOnlySet<string>>(StringComparer.Ordinal),
             RegrasDeComprovacaoDaVersao.DaConfiguracaoPublicada(regrasSemGrupo),
             [Campo(BaixaRenda).Em(inscricao), Campo(PediuFator).Em(inscricao)],
