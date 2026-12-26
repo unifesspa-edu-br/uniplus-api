@@ -21,13 +21,12 @@ internal static class BancasParaConsequencias
             .OrderBy(par => configuracao.Origem.PosicaoDeOrigem($"fases[{indice}].bancasRequeridas", par.posicao))
             .Select(par => new BancaComExigencias(
                 $"fases[{indice}].bancasRequeridas[{par.posicao}].consequenciaDaAusencia", $"{par.banca.Citacao} da fase {fase.Citacao}", par.banca.ConsequenciaDaAusencia,
-                [.. configuracao.Exigencias.DocumentosExigidos.Where(exigencia => exigencia.ExigidoNaFaseId == fase.Id && exigencia.ExigidoNaEtapaId is null
-                    && (par.banca.CandidatosAtendidos.Count == 0 || par.banca.CandidatosAtendidos.Any(categoria => categoria == exigencia.TipoDocumentoCategoria)))]));
+                ExigenciasDoLugarDaBanca.DaFase(configuracao.Exigencias, fase.Id, par.banca.CandidatosAtendidos)));
     }
 
     private static IEnumerable<BancaComExigencias> DaEtapa(ConfiguracaoDeclarada configuracao, EtapaDeclarada etapa, int indice)
     {
-        DocumentoExigido[] exigencias = [.. configuracao.Exigencias.DocumentosExigidos.Where(exigencia => exigencia.ExigidoNaEtapaId == etapa.Id)];
+        IReadOnlyList<DocumentoExigido> exigencias = ExigenciasDoLugarDaBanca.DaEtapa(configuracao.Exigencias, etapa.Id);
         return etapa.Bancas.Declaradas.Select(banca => (banca, posicao: banca.Posicao))
             .OrderBy(par => configuracao.Origem.PosicaoDeOrigem($"etapas[{indice}].bancas", par.posicao))
             .Select(par => new BancaComExigencias(
