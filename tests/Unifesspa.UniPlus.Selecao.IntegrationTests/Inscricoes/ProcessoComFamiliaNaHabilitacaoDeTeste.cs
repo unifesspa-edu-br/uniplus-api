@@ -20,6 +20,7 @@ using static ProcessoComHabilitacaoDeTeste;
 internal static class ProcessoComFamiliaNaHabilitacaoDeTeste
 {
     internal const string Parentesco = CandidatoComoMembro.DadoParentesco;
+    internal const string CpfDoMembroDaFamilia = "CPF_MEMBRO_FAMILIA";
 
     private static readonly string[] MenoresSobResponsabilidade = ["FILHO", "ENTEADO", "MENOR_SOB_GUARDA"];
 
@@ -35,13 +36,13 @@ internal static class ProcessoComFamiliaNaHabilitacaoDeTeste
             },
         };
 
-    internal static ProcessoSeletivo Montar(string nome)
+    internal static ProcessoSeletivo Montar(string nome, bool perguntaOCpfDosMembros = false)
     {
         ProcessoSeletivo processo = Novo(nome);
         ProcessosDeInscricaoDeTeste.RetirarComposicaoFamiliar(processo);
         Guid fase = AcrescentarHabilitacao(processo, ordem: 2);
         processo.DefinirReferenciaTemporalDados(ReferenciaTemporalDados.Criar(ReferenciaTipo.FimInscricao, null, null).Value!).IsSuccess.Should().BeTrue();
-        DefinirFormularioDaHabilitacao(processo, fase, Familia());
+        DefinirFormularioDaHabilitacao(processo, fase, Familia(perguntaOCpfDosMembros));
         processo.DefinirDocumentosExigidos(
         [
             Documento(fase, "RG", 0), Documento(fase, "CPF", 1),
@@ -50,16 +51,23 @@ internal static class ProcessoComFamiliaNaHabilitacaoDeTeste
         return processo;
     }
 
-    private static GrupoColetado Familia() => GrupoColetadoDeTeste.Agrupando(GrupoDaFamilia, 0)
+    private static GrupoColetado Familia(bool perguntaOCpfDosMembros) => GrupoColetadoDeTeste.Agrupando(GrupoDaFamilia, 0)
         .ComOcorrencias(1, 10)
         .IncluindoOCandidato()
         .ComObrigatoriedade(Obrigatoriedade.Sempre)
         .ExibidoQuando(ExibicaoDeTeste.Quando(DadoDaModalidadeDaConvocacao, Operador.AlgumDe, BaixaRenda))
-        .ComCampos(
-            Campo(DadoColetadoDeTeste.Coletando(IdadeDoMembro.Nascimento, 0).ComRotulo("Data de nascimento").DoTipo(TipoDeCampo.Data)
-                .ComRestricoes(new FaixaDeData(minima: null, LimiteDeData.NoEnvio(anos: 0, dias: 0)))),
-            Campo(DadoColetadoDeTeste.Coletando(Parentesco, 1).ComRotulo("Parentesco").DeTexto("LIVRE")))
+        .ComCampos(CamposDaFamilia(perguntaOCpfDosMembros))
         .Construir();
+
+    private static DadoColetado[] CamposDaFamilia(bool perguntaOCpfDosMembros)
+    {
+        DadoColetado nascimento = Campo(DadoColetadoDeTeste.Coletando(IdadeDoMembro.Nascimento, 0).ComRotulo("Data de nascimento")
+            .DoTipo(TipoDeCampo.Data).ComRestricoes(new FaixaDeData(minima: null, LimiteDeData.NoEnvio(anos: 0, dias: 0))));
+        DadoColetado parentesco = Campo(DadoColetadoDeTeste.Coletando(Parentesco, 1).ComRotulo("Parentesco").DeTexto("LIVRE"));
+        return perguntaOCpfDosMembros
+            ? [nascimento, parentesco, Campo(DadoColetadoDeTeste.Coletando(CpfDoMembroDaFamilia, 2).ComRotulo("CPF").DeTexto("CPF"))]
+            : [nascimento, parentesco];
+    }
 
     private static DadoColetado Campo(DadoColetadoDeTeste campo) =>
         campo.ComObrigatoriedade(Obrigatoriedade.Sempre).ComClassificacao("PESSOAL").Construir();
