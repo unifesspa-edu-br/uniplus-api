@@ -7,14 +7,14 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// <summary>Se a pessoa tem a permissão nesta banca.</summary>
 internal static class PermissaoNaBanca
 {
-    /// <returns>A decisão que permite, sem a registrar, ou nula quando a pessoa não tem a permissão na banca.</returns>
-    internal static async Task<DecisaoPermitida?> DecidirAsync(
+    /// <returns>A decisão, que permite ou recusa, sem a registrar, ou nula quando não há recurso da banca a conferir.</returns>
+    internal static async Task<DecisaoDeAcesso?> AvaliarAsync(
         IVerificadorDeAcesso verificador, AtoAutorizadoDaBanca ato, Guid processoId, PermissionRequirement permissao,
         CancellationToken cancellationToken)
     {
         Result<ResourceContext> recurso = ato.Recurso(processoId, permissao.Sensibilidade);
         return recurso.IsSuccess
-            ? await verificador.AvaliarAsync(permissao, recurso.Value!, cancellationToken).ConfigureAwait(false) as DecisaoPermitida
+            ? await verificador.AvaliarAsync(permissao, recurso.Value!, cancellationToken).ConfigureAwait(false)
             : null;
     }
 }

@@ -10,6 +10,7 @@ using Wolverine.Runtime;
 public sealed class TransacaoDoPedidoComChave : IConfirmacaoDoPedido
 {
     private readonly List<Func<CancellationToken, Task>> _acoes = [];
+    private readonly List<Func<CancellationToken, Task>> _acoesDaRecusa = [];
 
     public TransacaoDoPedidoComChave(DbConnection conexao, DbTransaction transacao, IWolverineRuntime runtime)
     {
@@ -38,6 +39,14 @@ public sealed class TransacaoDoPedidoComChave : IConfirmacaoDoPedido
     }
 
     public IReadOnlyList<Func<CancellationToken, Task>> AcoesAposConfirmar => _acoes;
+
+    public void AposDesfazer(Func<CancellationToken, Task> acao)
+    {
+        ArgumentNullException.ThrowIfNull(acao);
+        _acoesDaRecusa.Add(acao);
+    }
+
+    public IReadOnlyList<Func<CancellationToken, Task>> AcoesAposDesfazer => _acoesDaRecusa;
 
     public Task ConfirmarSemEnviarAsync(CancellationToken cancellationToken = default) => Transacao.CommitAsync(cancellationToken);
 

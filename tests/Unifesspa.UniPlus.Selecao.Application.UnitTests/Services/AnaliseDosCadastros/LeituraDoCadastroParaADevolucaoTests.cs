@@ -4,6 +4,7 @@ using AwesomeAssertions;
 
 using NSubstitute;
 
+using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
@@ -53,6 +54,10 @@ public sealed class LeituraDoCadastroParaADevolucaoTests
 
         resultado.Errors.Should().ContainSingle().Which.Error.Code.Should().Be(AtoDaBancaErrorCodes.DesignacaoMudou);
         await cenario.Reader.DidNotReceiveWithAnyArgs().ObterAsync(default!, default, default);
+        PermissionRequirement conduzir = PermissaoSelecao.AvaliacoesConduzir.Requisito;
+        await cenario.Verificador.Received(1).RegistrarDesfechoAsync(
+            Arg.Is<IReadOnlyCollection<DecisaoDeAcesso>>(decisoes => decisoes.Cast<DecisaoNegada>().Single().Requisito == conduzir),
+            IntencaoDoRegistro.Pedido, Arg.Any<CancellationToken>());
     }
 
     [Fact]
