@@ -89,6 +89,8 @@ banca da etapa recebeu, atribuí-los e redistribuí-los, com justificativa, e co
 banca. A permissão de atribuir e redistribuir só vale para a presidência e a vice-presidência da banca e para quem substitui uma delas; quem
 tem o perfil e outra função na banca continua sem poder fazê-lo. O perfil também permite, a quem tem designação vigente numa banca de
 avaliação biopsicossocial, inclusive como suplente, consultar os convocados para essa avaliação, com o tipo de deficiência informado.
+O perfil também permite, a quem está designado à banca, ver as sessões dela, com os nomes e os links, e, à presidência, à vice-presidência e a
+quem as substitui, marcar e alterar as sessões e registrar a presença e a falta.
 O perfil permite ainda revelar, um por vez, o CPF completo da pessoa candidata,
 só do cadastro que a pessoa pode abrir. É como as bancas que não recebem o CPF no cadastro, a exemplo da heteroidentificação e da avaliação
 biopsicossocial, chegam a ele; cada pedido fica registrado, sem o número. Essa permissão sozinha não abre a consulta das inscrições nem os demais documentos de
