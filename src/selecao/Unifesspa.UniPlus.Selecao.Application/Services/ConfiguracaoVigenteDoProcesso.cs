@@ -24,9 +24,6 @@ internal sealed record ConfiguracaoVigente(
     IReadOnlyDictionary<string, DadoDerivadoCongelado> DadosDerivados,
     EnvelopeReidratado Lida)
 {
-    /// <summary>O calendário de dias úteis copiado para a versão; nulo quando ela não o tem.</summary>
-    internal CalendarioDiasUteisCongelado? Calendario => Lida.DadosDeCatalogo.CalendarioDiasUteis;
-
     /// <summary>As bancas que a unidade mantém no processo; as cadastradas já estão na configuração, ao lado da origem.</summary>
     internal BancasDaUnidade BancasDaUnidade { get; init; } = BancasDaUnidade.Nenhuma;
 }

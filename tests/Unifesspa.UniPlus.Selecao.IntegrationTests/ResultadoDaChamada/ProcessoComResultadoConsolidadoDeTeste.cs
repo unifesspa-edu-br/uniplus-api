@@ -4,6 +4,7 @@ using AwesomeAssertions;
 
 using Microsoft.EntityFrameworkCore;
 
+using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Ingresso.Domain.Entities;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
@@ -13,6 +14,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.DocumentosAPublicar;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 using Unifesspa.UniPlus.Testes.Compartilhado;
@@ -40,7 +42,21 @@ internal static class ProcessoComResultadoConsolidadoDeTeste
         await PublicacaoDoProcessoDeTeste.PublicarEDivulgarAsync(db, processo,
             relogio: CenarioDeInscricaoPublicada.DentroDoPeriodo, catalogo: CatalogoComAModalidadeDaConvocacao,
             dadosCalculados: ProcessoComFamiliaNaHabilitacaoDeTeste.DadosCalculadosComAMaioridade);
+        await RegistrarAtoDeAberturaAsync(db, processo.Id);
         return processo;
+    }
+
+    /// <summary>O registro do ato que criou a versão: a publicação do resultado copia dele os identificadores do processo.</summary>
+    private static async Task RegistrarAtoDeAberturaAsync(UniPlusDbContext db, Guid processoId)
+    {
+        Guid abertura = await db.VersoesConfiguracao.Where(v => v.ProcessoSeletivoId == processoId).Select(static v => v.AtoCriadorId).SingleAsync();
+        DocumentoAPublicar edital = DocumentoAPublicar.IniciarPendente(
+            processoId, FinalidadeDoDocumento.DocumentoDeAto, "edital.pdf", TiposDeMidiaDeArquivo.Pdf, TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
+        new DocumentoAPublicarConfirmadoDeTeste(edital).Confirmar(1024, new string('d', 64), TimeProvider.System).IsSuccess.Should().BeTrue();
+        db.DocumentosAPublicar.Add(edital);
+        NovoAtoDoProcesso declaracao = AtoDoProcessoDeTeste.Declaracao(processoId, edital.Id, anexo: null) with { AtoId = abertura };
+        db.AtosDoProcesso.Add(AtoDoProcesso.Registrar(declaracao, DateTimeOffset.UnixEpoch).Value!);
+        await db.SaveChangesAsync();
     }
 
     /// <summary>Grava uma chamada da habilitação, sem convocados, que segue a única versão do processo.</summary>

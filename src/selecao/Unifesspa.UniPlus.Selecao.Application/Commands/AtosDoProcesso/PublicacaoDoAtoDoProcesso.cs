@@ -134,7 +134,7 @@ public sealed class PublicacaoDoAtoDoProcesso(
             await atoDoProcessoRepository.AdicionarAsync(registrado.Value!, cancellationToken).ConfigureAwait(false);
             AbrirPrazo(ato.Prazo, registrado.Value!);
             LigarAoCalculo(ato, registrado.Value!);
-            GuardarResultados(ato.Resultados, registrado.Value!.Id);
+            GuardarResultados(ato, registrado.Value!.Id);
         }
 
         return registrado;
@@ -161,12 +161,16 @@ public sealed class PublicacaoDoAtoDoProcesso(
         }
     }
 
-    private void GuardarResultados(IReadOnlyList<ResultadoAPublicar> resultados, Guid atoId)
+    private void GuardarResultados(AtoAPublicar ato, Guid atoId)
     {
-        if (resultados.Count > 0)
+        ResultadoDaAvaliacao[] resultados =
+        [
+            .. ato.Resultados.Select(resultado => ResultadoDaAvaliacao.DoParecerVigente(atoId, resultado.AvaliacaoId, resultado.ParecerId)),
+            .. ato.SemEnvio.Select(convocacao => ResultadoDaAvaliacao.DeQuemNaoEnviou(atoId, convocacao)),
+        ];
+        if (resultados.Length > 0)
         {
-            resultadosDasAvaliacoesRepository.AdicionarVarios(
-                [.. resultados.Select(resultado => ResultadoDaAvaliacao.DoParecerVigente(atoId, resultado.AvaliacaoId, resultado.ParecerId))]);
+            resultadosDasAvaliacoesRepository.AdicionarVarios(resultados);
         }
     }
 

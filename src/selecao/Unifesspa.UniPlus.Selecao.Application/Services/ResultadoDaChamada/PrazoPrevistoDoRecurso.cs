@@ -1,35 +1,36 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services.ResultadoDaChamada;
 
-using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Application.Commands.AtosDoProcesso;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.ResultadoDaChamada;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
 
-/// <summary>O prazo que a publicação abriria; sem ele, as recusas que a impediriam, se houver.</summary>
-internal sealed record PrazoDaPublicacao(PrazoPrevistoDoRecursoDto? Previsto, IReadOnlyList<FieldError> Recusas);
+/// <summary>O prazo que a publicação abre; sem ele, as recusas que a impedem, se houver.</summary>
+internal sealed record PrazoDaPublicacao(PrazoAAbrir? Aberto, IReadOnlyList<FieldError> Recusas)
+{
+    public PrazoPrevistoDoRecursoDto? Previsto => Aberto is { Periodo: { } periodo } ? new(periodo.InicioDaAdmissao, periodo.FimExclusivo) : null;
+}
 
 /// <summary>
-/// O prazo de recurso que a publicação do resultado abriria num instante, pela versão que a chamada segue: o mesmo cálculo que a
-/// publicação faz.
+/// O prazo de recurso que a publicação do resultado de uma chamada abre no instante da consulta ou do comando, pela versão do edital que a
+/// chamada fixou.
 /// </summary>
-public sealed class PrazoPrevistoDoRecurso(IResolvedorFusoInstitucional fusos)
+public sealed class PrazoPrevistoDoRecurso(CalculoDoPrazoDeRecurso calculo)
 {
     /// <returns>Sem prazo quando não cabe recurso ou o calendário não o cobre, este com a recusa; falha só quando o fuso não é reconhecido.</returns>
-    internal Result<PrazoDaPublicacao> Calcular(ItemDoResultado item, DateTimeOffset publicadoEm)
+    internal Result<PrazoDaPublicacao> Calcular(ChamadaLocalizada chamada)
     {
-        Result<TimeZoneInfo> fuso = fusos.Resolver();
-        if (fuso.IsFailure)
+        ArgumentNullException.ThrowIfNull(chamada);
+        Result<PrazoAAbrir?> prazo = calculo.Calcular(
+            chamada.Versao.Congelada.Id, chamada.Versao.Lida, chamada.Produto.ItemId, chamada.Origem.Instante);
+        if (prazo.IsSuccess)
         {
-            return Result<PrazoDaPublicacao>.Failure(fuso.Error!);
+            return Result<PrazoDaPublicacao>.Success(new(prazo.Value, []));
         }
 
-        Result<PeriodoDoPrazoDeRecurso?> periodo = PrazoDoResultadoPreliminar.Calcular(
-            item.Versao.Configuracao, item.Versao.DadosDeCatalogo.CalendarioDiasUteis, item.Item.ItemId, publicadoEm, fuso.Value!);
-
-        // A única recusa do cálculo é o calendário que não cobre o prazo.
-        return Result<PrazoDaPublicacao>.Success(new(
-            periodo is { IsSuccess: true, Value: { } previsto } ? new(previsto.InicioDaAdmissao, previsto.FimExclusivo) : null,
-            periodo.IsFailure ? [new FieldError(null, ResultadoDaChamadaErrors.CalendarioSemCobertura())] : []));
+        return prazo.Error!.Code == ContagemDoPrazoDeRecursoErrorCodes.CalendarioSemCobertura
+            ? Result<PrazoDaPublicacao>.Success(new(null, [new FieldError(null, ResultadoDaChamadaErrors.CalendarioSemCobertura())]))
+            : Result<PrazoDaPublicacao>.Failure(prazo.Error);
     }
 }

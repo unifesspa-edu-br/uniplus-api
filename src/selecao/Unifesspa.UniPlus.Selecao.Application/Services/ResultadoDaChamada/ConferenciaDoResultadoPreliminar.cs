@@ -10,6 +10,8 @@ using Unifesspa.UniPlus.Selecao.Application.Queries.ProdutosPrevistos;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ResultadoDaChamada;
 using Unifesspa.UniPlus.Selecao.Application.Services.Convocacoes;
 
+internal sealed record OQueImpede(IReadOnlyList<DomainError> Recusas, PrazoPrevistoDoRecursoDto? Prazo);
+
 /// <summary>
 /// O que quem publica confere antes do resultado de uma chamada: quantas avaliações cada banca concluiu, quantas pessoas não concluíram o envio,
 /// quantas ainda esperam ir às bancas e o prazo de recurso que a publicação abriria. Só quantidades: nenhum dado de pessoa sai daqui. O
@@ -18,14 +20,15 @@ using Unifesspa.UniPlus.Selecao.Application.Services.Convocacoes;
 /// </summary>
 public sealed class ConferenciaDoResultadoPreliminar(
     LocalizacaoDaChamada localizacao, LeituraDosCiclosDosItens leituraDosCiclos, ContagensDaChamada contagensDaChamada,
-    ConferenciaDoQueImpedeOResultado impedimentos, PrazoPrevistoDoRecurso prazos, IVerificadorDeAcesso verificador)
+    ConferenciaDoQueImpedeOResultado impedimentos, IVerificadorDeAcesso verificador, TimeProvider relogio)
 {
     public async Task<Result<ConferenciaDoResultadoPreliminarDto>> ObterAsync(
         ObterResultadoPreliminarDaChamadaQuery pedido, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(pedido);
         Result<ChamadaLocalizada> chamada = await localizacao
-            .LocalizarAsync(pedido.ProcessoSeletivoId, pedido.FaseId, pedido.ChamadaId, pedido.ProdutoId, cancellationToken).ConfigureAwait(false);
+            .LocalizarAsync(pedido.ProcessoSeletivoId, pedido.FaseId, pedido.ChamadaId, pedido.ProdutoId, relogio.GetUtcNow(), cancellationToken)
+            .ConfigureAwait(false);
 
         return chamada.IsFailure ? Falha(chamada.Error!) : await DaChamadaAsync(chamada.Value!, cancellationToken).ConfigureAwait(false);
     }
@@ -33,34 +36,46 @@ public sealed class ConferenciaDoResultadoPreliminar(
     private async Task<Result<ConferenciaDoResultadoPreliminarDto>> DaChamadaAsync(ChamadaLocalizada chamada, CancellationToken cancellationToken)
     {
         Result<FormulariosDaChamada> envio = FormulariosDaConvocacao.DaChamada(PedidoDaChamada.De(chamada.Chamada), chamada.Origem.Versoes);
-        Result<PrazoDaPublicacao> prazo = prazos.Calcular(chamada.Item, chamada.Origem.Instante);
-        if ((envio.Error ?? prazo.Error) is { } erroDoEdital)
-        {
-            return Falha(erroDoEdital);
-        }
-
+        if (envio.IsFailure) return Falha(envio.Error!);
         Result<CiclosDosItensDoEdital> ciclos = await leituraDosCiclos
             .LerAsync(chamada.Origem.ProcessoId, chamada.Origem.NumeroDaVersaoVigente, cancellationToken).ConfigureAwait(false);
 
         if (ciclos.IsFailure) return Falha(ciclos.Error!);
-        return await ComOQueImpedeAsync(chamada, envio.Value!, ciclos.Value!, prazo.Value!, cancellationToken).ConfigureAwait(false);
+        return await ComOQueImpedeAsync(chamada, envio.Value!, ciclos.Value!, cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task<Result<ConferenciaDoResultadoPreliminarDto>> ComOQueImpedeAsync(ChamadaLocalizada chamada,
-        FormulariosDaChamada envio, CiclosDosItensDoEdital ciclos, PrazoDaPublicacao prazo, CancellationToken cancellationToken)
+    private async Task<Result<ConferenciaDoResultadoPreliminarDto>> ComOQueImpedeAsync(
+        ChamadaLocalizada chamada, FormulariosDaChamada envio, CiclosDosItensDoEdital ciclos, CancellationToken cancellationToken)
     {
         Result<Contagens> contagens = await contagensDaChamada.ContarAsync(chamada, envio, cancellationToken).ConfigureAwait(false);
         if (contagens.IsFailure) return Falha(contagens.Error!);
-        Result<SituacaoDoResultado> situacao = await impedimentos.ConferirAsync(chamada, envio, cancellationToken).ConfigureAwait(false);
-        if (situacao.IsFailure) return Falha(situacao.Error!);
+        Result<OQueImpede> impede = await OQueImpedeAsync(chamada, envio, ciclos, cancellationToken).ConfigureAwait(false);
+        if (impede.IsFailure) return Falha(impede.Error!);
         bool podeVerPessoas = await PodeVerPessoasAsync(chamada.Origem, cancellationToken).ConfigureAwait(false);
+
         return Result<ConferenciaDoResultadoPreliminarDto>.Success(Montar(chamada, envio, ciclos, contagens.Value!) with
         {
             ContaPodeVerPessoas = podeVerPessoas,
-            PrazoPrevisto = prazo.Previsto,
-            Impedimentos = [.. situacao.Value!.Impedimentos.Concat(prazo.Recusas)
-                .Select(static recusa => new ImpedimentoDoResultadoDto(recusa.Error.Code, recusa.Error.Message))],
+            PrazoPrevisto = impede.Value!.Prazo,
+            Impedimentos = [.. impede.Value.Recusas.Select(static recusa => new ImpedimentoDoResultadoDto(recusa.Code, recusa.Message))],
         });
+    }
+
+    // Publicado na chamada, nada do que falta importa: a recusa é uma só, e não há prazo a abrir.
+    private async Task<Result<OQueImpede>> OQueImpedeAsync(
+        ChamadaLocalizada chamada, FormulariosDaChamada envio, CiclosDosItensDoEdital ciclos, CancellationToken cancellationToken)
+    {
+        if (chamada.Item.JaPublicado(ciclos, chamada.Chamada.ChamadaId) is { } publicado)
+        {
+            return Result<OQueImpede>.Success(new([publicado], Prazo: null));
+        }
+
+        Result<SituacaoDoResultado> situacao = await impedimentos.ConferirAsync(chamada, envio, cancellationToken).ConfigureAwait(false);
+        return situacao.IsFailure
+            ? Result<OQueImpede>.Failure(situacao.Error!)
+            : Result<OQueImpede>.Success(new(
+                [.. situacao.Value!.Impedimentos.Concat(situacao.Value.DoItem).Select(static recusa => recusa.Error)],
+                situacao.Value.Prazo.Previsto));
     }
 
     private static ConferenciaDoResultadoPreliminarDto Montar(

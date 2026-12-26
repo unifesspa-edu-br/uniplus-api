@@ -12,8 +12,11 @@ using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Kernel.Tempo;
+using Unifesspa.UniPlus.Publicacoes.Contracts;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
+using Unifesspa.UniPlus.Selecao.Application.Commands.AtosDoProcesso;
+using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.EncaminhamentoAsBancas;
 using Unifesspa.UniPlus.Selecao.Application.Services.ResultadoDaChamada;
@@ -60,10 +63,10 @@ internal sealed class CenarioDoResultadoDaChamada
         Convocacoes.DaChamadaAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(chamada => Convocados.Where(convocado => convocado.ChamadaId == chamada.Arg<Guid>()).ToList());
         Avaliacoes.ContarPorBancaAsync(Arg.Any<ChamadaAvaliada>(), Arg.Any<CancellationToken>()).Returns([]);
-        Fusos.Resolver().Returns(Result<TimeZoneInfo>.Success(TimeZoneInfo.FindSystemTimeZoneById(FusoInstitucional.ZoneId)));
         PermitirNasUnidades(UnidadesDeTeste.Cga);
         Dados = new(ProcessoId) { Situacao = SituacaoInscricao.Cancelada };
         ResponderPelosEnviosEEncaminhamentos();
+        ResponderPeloFusoEPeloTipoDeAto();
     }
 
     internal Guid ProcessoId { get; } = Guid.CreateVersion7();
@@ -86,29 +89,37 @@ internal sealed class CenarioDoResultadoDaChamada
     internal IConvocacaoReader Convocacoes { get; } = Substitute.For<IConvocacaoReader>();
     internal IAtoDoProcessoRepository Atos { get; } = Substitute.For<IAtoDoProcessoRepository>();
     internal IVerificadorDeAcesso Verificador { get; } = Substitute.For<IVerificadorDeAcesso>();
+    internal ITipoAtoPublicadoReader Tipos { get; } = Substitute.For<ITipoAtoPublicadoReader>();
 
     internal ConfiguracaoVigenteDoProcesso Vigentes => new(Processos, Codecs);
 
     internal PassagemDoConvocadoPelosLugares Passagem => new(Dados.Inscricoes, Dados.Resolucao());
 
-    private LeituraDosCiclosDosItens Ciclos => new(Atos, new DeclaracoesDeCicloNovoDasVersoes(Processos, Codecs));
+    internal LeituraDosCiclosDosItens Ciclos => new(Atos, new DeclaracoesDeCicloNovoDasVersoes(Processos, Codecs));
 
     internal ConsultaDosResultadosPreliminares Consulta() => new(
         Vigentes, Verificador, new ChamadasDoProcesso(Chamadas, Processos, Codecs), Ciclos, new RelogioFixo(Agora));
 
     internal ConferenciaDoResultadoPreliminar Conferencia() => new(
-        Localizacao(), Ciclos, Contagens(), ConferenciaDosImpedimentos(), new PrazoPrevistoDoRecurso(Fusos), Verificador);
+        Localizacao(), Ciclos, Contagens(), ConferenciaDosImpedimentos(), Verificador, new RelogioFixo(Agora));
+
+    internal PrazoPrevistoDoRecurso Prazos() => new(new CalculoDoPrazoDeRecurso(Fusos));
 
     private ContagensDaChamada Contagens() =>
         new(Avaliacoes, new EnvioDosConvocados(Envios), new EncaminhamentoDosConvocados(AnalisesDevidas()));
 
-    private ConferenciaDoQueImpedeOResultado ConferenciaDosImpedimentos() => new(
-        new AnalisesDosConvocados(Avaliacoes, Passagem), Fusos, new EnvioDosConvocados(Envios));
+    internal ConferenciaDoQueImpedeOResultado ConferenciaDosImpedimentos() => new(
+        new AnalisesDosConvocados(Avaliacoes, Passagem), Fusos, Prazos(), new ConferenciaDoTipoDoItem(new ConferenciaDoTipoDeAto(Tipos)),
+        new EnvioDosConvocados(Envios));
+
+    internal void TipoVigente(bool vigente) => Tipos.ObterVigenteAsync(Ato, Arg.Any<DateOnly>(), Arg.Any<CancellationToken>())
+        .Returns(vigente
+            ? new TipoAtoPublicadoView(Ato, NomeDoAto, CongelaConfiguracao: false, UnicoPorObjeto: false, EfeitoIrreversivel: false, EhResultado: true)
+            : null);
 
     private AnalisesDevidasDaConvocacao AnalisesDevidas() => new(Vigentes, Preenchimentos, Encaminhamentos, Passagem);
 
-    internal LocalizacaoDaChamada Localizacao() => new(
-        Vigentes, new ChamadasDoProcesso(Chamadas, Processos, Codecs), Convocacoes, new RelogioFixo(Agora));
+    internal LocalizacaoDaChamada Localizacao() => new(Vigentes, new ChamadasDoProcesso(Chamadas, Processos, Codecs), Convocacoes);
 
     internal void PermitirNasUnidades(params UnidadeResponsavelSnapshot[] unidades) =>
         Verificador.PodeAsync(Arg.Any<PermissionRequirement>(), Arg.Any<ResourceContext?>(), Arg.Any<CancellationToken>())
@@ -189,6 +200,23 @@ internal sealed class CenarioDoResultadoDaChamada
                 contexto: new ContextoDaPublicacao(chamada.ChamadaId, chamada.VersaoConfiguracaoId))),
         FimDoEnvio.AddDays(1)).Value!);
 
+    /// <summary>Retifica o edital declarando novo resultado para o item da fase, depois de tudo o que já foi publicado.</summary>
+    internal void RetificarComCicloNovo(FaseCronograma fase)
+    {
+        VersaoConfiguracao versao = Publicar(new(fase)
+        {
+            CiclosNovos = [IdentidadeDoItemDoEdital.DaFase(fase, fase.Produtos.Single())],
+            VigenteAPartirDe = Publicacao.AddDays(1),
+        });
+        AtoDoProcesso retificacao = AtoDoProcesso.Registrar(
+            new NovoAtoDoProcesso(
+                versao.AtoCriadorId, ProcessoId, "RETIFICACAO", "Retificação do edital", "6/2026", new DateOnly(2026, 3, 11), "Responsável de teste", "cga",
+                "habilitacao-2026", Guid.CreateVersion7(), []),
+            FimDoEnvio.AddDays(1)).Value!;
+        // Basta ser maior que a dos atos já publicados, que ficam com zero.
+        _atos.Add(retificacao.ComOrdem(1));
+    }
+
     /// <summary>Uma fase organizada em chamadas com um resultado preliminar cujo recurso é o do resultado consolidado.</summary>
     internal static FaseCronograma Fase(string chave, string codigo, int ordem, Guid origemId, UnidadeResponsavelSnapshot? unidade,
         params BancaRequerida[] bancas)
@@ -240,6 +268,12 @@ internal sealed class CenarioDoResultadoDaChamada
         Avaliacoes.ListarDasInscricoesAsync(Arg.Any<ChamadaAvaliada>(), Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(pedido => _avaliacoes.Where(feita => pedido.Arg<IReadOnlyCollection<Guid>>().Contains(feita.InscricaoId))
                 .Select(static feita => feita.Avaliacao).ToList());
+    }
+
+    private void ResponderPeloFusoEPeloTipoDeAto()
+    {
+        Fusos.Resolver().Returns(Result<TimeZoneInfo>.Success(TimeZoneInfo.FindSystemTimeZoneById(FusoInstitucional.ZoneId)));
+        TipoVigente(vigente: true);
     }
 
     private static ParametrosDeclaradosDoRecurso RecursoConsolidado() => ParametrosDoRecursoDeTeste.Declarados(48m, UnidadePrazo.Horas) with

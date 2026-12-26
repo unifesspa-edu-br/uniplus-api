@@ -111,7 +111,7 @@ internal sealed class CenarioDasPessoasDoResultado
         ParticipacaoDosConvocados situacoes = new(new EnvioDosConvocados(Chamadas.Envios),
             new AnalisesDosConvocados(Chamadas.Avaliacoes, Chamadas.Passagem),
             new LeituraDosPareceresDosConvocados(Chamadas.Avaliacoes, Cifrador, _motivosDoProcesso));
-        return new PessoasDoResultadoPreliminar(Chamadas.Localizacao(), _leitor, acessos, situacoes).ListarAsync(
+        return new PessoasDoResultadoPreliminar(Chamadas.Localizacao(), _leitor, acessos, situacoes, new RelogioFixo(Chamadas.Agora)).ListarAsync(
             new(Chamadas.ProcessoId, fase.Id, chamada.ChamadaId, produtoId ?? fase.Produtos.Single().Id,
                 new PontoDaPagina(null, null, 20, PaginationDirection.Next)), CancellationToken.None);
     }
