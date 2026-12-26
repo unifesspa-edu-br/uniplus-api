@@ -16,12 +16,14 @@ internal static class StoredResponse
     private const string ContentType = "Content-Type";
     private const string Location = "Location";
     private const string ETag = "ETag";
+    private const string CacheControl = "Cache-Control";
 
-    private static readonly string[] RestoredHeaders = [Location, ETag];
+    private static readonly string[] RestoredHeaders = [Location, ETag, CacheControl];
 
     /// <summary>
-    /// Serializa os headers que o replay devolve: Content-Type, Location e ETag. Os demais ficam de fora por dependerem do
-    /// contexto (Set-Cookie, traceId). O ETag é a precondição da chamada seguinte à inscrição: um
+    /// Serializa os headers que o replay devolve: Content-Type, Location, ETag e Cache-Control, cada um só quando a resposta o
+    /// tem. Os demais ficam de fora por dependerem do contexto (Set-Cookie, traceId). O Cache-Control vai porque quem o põe é a
+    /// ação, que a repetição não executa. O ETag é a precondição da chamada seguinte à inscrição: um
     /// replay que devolvesse 201 sem ele deixaria o cliente sem como mutar. Ele descreve o estado que esta resposta gravada
     /// representa, que é exatamente o que o replay reproduz.
     /// </summary>
