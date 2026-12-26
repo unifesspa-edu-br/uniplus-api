@@ -4,10 +4,11 @@ using System.Text.Json;
 
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
-/// Um comprovante emitido, com o titular, a versão que dá o texto a ele e a visão de quem lê. As respostas já vêm como essa
-/// visão as recebe.
+/// Um comprovante emitido, com o titular, a versão que dá o texto a ele e a visão de quem lê. As respostas e os grupos já vêm
+/// como essa visão os recebe.
 /// </summary>
 internal sealed record ComprovanteLido(
     Inscricao Inscricao, ComprovanteInscricao Comprovante, EnvelopeReidratado Envelope, VisaoDoComprovante Visao)
@@ -15,4 +16,13 @@ internal sealed record ComprovanteLido(
     public IReadOnlyDictionary<string, JsonElement> Respostas { get; } = Visao == VisaoDoComprovante.Titular
         ? Comprovante.TodasAsRespostas()
         : Comprovante.RespostasDaUnidade();
+
+    public IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> Grupos { get; } =
+        Visao == VisaoDoComprovante.Titular ? Comprovante.GruposComNumerosDeDocumento() : Comprovante.Grupos;
+
+    /// <summary>Os números de documento das ocorrências que essa visão recebe: nenhum, para a unidade.</summary>
+    public IReadOnlyDictionary<CodigoDoDadoNaOcorrencia, JsonElement> NumerosDasOcorrencias { get; } =
+        Visao == VisaoDoComprovante.Titular
+            ? Comprovante.NumerosDeDocumentoDasOcorrencias()
+            : new Dictionary<CodigoDoDadoNaOcorrencia, JsonElement>();
 }
