@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.Services;
 
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
+using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -12,8 +13,9 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </summary>
 /// <remarks>
 /// O mesmo tipo de documento pode ser exigido de formas diferentes. Só entra na lista quando nenhuma delas é pedida à pessoa, uma vez, com
-/// as respostas que afastaram todas. Sem resposta comum, contam as formas obrigatórias, quando há: o que elas têm em comum ou, sem isso,
-/// todas as respostas delas. Quando há forma obrigatória e nenhuma delas saiu por resposta, o documento não entra.
+/// as respostas que afastaram todas. A resposta comum só vale quando basta, sozinha, para dispensar cada uma das formas. Sem isso, contam as
+/// formas obrigatórias, quando há: o que elas têm em comum, se bastar, ou todas as respostas delas. Quando há forma obrigatória e nenhuma
+/// delas saiu por resposta, o documento não entra.
 /// <para>
 /// O documento que a pessoa candidata tem fora do grupo e como membro dele é um só: pedido num dos lugares, não entra; sem ser pedido em
 /// nenhum, só conta o de fora do grupo. O que a banca abre apenas para conferir diz se o documento foi pedido, sem gerar linha.
@@ -63,43 +65,52 @@ internal sealed class DocumentosDispensadosPorResposta(
 
     private DocumentoDispensado? Dispensado(DocumentoAvaliado[] formas)
     {
-        DocumentoDispensado[] apuradas = [.. formas.Select(Apurar)];
-        bool haObrigatoria = apuradas.Any(static forma => forma.Exigencia.Obrigatorio);
-        DocumentoDispensado[] comResposta = [.. apuradas.Where(static forma => forma.Respostas.Count > 0)];
-        DocumentoDispensado[] deReferencia = [.. comResposta.Where(forma => !haObrigatoria || forma.Exigencia.Obrigatorio)];
+        Apurada[] apuradas = [.. formas.Select(Apurar)];
+        bool haObrigatoria = apuradas.Any(static forma => forma.Dispensado.Exigencia.Obrigatorio);
+        Apurada[] comResposta = [.. apuradas.Where(static forma => forma.Dispensado.Respostas.Count > 0)];
+        Apurada[] deReferencia = [.. comResposta.Where(forma => !haObrigatoria || forma.Dispensado.Exigencia.Obrigatorio)];
         if (deReferencia.Length == 0) return null;
 
         // A linha só é do grupo inteiro quando a resposta da candidata basta para todas as formas.
-        string? ocorrencia = apuradas.All(static forma => forma.OcorrenciaId is null) ? null : formas[0].OcorrenciaId;
-        return deReferencia[0] with { OcorrenciaId = ocorrencia, Respostas = QueExplicam(comResposta, deReferencia) };
+        string? ocorrencia = apuradas.All(static forma => forma.Dispensado.OcorrenciaId is null) ? null : formas[0].OcorrenciaId;
+        return deReferencia[0].Dispensado with { OcorrenciaId = ocorrencia, Respostas = QueExplicam(comResposta, deReferencia) };
     }
 
-    private static RespostaQueDispensa[] QueExplicam(DocumentoDispensado[] comResposta, DocumentoDispensado[] deReferencia)
+    private RespostaQueDispensa[] QueExplicam(Apurada[] comResposta, Apurada[] deReferencia) =>
+        ComunsQueBastam(comResposta)
+            ?? ComunsQueBastam(deReferencia)
+            ?? [.. deReferencia.SelectMany(static forma => forma.Dispensado.Respostas).Distinct()];
+
+    private RespostaQueDispensa[]? ComunsQueBastam(Apurada[] formas)
     {
-        RespostaQueDispensa[] comuns = Comuns(comResposta);
-        if (comuns.Length == 0) comuns = Comuns(deReferencia);
-        return comuns.Length > 0 ? comuns : [.. deReferencia.SelectMany(static forma => forma.Respostas).Distinct()];
+        RespostaQueDispensa[] comuns = [.. formas.Skip(1).Aggregate<Apurada, IEnumerable<RespostaQueDispensa>>(
+            formas[0].Dispensado.Respostas, static (comuns, forma) => comuns.Intersect(forma.Dispensado.Respostas))];
+        HashSet<string> dados = [.. comuns.Select(static resposta => resposta.Dado)];
+        bool bastam = formas.All(forma => forma.Dispensado.Exigencia.DispensadaSoPor(forma.Dados, perguntados, dados));
+        return comuns.Length > 0 && bastam ? comuns : null;
     }
 
-    private static RespostaQueDispensa[] Comuns(DocumentoDispensado[] formas) =>
-        [.. formas.Skip(1).Aggregate<DocumentoDispensado, IEnumerable<RespostaQueDispensa>>(
-            formas[0].Respostas, static (comuns, forma) => comuns.Intersect(forma.Respostas))];
-
-    private DocumentoDispensado Apurar(DocumentoAvaliado documento)
+    private Apurada Apurar(DocumentoAvaliado documento)
     {
         DocumentoExigido exigencia = documento.Documento;
         if (documento is not { GrupoCodigo: { } grupo, OcorrenciaId: { } ocorrencia })
-            return new(exigencia, null, null, DaPessoaCandidata(exigencia));
+            return PelaCandidata(exigencia, null);
 
         // Sem os dados da pessoa, a exigência só é falsa quando a resposta da candidata basta para todo o grupo.
         if (exigencia.AplicavelPara(formulario.Dados) == Ternario.Falso)
-            return new(exigencia, grupo, null, DaPessoaCandidata(exigencia));
+            return PelaCandidata(exigencia, grupo);
 
         OcorrenciaDoGrupo membro = membros[(grupo, ocorrencia)];
-        return new(exigencia, grupo, ocorrencia, [.. exigencia.RespostasQueDispensam(membro.ComOsDadosDaPessoa(formulario.Dados), perguntados)
-            .Select(dado => new RespostaQueDispensa(dado, DaPessoaCandidata: !membro.Atributos.ContainsKey(dado)))]);
+        IReadOnlyDictionary<string, DadoResolvido> dados = membro.ComOsDadosDaPessoa(formulario.Dados);
+        return new(new(exigencia, grupo, ocorrencia, [.. exigencia.RespostasQueDispensam(dados, perguntados)
+            .Select(dado => new RespostaQueDispensa(dado, DaPessoaCandidata: !membro.Atributos.ContainsKey(dado)))]), dados);
     }
 
-    private RespostaQueDispensa[] DaPessoaCandidata(DocumentoExigido exigencia) =>
-        [.. exigencia.RespostasQueDispensam(formulario.Dados, perguntados).Select(static dado => new RespostaQueDispensa(dado, DaPessoaCandidata: true))];
+    private Apurada PelaCandidata(DocumentoExigido exigencia, string? grupo) => new(
+        new(exigencia, grupo, null,
+            [.. exigencia.RespostasQueDispensam(formulario.Dados, perguntados).Select(static dado => new RespostaQueDispensa(dado, DaPessoaCandidata: true))]),
+        formulario.Dados);
+
+    // Uma forma do documento, como sairia na lista, com os dados com que a condição dela é avaliada.
+    private sealed record Apurada(DocumentoDispensado Dispensado, IReadOnlyDictionary<string, DadoResolvido> Dados);
 }

@@ -395,6 +395,14 @@ public sealed class DocumentoExigido : EntityBase, IParteDoProcesso
         return [.. decidiram];
     }
 
+    /// <summary>Se, das respostas dadas ao formulário, só as informadas já bastam para a exigência não ser pedida.</summary>
+    /// <param name="perguntados">Os dados que o formulário pergunta; os demais continuam valendo como foram avaliados.</param>
+    internal bool DispensadaSoPor(
+        IReadOnlyDictionary<string, DadoResolvido> dadosResolvidos, IReadOnlySet<string> perguntados, IReadOnlySet<string> respostas) =>
+        AplicavelPara(dadosResolvidos
+            .Where(dado => respostas.Contains(dado.Key) || !perguntados.Contains(dado.Key) || dado.Value.Estado != EstadoDado.Resolvido)
+            .ToDictionary(StringComparer.Ordinal)) == Ternario.Falso;
+
     private static bool EhFalsa(CondicaoGatilho condicao, IReadOnlyDictionary<string, DadoResolvido> dadosResolvidos) =>
         PredicadoDnf.CriarDeCondicoesAgrupadas([(condicao.Clausula, condicao.ParaCondicaoDnf())]).Value!.Avaliar(dadosResolvidos) == Ternario.Falso;
 
