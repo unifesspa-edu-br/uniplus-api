@@ -11913,6 +11913,9 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.HasKey("Id")
                         .HasName("pk_convocacoes");
 
+                    b.HasIndex("InscricaoId")
+                        .HasDatabaseName("ix_convocacoes_inscricao");
+
                     b.HasIndex("ChamadaId", "InscricaoId")
                         .IsUnique()
                         .HasDatabaseName("ux_convocacoes_chamada_inscricao")
@@ -13057,6 +13060,89 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             t.HasCheckConstraint("ck_alteracoes_da_banca_dado", "dado IN ('NOME', 'LOCAL', 'PERIODOS_DE_TRABALHO')");
 
                             t.HasCheckConstraint("ck_alteracoes_da_banca_mudanca", "valor_anterior IS DISTINCT FROM valor_novo");
+                        });
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.AlteracaoDaSessao", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasComment("Identificador da alteração.");
+
+                    b.Property<DateTimeOffset>("AlteradaEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("alterada_em")
+                        .HasComment("Instante da alteração.");
+
+                    b.Property<string>("AlteradaPorContaId")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("alterada_por_conta_id")
+                        .HasComment("Conta de quem alterou, vazia quando foi o sistema.");
+
+                    b.Property<string>("AlteradaPorEmissor")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("alterada_por_emissor")
+                        .HasComment("Emissor da conta de quem alterou, vazio quando foi o sistema.");
+
+                    b.Property<DateTimeOffset>("InicioAnterior")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("inicio_anterior")
+                        .HasComment("Início da sessão antes da alteração.");
+
+                    b.Property<byte[]>("LinkDaDiscussaoAnterior")
+                        .HasColumnType("bytea")
+                        .HasColumnName("link_da_discussao_anterior_cifrado")
+                        .HasComment("Link da discussão antes da alteração, guardado cifrado, vazio quando não havia.");
+
+                    b.Property<byte[]>("LinkDaEntrevistaAnterior")
+                        .HasColumnType("bytea")
+                        .HasColumnName("link_da_entrevista_anterior_cifrado")
+                        .HasComment("Link da entrevista antes da alteração, guardado cifrado, vazio quando não havia.");
+
+                    b.Property<string>("LocalAnterior")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("local_anterior")
+                        .HasComment("Local da sessão presencial antes da alteração, vazio na videoconferência.");
+
+                    b.Property<int>("Numero")
+                        .HasColumnType("integer")
+                        .HasColumnName("numero")
+                        .HasComment("Posição entre as alterações da sessão, a partir de 1.");
+
+                    b.Property<Guid>("SessaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("sessao_id")
+                        .HasComment("Sessão alterada.");
+
+                    b.Property<DateTimeOffset>("TerminoAnterior")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("termino_anterior")
+                        .HasComment("Término da sessão antes da alteração.");
+
+                    b.HasKey("Id")
+                        .HasName("pk_alteracoes_da_sessao");
+
+                    b.HasIndex("SessaoId", "Numero")
+                        .IsUnique()
+                        .HasDatabaseName("ux_alteracoes_da_sessao_sessao_numero");
+
+                    b.ToTable("alteracoes_da_sessao", "selecao", t =>
+                        {
+                            t.HasComment("Como cada sessão da banca estava antes de cada alteração. Só recebe inclusão.");
+
+                            t.HasCheckConstraint("ck_alteracoes_da_sessao_autoria", "num_nonnulls(alterada_por_emissor, alterada_por_conta_id) IN (0, 2)");
+
+                            t.HasCheckConstraint("ck_alteracoes_da_sessao_link_da_discussao", "octet_length(link_da_discussao_anterior_cifrado) > 0 AND octet_length(link_da_discussao_anterior_cifrado) <= 8300");
+
+                            t.HasCheckConstraint("ck_alteracoes_da_sessao_link_da_entrevista", "octet_length(link_da_entrevista_anterior_cifrado) > 0 AND octet_length(link_da_entrevista_anterior_cifrado) <= 8300");
+
+                            t.HasCheckConstraint("ck_alteracoes_da_sessao_numero", "numero >= 1");
+
+                            t.HasCheckConstraint("ck_alteracoes_da_sessao_periodo", "termino_anterior > inicio_anterior");
                         });
                 });
 
@@ -20344,6 +20430,77 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ParticipanteDaSessao", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasComment("Identificador da participação.");
+
+                    b.Property<Guid>("AvaliacaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("avaliacao_id")
+                        .HasComment("Avaliação que a banca faz da pessoa.");
+
+                    b.Property<DateTimeOffset>("IncluidaEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("incluida_em")
+                        .HasComment("Instante em que a pessoa foi incluída na sessão.");
+
+                    b.Property<string>("IncluidaPorContaId")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("incluida_por_conta_id")
+                        .HasComment("Conta de quem incluiu a pessoa na sessão.");
+
+                    b.Property<string>("IncluidaPorEmissor")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("incluida_por_emissor")
+                        .HasComment("Emissor da conta de quem incluiu a pessoa na sessão.");
+
+                    b.Property<Guid?>("ParticipacaoAnteriorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("participacao_anterior_id")
+                        .HasComment("Participação da mesma avaliação que esta sucede, vazia na primeira.");
+
+                    b.Property<Guid>("SessaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("sessao_id")
+                        .HasComment("Sessão de que a pessoa participa.");
+
+                    b.HasKey("Id")
+                        .HasName("pk_participantes_da_sessao");
+
+                    b.HasAlternateKey("Id", "AvaliacaoId")
+                        .HasName("uq_participantes_da_sessao_avaliacao");
+
+                    b.HasIndex("SessaoId")
+                        .HasDatabaseName("ix_participantes_da_sessao_sessao");
+
+                    b.HasIndex("ParticipacaoAnteriorId", "AvaliacaoId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_participantes_da_sessao_anterior")
+                        .HasFilter("participacao_anterior_id IS NOT NULL");
+
+                    b.HasIndex(new[] { "AvaliacaoId" }, "ParticipacoesDaAvaliacao")
+                        .HasDatabaseName("ix_participantes_da_sessao_avaliacao");
+
+                    b.HasIndex(new[] { "AvaliacaoId" }, "PrimeiraParticipacao")
+                        .IsUnique()
+                        .HasDatabaseName("ux_participantes_da_sessao_primeira")
+                        .HasFilter("participacao_anterior_id IS NULL");
+
+                    b.ToTable("participantes_da_sessao", "selecao", t =>
+                        {
+                            t.HasComment("Participações das pessoas convocadas nas sessões das bancas, na ordem em que foram incluídas. Só recebe inclusão.");
+
+                            t.HasCheckConstraint("ck_participantes_da_sessao_anterior", "participacao_anterior_id <> id");
+                        });
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.PeriodoDeTrabalhoDaBanca", b =>
                 {
                     b.Property<Guid>("Id")
@@ -21970,6 +22127,147 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             t.HasCheckConstraint("ck_recursos_configurados_da_fase_quem_pode_recorrer", "quem_pode_recorrer IN ('TODOS_OS_PARTICIPANTES_DO_ATO', 'CADA_UM_CONTRA_O_PROPRIO_RESULTADO', 'SO_QUEM_TEVE_RESULTADO_DESFAVORAVEL')");
 
                             t.HasCheckConstraint("ck_recursos_configurados_da_fase_unidade_da_segunda_instancia", "prazo_segunda_instancia_unidade IN ('HORAS', 'DIAS', 'DIAS_UTEIS')");
+                        });
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.SessaoAgendada", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasComment("Identificador da sessão.");
+
+                    b.Property<DateTimeOffset>("AgendadaEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("agendada_em")
+                        .HasComment("Instante em que a sessão foi agendada.");
+
+                    b.Property<string>("AgendadaPorContaId")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("agendada_por_conta_id")
+                        .HasComment("Conta de quem agendou.");
+
+                    b.Property<string>("AgendadaPorEmissor")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("agendada_por_emissor")
+                        .HasComment("Emissor da conta de quem agendou.");
+
+                    b.Property<Guid>("BancaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("banca_id")
+                        .HasComment("Banca que se reúne na sessão.");
+
+                    b.Property<Guid>("ChamadaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("chamada_id")
+                        .HasComment("Chamada do Ingresso das pessoas da sessão, sem chave estrangeira.");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasComment("Data e hora de criação do registro.");
+
+                    b.Property<string>("Forma")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("forma")
+                        .HasComment("Forma da sessão, presencial ou por videoconferência, que não muda depois. Códigos: PRESENCIAL, VIDEOCONFERENCIA.");
+
+                    b.Property<DateTimeOffset>("IniciaEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("inicia_em")
+                        .HasComment("Início da sessão.");
+
+                    b.Property<byte[]>("LinkDaDiscussao")
+                        .HasColumnType("bytea")
+                        .HasColumnName("link_da_discussao_cifrado")
+                        .HasComment("Link da sala em que só a banca se reúne, guardado cifrado, vazio enquanto não há link.");
+
+                    b.Property<byte[]>("LinkDaEntrevista")
+                        .HasColumnType("bytea")
+                        .HasColumnName("link_da_entrevista_cifrado")
+                        .HasComment("Link da sala em que a pessoa é ouvida, guardado cifrado, vazio enquanto não há link.");
+
+                    b.Property<string>("Local")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("local")
+                        .HasComment("Local da sessão presencial, vazio na videoconferência.");
+
+                    b.Property<int>("NumeroDaUltimaAlteracao")
+                        .HasColumnType("integer")
+                        .HasColumnName("numero_da_ultima_alteracao")
+                        .HasComment("Número da última alteração registrada, zero enquanto não há nenhuma.");
+
+                    b.Property<int>("NumeroDoAviso")
+                        .HasColumnType("integer")
+                        .HasColumnName("numero_do_aviso")
+                        .HasComment("Cresce só quando muda algo que a pessoa convocada precisa saber.");
+
+                    b.Property<Guid>("ProcessoSeletivoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("processo_seletivo_id")
+                        .HasComment("Processo seletivo da banca.");
+
+                    b.Property<DateTimeOffset>("TerminaEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("termina_em")
+                        .HasComment("Término da sessão.");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasComment("Data e hora da última alteração, quando houver.");
+
+                    b.Property<Guid>("VersaoConfiguracaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("versao_configuracao_id")
+                        .HasComment("Versão da configuração que rege a chamada e em que a banca declara a forma da sessão.");
+
+                    b.Property<int>("VersaoDaSessao")
+                        .HasColumnType("integer")
+                        .HasColumnName("versao_da_sessao")
+                        .HasComment("Cresce a cada alteração, entrada ou saída de participante.");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin")
+                        .HasComment("Versão da linha mantida pelo PostgreSQL para controle de alterações concorrentes.");
+
+                    b.HasKey("Id")
+                        .HasName("pk_sessoes_da_banca");
+
+                    b.HasIndex("BancaId", "ProcessoSeletivoId")
+                        .HasDatabaseName("ix_sessoes_da_banca_banca_processo");
+
+                    b.HasIndex("VersaoConfiguracaoId", "ProcessoSeletivoId")
+                        .HasDatabaseName("ix_sessoes_da_banca_versao_processo");
+
+                    b.HasIndex("BancaId", "IniciaEm", "Id")
+                        .HasDatabaseName("ix_sessoes_da_banca_banca_inicio");
+
+                    b.ToTable("sessoes_da_banca", "selecao", t =>
+                        {
+                            t.HasComment("Sessões que as bancas marcaram com as pessoas convocadas de uma chamada.");
+
+                            t.HasCheckConstraint("ck_sessoes_da_banca_acesso", "CASE forma WHEN 'PRESENCIAL' THEN num_nonnulls(link_da_entrevista_cifrado, link_da_discussao_cifrado) = 0 ELSE local IS NULL END");
+
+                            t.HasCheckConstraint("ck_sessoes_da_banca_forma", "forma IN ('PRESENCIAL', 'VIDEOCONFERENCIA')");
+
+                            t.HasCheckConstraint("ck_sessoes_da_banca_link_da_discussao", "octet_length(link_da_discussao_cifrado) > 0 AND octet_length(link_da_discussao_cifrado) <= 8300");
+
+                            t.HasCheckConstraint("ck_sessoes_da_banca_link_da_entrevista", "octet_length(link_da_entrevista_cifrado) > 0 AND octet_length(link_da_entrevista_cifrado) <= 8300");
+
+                            t.HasCheckConstraint("ck_sessoes_da_banca_numeros", "versao_da_sessao >= 1 AND numero_do_aviso >= 1 AND numero_da_ultima_alteracao >= 0");
+
+                            t.HasCheckConstraint("ck_sessoes_da_banca_periodo", "termina_em > inicia_em");
                         });
                 });
 
@@ -27538,6 +27836,16 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasConstraintName("fk_alteracoes_da_banca_cadastro");
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.AlteracaoDaSessao", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.SessaoAgendada", null)
+                        .WithMany()
+                        .HasForeignKey("SessaoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_alteracoes_da_sessao_sessao");
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.AnexoDoAtoDoProcesso", b =>
                 {
                     b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.AtoDoProcesso", null)
@@ -31043,6 +31351,30 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.Navigation("Desempate");
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ParticipanteDaSessao", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.AvaliacaoDaConvocacao", null)
+                        .WithMany()
+                        .HasForeignKey("AvaliacaoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_participantes_da_sessao_avaliacao");
+
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.SessaoAgendada", null)
+                        .WithMany()
+                        .HasForeignKey("SessaoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_participantes_da_sessao_sessao");
+
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.ParticipanteDaSessao", null)
+                        .WithMany()
+                        .HasForeignKey("ParticipacaoAnteriorId", "AvaliacaoId")
+                        .HasPrincipalKey("Id", "AvaliacaoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_participantes_da_sessao_anterior");
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.PeriodoDeTrabalhoDaBanca", b =>
                 {
                     b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.CadastroDaBanca", null)
@@ -32277,6 +32609,25 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                     b.Navigation("Regra")
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.SessaoAgendada", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.IdentidadeDaBanca", null)
+                        .WithMany()
+                        .HasForeignKey("BancaId", "ProcessoSeletivoId")
+                        .HasPrincipalKey("Id", "ProcessoSeletivoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_sessoes_da_banca_banca");
+
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.VersaoConfiguracao", null)
+                        .WithMany()
+                        .HasForeignKey("VersaoConfiguracaoId", "ProcessoSeletivoId")
+                        .HasPrincipalKey("Id", "ProcessoSeletivoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_sessoes_da_banca_versao");
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.SubstituicaoNaBanca", b =>
