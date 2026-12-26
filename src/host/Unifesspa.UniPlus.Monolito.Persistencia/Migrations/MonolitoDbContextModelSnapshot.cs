@@ -15034,6 +15034,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             t.HasComment("Comprovante de uma submissão da inscrição — append-only, sem nenhum número de documento; uma correção soma uma linha nova, nunca muda a anterior.");
 
                             t.HasCheckConstraint("ck_comprovantes_inscricao_convocacao", "num_nulls(convocacao_id, formulario_codigo, versao_configuracao_id, modalidade_codigo, modalidade_nome) IN (0, 5)");
+
+                            t.HasCheckConstraint("ck_comprovantes_inscricao_vinculo", "num_nulls(possui_vinculo, vinculo_consultado_em) IN (0, 2) AND (possui_vinculo IS NULL OR convocacao_id IS NOT NULL)");
                         });
                 });
 
@@ -23103,6 +23105,45 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records.ConsultaDeVinculoRecord", b =>
+                {
+                    b.Property<Guid>("InscricaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("inscricao_id")
+                        .HasComment("Inscrição da pessoa a quem a resposta se refere.");
+
+                    b.Property<string>("FaseChave")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("fase_chave")
+                        .HasComment("Nome-chave da fase da chamada no documento de configuração.");
+
+                    b.Property<int>("NumeroDaChamada")
+                        .HasColumnType("integer")
+                        .HasColumnName("numero_da_chamada")
+                        .HasComment("Número da chamada dentro da fase.");
+
+                    b.Property<DateTimeOffset>("ConsultadaEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("consultada_em")
+                        .HasComment("Data e hora em que o sistema acadêmico respondeu. A resposta vale para a chamada inteira e não muda.");
+
+                    b.Property<bool>("PossuiVinculo")
+                        .HasColumnType("boolean")
+                        .HasColumnName("possui_vinculo")
+                        .HasComment("Se a pessoa tem vínculo ativo de graduação, conforme a resposta do sistema acadêmico.");
+
+                    b.HasKey("InscricaoId", "FaseChave", "NumeroDaChamada")
+                        .HasName("pk_consultas_de_vinculo");
+
+                    b.ToTable("consultas_de_vinculo", "selecao", t =>
+                        {
+                            t.HasComment("Guarda, por inscrição e chamada, se a pessoa tem vínculo ativo de graduação na universidade. Só existe registro quando o sistema acadêmico respondeu.");
+
+                            t.HasCheckConstraint("ck_consultas_de_vinculo_numero_da_chamada", "numero_da_chamada > 0");
+                        });
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records.CorrecaoPendenteRecord", b =>
                 {
                     b.Property<Guid>("Id")
@@ -28842,6 +28883,33 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_comprovantes_inscricao_inscricoes");
+
+                    b.OwnsOne("Unifesspa.UniPlus.Selecao.Domain.ValueObjects.VinculoVerificado", "Vinculo", b1 =>
+                        {
+                            b1.Property<Guid>("ComprovanteInscricaoId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("id");
+
+                            b1.Property<DateTimeOffset>("ConsultadaEm")
+                                .HasColumnType("timestamp with time zone")
+                                .HasColumnName("vinculo_consultado_em")
+                                .HasComment("Quando o sistema acadêmico deu a resposta que este envio usou; vazio quando não havia resposta.");
+
+                            b1.Property<bool>("PossuiVinculo")
+                                .HasColumnType("boolean")
+                                .HasColumnName("possui_vinculo")
+                                .HasComment("Se a pessoa tinha vínculo ativo de graduação, na resposta que este envio usou; vazio quando não havia resposta.");
+
+                            b1.HasKey("ComprovanteInscricaoId");
+
+                            b1.ToTable("comprovantes_inscricao", "selecao");
+
+                            b1.WithOwner()
+                                .HasForeignKey("ComprovanteInscricaoId")
+                                .HasConstraintName("fk_comprovantes_inscricao_comprovantes_inscricao_id");
+                        });
+
+                    b.Navigation("Vinculo");
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.CondicaoGatilho", b =>
@@ -32779,6 +32847,16 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired()
                         .HasConstraintName("fk_conclusoes_de_fase_versao_configuracao");
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records.ConsultaDeVinculoRecord", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records.InscricaoRecord", null)
+                        .WithMany()
+                        .HasForeignKey("InscricaoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_consultas_de_vinculo_inscricoes");
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records.CorrecaoPendenteRecord", b =>
