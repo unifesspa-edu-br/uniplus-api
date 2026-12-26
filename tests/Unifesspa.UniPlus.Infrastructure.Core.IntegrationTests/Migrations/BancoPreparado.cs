@@ -5,42 +5,34 @@ using Microsoft.Extensions.Logging;
 
 using Npgsql;
 
-using Testcontainers.PostgreSql;
-
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Monolito.Persistencia;
 
 /// <summary>Um servidor PostgreSQL com um banco já preparado, copiado para cada teste.</summary>
-public abstract class BancoPreparado(string imagem) : IAsyncLifetime
+public abstract class BancoPreparado(string imagem) : IAsyncLifetime, IAsyncDisposable
 {
-    private const string Modelo = "modelo";
+    private readonly ServidorDeBancosDeTeste _servidor = new(PrepararAsync, imagem);
 
-    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder(imagem)
-        .WithUsername("uniplus_test")
-        .WithPassword("uniplus_test")
-        .Build();
+    public Task InitializeAsync() => Task.CompletedTask;
 
-    private int _bancos;
+    Task IAsyncLifetime.DisposeAsync() => DisposeAsync().AsTask();
 
-    public async Task InitializeAsync()
+    public async ValueTask DisposeAsync()
     {
-        await _postgres.StartAsync();
-        await ExecutarNoServidorAsync($"CREATE DATABASE {Modelo}");
-        using AvisosRegistrados avisos = new();
-        await SubirAsync(CadeiaDe(Modelo), avisos);
+        await _servidor.DisposeAsync();
+        GC.SuppressFinalize(this);
     }
 
-    public Task DisposeAsync() => _postgres.DisposeAsync().AsTask();
+    public async Task<string> CopiarAsync() => SemReaproveitarConexoes(await _servidor.CriarBancoAsync());
 
-    public Task<string> CopiarAsync() => CriarAsync($" TEMPLATE {Modelo}");
-
-    public Task<string> CriarVazioAsync() => CriarAsync(string.Empty);
+    public async Task<string> CriarVazioAsync() => SemReaproveitarConexoes(await _servidor.CriarVazioAsync());
 
     internal static async Task SubirAsync(string cadeia, AvisosRegistrados avisos)
     {
         using ILoggerFactory registros = LoggerFactory.Create(construtor => construtor.AddProvider(avisos));
         DbContextOptions<MonolitoDbContext> opcoes = new DbContextOptionsBuilder<MonolitoDbContext>()
-            .UseNpgsql(cadeia, npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", UniPlusDbContext.EsquemaDaPlataforma))
+            .UseNpgsql(cadeia, ServidorDeBancosDeTeste.UsarOHistoricoDoModelo)
             .UseSnakeCaseNamingConvention()
             .UseLoggerFactory(registros)
             .Options;
@@ -48,24 +40,14 @@ public abstract class BancoPreparado(string imagem) : IAsyncLifetime
         await contexto.PrepararOBancoAsync();
     }
 
-    private async Task<string> CriarAsync(string origem)
+    private static async Task PrepararAsync(string cadeia)
     {
-        string nome = $"copia_{Interlocked.Increment(ref _bancos)}";
-        await ExecutarNoServidorAsync($"CREATE DATABASE {nome}{origem}");
-        return CadeiaDe(nome);
+        using AvisosRegistrados avisos = new();
+        await SubirAsync(cadeia, avisos);
     }
 
-    // Sem reaproveitar conexões: a cópia exige que ninguém esteja ligado ao banco de origem.
-    private string CadeiaDe(string banco) =>
-        new NpgsqlConnectionStringBuilder(_postgres.GetConnectionString()) { Database = banco, Pooling = false }.ConnectionString;
-
-    private async Task ExecutarNoServidorAsync(string sql)
-    {
-        await using NpgsqlConnection conexao = new(CadeiaDe("postgres"));
-        await conexao.OpenAsync();
-        await using NpgsqlCommand comando = new(sql, conexao);
-        await comando.ExecuteNonQueryAsync();
-    }
+    private static string SemReaproveitarConexoes(string cadeia) =>
+        new NpgsqlConnectionStringBuilder(cadeia) { Pooling = false }.ConnectionString;
 }
 
 public sealed class BancoPreparadoNoPostgres16() : BancoPreparado("postgres:16-alpine");
