@@ -7,15 +7,16 @@ using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>
 /// Prepara o item do edital sem escrever e junta todas as recusas que não dependem umas das outras: a forma do pedido,
-/// o item, os recursos, o cálculo da classificação, os documentos, a política de divulgação e o ato corrigido. Nenhuma consulta lê um
-/// valor já recusado, e nenhuma corre quando o processo ou o instante foi recusado.
+/// o item, os recursos, o cálculo da classificação, o documento do resultado, os documentos enviados, a política de divulgação e o ato
+/// corrigido. Nenhuma consulta lê um valor já recusado, e nenhuma corre quando o processo ou o instante foi recusado.
 /// </summary>
 public sealed class PreparacaoDaPublicacaoDoProdutoDoEdital(
     ConferenciaDoPedidoDoAto pedidos,
     ConferenciaDoProdutoDoEdital produtos,
     ConferenciaDoCalculoNaPublicacao calculos,
     ConferenciaDosRecursosAntesDoDefinitivo recursos,
-    IPublicacoesDoCalculoRepository publicacoesDoCalculo)
+    IPublicacoesDoCalculoRepository publicacoesDoCalculo,
+    ConferenciaDaListaDoResultado listas)
 {
     /// <param name="command">O pedido.</param>
     /// <param name="faseDoItem">A fase em que o acesso foi decidido, com o processo bloqueado.</param>
@@ -23,16 +24,19 @@ public sealed class PreparacaoDaPublicacaoDoProdutoDoEdital(
     internal async Task<Result<AtoAPublicar>> PrepararAsync(
         PublicarProdutoDoEditalCommand command, Guid faseDoItem, CancellationToken cancellationToken)
     {
-        PedidoDoAtoConferido pedido = await pedidos.ConferirAsync(command, [], faseDoItem, cancellationToken).ConfigureAwait(false);
+        PedidoDoAtoConferido pedido = await pedidos
+            .ConferirAsync(command, ConferenciaDaListaDoResultado.RecusasDaForma(command), faseDoItem, cancellationToken).ConfigureAwait(false);
         ProdutoDoEditalConferido produto = await ProdutoAsync(command, pedido, cancellationToken).ConfigureAwait(false);
-        CalculoNaPublicacaoConferido calculo = await calculos.ConferirAsync(pedido, produto, cancellationToken).ConfigureAwait(false);
+        CalculoNaPublicacaoConferido calculo = await calculos
+            .ConferirAsync(pedido, produto, command.DocumentoDoResultadoId is not null, cancellationToken).ConfigureAwait(false);
         PublicacaoDoCalculo? doAtoCorrigido = await CalculoDoAtoCorrigidoAsync(pedido.Pedido.Correcao, produto, cancellationToken).ConfigureAwait(false);
         IReadOnlyList<FieldError> dosRecursos = await recursos.RecusasAsync(pedido, produto, cancellationToken).ConfigureAwait(false);
+        ListaDoResultadoConferida lista = await listas.ConferirAsync(command, pedido, calculo, cancellationToken).ConfigureAwait(false);
 
         return pedido.Reunir(
-            [.. produto.DoItem, .. dosRecursos, .. calculo.Recusas],
+            [.. produto.DoItem, .. dosRecursos, .. calculo.Recusas, .. lista.Recusas],
             [.. produto.DaPolitica, .. produto.DaCorrecao],
-            () => Ato(pedido, produto) with { Calculo = calculo.Calculo, CalculoDoAtoCorrigido = doAtoCorrigido });
+            () => lista.Em(Ato(pedido, produto) with { Calculo = calculo.Calculo, CalculoDoAtoCorrigido = doAtoCorrigido }));
     }
 
     private static AtoAPublicar Ato(PedidoDoAtoConferido pedido, ProdutoDoEditalConferido produto) =>

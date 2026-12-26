@@ -6702,6 +6702,11 @@
       "titulo": "O arquivo excede o tamanho máximo da exigência"
     },
     {
+      "codigo": "uniplus.selecao.documento_do_resultado.assinante_definido_na_geracao",
+      "status": 422,
+      "titulo": "Quem assina vem do documento do resultado"
+    },
+    {
       "codigo": "uniplus.selecao.documento_do_resultado.documento_com_anexos_demais",
       "status": 422,
       "titulo": "Documento com anexos demais"
@@ -6715,6 +6720,11 @@
       "codigo": "uniplus.selecao.documento_do_resultado.documento_nao_gerado",
       "status": 422,
       "titulo": "Documento do resultado não gerado"
+    },
+    {
+      "codigo": "uniplus.selecao.documento_do_resultado.lista_nao_se_aplica",
+      "status": 422,
+      "titulo": "A publicação não recebe o documento do resultado"
     },
     {
       "codigo": "uniplus.selecao.documento_do_resultado.resultado_ja_publicado",

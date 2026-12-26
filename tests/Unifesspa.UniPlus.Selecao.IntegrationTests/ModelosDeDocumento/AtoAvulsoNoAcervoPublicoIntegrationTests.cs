@@ -1,14 +1,18 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ModelosDeDocumento;
 
+using System.Security.Cryptography;
+
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Publicacoes.Contracts;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Infrastructure.GeradorDePlanilha;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 using Unifesspa.UniPlus.Testes.Compartilhado;
@@ -72,6 +76,34 @@ public sealed class AtoAvulsoNoAcervoPublicoIntegrationTests
         (await _acervo.AtosDivulgadosAsync(processo.Id)).Count(e => e.AtoId == ato).Should().Be(1);
     }
 
+    [Fact(DisplayName = "A planilha gerada pelo sistema é copiada para o acervo com a mesma soma e baixada no endereço público")]
+    public async Task PlanilhaGerada_CopiadaComAMesmaSoma()
+    {
+        AtoComPlanilha semeado = await SemearAtoComPlanilhaAsync();
+
+        await _acervo.CopiarAtoAvulsoAsync(semeado.Ato);
+
+        using HttpResponseMessage resposta = await AcervoPublicoDeTeste.LerAnonimamenteAsync(_acervo.EnderecoDaChave(semeado.Chave));
+        Convert.ToHexStringLower(SHA256.HashData(await resposta.Content.ReadAsByteArrayAsync())).Should().Be(semeado.Soma);
+        AcervoPublicoDeTeste.ConferirNomeDeDownload(resposta, "filename*=UTF-8''Rela%C3%A7%C3%A3o%20de%20inscritos.ods");
+        DocumentoDivulgado divulgado = (await _acervo.AtosDivulgadosAsync(semeado.ProcessoId)).Single(e => e.AtoId == semeado.Ato)
+            .Documentos!.Single(static documento => documento.Papel == PapelDoDocumentoDivulgado.Anexo);
+        (divulgado.TipoDeMidia, divulgado.HashSha256).Should().Be((TiposDeMidiaDeArquivo.Ods, semeado.Soma));
+    }
+
+    private async Task<AtoComPlanilha> SemearAtoComPlanilhaAsync()
+    {
+        (ProcessoSeletivo processo, string identificador) = await _semeador.CertameDivulgadoAsync();
+        DocumentoAPublicar principal = await _semeador.DocumentoDoAtoAsync(
+            processo.Id, "resultado.pdf", TiposDeMidiaDeArquivo.Pdf, SemeadorDoAcervoPublico.ArquivoDeEdital("resultado"));
+        DocumentoAPublicar planilha = await _semeador.PlanilhaGeradaAsync(processo.Id, new GeradorDePlanilhaOds().Gerar(new PlanilhaDoResultado(
+            "Resultado preliminar", "Classificação", [new ColunaDaPlanilha("Número de inscrição", 40)], [["UNI-00000001"]])));
+        Guid ato = Guid.CreateVersion7();
+        AtoDoProcesso registro = await _semeador.AtoDoProcessoAsync(processo.Id, identificador, ato, principal, planilha);
+        return new(processo.Id, ato, planilha.HashSha256!, ChaveNoAcervoPublico.DoAnexo(
+            processo.Id, ato, registro.Anexos.Single().Id, planilha.HashSha256!, FormatoDeDocumento.Ods));
+    }
+
     [Fact(DisplayName = "Ato sem registro do processo, de outro domínio, não é divulgado nem falha")]
     public async Task AtoSemRegistroDoProcesso_NaoETocado()
     {
@@ -122,6 +154,9 @@ public sealed class AtoAvulsoNoAcervoPublicoIntegrationTests
                 avulso.Anexo.Conteudo.LongLength, avulso.Anexo.Documento.HashSha256!, AcervoDeTeste.Endereco.De(avulso.ChaveDoAnexo).OriginalString),
         ]);
     }
+
+    /// <summary>O ato avulso com uma planilha gerada como anexo: a soma registrada e a chave dela no acervo.</summary>
+    private sealed record AtoComPlanilha(Guid ProcessoId, Guid Ato, string Soma, string Chave);
 
     /// <summary>O ato avulso semeado, com os dois documentos congelados nele e os bytes selados de cada um.</summary>
     private sealed record AtoAvulsoComPrincipalEAnexo(

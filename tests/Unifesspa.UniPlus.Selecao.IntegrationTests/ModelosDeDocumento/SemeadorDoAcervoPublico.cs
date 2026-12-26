@@ -47,6 +47,21 @@ internal sealed class SemeadorDoAcervoPublico(AcervoPublicoDeTeste acervo)
     public Task<DocumentoAPublicar> DocumentoDoAtoAsync(Guid processoId, string nome, string tipoDeMidia, byte[] conteudo) =>
         DocumentoConfirmadoAsync(processoId, FinalidadeDoDocumento.DocumentoDeAto, nome, tipoDeMidia, conteudo);
 
+    /// <summary>Uma planilha gerada pelo sistema, com o conteúdo gravado no bucket privado e a soma dele no registro.</summary>
+    public async Task<DocumentoAPublicar> PlanilhaGeradaAsync(Guid processoId, byte[] conteudo)
+    {
+        DateTimeOffset agora = DateTimeOffset.UtcNow;
+        DocumentoAPublicar planilha = DocumentoAPublicar.IniciarGerado(
+            processoId, "Resultado preliminar – Anexo I", FormatoDeDocumento.Ods, agora.AddMinutes(10));
+        planilha.RegistrarGerado(conteudo.LongLength, HashDe(conteudo), agora);
+        await acervo.Storage().SalvarConteudoSeladoAsync(planilha.ObjectKeyConfirmado!, conteudo, planilha.TipoDeMidia);
+
+        await using UniPlusDbContext context = acervo.Db.CreateDbContext();
+        context.DocumentosAPublicar.Add(planilha);
+        await context.SaveChangesAsync();
+        return planilha;
+    }
+
     /// <summary>Um anexo do edital: o documento confirmado, com a cópia selada no bucket privado, e o anexo congelado dele.</summary>
     public async Task<AnexoSemeado> AnexoAsync(Guid processoId, string nome, string tipoDeMidia, byte[] conteudo)
     {

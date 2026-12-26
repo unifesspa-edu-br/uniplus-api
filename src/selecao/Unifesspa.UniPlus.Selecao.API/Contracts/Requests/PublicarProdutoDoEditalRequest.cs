@@ -11,8 +11,11 @@ using Unifesspa.UniPlus.Selecao.Application.Commands.AtosDoProcesso;
 /// </summary>
 /// <param name="Numero">Número que o documento declara, quando o tipo o tem.</param>
 /// <param name="DataDoAto">Data que o documento declara; não conta para prazo, vigência nem escolha do tipo de ato.</param>
-/// <param name="Assinante">Quem assina o ato. Obrigatório: ausente ou nulo é recusado (422).</param>
 /// <param name="DocumentoPrincipalId">O documento a publicar confirmado que é o principal, sempre PDF.</param>
+/// <param name="Assinante">
+/// Quem assina o ato. Obrigatório quando <paramref name="DocumentoDoResultadoId"/> não é informado; com ele, os nomes são os gravados no
+/// documento, e o pedido não os traz.
+/// </param>
 /// <param name="Anexos">Os anexos, na ordem em que o ato os apresenta, até 22. Ausente ou vazio quando não há.</param>
 /// <param name="PoliticaDeDivulgacaoConfirmada">
 /// Confirma que o PDF segue a política de divulgação do certame que a versão atual do processo congelou
@@ -21,23 +24,28 @@ using Unifesspa.UniPlus.Selecao.Application.Commands.AtosDoProcesso;
 /// </param>
 /// <param name="AtoCorrigidoId">A publicação do item que este ato corrige, quando é errata ou retificação.</param>
 /// <param name="MotivoDaCorrecao">Motivo da correção; obrigatório junto com <paramref name="AtoCorrigidoId"/>.</param>
+/// <param name="DocumentoDoResultadoId">
+/// O documento do resultado do item, pronto, cujas planilhas o ato publica como anexos, depois dos enviados; juntos, até 22. Só vale na
+/// primeira publicação de um item que exige o cálculo da classificação.
+/// </param>
 public sealed record PublicarProdutoDoEditalRequest(
     [property: ObrigatorioNoContrato]
     [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
     DateOnly? DataDoAto,
     [property: ObrigatorioNoContrato]
     [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
-    string? Assinante,
-    [property: ObrigatorioNoContrato]
-    [property: Description("Obrigatório; ausente ou nulo é recusado (422).")]
     Guid? DocumentoPrincipalId,
+    [property: Description("Obrigatório quando documentoDoResultadoId não é informado; com ele, não é enviado.")]
+    string? Assinante = null,
     string? Numero = null,
     IReadOnlyList<AnexoDoAtoRequest>? Anexos = null,
     bool PoliticaDeDivulgacaoConfirmada = false,
     Guid? AtoCorrigidoId = null,
-    string? MotivoDaCorrecao = null)
+    string? MotivoDaCorrecao = null,
+    [property: Description("Documento do resultado pronto do item: o ato publica as planilhas dele, e o campo `assinante` do ato recebe os nomes gravados no documento do resultado.")]
+    Guid? DocumentoDoResultadoId = null)
 {
     internal PublicarProdutoDoEditalCommand ParaComando(Guid processoSeletivoId, Guid produtoId) => new(
         processoSeletivoId, produtoId, Numero, DataDoAto, Assinante, DocumentoPrincipalId,
-        AnexoDoAtoRequest.ParaComando(Anexos), PoliticaDeDivulgacaoConfirmada, AtoCorrigidoId, MotivoDaCorrecao);
+        AnexoDoAtoRequest.ParaComando(Anexos), PoliticaDeDivulgacaoConfirmada, AtoCorrigidoId, MotivoDaCorrecao, DocumentoDoResultadoId);
 }

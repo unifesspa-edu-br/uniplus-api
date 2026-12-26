@@ -68,7 +68,7 @@ internal sealed record PedidoDoAtoDoProcesso(
             yield return AusenciasNosDadosDoAto.Data();
         }
 
-        if (string.IsNullOrWhiteSpace(dados.Assinante))
+        if (dados.AssinanteVemDoPedido && string.IsNullOrWhiteSpace(dados.Assinante))
         {
             yield return AusenciasNosDadosDoAto.Assinante();
         }

@@ -83,7 +83,19 @@ internal sealed class DocumentoPelaRotaDeTeste
         ConcessoesDeTeste.ConcederPermissoesNaUnidadeAsync(
             fixture.Factory.Services, conta, unidade, [.. permissoes.Select(static permissao => permissao.Codigo)]);
 
-    /// <summary>Um parecer favorável para cada inscrição do cálculo, em que ninguém foi eliminado em todos os cursos.</summary>
+    /// <summary>Muda o número de uma inscrição, calcula de novo e dá os pareceres do cálculo novo.</summary>
+    internal async Task RecalcularAsync()
+    {
+        await new ApoioDoCalculoPelaRota(_fixture).RenumerarAsync(Inscricoes[0], "UNI-99999999");
+        Guid calculoId = (await ApoioDoCalculoPelaRota.CorpoAsync(
+            await ApoioDoCalculoPelaRota.PedirAsync(_host, _processo), HttpStatusCode.Created)).GetProperty("id").GetGuid();
+        await DarPareceresAsync(_fixture, calculoId);
+    }
+
+    /// <summary>
+    /// Um parecer favorável para cada inscrição do cálculo, em que ninguém foi eliminado em todos os cursos; a que já tem parecer de um
+    /// cálculo anterior recebe o que o substitui.
+    /// </summary>
     internal static async Task<CalculoDaClassificacao> DarPareceresAsync(CascadingFixture fixture, Guid calculoId)
     {
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
@@ -91,19 +103,33 @@ internal sealed class DocumentoPelaRotaDeTeste
         CalculoDaClassificacao calculo = await CenarioDoCalculoDaClassificacao.LerAsync(contexto, calculoId);
         Guid bancaId = (await ProcessoDoEnemPublicadoDeTeste.AtoDaBancaAsync(escopo.ServiceProvider, calculo.ProcessoSeletivoId)).Vinculos.BancaId;
         Guid motivoId = await MotivoDoParecerDeTeste.GravarAsync(contexto, SentidoDoMotivo.Favoravel);
-        contexto.PareceresDaClassificacao.AddRange(PareceresFavoraveis(calculo, bancaId, motivoId));
+        Dictionary<Guid, Guid> anteriores = await AnterioresAsync(contexto, calculo);
+        contexto.PareceresDaClassificacao.AddRange(PareceresFavoraveis(calculo, bancaId, motivoId, anteriores));
         await contexto.SaveChangesAsync();
         return calculo;
     }
 
-    private static IEnumerable<ParecerDaClassificacao> PareceresFavoraveis(CalculoDaClassificacao calculo, Guid bancaId, Guid motivoId)
+    /// <summary>Os pareceres que nenhum outro substituiu no item do cálculo, um por inscrição.</summary>
+    private static Task<Dictionary<Guid, Guid>> AnterioresAsync(UniPlusDbContext contexto, CalculoDaClassificacao calculo)
+    {
+        (Guid processoId, string item, int ciclo) = (calculo.ProcessoSeletivoId, calculo.ItemDoEdital, calculo.CicloDoItem);
+        DbSet<ParecerDaClassificacao> pareceres = contexto.PareceresDaClassificacao;
+        return pareceres.AsNoTracking()
+            .Where(parecer => parecer.ProcessoSeletivoId == processoId && parecer.ItemDoEdital == item && parecer.CicloDoItem == ciclo
+                && !pareceres.Any(outro => outro.SubstituiId == parecer.Id))
+            .ToDictionaryAsync(static parecer => parecer.InscricaoId, static parecer => parecer.Id);
+    }
+
+    private static IEnumerable<ParecerDaClassificacao> PareceresFavoraveis(
+        CalculoDaClassificacao calculo, Guid bancaId, Guid motivoId, Dictionary<Guid, Guid> anteriores)
     {
         ConteudoDoParecerDaClassificacao conteudo = new(motivoId, ItensDoEditalDescumpridos.Criar(null, "itensDescumpridos").Value!, null);
         IReadOnlyList<SituacaoDaPessoaNoCalculo> pessoas = SituacaoDaPessoaNoCalculo.DasPessoas(
             calculo, [.. calculo.Inscricoes.Select(static inscricao => inscricao.InscricaoId)]);
         pessoas.Should().NotBeEmpty().And.OnlyContain(static pessoa => pessoa.Sentido == SentidoDoMotivo.Favoravel);
         return pessoas.Select(pessoa => ParecerDaClassificacao.Registrar(
-            calculo, pessoa, bancaId, conteudo, new("conta-ficticia", "Avaliadora de Teste", DateTimeOffset.UtcNow), null));
+            calculo, pessoa, bancaId, conteudo, new("conta-ficticia", "Avaliadora de Teste", DateTimeOffset.UtcNow),
+            anteriores.TryGetValue(pessoa.InscricaoId, out Guid anterior) ? anterior : null));
     }
 
     internal Task<HttpResponseMessage> PedirAsync(string conta = Marlene, string? chave = null) =>

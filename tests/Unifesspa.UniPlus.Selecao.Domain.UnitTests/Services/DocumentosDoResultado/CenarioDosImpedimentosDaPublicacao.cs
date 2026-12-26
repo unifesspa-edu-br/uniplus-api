@@ -94,7 +94,7 @@ internal sealed class CenarioDosImpedimentosDaPublicacao(PapelDaPublicacaoPrevis
         EstadoDoPedidoConferido estado = new(null!, new InstanteDoComando(Publicacao.Instante, new DateOnly(2027, 1, 20)));
         CalculoNaPublicacaoConferido conferido = await Publicacao.Conferencia().ConferirAsync(
             new(comando, PedidoDoAtoDoProcesso.De(comando, []), estado, [], ResultadoDosDocumentos.NaoLido),
-            new([], [], []) { Declarado = await DeclaradoAsync() }, CancellationToken.None);
+            new([], [], []) { Declarado = await DeclaradoAsync() }, informaODocumento: false, CancellationToken.None);
         return [.. conferido.Recusas.Select(static recusa => recusa.Error)];
     }
 

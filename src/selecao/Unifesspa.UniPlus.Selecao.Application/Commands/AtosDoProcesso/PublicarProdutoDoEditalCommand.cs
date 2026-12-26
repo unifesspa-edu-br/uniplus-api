@@ -18,7 +18,7 @@ using Unifesspa.UniPlus.Application.Abstractions.Messaging;
 /// <param name="ProdutoDoEditalId">O <c>Id</c> congelado do produto de fase ou de etapa que o ato cumpre.</param>
 /// <param name="Numero">Número que o documento declara, quando o tipo o tem.</param>
 /// <param name="DataDoAto">Data que o documento declara; não conta para prazo, vigência nem escolha do tipo de ato.</param>
-/// <param name="Assinante">Quem assina o ato; ausente, a forma do pedido o recusa.</param>
+/// <param name="Assinante">Quem assina o ato; obrigatório quando o pedido não informa o documento do resultado.</param>
 /// <param name="DocumentoPrincipalId">O documento a publicar confirmado que é o principal, sempre PDF.</param>
 /// <param name="Anexos">Os anexos, na ordem em que o ato os apresenta; nulo ou vazio quando não há.</param>
 /// <param name="PoliticaDeDivulgacaoConfirmada">
@@ -27,6 +27,10 @@ using Unifesspa.UniPlus.Application.Abstractions.Messaging;
 /// </param>
 /// <param name="AtoCorrigidoId">A publicação do item que este ato corrige; nulo na primeira publicação.</param>
 /// <param name="MotivoDaCorrecao">Motivo da correção; vem junto com <paramref name="AtoCorrigidoId"/>.</param>
+/// <param name="DocumentoDoResultadoId">
+/// O documento do resultado do item, pronto, cujas planilhas o ato publica como anexos; o campo <c>assinante</c> do ato recebe os nomes
+/// gravados no documento do resultado. Só vale na primeira publicação de um item que exige o cálculo da classificação.
+/// </param>
 public sealed record PublicarProdutoDoEditalCommand(
     Guid ProcessoSeletivoId,
     Guid ProdutoDoEditalId,
@@ -37,4 +41,9 @@ public sealed record PublicarProdutoDoEditalCommand(
     IReadOnlyList<AnexoSolicitadoDoAto>? Anexos = null,
     bool PoliticaDeDivulgacaoConfirmada = false,
     Guid? AtoCorrigidoId = null,
-    string? MotivoDaCorrecao = null) : ICommand<Result<AtoPublicadoDto>>, IDadosDoAtoPublicado;
+    string? MotivoDaCorrecao = null,
+    Guid? DocumentoDoResultadoId = null) : ICommand<Result<AtoPublicadoDto>>, IDadosDoAtoPublicado
+{
+    /// <summary>Na correção o documento do resultado não se aplica, e o assinante continua a vir do pedido.</summary>
+    public bool AssinanteVemDoPedido => DocumentoDoResultadoId is null || AtoCorrigidoId is not null;
+}
