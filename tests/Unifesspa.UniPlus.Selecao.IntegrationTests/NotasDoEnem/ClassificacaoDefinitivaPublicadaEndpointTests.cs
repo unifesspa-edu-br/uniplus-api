@@ -35,7 +35,7 @@ public sealed class ClassificacaoDefinitivaPublicadaEndpointTests(CascadingFixtu
     {
         Cenario cenario = await _apoio.PrepararComNotasAsync();
         await using WebApplicationFactory<HostAssemblyMarker> host = HostComCalculoDeTeste.Criar(fixture, umaOpcao: true);
-        await CalcularEPublicarAsync(host, cenario, HostComCalculoDeTeste.Resultado.Id);
+        await CalcularEPublicarOPreliminarAsync(host, cenario);
         DefinitivoPublicado soComOPreliminar = await LerAsync(host, cenario);
 
         Guid definitivo = await CalcularEPublicarAsync(host, cenario, HostComCalculoDeTeste.Definitivo.Id);
@@ -53,7 +53,7 @@ public sealed class ClassificacaoDefinitivaPublicadaEndpointTests(CascadingFixtu
     {
         Cenario cenario = await _apoio.PrepararComNotasAsync();
         await using WebApplicationFactory<HostAssemblyMarker> host = HostComCalculoDeTeste.Criar(fixture, umaOpcao: true);
-        await CalcularEPublicarAsync(host, cenario, HostComCalculoDeTeste.Resultado.Id);
+        await CalcularEPublicarOPreliminarAsync(host, cenario);
         await CalcularEPublicarAsync(host, cenario, HostComCalculoDeTeste.Definitivo.Id);
 
         IReadOnlyDictionary<Guid, IReadOnlyList<string>> modalidades = await NaLeituraAsync(host, leitura => leitura.ModalidadesConcorridasAsync(
@@ -69,6 +69,12 @@ public sealed class ClassificacaoDefinitivaPublicadaEndpointTests(CascadingFixtu
         classificacao.AtoId.Should().Be(ato);
         classificacao.ClassificadosNasVagas.Select(static classificado => classificado.InscricaoId).Should().BeEquivalentTo(cenario.Inscricoes.Values);
         classificacao.ClassificadosNasVagas.Should().OnlyContain(classificado => classificado.OfertaCursoId == cenario.Processo.OfertaTecnologicaId);
+    }
+
+    private async Task CalcularEPublicarOPreliminarAsync(WebApplicationFactory<HostAssemblyMarker> host, Cenario cenario)
+    {
+        await _apoio.CalcularComPareceresAsync(host, cenario);
+        await PublicarAsync(host, cenario, HostComCalculoDeTeste.Resultado.Id);
     }
 
     private async Task<Guid> CalcularEPublicarAsync(WebApplicationFactory<HostAssemblyMarker> host, Cenario cenario, Guid item)

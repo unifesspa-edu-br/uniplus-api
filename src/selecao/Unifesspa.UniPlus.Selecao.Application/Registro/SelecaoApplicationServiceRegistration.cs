@@ -256,6 +256,7 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<ConferenciaDoPreliminarDaClassificacao>();
         services.AddScoped<RecursoContraOsItensPrevistos>();
         services.AddScoped<ConferenciaDosRecursosAntesDoDefinitivo>();
+        services.AddScoped<ConferenciaDoUltimoCalculo>();
         services.AddScoped<ConferenciaDoCalculoNaPublicacao>();
     }
 

@@ -13,5 +13,5 @@ internal sealed record LinhaDoParecer(Guid InscricaoId, string? NumeroDaInscrica
     internal string? Grupo { get; } = GrupoDeCausas.De(Causas);
 
     /// <summary>Se a inscrição ainda precisa de parecer para o resultado poder ser publicado.</summary>
-    internal bool Pendente => Parecer is not SituacaoDoParecerNoCalculo.Vale;
+    internal bool Pendente => Parecer.AindaPrecisaDeParecer();
 }
