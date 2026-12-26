@@ -29,7 +29,17 @@ public sealed class ExigenciaDaAnaliseDocumentalTests
         UnidadeResponsavel = UnidadesDeTeste.Cga,
         Bancas = [BancasDeTeste.DaFase(TipoDeBanca.AnaliseDocumental)],
         TiposDeDecisao = [TipoMotivoDeDecisao.AnaliseDocumental.Codigo()],
+        OrganizadaEmChamadas = false,
     };
+
+    private static MotivoDeDecisaoDoProcesso DeFaltaDeEnvio(LugarDaDecisao lugar) => MotivoDeDecisaoDoProcesso.Copiar(
+        Guid.NewGuid(), lugar, ProcessoParaMotivos.Motivo(TipoMotivoDeDecisao.AnaliseDocumental, "SEM_DOCUMENTOS",
+            SentidoDoMotivo.Desfavoravel, SubclassificacaoDaAnaliseDocumental.SemEnvio.Codigo()), 1, null);
+
+    private static ConfiguracaoDeclarada EmChamadas() => Configuracao(Fase() with { OrganizadaEmChamadas = true });
+
+    private static LugarDaDecisao DaPrimeiraFase(ConfiguracaoDeclarada configuracao) =>
+        LugarDaDecisao.DaFase(configuracao.Cronograma.CronogramaFases[0].TipoFaseOrigemId);
 
     private static ConfiguracaoDeclarada Configuracao(ModeloDeFase fase, OrigemNoDocumento? origem = null) =>
         Lida([fase.Adotada()], [], origem ?? OrigemNoDocumento.Identidade);
@@ -63,6 +73,91 @@ public sealed class ExigenciaDaAnaliseDocumentalTests
 
         Faltas(configuracao, MotivoDeDecisaoDoProcesso.Copiar(Guid.NewGuid(), lugar, faltaDeEnvio, 1, null))
             .Should().ContainSingle().Which.Error.Code.Should().Be(MotivoDeDecisaoErrorCodes.CoberturaInsuficiente);
+    }
+
+    [Fact]
+    public void Faltas_EmChamadasSemNenhumMotivo_RecusaOComumEDepoisODeFaltaDeEnvio()
+    {
+        FieldError[] faltas = Faltas(EmChamadas());
+
+        faltas.Should().HaveCount(2).And.OnlyContain(f => f.Error.Code == MotivoDeDecisaoErrorCodes.CoberturaInsuficiente);
+        faltas[0].Error.Message.Should().Contain("justificar o indeferimento");
+        faltas[1].Error.Message.Should().Contain("Habilitação").And.Contain("não envia os documentos");
+    }
+
+    [Fact]
+    public void Faltas_EmChamadasSemOMotivoDeFaltaDeEnvio_Recusa()
+    {
+        ConfiguracaoDeclarada configuracao = EmChamadas();
+
+        Faltas(configuracao, Escolha(configuracao, TipoMotivoDeDecisao.AnaliseDocumental, SentidoDoMotivo.Desfavoravel))
+            .Should().ContainSingle().Which.Error.Message.Should().Contain("não envia os documentos");
+    }
+
+    [Fact]
+    public void Faltas_EmChamadasComApenasOMotivoDeFaltaDeEnvio_RecusaOComum()
+    {
+        ConfiguracaoDeclarada configuracao = EmChamadas();
+
+        Faltas(configuracao, DeFaltaDeEnvio(DaPrimeiraFase(configuracao)))
+            .Should().ContainSingle().Which.Error.Message.Should().Contain("justificar o indeferimento");
+    }
+
+    [Fact]
+    public void Faltas_EmChamadasComOsDoisMotivos_Aceita()
+    {
+        ConfiguracaoDeclarada configuracao = EmChamadas();
+
+        Faltas(configuracao, Escolha(configuracao, TipoMotivoDeDecisao.AnaliseDocumental, SentidoDoMotivo.Desfavoravel),
+            DeFaltaDeEnvio(DaPrimeiraFase(configuracao))).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Faltas_MotivoDeFaltaDeEnvioEscolhidoEmOutraFase_Recusa()
+    {
+        ConfiguracaoDeclarada configuracao = EmChamadas();
+
+        Faltas(configuracao, Escolha(configuracao, TipoMotivoDeDecisao.AnaliseDocumental, SentidoDoMotivo.Desfavoravel),
+            DeFaltaDeEnvio(LugarDaDecisao.DaFase(Guid.NewGuid()))).Should().ContainSingle();
+    }
+
+    [Fact]
+    public void Faltas_EmChamadasComBancaQueNaoAvaliaAAnaliseDocumental_SemExigencia() =>
+        Faltas(Configuracao(Fase() with { OrganizadaEmChamadas = true, Bancas = [BancasDeTeste.DaHomologacaoDasInscricoesDaFase()] }))
+            .Should().BeEmpty();
+
+    [Theory]
+    [InlineData(true, 2)]
+    [InlineData(false, 1)]
+    public void Faltas_EtapaDeFaseEmChamadasOuNao_CobraOMotivoDeFaltaDeEnvioSoNaPrimeira(bool emChamadas, int esperadas)
+    {
+        ModeloDeFase fase = Fase() with { OrganizadaEmChamadas = emChamadas, Bancas = [], AgrupaEtapas = true };
+        ModeloDeEtapa etapa = new("Documentos")
+        {
+            FaseCodigo = fase.Codigo,
+            Bancas = [BancasDeTeste.DaEtapa(TipoDeBanca.AnaliseDocumental)],
+            TiposDeDecisao = [TipoMotivoDeDecisao.AnaliseDocumental.Codigo()],
+        };
+
+        Faltas(Lida([fase.Adotada()], [etapa.Adotada()], OrigemNoDocumento.Identidade)).Should().HaveCount(esperadas);
+    }
+
+    [Fact]
+    public void Faltas_EtapaDeFaseEmChamadasComOsDoisMotivosNaEtapa_Aceita()
+    {
+        ModeloDeFase fase = Fase() with { OrganizadaEmChamadas = true, Bancas = [], AgrupaEtapas = true };
+        ModeloDeEtapa etapa = new("Documentos")
+        {
+            FaseCodigo = fase.Codigo,
+            Bancas = [BancasDeTeste.DaEtapa(TipoDeBanca.AnaliseDocumental)],
+            TiposDeDecisao = [TipoMotivoDeDecisao.AnaliseDocumental.Codigo()],
+        };
+        ConfiguracaoDeclarada configuracao = Lida([fase.Adotada()], [etapa.Adotada()], OrigemNoDocumento.Identidade);
+        LugarDaDecisao naEtapa = LugarDaDecisao.DaEtapa(configuracao.Avaliacao.Etapas[0].Id);
+        MotivoDeDecisaoDoProcesso comum = MotivoDeDecisaoDoProcesso.Copiar(Guid.NewGuid(), naEtapa, ProcessoParaMotivos.Motivo(
+            TipoMotivoDeDecisao.AnaliseDocumental, "DOCUMENTO_INSUFICIENTE", SentidoDoMotivo.Desfavoravel), 1, null);
+
+        Faltas(configuracao, comum, DeFaltaDeEnvio(naEtapa)).Should().BeEmpty();
     }
 
     [Fact]
