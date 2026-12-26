@@ -7,9 +7,10 @@ using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 /// <see cref="EntregarEmail"/>, com a referência e a finalidade do pedido.
 /// </summary>
 /// <remarks>
-/// O <see cref="Destinatario"/> vem sempre de dado confiável — o e-mail verificado do token ou o
-/// cadastro —, nunca de texto livre da requisição. Não existe endpoint de envio; a garantia está em
-/// cada chamador. Use <see cref="Para"/> para
+/// O <see cref="Destinatario"/> vem de dado confiável — o e-mail verificado do token ou o cadastro —, nunca de texto
+/// livre da requisição. A exceção é o código que confirma um endereço: ele vai ao endereço que a própria pessoa informou
+/// no formulário dela, ainda por confirmar. Não existe endpoint de envio; a garantia está em cada chamador. Use
+/// <see cref="Para"/> para
 /// montar a partir do <see cref="Email"/> já validado.
 /// </remarks>
 /// <param name="MensagemId">Identifica o pedido no log e na reentrega.</param>

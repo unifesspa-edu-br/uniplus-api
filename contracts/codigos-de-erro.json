@@ -6377,6 +6377,36 @@
       "titulo": "Processo que cobra taxa exige valor positivo"
     },
     {
+      "codigo": "uniplus.selecao.confirmacao_do_email.aguarde_para_novo_codigo",
+      "status": 429,
+      "titulo": "Aguarde para pedir um novo código"
+    },
+    {
+      "codigo": "uniplus.selecao.confirmacao_do_email.campo_nao_pedido",
+      "status": 422,
+      "titulo": "O formulário não pede o endereço"
+    },
+    {
+      "codigo": "uniplus.selecao.confirmacao_do_email.codigo_incorreto",
+      "status": 422,
+      "titulo": "Código incorreto"
+    },
+    {
+      "codigo": "uniplus.selecao.confirmacao_do_email.codigo_vencido",
+      "status": 422,
+      "titulo": "Código vencido"
+    },
+    {
+      "codigo": "uniplus.selecao.confirmacao_do_email.indisponivel",
+      "status": 503,
+      "titulo": "Confirmação do endereço indisponível"
+    },
+    {
+      "codigo": "uniplus.selecao.confirmacao_do_email.tentativas_esgotadas",
+      "status": 422,
+      "titulo": "Tentativas esgotadas"
+    },
+    {
       "codigo": "uniplus.selecao.consequencias_do_descumprimento.acrescimo_nao_oferecido",
       "status": 422,
       "titulo": "O processo não oferece o Fator de Atenuação das Desigualdades de Acesso"
@@ -8900,6 +8930,11 @@
       "codigo": "uniplus.selecao.preenchimento_da_convocacao.convocacao_nao_encontrada",
       "status": 404,
       "titulo": "Convocação não encontrada"
+    },
+    {
+      "codigo": "uniplus.selecao.preenchimento_da_convocacao.email_nao_confirmado",
+      "status": 422,
+      "titulo": "Endereço não confirmado"
     },
     {
       "codigo": "uniplus.selecao.preenchimento_da_convocacao.enviado_em_outra_convocacao",

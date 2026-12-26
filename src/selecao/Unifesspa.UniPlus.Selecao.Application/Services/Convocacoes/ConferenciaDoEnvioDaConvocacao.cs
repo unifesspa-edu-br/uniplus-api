@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services.Convocacoes;
 
+using ConfirmacaoDoEmail;
+
 using Domain.Entities;
 using Domain.Errors;
 using Domain.Services;
@@ -14,11 +16,13 @@ using Unifesspa.UniPlus.Application.Abstractions.Authentication;
 /// <summary>
 /// Confere o envio de um formulário de convocação antes de qualquer gravação. As recusas saem juntas, nesta ordem: o prazo; o
 /// envio já feito por outra convocação; a forma, o endereço e os valores; as de quem envia, dos documentos e dos aceites; os
-/// obrigatórios, os termos e os municípios; e a exigência que falta dado para decidir. O Geo fora do ar só responde quando não há outra recusa.
+/// obrigatórios, os termos e os municípios; a exigência que falta dado para decidir; e o endereço sem confirmação, quando ela é
+/// obrigatória. O Geo fora do ar só responde quando não há outra recusa.
 /// </summary>
 public sealed class ConferenciaDoEnvioDaConvocacao(
     AberturaDoPreenchimentoDaConvocacao abertura, ConferenciaDasRespostasDoEnvio conferencia,
-    ArquivosDoFormularioDaConvocacao arquivos, AvaliacaoDoFormularioDaConvocacao avaliacaoDoFormulario)
+    ArquivosDoFormularioDaConvocacao arquivos, AvaliacaoDoFormularioDaConvocacao avaliacaoDoFormulario,
+    ExigenciaDoEmailConfirmado emailConfirmado)
 {
     internal async Task<Result<EnvioConferidoDaConvocacao>> ConferirAsync(
         FormularioDeUmaConvocacao pedido, RascunhoDaConvocacaoRequest recebido, IUserContext userContext, CancellationToken cancellationToken)
@@ -70,6 +74,8 @@ public sealed class ConferenciaDoEnvioDaConvocacao(
         EnvioConferidoDaConvocacao conferido = new(
             envio, lidos.Arquivos.ParaOEnvio(avaliacao.Documentos, PessoasAvaliadas(avaliacao)), DoFormulario(lidos), avaliacao, municipios);
         AcrescentarRecusas(conferido);
+        envio.Respostas.Recusas.AddRange(await emailConfirmado
+            .RecusasAsync(envio.Aberto.Pedido, envio.Respostas, avaliacao.Formulario, cancellationToken).ConfigureAwait(false));
         return Decidir(conferido);
     }
 

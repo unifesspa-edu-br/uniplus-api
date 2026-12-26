@@ -105,8 +105,8 @@ public sealed class OpenApiEndpointTests
         recusa.TryGetProperty("headers", out _).Should().BeFalse();
     }
 
-    [Fact(DisplayName = "Só a resposta 429 das duas consultas de conta declara o header Retry-After")]
-    public async Task Contrato_DeclaraRetryAfterSoNoExcessoDaConsultaDeConta()
+    [Fact(DisplayName = "Só a resposta 429 das consultas de conta e do pedido de código declara o header Retry-After")]
+    public async Task Contrato_DeclaraRetryAfterSoNasRecusasPorExcesso()
     {
         using JsonDocument spec = await LerSpecAsync();
 
@@ -114,6 +114,7 @@ public sealed class OpenApiEndpointTests
         [
             "post /api/selecao/processos-seletivos/{processoId}/fases/{faseId}/bancas/{bancaId}/consulta-de-conta 429",
             "post /api/selecao/processos-seletivos/{processoId}/fases/{faseId}/etapas/{etapaId}/bancas/{bancaId}/consulta-de-conta 429",
+            "post /api/selecao/processos-seletivos/{id}/inscricao/convocacoes/{convocacaoId}/formularios/{codigo}/confirmacao-do-email/codigo 429",
         ]);
     }
 

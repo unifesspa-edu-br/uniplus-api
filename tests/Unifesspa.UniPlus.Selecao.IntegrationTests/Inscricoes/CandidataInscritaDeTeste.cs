@@ -84,9 +84,24 @@ internal sealed class CandidataInscritaDeTeste : IAsyncDisposable
         }
 
         CandidataInscritaDeTeste candidata = new(fixture, processo, host, vinculo);
-        candidata.InscricaoId = await candidata.EnviarInscricaoAsync(respostas ?? new Dictionary<string, JsonElement>());
+        candidata.InscricaoId = await candidata.EnviarInscricaoAsync(candidata._cliente, respostas ?? new Dictionary<string, JsonElement>());
         candidata._relogio.ParaNo(NaHabilitacao);
         return candidata;
+    }
+
+    /// <summary>Inscreve no mesmo processo outra pessoa, com conta e CPF próprios; o cliente devolvido fala em nome dela.</summary>
+    public async Task<HttpClient> InscreverOutraPessoaAsync(WebApplicationFactory<HostAssemblyMarker> host)
+    {
+        ArgumentNullException.ThrowIfNull(host);
+        _relogio.ParaNo(NaInscricao);
+        HttpClient outra = host.CreateDefaultClient(new EmNomeDeOutraPessoa());
+        await EnviarInscricaoAsync(outra, new Dictionary<string, JsonElement>
+        {
+            ["NOME"] = JsonSerializer.SerializeToElement(PersonasDeTeste.NomeKevinCarvalho),
+            ["CPF"] = JsonSerializer.SerializeToElement(PersonasDeTeste.KevinCarvalho.Valor),
+        });
+        _relogio.ParaNo(NaHabilitacao);
+        return outra;
     }
 
     public async Task<IReadOnlyList<Guid>> ConvocarAsync(string modalidade, params Guid[] inscricoes)
@@ -188,6 +203,20 @@ internal sealed class CandidataInscritaDeTeste : IAsyncDisposable
     public Task<HttpResponseMessage> DescartarCorrecaoAsync(Guid convocacaoId, string formulario) =>
         PedirSobreArquivoAsync(HttpMethod.Delete, $"/convocacoes/{convocacaoId}/formularios/{formulario}/correcao-pendente", null);
 
+    public Task<HttpResponseMessage> PedirCodigoDoEmailAsync(
+        Guid convocacaoId, string formulario, string endereco, HttpClient? cliente = null) => InscricaoPelaBordaDeTeste.EnviarAsync(
+        cliente ?? _cliente, HttpMethod.Post, $"{Rota}/convocacoes/{convocacaoId}/formularios/{formulario}/confirmacao-do-email/codigo",
+        "confirmacao-do-email", new { endereco }, null, null);
+
+    public Task<HttpResponseMessage> ConfirmarEmailAsync(Guid convocacaoId, string formulario, string codigo, HttpClient? cliente = null) =>
+        InscricaoPelaBordaDeTeste.EnviarAsync(
+            cliente ?? _cliente, HttpMethod.Post, $"{Rota}/convocacoes/{convocacaoId}/formularios/{formulario}/confirmacao-do-email",
+            "confirmacao-do-email", new { codigo }, null, null);
+
+    /// <summary>O mesmo host, com os serviços que o teste troca.</summary>
+    public WebApplicationFactory<HostAssemblyMarker> HostComServicos(Action<IServiceCollection> trocar) =>
+        _host.WithWebHostBuilder(builder => builder.ConfigureTestServices(trocar));
+
     private string RotaDoEnvio(Guid convocacaoId, string formulario) => $"{Rota}/convocacoes/{convocacaoId}/formularios/{formulario}/envio";
 
     /// <summary>Inicia o envio de um documento do formulário da chamada; sem cliente, usa o do host da candidata.</summary>
@@ -273,11 +302,11 @@ internal sealed class CandidataInscritaDeTeste : IAsyncDisposable
         if (_hostProprio is not null) await _hostProprio.DisposeAsync();
     }
 
-    private async Task<Guid> EnviarInscricaoAsync(IReadOnlyDictionary<string, JsonElement> respostas)
+    private async Task<Guid> EnviarInscricaoAsync(HttpClient cliente, IReadOnlyDictionary<string, JsonElement> respostas)
     {
-        JsonElement rascunho = await InscricaoPelaBordaDeTeste.IniciarAsync(_cliente, Processo.Id);
+        JsonElement rascunho = await InscricaoPelaBordaDeTeste.IniciarAsync(cliente, Processo.Id);
         using HttpResponseMessage enviada = await InscricaoPelaBordaDeTeste.EnviarAsync(
-            _cliente, HttpMethod.Post, $"{Rota}/envio", "recibo-da-inscricao",
+            cliente, HttpMethod.Post, $"{Rota}/envio", "recibo-da-inscricao",
             Pedido(respostas), rascunho.GetProperty("eTag").GetString(), null);
         enviada.IsSuccessStatusCode.Should().BeTrue(await enviada.Content.ReadAsStringAsync());
         return rascunho.GetProperty("id").GetGuid();
@@ -288,5 +317,22 @@ internal sealed class CandidataInscritaDeTeste : IAsyncDisposable
     {
         InscricaoRequest completo = PedidoDeEnvio(Processo, respostas);
         return Processo.GruposColetados.Any(static g => g.Codigo == "COMPOSICAO_FAMILIAR") ? completo : completo with { Grupos = null };
+    }
+    // Os pedidos de teste saem com a conta da dona; este troca quem assina antes de o pedido chegar ao host.
+    private sealed class EmNomeDeOutraPessoa : DelegatingHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Trocar(request, TestAuthHandler.UserIdHeader, "sub-outra-pessoa-convocacao");
+            Trocar(request, TestAuthHandler.CpfHeader, PersonasDeTeste.KevinCarvalho.Valor);
+            Trocar(request, TestAuthHandler.NameHeader, PersonasDeTeste.NomeKevinCarvalho);
+            return base.SendAsync(request, cancellationToken);
+        }
+
+        private static void Trocar(HttpRequestMessage request, string cabecalho, string valor)
+        {
+            request.Headers.Remove(cabecalho);
+            request.Headers.TryAddWithoutValidation(cabecalho, valor);
+        }
     }
 }

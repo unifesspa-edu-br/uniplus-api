@@ -87,7 +87,7 @@ public sealed class AberturaDoFormularioDaConvocacao(
 
         return Result<FormularioDaConvocacaoDto>.Success(new FormularioDaConvocacaoDto(
             apresentado.Value!, resumo, guardado.Respostas, Pessoas(guardado), Aceites(guardado),
-            DadosConhecidos(pedido, avaliacao), documentos.Value!, pedido.Revisao.ETag,
+            DadosConhecidos(pedido, avaliacao), documentos.Value!, ConfirmacaoDoEmail: null, pedido.Revisao.ETag,
             pedido.Vinculo.ParaResposta(prazoAberto: resumo.SituacaoDoPrazo == PrazoAberto)));
     }
 

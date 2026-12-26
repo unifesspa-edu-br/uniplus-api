@@ -10,9 +10,7 @@ using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
-using Unifesspa.UniPlus.Configuracao.Application.Permissoes;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
-using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Kernel.Results;
@@ -24,7 +22,7 @@ using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>
-/// O endereço do convite da banca por videoconferência: o dado criado pelo cadastro entra no formulário e na versão
+/// O endereço do convite da banca por videoconferência: o dado do catálogo entra no formulário e na versão
 /// publicada, e quem responde a ele só salva e envia um endereço do Gmail. Endereços e pessoas fictícios.
 /// </summary>
 [Collection(CascadingCollection.Name)]
@@ -38,26 +36,11 @@ public sealed class EnderecoDoGmailNaConvocacaoEndpointTests(CascadingFixture fi
     private const string Orientacao =
         "Informe um endereço do Gmail, terminado em @gmail.com. Se você não tem, crie uma conta Gmail.";
 
-    private static readonly object DadoDoCadastro = new
-    {
-        codigo = Dado,
-        nome = "E-mail Google para a banca por videoconferência",
-        descricao = "Endereço do Gmail usado para enviar o convite da sala restrita.",
-        dominio = "TEXTO",
-        formato = "EMAIL",
-        cardinalidade = "VALOR_UNICO",
-        pontoResolucao = "HABILITACAO",
-        escopo = "CANDIDATO",
-        classificacaoProtecao = nameof(ClassificacaoDeProtecao.Pessoal).ToUpperInvariant(),
-        finalidadeTratamento = "Enviar o convite da sala restrita da banca por videoconferência.",
-        hipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
-    };
-
-    [Fact(DisplayName = "O dado criado pelo cadastro espera a aprovação da proteção e sai na versão publicada com o formato de e-mail")]
-    public async Task Publicar_DadoCriadoPeloCadastro_CongelaOFormatoDeEmail()
+    [Fact(DisplayName = "O dado do catálogo espera a aprovação da proteção e sai na versão publicada com o formato de e-mail")]
+    public async Task Publicar_DadoDoCatalogo_CongelaOFormatoDeEmail()
     {
         using HttpClient cliente = fixture.Factory.CreateClient();
-        await CadastrarODadoAsync(cliente);
+        await DefinirSituacaoDaProtecaoAsync("PENDENTE");
         await TiposDeAtoSeeder.SemearAsync(fixture.Factory.Services);
         (Guid processoId, Guid documentoId) = await SemearProcessoComHabilitacaoAsync();
 
@@ -85,8 +68,9 @@ public sealed class EnderecoDoGmailNaConvocacaoEndpointTests(CascadingFixture fi
     private async Task ConferirEsperaDaProtecaoAsync(HttpClient cliente, Guid processoId)
     {
         using HttpResponseMessage pendente = await GravarOItemAsync(cliente, processoId);
+        pendente.IsSuccessStatusCode.Should().BeFalse();
         (await pendente.Content.ReadAsStringAsync()).Should().Contain("uniplus.vinculo_catalogo.dado_com_protecao_pendente");
-        await AprovarAProtecaoAsync();
+        await DefinirSituacaoDaProtecaoAsync("APROVADA");
     }
 
     private static async Task PublicarComOItemAsync(HttpClient cliente, Guid processoId, Guid documentoId)
@@ -127,7 +111,7 @@ public sealed class EnderecoDoGmailNaConvocacaoEndpointTests(CascadingFixture fi
         erro.GetProperty("message").GetString().Should().Be(Orientacao);
     }
 
-    private static ProcessoSeletivo ProcessoComOEndereco(string nome)
+    internal static ProcessoSeletivo ProcessoComOEndereco(string nome)
     {
         ProcessoSeletivo processo = ProcessoComHabilitacaoDeTeste.Novo(nome);
         Guid fase = ProcessoComHabilitacaoDeTeste.AcrescentarHabilitacao(processo, ordem: 2);
@@ -144,18 +128,6 @@ public sealed class EnderecoDoGmailNaConvocacaoEndpointTests(CascadingFixture fi
         .ComObrigatoriedade(Obrigatoriedade.Sempre)
         .NaSecao(FormularioDeTeste.Secao)
         .Construir();
-
-    private async Task CadastrarODadoAsync(HttpClient cliente)
-    {
-        string conta = $"cadastro-do-endereco-{Guid.NewGuid():N}";
-        await ConcessoesDeTeste.ConcederPermissoesAsync(fixture.Factory.Services, conta, PermissaoConfiguracao.DadosCandidatoManter.Codigo);
-        using HttpRequestMessage post = ProcessoSeletivoHttp.Requisicao(HttpMethod.Post, "/api/configuracao/admin/dados-candidato");
-        post.Headers.TryAddWithoutValidation(TestAuthHandler.UserIdHeader, conta);
-        post.Headers.TryAddWithoutValidation("Idempotency-Key", Guid.CreateVersion7().ToString("N"));
-        post.Content = JsonContent.Create(DadoDoCadastro);
-        using HttpResponseMessage criado = await cliente.SendAsync(post);
-        criado.StatusCode.Should().Be(HttpStatusCode.Created, await criado.Content.ReadAsStringAsync());
-    }
 
     private async Task<(Guid ProcessoId, Guid DocumentoId)> SemearProcessoComHabilitacaoAsync()
     {
@@ -191,11 +163,11 @@ public sealed class EnderecoDoGmailNaConvocacaoEndpointTests(CascadingFixture fi
         return await cliente.SendAsync(put);
     }
 
-    private async Task AprovarAProtecaoAsync()
+    private async Task DefinirSituacaoDaProtecaoAsync(string situacao)
     {
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
         int alterados = await escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>().Database.ExecuteSqlInterpolatedAsync(
-            $"UPDATE configuracao.dados_do_candidato SET protecao_situacao = 'APROVADA' WHERE codigo = {Dado}");
+            $"UPDATE configuracao.dados_do_candidato SET protecao_situacao = {situacao} WHERE codigo = {Dado}");
         alterados.Should().Be(1);
     }
 

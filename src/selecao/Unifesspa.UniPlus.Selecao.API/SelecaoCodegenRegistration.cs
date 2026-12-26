@@ -46,7 +46,14 @@ public static class SelecaoCodegenRegistration
     private static void OptInDosEnviosEDaManifestacao(WolverineOptions opts)
     {
         OptInDasPortasDoEnvioDoFormulario(opts);
+        OptInDaLimpezaEDaConfirmacaoDoEmail(opts);
+    }
+
+    // A limpeza dos arquivos pendentes e a confirmação do endereço da entrevista.
+    private static void OptInDaLimpezaEDaConfirmacaoDoEmail(WolverineOptions opts)
+    {
         OptInDaAgendaDeLimpezaDeArquivos(opts);
+        OptInDaConfirmacaoDoEmailDaBanca(opts);
         OptInDaManifestacaoDeInteresse(opts);
     }
 
@@ -90,6 +97,12 @@ public static class SelecaoCodegenRegistration
 
     private static void OptInDaAgendaDeLimpezaDeArquivos(WolverineOptions opts) =>
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IArquivosAApagarRepository>();
+
+    private static void OptInDaConfirmacaoDoEmailDaBanca(WolverineOptions opts)
+    {
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IConfirmacaoDoEmailDaBancaRepository>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IResumoDoCodigoDoEmail>();
+    }
 
     // O pedido, a geração e a consulta do documento: os repositórios e o gerador de planilha são internos, e o gerador de PDF e o
     // armazenamento nascem de fábrica.

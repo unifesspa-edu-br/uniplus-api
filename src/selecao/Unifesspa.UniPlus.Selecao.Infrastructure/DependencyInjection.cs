@@ -31,6 +31,8 @@ using Persistence.Repositories;
 
 using Readers;
 
+using Seguranca;
+
 using Unifesspa.UniPlus.Application.Abstractions.Storage;
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Infrastructure.Core.DependencyInjection;
@@ -287,6 +289,8 @@ public static class SelecaoInfrastructureRegistration
         });
         services.AddScoped<IArquivoDoCandidatoStorage, ArquivoDoCandidatoStorageService>();
         services.AddScoped<IArquivosAApagarRepository, ArquivosAApagarRepository>();
+        services.AddScoped<IConfirmacaoDoEmailDaBancaRepository, ConfirmacaoDoEmailDaBancaRepository>();
+        services.AddScoped<IResumoDoCodigoDoEmail, ResumoDoCodigoDoEmail>();
     }
 
     private static void AddOpcoesDoModulo(this IServiceCollection services)

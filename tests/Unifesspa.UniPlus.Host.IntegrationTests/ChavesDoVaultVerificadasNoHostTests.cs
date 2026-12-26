@@ -29,6 +29,7 @@ public sealed class ChavesDoVaultVerificadasNoHostTests(MonolitoPostgresFixture 
         new("uniplus-discentes-identificadores-aesgcm", UsoDaChaveDoVault.CifrarEDecifrar),
         new("uniplus-selecao-identificadores-hmac", UsoDaChaveDoVault.CalcularHmac),
         new("uniplus-selecao-sensiveis-hmac", UsoDaChaveDoVault.CalcularHmac),
+        new("uniplus-selecao-confirmacao-hmac", UsoDaChaveDoVault.CalcularHmac),
         new("uniplus-configuracao-identificadores-hmac", UsoDaChaveDoVault.CalcularHmac),
         new("instalacao-codigo", UsoDaChaveDoVault.CalcularHmac),
     ];

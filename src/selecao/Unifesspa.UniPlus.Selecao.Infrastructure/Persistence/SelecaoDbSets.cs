@@ -118,6 +118,8 @@ public static class SelecaoDbSets
 
         public DbSet<ArquivoAApagar> ArquivosAApagar => contexto.Set<ArquivoAApagar>();
 
+        public DbSet<ConfirmacaoDoEmailDaBanca> ConfirmacoesDoEmailDaBanca => contexto.Set<ConfirmacaoDoEmailDaBanca>();
+
         public DbSet<ArquivoDaApresentacao> ArquivosDaApresentacao => contexto.Set<ArquivoDaApresentacao>();
 
 

@@ -34,6 +34,7 @@ using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos.Retificacao;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProdutosPrevistos;
+using Unifesspa.UniPlus.Selecao.Application.Services.ConfirmacaoDoEmail;
 using Unifesspa.UniPlus.Selecao.Contracts;
 
 /// <summary>
@@ -71,6 +72,18 @@ public static class SelecaoApplicationServiceRegistration
     {
         services.AddSingleton<IPortaDePermissaoPorPar, PortaDePermissaoPorPar<PermissaoSelecao>>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IFinalidadesDeEmailDoModulo, FinalidadesDeEmailDaSelecao>());
+        AddConfirmacaoDoEmailDaBanca(services);
+    }
+
+    private static void AddConfirmacaoDoEmailDaBanca(IServiceCollection services)
+    {
+        services.AddOptions<ConfirmacaoDoEmailDaBancaOptions>();
+        services.AddScoped<LeituraDaConfirmacaoDoEmail>();
+        services.AddScoped<ExigenciaDoEmailConfirmado>();
+        services.AddScoped<AcessoAoCodigoDoEmail>();
+        services.AddScoped<EmissaoDoCodigoDoEmail>();
+        services.AddScoped<PedidoDeCodigoDaConvocacao>();
+        services.AddScoped<ConferenciaDoCodigoDaConvocacao>();
     }
 
     private static void AddConfiguracaoDoProcesso(IServiceCollection services)

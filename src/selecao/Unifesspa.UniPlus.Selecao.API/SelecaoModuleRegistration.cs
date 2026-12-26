@@ -1,9 +1,12 @@
 namespace Unifesspa.UniPlus.Selecao.API;
 
+using Application.Services.ConfirmacaoDoEmail;
+
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
 
 using OpenTelemetry.Metrics;
 
@@ -54,6 +57,7 @@ public static class SelecaoModuleRegistration
 
         RegistrarContratoHttp(services, configuration);
         RegistrarProvaPresencial(services, configuration);
+        RegistrarConfirmacaoDoEmailDaBanca(services, configuration);
         RegistrarPermissoes(services);
         RegistrarAplicacaoEInfraestrutura(services);
         RegistrarRotinas(services, configuration);
@@ -125,6 +129,18 @@ public static class SelecaoModuleRegistration
                 $"{RemocaoDeArquivosPendentesOptions.SectionName}:Intervalo deve ficar entre {RemocaoDeArquivosPendentesOptions.IntervaloMinimo} e {RemocaoDeArquivosPendentesOptions.IntervaloMaximo}.")
             .ValidateOnStart();
         services.AddHostedService<RemocaoDeArquivosPendentesVencidosHostedService>();
+    }
+
+    // Sem a seção, o código não é enviado nem exigido; valor desconhecido impede a partida.
+    private static void RegistrarConfirmacaoDoEmailDaBanca(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddOptions<ConfirmacaoDoEmailDaBancaOptions>()
+            .Bind(configuration.GetSection(ConfirmacaoDoEmailDaBancaOptions.SectionName))
+            .ValidateOnStart();
+        services.TryAddEnumerable(ServiceDescriptor
+            .Singleton<IValidateOptions<ConfirmacaoDoEmailDaBancaOptions>, ConfirmacaoDoEmailDaBancaOptionsValidator>());
+        // Vale também com a confirmação indisponível: desligá-la não pode deixar resumos gravados.
+        services.AddHostedService<RemocaoDosResumosDeCodigoVencidosHostedService>();
     }
 
     private static void RegistrarProvaPresencial(IServiceCollection services, IConfiguration configuration) =>
