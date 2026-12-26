@@ -26,6 +26,8 @@ internal interface IPontoDeConversao
     /// <summary>O comentário da coluna, quando definido.</summary>
     string? Comentario { get; }
 
+    string[]? LerCodigosAdmitidos();
+
     void DefinirConversor(ValueConverter conversor);
 
     void DefinirComentario(string comentario);

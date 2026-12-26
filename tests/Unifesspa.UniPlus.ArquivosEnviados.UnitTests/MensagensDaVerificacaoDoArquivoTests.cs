@@ -21,6 +21,8 @@ public sealed class MensagensDaVerificacaoDoArquivoTests
     [InlineData(MotivoDeRecusaDoArquivo.FormatoNaoCorresponde, "O conteúdo deste arquivo não corresponde ao formato DOCX. Envie o arquivo original.")]
     [InlineData(MotivoDeRecusaDoArquivo.PdfComSenha, "Este PDF está protegido por senha. Envie o arquivo sem senha.")]
     [InlineData(MotivoDeRecusaDoArquivo.NaoPassouNaVerificacaoDeSeguranca, "Este arquivo não passou na verificação de segurança (antivírus) e não foi aceito. Envie outro arquivo.")]
+    [InlineData(MotivoDeRecusaDoArquivo.NaoEOArquivoGerado, "Este arquivo não corresponde ao PDF que o sistema gerou para esta parte da lista. Ele pode ser outro arquivo, ter sido alterado ou ter sido assinado em um programa que grava o arquivo de novo, como o Adobe Acrobat Reader. Baixe de novo o arquivo desta parte, assine pelo assinador do gov.br e envie.")]
+    [InlineData(MotivoDeRecusaDoArquivo.SemAssinatura, "Este é o arquivo gerado, sem nada acrescentado. Assine e devolva o arquivo assinado.")]
     public void DaRecusa_Motivo_RetornaMensagem(MotivoDeRecusaDoArquivo motivo, string esperada) =>
         MensagensDaVerificacaoDoArquivo.DaRecusa(motivo, "DOCX", 1572864).Should().Be(esperada);
 

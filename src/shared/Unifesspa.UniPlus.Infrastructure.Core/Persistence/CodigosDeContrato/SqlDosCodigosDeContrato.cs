@@ -21,6 +21,11 @@ public static class SqlDosCodigosDeContrato
     /// <summary>Os códigos informados como literais SQL, na ordem recebida.</summary>
     public static string Lista(IEnumerable<string> codigos) => string.Join(", ", codigos.Select(Literal));
 
+    /// <summary>Os códigos dos valores informados como literais SQL, na ordem recebida.</summary>
+    public static string Lista<TEnum>(IEnumerable<TEnum> valores)
+        where TEnum : struct, Enum =>
+        Lista(valores.Select(static valor => valor.Codigo()));
+
     /// <summary>O código do valor como literal de texto SQL (<c>'A'</c>), com a aspa simples dobrada.</summary>
     /// <typeparam name="TEnum">Enum cujos membros declaram o código.</typeparam>
     /// <param name="valor">O valor cujo código entra como literal no SQL.</param>

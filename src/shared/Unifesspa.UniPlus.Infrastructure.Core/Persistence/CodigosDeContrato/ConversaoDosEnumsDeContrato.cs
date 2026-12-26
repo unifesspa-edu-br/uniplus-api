@@ -52,7 +52,8 @@ internal sealed class ConversaoDosEnumsDeContrato
 
     private static void AcrescentarCodigosAoComentario(IPontoDeConversao ponto, Type tipoDoEnum)
     {
-        string[] codigos = EnumsDeContrato.Declarados(tipoDoEnum).Select(static declarado => declarado.Codigo).ToArray();
+        string[] declarados = EnumsDeContrato.Declarados(tipoDoEnum).Select(static declarado => declarado.Codigo).ToArray();
+        string[] codigos = ponto.LerCodigosAdmitidos() ?? declarados;
         string lista = $"{(codigos.Length == 1 ? "Código" : "Códigos")}: {string.Join(", ", codigos)}.";
         string? comentario = ponto.Comentario;
         if (comentario?.Contains(lista, StringComparison.Ordinal) != true)

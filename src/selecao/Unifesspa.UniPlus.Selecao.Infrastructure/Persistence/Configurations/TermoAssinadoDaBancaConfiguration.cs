@@ -30,7 +30,8 @@ public sealed class TermoAssinadoDaBancaConfiguration : IEntityTypeConfiguration
             tabela.HasCheckConstraint("ck_termos_assinados_da_banca_tamanho", "tamanho_declarado_bytes > 0 AND (tamanho_bytes IS NULL OR tamanho_bytes > 0)");
             tabela.HasCheckConstraint("ck_termos_assinados_da_banca_verificado", "situacao <> 'VERIFICADO' OR (hash_sha256 IS NOT NULL AND tamanho_bytes IS NOT NULL AND verificado_em IS NOT NULL)");
             tabela.HasCheckConstraint("ck_termos_assinados_da_banca_recusado", "situacao <> 'RECUSADO' OR (motivo_da_recusa IS NOT NULL AND recusado_em IS NOT NULL)");
-            tabela.HasCheckConstraint("ck_termos_assinados_da_banca_motivo", $"motivo_da_recusa IN ({SqlDosCodigosDeContrato.Lista<MotivoDeRecusaDoArquivo>()})");
+            tabela.HasCheckConstraint("ck_termos_assinados_da_banca_motivo",
+                $"motivo_da_recusa IN ({SqlDosCodigosDeContrato.Lista(MotivosDeRecusaSemOriginal.Valores)})");
         });
     }
 
@@ -51,7 +52,9 @@ public sealed class TermoAssinadoDaBancaConfiguration : IEntityTypeConfiguration
         builder.Property(termo => termo.EnviadoEm).HasComment("Data e hora da confirmação do envio.");
         builder.Property(termo => termo.VerificadoEm).HasComment("Data e hora da verificação.");
         builder.Property(termo => termo.RecusadoEm).HasComment("Momento em que o arquivo enviado foi recusado, quando houver.");
-        builder.Property(termo => termo.MotivoDaRecusa).ClassificaComo(ClassificacaoDeProtecao.Pessoal).HasMaxLength(38).HasComment("Razão informada ao recusar o termo enviado.");
+        builder.Property(termo => termo.MotivoDaRecusa).AdmiteSomente(MotivosDeRecusaSemOriginal.Valores)
+            .ClassificaComo(ClassificacaoDeProtecao.Pessoal).HasMaxLength(38)
+            .HasComment("Razão informada ao recusar o termo enviado.");
         builder.Property(termo => termo.ExpiraEm).HasComment("Data e hora de expiração do envio pendente.");
         builder.Property(termo => termo.Publicacoes).HasComment("Número de publicações do pedido de verificação.");
         builder.Property(termo => termo.ProximaPublicacaoEm).HasComment("Data e hora da próxima publicação do pedido.");

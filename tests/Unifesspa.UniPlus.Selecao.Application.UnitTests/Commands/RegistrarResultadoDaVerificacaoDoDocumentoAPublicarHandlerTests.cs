@@ -40,6 +40,8 @@ public sealed class RegistrarResultadoDaVerificacaoDoDocumentoAPublicarHandlerTe
     [InlineData(MotivoDaRecusa.FormatoNaoCorresponde, MotivoDeRecusaDoArquivo.FormatoNaoCorresponde)]
     [InlineData(MotivoDaRecusa.PdfComSenha, MotivoDeRecusaDoArquivo.PdfComSenha)]
     [InlineData(MotivoDaRecusa.NaoPassouNaVerificacaoDeSeguranca, MotivoDeRecusaDoArquivo.NaoPassouNaVerificacaoDeSeguranca)]
+    [InlineData(MotivoDaRecusa.OriginalNaoCorresponde, MotivoDeRecusaDoArquivo.NaoEOArquivoGerado)]
+    [InlineData(MotivoDaRecusa.OriginalSemAcrescimo, MotivoDeRecusaDoArquivo.SemAssinatura)]
     public async Task Handle_Recusado_RegistraMotivo(MotivoDaRecusa motivo, MotivoDeRecusaDoArquivo esperado)
     {
         DocumentoAPublicar documento = CriarDocumento();

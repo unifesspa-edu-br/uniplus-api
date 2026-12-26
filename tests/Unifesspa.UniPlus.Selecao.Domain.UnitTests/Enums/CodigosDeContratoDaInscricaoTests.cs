@@ -80,7 +80,9 @@ public sealed class CodigosDeContratoDaInscricaoTests
                 (MotivoDeRecusaDoArquivo.TamanhoExcedido, "TAMANHO_EXCEDIDO"),
                 (MotivoDeRecusaDoArquivo.FormatoNaoCorresponde, "FORMATO_NAO_CORRESPONDE"),
                 (MotivoDeRecusaDoArquivo.PdfComSenha, "PDF_COM_SENHA"),
-                (MotivoDeRecusaDoArquivo.NaoPassouNaVerificacaoDeSeguranca, "NAO_PASSOU_NA_VERIFICACAO_DE_SEGURANCA"));
+                (MotivoDeRecusaDoArquivo.NaoPassouNaVerificacaoDeSeguranca, "NAO_PASSOU_NA_VERIFICACAO_DE_SEGURANCA"),
+                (MotivoDeRecusaDoArquivo.NaoEOArquivoGerado, "NAO_E_O_ARQUIVO_GERADO"),
+                (MotivoDeRecusaDoArquivo.SemAssinatura, "SEM_ASSINATURA"));
 
     [Fact]
     public void StatusArquivoEnviado_Valores_TemCodigoDeclarado() =>

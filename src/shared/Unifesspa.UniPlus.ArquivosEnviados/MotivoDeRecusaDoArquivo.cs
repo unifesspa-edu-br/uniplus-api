@@ -15,4 +15,8 @@ public enum MotivoDeRecusaDoArquivo
     PdfComSenha = 3,
     [CodigoDeContrato("NAO_PASSOU_NA_VERIFICACAO_DE_SEGURANCA", "Não passou na verificação de segurança", Descricao = "O arquivo não passou na verificação de segurança.")]
     NaoPassouNaVerificacaoDeSeguranca = 4,
+    [CodigoDeContrato("NAO_E_O_ARQUIVO_GERADO", "Não é o arquivo gerado", Descricao = "O arquivo não começa com o que o sistema gerou.")]
+    NaoEOArquivoGerado = 5,
+    [CodigoDeContrato("SEM_ASSINATURA", "Sem assinatura", Descricao = "O arquivo é o que o sistema gerou, sem nada acrescentado.")]
+    SemAssinatura = 6,
 }
