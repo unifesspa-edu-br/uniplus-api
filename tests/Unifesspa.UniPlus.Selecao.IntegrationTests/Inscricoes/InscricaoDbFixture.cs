@@ -1,44 +1,29 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes;
 
-using System.Diagnostics.CodeAnalysis;
-
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
-using Testcontainers.PostgreSql;
-
 using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
 using Unifesspa.UniPlus.Infrastructure.Core.DependencyInjection;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Interceptors;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Monolito.Persistencia;
 
 /// <summary>
-/// Fixture xUnit que provisiona um Postgres efêmero (Testcontainers) com o schema do
+/// Fixture xUnit com um banco só dela, copiado do modelo de <see cref="ServidorDeBancosDeTeste"/>, com o schema do
 /// <see cref="UniPlusDbContext"/> subido por <c>PrepararOBancoAsync</c>, e expõe uma factory de
 /// DbContext com os interceptors da produção, mais um provedor local real (AES-GCM + HMAC) para
 /// provar o caminho de cifragem e índice cego (ADR-0121) da inscrição do candidato (issue #1858),
 /// sem depender de Vault — mesmo desenho de <c>VinculoDiscenteDbFixture</c> (Discentes).
 /// </summary>
-[SuppressMessage(
-    "Performance",
-    "CA1515:Consider making public types internal",
-    Justification = "xUnit IAsyncLifetime + IClassFixture<T> exigem tipo público.")]
-[SuppressMessage(
-    "Reliability",
-    "CA1001:Types that own disposable fields should be disposable",
-    Justification = "Disposable resources released by IAsyncLifetime.DisposeAsync — xUnit invoca deterministicamente.")]
 public sealed class InscricaoDbFixture : IAsyncLifetime
 {
-    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:18-alpine")
-        .WithDatabase("uniplus_inscricao_tests")
-        .WithUsername("uniplus_test")
-        .WithPassword("uniplus_test")
-        .Build();
+    private string? _conexao;
 
-    public string ConnectionString => _postgres.GetConnectionString();
+    public string ConnectionString => _conexao ?? throw new InvalidOperationException("O banco de teste ainda não foi criado.");
 
     public IUniPlusEncryptionService Encryption { get; }
 
@@ -59,18 +44,10 @@ public sealed class InscricaoDbFixture : IAsyncLifetime
         BlindIndex = provider.GetRequiredService<IUniPlusBlindIndexService>();
     }
 
-    public async Task InitializeAsync()
-    {
-        await _postgres.StartAsync().ConfigureAwait(false);
+    public async Task InitializeAsync() => _conexao = await ServidorDeBancosDeTeste.Comum.CriarBancoAsync().ConfigureAwait(false);
 
-        await using UniPlusDbContext context = CreateDbContext();
-        await context.PrepararOBancoAsync().ConfigureAwait(false);
-    }
-
-    public async Task DisposeAsync()
-    {
-        await _postgres.DisposeAsync().ConfigureAwait(false);
-    }
+    public Task DisposeAsync() =>
+        _conexao is null ? Task.CompletedTask : ServidorDeBancosDeTeste.Comum.ExcluirBancoAsync(_conexao);
 
     public UniPlusDbContext CreateDbContext()
     {

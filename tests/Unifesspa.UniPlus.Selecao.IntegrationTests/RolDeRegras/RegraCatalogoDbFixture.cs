@@ -1,57 +1,34 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.RolDeRegras;
 
-using System.Diagnostics.CodeAnalysis;
-
 using Microsoft.EntityFrameworkCore;
-
-using Testcontainers.PostgreSql;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Interceptors;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Monolito.Persistencia;
 
 /// <summary>
-/// Fixture xUnit que provisiona um Postgres efêmero (Testcontainers) com o
+/// Fixture xUnit com um banco só dela, copiado do modelo de <see cref="ServidorDeBancosDeTeste"/>, com o
 /// schema do <see cref="UniPlusDbContext"/> subido por <c>PrepararOBancoAsync</c> —
 /// inclui as migrations do <c>regras_do_catalogo</c> (da <c>AddRolDeRegras</c>,
 /// Story #772, em diante) e o seed das regras <c>v1</c> do
 /// <c>RegraCatalogoSeed</c>, validando ponta-a-ponta contra Postgres real.
 /// </summary>
-[SuppressMessage(
-    "Performance",
-    "CA1515:Consider making public types internal",
-    Justification = "xUnit IAsyncLifetime + IClassFixture<T> exigem tipo público.")]
-[SuppressMessage(
-    "Reliability",
-    "CA1001:Types that own disposable fields should be disposable",
-    Justification = "Disposable resources released by IAsyncLifetime.DisposeAsync — xUnit invoca deterministicamente.")]
 public sealed class RegraCatalogoDbFixture : IAsyncLifetime
 {
-    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:18-alpine")
-        .WithDatabase("uniplus_rol_de_regras_tests")
-        .WithUsername("uniplus_test")
-        .WithPassword("uniplus_test")
-        .Build();
+    private string? _conexao;
 
-    private string ConnectionString => _postgres.GetConnectionString();
+    private string ConnectionString => _conexao ?? throw new InvalidOperationException("O banco de teste ainda não foi criado.");
 
-    public async Task InitializeAsync()
-    {
-        await _postgres.StartAsync().ConfigureAwait(false);
+    public async Task InitializeAsync() => _conexao = await ServidorDeBancosDeTeste.Comum.CriarBancoAsync().ConfigureAwait(false);
 
-        await using UniPlusDbContext context = CreateDbContext();
-        await context.PrepararOBancoAsync().ConfigureAwait(false);
-    }
-
-    public async Task DisposeAsync()
-    {
-        await _postgres.DisposeAsync().ConfigureAwait(false);
-    }
+    public Task DisposeAsync() =>
+        _conexao is null ? Task.CompletedTask : ServidorDeBancosDeTeste.Comum.ExcluirBancoAsync(_conexao);
 
     public UniPlusDbContext CreateDbContext()
     {
         DbContextOptions<MonolitoDbContext> options = new DbContextOptionsBuilder<MonolitoDbContext>()
-            .UseNpgsql(ConnectionString)
+            .UseNpgsql(ConnectionString, ServidorDeBancosDeTeste.UsarOHistoricoDoModelo)
             .UseSnakeCaseNamingConvention()
             .AddInterceptors(
                 new SoftDeleteInterceptor(TimeProvider.System, userContext: null),
