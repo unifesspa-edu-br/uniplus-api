@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services.CadastrosDaBanca;
 
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
+using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.CadastrosDaBanca;
@@ -45,11 +46,11 @@ public sealed class ItensDoCadastroAberto(DocumentosDoCadastro documentos)
 {
     /// <summary>Quem chama já conferiu que a pessoa pode abrir o cadastro.</summary>
     internal async Task<Result<ItensDoCadastro>> ListarAsync(
-        Guid avaliacaoId, CadastroNaVersao cadastro, LeitorDosCadastros leitor, CancellationToken cancellationToken)
+        Guid avaliacaoId, CadastroNaVersao cadastro, DecisaoPermitida decisao, CancellationToken cancellationToken)
     {
         CadastroALer pedido = new(avaliacaoId, cadastro, ExigenciasDaBanca.De(cadastro.Versao.Configuracao, cadastro.Banca));
         Result<IReadOnlyDictionary<Guid, DocumentosEDadosDoCadastro>> lidos = await documentos
-            .ObterAsync([pedido], leitor, cancellationToken).ConfigureAwait(false);
+            .ObterAsync([pedido], decisao, cancellationToken).ConfigureAwait(false);
         return lidos.IsFailure
             ? Result<ItensDoCadastro>.Failure(lidos.Error!)
             : Result<ItensDoCadastro>.Success(Montar(pedido, lidos.Value![avaliacaoId]));

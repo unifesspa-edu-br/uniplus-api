@@ -74,7 +74,7 @@ public sealed class LeituraDoCadastroParaADevolucao(QuemLeOsCadastros quemLe, IC
         // Contados antes da leitura: um envio durante ela também aparece como mudança.
         EnviosVistos vistos = await envios.LerAsync(inscricaoId, cancellationToken).ConfigureAwait(false);
         Result<ItensDoCadastro> lidos = await documentos
-            .ListarAsync(avaliacaoId, cadastro, leitor, cancellationToken).ConfigureAwait(false);
+            .ListarAsync(avaliacaoId, cadastro, leitor.Decisao, cancellationToken).ConfigureAwait(false);
         return lidos.IsFailure
             ? Result<CadastroLidoParaADevolucao>.Failure(lidos.Error!)
             : Result<CadastroLidoParaADevolucao>.Success(new(cadastro.Encaminhamento, DocumentosDe(lidos.Value!), vistos));

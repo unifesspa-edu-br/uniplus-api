@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services.CadastrosDaBanca;
 
+using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Authorization.Projecao;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Kernel.Results;
@@ -20,11 +21,11 @@ public sealed class DocumentosDoCadastro(AcessoAoConteudoDoCadastro acesso, Leit
     /// <summary>Quem chama já conferiu que a pessoa pode abrir cada cadastro.</summary>
     /// <returns>Cada cadastro pela avaliação dele, ou a falha da apuração, que vale para todos: a lista incompleta pareceria completa.</returns>
     internal async Task<Result<IReadOnlyDictionary<Guid, DocumentosEDadosDoCadastro>>> ObterAsync(
-        IReadOnlyCollection<CadastroALer> cadastros, LeitorDosCadastros leitor, CancellationToken cancellationToken)
+        IReadOnlyCollection<CadastroALer> cadastros, DecisaoPermitida decisao, CancellationToken cancellationToken)
     {
         ArgumentOutOfRangeException.ThrowIfGreaterThan(cadastros.Count, CadastrosPorConsulta, nameof(cadastros));
         DaMesmaVersao[] grupos = [.. cadastros.GroupBy(ChaveDaVersao).Select(DaMesmaVersao.De)];
-        IPermissoesDaProjecao permissoes = await acesso.DecidirAsync(leitor, [.. cadastros.Select(static pedido => pedido.Cadastro.Encaminhamento.InscricaoId)],
+        IPermissoesDaProjecao permissoes = await acesso.DecidirAsync(decisao, [.. cadastros.Select(static pedido => pedido.Cadastro.Encaminhamento.InscricaoId)],
             grupos.SelectMany(static grupo => grupo.Classes()), cancellationToken).ConfigureAwait(false);
         Dictionary<Guid, DocumentosEDadosDoCadastro> obtidos = [];
         foreach (DaMesmaVersao grupo in grupos)
