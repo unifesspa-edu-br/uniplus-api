@@ -71,7 +71,7 @@ internal sealed class CenarioDoRecurso
         Prazo = RecursoContraAClassificacaoDoPsr.Prazo(ato, versao);
         Preparar(versao, ato);
         _resultados = new(_prazos, _atos, _processos, _edital);
-        _direito = new([habilitacao?.Decisoes(Inscricao) ?? (IDecisoesDaPessoaNoResultado)new DecisoesDaPessoaNaClassificacao()]);
+        _direito = new([habilitacao?.Decisoes(Inscricao) ?? (IDecisoesDaPessoaNoResultado)new DecisoesDaPessoaNaClassificacao(Calculo, _atos)]);
         DocumentosAReenviar = DocumentosDasBancas(versao);
         AvisoAntesDePublicar = habilitacao is null ? AvisoDoPreliminar(versao) : null;
         Consulta = new(new InscricaoDoDono(_inscricoes, _usuario), Trava, _resultados, Recursos);
@@ -101,6 +101,10 @@ internal sealed class CenarioDoRecurso
     internal IUserContext Usuario => _usuario;
 
     internal DireitoDaPessoaDeRecorrer Direito => _direito;
+
+    internal IResultadoDaPessoaNaClassificacao Calculo { get; } = Substitute.For<IResultadoDaPessoaNaClassificacao>();
+
+    internal async Task<ResultadoRecorrivel> ResultadoAsync() => (await _resultados.ObterAsync(ProcessoId, Prazo.Id, CancellationToken.None)).Value!;
 
     internal IUnitOfWork UnidadeDeTrabalho { get; } = Substitute.For<IUnitOfWork>();
 

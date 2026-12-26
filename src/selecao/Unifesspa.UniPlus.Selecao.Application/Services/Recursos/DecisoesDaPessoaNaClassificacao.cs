@@ -1,36 +1,59 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services.Recursos;
 
 using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ClassificacaoDasInscricoes;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
-/// A participação no resultado da classificação. No processo sem homologação das inscrições, toda inscrição enviada e não cancelada
-/// é avaliada, então basta ela. Com a homologação, nem toda inscrição enviada chega à classificação, e o sistema ainda não sabe
-/// quais chegaram.
+/// A participação no resultado da classificação publicado.
 /// </summary>
-public sealed class DecisoesDaPessoaNaClassificacao : IDecisoesDaPessoaNoResultado
+public sealed class DecisoesDaPessoaNaClassificacao(IResultadoDaPessoaNaClassificacao resultados, IAtoDoProcessoRepository atos) : IDecisoesDaPessoaNoResultado
 {
     public TipoMotivoDeDecisao TipoDeDecisao => TipoMotivoDeDecisao.Classificacao;
 
-    // A classificação ainda não diz se o resultado da pessoa foi desfavorável; o edital que só dá recurso a esses fica sem resposta.
     public bool Conhece(ConfiguracaoPublicada configuracao, RecursoContraOResultado recurso)
     {
         ArgumentNullException.ThrowIfNull(configuracao);
         ArgumentNullException.ThrowIfNull(recurso);
 
-        return !TemHomologacaoDasInscricoes(configuracao)
-            && recurso.Parametros.QuemPodeRecorrer != QuemPodeRecorrer.SoQuemTeveResultadoDesfavoravel;
+        return ExigeCalculo(configuracao, recurso) || (!TemHomologacaoDasInscricoes(configuracao)
+            && recurso.Parametros.QuemPodeRecorrer != QuemPodeRecorrer.SoQuemTeveResultadoDesfavoravel);
     }
 
-    public Task<ParticipacaoNoResultado> ObterAsync(ResultadoRecorrivel resultado, Inscricao inscricao, CancellationToken cancellationToken)
+    private static bool ExigeCalculo(ConfiguracaoPublicada configuracao, RecursoContraOResultado recurso)
+    {
+        if (configuracao.Avaliacao.Classificacao is null) return false;
+        IEnumerable<Guid> itens = configuracao.Cronograma.CronogramaFases.SelectMany(static fase => fase.Produtos.Select(static produto => produto.Id))
+            .Concat(configuracao.Avaliacao.Etapas.SelectMany(static etapa => etapa.Produtos.Select(static produto => produto.Id)));
+        Guid[] correspondentes = [.. itens.Where(id => RecursoContraOResultado.Do(configuracao, id) is { } encontrado
+            && encontrado.Lugar == recurso.Lugar && encontrado.Parametros == recurso.Parametros
+            && encontrado.TiposDeDecisao.SequenceEqual(recurso.TiposDeDecisao))];
+        return correspondentes.Length > 0 && correspondentes.All(id => ConferenciaDaExigenciaDoCalculo.Conferir(configuracao, id).CalculoExigido);
+    }
+
+    public async Task<ParticipacaoNoResultado> ObterAsync(ResultadoRecorrivel resultado, Inscricao inscricao, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(resultado);
         ArgumentNullException.ThrowIfNull(inscricao);
 
-        return Task.FromResult(Participacao(resultado, inscricao));
+        IReadOnlyList<AtoDoProcesso> publicados = await atos.ListarDoProcessoAsync(inscricao.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false);
+        Guid ultimoAto = CorrecoesDosAtosDoProcesso.De(publicados).CadeiaDaPublicacao(resultado.Ato)[^1].Id;
+        ResultadoDaPessoaNaClassificacao? leitura = await resultados.ObterAsync(inscricao.ProcessoSeletivoId, ultimoAto, inscricao.Id, cancellationToken).ConfigureAwait(false);
+        return leitura is null ? Participacao(resultado, inscricao) : Participacao(resultado, leitura);
+    }
+
+    private static ParticipacaoNoResultado Participacao(ResultadoRecorrivel resultado, ResultadoDaPessoaNaClassificacao leitura)
+    {
+        if (leitura.Cursos.Count == 0) return ParticipacaoNoResultado.NaoParticipou;
+        DecisaoContestada classificacao = DecisaoContestada.Criar(
+            resultado.Recurso.Lugar, TipoMotivoDeDecisao.Classificacao, alvo: null, resultado.ChamadaId);
+        return ParticipacaoNoResultado.Com(new DecisaoDaPessoa(classificacao,
+            leitura.Sentido is { } sentido ? sentido == SentidoDoMotivo.Desfavoravel : null));
     }
 
     private static bool TemHomologacaoDasInscricoes(ConfiguracaoPublicada configuracao) =>

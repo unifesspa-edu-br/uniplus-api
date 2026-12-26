@@ -9,6 +9,7 @@ using NSubstitute;
 
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 
 /// <summary>A pessoa candidata consulta o resultado da classificação pela API, com o edital do PSR e o banco real.</summary>
@@ -51,6 +52,74 @@ public sealed class ResultadoDaPessoaCandidataEndpointTests(CascadingFixture fix
         resultado.GetProperty("prazoDeRecurso").GetProperty("prazoDeRecursoId").GetGuid().Should().Be(cenario.PrazoId);
     }
 
+    [Fact(DisplayName = "A publicação com cálculo gravado mostra a situação da pessoa")]
+    public async Task DepoisDoPreliminar_ComCalculoPublicado_MostraSituacao()
+    {
+        await using CenarioDosResultadosPeloEndpoint cenario = await CenarioDosResultadosPeloEndpoint.CriarAsync(fixture, comPreliminar: true, leituraReal: true);
+        await cenario.GravarCalculoPublicadoAsync();
+
+        JsonElement resultado = (await cenario.LerListaAsync()).EnumerateArray().Should().ContainSingle().Subject;
+
+        resultado.GetProperty("participou").GetBoolean().Should().BeTrue();
+        ConferirVagaNoCurso(resultado);
+    }
+
+    [Fact(DisplayName = "A leitura do cálculo publicado respeita a inscrição e o processo")]
+    public async Task LeituraReal_CalculoPublicado_RespeitaInscricaoEProcesso()
+    {
+        await using CenarioDosResultadosPeloEndpoint cenario = await CenarioDosResultadosPeloEndpoint.CriarAsync(fixture, comPreliminar: true, leituraReal: true);
+        await using CenarioDosResultadosPeloEndpoint outro = await CenarioDosResultadosPeloEndpoint.CriarAsync(fixture, comPreliminar: false, leituraReal: true);
+        (await cenario.LerCalculoAsync(cenario.ProcessoId, cenario.AtoId, cenario.InscricaoId)).Should().BeNull();
+        await cenario.GravarCalculoPublicadoAsync();
+
+        ResultadoDaPessoaNaClassificacao classificada = (await cenario.LerCalculoAsync(cenario.ProcessoId, cenario.AtoId, cenario.InscricaoId))!;
+        ResultadoDaPessoaNaClassificacao eliminada = (await cenario.LerCalculoAsync(cenario.ProcessoId, cenario.AtoId, cenario.InscricoesDoCalculo[^1]))!;
+        ResultadoDaPessoaNaClassificacao ausente = (await cenario.LerCalculoAsync(cenario.ProcessoId, cenario.AtoId, outro.InscricaoId))!;
+
+        classificada.Sentido.Should().Be(SentidoDoMotivo.Favoravel);
+        eliminada.Sentido.Should().Be(SentidoDoMotivo.Desfavoravel);
+        ausente.Cursos.Should().BeEmpty();
+        ausente.Parecer.Should().BeNull();
+        (await cenario.LerCalculoAsync(outro.ProcessoId, cenario.AtoId, cenario.InscricaoId)).Should().BeNull();
+    }
+
+    [Fact(DisplayName = "Um cálculo posterior não publicado não altera a situação publicada")]
+    public async Task LeituraReal_CalculoPosterior_MantemSituacaoPublicada()
+    {
+        await using CenarioDosResultadosPeloEndpoint cenario = await CenarioDosResultadosPeloEndpoint.CriarAsync(fixture, comPreliminar: true, leituraReal: true);
+        await cenario.GravarCalculoPublicadoAsync();
+        await cenario.GravarCalculoPosteriorAsync();
+
+        ResultadoDaPessoaNaClassificacao resultado = (await cenario.LerCalculoAsync(cenario.ProcessoId, cenario.AtoId, cenario.InscricaoId))!;
+
+        resultado.Sentido.Should().Be(SentidoDoMotivo.Favoravel);
+        resultado.Cursos.Should().ContainSingle().Which.Situacao.Should().Be(SituacaoNoCurso.Classificada);
+    }
+
+    [Fact(DisplayName = "Preliminar e definitivo mantêm seus próprios cálculos")]
+    public async Task LeituraReal_PreliminarEDefinitivo_DevolveCadaSituacao()
+    {
+        await using CenarioDosResultadosPeloEndpoint cenario = await CenarioDosResultadosPeloEndpoint.CriarAsync(fixture, comPreliminar: true, leituraReal: true);
+        await cenario.GravarCalculoPublicadoAsync();
+        Guid definitivo = await cenario.PublicarDefinitivoAsync();
+
+        ResultadoDaPessoaNaClassificacao primeira = (await cenario.LerCalculoAsync(cenario.ProcessoId, cenario.AtoId, cenario.InscricaoId))!;
+        ResultadoDaPessoaNaClassificacao ultima = (await cenario.LerCalculoAsync(cenario.ProcessoId, definitivo, cenario.InscricaoId))!;
+
+        primeira.Sentido.Should().Be(SentidoDoMotivo.Favoravel);
+        ultima.Sentido.Should().Be(SentidoDoMotivo.Desfavoravel);
+    }
+
+    [Fact(DisplayName = "O recurso restrito aceita a pessoa eliminada e recusa a classificada")]
+    public async Task RecursoRestrito_ComCalculoPublicado_UsaOSentido()
+    {
+        await using CenarioDosResultadosPeloEndpoint cenario = await CenarioDosResultadosPeloEndpoint.CriarAsync(fixture, comPreliminar: true, leituraReal: true);
+        await cenario.GravarCalculoPublicadoAsync();
+
+        (await cenario.ImpedimentoDoRecursoRestritoAsync(cenario.InscricoesDoCalculo[^1])).Should().BeNull();
+        (await cenario.ImpedimentoDoRecursoRestritoAsync(cenario.InscricaoId)).Should().Be(RecursoErrorCodes.ResultadoNaoDesfavoravel);
+    }
+
     private static void ConferirVagaNoCurso(JsonElement resultado)
     {
         JsonElement noCurso = resultado.GetProperty("cursos").EnumerateArray().Should().ContainSingle().Subject;
@@ -70,6 +139,18 @@ public sealed class ResultadoDaPessoaCandidataEndpointTests(CascadingFixture fix
 
         resposta.StatusCode.Should().Be(HttpStatusCode.NotFound);
         cenario.Calculo.ReceivedCalls().Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "Outra conta não consulta a inscrição nem o cálculo publicado")]
+    public async Task OutraConta_ComCalculoPublicado_RecusaSemLerCalculo()
+    {
+        await using CenarioDosResultadosPeloEndpoint cenario = await CenarioDosResultadosPeloEndpoint.CriarAsync(fixture, comPreliminar: true);
+        await cenario.GravarCalculoPublicadoAsync();
+
+        using HttpResponseMessage resposta = await cenario.ListarComoOutraPessoaAsync();
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        await cenario.Calculo.DidNotReceiveWithAnyArgs().ObterAsync(default, default, default, default);
     }
 
     private static async Task<(HttpStatusCode Status, string? Tipo, byte[] Corpo)> ReceberAsync(CenarioDosResultadosPeloEndpoint cenario)

@@ -17,20 +17,24 @@ using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
+using Unifesspa.UniPlus.Selecao.Application.Services.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.PublicacoesComContexto;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Recursos;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>
 /// O PSR com a inscrição da candidata enviada e, quando o teste publica, o resultado preliminar da classificação com o prazo de
-/// recurso. As requisições passam pela API inteira; só o cálculo ligado à publicação é simulado.
+/// recurso. As requisições passam pela API inteira; a leitura do cálculo pode ser simulada ou usar o banco.
 /// </summary>
 internal sealed class CenarioDosResultadosPeloEndpoint : IAsyncDisposable
 {
@@ -54,13 +58,15 @@ internal sealed class CenarioDosResultadosPeloEndpoint : IAsyncDisposable
 
     internal Guid PrazoId { get; private set; }
 
+    internal Guid[] InscricoesDoCalculo { get; private set; } = [];
+
     private string Resultados => $"/api/selecao/processos-seletivos/{ProcessoId}/inscricao/resultados";
 
-    internal static async Task<CenarioDosResultadosPeloEndpoint> CriarAsync(CascadingFixture fixture, bool comPreliminar)
+    internal static async Task<CenarioDosResultadosPeloEndpoint> CriarAsync(CascadingFixture fixture, bool comPreliminar, bool leituraReal = false)
     {
         IResultadoDaPessoaNaClassificacao calculo = Substitute.For<IResultadoDaPessoaNaClassificacao>();
         CenarioDosResultadosPeloEndpoint cenario = new(
-            fixture.Factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(
+            leituraReal ? fixture.Factory.WithWebHostBuilder(_ => { }) : fixture.Factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(
                 services => services.TrocarServicoDeTeste(ServiceDescriptor.Singleton(calculo)))),
             calculo);
         await cenario.PrepararAsync(comPreliminar);
@@ -100,6 +106,86 @@ internal sealed class CenarioDosResultadosPeloEndpoint : IAsyncDisposable
         Calculo.ObterAsync(ProcessoId, AtoId, InscricaoId, Arg.Any<CancellationToken>())
             .Returns(new ResultadoDaPessoaNaClassificacao(versao.Id, [noCurso], Parecer: null, Sentido: null));
     }
+
+    internal async Task GravarCalculoPublicadoAsync()
+    {
+        await using AsyncServiceScope escopo = _host.Services.CreateAsyncScope();
+        UniPlusDbContext banco = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
+        VersaoConfiguracao versao = await banco.VersoesConfiguracao.SingleAsync(item => item.ProcessoSeletivoId == ProcessoId);
+        AtoDoProcesso ato = await banco.AtosDoProcesso.SingleAsync(item => item.Id == AtoId);
+        CenarioDoCalculoDaClassificacao cenario = new(ProcessoId, versao.Id);
+        Guid[] outras = await cenario.InscreverAsync(banco, 4);
+        Guid eliminada = await EnviarOutraInscricaoAsync(escopo.ServiceProvider);
+        InscricoesDoCalculo = [InscricaoId, .. outras, eliminada];
+        CalculoDaClassificacao calculo = CriarCalculo(ato, versao, InscricoesDoCalculo, 1);
+        new CalculosDaClassificacaoRepository(banco).Adicionar(calculo);
+        banco.PublicacoesDoCalculo.Add(PublicacaoDoCalculo.Registrar(ato, calculo.Id, ItemDoCalculo(ato)));
+        await banco.SaveChangesAsync();
+    }
+
+    internal async Task<ResultadoDaPessoaNaClassificacao?> LerCalculoAsync(Guid processoId, Guid atoId, Guid inscricaoId)
+    {
+        await using AsyncServiceScope escopo = _host.Services.CreateAsyncScope();
+        return await escopo.ServiceProvider.GetRequiredService<IResultadoDaPessoaNaClassificacao>()
+            .ObterAsync(processoId, atoId, inscricaoId, CancellationToken.None);
+    }
+
+    internal async Task<string?> ImpedimentoDoRecursoRestritoAsync(Guid inscricaoId)
+    {
+        await using AsyncServiceScope escopo = _host.Services.CreateAsyncScope();
+        IServiceProvider servicos = escopo.ServiceProvider;
+        ResultadoRecorrivel resultado = (await servicos.GetRequiredService<LeituraDosResultadosRecorriveis>()
+            .ObterAsync(ProcessoId, PrazoId, CancellationToken.None)).Value!;
+        resultado = resultado with
+        {
+            Recurso = resultado.Recurso with
+            {
+                Parametros = resultado.Recurso.Parametros with { QuemPodeRecorrer = QuemPodeRecorrer.SoQuemTeveResultadoDesfavoravel },
+            },
+        };
+        Inscricao inscricao = (await servicos.GetRequiredService<IInscricaoRepository>().ObterPorIdAsync(inscricaoId))!;
+        return (await servicos.GetRequiredService<DireitoDaPessoaDeRecorrer>().ConferirAsync(resultado, inscricao, CancellationToken.None)).Error?.Code;
+    }
+
+    internal async Task GravarCalculoPosteriorAsync()
+    {
+        await using AsyncServiceScope escopo = _host.Services.CreateAsyncScope();
+        UniPlusDbContext banco = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
+        VersaoConfiguracao versao = await banco.VersoesConfiguracao.SingleAsync(item => item.ProcessoSeletivoId == ProcessoId);
+        AtoDoProcesso ato = await banco.AtosDoProcesso.SingleAsync(item => item.Id == AtoId);
+        CalculoDaClassificacao calculo = CriarCalculo(ato, versao, [.. InscricoesDoCalculo.Reverse()], 2);
+        new CalculosDaClassificacaoRepository(banco).Adicionar(calculo);
+        await banco.SaveChangesAsync();
+    }
+
+    internal async Task<Guid> PublicarDefinitivoAsync()
+    {
+        await using AsyncServiceScope escopo = _host.Services.CreateAsyncScope();
+        UniPlusDbContext banco = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
+        VersaoConfiguracao versao = await banco.VersoesConfiguracao.SingleAsync(item => item.ProcessoSeletivoId == ProcessoId);
+        AtoDoProcesso preliminar = await banco.AtosDoProcesso.SingleAsync(item => item.Id == AtoId);
+        ConfiguracaoPublicada configuracao = new EnvelopeCodec().Reidratar(versao).Value!.Configuracao;
+        FaseCronograma fase = configuracao.Cronograma.CronogramaFases.Single(f => f.Produtos.Any(p => p.Id == RecursoContraAClassificacaoDoPsr.ItemDoPreliminar(configuracao)));
+        Guid itemId = fase.Produtos.Single(p => p.Papel == PapelDaPublicacaoPrevista.Definitivo).Id;
+        AtoDoProcesso definitivo = RecursoContraAClassificacaoDoPsr.ResultadoPreliminar(versao, preliminar.DocumentoPrincipalId, outroItem: (configuracao, itemId));
+        CalculoDaClassificacao calculo = CriarCalculo(definitivo, versao, [.. InscricoesDoCalculo.Reverse()], 1);
+        banco.Add(definitivo);
+        new CalculosDaClassificacaoRepository(banco).Adicionar(calculo);
+        banco.PublicacoesDoCalculo.Add(PublicacaoDoCalculo.Registrar(definitivo, calculo.Id, ItemDoCalculo(definitivo)));
+        await banco.SaveChangesAsync();
+        return definitivo.Id;
+    }
+
+    private static CalculoDaClassificacao CriarCalculo(AtoDoProcesso ato, VersaoConfiguracao versao, Guid[] inscricoes, int numero)
+    {
+        Guid curso = new EnvelopeCodec().Reidratar(versao).Value!.Configuracao.Vagas.DistribuicaoVagas[0].OfertaCursoOrigemId;
+        return CalculoDaClassificacao.Registrar(ItemDoCalculo(ato), numero, new(versao.Id, Guid.CreateVersion7(), new string('b', 64)),
+            ResultadosDaClassificacaoDeTeste.Concluida(inscricoes, curso),
+            new("conta-ficticia", "Pessoa de teste", RecursoContraAClassificacaoDoPsr.PublicadoEm.AddMinutes(numero)));
+    }
+
+    private static OcorrenciaDoItemDoEdital ItemDoCalculo(AtoDoProcesso ato) =>
+        OcorrenciaDoItemDoEdital.Criar(ato.ProcessoSeletivoId, ato.ItemDoEdital!, ato.CicloDoItem!.Value);
 
     public async ValueTask DisposeAsync()
     {
@@ -149,5 +235,14 @@ internal sealed class CenarioDosResultadosPeloEndpoint : IAsyncDisposable
         await servicos.GetRequiredService<IInscricaoRepository>().AdicionarAsync(inscricao);
         await servicos.GetRequiredService<IComprovanteDaInscricaoRepository>().AdicionarComprovanteAsync(comprovante);
         InscricaoId = inscricao.Id;
+    }
+
+    private async Task<Guid> EnviarOutraInscricaoAsync(IServiceProvider servicos)
+    {
+        Inscricao inscricao = CenarioDaInscricaoGravada.NovaInscricao(PersonasDeTeste.KevinCarvalho, ProcessoId, "conta-da-outra-inscricao");
+        ComprovanteInscricao comprovante = CenarioDaInscricaoGravada.Enviar(inscricao, Guid.NewGuid().ToString("N")[..12]).Value!;
+        await servicos.GetRequiredService<IInscricaoRepository>().AdicionarAsync(inscricao);
+        await servicos.GetRequiredService<IComprovanteDaInscricaoRepository>().AdicionarComprovanteAsync(comprovante);
+        return inscricao.Id;
     }
 }

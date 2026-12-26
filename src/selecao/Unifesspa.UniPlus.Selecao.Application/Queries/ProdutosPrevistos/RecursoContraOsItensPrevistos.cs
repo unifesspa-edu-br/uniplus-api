@@ -15,11 +15,12 @@ public sealed class RecursoContraOsItensPrevistos(
     DireitoDaPessoaDeRecorrer direito)
 {
     /// <summary>
-    /// O texto do aviso. O prazo de recurso guarda a versão do edital vigente na publicação do resultado, e por isso retificar depois não resolve.
+    /// O texto do aviso. O prazo de recurso guarda a versão do edital vigente na publicação do resultado.
     /// </summary>
     internal const string NinguemConseguiraRecorrer =
-        "Se este resultado for publicado agora, ninguém conseguirá recorrer dele pelo sistema, e retificar o edital depois não resolve. "
-        + "Antes de publicar, procure a equipe responsável pelo sistema.";
+        "O sistema pode não conseguir receber recursos contra este resultado. "
+        + "Na classificação, isso acontece quando o cálculo não está ligado à publicação e não é possível identificar quem pode recorrer. "
+        + "Antes de publicar, procure a equipe responsável pelo sistema; retificar o edital depois não altera o prazo aberto.";
 
     internal async Task<Result<RecursosContraOsPreliminares>> LerAsync(
         Guid processoSeletivoId, DateTimeOffset instante, ConfiguracaoPublicada configuracao, CiclosDosItensDoEdital ciclos, CancellationToken cancellationToken)
@@ -57,7 +58,7 @@ public sealed class RecursoContraOsItensPrevistos(
         return Result<IReadOnlyList<(AtoDoProcesso, ConfiguracaoPublicada)>>.Success(lidas);
     }
 
-    /// <summary>O aviso do item ainda não publicado; nulo quando não cabe recurso contra ele ou quando o sistema consegue recebê-lo.</summary>
+    /// <summary>O aviso do item ainda não publicado; nulo quando não cabe recurso ou quando a configuração garante seu recebimento.</summary>
     internal string? AvisoAntesDePublicar(ConfiguracaoPublicada configuracao, Guid itemId) =>
         RecursoContraOResultado.Do(configuracao, itemId) is { } recurso && !direito.RecebeRecurso(configuracao, recurso)
             ? NinguemConseguiraRecorrer
