@@ -8,6 +8,7 @@ using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -23,6 +24,9 @@ using Chamada = Unifesspa.UniPlus.Ingresso.Domain.Entities.Chamada;
 
 /// <summary>Um cadastro que a banca analisa, com os arquivos que a pessoa enviou na inscrição ou na convocação.</summary>
 internal sealed record CadastroComArquivos(Guid CadastroId, Guid InscricaoId, IReadOnlyList<ArquivoDaApresentacao> Arquivos);
+
+/// <summary>Uma das exigências da etapa: como se monta e o grupo por cujos membros ela se repete, quando se repete.</summary>
+internal sealed record FormaExigida(Func<DocumentoExigidoDeTeste, DocumentoExigidoDeTeste> Montar, string? Grupo = null);
 
 /// <summary>
 /// O processo em que a etapa da banca exige um laudo de quem foi convocado na ampla concorrência, e as inscrições convocadas que o
@@ -76,6 +80,31 @@ internal sealed class ArquivosDoCadastroDeTeste : IAsyncDisposable
             _ = PreAnaliseDeTeste.DeclararComAsTresBancas(processo);
             return ExigirNaEtapa(processo, analise, condicao);
         });
+
+    /// <summary>A análise documental com várias exigências na etapa, cada uma montada a partir do mesmo ponto de partida.</summary>
+    /// <param name="preparar">O que o processo precisa declarar antes das exigências, como o grupo que elas repetem.</param>
+    internal static Task<ArquivosDoCadastroDeTeste> CriarNaAnaliseDocumentalAsync(
+        CascadingFixture fixture, IReadOnlyList<FormaExigida> exigencias, Action<ProcessoSeletivo>? preparar = null) =>
+        CriarAsync(fixture, TipoDeBanca.AnaliseDocumental, processo =>
+        {
+            preparar?.Invoke(processo);
+            EtapaProcesso analise = processo.Etapas.Single();
+            _ = PreAnaliseDeTeste.DeclararComAsTresBancas(processo);
+            return ExigirNaEtapa(processo, analise, PapelDoFormularioDeTeste.Inscricao, exigencias);
+        });
+
+    /// <summary>Grava, no envio da inscrição, um membro do grupo, com o parentesco dele.</summary>
+    internal async Task IncluirMembroAsync(CadastroComArquivos cadastro, string grupo, string membro, int ordem, string parentesco)
+    {
+        (Guid inscricao, Guid envio) = (cadastro.InscricaoId, await EnvioDaInscricaoAsync(cadastro));
+        OcorrenciaDeGrupoDaInscricaoRecord ocorrencia = new()
+        { Id = Guid.CreateVersion7(), InscricaoId = inscricao, PreenchimentoId = envio, GrupoCodigo = grupo, MembroId = membro, Ordem = ordem };
+        RespostaDaInscricaoRecord resposta = Texto(inscricao, envio, CandidatoComoMembro.DadoParentesco, parentesco);
+        resposta.OcorrenciaId = ocorrencia.Id;
+        Designacoes.Contexto.OcorrenciasDeGrupoDaInscricao.Add(ocorrencia);
+        Designacoes.Contexto.RespostasDaInscricao.Add(resposta);
+        await Designacoes.Contexto.SaveChangesAsync();
+    }
 
     private static async Task<ArquivosDoCadastroDeTeste> CriarAsync(
         CascadingFixture fixture, TipoDeBanca banca, Func<ProcessoSeletivo, DocumentoExigido> exigir, bool comVotacao = false)
@@ -160,19 +189,25 @@ internal sealed class ArquivosDoCadastroDeTeste : IAsyncDisposable
 
     public ValueTask DisposeAsync() => Leitura.DisposeAsync();
 
-    // O público é o da modalidade da convocação, que o cadastro já informa: assim nenhuma resposta da inscrição o deixa indefinido.
     private static DocumentoExigido ExigirNaEtapa(ProcessoSeletivo processo, EtapaProcesso etapa, CondicaoGatilho? condicao,
-        PapelDoFormularioDeTeste formulario = PapelDoFormularioDeTeste.Inscricao)
+        PapelDoFormularioDeTeste formulario = PapelDoFormularioDeTeste.Inscricao) =>
+        ExigirNaEtapa(processo, etapa, formulario, [new(laudo => (condicao is null ? laudo : laudo.Condicional([condicao]))
+            .ComTipo(TipoDoDocumento, "Laudo médico", "SAUDE"))]);
+
+    // O público é o da modalidade da convocação, que o cadastro já informa: assim nenhuma resposta da inscrição o deixa indefinido.
+    private static DocumentoExigido ExigirNaEtapa(ProcessoSeletivo processo, EtapaProcesso etapa, PapelDoFormularioDeTeste formulario,
+        IReadOnlyList<FormaExigida> formas)
     {
         PublicoDasEtapasDeTeste.Declarar(processo, etapa, "MODALIDADE_CONVOCACAO");
-        DocumentoExigidoDeTeste laudo = DocumentoExigidoDeTeste.Novo().NaFase(processo.CronogramaFases.Single().Id).NaEtapa(etapa.Id)
-            .NoFormulario(formulario);
-        DocumentoExigido exigencia = (condicao is null ? laudo : laudo.Condicional([condicao]))
-            .ComTipo(TipoDoDocumento, "Laudo médico", "SAUDE").ComBasesLegais([DocumentoExigidoBaseLegal.Criar(
-                "Lei 12.711/2012, art. 3º", TipoAbrangencia.InternaEdital, StatusBaseLegal.Resolvido, null).Value!]).Criar().Value!;
-        Result definida = processo.DefinirDocumentosExigidosNosFormulariosMinimos([RegraDeComprovacao.CriarRegraDeDocumento(exigencia, 0).Value!]);
+        // Um ponto de partida por exigência: o que ele traz, como a base legal e os formatos, passa a ser dela e não se compartilha.
+        DocumentoExigidoDeTeste Partida() => DocumentoExigidoDeTeste.Novo().NaFase(processo.CronogramaFases.Single().Id).NaEtapa(etapa.Id)
+            .NoFormulario(formulario).ComBasesLegais([DocumentoExigidoBaseLegal.Criar(
+                "Lei 12.711/2012, art. 3º", TipoAbrangencia.InternaEdital, StatusBaseLegal.Resolvido, null).Value!]);
+        DocumentoExigido[] exigencias = [.. formas.Select(forma => forma.Montar(Partida()).Criar().Value!)];
+        Result definida = processo.DefinirDocumentosExigidosNosFormulariosMinimos([.. exigencias.Select((exigencia, ordem) =>
+            RegraDeComprovacao.CriarRegraDeDocumento(exigencia, ordem, grupoDoFormularioParaRepeticao: formas[ordem].Grupo).Value!)]);
         definida.IsSuccess.Should().BeTrue(definida.Error?.Message);
-        return exigencia;
+        return exigencias[0];
     }
 
     // O documento pertence ao envio do formulário que o pede: o da inscrição ou, quando é o da habilitação, o da convocação.
