@@ -30,7 +30,7 @@ public sealed class MotivosDaAnaliseDocumentalDeTesteTests
         EtapaProcesso etapa = Etapa();
         processo.DefinirCronogramaFases([fase], [], new([])).IsSuccess.Should().BeTrue();
         processo.DefinirEtapas([etapa], new([])).IsSuccess.Should().BeTrue();
-        MotivosDaAnaliseDocumentalDeTeste.Escolha(processo).Should().HaveCount(2);
+        MotivosDaAnaliseDocumentalDeTeste.Escolha(processo).Should().HaveCount(3);
     }
     [Fact]
     public void EscolhaDoProcesso_FaseEEtapaComBancaDocumental_IncluiMotivosDosDoisLugares()
@@ -40,7 +40,7 @@ public sealed class MotivosDaAnaliseDocumentalDeTesteTests
         processo.DefinirEtapas([Etapa()], new([])).IsSuccess.Should().BeTrue();
         MotivosDeDecisaoDoProcessoDeTeste.Escolha(processo)
             .Where(m => m.Escolhido.Tipo == TipoMotivoDeDecisao.AnaliseDocumental)
-            .Should().HaveCount(2).And.OnlyContain(m => m.Escolhido.Sentido == SentidoDoMotivo.Desfavoravel);
+            .Should().HaveCount(3).And.OnlyContain(m => m.Escolhido.Sentido == SentidoDoMotivo.Desfavoravel);
     }
 
     private static FaseCronograma Fase() => new ModeloDeFase("HABILITACAO", 1)

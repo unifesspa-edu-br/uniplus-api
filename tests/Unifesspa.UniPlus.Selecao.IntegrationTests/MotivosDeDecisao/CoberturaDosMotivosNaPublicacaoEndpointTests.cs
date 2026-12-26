@@ -14,14 +14,21 @@ using Microsoft.Extensions.DependencyInjection;
 
 using Outbox.Cascading;
 
+using Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
+using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 using Unifesspa.UniPlus.Testes.Compartilhado;
+
+using TipoFase = Unifesspa.UniPlus.Configuracao.Domain.Entities.TipoFase;
 
 /// <summary>
 /// A conferência de cobertura dos motivos na publicação pelo endpoint real, contra Postgres via Testcontainers
@@ -33,6 +40,8 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 [Trait("Category", "OutboxCapability")]
 public sealed class CoberturaDosMotivosNaPublicacaoEndpointTests : IAsyncLifetime
 {
+    private const string CodigoDaHabilitacao = "HABILITACAO";
+
     private readonly CascadingFixture _fixture;
     private readonly ChamadasDosMotivosDeTeste _chamadas;
 
@@ -113,6 +122,69 @@ public sealed class CoberturaDosMotivosNaPublicacaoEndpointTests : IAsyncLifetim
         IReadOnlyList<JsonElement> naVersao1 = await _chamadas.LerAsync(processoId, versao: 1);
         JsonElement publicado = naVersao1.Single(e => e.GetProperty("codigo").GetString() == desfavoravel.Codigo.Valor);
         publicado.GetProperty("descricao").GetString().Should().Be(desfavoravel.Descricao).And.NotBe(descricaoNova);
+    }
+
+    [Fact(DisplayName = "Habilitação em chamadas sem o motivo de quem não envia os documentos recusa a publicação citando a fase")]
+    public async Task Publicar_HabilitacaoEmChamadasSemMotivoDeFaltaDeEnvio_Recusa()
+    {
+        (Guid processoId, Guid documentoId) = await SemearProcessoComHabilitacaoAnalisadaAsync();
+        using HttpClient client = _fixture.Factory.CreateClient();
+        await IncluirMotivoComumNaHabilitacaoAsync(client, processoId);
+
+        using HttpResponseMessage recusada = await PublicarAsync(client, processoId, documentoId);
+
+        string corpo = Regex.Unescape(await recusada.Content.ReadAsStringAsync());
+        recusada.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity, corpo);
+        corpo.Should().Contain("uniplus.selecao.motivo_de_decisao.cobertura_insuficiente")
+            .And.Contain("precisa do motivo de quem não envia os documentos").And.Contain("Habilitação")
+            .And.NotContain("para justificar o indeferimento", "o motivo comum da banca foi escolhido");
+    }
+
+    private async Task<(Guid ProcessoId, Guid DocumentoId)> SemearProcessoComHabilitacaoAnalisadaAsync()
+    {
+        await using AsyncServiceScope scope = _fixture.Factory.Services.CreateAsyncScope();
+        UniPlusDbContext db = scope.ServiceProvider.GetRequiredService<UniPlusDbContext>();
+        TipoFase habilitacao = (await db.TiposFase.AsNoTracking().ToListAsync())
+            .Single(static f => string.Equals(f.Codigo.Valor, CodigoDaHabilitacao, StringComparison.Ordinal));
+        (ProcessoSeletivo processo, DocumentoAPublicar documento) = await ProcessoSeletivoPublicavelSeeder.SemearAsync(db, ComHabilitacaoAnalisada(habilitacao));
+        return (processo.Id, documento.Id);
+    }
+
+    private static OpcoesDoProcessoSeletivoPublicavel ComHabilitacaoAnalisada(TipoFase habilitacao) => new()
+    {
+        Nome = $"{nameof(Publicar_HabilitacaoEmChamadasSemMotivoDeFaltaDeEnvio_Recusa)} {Guid.CreateVersion7()}",
+        FasesAdicionais = [FaseDeHabilitacaoAnalisada(habilitacao)],
+        Complementar = static p => p.DefinirFormularioSemConjuntoBasico(
+            FormulariosDoProcessoDeTeste.Habilitacao, p.CronogramaFases.Single(static f => f.OrganizadaEmChamadas).Id, obrigatorio: true),
+    };
+
+    // A marca de chamadas vem do cadastro da fase, como na gravação do cronograma.
+    private static FaseCronograma FaseDeHabilitacaoAnalisada(TipoFase habilitacao) => FaseCronograma.Criar(
+        ChaveLocal.Criar("fase_habilitacao").Value!,
+        FaseDoCronogramaPublicavelDeTeste.OrigemNoEdital(CodigoDaHabilitacao).ComChamadas(habilitacao.Sinalizadores.OrganizadaEmChamadas) with { OrigemId = habilitacao.Id },
+        new DecisoesDeCronogramaDaFase(2, new(2026, 2, 1, 0, 0, 0, TimeSpan.Zero), new(2026, 2, 10, 0, 0, 0, TimeSpan.Zero), UnidadesDeTeste.Ceps),
+        new PublicacoesDaFase([], null, [TipoMotivoDeDecisao.AnaliseDocumental.Codigo()]),
+        [BancasDeTeste.DaFase(TipoDeBanca.AnaliseDocumental)]).Value!;
+
+    private async Task IncluirMotivoComumNaHabilitacaoAsync(HttpClient client, Guid processoId)
+    {
+        Guid motivoId = await SemearMotivoDaAnaliseDocumentalAsync();
+        Guid fase = await LugaresDoProcessoDeTeste.FaseAsync(_fixture.Factory.Services, processoId, CodigoDaHabilitacao);
+
+        using HttpResponseMessage inclusao = await EnviarAsync(
+            client, HttpMethod.Put, LugaresDoProcessoDeTeste.RotaDaFase(processoId, fase, motivoId), new { justificativa = (string?)null });
+        inclusao.StatusCode.Should().Be(HttpStatusCode.NoContent, await inclusao.Content.ReadAsStringAsync());
+    }
+
+    private async Task<Guid> SemearMotivoDaAnaliseDocumentalAsync()
+    {
+        MotivoDeDecisao motivo = MotivoDeDecisao.Criar(new CamposDoMotivo(TipoMotivoDeDecisao.AnaliseDocumental.Codigo(),
+            $"TEST_CDM_{Guid.NewGuid():N}"[..40].ToUpperInvariant(), "Documento ilegível", null, SentidoDoMotivo.Desfavoravel)).Value!;
+        await using AsyncServiceScope scope = _fixture.Factory.Services.CreateAsyncScope();
+        UniPlusDbContext db = scope.ServiceProvider.GetRequiredService<UniPlusDbContext>();
+        db.MotivosDeDecisao.Add(motivo);
+        await db.SaveChangesAsync();
+        return motivo.Id;
     }
 
     private async Task AlterarDescricaoNoCadastroAsync(Guid motivoId, string descricao)
