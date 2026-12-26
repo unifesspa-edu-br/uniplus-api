@@ -9,13 +9,9 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
-using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
-using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
-using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
-using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
@@ -94,11 +90,11 @@ public sealed class IdadeNoEnvioDaHabilitacaoEndpointTests(CascadingFixture fixt
     public async Task AbrirNaBanca_DepoisDoNovoEnvio_MostraAIdadeDoPrimeiroEnvio()
     {
         await using CandidataInscritaDeTeste candidata = await InscreverAsync(nameof(AbrirNaBanca_DepoisDoNovoEnvio_MostraAIdadeDoPrimeiroEnvio));
-        ConsultaDosConvocadosPelaRotaDeTeste presidencia = await ComPresidenciaDaBancaAsync(candidata.Processo);
+        PresidenciaDaBancaDeTeste presidencia = await PresidenciaDaBancaDeTeste.DesignarAsync(fixture, candidata.Processo);
         Guid convocacao = await ConvocarNaAmplaAsync(candidata);
         await EnviarECorrigirDepoisDoAniversarioAsync(candidata, convocacao);
 
-        JsonElement cadastro = await AbrirCadastroAsync(presidencia, convocacao);
+        JsonElement cadastro = await presidencia.AbrirCadastroAsync(convocacao);
 
         IdadeMostrada(cadastro).Should().Be("17");
         cadastro.GetProperty("itens").EnumerateArray().Select(static item => item.GetProperty("exigencia").GetProperty("nome").GetString())
@@ -150,29 +146,6 @@ public sealed class IdadeNoEnvioDaHabilitacaoEndpointTests(CascadingFixture fixt
 
     private static async Task<Guid> ConvocarNaAmplaAsync(CandidataInscritaDeTeste candidata) =>
         (await candidata.ConvocarAsync("AC", candidata.InscricaoId))[0];
-
-    // A presidência abre qualquer cadastro da banca, sem precisar assumi-lo.
-    private async Task<ConsultaDosConvocadosPelaRotaDeTeste> ComPresidenciaDaBancaAsync(ProcessoSeletivo processo)
-    {
-        ConsultaDosConvocadosPelaRotaDeTeste presidencia = new(fixture, new(fixture, processo));
-        await ConcessoesDeTeste.ConcederPermissoesNaUnidadeAsync(fixture.Factory.Services, presidencia.Conta, UnidadesDeTeste.Cga.OrigemId,
-            PermissaoSelecao.AvaliacoesAvaliar.Codigo, PermissaoSelecao.AvaliacoesConduzir.Codigo, PermissaoSelecao.AvaliacoesConsultar.Codigo);
-        await presidencia.Convocados.DesignarAsync(presidencia.Convocados.Bancas[0], new(TestAuthHandler.DefaultIssuer, presidencia.Conta));
-        await presidencia.Convocados.DefinirModoAsync(FormaDeEncaminhamento.Automatica);
-        return presidencia;
-    }
-
-    private static async Task<JsonElement> AbrirCadastroAsync(ConsultaDosConvocadosPelaRotaDeTeste presidencia, Guid convocacao)
-    {
-        ConvocadosParaAsBancasDeTeste bancas = presidencia.Convocados;
-        Guid encaminhamento = (await bancas.AguardarEncaminhamentosAsync(convocacao)).Single().Id;
-        Guid cadastro = await bancas.NoBancoAsync(db => db.AvaliacoesDaConvocacao
-            .Where(a => a.EncaminhamentoId == encaminhamento).Select(static a => a.Id).SingleAsync());
-        string resumo = await bancas.RotaDoResumoAsync(convocacao, bancas.Bancas[0]);
-        using HttpResponseMessage resposta = await presidencia.ObterAsync(
-            resumo.Replace("resumo-das-avaliacoes", $"avaliacoes/{cadastro}", StringComparison.Ordinal));
-        return await ConsultaDosConvocadosPelaRotaDeTeste.CorpoAsync(resposta);
-    }
 
     private static string? IdadeMostrada(JsonElement cadastro) => cadastro.GetProperty("dadosCalculados").EnumerateArray()
         .SelectMany(static pessoa => pessoa.GetProperty("itens").EnumerateArray())
