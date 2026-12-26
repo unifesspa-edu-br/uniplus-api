@@ -38,6 +38,19 @@ public sealed class ObterPublicacaoDaOcorrenciaQueryHandlerTests
         await cenario.ConferirLeiturasNaoRealizadasAsync();
     }
 
+    [Fact(DisplayName = "Depois de uma retificação, a publicação da chamada continua sendo lida pelo item da versão que ela fixou")]
+    public async Task Handle_RetificacaoDepoisDaChamada_DevolvePublicacao()
+    {
+        CenarioDaConsultaDaOcorrencia cenario = new();
+        AtoDoProcesso original = cenario.Publicar(cenario.BancaId);
+        cenario.ConfigurarPublicacao(cenario.BancaId, 1, original);
+        cenario.Retificar();
+
+        Result<IReadOnlyList<AtoDoProcessoDto>> resultado = await cenario.Consultar(cenario.BancaId);
+
+        resultado.Value!.Single().Id.Should().Be(original.Id);
+    }
+
     [Fact]
     public async Task Handle_PublicacaoComCorrecoes_DevolveOriginalESequencia()
     {
