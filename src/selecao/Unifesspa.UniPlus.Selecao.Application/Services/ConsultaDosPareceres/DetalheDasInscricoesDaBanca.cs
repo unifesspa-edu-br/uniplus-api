@@ -18,9 +18,6 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 internal sealed class DetalheDasInscricoesDaBanca(ILeitorDoCalculoDasInscricoes calculos, IPareceresDaClassificacaoRepository pareceres,
     IMotivoDeDecisaoDoProcessoRepository motivos, ConfiguracaoVigenteDoProcesso configuracoes)
 {
-    // O nome é da inscrição, não de cada curso, e só é lido depois de registrado o acesso.
-    private static readonly Dictionary<Guid, string?> SemNomes = [];
-
     /// <summary>As inscrições como na lista, sem as edições do ENEM.</summary>
     internal Task<IReadOnlyList<InscricaoComParecerDto>> DetalharAsync(
         CalculoDaClassificacao calculo, IReadOnlyList<LinhaDoParecer> linhas, DecisoesDaProjecao decisoes, CancellationToken ct) =>
@@ -86,33 +83,8 @@ internal sealed class DetalheDasInscricoesDaBanca(ILeitorDoCalculoDasInscricoes 
     {
         CalculoDaClassificacao lido = await calculos.LerAsync(calculo.ProcessoSeletivoId, calculo.Id, ids, ct).ConfigureAwait(false)
             ?? throw new InvalidOperationException("O cálculo lido no mesmo instante não foi encontrado.");
-        IReadOnlyDictionary<Guid, string> nomes = NomesDosCursosDoProcesso.De(edital.Vagas);
-        HashSet<Guid> comVaga = [.. lido.Inscricoes.Where(static inscricao => inscricao.TemVaga).Select(static inscricao => inscricao.InscricaoId)];
-        return lido.Ofertas.Where(static oferta => oferta.Participacoes.Count > 0)
-            .SelectMany(oferta =>
-            {
-                MontagemDasPessoasDoCalculo montagem = new(new(lido, oferta.OfertaCursoOrigemId, edital, []), decisoes, SemNomes);
-                return oferta.Participacoes.Select(participacao => (participacao.InscricaoId, Curso: CursoDaInscricaoAvaliadaDto.De(
-                    oferta.OfertaCursoOrigemId, nomes[oferta.OfertaCursoOrigemId],
-                    montagem.Montar(Pessoa(participacao, comVaga.Contains(participacao.InscricaoId)), participacao),
-                    edicoes(participacao, edital.Avaliacao))));
-            })
-            .OrderBy(static item => item.Curso.Opcao).ToLookup(static item => item.InscricaoId, static item => item.Curso);
+        return CursosDasInscricoesNoCalculo.De(lido, edital, decisoes, edicoes);
     }
-
-    private static PessoaDoCurso Pessoa(ParticipacaoNoCalculo participacao, bool temVaga) => new()
-    {
-        InscricaoId = participacao.InscricaoId,
-        NumeroInscricao = null,
-        NumeroDaOpcao = participacao.NumeroDaOpcao,
-        Posicao = participacao.Posicao,
-        Modalidades = participacao.Modalidades,
-        Eliminada = participacao.Situacao == SituacaoDaParticipacao.Eliminada,
-        EmDisputaPelaUltimaVaga = participacao.EmDisputaPelaUltimaVaga,
-        Vaga = participacao.Vaga is { } vaga ? new(vaga.ModalidadeDaVaga, vaga.ModalidadeUtilizada) : null,
-        TemVagaEmOutroCurso = temVaga && participacao.Vaga is null,
-        Colocacoes = [.. participacao.Colocacoes.Select(static item => new ColocacaoDaPessoaNaModalidade(item.Modalidade, item.Colocacao))],
-    };
 
     private static ParecerDaInscricaoAvaliadaDto Parecer(ParecerDaClassificacao parecer, SituacaoDoParecerNoCalculo situacao,
         Dictionary<(Guid VersaoId, Guid MotivoId), MotivoDeDecisaoDoProcesso> escolhidos) => new(
