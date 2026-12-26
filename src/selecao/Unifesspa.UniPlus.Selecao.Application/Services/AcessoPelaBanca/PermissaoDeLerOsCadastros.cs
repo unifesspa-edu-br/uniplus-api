@@ -10,11 +10,11 @@ using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 /// </summary>
 internal static class PermissaoDeLerOsCadastros
 {
-    /// <summary>Decide o pedido e registra o desfecho.</summary>
+    /// <summary>Registra a permissão que permite a leitura ou cada negativa quando nenhuma permite.</summary>
     /// <exception cref="RegistroDeAcessoNaoGravadoException">O registro exigido não foi gravado.</exception>
     internal static Task<ResultadoDoAcesso> ExigirAsync(
         IVerificadorDeAcesso verificador, AtoAutorizadoDaBanca ato, Guid processoId, CancellationToken cancellationToken) =>
-        ExigenciaDeAlgumaAlternativa.ExigirAsync(verificador, processoId, QueBastam(ato), cancellationToken);
+        ExigenciaDeAlgumaAlternativa.ExigirComTodasAsNegativasAsync(verificador, processoId, QueBastam(ato), cancellationToken);
 
     /// <summary>Se a pessoa pode ler, sem registrar acesso.</summary>
     internal static Task<ResultadoDoAcesso> PodeAsync(

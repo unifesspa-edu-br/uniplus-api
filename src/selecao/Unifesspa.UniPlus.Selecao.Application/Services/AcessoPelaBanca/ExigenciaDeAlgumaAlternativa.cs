@@ -28,6 +28,14 @@ internal static class ExigenciaDeAlgumaAlternativa
         return ExigenciaEmAlgumRecurso.ExigirAsync(verificador, ComRecurso(alternativas, processoId), cancellationToken);
     }
 
+    /// <summary>Registra a decisão que permite ou cada negativa das alternativas avaliadas.</summary>
+    internal static Task<ResultadoDoAcesso> ExigirComTodasAsNegativasAsync(IVerificadorDeAcesso verificador, Guid processoId,
+        IReadOnlyList<AlternativaDeAcesso> alternativas, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(alternativas);
+        return ExigenciaEmAlgumRecurso.ExigirComTodasAsNegativasAsync(verificador, ComRecurso(alternativas, processoId), cancellationToken);
+    }
+
     /// <summary>
     /// O desfecho do pedido sem registrar acesso: permitido por alguma alternativa, ou a recusa mais específica que alguma deu. A
     /// identidade incompleta e a permissão concedida encerram a busca; o impedimento e o aceite pendente valem quando nenhuma alternativa
