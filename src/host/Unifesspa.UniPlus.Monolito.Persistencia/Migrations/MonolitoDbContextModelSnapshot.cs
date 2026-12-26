@@ -13463,7 +13463,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.Property<DateTimeOffset?>("ApresentadoEm")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("apresentado_em")
-                        .HasComment("Recebe o fim do prazo e permanece se ele for reaberto.");
+                        .HasComment("Quando o arquivo passou a constar do que a pessoa apresentou: o fim do prazo do formulário ou a gravação da versão do recurso. Não muda depois.");
 
                     b.Property<string>("ChaveDefinitiva")
                         .HasMaxLength(500)
@@ -13597,7 +13597,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         {
                             t.HasComment("O arquivo de uma apresentação de documento da inscrição. O conteúdo fica no armazenamento privado, cifrado pelo próprio armazenamento; o nome original do arquivo não é guardado.");
 
-                            t.HasCheckConstraint("ck_arquivos_da_apresentacao_apresentado", "apresentado_em IS NULL OR (situacao IN ('VERIFICADO', 'SUBSTITUIDO', 'RETIRADO') AND apresentacao_correcao_id IS NULL)");
+                            t.HasCheckConstraint("ck_arquivos_da_apresentacao_apresentado", "apresentado_em IS NULL OR (situacao <> 'PENDENTE' AND apresentacao_correcao_id IS NULL)");
 
                             t.HasCheckConstraint("ck_arquivos_da_apresentacao_copias_so_no_solto", "situacao IN ('SUBSTITUIDO', 'RETIRADO') OR num_nonnulls(exigencia_id, recurso_id, grupo_codigo, membro_id) = 0");
 
@@ -16115,6 +16115,94 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             t.HasCheckConstraint("ck_dados_dos_formularios_origem_valores", "origem_valores IN ('CATALOGO', 'OPCOES_DO_PROCESSO', 'MUNICIPIOS_DO_FADA', 'UNIDADES_FEDERATIVAS', 'MUNICIPIOS_DA_PROVA_PRESENCIAL')");
 
                             t.HasCheckConstraint("ck_dados_dos_formularios_pagina_codigo_formato", "pagina_codigo ~ '^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$'");
+                        });
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.DecisaoContestadaNoRecurso", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasComment("Identificador da decisão contestada no recurso.");
+
+                    b.Property<string>("Alvo")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("alvo")
+                        .HasComment("Item de avaliação ou área do ENEM contestada.");
+
+                    b.Property<Guid?>("ChamadaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("chamada_id")
+                        .HasComment("Chamada em que a decisão foi tomada; nulo quando a decisão não é de uma chamada.");
+
+                    b.Property<Guid?>("EtapaProcessoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("etapa_processo_id")
+                        .HasComment("Etapa que tomou a decisão; nulo quando foi a fase.");
+
+                    b.Property<Guid>("InscricaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("inscricao_id")
+                        .HasComment("Inscrição do recurso.");
+
+                    b.Property<Guid>("ProcessoSeletivoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("processo_seletivo_id")
+                        .HasComment("Processo seletivo do recurso.");
+
+                    b.Property<Guid>("RecursoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("recurso_id")
+                        .HasComment("Recurso que contesta a decisão.");
+
+                    b.Property<string>("TipoDeDecisao")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("tipo_de_decisao")
+                        .HasComment("Tipo da decisão. Códigos: ISENCAO_DA_TAXA, HOMOLOGACAO_DAS_INSCRICOES, ANALISE_DOCUMENTAL, HETEROIDENTIFICACAO, AVALIACAO_BIOPSICOSSOCIAL, CLASSIFICACAO, GABARITO_DA_PROVA, NOTA_DA_ETAPA.");
+
+                    b.Property<string>("TipoDoAlvo")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("tipo_do_alvo")
+                        .HasComment("O que o recurso contesta dentro da decisão; nulo quando contesta a decisão inteira. Códigos: ITEM_AVALIACAO, AREA_ENEM.");
+
+                    b.Property<Guid?>("TipoFaseOrigemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tipo_fase_origem_id")
+                        .HasComment("Fase que tomou a decisão; nulo quando foi uma etapa.");
+
+                    b.Property<int>("VersaoEmQueEntrou")
+                        .HasColumnType("integer")
+                        .HasColumnName("versao_em_que_entrou")
+                        .HasComment("Número da versão do recurso em que a decisão passou a ser contestada.");
+
+                    b.HasKey("Id")
+                        .HasName("pk_decisoes_recorridas");
+
+                    b.HasAlternateKey("Id", "ProcessoSeletivoId", "InscricaoId")
+                        .HasName("uq_decisoes_recorridas_id_processo_inscricao");
+
+                    b.HasIndex("RecursoId", "ProcessoSeletivoId", "InscricaoId")
+                        .HasDatabaseName("ix_decisoes_recorridas_recurso_processo_inscricao");
+
+                    b.HasIndex("RecursoId", "TipoFaseOrigemId", "EtapaProcessoId", "TipoDeDecisao", "TipoDoAlvo", "Alvo", "ChamadaId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_decisoes_recorridas_recurso_decisao");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("RecursoId", "TipoFaseOrigemId", "EtapaProcessoId", "TipoDeDecisao", "TipoDoAlvo", "Alvo", "ChamadaId"), false);
+
+                    b.ToTable("decisoes_recorridas", "selecao", t =>
+                        {
+                            t.HasComment("Decisão que um recurso contesta. Entra com uma versão do recurso e nunca é alterada nem apagada.");
+
+                            t.HasCheckConstraint("ck_decisoes_recorridas_alvo", "(tipo_do_alvo IS NULL) = (alvo IS NULL)");
+
+                            t.HasCheckConstraint("ck_decisoes_recorridas_lugar", "num_nonnulls(tipo_fase_origem_id, etapa_processo_id) = 1");
+
+                            t.HasCheckConstraint("ck_decisoes_recorridas_versao", "versao_em_que_entrou >= 1");
                         });
                 });
 
@@ -21612,6 +21700,63 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.RecursoApresentado", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasComment("Identificador do recurso.");
+
+                    b.Property<DateTimeOffset>("ApresentadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("apresentado_em")
+                        .HasComment("Instante da primeira apresentação.");
+
+                    b.Property<Guid>("ComprovanteInscricaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("comprovante_inscricao_id")
+                        .HasComment("Último comprovante da inscrição na apresentação do recurso; guarda os dados da inscrição daquele momento.");
+
+                    b.Property<Guid>("InscricaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("inscricao_id")
+                        .HasComment("Inscrição de quem recorre.");
+
+                    b.Property<Guid>("PrazoDeRecursoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("prazo_de_recurso_id")
+                        .HasComment("Prazo em que o recurso foi apresentado.");
+
+                    b.Property<Guid>("ProcessoSeletivoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("processo_seletivo_id")
+                        .HasComment("Processo seletivo da inscrição e do prazo.");
+
+                    b.HasKey("Id")
+                        .HasName("pk_recursos_apresentados");
+
+                    b.HasAlternateKey("Id", "ProcessoSeletivoId", "InscricaoId")
+                        .HasName("uq_recursos_apresentados_id_processo_inscricao");
+
+                    b.HasIndex("ComprovanteInscricaoId")
+                        .HasDatabaseName("ix_recursos_apresentados_comprovante");
+
+                    b.HasIndex("InscricaoId", "PrazoDeRecursoId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_recursos_apresentados_inscricao_prazo");
+
+                    b.HasIndex("InscricaoId", "ProcessoSeletivoId")
+                        .HasDatabaseName("ix_recursos_apresentados_inscricao_processo");
+
+                    b.HasIndex("PrazoDeRecursoId", "ProcessoSeletivoId")
+                        .HasDatabaseName("ix_recursos_apresentados_prazo_processo");
+
+                    b.ToTable("recursos_apresentados", "selecao", t =>
+                        {
+                            t.HasComment("Recurso que a pessoa candidata apresentou num prazo. A linha nunca é alterada nem apagada; o conteúdo fica nas versões.");
+                        });
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.RecursoDaEtapa", b =>
                 {
                     b.Property<Guid>("Id")
@@ -23441,6 +23586,63 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.VersaoDoRecurso", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasComment("Identificador da versão.");
+
+                    b.Property<DateTimeOffset>("ApresentadaEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("apresentada_em")
+                        .HasComment("Instante em que a versão foi enviada.");
+
+                    b.Property<byte[]>("ConteudoCifrado")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("conteudo_cifrado")
+                        .HasComment("Respostas, aceites e relação dos documentos da versão, guardados cifrados.");
+
+                    b.Property<byte[]>("ConteudoHmac")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("conteudo_hmac")
+                        .HasComment("HMAC que prende o conteúdo cifrado a esta versão.");
+
+                    b.Property<string>("HashIntegridade")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character(64)")
+                        .HasColumnName("hash_integridade")
+                        .IsFixedLength()
+                        .HasComment("SHA-256 do que identifica a versão, mostrado no comprovante como código de verificação.");
+
+                    b.Property<int>("Numero")
+                        .HasColumnType("integer")
+                        .HasColumnName("numero")
+                        .HasComment("Posição da versão no recurso, a partir de 1; vale a de maior número.");
+
+                    b.Property<Guid>("RecursoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("recurso_id")
+                        .HasComment("Recurso a que a versão pertence.");
+
+                    b.HasKey("Id")
+                        .HasName("pk_versoes_do_recurso");
+
+                    b.HasIndex("RecursoId", "Numero")
+                        .IsUnique()
+                        .HasDatabaseName("ux_versoes_do_recurso_recurso_numero");
+
+                    b.ToTable("versoes_do_recurso", "selecao", t =>
+                        {
+                            t.HasComment("Versão de um recurso, com o conteúdo completo daquele envio. É também o comprovante; nunca é alterada nem apagada.");
+
+                            t.HasCheckConstraint("ck_versoes_do_recurso_numero", "numero >= 1");
+                        });
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.VotacaoDaAvaliacao", b =>
                 {
                     b.Property<Guid>("Id")
@@ -24029,6 +24231,9 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.HasKey("Id")
                         .HasName("pk_inscricoes");
 
+                    b.HasAlternateKey("Id", "ProcessoSeletivoId")
+                        .HasName("uq_inscricoes_id_processo");
+
                     b.HasIndex("CpfIndice")
                         .HasDatabaseName("ix_inscricoes_cpf_indice");
 
@@ -24211,6 +24416,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnName("pedido_id")
                         .HasComment("Pedido ao qual o preenchimento está ligado, quando houver.");
 
+                    b.Property<Guid?>("PrazoDeRecursoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("prazo_de_recurso_id")
+                        .HasComment("Prazo de recurso em que os documentos do preenchimento são enviados; vazio fora de recurso.");
+
                     b.Property<DateTimeOffset?>("PrazoEncerradoNoFim")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("prazo_encerrado_no_fim")
@@ -24244,6 +24454,14 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.HasIndex("InscricaoId")
                         .HasDatabaseName("ix_preenchimentos_do_formulario_inscricao");
 
+                    b.HasIndex("PrazoDeRecursoId")
+                        .HasDatabaseName("ix_preenchimentos_do_formulario_prazo_de_recurso");
+
+                    b.HasIndex("InscricaoId", "PrazoDeRecursoId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_preenchimentos_do_formulario_inscricao_prazo")
+                        .HasFilter("prazo_de_recurso_id IS NOT NULL");
+
                     b.HasIndex("InscricaoId", "FormularioCodigo", "RecursoId", "ConvocacaoId")
                         .IsUnique()
                         .HasDatabaseName("ux_preenchimentos_do_formulario_formulario")
@@ -24264,6 +24482,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             t.HasCheckConstraint("ck_preenchimentos_do_formulario_formulario_do_motivo", "motivo <> 'FORMULARIO' OR formulario_codigo IS NOT NULL");
 
                             t.HasCheckConstraint("ck_preenchimentos_do_formulario_motivo", "motivo IN ('FORMULARIO', 'CORRECAO_PEDIDA', 'CORRECAO_PELO_RECURSO', 'REENVIO_PEDIDO', 'IMPORTACAO')");
+
+                            t.HasCheckConstraint("ck_preenchimentos_do_formulario_recurso_e_prazo", "motivo <> 'FORMULARIO' OR (recurso_id IS NULL) = (prazo_de_recurso_id IS NULL)");
 
                             t.HasCheckConstraint("ck_preenchimentos_do_formulario_situacao", "situacao IN ('RASCUNHO', 'ENVIADO')");
                         });
@@ -30180,6 +30400,17 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasConstraintName("fk_dados_dos_formularios_processo_seletivo_processo_seletivo_id");
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.DecisaoContestadaNoRecurso", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.RecursoApresentado", null)
+                        .WithMany("Decisoes")
+                        .HasForeignKey("RecursoId", "ProcessoSeletivoId", "InscricaoId")
+                        .HasPrincipalKey("Id", "ProcessoSeletivoId", "InscricaoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_decisoes_recorridas_recurso");
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.DecisaoDaHomologacaoDaInscricao", b =>
                 {
                     b.HasOne("Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records.InscricaoRecord", null)
@@ -32955,6 +33186,32 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasConstraintName("fk_recebimentos_de_parte_do_envio_importacao");
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.RecursoApresentado", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.ComprovanteInscricao", null)
+                        .WithMany()
+                        .HasForeignKey("ComprovanteInscricaoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_recursos_apresentados_comprovante");
+
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records.InscricaoRecord", null)
+                        .WithMany()
+                        .HasForeignKey("InscricaoId", "ProcessoSeletivoId")
+                        .HasPrincipalKey("Id", "ProcessoSeletivoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_recursos_apresentados_inscricao");
+
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.PrazoDeRecurso", null)
+                        .WithMany()
+                        .HasForeignKey("PrazoDeRecursoId", "ProcessoSeletivoId")
+                        .HasPrincipalKey("Id", "ProcessoSeletivoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_recursos_apresentados_prazo");
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.RecursoDaEtapa", b =>
                 {
                     b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.EtapaProcesso", null)
@@ -33542,6 +33799,16 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasConstraintName("fk_versoes_configuracao_processo");
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.VersaoDoRecurso", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.RecursoApresentado", null)
+                        .WithMany("Versoes")
+                        .HasForeignKey("RecursoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_versoes_do_recurso_recurso");
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.VotacaoDaAvaliacao", b =>
                 {
                     b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.AvaliacaoDaConvocacao", null)
@@ -33685,6 +33952,12 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_preenchimentos_do_formulario_inscricoes");
+
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.PrazoDeRecurso", null)
+                        .WithMany()
+                        .HasForeignKey("PrazoDeRecursoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_preenchimentos_do_formulario_prazos_de_recurso");
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records.RespostaDaInscricaoRecord", b =>
@@ -34085,6 +34358,13 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ProdutoDaFase", b =>
                 {
                     b.Navigation("BancasQuePublicam");
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.RecursoApresentado", b =>
+                {
+                    b.Navigation("Decisoes");
+
+                    b.Navigation("Versoes");
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.RegraDeComprovacao", b =>
