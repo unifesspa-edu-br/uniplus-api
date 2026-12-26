@@ -186,7 +186,7 @@ public static class SelecaoInfrastructureRegistration
         services.AddScoped<IRecursosApresentados, RecursosApresentadosRepository>();
         services.AddScoped<IDocumentosDoRecurso, DocumentosDoRecursoRepository>();
         services.AddScoped<ITravaDaInscricao, TravaDaInscricao>();
-        services.AddScoped<IResultadoDaPessoaNaClassificacao, ResultadoDaClassificacaoSemCalculoLigado>();
+        services.AddScoped<IResultadoDaPessoaNaClassificacao, ResultadoDaPessoaNaClassificacaoPublicado>();
     }
 
     private static void AddCalculoDaClassificacao(this IServiceCollection services)

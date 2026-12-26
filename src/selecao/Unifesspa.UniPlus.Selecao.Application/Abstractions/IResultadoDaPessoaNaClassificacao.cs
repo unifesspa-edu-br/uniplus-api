@@ -18,8 +18,10 @@ public interface IResultadoDaPessoaNaClassificacao
 /// <param name="VersaoConfiguracaoId">A versão da configuração que o cálculo usou.</param>
 /// <param name="Cursos">Como a inscrição ficou em cada curso escolhido.</param>
 /// <param name="Parecer">O parecer sobre a inscrição, quando há.</param>
+/// <param name="Sentido">O sentido registrado no cálculo, nulo quando a inscrição não participou.</param>
 public sealed record ResultadoDaPessoaNaClassificacao(
-    Guid VersaoConfiguracaoId, IReadOnlyList<ResultadoDaPessoaNoCurso> Cursos, ParecerDaPessoaNaClassificacao? Parecer);
+    Guid VersaoConfiguracaoId, IReadOnlyList<ResultadoDaPessoaNoCurso> Cursos, ParecerDaPessoaNaClassificacao? Parecer,
+    SentidoDoMotivo? Sentido);
 
 /// <summary>Como a inscrição ficou num curso escolhido. A modalidade da vaga vem preenchida quando a situação é classificada.</summary>
 public sealed record ResultadoDaPessoaNoCurso(

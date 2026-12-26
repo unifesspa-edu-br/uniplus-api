@@ -29,23 +29,10 @@ internal static class CursosDasInscricoesNoCalculo
                 MontagemDasPessoasDoCalculo montagem = new(new(lido, oferta.OfertaCursoOrigemId, edital, []), decisoes, SemNomes);
                 return oferta.Participacoes.Select(participacao => (participacao.InscricaoId, Curso: CursoDaInscricaoAvaliadaDto.De(
                     oferta.OfertaCursoOrigemId, nomes[oferta.OfertaCursoOrigemId],
-                    montagem.Montar(Pessoa(participacao, comVaga.Contains(participacao.InscricaoId)), participacao),
+                    montagem.Montar(ListaDasPessoasDoCurso.PessoaDe(participacao, comVaga.Contains(participacao.InscricaoId)), participacao),
                     edicoes(participacao, edital.Avaliacao))));
             })
             .OrderBy(static item => item.Curso.Opcao).ToLookup(static item => item.InscricaoId, static item => item.Curso);
     }
 
-    private static PessoaDoCurso Pessoa(ParticipacaoNoCalculo participacao, bool temVaga) => new()
-    {
-        InscricaoId = participacao.InscricaoId,
-        NumeroInscricao = null,
-        NumeroDaOpcao = participacao.NumeroDaOpcao,
-        Posicao = participacao.Posicao,
-        Modalidades = participacao.Modalidades,
-        Eliminada = participacao.Situacao == SituacaoDaParticipacao.Eliminada,
-        EmDisputaPelaUltimaVaga = participacao.EmDisputaPelaUltimaVaga,
-        Vaga = participacao.Vaga is { } vaga ? new(vaga.ModalidadeDaVaga, vaga.ModalidadeUtilizada) : null,
-        TemVagaEmOutroCurso = temVaga && participacao.Vaga is null,
-        Colocacoes = [.. participacao.Colocacoes.Select(static item => new ColocacaoDaPessoaNaModalidade(item.Modalidade, item.Colocacao))],
-    };
 }
