@@ -22,6 +22,19 @@ public sealed class ConversaoDosEnumsDeContratoNoModeloTests
     private static readonly string[] PropriedadesComEnumDeContrato =
         ["Modalidade", "Alternativa", "Uso", "Formato", "Impressao", "Preferidas"];
 
+    private static readonly string[] ColunasDeRecusaSemOriginal =
+    [
+        "ArquivoDoModeloDeDocumento.MotivoDaRecusa",
+        "ArquivoDaApresentacao.MotivoDaRecusa",
+        "DocumentoAPublicar.MotivoDaRecusa",
+        "TermoAssinadoDaBanca.MotivoDaRecusa",
+    ];
+
+    private static readonly string[] CodigosDeRecusaSemOriginal =
+    [
+        "TAMANHO_EXCEDIDO", "FORMATO_NAO_CORRESPONDE", "PDF_COM_SENHA", "NAO_PASSOU_NA_VERIFICACAO_DE_SEGURANCA",
+    ];
+
     [Fact(DisplayName = "O percurso encontra propriedades no modelo do monólito")]
     public void PercursoEncontraPropriedadesNoModeloDoMonolito()
     {
@@ -47,16 +60,29 @@ public sealed class ConversaoDosEnumsDeContratoNoModeloTests
             + string.Join("\n", violacoes));
     }
 
-    [Fact]
+    [Fact(DisplayName = "Os comentários das colunas de enum listam os códigos aceitos")]
     public void Modelos_EnumsComCodigo_ComentamAColunaComAListaDeclarada()
     {
         using MonolitoDbContext monolito = new MonolitoDbContextDesignTimeFactory().CreateDbContext([]);
         using PortalDbContext portal = new PortalDbContextDesignTimeFactory().CreateDbContext([]);
         PontoDoModelo[] pontos = [.. PontosDoModelo.Em(monolito.GetService<IDesignTimeModel>().Model),
             .. PontosDoModelo.Em(portal.GetService<IDesignTimeModel>().Model)];
+        ConferirComentarios(pontos);
+    }
+
+    private static void ConferirComentarios(PontoDoModelo[] pontos)
+    {
+        foreach (string coluna in ColunasDeRecusaSemOriginal)
+        {
+            pontos.Where(p => p.GuardaEnumDeContrato && p.Descricao == coluna).Should().ContainSingle(coluna);
+        }
+
         foreach (PontoDoModelo ponto in pontos.Where(p => p.GuardaEnumDeContrato))
         {
-            ConferirComentario(ponto);
+            if (ColunasDeRecusaSemOriginal.Contains(ponto.Descricao, StringComparer.Ordinal))
+                ConferirComentarioDeRecusaSemOriginal(ponto);
+            else
+                ConferirComentario(ponto);
         }
     }
 
@@ -72,6 +98,22 @@ public sealed class ConversaoDosEnumsDeContratoNoModeloTests
         string descricao = comentario[..inicio];
         descricao.Should().NotContain("Código:").And.NotContain("Códigos:");
         ConferirOrdemDosCodigos(comentario, codigos, inicio + prefixo.Length);
+    }
+
+    private static void ConferirComentarioDeRecusaSemOriginal(PontoDoModelo ponto)
+    {
+        ponto.Comentario.Should().NotBeNull(ponto.Descricao);
+        string comentario = ponto.Comentario!;
+        string lista = $"Códigos: {string.Join(", ", CodigosDeRecusaSemOriginal)}.";
+        comentario.Should().EndWith(lista, ponto.Descricao);
+        string descricao = comentario[..^lista.Length];
+        descricao.Should().NotContain("Código:").And.NotContain("Códigos:");
+        foreach (string codigo in EnumsDeContrato.Declarados(ponto.TipoDoValor).Select(d => d.Codigo))
+        {
+            descricao.Should().NotContain(codigo, ponto.Descricao);
+            if (!CodigosDeRecusaSemOriginal.Contains(codigo, StringComparer.Ordinal))
+                comentario.Should().NotContain(codigo, ponto.Descricao);
+        }
     }
 
     private static void ConferirOrdemDosCodigos(string comentario, string[] codigos, int inicio)

@@ -57,7 +57,8 @@ public sealed class DocumentoAPublicarConfiguration : IEntityTypeConfiguration<D
         builder.Property(d => d.ObjectKeyConfirmado).HasMaxLength(500).HasComment("Chave da cópia gravada na confirmação, quando houver.");
         builder.Property(d => d.Situacao).HasMaxLength(20).HasComment("Situação do envio.").IsRequired();
         builder.Property(d => d.ETag).HasColumnName("etag").HasMaxLength(ETagDoArmazenamento.MaxLength).HasComment("ETag do arquivo enviado.");
-        builder.Property(d => d.MotivoDaRecusa).HasMaxLength(40).HasComment("Motivo da recusa na verificação.");
+        builder.Property(d => d.MotivoDaRecusa).AdmiteSomente(MotivosDeRecusaSemOriginal.Valores)
+            .HasMaxLength(40).HasComment("Motivo da recusa na verificação.");
         builder.Ignore(d => d.Mensagem);
         builder.Ignore(d => d.ChaveDefinitivaARemover);
         builder.Ignore(d => d.ChaveDefinitivaPrevista);

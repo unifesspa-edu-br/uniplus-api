@@ -49,7 +49,8 @@ public sealed class ArquivoDoModeloDeDocumentoConfiguration : IEntityTypeConfigu
     private static void ConfigurarEnvio(EntityTypeBuilder<ArquivoDoModeloDeDocumento> builder)
     {
         builder.Property(a => a.ETag).HasColumnName("etag").HasMaxLength(ETagDoArmazenamento.MaxLength).HasComment("ETag do arquivo enviado.");
-        builder.Property(a => a.MotivoDaRecusa).HasMaxLength(40).HasComment("Motivo da recusa do arquivo.");
+        builder.Property(a => a.MotivoDaRecusa).AdmiteSomente(MotivosDeRecusaSemOriginal.Valores)
+            .HasMaxLength(40).HasComment("Motivo da recusa do arquivo.");
         builder.Ignore(a => a.Mensagem);
         builder.Property(a => a.ExpiraEm).HasComment("Fim do prazo de envio.");
         builder.Property(a => a.TamanhoBytes).HasComment("Tamanho do arquivo em bytes.");

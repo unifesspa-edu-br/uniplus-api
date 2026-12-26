@@ -25,7 +25,8 @@ internal sealed class ArquivoDaApresentacaoConfiguration : IEntityTypeConfigurat
         {
             t.HasCheckConstraint("ck_arquivos_da_apresentacao_formato", $"formato IN ({SqlDosCodigosDeContrato.Lista<FormatoPermitido>()})");
             t.HasCheckConstraint("ck_arquivos_da_apresentacao_situacao", $"situacao IN ({SqlDosCodigosDeContrato.Lista<SituacaoDoArquivoDoCandidato>()})");
-            t.HasCheckConstraint("ck_arquivos_da_apresentacao_motivo_da_recusa", $"motivo_da_recusa IN ({SqlDosCodigosDeContrato.Lista<MotivoDeRecusaDoArquivo>()})");
+            t.HasCheckConstraint("ck_arquivos_da_apresentacao_motivo_da_recusa",
+                $"motivo_da_recusa IN ({SqlDosCodigosDeContrato.Lista(MotivosDeRecusaSemOriginal.Valores)})");
             string soltos = $"{SqlDosCodigosDeContrato.Literal(SituacaoDoArquivoDoCandidato.Substituido)}, {SqlDosCodigosDeContrato.Literal(SituacaoDoArquivoDoCandidato.Retirado)}";
             string verificado = SqlDosCodigosDeContrato.Literal(SituacaoDoArquivoDoCandidato.Verificado);
             t.HasCheckConstraint("ck_arquivos_da_apresentacao_documento_ou_solto",
@@ -66,7 +67,8 @@ internal sealed class ArquivoDaApresentacaoConfiguration : IEntityTypeConfigurat
             .HasComment("Quando a reconciliação pode republicar o pedido: a última publicação mais o prazo, que cresce a cada publicação.");
         builder.Property(a => a.ChaveDefinitiva).HasMaxLength(500)
             .HasComment("A chave do objeto promovido ao bucket definitivo; nula enquanto não verificado.");
-        builder.Property(a => a.MotivoDaRecusa).ClassificaComo(ClassificacaoDeProtecao.Pessoal).HasMaxLength(38)
+        builder.Property(a => a.MotivoDaRecusa).AdmiteSomente(MotivosDeRecusaSemOriginal.Valores)
+            .ClassificaComo(ClassificacaoDeProtecao.Pessoal).HasMaxLength(38)
             .HasComment("Por que a verificação recusou o arquivo; nulo fora da recusa.");
         builder.Property(a => a.HashSha256).HasMaxLength(64)
             .HasComment("O SHA-256 do conteúdo, calculado pelo verificador; nulo enquanto não verificado.");

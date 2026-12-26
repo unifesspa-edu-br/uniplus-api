@@ -35,6 +35,8 @@ public sealed class TraducoesDaVerificacaoTests
     [InlineData(MotivoDaRecusa.FormatoNaoCorresponde, MotivoDeRecusaDoArquivo.FormatoNaoCorresponde)]
     [InlineData(MotivoDaRecusa.PdfComSenha, MotivoDeRecusaDoArquivo.PdfComSenha)]
     [InlineData(MotivoDaRecusa.NaoPassouNaVerificacaoDeSeguranca, MotivoDeRecusaDoArquivo.NaoPassouNaVerificacaoDeSeguranca)]
+    [InlineData(MotivoDaRecusa.OriginalNaoCorresponde, MotivoDeRecusaDoArquivo.NaoEOArquivoGerado)]
+    [InlineData(MotivoDaRecusa.OriginalSemAcrescimo, MotivoDeRecusaDoArquivo.SemAssinatura)]
     [InlineData(MotivoDaRecusa.NaoSeAplica, null)]
     [InlineData((MotivoDaRecusa)999, null)]
     public void Motivos_ValorDoContrato_RetornaEquivalente(MotivoDaRecusa contrato, MotivoDeRecusaDoArquivo? dominio) =>
