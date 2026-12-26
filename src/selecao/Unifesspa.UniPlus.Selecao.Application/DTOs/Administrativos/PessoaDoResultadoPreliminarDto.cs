@@ -17,7 +17,7 @@ public enum ParticipacaoNoResultadoPreliminar
     Avaliada,
 
     /// <summary>Alguma análise ainda falta.</summary>
-    [CodigoDeContrato("PENDENTE", "Pendente", Descricao = "Falta concluir alguma análise, ou a pessoa ainda não foi à banca dela.")]
+    [CodigoDeContrato("PENDENTE", "Pendente", Descricao = "Falta concluir alguma análise, a pessoa ainda não foi à banca dela, ou nenhuma banca deste resultado a avalia.")]
     Pendente,
 
     /// <summary>O prazo terminou sem que ela concluísse o envio.</summary>

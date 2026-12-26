@@ -155,14 +155,14 @@ public sealed class SituacaoDosConvocadosTests
         dto.Analises.Should().BeEmpty();
     }
 
-    [Fact(DisplayName = "Quem o edital deixa fora de toda análise do resultado está avaliado e não aguarda encaminhamento")]
-    public async Task Produto_ForaDeTodaAnalise_AvaliadoENaoAguarda()
+    [Fact(DisplayName = "Quem o edital deixa fora de toda análise do resultado aparece pendente e não aguarda encaminhamento")]
+    public async Task Produto_ForaDeTodaAnalise_PendenteENaoAguarda()
     {
         _cenario.QueEnviou(_chamada, SemHeteroidentificacao);
 
         PessoaDoResultadoPreliminarDto dto = await ObterAsync(_chamada, _etapa.Produtos.Single().Id);
 
-        dto.Participacao!.Codigo.Should().Be(ParticipacaoNoResultadoPreliminar.Avaliada.Codigo());
+        dto.Participacao!.Codigo.Should().Be(ParticipacaoNoResultadoPreliminar.Pendente.Codigo());
         dto.Analises.Should().BeEmpty();
         (await AguardamAsync(_etapa.Produtos.Single().Id)).Should().Be(new AguardamEncaminhamentoDto(0, 0));
     }
