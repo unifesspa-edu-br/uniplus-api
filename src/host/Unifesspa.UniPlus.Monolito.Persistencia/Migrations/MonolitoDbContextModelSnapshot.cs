@@ -22130,6 +22130,88 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ResultadoDaAvaliacao", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasComment("Identificador do resultado.");
+
+                    b.Property<Guid>("AtoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("ato_id")
+                        .HasComment("Ato que publicou o preliminar da chamada.");
+
+                    b.Property<Guid?>("AvaliacaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("avaliacao_id")
+                        .HasComment("Avaliação cujo resultado foi publicado, vazia quando a pessoa não concluiu o envio.");
+
+                    b.Property<Guid?>("ConvocacaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("convocacao_id")
+                        .HasComment("Convocação do Ingresso de quem não concluiu o envio, sem chave estrangeira. Vazia quando há avaliação.");
+
+                    b.Property<Guid?>("InscricaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("inscricao_id")
+                        .HasComment("Inscrição de quem não concluiu o envio. Vazia quando há avaliação.");
+
+                    b.Property<string>("Origem")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("origem")
+                        .HasComment("Se o resultado vem do parecer da banca ou da falta de envio no prazo. Códigos: PARECER, SEM_ENVIO.");
+
+                    b.Property<Guid?>("ParecerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("parecer_id")
+                        .HasComment("Parecer da mesma avaliação que valia na publicação, vazio quando a pessoa não concluiu o envio.");
+
+                    b.HasKey("Id")
+                        .HasName("pk_resultados_das_avaliacoes");
+
+                    b.HasIndex("AvaliacaoId")
+                        .HasDatabaseName("ix_resultados_das_avaliacoes_avaliacao");
+
+                    b.HasIndex("InscricaoId")
+                        .HasDatabaseName("ix_resultados_das_avaliacoes_inscricao")
+                        .HasFilter("inscricao_id IS NOT NULL");
+
+                    b.HasIndex("AtoId", "AvaliacaoId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_resultados_das_avaliacoes_ato_avaliacao")
+                        .HasFilter("avaliacao_id IS NOT NULL");
+
+                    b.HasIndex("AtoId", "ConvocacaoId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_resultados_das_avaliacoes_ato_convocacao")
+                        .HasFilter("convocacao_id IS NOT NULL");
+
+                    b.HasIndex("AtoId", "InscricaoId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_resultados_das_avaliacoes_ato_inscricao")
+                        .HasFilter("inscricao_id IS NOT NULL");
+
+                    b.HasIndex("ParecerId", "AvaliacaoId")
+                        .HasDatabaseName("ix_resultados_das_avaliacoes_parecer")
+                        .HasFilter("parecer_id IS NOT NULL");
+
+                    b.ToTable("resultados_das_avaliacoes", "selecao", t =>
+                        {
+                            t.HasComment("O parecer ou a falta de envio que sustenta cada resultado em cada publicação do preliminar da chamada. Só recebe inclusão.");
+
+                            t.HasCheckConstraint("ck_resultados_das_avaliacoes_avaliacao", "(origem = 'SEM_ENVIO') = (avaliacao_id IS NULL)");
+
+                            t.HasCheckConstraint("ck_resultados_das_avaliacoes_convocacao", "num_nonnulls(avaliacao_id, convocacao_id) = 1 AND (convocacao_id IS NULL) = (inscricao_id IS NULL)");
+
+                            t.HasCheckConstraint("ck_resultados_das_avaliacoes_origem", "origem IN ('PARECER', 'SEM_ENVIO')");
+
+                            t.HasCheckConstraint("ck_resultados_das_avaliacoes_parecer", "(origem = 'PARECER') = (parecer_id IS NOT NULL)");
+                        });
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.SessaoAgendada", b =>
                 {
                     b.Property<Guid>("Id")
@@ -32609,6 +32691,35 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                     b.Navigation("Regra")
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ResultadoDaAvaliacao", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.AtoDoProcesso", null)
+                        .WithMany()
+                        .HasForeignKey("AtoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_resultados_das_avaliacoes_ato");
+
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.AvaliacaoDaConvocacao", null)
+                        .WithMany()
+                        .HasForeignKey("AvaliacaoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_resultados_das_avaliacoes_avaliacao");
+
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records.InscricaoRecord", null)
+                        .WithMany()
+                        .HasForeignKey("InscricaoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_resultados_das_avaliacoes_inscricao");
+
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.ParecerDaBanca", null)
+                        .WithMany()
+                        .HasForeignKey("ParecerId", "AvaliacaoId")
+                        .HasPrincipalKey("Id", "AvaliacaoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_resultados_das_avaliacoes_parecer");
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.SessaoAgendada", b =>
