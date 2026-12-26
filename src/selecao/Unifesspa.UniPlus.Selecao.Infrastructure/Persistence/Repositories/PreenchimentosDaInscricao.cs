@@ -18,6 +18,10 @@ internal static class PreenchimentosDaInscricao
     public static IEnumerable<PreenchimentoDoFormularioRecord> DaInscricao(this IEnumerable<PreenchimentoDoFormularioRecord> preenchimentos) =>
         preenchimentos.Where(static p => p.Motivo == MotivoDoPreenchimento.Formulario && p.RecursoId is null && p.ConvocacaoId is null);
 
+    /// <summary>Só o que a pessoa preencheu para uma convocação.</summary>
+    public static IQueryable<PreenchimentoDoFormularioRecord> DasConvocacoes(this IQueryable<PreenchimentoDoFormularioRecord> preenchimentos) =>
+        preenchimentos.Where(static p => p.Motivo == MotivoDoPreenchimento.Formulario && p.RecursoId == null && p.ConvocacaoId != null);
+
     /// <summary>Só os comprovantes da inscrição: o envio de uma convocação tem a numeração e a leitura dele.</summary>
     public static IQueryable<ComprovanteInscricao> DaInscricao(this IQueryable<ComprovanteInscricao> comprovantes) =>
         comprovantes.Where(static c => c.ConvocacaoId == null);

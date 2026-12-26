@@ -34,6 +34,19 @@ public sealed class EncerramentoDoPrazoTests(InscricaoDbFixture fixture)
         (await db.PreenchimentosDoFormulario.SingleAsync(p => p.Id == _cenario.PreenchimentoId)).PrazoEncerradoNoFim.Should().Be(CenarioDoEncerramentoDoPrazo.Fim);
     }
 
+    [Fact(DisplayName = "Dado um comprovante de convocação mais recente, quando o prazo da inscrição termina, então vale o comprovante da inscrição")]
+    public async Task Encerrar_ComprovanteDeConvocacaoMaisRecente_ValeODaInscricao()
+    {
+        await _cenario.PrepararAsync();
+        await _cenario.GravarComprovanteDeConvocacaoAsync();
+        _cenario.DefinirAgora(CenarioDoEncerramentoDoPrazo.Fim.AddDays(1));
+
+        await _cenario.EncerrarAsync(CenarioDoEncerramentoDoPrazo.Fim);
+
+        await using UniPlusDbContext db = fixture.CreateDbContext();
+        await ConferirArquivosDoComprovanteAsync(db);
+    }
+
     private async Task ConferirArquivosDoComprovanteAsync(UniPlusDbContext db)
     {
         (await db.ArquivosDaApresentacao.SingleAsync(a => a.Id == _cenario.ApresentadoId)).ApresentadoEm.Should().Be(CenarioDoEncerramentoDoPrazo.Fim);

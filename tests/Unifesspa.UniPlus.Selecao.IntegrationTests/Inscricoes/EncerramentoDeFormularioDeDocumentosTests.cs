@@ -92,7 +92,7 @@ public sealed class EncerramentoDeFormularioDeDocumentosTests(InscricaoDbFixture
         ProcessoSeletivoRepository processos = ProcessoSeletivoRepositoryDeTeste.Criar(db);
         EncerrarPrazoDoPreenchimentoCommandHandler handler = new(new EncerramentoDoPrazoRepository(db),
             RepositoriosDaInscricaoDeTeste.Inscricoes(db, fixture, relogio: relogio), db, relogio,
-            new PrazoDoFormularioResolver(processos, CenarioDeInscricaoPublicada.RegistroCodecs));
+            CenarioDoEncerramentoDoPrazo.FimDoPrazo(processos));
         await handler.Handle(new EncerrarPrazoDoPreenchimentoCommand(preenchimentoId, CenarioDoEncerramentoDoPrazo.Fim), CancellationToken.None);
     }
 }
