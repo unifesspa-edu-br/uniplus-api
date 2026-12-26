@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.Entities;
 
 using System.Linq.Expressions;
 
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Domain.Entities;
 using Unifesspa.UniPlus.Kernel.Domain.Interfaces;
 using Unifesspa.UniPlus.Regras.Enums;
@@ -33,6 +34,10 @@ public sealed class MotivoDeDecisaoDoProcesso : EntityBase, IAuditableEntity
     public string Descricao { get; private set; } = string.Empty;
 
     public string? Subclassificacao { get; private set; }
+
+    /// <summary>Se é o motivo de quem não enviou os documentos, que o sistema aplica e a banca não escolhe.</summary>
+    public bool EhDaFaltaDeEnvio =>
+        Tipo == TipoMotivoDeDecisao.AnaliseDocumental && Subclassificacao == SubclassificacaoDaAnaliseDocumental.SemEnvio.Codigo();
 
     public SentidoDoMotivo Sentido { get; private set; }
 

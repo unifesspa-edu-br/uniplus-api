@@ -32,8 +32,8 @@ public sealed class ExigenciaDaAnaliseDocumental : IExigenciaDeMotivos
         ArgumentNullException.ThrowIfNull(escolhidos);
         return Lugares(configuracao, lugares).Where(l => !l.Lugar.AvaliacaoIniciada && l.DeclaraOTipo && !escolhidos.Any(m =>
             m.Lugar == l.Lugar.Lugar && m.Tipo == Tipo && m.Sentido == SentidoDoMotivo.Desfavoravel
-            // O motivo com subclassificação tem uso próprio e não serve para a banca indeferir.
-            && m.Subclassificacao is null))
+            // O motivo de falta de envio é do sistema e não serve para a banca indeferir.
+            && !m.EhDaFaltaDeEnvio))
             .Select(static l => new FieldError(MotivosEscolhidos.CampoDosMotivos, new DomainError(MotivoDeDecisaoErrorCodes.CoberturaInsuficiente,
                 $"{l.Lugar.Descricao} tem banca que avalia a análise documental e precisa de ao menos um motivo desfavorável de '{Tipo.Rotulo()}' para justificar o indeferimento. Escolha, nela, um motivo desfavorável desse tipo que não seja o de falta de envio dos documentos.")));
     }

@@ -82,6 +82,17 @@ public sealed class RegistroDoParecerDaVotacaoTests
         Codigos(await caso.Cenario.Atos.RegistrarParecerAsync(caso.Cadastro, motivo)).Should().Equal(ParecerDaBancaErrorCodes.MotivoInvalido);
     }
 
+    [Fact(DisplayName = "O parecer da votação que usa o motivo de falta de envio é recusado e não é gravado")]
+    public async Task Registrar_MotivoDeFaltaDeEnvio_Recusa()
+    {
+        CenarioDeVotacaoDeTeste caso = await CenarioDeVotacaoDeTeste.Criar().DecididaAsync("DESFAVORAVEL");
+        Guid motivo = Motivo(caso, "SEM_ENVIO");
+        caso.Cenario.AtuarComo(caso.Cenario.Atos.Presidencia);
+
+        Codigos(await caso.Cenario.Atos.RegistrarParecerAsync(caso.Cadastro, motivo)).Should().Equal(ParecerDaBancaErrorCodes.MotivoInvalido);
+        caso.Cenario.Avaliacoes.DidNotReceiveWithAnyArgs().AdicionarParecer(default!);
+    }
+
     [Fact]
     public async Task Registrar_SemPermissaoDeConduzir_RespondeNaoEncontrado()
     {
@@ -132,9 +143,9 @@ public sealed class RegistroDoParecerDaVotacaoTests
     }
 
     /// <summary>Um motivo desfavorável do edital para a banca, devolvido pelo identificador que o pedido informa.</summary>
-    internal static Guid Motivo(CenarioDeVotacaoDeTeste caso)
+    internal static Guid Motivo(CenarioDeVotacaoDeTeste caso, string? subclassificacao = null)
     {
-        MotivoDeDecisaoDoProcesso motivo = caso.Cenario.Motivo(TipoMotivoDeDecisao.AnaliseDocumental, "M1");
+        MotivoDeDecisaoDoProcesso motivo = caso.Cenario.Motivo(TipoMotivoDeDecisao.AnaliseDocumental, "M1", subclassificacao: subclassificacao);
         caso.Cenario.Motivos.ListarDaVersaoPublicadaAsync(default, default, default).ReturnsForAnyArgs([motivo]);
         return motivo.MotivoDeDecisaoOrigemId;
     }

@@ -215,6 +215,18 @@ public sealed class ObterCadastroDaBancaQueryHandlerTests
         motivos.Select(static motivo => motivo.Codigo).Should().Equal("DOCUMENTO_ILEGIVEL", "RENDA_ACIMA");
     }
 
+    [Fact(DisplayName = "O motivo de falta de envio dos documentos não é oferecido à banca; os demais são")]
+    public async Task Handle_MotivoDeFaltaDeEnvio_NaoVaiABanca()
+    {
+        CenarioDaConsultaDosCadastros cenario = new(DeQuemAvalia);
+
+        IReadOnlyList<MotivoParaDecidirDto> motivos = await MotivosAsync(cenario,
+            cenario.Motivo(TipoMotivoDeDecisao.AnaliseDocumental, "NAO_ENVIOU", subclassificacao: "SEM_ENVIO"),
+            cenario.Motivo(TipoMotivoDeDecisao.AnaliseDocumental, "DOCUMENTO_ILEGIVEL"));
+
+        motivos.Select(static motivo => motivo.Codigo).Should().Equal("DOCUMENTO_ILEGIVEL");
+    }
+
     [Fact]
     public async Task Handle_MotivoDaVersao_TrazOQueOParecerCitaSemAJustificativaInterna()
     {

@@ -291,9 +291,9 @@ internal sealed partial class CenarioDaConsultaDosCadastros
     internal void Listar(params CadastroRecebido[] cadastros) =>
         Reader.ListarAsync(default!, default).ReturnsForAnyArgs(new PaginaDeCadastros(cadastros, null, null, cadastros.Length));
 
-    internal MotivoDeDecisaoDoProcesso Motivo(TipoMotivoDeDecisao tipo, string codigo, LugarDaDecisao? lugar = null)
+    internal MotivoDeDecisaoDoProcesso Motivo(TipoMotivoDeDecisao tipo, string codigo, LugarDaDecisao? lugar = null, string? subclassificacao = null)
     {
-        MotivoDeDecisao origem = MotivoDeDecisao.Criar(new(tipo.Codigo(), codigo, $"Descrição de {codigo}", null, SentidoDoMotivo.Desfavoravel)).Value!;
+        MotivoDeDecisao origem = MotivoDeDecisao.Criar(new(tipo.Codigo(), codigo, $"Descrição de {codigo}", subclassificacao, SentidoDoMotivo.Desfavoravel)).Value!;
         return MotivoDeDecisaoDoProcesso.Copiar(Processo.ProcessoId, lugar ?? LugarDaDecisao.DaEtapa(Etapa.Id), origem, 1, "Justificativa interna");
     }
 
