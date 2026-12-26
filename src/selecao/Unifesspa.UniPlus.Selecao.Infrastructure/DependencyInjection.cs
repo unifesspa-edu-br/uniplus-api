@@ -312,6 +312,7 @@ public static class SelecaoInfrastructureRegistration
         services.AddGeoClient();
         services.AddApiAcademicaClient();
         GeradorDePdf.GeradorDePdfRegistration.AddGeradorDePdf(services);
+        services.AddSingleton<IGeradorDePlanilha, GeradorDePlanilha.GeradorDePlanilhaOds>();
         services.AddScoped<IGovBrAuthService, GovBrAuthService>();
 
         // Acervo público (ADR-0132): a escrita, pela materialização da divulgação, e o endereço que
