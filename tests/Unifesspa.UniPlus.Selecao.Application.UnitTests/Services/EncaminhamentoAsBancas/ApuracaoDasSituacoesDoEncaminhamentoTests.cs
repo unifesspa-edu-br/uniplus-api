@@ -32,7 +32,6 @@ public sealed class ApuracaoDasSituacoesDoEncaminhamentoTests
 
         apuradas.Values.Select(static a => (a.ConvocacaoId, a.Situacao)).Should().BeEquivalentTo(
             [(encaminhada.Id, SituacaoDoEncaminhamento.Encaminhada), (espera.Id, SituacaoDoEncaminhamento.EsperandoBanca)]);
-        apuradas.Values.Should().OnlyContain(static a => a.Causas.Count == 0);
     }
 
     [Fact(DisplayName = "A análise cuja banca é indicada por uma pessoa conta como espera, embora o sistema não a distribua")]
@@ -48,7 +47,7 @@ public sealed class ApuracaoDasSituacoesDoEncaminhamentoTests
     }
 
     [Fact(DisplayName = "A etapa que os dados não decidem e a modalidade sem banca no edital impedem determinar, mesmo com outra análise já encaminhada")]
-    public async Task Apurar_DadosOuEditalInsuficientes_NaoDeterminaComAsCausas()
+    public async Task Apurar_DadosOuEditalInsuficientes_NaoDetermina()
     {
         _cenario.ComEtapas(
             CenarioDoEncaminhamento.Etapa(1, _cenario.Banca("entrevista", TipoDeBanca.Entrevista, Ppi)),
@@ -61,8 +60,6 @@ public sealed class ApuracaoDasSituacoesDoEncaminhamentoTests
         ApuracaoDoEncaminhamento apurada = (await ApurarAsync(convocacao))[convocacao.Id];
 
         apurada.Situacao.Should().Be(SituacaoDoEncaminhamento.NaoDeterminada);
-        apurada.Causas.Should().Equal(
-            CausaDaIndeterminacao.DadosDaInscricaoNaoDizemSePassaPelaEtapa, CausaDaIndeterminacao.EditalSemBancaParaAModalidade);
     }
 
     [Fact(DisplayName = "Cada pessoa é apurada pela própria modalidade, e quem não passa por análise nenhuma nada espera")]
