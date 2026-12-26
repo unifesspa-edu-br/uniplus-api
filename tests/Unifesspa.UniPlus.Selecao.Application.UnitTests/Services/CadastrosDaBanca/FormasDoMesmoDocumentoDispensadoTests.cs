@@ -80,6 +80,16 @@ public sealed class FormasDoMesmoDocumentoDispensadoTests
             .Where(static esperada => esperada.Aparece).Select(esperada => (esperada.Dado, 1, porEscola && porNome)));
     }
 
+    [Fact(DisplayName = "A resposta comum que sozinha não dispensa uma das formas não basta: aparecem todas")]
+    public async Task ComumQueNaoBasta_Todas()
+    {
+        IReadOnlyList<RespostaQueDispensouDto> linhas = (await ListarAsync(
+            Forma(obrigatoria: true, null, (0, Escola, "PUBLICA"), (1, NomeSocial, true)),
+            Forma(obrigatoria: true, null, (0, Escola, "PUBLICA"))))!;
+
+        Resumo(linhas).Should().BeEquivalentTo(new[] { (Escola, 1, true), (NomeSocial, 1, true) });
+    }
+
     [Fact(DisplayName = "Entre várias obrigatórias, vale a resposta que todas têm em comum, ainda que a facultativa saia por outra")]
     public async Task ComumAsObrigatorias()
     {
