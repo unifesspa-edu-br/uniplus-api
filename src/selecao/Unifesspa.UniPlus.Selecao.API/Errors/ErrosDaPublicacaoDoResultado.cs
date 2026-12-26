@@ -19,6 +19,8 @@ internal static class ErrosDaPublicacaoDoResultado
         Impedida(PublicacaoDoResultadoErrorCodes.DocumentoComAnexosDemais, "Documento com anexos demais"),
         Impedida(PublicacaoDoResultadoErrorCodes.DocumentoNaoGerado, "Documento do resultado não gerado"),
         Impedida(PublicacaoDoResultadoErrorCodes.DocumentoDesatualizado, "Documento do resultado desatualizado"),
+        Impedida(PublicacaoDoResultadoErrorCodes.ListaNaoSeAplica, "A publicação não recebe o documento do resultado"),
+        Impedida(PublicacaoDoResultadoErrorCodes.AssinanteDefinidoNaGeracao, "Quem assina vem do documento do resultado"),
     ];
 
     private static KeyValuePair<string, DomainErrorMapping> Impedida(string codigo, string titulo) =>

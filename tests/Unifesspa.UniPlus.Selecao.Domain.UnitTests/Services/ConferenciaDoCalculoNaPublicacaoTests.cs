@@ -11,6 +11,7 @@ using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities.ApoioDoCalculoDaClassificacao;
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.ClassificacaoDasInscricoes.PessoasDeTeste;
@@ -269,7 +270,7 @@ public sealed class ConferenciaDoCalculoNaPublicacaoTests
         _cenario.Avaliacao = Importada;
         _cenario.SemCalculo();
 
-        (await ConferirAsync()).Should().Be(CalculoNaPublicacaoConferido.SemCalculo);
+        (await ConferirAsync()).Should().Be(CalculoNaPublicacaoConferido.NaoExigidoPeloItem);
         await ExigirQueNaoProcurouOCalculoAsync();
         await ExigirQueNaoLeuPareceresAsync();
     }
@@ -298,9 +299,39 @@ public sealed class ConferenciaDoCalculoNaPublicacaoTests
         await ExigirQueNaoLeuPareceresAsync();
     }
 
+    [Fact(DisplayName = "Na publicação recusada no ciclo, com o documento informado, o item que não exige cálculo é dito assim")]
+    public async Task ConferirAsync_RecusadaNoCicloComDocumento_NaoExige()
+    {
+        _cenario.Avaliacao = Importada;
+
+        (await ConferirAsync(noCiclo: true, informaODocumento: true)).Should().Be(CalculoNaPublicacaoConferido.NaoExigidoPeloItem);
+        await ExigirQueNaoProcurouOCalculoAsync();
+    }
+
+    [Theory(DisplayName = "Na publicação recusada no ciclo que exige cálculo ou tem a configuração recusada, com o documento informado, nada se acrescenta")]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ConferirAsync_RecusadaNoCicloComDocumento_SemRecusasNovas(bool semPreenchimento)
+    {
+        if (semPreenchimento) _cenario.Vagas = CenarioDoCalculoNaPublicacao.SemOrdemDeOcupacao;
+
+        (await ConferirAsync(noCiclo: true, informaODocumento: true)).Should().Be(CalculoNaPublicacaoConferido.SemCalculo);
+        await ExigirQueNaoProcurouOCalculoAsync();
+    }
+
+    [Fact(DisplayName = "Na publicação recusada no ciclo, sem o documento informado, a exigência do cálculo não é apurada")]
+    public async Task ConferirAsync_RecusadaNoCicloSemDocumento_NaoApuraAExigencia()
+    {
+        // Numa versão sem a classificação, apurar a exigência lança exceção.
+        _cenario.Avaliacao = new AvaliacaoDeclarada([], [], classificacao: null);
+
+        (await ConferirAsync(noCiclo: true)).Should().Be(CalculoNaPublicacaoConferido.SemCalculo);
+    }
+
     [Fact(DisplayName = "Sem o item lido, porque o processo foi recusado, não há o que conferir")]
     public async Task ConferirAsync_ItemNaoLido_NaoConfere() =>
-        (await _cenario.Conferencia().ConferirAsync(Pedido(null), ProdutoDoEditalConferido.NaoConsultado, CancellationToken.None))
+        (await _cenario.Conferencia().ConferirAsync(
+            Pedido(null), ProdutoDoEditalConferido.NaoConsultado, informaODocumento: true, CancellationToken.None))
             .Should().Be(CalculoNaPublicacaoConferido.SemCalculo);
 
     private async Task<CalculoNaPublicacaoConferido> ExigirRecusasAsync(params string[] codigos)
@@ -345,12 +376,13 @@ public sealed class ConferenciaDoCalculoNaPublicacaoTests
 
     private static IEnumerable<string> Codigos(CalculoNaPublicacaoConferido resultado) => resultado.Recusas.Select(static recusa => recusa.Error.Code);
 
-    private Task<CalculoNaPublicacaoConferido> ConferirAsync(Guid? corrige = null, bool itemRecusado = false, bool noCiclo = false)
+    private Task<CalculoNaPublicacaoConferido> ConferirAsync(
+        Guid? corrige = null, bool itemRecusado = false, bool noCiclo = false, bool informaODocumento = false)
     {
         FieldError[] doItem = itemRecusado ? [new(null, new DomainError("uniplus.teste.item_recusado", "Item recusado."))] : [];
         return _cenario.Conferencia().ConferirAsync(
             Pedido(corrige), new(doItem, [], []) { Declarado = _cenario.Declarado(), PublicacaoNoCicloRecusada = noCiclo },
-            CancellationToken.None);
+            informaODocumento, CancellationToken.None);
     }
 
     private PedidoDoAtoConferido Pedido(Guid? corrige)

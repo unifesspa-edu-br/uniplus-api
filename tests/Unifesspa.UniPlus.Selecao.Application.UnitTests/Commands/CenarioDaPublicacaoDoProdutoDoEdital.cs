@@ -19,6 +19,7 @@ using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Application.Services.DocumentosDoResultado;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Contracts;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -110,6 +111,8 @@ public sealed class CenarioDaPublicacaoDoProdutoDoEdital
     public IUnitOfWork UnitOfWork { get; } = Substitute.For<IUnitOfWork>();
     public IPublicacoesDoCalculoRepository PublicacoesDoCalculo { get; } = Substitute.For<IPublicacoesDoCalculoRepository>();
 
+    public IDocumentosDoResultadoRepository DocumentosDoResultado { get; } = Substitute.For<IDocumentosDoResultadoRepository>();
+
     /// <summary>O último cálculo da classificação; sem configurar, não há nenhum.</summary>
     public ILeitorDoUltimoCalculoDaClassificacao UltimosCalculos { get; } = Substitute.For<ILeitorDoUltimoCalculoDaClassificacao>();
 
@@ -165,7 +168,8 @@ public sealed class CenarioDaPublicacaoDoProdutoDoEdital
             Conferencia(),
             new ConferenciaDoCalculoNaPublicacao(new(UltimosCalculos, comparacao: null!, pareceres: null!, alcance: null!)),
             new ConferenciaDosRecursosAntesDoDefinitivo(Recursos.RecursoDosItens()),
-            PublicacoesDoCalculo);
+            PublicacoesDoCalculo,
+            new ConferenciaDaListaDoResultado(DocumentosDoResultado, new ConferenciaDoDocumentoNaPublicacao(null!), Documentos));
 
     internal PublicacaoDoAtoDoProcesso Publicacao() => new(Atos, Prazos, PublicacoesDoCalculo, Resultados, Registro, UnitOfWork);
 

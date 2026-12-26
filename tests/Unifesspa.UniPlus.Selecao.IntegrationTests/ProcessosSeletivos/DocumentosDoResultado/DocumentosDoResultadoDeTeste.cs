@@ -1,5 +1,8 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.DocumentosDoResultado;
 
+using System.Security.Cryptography;
+using System.Text;
+
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
@@ -45,12 +48,17 @@ internal static class DocumentosDoResultadoDeTeste
     }
 
     /// <summary>O registro de um arquivo que o sistema já gravou.</summary>
-    internal static DocumentoAPublicar Gravado(Guid processoId, FormatoDeDocumento formato = FormatoDeDocumento.Pdf)
+    internal static DocumentoAPublicar Gravado(
+        Guid processoId, FormatoDeDocumento formato = FormatoDeDocumento.Pdf, string nome = "Resultado preliminar – Anexo I")
     {
-        DocumentoAPublicar documento = DocumentoAPublicar.IniciarGerado(processoId, "Resultado preliminar – Anexo I", formato, PrazoAte);
-        documento.RegistrarGerado(2048, new string('a', 64), GeradoEm);
+        DocumentoAPublicar documento = DocumentoAPublicar.IniciarGerado(processoId, nome, formato, PrazoAte);
+        documento.RegistrarGerado(2048, SomaFicticia(nome, formato), GeradoEm);
         return documento;
     }
+
+    // Cada arquivo tem a própria soma, para o teste distinguir qual foi publicado.
+    private static string SomaFicticia(string nome, FormatoDeDocumento formato) =>
+        Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes($"{nome}.{formato}")));
 
     /// <summary>Grava um documento na situação indicada; o pronto tem os arquivos com as inscrições dadas.</summary>
     internal static async Task<DocumentoDoResultado> GravarAsync(
@@ -91,5 +99,9 @@ internal static class DocumentosDoResultadoDeTeste
     }
 
     private static ArquivoGerado Arquivo(DocumentoDoResultado documento, AnexoDoResultado anexo, FormatoDeDocumento formato, Guid[] inscricoes) =>
-        new(anexo, 1, 1, Gravado(documento.ProcessoSeletivoId, formato), inscricoes);
+        new(anexo, 1, 1, Gravado(documento.ProcessoSeletivoId, formato, NomeDo(anexo)), inscricoes);
+
+    // Cada anexo tem o próprio nome: o ato não aceita dois anexos com o mesmo nome.
+    private static string NomeDo(AnexoDoResultado anexo) =>
+        anexo == AnexoDoResultado.ListaDeEspera ? "Resultado preliminar – Anexo II" : "Resultado preliminar – Anexo I";
 }

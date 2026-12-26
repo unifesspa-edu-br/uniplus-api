@@ -15,8 +15,11 @@ public interface IDadosDoAtoPublicado
     /// <summary>Data que o documento declara; não conta para prazo, vigência nem escolha do tipo de ato.</summary>
     DateOnly? DataDoAto { get; }
 
-    /// <summary>Quem assina o ato; ausente, a forma do pedido o recusa.</summary>
+    /// <summary>Quem assina o ato; ausente, a forma do pedido o recusa quando o assinante vem do pedido.</summary>
     string? Assinante { get; }
+
+    /// <summary>Falso quando os nomes de quem assina vêm de outro lugar, e o pedido não os traz.</summary>
+    bool AssinanteVemDoPedido => true;
 
     /// <summary>O documento a publicar confirmado que é o principal, sempre PDF.</summary>
     Guid? DocumentoPrincipalId { get; }

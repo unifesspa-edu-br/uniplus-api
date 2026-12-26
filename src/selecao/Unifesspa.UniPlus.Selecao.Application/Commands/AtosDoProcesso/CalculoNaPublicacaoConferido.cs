@@ -19,7 +19,12 @@ internal sealed record CalculoNaPublicacaoConferido(IReadOnlyList<FieldError> Re
     /// <summary>O último cálculo registrado para o item no ciclo, mesmo recusado; nulo quando não há ou não foi procurado.</summary>
     public Guid? UltimoCalculoId { get; init; }
 
+    /// <summary>Verdadeiro quando o item foi lido e não exige cálculo; falso quando a exigência não chegou a ser conferida.</summary>
+    public bool NaoExigido { get; init; }
+
     public static CalculoNaPublicacaoConferido SemCalculo { get; } = new([]);
+
+    public static CalculoNaPublicacaoConferido NaoExigidoPeloItem { get; } = new([]) { NaoExigido = true };
 
     public static CalculoNaPublicacaoConferido Recusado(params IEnumerable<DomainError> causas) =>
         new([.. causas.Select(static causa => new FieldError(null, causa))]);

@@ -29,4 +29,10 @@ public static class PublicacaoDoResultadoErrorCodes
     /// substituído, cujos arquivos já não valem.
     /// </summary>
     public const string DocumentoNaoGerado = "uniplus.selecao.documento_do_resultado.documento_nao_gerado";
+
+    /// <summary>A publicação não recebe o documento do resultado: corrige um ato, ou o item não exige o cálculo.</summary>
+    public const string ListaNaoSeAplica = "uniplus.selecao.documento_do_resultado.lista_nao_se_aplica";
+
+    /// <summary>O pedido de publicação informa o documento do resultado e também quem assina o ato.</summary>
+    public const string AssinanteDefinidoNaGeracao = "uniplus.selecao.documento_do_resultado.assinante_definido_na_geracao";
 }

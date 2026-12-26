@@ -61450,7 +61450,6 @@
       "PublicarProdutoDoEditalRequest": {
         "required": [
           "dataDoAto",
-          "assinante",
           "documentoPrincipalId"
         ],
         "type": "object",
@@ -61460,14 +61459,17 @@
             "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
             "format": "date"
           },
-          "assinante": {
-            "type": "string",
-            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
-          },
           "documentoPrincipalId": {
             "type": "string",
             "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
             "format": "uuid"
+          },
+          "assinante": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Obrigat\u00F3rio quando documentoDoResultadoId n\u00E3o \u00E9 informado; com ele, n\u00E3o \u00E9 enviado."
           },
           "numero": {
             "type": [
@@ -61500,6 +61502,14 @@
               "null",
               "string"
             ]
+          },
+          "documentoDoResultadoId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Documento do resultado pronto do item: o ato publica as planilhas dele, e o campo \u0060assinante\u0060 do ato recebe os nomes gravados no documento do resultado.",
+            "format": "uuid"
           }
         }
       },
