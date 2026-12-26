@@ -52,12 +52,13 @@ internal static class SessaoEsperandoBloqueio
     private static async Task<bool> HaSessoesEsperandoAsync(NpgsqlConnection conexao, string trechoDoComando, int quantas)
     {
         await using NpgsqlCommand comando = new(
-            "SELECT count(*) >= @quantas FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND query LIKE '%' || @trecho || '%'", conexao);
+            "SELECT count(*) >= @quantas FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock' AND query LIKE '%' || @trecho || '%'",
+            conexao);
         comando.Parameters.AddWithValue("quantas", quantas);
         comando.Parameters.AddWithValue("trecho", trechoDoComando);
         return await comando.ExecuteScalarAsync() is true;
     }
     private static NpgsqlCommand CriarComando(NpgsqlConnection conexao, string filtro) =>
-        new($"SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND {filtro})", conexao);
+        new($"SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock' AND {filtro})", conexao);
 
 }
