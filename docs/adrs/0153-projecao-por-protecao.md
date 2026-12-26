@@ -470,3 +470,21 @@ O sistema continua a guardar quem deu cada voto, com a proteção da Emenda 7.
 **Decisão.** Desde a publicação da chamada, quem tem designação vigente em banca de avaliação biopsicossocial do processo e a permissão correspondente vê as pessoas convocadas que passam por essa avaliação: nome, número da inscrição, modalidade da convocação e deficiência informada na inscrição. O laudo, o CID e os demais dados só abrem na banca à qual a pessoa foi encaminhada. Cada consulta registra quem acessou e de quem são os dados.
 
 **Consequências.** Esta consulta é exceção à regra de que a banca só vê as pessoas encaminhadas a ela. Encerrada a designação, o acesso termina.
+
+## Emenda (2026-12-26) — relação dos recursos para quem indica a banca
+
+**Contexto.** Quem indica a banca precisa saber que recursos esperam a indicação e quais modalidades a banca atende.
+
+**Decisão.** Quem tem a permissão de indicar a banca, na unidade que cuida dela, vê a relação dos recursos que aguardam banca: número da inscrição, nome, modalidade, chamada, data do recurso e análise contestada. Na análise sem banca dedicada, vê também qual banca deu o parecer. Não vê o texto, as respostas, os documentos nem o motivo do recurso, a deficiência, os laudos, nem quem avaliou a pessoa. Cada consulta fica registrada, como a da relação das pessoas de cada análise.
+
+**Consequências.** Não há permissão nova. A descrição de `selecao:bancas:indicar` passa a citar os recursos.
+
+**Referências.** UNI-REQ-0474 e 0477. [api#4307](https://github.com/unifesspa-edu-br/uniplus-api/issues/4307).
+
+## Emenda (2026-12-26) — quem deu o parecer, para quem atribui o recurso
+
+**Contexto.** O edital diz se o recurso é de quem avaliou ou só de outra pessoa, e a presidência pode designá-lo ou redesigná-lo. Para isso, precisa saber quem avaliou.
+
+**Decisão.** Na banca em que uma só pessoa decide o recurso, quem conduz a banca (presidência, vice ou quem os substitui) vê, em cada recurso dela, o nome de quem deu o último parecer e o de quem o substitui em exercício. Exige a permissão de conduzir o julgamento, na unidade e na banca, e designação em exercício, conferidas antes da leitura. O nome recebe a proteção e a cifra aplicáveis à avaliação, e cada consulta fica registrada. Ele não vai à pessoa candidata, à unidade que indica a banca, a mensagem de erro nem a registro técnico. Nada muda para os demais integrantes, que continuam vendo com quem está cada pessoa, nem no sigilo dos votos.
+
+**Consequências.** Na banca que declara o impedimento de quem avaliou, nada muda: a recusa continua sem dizer quem avaliou.

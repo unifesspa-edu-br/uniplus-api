@@ -519,3 +519,9 @@ Na forma `0.0.62`, as chaves `condicaoDoPublico` e `modalidadesDaConvocacao` sã
 ## Emenda 23 (2026-12-24) — a unidade das bancas da etapa na forma `0.0.67`
 
 **Decisão.** A versão publicada guarda, na etapa, a origem, o código, a sigla e o nome da unidade que cuida das bancas, juntos ou nenhum. As formas anteriores são lidas como estão, sem conversão; nelas, vale a unidade da fase. A unidade é reconferida no cadastro antes de congelar.
+
+## Emenda 24 (2026-12-26) — quem recebe o recurso, redesignação e edital dos itens na forma `0.0.68`
+
+**Decisão.** A forma `0.0.68` grava cinco chaves. Em cada banca: `bancaQueJulgaORecurso`, `criterioDeAtribuicaoDoRecurso`, `presidenciaPodeRedesignarAnalise` e `presidenciaPodeRedesignarRecurso`. Na identificação do processo: `tipoDeAtoDeReferenciaDaAnalise`. As cinco são obrigatórias nessa forma, com `null` quando o autor nada declarou; `null` não é «não». As formas anteriores são lidas como foram publicadas, sem as chaves e sem cobrança.
+
+**Consequências.** As versões publicadas mantêm a forma, os bytes e o resumo SHA-256. A exportação omite a chave com `null`.
