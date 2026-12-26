@@ -43,7 +43,7 @@ public sealed class RecursoApresentado : IForensicEntity
         ArgumentNullException.ThrowIfNull(inscricao);
         ArgumentNullException.ThrowIfNull(envio);
 
-        FieldError[] recusas = [.. RecusasDoRecurso.DoPrazo(prazo, agora), .. RecusasDoRecurso.DasDecisoes(envio.Decisoes, [])];
+        FieldError[] recusas = [.. RecusasDoRecursoApresentado.DoPrazo(prazo, agora), .. RecusasDoRecursoApresentado.DasDecisoes(envio.Decisoes, [])];
         if (recusas.Length > 0)
         {
             return Result<RecursoApresentado>.ValidationFailure(recusas);
@@ -105,7 +105,7 @@ public sealed class RecursoApresentado : IForensicEntity
             return Result<VersaoDoRecurso>.Success(VersaoAtual);
         }
 
-        FieldError[] recusas = [.. RecusasDoRecurso.DoPrazo(prazo, agora), .. RecusasDoRecurso.DasDecisoes(envio.Decisoes, DecisoesAtuais())];
+        FieldError[] recusas = [.. RecusasDoRecursoApresentado.DoPrazo(prazo, agora), .. RecusasDoRecursoApresentado.DasDecisoes(envio.Decisoes, DecisoesAtuais())];
         return recusas.Length > 0
             ? Result<VersaoDoRecurso>.ValidationFailure(recusas)
             : Result<VersaoDoRecurso>.Success(AcrescentarVersao(numeroDaInscricao, envio, agora));

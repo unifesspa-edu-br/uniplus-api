@@ -203,7 +203,7 @@ internal static class ProjecaoDosProdutosPrevistos
 
     private static PrazoDeRecursoAbertoDto? PrazoDeRecurso(CicloVigenteDoItem ciclo, IReadOnlyDictionary<Guid, PrazoDeRecurso> prazosPorAto) =>
         ciclo.Publicacao is { } publicacao && prazosPorAto.GetValueOrDefault(publicacao.Id) is { } prazo
-            ? new(prazo.InicioDaAdmissao, prazo.InicioDaContagem, prazo.FimExclusivo)
+            ? PrazoDeRecursoAbertoDto.De(prazo)
             : null;
 
     /// <summary>O ato do ciclo vigente com as correções dele, e as publicações dos ciclos que ele substituiu.</summary>

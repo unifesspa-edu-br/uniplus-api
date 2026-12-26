@@ -4,7 +4,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 
 /// <summary>As recusas do recurso que não dependem do formulário, na ordem em que a pessoa as recebe.</summary>
-public static class RecusasDoRecurso
+public static class RecusasDoRecursoApresentado
 {
     private const string CampoDasDecisoes = "decisoes";
 

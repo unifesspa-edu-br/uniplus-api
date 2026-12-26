@@ -160,7 +160,7 @@ public sealed class RecursoApresentadoTests
     [Fact(DisplayName = "As decisões fora das contestáveis são apontadas pela posição")]
     public void DasNaoContestaveis_ApontaAPosicao()
     {
-        FieldError recusa = RecusasDoRecurso.DasNaoContestaveis([DaFase, DaEtapa], [DaFase]).Should().ContainSingle().Which;
+        FieldError recusa = RecusasDoRecursoApresentado.DasNaoContestaveis([DaFase, DaEtapa], [DaFase]).Should().ContainSingle().Which;
 
         (recusa.Field, recusa.Error.Code).Should().Be(("decisoes[1]", RecursoErrorCodes.DecisaoNaoContestavel));
     }

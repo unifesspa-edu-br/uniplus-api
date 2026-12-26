@@ -5,6 +5,7 @@ using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.CadastrosDaBanca;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.NotasDoEnem;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.PareceresDaClassificacao;
+using Unifesspa.UniPlus.Selecao.Application.DTOs.Recursos;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.ResultadoDaChamada;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.VotacaoNasBancas;
 
@@ -103,6 +104,17 @@ public static class RecusasCitadasComCodigoPublico
     private static CausaDoImpedimentoDaPublicacaoDto[] Publicas(
         IReadOnlyList<CausaDoImpedimentoDaPublicacaoDto> causas, IDomainErrorMapper mapper) =>
         [.. causas.Select(causa => causa with { Codigo = Publico(causa.Codigo, mapper) })];
+
+    public static RecursoDaInscricaoDto ComCodigosPublicos(this RecursoDaInscricaoDto recurso, IDomainErrorMapper mapper)
+    {
+        ArgumentNullException.ThrowIfNull(recurso);
+        return recurso with
+        {
+            Impedimento = recurso.Impedimento is { } impedimento
+                ? impedimento with { Codigo = Publico(impedimento.Codigo, mapper) }
+                : null,
+        };
+    }
 
     private static string Publico(string codigo, IDomainErrorMapper mapper) => DomainErrorProblemDetailsFactory.CodigoPublicoDe(codigo, mapper);
 }
