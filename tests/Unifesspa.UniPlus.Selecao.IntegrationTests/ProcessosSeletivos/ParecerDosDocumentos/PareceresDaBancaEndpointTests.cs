@@ -5,7 +5,11 @@ using System.Text.Json;
 
 using AwesomeAssertions;
 
+using Microsoft.EntityFrameworkCore;
+
 using Unifesspa.UniPlus.Selecao.Application.Services.AnaliseDosCadastros;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.AtribuicaoDosCadastros;
 
@@ -14,6 +18,7 @@ using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.AtribuicaoDo
 public sealed class PareceresDaBancaEndpointTests(CascadingFixture fixture)
 {
     private const string Explicacao = "O documento exigido não foi apresentado.";
+    private const string InscricaoCancelada = "uniplus.selecao.inscricao.inscricao_cancelada";
 
     [Fact]
     public async Task Registrar_CadastroComigo_ConcluiEPassaAAparecerNaConsulta()
@@ -124,6 +129,25 @@ public sealed class PareceresDaBancaEndpointTests(CascadingFixture fixture)
     }
 
     [Fact]
+    public async Task Registrar_InscricaoCancelada_AConsultaAvisaEORegistroRecusa()
+    {
+        await using ParecerPelaRotaDeTeste cenario = await ParecerPelaRotaDeTeste.CriarAsync(fixture);
+        CadastroParaParecer cadastro = await cenario.NovoCadastroAsync(cenario.Designacao);
+        string etag = await cenario.ETagAsync(cadastro);
+        await CancelarInscricaoAsync(cenario, cadastro);
+
+        JsonElement aberto = await cenario.Leitura.CorpoAsync(
+            LeituraPelaRotaDeTeste.Cadastro(cadastro.AvaliacaoId), "cadastro-da-banca-aberto");
+        using HttpResponseMessage resposta = await cenario.RegistrarAsync(cadastro, cenario.CorpoIndeferido(cadastro, Explicacao), etag);
+
+        aberto.GetProperty("impedimentosDoParecer").EnumerateArray().Select(static item => item.GetProperty("codigo").GetString())
+            .Should().Equal(InscricaoCancelada);
+        resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        (await resposta.Content.ReadAsStringAsync()).Should().Contain(InscricaoCancelada);
+        (await cenario.PareceresAsync(cadastro)).Should().Be(0);
+    }
+
+    [Fact]
     public async Task Registrar_ConteudoInvalido_DevolveTodasAsRecusas()
     {
         await using ParecerPelaRotaDeTeste cenario = await ParecerPelaRotaDeTeste.CriarAsync(fixture);
@@ -230,6 +254,17 @@ public sealed class PareceresDaBancaEndpointTests(CascadingFixture fixture)
         CadastroParaParecer reenviado = await cenario.ReenviarAsync(cadastro);
         retido.Liberar();
         return (await registro, reenviado);
+    }
+
+    private static async Task CancelarInscricaoAsync(ParecerPelaRotaDeTeste cenario, CadastroParaParecer cadastro)
+    {
+        int canceladas = await cenario.Leitura.Cenario.Designacoes.Contexto.Set<InscricaoRecord>()
+            .Where(inscricao => inscricao.Id == cadastro.InscricaoId)
+            .ExecuteUpdateAsync(alteracao => alteracao
+                .SetProperty(inscricao => inscricao.Situacao, SituacaoInscricao.Cancelada)
+                .SetProperty(inscricao => inscricao.CanceladaEm, DateTimeOffset.UtcNow)
+                .SetProperty(inscricao => inscricao.CanceladaPor, "conta-ficticia-do-titular"));
+        canceladas.Should().Be(1);
     }
 
     private static object CorpoInvalido(ParecerPelaRotaDeTeste cenario, CadastroParaParecer cadastro) => new

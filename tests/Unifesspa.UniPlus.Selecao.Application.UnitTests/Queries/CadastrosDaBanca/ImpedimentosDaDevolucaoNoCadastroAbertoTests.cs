@@ -53,7 +53,7 @@ public sealed class ImpedimentosDaDevolucaoNoCadastroAbertoTests
     }
 
     [Fact]
-    public async Task Handle_InscricaoCanceladaDepoisDoParecer_AvisaSoNaDevolucao()
+    public async Task Handle_InscricaoCanceladaDepoisDoParecer_AvisaNaDevolucaoENoParecer()
     {
         CenarioDaConsultaDosCadastros cenario = new(DeQuemConduz);
         CadastroRecebido cadastro = Receber(cenario);
@@ -63,7 +63,7 @@ public sealed class ImpedimentosDaDevolucaoNoCadastroAbertoTests
         CadastroAbertoDto aberto = (await cenario.AbrirAsync(cadastro.Avaliacao.Id)).Value!;
 
         aberto.ImpedimentosDaDevolucao.Should().ContainSingle().Which.Codigo.Should().Be(InscricaoErrorCodes.InscricaoCancelada);
-        aberto.ImpedimentosDoParecer.Should().NotContain(static impedimento => impedimento.Codigo == InscricaoErrorCodes.InscricaoCancelada);
+        aberto.ImpedimentosDoParecer.Should().ContainSingle(static impedimento => impedimento.Codigo == InscricaoErrorCodes.InscricaoCancelada);
     }
 
     [Theory(DisplayName = "Na banca encerrada, o que impede devolver é só o encerramento, com o código e a mensagem da devolução")]

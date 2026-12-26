@@ -401,7 +401,7 @@ internal sealed partial class CenarioDaConsultaDosCadastros
         Avaliacoes, SituacaoDaBanca(), Inicio(),
         new(Processo.Inscricoes));
 
-    private ImpedimentosDoParecer DoParecer() => new(Conferencia(), _relogio);
+    private ImpedimentosDoParecer DoParecer() => new(Conferencia(), new(Processo.Inscricoes), _relogio);
 
     // Toda inscrição convocada tem o envio dela.
     private void PrepararOsDocumentos()
