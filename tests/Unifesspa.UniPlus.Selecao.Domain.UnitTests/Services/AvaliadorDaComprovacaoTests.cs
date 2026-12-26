@@ -6,9 +6,11 @@ using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.AnaliseDosDocumentos;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
@@ -18,6 +20,46 @@ using static CenariosDeComprovacao;
 /// <summary>Verifica situações e consequências das regras de comprovação.</summary>
 public sealed class AvaliadorDaComprovacaoTests
 {
+    [Theory(DisplayName = "A exigência indicada se avalia sem o vínculo; as demais, com ele")]
+    [InlineData(true, StatusResolucaoExigencia.AguardandoDados)]
+    [InlineData(false, StatusResolucaoExigencia.PendenteDeComprovacao)]
+    public void Resolver_ExigenciaComOuSemVinculo_DecidePelosDadosDoEnvio(bool semVinculo, StatusResolucaoExigencia esperada)
+    {
+        DocumentoExigido documento = DocumentoCondicional(ExigenciasDoVinculoAtivo.CodigoDoDado);
+        RegraDeComprovacao regra = RegraDeComprovacao.CriarRegraDeDocumento(documento, 0).Value!;
+        HashSet<Guid> semResposta = semVinculo ? [documento.Id] : [];
+
+        ResultadoDaComprovacao resultado = AvaliadorDaComprovacao.Resolver(Regras(regra), Dados(ExigenciasDoVinculoAtivo.CodigoDoDado, true),
+            SemApresentacoes, exigenciasSemVinculo: semResposta).Value!;
+
+        resultado.SituacoesPorExigencia[documento.Id].Should().Be(esperada);
+    }
+
+    [Fact(DisplayName = "Sem o vínculo, outra condição falsa continua afastando a exigência")]
+    public void Resolver_SemVinculoEOutraCondicaoFalsa_NaoExigeDocumento()
+    {
+        DocumentoExigido documento = DocumentoComOutraCondicao();
+        RegraDeComprovacao regra = RegraDeComprovacao.CriarRegraDeDocumento(documento, 0).Value!;
+        Dictionary<string, DadoResolvido> dados = Dados("SOLICITA_ATENDIMENTO_ESPECIALIZADO", false);
+
+        ResultadoDaComprovacao resultado = AvaliadorDaComprovacao.Resolver(Regras(regra), dados, SemApresentacoes,
+            exigenciasSemVinculo: new HashSet<Guid> { documento.Id }).Value!;
+
+        resultado.SituacoesPorExigencia[documento.Id].Should().Be(StatusResolucaoExigencia.NaoExigida);
+    }
+
+    [Fact(DisplayName = "A decisão da banca reavalia a exigência também sem o vínculo")]
+    public void NaoAtendidas_ExigenciaSemVinculo_ReavaliaSemODado()
+    {
+        DocumentoExigido documento = DocumentoCondicional(ExigenciasDoVinculoAtivo.CodigoDoDado);
+        RegraDeComprovacao regra = RegraDeComprovacao.CriarRegraDeDocumento(documento, 0).Value!;
+        AvaliacaoFormulario formulario = new(Dados(ExigenciasDoVinculoAtivo.CodigoDoDado, false), [], [], [], []);
+        ComprovacaoDoCadastro comprovacao = ComprovacaoDoCadastro.De(Regras(regra), formulario, SemApresentacoes,
+            new HashSet<Guid>(), new HashSet<Guid> { documento.Id }).Value!;
+
+        comprovacao.NaoAtendidas(static (_, _, _) => false).Should().ContainSingle(item => item.Regra.Id == regra.Id);
+    }
+
     [Fact(DisplayName = "A ausência das regras é erro de programação")]
     public void Resolver_RegrasNulas_Lanca()
     {
@@ -259,6 +301,16 @@ public sealed class AvaliadorDaComprovacaoTests
             .ComRequisitos(new RequisitosDoDocumento(Qualquer, null, null, null))
             .ComDados(null)
             .Criar().Value!;
+    private static DocumentoExigido DocumentoComOutraCondicao() => new Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios.DocumentoExigidoBuilder()
+        .ComTipo(new CopiaDoTipoDeDocumento(Guid.CreateVersion7(), "COD", "Nome", "CAT", ProtecaoDoDocumentoDeTeste.Pessoal))
+        .ComMomento(new MomentoDaExigencia(FaseId, null, FormularioDeTeste.FormularioDaInscricao))
+        .ComAplicabilidade(new AplicabilidadeDaExigencia(Aplicabilidade.Condicional, [
+            CondicaoGatilho.Criar(0, ExigenciasDoVinculoAtivo.CodigoDoDado, Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!,
+            CondicaoGatilho.Criar(0, "SOLICITA_ATENDIMENTO_ESPECIALIZADO", Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!,
+        ]))
+        .ComIndeferimento(new IndeferimentoDoDocumento(false, null, []))
+        .ComRequisitos(new RequisitosDoDocumento(Qualquer, null, null, null))
+        .ComDados(null).Criar().Value!;
     private static Dictionary<string, DadoResolvido> DadoNaoAplicavel(string codigo) =>
         new(StringComparer.Ordinal) { [codigo] = DadoResolvido.NaoAplicavel() };
 

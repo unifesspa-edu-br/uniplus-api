@@ -68,6 +68,36 @@ public sealed class ItensComVinculoAtivoTests
         Parecer(obtido, naoAceitar: null).Value!.Deferida.Should().BeTrue();
     }
 
+    [Fact(DisplayName = "Com dois formulários, cada documento segue a resposta registrada no envio do formulário dele")]
+    public async Task FormulariosComRespostasDiferentes_CadaDocumentoSegueSeuEnvio()
+    {
+        CondicaoGatilho condicao = CondicaoGatilho.Criar(0, ExigenciasDoVinculoAtivo.CodigoDoDado, Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!;
+        DocumentoExigido segundo = DocumentoExigidoDeTeste.Novo().NaEtapa(_cenario.Etapa.Id).NoFormulario(PapelDoFormularioDeTeste.Habilitacao)
+            .Condicional([condicao]).Criar().Value!;
+        RegraDeComprovacao regra = RegraDeComprovacao.CriarRegraDeDocumento(segundo, 1).Value!;
+        CadastroALer cadastro = await _cenario.ConvocarAsync(_cenario.Processo.Publicar([_cenario.Etapa], _doVinculo, regra));
+        _cenario.EnviarFormulario(cadastro, _doVinculo.DocumentoExigido!.FormularioCodigo.Valor);
+        _cenario.EnviarHabilitacao(cadastro, vinculo: new(true, DateTimeOffset.UnixEpoch));
+
+        ItensDoCadastro obtido = await _cenario.ListarItensAsync(cadastro);
+
+        ItemDoCadastroDto primeiroItem = DoVinculo(obtido);
+        ItemDoCadastroDto segundoItem = obtido.Itens.Single(item => item.Exigencia.Id == segundo.Id);
+        (primeiroItem.Indefinida, primeiroItem.Dispensada, primeiroItem.VinculoNaoVerificado).Should().Be((true, false, true));
+        (segundoItem.Indefinida, segundoItem.Dispensada, segundoItem.VinculoNaoVerificado).Should().Be((false, false, false));
+    }
+
+    [Fact(DisplayName = "Com um só formulário enviado com vínculo, o documento é pedido")]
+    public async Task UmFormularioComVinculo_DocumentoContinuaExigido()
+    {
+        CadastroALer cadastro = await _cenario.ConvocarAsync(_cenario.Processo.Publicar([_cenario.Etapa], _doVinculo));
+        _cenario.EnviarFormulario(cadastro, _doVinculo.DocumentoExigido!.FormularioCodigo.Valor, new(true, DateTimeOffset.UnixEpoch));
+
+        ItemDoCadastroDto item = DoVinculo(await _cenario.ListarItensAsync(cadastro));
+
+        (item.Indefinida, item.Dispensada, item.VinculoNaoVerificado).Should().Be((false, false, false));
+    }
+
     [Fact(DisplayName = "Sem resposta gravada o documento fica indefinido, nunca dispensado, com o aviso, e continua pedindo decisão")]
     public async Task SemResposta_Indefinido()
     {

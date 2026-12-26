@@ -5,6 +5,7 @@ using System.Text.Json;
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
@@ -44,6 +45,22 @@ public sealed class ExigenciasDoVinculoAtivoTests
         ExigenciasDoVinculoAtivo.FormulariosQueCitam(
             [Exigencia(PapelDoFormularioDeTeste.Habilitacao), Exigencia(PapelDoFormularioDeTeste.Habilitacao, "BAIXA_RENDA")], [Habilitacao])
             .Should().BeEmpty();
+
+    [Fact(DisplayName = "A exigência sem vínculo recebe os demais dados e a outra recebe todos")]
+    public void DadosDaExigencia_SemVinculo_RemoveSomenteOVinculo()
+    {
+        Guid semVinculo = Guid.NewGuid();
+        HashSet<Guid> exigenciasSemVinculo = [semVinculo];
+        DadoResolvido outroDado = DadoResolvido.NaoInformado();
+        Dictionary<string, DadoResolvido> dados = new(StringComparer.Ordinal)
+        {
+            [ExigenciasDoVinculoAtivo.CodigoDoDado] = DadoResolvido.Indeterminado(),
+            ["OUTRO_DADO"] = outroDado,
+        };
+        ExigenciasDoVinculoAtivo.DadosDaExigencia(semVinculo, dados, exigenciasSemVinculo)
+            .Should().ContainSingle().Which.Should().Be(new KeyValuePair<string, DadoResolvido>("OUTRO_DADO", outroDado));
+        ExigenciasDoVinculoAtivo.DadosDaExigencia(Guid.NewGuid(), dados, exigenciasSemVinculo).Should().BeSameAs(dados);
+    }
 
     private static DocumentoExigido Exigencia(PapelDoFormularioDeTeste formulario, params string[] dados) =>
         new DocumentoExigidoBuilder()

@@ -17,6 +17,19 @@ using static RegrasDeComprovacaoDeTeste;
 
 public sealed class AvaliadorDaComprovacaoRepeticaoTests
 {
+    [Fact(DisplayName = "A exigência por pessoa da família também se avalia sem o vínculo")]
+    public void Resolver_ExigenciaDaFamiliaSemVinculo_AguardaDados()
+    {
+        DocumentoExigido documento = DocumentoCondicional(ExigenciasDoVinculoAtivo.CodigoDoDado);
+        RegraDeComprovacao regra = RegraDeComprovacao.CriarRegraDeDocumento(documento, 0, grupoDoFormularioParaRepeticao: "COMPOSICAO_FAMILIAR").Value!;
+        Dictionary<string, IReadOnlyList<OcorrenciaDoGrupo>> ocorrencias = OcorrenciasDe("COMPOSICAO_FAMILIAR", Ocorrencia("membro_1"));
+
+        ResultadoDaComprovacao resultado = AvaliadorDaComprovacao.Resolver(Regras(regra), Dados(ExigenciasDoVinculoAtivo.CodigoDoDado, true),
+            SemApresentacoes, ocorrencias, exigenciasSemVinculo: new HashSet<Guid> { documento.Id }).Value!;
+
+        resultado.SituacoesDeExigenciaPorOcorrencia.Should().ContainSingle(s => s.DocumentoExigidoId == documento.Id && s.Situacao == StatusResolucaoExigencia.AguardandoDados);
+    }
+
     [Fact]
     public void Resolver_RegraReidratadaSemDocumento_RecusaConfiguracaoInvalida()
     {

@@ -18,16 +18,18 @@ public sealed record ComprovacaoDoCadastro
     private readonly AvaliacaoFormulario _formulario;
     private readonly IReadOnlyDictionary<Guid, IReadOnlyList<ApresentacaoDocumento>> _apresentacoes;
     private readonly IReadOnlySet<Guid> _exigenciasDeFasePosterior;
+    private readonly IReadOnlySet<Guid>? _exigenciasSemVinculo;
     private readonly ResultadoDaComprovacao _peloEnvio;
 
     private ComprovacaoDoCadastro(RegrasDeComprovacaoDaVersao regras, AvaliacaoFormulario formulario,
         IReadOnlyDictionary<Guid, IReadOnlyList<ApresentacaoDocumento>> apresentacoes,
-        IReadOnlySet<Guid> exigenciasDeFasePosterior, ResultadoDaComprovacao peloEnvio)
+        IReadOnlySet<Guid> exigenciasDeFasePosterior, ResultadoDaComprovacao peloEnvio, IReadOnlySet<Guid>? exigenciasSemVinculo)
     {
         _regras = regras;
         _formulario = formulario;
         _apresentacoes = apresentacoes;
         _exigenciasDeFasePosterior = exigenciasDeFasePosterior;
+        _exigenciasSemVinculo = exigenciasSemVinculo;
         _peloEnvio = peloEnvio;
     }
 
@@ -35,19 +37,20 @@ public sealed record ComprovacaoDoCadastro
     /// <param name="formulario">As respostas da pessoa candidata, já avaliadas.</param>
     /// <param name="apresentacoes">Os documentos enviados, por exigência.</param>
     /// <param name="exigenciasDeFasePosterior">As exigências que dependem de um dado que só se conhece em outra fase; a falta delas não conta para o resultado.</param>
+    /// <param name="exigenciasSemVinculo">As exigências avaliadas sem o vínculo ativo de graduação.</param>
     /// <returns>As recusas da avaliação das regras, quando elas ou as ocorrências do formulário são inválidas.</returns>
     public static Result<ComprovacaoDoCadastro> De(
         RegrasDeComprovacaoDaVersao regras, AvaliacaoFormulario formulario,
-        IReadOnlyDictionary<Guid, IReadOnlyList<ApresentacaoDocumento>> apresentacoes, IReadOnlySet<Guid> exigenciasDeFasePosterior)
+        IReadOnlyDictionary<Guid, IReadOnlyList<ApresentacaoDocumento>> apresentacoes, IReadOnlySet<Guid> exigenciasDeFasePosterior, IReadOnlySet<Guid>? exigenciasSemVinculo = null)
     {
         ArgumentNullException.ThrowIfNull(regras);
         ArgumentNullException.ThrowIfNull(formulario);
         ArgumentNullException.ThrowIfNull(apresentacoes);
         ArgumentNullException.ThrowIfNull(exigenciasDeFasePosterior);
-        Result<ResultadoDaComprovacao> peloEnvio = AvaliacaoDaInscricao.AvaliarComprovacao(regras, formulario, apresentacoes, exigenciasDeFasePosterior);
+        Result<ResultadoDaComprovacao> peloEnvio = AvaliacaoDaInscricao.AvaliarComprovacao(regras, formulario, apresentacoes, exigenciasDeFasePosterior, exigenciasSemVinculo);
         return peloEnvio.IsFailure
             ? Result<ComprovacaoDoCadastro>.Failure(peloEnvio.Error!)
-            : Result<ComprovacaoDoCadastro>.Success(new(regras, formulario, apresentacoes, exigenciasDeFasePosterior, peloEnvio.Value!));
+            : Result<ComprovacaoDoCadastro>.Success(new(regras, formulario, apresentacoes, exigenciasDeFasePosterior, peloEnvio.Value!, exigenciasSemVinculo));
     }
 
     public override string ToString() => nameof(ComprovacaoDoCadastro);
@@ -80,7 +83,7 @@ public sealed record ComprovacaoDoCadastro
     {
         // As regras e as ocorrências já foram conferidas na avaliação do envio, e a recusa não depende do critério.
         ResultadoDaComprovacao resultado =
-            AvaliacaoDaInscricao.AvaliarComprovacao(_regras, _formulario, aceita, _exigenciasDeFasePosterior).Value!;
+            AvaliacaoDaInscricao.AvaliarComprovacao(_regras, _formulario, aceita, _exigenciasDeFasePosterior, _exigenciasSemVinculo).Value!;
         return resultado.RegrasNaoAtendidas;
     }
 }

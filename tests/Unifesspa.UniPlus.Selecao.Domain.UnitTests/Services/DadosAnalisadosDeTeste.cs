@@ -8,7 +8,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 internal static class DadosAnalisadosDeTeste
 {
     internal static DadosAnalisados SemApresentarDocumento(this DadosQueAEtapaAnalisa daEtapa, AvaliacaoFormulario formulario) =>
-        daEtapa.ApurarComDocumentos(formulario, EntradaDaAvaliacaoDaInscricao.SemApresentacoes).Value!.Dados;
+        daEtapa.ApurarComDocumentos(formulario, EntradaDaAvaliacaoDaInscricao.SemApresentacoes, new HashSet<Guid>()).Value!.Dados;
 
     /// <summary>Se o dado é analisado no membro do grupo com a ocorrência informada.</summary>
     internal static bool Inclui(this DadosAnalisados analisados, string dado, string grupo, string ocorrenciaId) =>

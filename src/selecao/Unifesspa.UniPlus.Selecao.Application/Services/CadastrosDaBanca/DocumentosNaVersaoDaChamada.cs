@@ -87,7 +87,10 @@ internal sealed class DocumentosNaVersaoDaChamada
         EnvioDasRespostas? envio, IReadOnlyList<DatasDeReferenciaDosDados.DataDoDado> datas, IReadOnlyDictionary<string, DadoResolvido> daConvocacao)
     {
         DadosResolvidosDaInscricao resolvidos = _dados.Resolver(respostas, envio, datas, daConvocacao);
-        Result<DocumentosDaEtapa> apurado = _daEtapa.ApurarComDocumentos(resolvidos.FormularioAvaliado, cadastro.Arquivos.Apresentacoes);
+        IReadOnlySet<Guid> semVinculo = cadastro.Envios.Vinculo is null ? new HashSet<Guid>() : _contexto.Configuracao.RegrasDeComprovacao.Exigencias()
+            .Where(documento => ExigenciasDoVinculoAtivo.Cita(documento) && cadastro.Envios.VinculoDe(documento.FormularioCodigo.Valor) is null)
+            .Select(static documento => documento.Id).ToHashSet();
+        Result<DocumentosDaEtapa> apurado = _daEtapa.ApurarComDocumentos(resolvidos.FormularioAvaliado, cadastro.Arquivos.Apresentacoes, semVinculo);
         return apurado.IsFailure
             ? Result<DocumentosApurados>.Failure(apurado.Error!)
             : Result<DocumentosApurados>.Success(Apurados(apurado.Value!, resolvidos, respostas));

@@ -121,6 +121,63 @@ public sealed class ExigenciaDeFasePosteriorNaEtapaTests
         Situacao(apurados, porMembro).Should().Be(esperada);
     }
 
+    [Fact(DisplayName = "Sem resposta do vínculo no envio, a exigência de fase posterior não conta na decisão")]
+    public void ExigenciaSemRespostaDoVinculo_AguardaFasePosterior_NaoContaNaDecisao()
+    {
+        RegraDeComprovacao exigencia = ExigenciaComVinculo(null);
+        DocumentosDaEtapa apurados = ApurarComVinculo(exigencia, FormularioComVinculo(), new HashSet<Guid> { exigencia.DocumentoExigido!.Id });
+
+        Situacao(apurados, exigencia).Should().Be(SituacaoDoDocumento.DependeDeFasePosterior);
+        Analise(apurados).ADecidir.Should().BeEmpty();
+        CalculoDoResultadoDasExigencias.Calcular(Analise(apurados), []).Should().Be(ResultadoDasExigencias.TodasAtendidas);
+    }
+
+    [Fact(DisplayName = "Com resposta de ausência de vínculo no envio, a exigência não espera a fase posterior")]
+    public void ExigenciaComRespostaSemVinculo_NaoAguardaFasePosterior()
+    {
+        RegraDeComprovacao exigencia = ExigenciaComVinculo(null);
+        DocumentosDaEtapa apurados = ApurarComVinculo(exigencia, FormularioComVinculo(), new HashSet<Guid>());
+
+        apurados.Documentos.Should().BeEmpty();
+        Analise(apurados).ADecidir.Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "Sem resposta do vínculo no envio, a exigência por membro aguarda a fase posterior")]
+    public void ExigenciaPorMembroSemRespostaDoVinculo_AguardaFasePosterior()
+    {
+        RegraDeComprovacao exigencia = ExigenciaComVinculo(Familia);
+        AvaliacaoOcorrencia pessoa = new("pessoa-1", [], Resolvidos(), EstadoDado.Resolvido);
+        AvaliacaoGrupo grupo = new(Familia, "PAGINA", Ternario.Verdadeiro, Ternario.Falso, EstadoDado.Resolvido, true, true, [pessoa]);
+        AvaliacaoFormulario formulario = new(FormularioComVinculo().Dados, [], [], [grupo], []);
+
+        DocumentosDaEtapa apurados = ApurarComVinculo(exigencia, formulario, new HashSet<Guid> { exigencia.DocumentoExigido!.Id });
+
+        Situacao(apurados, exigencia).Should().Be(SituacaoDoDocumento.DependeDeFasePosterior);
+        Analise(apurados).ADecidir.Should().BeEmpty();
+    }
+
+    private static RegraDeComprovacao ExigenciaComVinculo(string? grupo)
+    {
+        DocumentoExigido documento = DocumentoExigidoDeTeste.Novo().NaEtapa(Etapa.Id).Condicional([
+            CondicaoGatilho.Criar(0, ExigenciasDoVinculoAtivo.CodigoDoDado, Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!,
+            CondicaoGatilho.Criar(0, Dado, Operador.Igual, JsonSerializer.SerializeToElement("ATIVO")).Value!,
+        ]).Criar().Value!;
+        return RegraDeComprovacao.CriarRegraDeDocumento(documento, 0, grupoDoFormularioParaRepeticao: grupo).Value!;
+    }
+
+    private static AvaliacaoFormulario FormularioComVinculo() => new(
+        new Dictionary<string, DadoResolvido>(StringComparer.Ordinal)
+        { [ExigenciasDoVinculoAtivo.CodigoDoDado] = DadoResolvido.Resolvido(JsonSerializer.SerializeToElement(false)) }, [], [], [], []);
+
+    private static DocumentosDaEtapa ApurarComVinculo(RegraDeComprovacao exigencia, AvaliacaoFormulario formulario, IReadOnlySet<Guid> semVinculo)
+    {
+        ConfiguracaoPublicada configuracao = Configuracao([exigencia]);
+        DadosDeFasePosterior posterior = FasePosteriorDeTeste.Da(configuracao, Etapa, [(Dado, Matricula)]);
+        return new DadosQueAEtapaAnalisa(null, ExigenciasDaBanca.SoDaEtapa(configuracao, Etapa.Id), configuracao,
+            new Dictionary<string, ClassificacaoDeProtecao>(), posterior)
+            .ApurarComDocumentos(formulario, new Dictionary<Guid, IReadOnlyList<ApresentacaoDocumento>>(), semVinculo).Value!;
+    }
+
     private const string PontoDaInscricao = "INSCRICAO";
 
     private static SituacaoDoDocumento Situacao(DocumentosDaEtapa apurados, RegraDeComprovacao exigencia) =>
@@ -141,7 +198,7 @@ public sealed class ExigenciaDeFasePosteriorNaEtapaTests
         DadosDeFasePosterior deFasePosterior = FasePosteriorDeTeste.Da(configuracao, Etapa, faseDoDado is null ? [] : [(Dado, faseDoDado)]);
         return new DadosQueAEtapaAnalisa(null, ExigenciasDaBanca.SoDaEtapa(configuracao, Etapa.Id), configuracao,
             new Dictionary<string, ClassificacaoDeProtecao>(), deFasePosterior)
-            .ApurarComDocumentos(formulario, new Dictionary<Guid, IReadOnlyList<ApresentacaoDocumento>>()).Value!;
+            .ApurarComDocumentos(formulario, new Dictionary<Guid, IReadOnlyList<ApresentacaoDocumento>>(), new HashSet<Guid>()).Value!;
     }
 
     /// <summary>Inscrição, habilitação, em que a etapa acontece, e matrícula, com um formulário que pergunta a data de nascimento e a família.</summary>

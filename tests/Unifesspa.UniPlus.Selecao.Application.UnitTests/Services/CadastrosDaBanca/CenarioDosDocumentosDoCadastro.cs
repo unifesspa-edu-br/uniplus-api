@@ -88,6 +88,9 @@ internal sealed class CenarioDosDocumentosDoCadastro
         return envio;
     }
 
+    internal Envio EnviarFormulario(CadastroALer cadastro, string formulario, VinculoVerificado? vinculo = null) =>
+        Registrar(cadastro.Cadastro.Encaminhamento.ConvocacaoId, formulario, vinculo);
+
     /// <summary>Um novo comprovante do envio da inscrição, como o da correção.</summary>
     internal Envio CorrigirInscricao() => Registrar(null, "INSCRICAO");
 

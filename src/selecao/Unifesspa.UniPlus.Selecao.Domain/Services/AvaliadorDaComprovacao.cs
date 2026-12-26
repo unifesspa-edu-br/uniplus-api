@@ -21,6 +21,7 @@ public sealed class AvaliadorDaComprovacao
     private readonly ExigenciaCumprida _cumprida;
     private readonly IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDoGrupo>> _ocorrenciasPorGrupo;
     private readonly IReadOnlySet<Guid> _exigenciasQueAguardamDados;
+    private readonly IReadOnlySet<Guid> _exigenciasSemVinculo;
     private readonly string? _ocorrenciaId;
     private readonly Dictionary<Guid, SituacaoDaComprovacao> _situacoesPorRegra = [];
     private readonly Dictionary<Guid, StatusResolucaoExigencia> _situacoesPorExigencia = [];
@@ -32,12 +33,14 @@ public sealed class AvaliadorDaComprovacao
     private AvaliadorDaComprovacao(
         IReadOnlyDictionary<string, DadoResolvido> dados,
         ExigenciaCumprida cumprida,
-        IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDoGrupo>> ocorrencias, IReadOnlySet<Guid> exigenciasQueAguardamDados, string? ocorrenciaId = null)
+        IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDoGrupo>> ocorrencias, IReadOnlySet<Guid> exigenciasQueAguardamDados, string? ocorrenciaId = null,
+        IReadOnlySet<Guid>? exigenciasSemVinculo = null)
     {
         _dados = dados;
         _cumprida = cumprida;
         _ocorrenciasPorGrupo = ocorrencias;
         _exigenciasQueAguardamDados = exigenciasQueAguardamDados;
+        _exigenciasSemVinculo = exigenciasSemVinculo ?? new HashSet<Guid>();
         _ocorrenciaId = ocorrenciaId;
     }
 
@@ -45,19 +48,21 @@ public sealed class AvaliadorDaComprovacao
     public static Result<ResultadoDaComprovacao> Resolver(
         RegrasDeComprovacaoDaVersao regras, IReadOnlyDictionary<string, DadoResolvido> dadosResolvidos,
         IReadOnlyDictionary<Guid, IReadOnlyList<ApresentacaoDocumento>> apresentacoesPorExigenciaId,
-        IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDoGrupo>>? ocorrenciasPorGrupo = null, IReadOnlySet<Guid>? exigenciasQueAguardamDados = null)
+        IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDoGrupo>>? ocorrenciasPorGrupo = null, IReadOnlySet<Guid>? exigenciasQueAguardamDados = null,
+        IReadOnlySet<Guid>? exigenciasSemVinculo = null)
     {
         ArgumentNullException.ThrowIfNull(apresentacoesPorExigenciaId);
         return Resolver(regras, dadosResolvidos,
             (regra, ocorrenciaId, aplicavel) => aplicavel == Ternario.Verdadeiro
                 && regra.AtendidaPor(apresentacoesPorExigenciaId.GetValueOrDefault(regra.DocumentoExigido!.Id, []), ocorrenciaId),
-            ocorrenciasPorGrupo, exigenciasQueAguardamDados);
+            ocorrenciasPorGrupo, exigenciasQueAguardamDados, exigenciasSemVinculo);
     }
 
     /// <summary>Avalia pelo critério de quem chama. A quantidade e a distinção das apresentações não são conferidas de novo.</summary>
     internal static Result<ResultadoDaComprovacao> Resolver(
         RegrasDeComprovacaoDaVersao regras, IReadOnlyDictionary<string, DadoResolvido> dadosResolvidos, ExigenciaCumprida cumprida,
-        IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDoGrupo>>? ocorrenciasPorGrupo = null, IReadOnlySet<Guid>? exigenciasQueAguardamDados = null)
+        IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDoGrupo>>? ocorrenciasPorGrupo = null, IReadOnlySet<Guid>? exigenciasQueAguardamDados = null,
+        IReadOnlySet<Guid>? exigenciasSemVinculo = null)
     {
         ArgumentNullException.ThrowIfNull(regras);
         ArgumentNullException.ThrowIfNull(dadosResolvidos);
@@ -67,7 +72,7 @@ public sealed class AvaliadorDaComprovacao
         DomainError? recusa = RecusaDasRegras(regras) ?? RecusaDasOcorrencias(ocorrencias);
         return recusa is not null ? Result<ResultadoDaComprovacao>.Failure(recusa)
             : Result<ResultadoDaComprovacao>.Success(new AvaliadorDaComprovacao(
-                dadosResolvidos, cumprida, ocorrencias, exigenciasQueAguardamDados ?? new HashSet<Guid>()).Avaliar(regras));
+                dadosResolvidos, cumprida, ocorrencias, exigenciasQueAguardamDados ?? new HashSet<Guid>(), exigenciasSemVinculo: exigenciasSemVinculo).Avaliar(regras));
     }
 
     private static DomainError? RecusaDasRegras(RegrasDeComprovacaoDaVersao regras)
@@ -152,7 +157,7 @@ public sealed class AvaliadorDaComprovacao
 
     private OcorrenciaAvaliada AvaliarOcorrencia(RegraDeComprovacao regra, OcorrenciaDoGrupo ocorrencia)
     {
-        AvaliadorDaComprovacao resolvedor = new(ocorrencia.ComOsDadosDaPessoa(_dados), _cumprida, _ocorrenciasPorGrupo, _exigenciasQueAguardamDados, ocorrencia.OcorrenciaId);
+        AvaliadorDaComprovacao resolvedor = new(ocorrencia.ComOsDadosDaPessoa(_dados), _cumprida, _ocorrenciasPorGrupo, _exigenciasQueAguardamDados, ocorrencia.OcorrenciaId, _exigenciasSemVinculo);
         SituacaoDaComprovacao situacao = resolvedor.ResolverRegraSemRepeticao(regra);
         resolvedor._situacoesPorRegra[regra.Id] = situacao;
         IdentificarConsequenciasQueAguardamDados(regra, resolvedor._situacoesPorRegra, _exigenciasQueAguardamDados, resolvedor._regrasComConsequenciaAdiada, naOcorrencia: true);
@@ -162,7 +167,8 @@ public sealed class AvaliadorDaComprovacao
     private SituacaoDaComprovacao ResolverRegraDeDocumento(RegraDeComprovacao regra)
     {
         DocumentoExigido documento = regra.DocumentoExigido!;
-        Ternario aplicavel = _exigenciasQueAguardamDados.Contains(documento.Id) ? Ternario.Indeterminado : documento.AplicavelPara(_dados);
+        IReadOnlyDictionary<string, DadoResolvido> dados = ExigenciasDoVinculoAtivo.DadosDaExigencia(documento.Id, _dados, _exigenciasSemVinculo);
+        Ternario aplicavel = _exigenciasQueAguardamDados.Contains(documento.Id) ? Ternario.Indeterminado : documento.AplicavelPara(dados);
         (_situacoesPorExigencia[documento.Id], SituacaoDaComprovacao situacao) = SituacaoDoDocumento(regra, aplicavel);
         return situacao;
     }

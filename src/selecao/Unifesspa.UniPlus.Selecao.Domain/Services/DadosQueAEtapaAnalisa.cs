@@ -176,14 +176,15 @@ internal sealed class DadosQueAEtapaAnalisa
     /// </summary>
     /// <param name="formulario">O formulário avaliado da inscrição, com os dados da pessoa candidata e os de cada membro.</param>
     /// <param name="apresentacoes">O que a pessoa apresentou em cada exigência.</param>
+    /// <param name="exigenciasSemVinculo">As exigências avaliadas sem o vínculo ativo de graduação.</param>
     /// <returns>A falha da avaliação: a lista sem ela pareceria completa.</returns>
     internal Result<DocumentosDaEtapa> ApurarComDocumentos(
-        AvaliacaoFormulario formulario, IReadOnlyDictionary<Guid, IReadOnlyList<ApresentacaoDocumento>> apresentacoes)
+        AvaliacaoFormulario formulario, IReadOnlyDictionary<Guid, IReadOnlyList<ApresentacaoDocumento>> apresentacoes, IReadOnlySet<Guid> exigenciasSemVinculo)
     {
-        IReadOnlySet<Guid> bloqueadas = ExigenciasDeFasePosterior.NaEtapa(_regras, formulario, _deFasePosterior);
-        Result<ComprovacaoDoCadastro> comprovacao = ComprovacaoDoCadastro.De(_regras, formulario, apresentacoes, bloqueadas);
+        IReadOnlySet<Guid> bloqueadas = ExigenciasDeFasePosterior.NaEtapa(_regras, formulario, _deFasePosterior, exigenciasSemVinculo);
+        Result<ComprovacaoDoCadastro> comprovacao = ComprovacaoDoCadastro.De(_regras, formulario, apresentacoes, bloqueadas, exigenciasSemVinculo);
         if (comprovacao.IsFailure) return Result<DocumentosDaEtapa>.Failure(comprovacao.Error!);
-        Result<IReadOnlyList<DocumentoAvaliado>> avaliados = AvaliacaoDaInscricao.AvaliarDocumentos(_regras, formulario, apresentacoes, bloqueadas);
+        Result<IReadOnlyList<DocumentoAvaliado>> avaliados = AvaliacaoDaInscricao.AvaliarDocumentos(_regras, formulario, apresentacoes, bloqueadas, exigenciasSemVinculo);
         return avaliados.IsFailure
             ? Result<DocumentosDaEtapa>.Failure(avaliados.Error!)
             : Result<DocumentosDaEtapa>.Success(ConformeOPublico(formulario, avaliados.Value!, comprovacao.Value!));
