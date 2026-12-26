@@ -28,6 +28,7 @@ internal sealed record CadastroEmVotacao(Guid AvaliacaoId, Guid ConvocacaoId, Gu
 internal sealed class VotacaoPelaRotaDeTeste(CascadingFixture fixture, CenarioDeCadastrosDaBanca cadastros) : IAsyncDisposable
 {
     internal const string Observacao = "O documento está ilegível.";
+    internal const string Fundamentacao = "O documento não comprova o requisito.";
     private const string Modalidade = "AC";
     private static readonly string Modalidades =
         JsonSerializer.Serialize(new[] { new ModalidadeDeConcorrencia(Modalidade, "Ampla concorrência", 1) });
@@ -96,8 +97,9 @@ internal sealed class VotacaoPelaRotaDeTeste(CascadingFixture fixture, CenarioDe
         resposta.Headers.CacheControl!.NoStore.Should().BeTrue();
     }
 
-    internal Task<HttpResponseMessage> EncerrarAsync(LeituraPelaRotaDeTeste quem, CadastroEmVotacao cadastro, int numero = 1) =>
-        EnviarAsync(quem, cadastro, "encerramentos", new { numeroDaVotacao = numero }, etag: null, chave: null);
+    internal Task<HttpResponseMessage> EncerrarAsync(
+        LeituraPelaRotaDeTeste quem, CadastroEmVotacao cadastro, int numero = 1, string? chave = null) =>
+        EnviarAsync(quem, cadastro, "encerramentos", new { numeroDaVotacao = numero }, etag: null, chave);
 
     /// <summary>A integrante e a presidência votam, e a presidência encerra a votação.</summary>
     internal async Task DecidirAsync(CadastroEmVotacao cadastro, int numero = 1)
@@ -109,10 +111,10 @@ internal sealed class VotacaoPelaRotaDeTeste(CascadingFixture fixture, CenarioDe
     }
 
     internal Task<HttpResponseMessage> RegistrarParecerAsync(
-        LeituraPelaRotaDeTeste quem, CadastroEmVotacao cadastro, string? etag, int numero = 1) =>
+        LeituraPelaRotaDeTeste quem, CadastroEmVotacao cadastro, string? etag, int numero = 1, string? chave = null) =>
         EnviarAsync(quem, cadastro, "pareceres-da-votacao",
-            new { numeroDaVotacao = numero, motivoId = MotivoDesfavoravel, fundamentacao = "O documento não comprova o requisito." },
-            etag, chave: null);
+            new { numeroDaVotacao = numero, motivoId = MotivoDesfavoravel, fundamentacao = Fundamentacao },
+            etag, chave);
 
     internal Task<HttpResponseMessage> DevolverAsync(LeituraPelaRotaDeTeste quem, CadastroEmVotacao cadastro, string? etag) =>
         EnviarAsync(quem, cadastro, "devolucoes", new { justificativa = "O documento precisa de outra conferência." }, etag, chave: null);

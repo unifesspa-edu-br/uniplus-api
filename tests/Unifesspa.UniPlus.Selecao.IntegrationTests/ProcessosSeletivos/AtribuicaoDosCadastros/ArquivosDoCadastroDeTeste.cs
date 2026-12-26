@@ -59,6 +59,16 @@ internal sealed class ArquivosDoCadastroDeTeste : IAsyncDisposable
     internal static Task<ArquivosDoCadastroDeTeste> CriarComVotacaoAsync(CascadingFixture fixture) => CriarAsync(
         fixture, TipoDeBanca.Entrevista, static processo => ExigirNaEtapa(processo, processo.Etapas.Single(), condicao: null), comVotacao: true);
 
+    /// <summary>A foto pedida na etapa da heteroidentificação, com o cadastro na banca dela.</summary>
+    internal static Task<ArquivosDoCadastroDeTeste> CriarComFotoAsync(CascadingFixture fixture) =>
+        CriarAsync(fixture, TipoDeBanca.Heteroidentificacao, static processo =>
+        {
+            _ = PreAnaliseDeTeste.DeclararComAsTresBancas(processo);
+            EtapaProcesso daFoto = processo.Etapas.Single(static etapa => etapa.Chave.Valor == "heteroidentificacao");
+            return ExigirNaEtapa(processo, daFoto, PapelDoFormularioDeTeste.Inscricao,
+                [new(static foto => foto.ComTipo("FOTO_FRENTE", "Foto de frente", "IDENTIFICACAO"))]);
+        });
+
     /// <summary>O laudo é pedido no formulário da habilitação, que a pessoa envia depois de convocada.</summary>
     internal static Task<ArquivosDoCadastroDeTeste> CriarComLaudoNaConvocacaoAsync(CascadingFixture fixture) => CriarAsync(fixture, TipoDeBanca.Entrevista,
         static processo => ExigirNaEtapa(processo, processo.Etapas.Single(), condicao: null, PapelDoFormularioDeTeste.Habilitacao));

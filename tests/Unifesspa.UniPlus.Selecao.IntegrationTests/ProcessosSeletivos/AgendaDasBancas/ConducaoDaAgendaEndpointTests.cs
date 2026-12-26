@@ -5,12 +5,21 @@ using System.Text.Json;
 
 using AwesomeAssertions;
 
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
+
 using Unifesspa.UniPlus.Authorization.Contracts;
+using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.AtribuicaoDosCadastros;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 
 using static AgendaPelaRotaDeTeste;
 
@@ -64,6 +73,40 @@ public sealed class ConducaoDaAgendaEndpointTests(CascadingFixture fixture, Apis
         (await CapacidadesAsync(agenda)).Should().Be((true, false));
         await agenda.ConcederAsync(PermissaoSelecao.SessoesDaBancaConduzir, PermissaoSelecao.SessoesDaBancaConsultar);
         (await CapacidadesAsync(agenda)).Should().Be((true, true));
+    }
+
+    [Fact(DisplayName = "A designação encerrada depois do acesso decidido impede a sessão e deixa um registro da recusa, e só um")]
+    public async Task Agendar_DesignacaoEncerradaDuranteAEspera_RegistraARecusaUmaVez()
+    {
+        await using AgendaPelaRotaDeTeste agenda = await CriarAsync(apis, fixture);
+        await agenda.ConcederAsync(PermissaoSelecao.SessoesDaBancaConduzir);
+        DesignacaoNaBanca designacao = await agenda.DesignarAsync(FuncaoNaBanca.Presidencia);
+        object pedido = agenda.PedidoDeSessao((await agenda.NovaConvocacaoAsync()).Id);
+
+        using HttpResponseMessage resposta = await EncerrarDuranteAEsperaAsync(agenda, designacao.Id, pedido);
+
+        string corpo = await resposta.Content.ReadAsStringAsync();
+        resposta.StatusCode.Should().Be(HttpStatusCode.Conflict, corpo);
+        corpo.Should().Contain("uniplus.selecao.ato_da_banca.designacao_mudou");
+        agenda.Registros.Where(static registro => !registro.Permitido).Should().ContainSingle()
+            .Which.Permissao.Should().Be(PermissaoSelecao.SessoesDaBancaConduzir.Codigo);
+        (await agenda.Cenario.Contexto.SessoesDaBanca.AsNoTracking().CountAsync(sessao => sessao.BancaId == agenda.Banca.BancaId))
+            .Should().Be(0);
+    }
+
+    // O teste segura a banca enquanto o pedido espera, já com o acesso decidido, e encerra a designação antes de soltá-la.
+    private async Task<HttpResponseMessage> EncerrarDuranteAEsperaAsync(AgendaPelaRotaDeTeste agenda, Guid designacaoId, object pedido)
+    {
+        UniPlusDbContext contexto = agenda.Cenario.Contexto;
+        await using IDbContextTransaction transacao = await contexto.Database.BeginTransactionAsync();
+        await contexto.Database.ExecuteSqlAsync($"SELECT 1 FROM selecao.bancas WHERE id = {agenda.Banca.BancaId} FOR UPDATE");
+        Task<HttpResponseMessage> emEspera = agenda.GravarAsync(Sessoes, pedido);
+        await SessaoEsperandoBloqueio.AguardarAsync(fixture.ConnectionString, "selecao.bancas");
+        DesignacaoNaBanca designacao = await contexto.Set<DesignacaoNaBanca>().SingleAsync(gravada => gravada.Id == designacaoId);
+        designacao.Revogar(new PessoaDaBanca(TestAuthHandler.DefaultIssuer, agenda.Conta), DateTimeOffset.UtcNow).IsSuccess.Should().BeTrue();
+        await contexto.SaveChangesAsync();
+        await transacao.CommitAsync();
+        return await emEspera;
     }
 
     private static async Task<(bool PodeAgendar, bool PodeAbrirLinks)> CapacidadesAsync(AgendaPelaRotaDeTeste agenda)
