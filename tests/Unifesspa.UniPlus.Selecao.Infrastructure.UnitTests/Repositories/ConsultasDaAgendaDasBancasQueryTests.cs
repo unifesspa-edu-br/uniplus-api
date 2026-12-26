@@ -58,10 +58,14 @@ public sealed class ConsultasDaAgendaDasBancasQueryTests : IDisposable
         sql.Should().MatchRegex(@"justificativa_cifrada IS NOT NULL").And.NotMatchRegex(@"justificativa_cifrada\s*(,|\n)");
     }
 
-    [Fact(DisplayName = "Para saber quem não pode ser remarcado, só o identificador da participação sai do banco")]
-    public void ImpedidasDeRemarcar_SoTrazAParticipacao() =>
-        Reader().ImpedidasDeRemarcar([Guid.CreateVersion7()]).ToQueryString().Should()
-            .MatchRegex(@"SELECT \w+\.participacao_id\s+FROM").And.Contain("situacao = 'FALTA'").And.NotContain("motivo_id");
+    [Fact(DisplayName = "Para saber quem pode ser remarcado, não saem do banco o motivo da falta nem texto cifrado")]
+    public void Registros_SoTrazOQueDecideARemarcacao()
+    {
+        string sql = Reader().Registros([Guid.CreateVersion7()]).ToQueryString();
+
+        sql.Should().Contain("= ANY (").And.Contain("selecao.votos_da_avaliacao").And.Contain("parecer_vigente_id IS NOT NULL");
+        sql.Should().NotContain("motivo_id").And.NotContain("cifrad");
+    }
 
     public void Dispose() => _contexto.Dispose();
 

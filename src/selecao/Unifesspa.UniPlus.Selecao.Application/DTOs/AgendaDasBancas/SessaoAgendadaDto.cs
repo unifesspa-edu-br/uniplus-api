@@ -79,7 +79,7 @@ public sealed record ParticipanteDaSessaoDto(
 
     /// <summary>Marcar agora esta pessoa em outra sessão; só vem para quem pode agendar, e não vem na banca encerrada.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public AcaoDaSessaoDto? Remarcar { get; init; }
+    public AcaoDeRemarcarDto? Remarcar { get; init; }
 
     // A impressão padrão do registro não mostra o número, o nome nem a presença.
     public override string ToString() => nameof(ParticipanteDaSessaoDto);
@@ -89,7 +89,7 @@ public sealed record ParticipanteDaSessaoDto(
 /// <param name="IncluirParticipantes">Incluir uma pessoa que nunca esteve na sessão.</param>
 /// <param name="PassarParticipantes">Passar alguém desta sessão para outra, só pelo momento dela; <c>remarcar</c> responde por pessoa.</param>
 public sealed record AcoesDaSessaoDto(
-    AcaoDaSessaoDto AlterarDados,
+    AcaoDeRemarcarDto AlterarDados,
     AcaoDaSessaoDto IncluirParticipantes,
     AcaoDaSessaoDto PassarParticipantes)
 {
@@ -105,3 +105,11 @@ public sealed record AcoesDaSessaoDto(
 /// <param name="Permitida">Se a ação é permitida agora.</param>
 /// <param name="Motivo">Por que não é permitida, em texto pronto para a tela; só vem quando não é.</param>
 public sealed record AcaoDaSessaoDto(bool Permitida, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Motivo);
+
+/// <param name="Permitida">Se a ação é permitida agora.</param>
+/// <param name="Motivo">Por que não é permitida, em texto pronto para a tela; só vem quando não é.</param>
+/// <param name="ExigeMotivoDaRemarcacao">Se o pedido precisa trazer <c>motivoDaRemarcacao</c>; falso quando a ação não é permitida.</param>
+public sealed record AcaoDeRemarcarDto(
+    bool Permitida,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Motivo,
+    bool ExigeMotivoDaRemarcacao);

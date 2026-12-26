@@ -49,5 +49,6 @@ internal static class ErrosDaSessaoDaBanca
         new(SessaoDaBancaErrorCodes.MotivoDaFaltaInvalido, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.sessao_da_banca.motivo_da_falta_invalido", "Motivo da falta inválido")),
         new(SessaoDaBancaErrorCodes.PresencaSemAlteracao, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.sessao_da_banca.presenca_sem_alteracao", "O registro da pessoa não mudou")),
         new(SessaoDaBancaErrorCodes.RemarcacaoImpedida, new DomainErrorMapping(StatusCodes.Status409Conflict, "uniplus.selecao.sessao_da_banca.remarcacao_impedida", "A pessoa não pode ser remarcada")),
+        new(SessaoDaBancaErrorCodes.MotivoDaRemarcacaoInvalido, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.sessao_da_banca.motivo_da_remarcacao_invalido", "Motivo da remarcação inválido")),
     ];
 }

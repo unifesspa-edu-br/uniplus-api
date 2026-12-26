@@ -96,7 +96,7 @@ public sealed class ConferenciaDoAgendamentoTests
         ParticipantePedido pedido = new(Guid.NewGuid(), null);
         FieldError daQuantidade = new("participantes", new DomainError(CodigosDeValidacao.Tamanho, "Quantidade acima do limite."));
         SessaoAgendadaBuilder cenario = new();
-        SessaoAgendada.ConferirAgendamento(Banca, cenario.Pedida(), [pedido, pedido], null, cenario.Regras(), [daQuantidade], Agora)
+        SessaoAgendada.ConferirAgendamento(Banca, cenario.Pedida(), SemMotivo([pedido, pedido]), null, cenario.Regras(), [daQuantidade], Agora)
             .Errors.Select(Resumo).Should().Equal(("participantes", CodigosDeValidacao.Tamanho), ("participantes[1].convocacaoId", CodigosDeValidacao.Regra));
     }
 
@@ -105,7 +105,7 @@ public sealed class ConferenciaDoAgendamentoTests
     {
         ParticipantePedido[] pedidos = [new(Guid.NewGuid(), null), new(Guid.NewGuid(), null)];
         SessaoPedida pedida = new SessaoAgendadaBuilder().ComLocal(Local).Pedida();
-        SessaoAgendada.ConferirAgendamento(Banca, pedida, pedidos, [], null, [], Agora).Errors.Select(Resumo).Should().Equal(
+        SessaoAgendada.ConferirAgendamento(Banca, pedida, SemMotivo(pedidos), [], null, [], Agora).Errors.Select(Resumo).Should().Equal(
             ("participantes[0].convocacaoId", SessaoDaBancaErrorCodes.ParticipanteForaDaChamada),
             ("participantes[1].convocacaoId", SessaoDaBancaErrorCodes.ParticipanteForaDaChamada));
     }
@@ -116,7 +116,7 @@ public sealed class ConferenciaDoAgendamentoTests
         FieldError semInicio = new("inicio", new DomainError(CodigosDeValidacao.Obrigatorio, "Informe o início."));
         AvaliacaoNaAgenda avaliacao = Avaliacao();
         SessaoAgendadaBuilder cenario = new SessaoAgendadaBuilder().Das(null, Termino).ComLocal(Local);
-        SessaoAgendada.ConferirAgendamento(Banca, cenario.Pedida(), [Pedido(avaliacao)], [avaliacao], cenario.Regras(), [semInicio], Agora)
+        SessaoAgendada.ConferirAgendamento(Banca, cenario.Pedida(), SemMotivo([Pedido(avaliacao)]), [avaliacao], cenario.Regras(), [semInicio], Agora)
             .Errors.Select(Resumo).Should().Equal(("inicio", CodigosDeValidacao.Obrigatorio), ("local", SessaoDaBancaErrorCodes.AcessoInvalido));
     }
 
@@ -143,7 +143,7 @@ public sealed class ConferenciaDoAgendamentoTests
     {
         AvaliacaoNaAgenda avaliacao = Avaliacao();
         Action conferir = () => SessaoAgendada.ConferirAgendamento(
-            Banca, new SessaoAgendadaBuilder().Pedida(), [Pedido(avaliacao)], [avaliacao], null, [], Agora);
+            Banca, new SessaoAgendadaBuilder().Pedida(), SemMotivo([Pedido(avaliacao)]), [avaliacao], null, [], Agora);
         conferir.Should().Throw<ArgumentNullException>().WithParameterName("regras");
     }
 

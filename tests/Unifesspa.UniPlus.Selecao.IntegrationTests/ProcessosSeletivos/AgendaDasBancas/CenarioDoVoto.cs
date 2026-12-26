@@ -28,6 +28,7 @@ internal sealed class CenarioDoVoto(
 {
     internal AgendaDasBancasNoBancoDeTeste Agenda => agenda;
     internal Guid AvaliacaoId => pessoa.AvaliacaoId;
+    internal Guid SessaoId => pessoa.SessaoId;
 
     internal Task ComecarASessaoAsync() => AgendaDasBancasNoBancoDeTeste.ComecarAsync(agenda.Contexto, pessoa.SessaoId);
 

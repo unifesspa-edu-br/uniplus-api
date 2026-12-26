@@ -20,8 +20,9 @@ public interface IAgendaDasBancasReader
     /// <summary>O registro de presença que vale em cada participação informada; a que não tem nenhum fica fora do resultado.</summary>
     Task<IReadOnlyList<PresencaNaAgenda>> ListarPresencasAsync(IReadOnlyCollection<Guid> participacaoIds, CancellationToken cancellationToken);
 
-    /// <summary>Entre as participações informadas, as que não podem ser remarcadas pelo registro da banca. Não traz o registro.</summary>
-    Task<IReadOnlyList<Guid>> ListarImpedidasDeRemarcarAsync(IReadOnlyCollection<Guid> participacaoIds, CancellationToken cancellationToken);
+    /// <summary>A presença ou a falta que vale em cada participação, para as que a têm.</summary>
+    Task<IReadOnlyList<RegistroDaBancaNaParticipacao>> ListarRegistrosDaBancaAsync(
+        IReadOnlyCollection<Guid> participacaoIds, CancellationToken cancellationToken);
 }
 
 /// <param name="BancaId">A banca consultada.</param>

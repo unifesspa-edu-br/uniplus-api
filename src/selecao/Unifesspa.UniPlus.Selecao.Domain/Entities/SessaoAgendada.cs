@@ -69,19 +69,21 @@ public sealed class SessaoAgendada : EntityBase
 
     /// <param name="banca">A banca e a chamada da sessão.</param>
     /// <param name="pedida">Os dados do pedido.</param>
-    /// <param name="participantes">As convocações do pedido.</param>
+    /// <param name="participantes">As convocações do pedido e se ele traz o motivo da remarcação.</param>
     /// <param name="avaliacoes">As avaliações lidas dessas convocações; nula quando a quantidade ou a chamada foi recusada.</param>
     /// <param name="regras">O que a chamada permite; nulo quando a chamada não foi informada ou não existe.</param>
     /// <param name="recusasDoPedido">As recusas já encontradas no pedido, que saem primeiro.</param>
     /// <param name="agora">O instante lido depois da última trava.</param>
     public static Result<AgendamentoConferido> ConferirAgendamento(BancaNaChamada banca, SessaoPedida pedida,
-        IReadOnlyList<ParticipantePedido> participantes, IReadOnlyCollection<AvaliacaoNaAgenda>? avaliacoes, RegrasDaChamada? regras,
+        ParticipantesPedidos participantes, IReadOnlyCollection<AvaliacaoNaAgenda>? avaliacoes, RegrasDaChamada? regras,
         IReadOnlyList<FieldError> recusasDoPedido, DateTimeOffset agora)
     {
         ArgumentNullException.ThrowIfNull(pedida);
+        ArgumentNullException.ThrowIfNull(participantes);
         DateTimeOffset instante = EmUtc(agora);
-        ConferenciaDosParticipantes conferencia = ConferenciaDosParticipantes.De(banca, participantes, avaliacoes);
-        return Concluir<AgendamentoConferido>(recusasDoPedido, ConferenciaDaAgenda.DoAgendamento(pedida, conferencia, regras, instante),
+        ConferenciaDosParticipantes conferencia = ConferenciaDosParticipantes.De(banca, participantes.Todos, avaliacoes);
+        return Concluir<AgendamentoConferido>(recusasDoPedido,
+            ConferenciaDaAgenda.DoAgendamento(pedida, conferencia, regras, participantes.MotivoInformado, instante),
             () => new(banca, Lidas(regras), Completa(pedida), conferencia.Aceitos(), instante));
     }
 
@@ -89,13 +91,13 @@ public sealed class SessaoAgendada : EntityBase
     /// Cria a sessão e as participações dela, com o primeiro número de aviso. A versão das sessões de onde saem pessoas também cresce.
     /// </summary>
     public static (SessaoAgendada Sessao, IReadOnlyList<ParticipanteDaSessao> Participantes) Agendar(
-        AgendamentoConferido conferido, PessoaDaBanca autor)
+        AgendamentoConferido conferido, TextoSensivelCifrado? motivoDaRemarcacao, PessoaDaBanca autor)
     {
         ArgumentNullException.ThrowIfNull(conferido);
         ArgumentNullException.ThrowIfNull(autor);
         SessaoAgendada sessao = Nova(conferido, autor);
         sessao.Gravar(conferido.Pedida);
-        return (sessao, sessao.CriarParticipacoes(conferido.Participantes, autor, conferido.Instante));
+        return (sessao, sessao.CriarParticipacoes(conferido.Participantes, motivoDaRemarcacao, autor, conferido.Instante));
     }
 
     /// <summary>Alterar a sessão ou incluir participantes exige o <c>If-Match</c>: sem ele, nada se lê nem se trava.</summary>
@@ -115,17 +117,19 @@ public sealed class SessaoAgendada : EntityBase
     /// <summary>Confere a alteração do início, do término e do local, que não mudam durante a sessão.</summary>
     /// <param name="pedida">O período do pedido, mesmo quando não muda, e o local quando muda.</param>
     /// <param name="primeiroDia">O primeiro dia em que a banca pode se reunir.</param>
-    /// <param name="haFaltaVigente">Se alguém da sessão tem falta que vale, lida depois da última trava.</param>
+    /// <param name="remarcacao">O que o registro da banca permite, lido depois da última trava, e se o pedido traz o motivo.</param>
     /// <param name="recusasDoPedido">As recusas já encontradas no pedido, que saem primeiro.</param>
     /// <param name="agora">O instante lido depois da última trava.</param>
-    public Result<AlteracaoConferida> ConferirAlteracao(SessaoPedida pedida, PrimeiroDiaPermitido primeiroDia, bool haFaltaVigente,
+    public Result<AlteracaoConferida> ConferirAlteracao(SessaoPedida pedida, PrimeiroDiaPermitido primeiroDia, RemarcacaoDaSessao remarcacao,
         IReadOnlyList<FieldError> recusasDoPedido, DateTimeOffset agora)
     {
         ArgumentNullException.ThrowIfNull(pedida);
+        ArgumentNullException.ThrowIfNull(remarcacao);
         DateTimeOffset instante = EmUtc(agora);
         SessaoPedida alterada = pedida.MantendoOLocal(Local);
-        return Concluir<AlteracaoConferida>(recusasDoPedido, ConferenciaDaAgenda.DaAlteracao(this, alterada, primeiroDia, haFaltaVigente, instante),
-            () => new(this, Completa(alterada), instante));
+        bool exigeMotivo = remarcacao.Situacao == SituacaoParaRemarcar.ExigeMotivo;
+        return Concluir<AlteracaoConferida>(recusasDoPedido, ConferenciaDaAgenda.DaAlteracao(this, alterada, primeiroDia, remarcacao, instante),
+            () => new(this, Completa(alterada), exigeMotivo, instante));
     }
 
     /// <summary>
@@ -133,12 +137,14 @@ public sealed class SessaoAgendada : EntityBase
     /// horário e o local interessam às pessoas da sessão.
     /// </summary>
     /// <param name="conferida">A alteração conferida sobre esta sessão, sem outra mudança no meio.</param>
+    /// <param name="motivoDaRemarcacao">O motivo cifrado, guardado só quando a sessão o exige.</param>
     /// <param name="autor">Quem altera; nulo quando é o sistema.</param>
-    public AlteracaoDaSessao Alterar(AlteracaoConferida conferida, PessoaDaBanca? autor)
+    public AlteracaoDaSessao Alterar(AlteracaoConferida conferida, TextoSensivelCifrado? motivoDaRemarcacao, PessoaDaBanca? autor)
     {
         ArgumentNullException.ThrowIfNull(conferida);
         ExigirAMesmaSessao(conferida.SessaoId, conferida.VersaoDaSessao);
-        AlteracaoDaSessao alteracao = AlteracaoDaSessao.Registrar(this, autor, conferida.Instante);
+        TextoSensivelCifrado? motivo = MotivoAGuardar(conferida.ExigeMotivo, motivoDaRemarcacao);
+        AlteracaoDaSessao alteracao = AlteracaoDaSessao.Registrar(this, autor, conferida.Instante, motivo);
         Gravar(conferida.Pedida);
         NumeroDaUltimaAlteracao = alteracao.Numero;
         NumeroDoAviso++;
@@ -146,24 +152,25 @@ public sealed class SessaoAgendada : EntityBase
         return alteracao;
     }
 
-    /// <param name="participantes">As convocações do pedido.</param>
+    /// <param name="participantes">As convocações do pedido e se ele traz o motivo da remarcação.</param>
     /// <param name="avaliacoes">As avaliações lidas dessas convocações; nula quando a quantidade foi recusada.</param>
     /// <param name="primeiroDia">O primeiro dia em que a banca pode se reunir.</param>
     /// <param name="convocacoesQueJaParticiparam">As convocações de todas as participações da sessão, inclusive as que deixaram de valer.</param>
     /// <param name="recusasDoPedido">As recusas já encontradas no pedido, que saem depois da do momento da sessão.</param>
     /// <param name="agora">O instante lido depois da última trava.</param>
-    public Result<InclusaoConferida> ConferirInclusao(IReadOnlyList<ParticipantePedido> participantes, IReadOnlyCollection<AvaliacaoNaAgenda>? avaliacoes,
+    public Result<InclusaoConferida> ConferirInclusao(ParticipantesPedidos participantes, IReadOnlyCollection<AvaliacaoNaAgenda>? avaliacoes,
         PrimeiroDiaPermitido primeiroDia, IReadOnlyCollection<Guid> convocacoesQueJaParticiparam, IReadOnlyList<FieldError> recusasDoPedido, DateTimeOffset agora)
     {
+        ArgumentNullException.ThrowIfNull(participantes);
         DateTimeOffset instante = EmUtc(agora);
         if (RecusaParaIncluirParticipantes(instante) is { } recusa)
         {
             return Result<InclusaoConferida>.Failure(recusa);
         }
 
-        ConferenciaDosParticipantes conferencia = ConferenciaDosParticipantes.De(new(ProcessoSeletivoId, BancaId, ChamadaId), participantes, avaliacoes);
+        ConferenciaDosParticipantes conferencia = ConferenciaDosParticipantes.De(new(ProcessoSeletivoId, BancaId, ChamadaId), participantes.Todos, avaliacoes);
         return Concluir<InclusaoConferida>(recusasDoPedido,
-            ConferenciaDaAgenda.DaInclusao(this, conferencia, primeiroDia, convocacoesQueJaParticiparam, instante),
+            ConferenciaDaAgenda.DaInclusao(this, conferencia, primeiroDia, convocacoesQueJaParticiparam, participantes.MotivoInformado, instante),
             () => new(this, conferencia.Aceitos(), instante));
     }
 
@@ -171,13 +178,13 @@ public sealed class SessaoAgendada : EntityBase
     /// Cria as participações conferidas. Não muda o número do aviso: cada pessoa incluída é avisada com o atual. A versão das sessões
     /// de onde saem pessoas também cresce.
     /// </summary>
-    public IReadOnlyList<ParticipanteDaSessao> Incluir(InclusaoConferida conferida, PessoaDaBanca autor)
+    public IReadOnlyList<ParticipanteDaSessao> Incluir(InclusaoConferida conferida, TextoSensivelCifrado? motivoDaRemarcacao, PessoaDaBanca autor)
     {
         ArgumentNullException.ThrowIfNull(conferida);
         ArgumentNullException.ThrowIfNull(autor);
         ExigirAMesmaSessao(conferida.SessaoId, conferida.VersaoDaSessao);
         VersaoDaSessao++;
-        return CriarParticipacoes(conferida.Participantes, autor, conferida.Instante);
+        return CriarParticipacoes(conferida.Participantes, motivoDaRemarcacao, autor, conferida.Instante);
     }
 
     /// <summary>
@@ -279,24 +286,25 @@ public sealed class SessaoAgendada : EntityBase
     }
 
     /// <summary>Se uma pessoa da sessão pode ser marcada agora em outra.</summary>
-    /// <param name="faltaVigente">Se o registro que vale para a pessoa é de falta.</param>
+    /// <param name="situacao">O que o registro da banca sobre a pessoa permite.</param>
     /// <param name="agora">O instante da consulta.</param>
-    public AcaoDaSessao RemarcarPessoa(bool faltaVigente, DateTimeOffset agora) => AcaoDaSessao.De(RecusaParaRemarcar(faltaVigente, EmUtc(agora)));
+    public AcaoDaSessao RemarcarPessoa(SituacaoParaRemarcar situacao, DateTimeOffset agora) =>
+        AcaoDaSessao.DeRemarcacao(RecusaParaRemarcar(situacao, EmUtc(agora)), situacao);
 
     /// <summary>O que se pode fazer agora com a sessão. Incluir responde por uma pessoa que nunca esteve nela.</summary>
     /// <param name="convocacoesQueJaParticiparam">As convocações de todas as participações da sessão, inclusive as que deixaram de valer.</param>
     /// <param name="primeiroDia">O primeiro dia em que a banca pode se reunir.</param>
-    /// <param name="haFaltaVigente">Se alguém da sessão tem falta que vale.</param>
+    /// <param name="situacao">A situação mais restritiva entre as pessoas da sessão.</param>
     /// <param name="agora">O instante da consulta.</param>
-    public AcoesDaSessao Acoes(
-        IReadOnlyCollection<Guid> convocacoesQueJaParticiparam, PrimeiroDiaPermitido primeiroDia, bool haFaltaVigente, DateTimeOffset agora)
+    public AcoesDaSessao Acoes(IReadOnlyCollection<Guid> convocacoesQueJaParticiparam, PrimeiroDiaPermitido primeiroDia,
+        SituacaoParaRemarcar situacao, DateTimeOffset agora)
     {
         ArgumentNullException.ThrowIfNull(convocacoesQueJaParticiparam);
         DateTimeOffset instante = EmUtc(agora);
         int comMaisUma = convocacoesQueJaParticiparam.Distinct().Count() + 1;
         DomainError? daSala = ConferenciaDaAgenda.Comporta(Forma, comMaisUma) ? null : SessaoDaBancaErrors.SalaDeOutraPessoa();
         return new(
-            AcaoDaSessao.De(RecusaParaAlterarDados(instante) ?? RecusaParaRemarcarASessao(haFaltaVigente)),
+            AcaoDaSessao.DeRemarcacao(RecusaParaAlterarDados(instante) ?? RecusaParaRemarcarASessao(situacao), situacao),
             AcaoDaSessao.De(RecusaParaIncluirParticipantes(instante) ?? RecusaPeloPrimeiroDia(primeiroDia) ?? daSala),
             AcaoDaSessao.De(RecusaParaPassarParticipantes(instante)));
     }
@@ -315,13 +323,14 @@ public sealed class SessaoAgendada : EntityBase
 
     internal DomainError? RecusaParaAlterarDados(DateTimeOffset agora) => EstaEmAndamento(agora) ? SessaoDaBancaErrors.EmAndamento() : null;
 
-    /// <summary>A recusa de mudar a data, o horário ou o local quando alguém da sessão tem falta que vale.</summary>
-    internal static DomainError? RecusaParaRemarcarASessao(bool haFaltaVigente) =>
-        haFaltaVigente ? SessaoDaBancaErrors.RemarcacaoDaSessaoImpedida() : null;
+    /// <summary>A recusa de mudar a data, o horário ou o local quando alguém da sessão não pode ser remarcado.</summary>
+    internal static DomainError? RecusaParaRemarcarASessao(SituacaoParaRemarcar situacao) =>
+        situacao == SituacaoParaRemarcar.Impedida ? SessaoDaBancaErrors.RemarcacaoDaSessaoImpedida() : null;
 
     /// <summary>A recusa de marcar em outra sessão uma pessoa desta.</summary>
-    internal DomainError? RecusaParaRemarcar(bool faltaVigente, DateTimeOffset agora) =>
-        faltaVigente ? SessaoDaBancaErrors.RemarcacaoDaPessoaImpedida() : RecusaParaPassarParticipantes(agora);
+    internal DomainError? RecusaParaRemarcar(SituacaoParaRemarcar situacao, DateTimeOffset agora) =>
+        situacao == SituacaoParaRemarcar.Impedida
+            ? SessaoDaBancaErrors.RemarcacaoDaPessoaImpedida() : RecusaParaPassarParticipantes(agora);
 
     private IEnumerable<DomainError> RecusasParaRegistrarPresenca(bool resultadoPublicado, DateTimeOffset agora)
     {
@@ -351,7 +360,8 @@ public sealed class SessaoAgendada : EntityBase
 
     private bool EstaEmAndamento(DateTimeOffset agora) => Periodo.PosicaoDe(agora) == PosicaoNaJanela.Dentro;
 
-    private IReadOnlyList<ParticipanteDaSessao> CriarParticipacoes(IReadOnlyList<ParticipanteConferido> participantes, PessoaDaBanca autor, DateTimeOffset instante)
+    private IReadOnlyList<ParticipanteDaSessao> CriarParticipacoes(IReadOnlyList<ParticipanteConferido> participantes,
+        TextoSensivelCifrado? motivoDaRemarcacao, PessoaDaBanca autor, DateTimeOffset instante)
     {
         foreach (SessaoAgendada origem in participantes.Select(participante => participante.SessaoDeOrigem).OfType<SessaoAgendada>().DistinctBy(sessao => sessao.Id))
         {
@@ -359,7 +369,19 @@ public sealed class SessaoAgendada : EntityBase
         }
 
         return [.. participantes.Select(participante => ParticipanteDaSessao.Incluir(sessaoId: Id, avaliacaoId: participante.AvaliacaoId,
-            participacaoAnteriorId: participante.ParticipacaoAnteriorId, autor, instante))];
+            participacaoAnteriorId: participante.ParticipacaoAnteriorId, autor, instante,
+            MotivoAGuardar(participante.ExigeMotivo, motivoDaRemarcacao)))];
+    }
+
+    // O motivo só fica com a remarcação que o exige, e ela não se grava sem ele.
+    private static TextoSensivelCifrado? MotivoAGuardar(bool exigido, TextoSensivelCifrado? motivo)
+    {
+        if (!exigido)
+        {
+            return null;
+        }
+
+        return motivo ?? throw new InvalidOperationException("A remarcação que exige motivo precisa chegar com ele.");
     }
 
     private static SessaoAgendada Nova(AgendamentoConferido conferido, PessoaDaBanca autor) =>

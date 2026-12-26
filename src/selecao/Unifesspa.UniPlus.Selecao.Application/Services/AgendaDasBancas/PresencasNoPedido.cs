@@ -5,13 +5,11 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Commands.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
-using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>Lê os registros de presença do pedido e as recusas que ele tem por si, sem consultar o banco.</summary>
 internal static class PresencasNoPedido
 {
     internal const int Maximo = 100;
-    private const string CampoDaJustificativa = "justificativaDaCorrecao";
 
     /// <summary>Quando a quantidade é recusada, nenhum registro é conferido.</summary>
     internal static PresencasPedidas Ler(RegistrarPresencasCommand command)
@@ -22,7 +20,7 @@ internal static class PresencasNoPedido
         return new(
             [.. aConferir.Select(static informada => new PresencaPedida(informada.ParticipacaoId, Situacao(informada), informada.MotivoId))],
             !string.IsNullOrWhiteSpace(command.JustificativaDaCorrecao),
-            [.. daQuantidade, .. aConferir.SelectMany(DoRegistro), .. DaJustificativa(command.JustificativaDaCorrecao)]);
+            [.. daQuantidade, .. aConferir.SelectMany(DoRegistro), .. TextoDigitadoNoPedido.Recusas(command.JustificativaDaCorrecao, "justificativaDaCorrecao", "a justificativa")]);
     }
 
     private static IEnumerable<FieldError> DaQuantidade(int quantidade) => quantidade switch
@@ -46,21 +44,6 @@ internal static class PresencasNoPedido
         else if (Situacao(informada) is null)
         {
             yield return Recusa($"registros[{posicao}].situacao", CodigosDeValidacao.Formato, "Informe a situação como PRESENTE ou FALTA.");
-        }
-    }
-
-    // O tamanho é o do texto como foi digitado, com os espaços das pontas.
-    private static IEnumerable<FieldError> DaJustificativa(string? texto)
-    {
-        if (texto?.Length > TextoSensivel.TamanhoMaximoEmCaracteres)
-        {
-            yield return Recusa(CampoDaJustificativa, CodigosDeValidacao.Tamanho,
-                $"Informe a justificativa com até {TextoSensivel.TamanhoMaximoEmCaracteres} caracteres.");
-        }
-        else if (!string.IsNullOrWhiteSpace(texto) && !TextoSensivel.EhValido(texto))
-        {
-            yield return Recusa(CampoDaJustificativa, CodigosDeValidacao.Formato,
-                "A justificativa tem um caractere invisível que não é aceito. Apague o trecho e digite de novo.");
         }
     }
 

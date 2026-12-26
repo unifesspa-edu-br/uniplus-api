@@ -12,8 +12,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </summary>
 public static class SessaoDaBancaErrors
 {
-    private const string ComoLiberarARemarcacao =
-        "Se o registro foi feito por engano, a presidência ou a vice-presidência precisa corrigi-lo antes, com justificativa.";
+    // O texto não diz o que a banca registrou: quem agenda não vê presença, falta, voto nem parecer.
+    private const string ComQuemTratarARemarcacao = "Fale com a presidência ou a vice-presidência da banca.";
 
     public static DomainError NaoEncontrada() =>
         new(SessaoDaBancaErrorCodes.NaoEncontrada, "Sessão não encontrada nesta banca.");
@@ -97,11 +97,19 @@ public static class SessaoDaBancaErrors
 
     public static DomainError RemarcacaoDaPessoaImpedida() =>
         new(SessaoDaBancaErrorCodes.RemarcacaoImpedida,
-            $"Esta pessoa não pode ser remarcada por causa do registro da banca nesta sessão. {ComoLiberarARemarcacao}");
+            $"Esta pessoa não pode ser remarcada por causa do que a banca já registrou sobre ela. {ComQuemTratarARemarcacao}");
 
     public static DomainError RemarcacaoDaSessaoImpedida() =>
         new(SessaoDaBancaErrorCodes.RemarcacaoImpedida,
-            $"Há pessoa nesta sessão que não pode ser remarcada por causa do registro da banca. {ComoLiberarARemarcacao}");
+            $"Há pessoa nesta sessão que não pode ser remarcada por causa do que a banca já registrou sobre ela. {ComQuemTratarARemarcacao}");
+
+    public static DomainError MotivoDaRemarcacaoAusente() =>
+        new(SessaoDaBancaErrorCodes.MotivoDaRemarcacaoInvalido,
+            "Informe o motivo da remarcação: a banca já registrou algo sobre uma das pessoas.");
+
+    public static DomainError MotivoDaRemarcacaoIndevido() =>
+        new(SessaoDaBancaErrorCodes.MotivoDaRemarcacaoInvalido,
+            "O motivo da remarcação não cabe neste pedido. Envie o pedido sem ele.");
 
     public static DomainError ResultadoPublicado() =>
         new(AvaliacaoDaConvocacaoErrorCodes.ResultadoPublicado, "O resultado já foi publicado. A presença e a falta não podem mais ser registradas nem corrigidas.");

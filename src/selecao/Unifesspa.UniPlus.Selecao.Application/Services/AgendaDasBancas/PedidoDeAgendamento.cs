@@ -21,7 +21,8 @@ internal sealed record PedidoDeAgendamento(AcessoAAgendaDasBancas Acesso, BancaN
         ParticipantesNoPedido participantes = ParticipantesNoPedido.De(command.Participantes);
         BancaNaChamada banca = new(command.ProcessoSeletivoId, command.Acesso.Ato.Vinculos.BancaId, command.ChamadaId ?? Guid.Empty);
         return new(command.Acesso, banca, LeituraDosDadosDaSessao.Ler(command.Dados), participantes,
-            [.. ChamadaAusente(banca), .. LeituraDosDadosDaSessao.Ausentes(command.Dados), .. participantes.Recusas]);
+            [.. ChamadaAusente(banca), .. LeituraDosDadosDaSessao.Ausentes(command.Dados), .. participantes.Recusas,
+                .. PreparoDoMotivoDaRemarcacao.Recusas(command.MotivoDaRemarcacao)]);
     }
 
     private static IEnumerable<FieldError> ChamadaAusente(BancaNaChamada banca)

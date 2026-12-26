@@ -59,4 +59,7 @@ public static class SessaoDaBancaErrorCodes
 
     /// <summary>O registro que a banca fez da pessoa na sessão não permite marcá-la de novo.</summary>
     public const string RemarcacaoImpedida = "uniplus.selecao.sessao_da_banca.remarcacao_impedida";
+
+    /// <summary>O motivo da remarcação faltou ou foi informado em pedido que não o admite.</summary>
+    public const string MotivoDaRemarcacaoInvalido = "uniplus.selecao.sessao_da_banca.motivo_da_remarcacao_invalido";
 }

@@ -15,20 +15,20 @@ public sealed class AcoesDaSessaoTests
     [Fact]
     public void Acoes_PresencialAntesDoInicio_PermiteTudo()
     {
-        AcoesDaSessao acoes = new SessaoAgendadaBuilder().Presencial().Build().Acoes([Guid.NewGuid()], PrimeiroDia, haFaltaVigente: false, Agora);
+        AcoesDaSessao acoes = new SessaoAgendadaBuilder().Presencial().Build().Acoes([Guid.NewGuid()], PrimeiroDia, SituacaoParaRemarcar.Livre, Agora);
         Motivos(acoes).Should().OnlyContain(motivo => motivo == null);
         acoes.AlterarDados.Permitida.Should().BeTrue();
     }
 
     [Fact]
     public void Acoes_VideoconferenciaQueJaTeveAlguem_SoNaoPermiteIncluirPessoaNova() =>
-        Motivos(new SessaoAgendadaBuilder().Build().Acoes([Guid.NewGuid()], PrimeiroDia, haFaltaVigente: false, Agora))
+        Motivos(new SessaoAgendadaBuilder().Build().Acoes([Guid.NewGuid()], PrimeiroDia, SituacaoParaRemarcar.Livre, Agora))
             .Should().Equal(null, SessaoDaBancaErrors.SalaDeOutraPessoa().Message, null);
 
     [Fact]
     public void Acoes_DuranteASessao_NaoPermiteNenhuma()
     {
-        AcoesDaSessao acoes = new SessaoAgendadaBuilder().Build().Acoes([Guid.NewGuid()], PrimeiroDia, haFaltaVigente: false, Termino);
+        AcoesDaSessao acoes = new SessaoAgendadaBuilder().Build().Acoes([Guid.NewGuid()], PrimeiroDia, SituacaoParaRemarcar.Livre, Termino);
         Motivos(acoes).Should().Equal(SessaoDaBancaErrors.EmAndamento().Message,
             SessaoDaBancaErrors.JaComecouParaIncluir().Message, SessaoDaBancaErrors.SessaoDeOrigemEmAndamento().Message);
         acoes.AlterarDados.Permitida.Should().BeFalse();
@@ -36,7 +36,7 @@ public sealed class AcoesDaSessaoTests
 
     [Fact]
     public void Acoes_DepoisDoTermino_PermiteAlterarOsDadosEPassarPessoas() =>
-        Motivos(new SessaoAgendadaBuilder().Build().Acoes([Guid.NewGuid()], PrimeiroDia, haFaltaVigente: false, Termino.AddMicroseconds(1)))
+        Motivos(new SessaoAgendadaBuilder().Build().Acoes([Guid.NewGuid()], PrimeiroDia, SituacaoParaRemarcar.Livre, Termino.AddMicroseconds(1)))
             .Should().Equal(null, SessaoDaBancaErrors.JaComecouParaIncluir().Message, null);
 
     [Fact]
@@ -44,7 +44,7 @@ public sealed class AcoesDaSessaoTests
     {
         SessaoAgendada sessao = new SessaoAgendadaBuilder().Presencial().Build();
         PrimeiroDiaPermitido prorrogado = PrimeiroDiaDepoisDe(Inicio);
-        sessao.Acoes([], prorrogado, haFaltaVigente: false, Agora).IncluirParticipantes.Motivo.Should().Be(SessaoDaBancaErrors.AntesDoDiaPermitido(prorrogado.Dia).Message);
+        sessao.Acoes([], prorrogado, SituacaoParaRemarcar.Livre, Agora).IncluirParticipantes.Motivo.Should().Be(SessaoDaBancaErrors.AntesDoDiaPermitido(prorrogado.Dia).Message);
         sessao.PrecisaRemarcar(prorrogado).Should().BeTrue();
         sessao.PrecisaRemarcar(PrimeiroDia).Should().BeFalse();
     }

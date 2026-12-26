@@ -18,6 +18,9 @@ public sealed class AlteracaoDaSessao : IForensicEntity
     public LinkDaSalaCifrado? LinkDaEntrevistaAnterior { get; private init; }
     public LinkDaSalaCifrado? LinkDaDiscussaoAnterior { get; private init; }
 
+    /// <summary>Por que a sessão foi remarcada com presença já registrada; nulo quando ninguém a tinha.</summary>
+    public TextoSensivelCifrado? MotivoDaRemarcacao { get; private init; }
+
     /// <summary>Quem alterou; nulo, como a conta, quando foi o sistema.</summary>
     public string? AlteradaPorEmissor { get; private init; }
 
@@ -41,7 +44,8 @@ public sealed class AlteracaoDaSessao : IForensicEntity
     }
 
     /// <summary>Copia a sessão como ela está. A raiz chama antes de mudar os dados.</summary>
-    public static AlteracaoDaSessao Registrar(SessaoAgendada sessao, PessoaDaBanca? autor, DateTimeOffset instante)
+    public static AlteracaoDaSessao Registrar(SessaoAgendada sessao, PessoaDaBanca? autor, DateTimeOffset instante,
+        TextoSensivelCifrado? motivoDaRemarcacao = null)
     {
         ArgumentNullException.ThrowIfNull(sessao);
         return new(sessao)
@@ -49,6 +53,7 @@ public sealed class AlteracaoDaSessao : IForensicEntity
             AlteradaPorEmissor = autor?.Emissor,
             AlteradaPorContaId = autor?.ContaId,
             AlteradaEm = instante,
+            MotivoDaRemarcacao = motivoDaRemarcacao,
         };
     }
 }

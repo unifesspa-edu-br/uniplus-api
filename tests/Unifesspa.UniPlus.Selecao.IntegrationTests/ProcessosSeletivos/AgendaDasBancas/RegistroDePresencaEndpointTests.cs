@@ -137,7 +137,7 @@ public sealed class RegistroDePresencaEndpointTests(CascadingFixture fixture, Ap
         (await RegistrosAsync(agenda, participacao)).Should().Be(1);
     }
 
-    [Fact(DisplayName = "Enquanto a falta vale, a unidade não remarca a pessoa, e a recusa não diz o que a banca registrou; corrigida, ela é aceita")]
+    [Fact(DisplayName = "Enquanto a falta vale, a unidade não remarca a pessoa, e a recusa não diz o que a banca registrou; corrigida para presença, ela é aceita com o motivo")]
     public async Task Remarcar_ComFaltaVigente_RecusaAteACorrecao()
     {
         await using AgendaPelaRotaDeTeste agenda = await CriarAsync(apis, fixture);
@@ -155,7 +155,7 @@ public sealed class RegistroDePresencaEndpointTests(CascadingFixture fixture, Ap
         using HttpResponseMessage corrigida = await CorrigirAsync(agenda, sessao, "\"2\"", Registro(participacao, Presente));
         await ConferirGravadaAsync(corrigida, sessao, versao: 3);
         agenda.VoltarA(daUnidade);
-        using HttpResponseMessage remarcada = await RemarcarAsync(agenda, sessao, "\"3\"");
+        using HttpResponseMessage remarcada = await RemarcarAsync(agenda, sessao, "\"3\"", "Motivo fictício.");
         await ConferirGravadaAsync(remarcada, sessao, versao: 4);
     }
 
@@ -290,8 +290,9 @@ public sealed class RegistroDePresencaEndpointTests(CascadingFixture fixture, Ap
     private static Task<HttpResponseMessage> CorrigirAsync(AgendaPelaRotaDeTeste agenda, Guid sessao, string ifMatch, params object[] registros) =>
         agenda.GravarAsync(Caminho(sessao), new { registros, justificativaDaCorrecao = "Registro feito na pessoa errada." }, ifMatch);
 
-    private static Task<HttpResponseMessage> RemarcarAsync(AgendaPelaRotaDeTeste agenda, Guid sessao, string ifMatch) => agenda.GravarAsync(
-        $"{Sessoes}/{sessao}/alteracoes", new { inicio = Inicio, termino = Inicio.AddHours(1), local = "Sala 4 do prédio de teste" }, ifMatch);
+    private static Task<HttpResponseMessage> RemarcarAsync(AgendaPelaRotaDeTeste agenda, Guid sessao, string ifMatch, string? motivo = null) =>
+        agenda.GravarAsync($"{Sessoes}/{sessao}/alteracoes",
+            new { inicio = Inicio, termino = Inicio.AddHours(1), local = "Sala 4 do prédio de teste", motivoDaRemarcacao = motivo }, ifMatch);
 
     private static async Task<JsonElement> SessaoAsync(AgendaPelaRotaDeTeste agenda) =>
         (await agenda.CorpoAsync(Sessoes, "sessao-da-banca")).EnumerateArray().Single();

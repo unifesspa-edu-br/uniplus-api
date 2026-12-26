@@ -32,6 +32,8 @@ public sealed class AlteracaoDaSessaoConfiguration : IEntityTypeConfiguration<Al
                 RestricaoDoTextoCifrado.TamanhoDoLink("link_da_entrevista_anterior_cifrado"));
             tabela.HasCheckConstraint("ck_alteracoes_da_sessao_link_da_discussao",
                 RestricaoDoTextoCifrado.TamanhoDoLink("link_da_discussao_anterior_cifrado"));
+            tabela.HasCheckConstraint("ck_alteracoes_da_sessao_motivo_cifra",
+                RestricaoDoTextoCifrado.Tamanho("motivo_da_remarcacao_cifrado"));
         });
         builder.HasKey(a => a.Id);
         builder.Property(a => a.Id).ValueGeneratedNever().ClassificaComo(ClassificacaoDeProtecao.Interno).HasComment("Identificador da alteração.");
@@ -56,6 +58,10 @@ public sealed class AlteracaoDaSessaoConfiguration : IEntityTypeConfiguration<Al
             .HasComment("Link da entrevista antes da alteração, guardado cifrado, vazio quando não havia.");
         builder.Property(a => a.LinkDaDiscussaoAnterior).GuardaOLinkCifrado("link_da_discussao_anterior_cifrado")
             .HasComment("Link da discussão antes da alteração, guardado cifrado, vazio quando não havia.");
+        builder.Property(a => a.MotivoDaRemarcacao).HasColumnName("motivo_da_remarcacao_cifrado").HasColumnType("bytea")
+            .HasConversion(texto => texto!.ParaBytes(), bytes => TextoSensivelCifrado.Reidratar(bytes))
+            .ClassificaComo(ClassificacaoDeProtecao.Identificador)
+            .HasComment("Motivo da remarcação com presença já registrada, guardado cifrado, vazio quando ninguém a tinha.");
     }
 
     private static void ConfigurarAutoria(EntityTypeBuilder<AlteracaoDaSessao> builder)

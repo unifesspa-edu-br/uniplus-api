@@ -12,15 +12,16 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 /// <param name="Nomes">O nome de exibição por inscrição.</param>
 /// <param name="Numeros">O número de cada inscrição.</param>
 /// <param name="Presencas">As presenças, ou nulas quando quem consulta não as pode registrar.</param>
-/// <param name="ImpedidasDeRemarcar">As participações que não podem ser remarcadas pelo registro da banca, ou nulas quando quem consulta não pode agendar.</param>
+/// <param name="ParaRemarcar">O que o registro da banca permite, para as participações que o têm, ou nulo quando quem consulta não pode agendar.</param>
 internal sealed record PessoasDaPagina(
-    IReadOnlyDictionary<Guid, string> Nomes, IReadOnlyDictionary<Guid, string> Numeros, PresencasDaPagina? Presencas, IReadOnlySet<Guid>? ImpedidasDeRemarcar)
+    IReadOnlyDictionary<Guid, string> Nomes, IReadOnlyDictionary<Guid, string> Numeros,
+    PresencasDaPagina? Presencas, IReadOnlyDictionary<Guid, SituacaoParaRemarcar>? ParaRemarcar)
 {
     public override string ToString() => nameof(PessoasDaPagina);
 }
 
 /// <summary>
-/// Decide o que a página mostra das pessoas, registra um acesso por inscrição mostrada e só então lê o nome, a presença e o impedimento de
+/// Decide o que a página mostra das pessoas, registra um acesso por inscrição mostrada e só então lê o nome, a presença e o que se pode
 /// remarcar. O que quem consulta não pode ver nem é lido.
 /// </summary>
 /// <remarks>Sem o registro gravado, nada é lido nem entregue (ADR-0153).</remarks>
@@ -40,7 +41,7 @@ public sealed class LeituraDasPessoasDaPagina(IVerificadorDeAcesso verificador, 
             await NomesAsync(processoId, inscricoes, cancellationToken).ConfigureAwait(false),
             await reader.LerNumerosAsync(inscricoes, cancellationToken).ConfigureAwait(false),
             daPresenca is null ? null : await presencas.LerAsync(acesso, processoId, sessoes, agora, cancellationToken).ConfigureAwait(false),
-            acesso.PodeAgendar ? await ImpedidasAsync(vigentes, cancellationToken).ConfigureAwait(false) : null);
+            acesso.PodeAgendar ? await ParaRemarcarAsync(vigentes, cancellationToken).ConfigureAwait(false) : null);
     }
 
     private async Task<DecisaoPermitida?> DecidirAsync(
@@ -54,9 +55,10 @@ public sealed class LeituraDasPessoasDaPagina(IVerificadorDeAcesso verificador, 
             ? new Dictionary<Guid, string>()
             : await identificacao.LerNomesAsync(processoId, inscricoes, cancellationToken).ConfigureAwait(false);
 
-    private async Task<IReadOnlySet<Guid>> ImpedidasAsync(ParticipacaoNaSessao[] vigentes, CancellationToken cancellationToken) =>
+    private async Task<IReadOnlyDictionary<Guid, SituacaoParaRemarcar>> ParaRemarcarAsync(
+        ParticipacaoNaSessao[] vigentes, CancellationToken cancellationToken) =>
         vigentes.Length == 0
-            ? new HashSet<Guid>()
-            : (await reader.ListarImpedidasDeRemarcarAsync([.. vigentes.Select(static vigente => vigente.ParticipacaoId)], cancellationToken)
-                .ConfigureAwait(false)).ToHashSet();
+            ? new Dictionary<Guid, SituacaoParaRemarcar>()
+            : (await reader.ListarRegistrosDaBancaAsync([.. vigentes.Select(static vigente => vigente.ParticipacaoId)], cancellationToken)
+                .ConfigureAwait(false)).ToDictionary(static registro => registro.ParticipacaoId, static registro => registro.ParaRemarcar);
 }

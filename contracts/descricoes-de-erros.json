@@ -35684,6 +35684,24 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.sessao_da_banca.motivo_da_remarcacao_invalido",
+      "requisitos": [
+        "UNI-REQ-0662"
+      ],
+      "oQueAconteceu": [
+        "O pedido remarca uma pessoa sobre a qual a banca já fez registro e não traz o motivo, ou traz o motivo sem remarcar ninguém nessa situação. Nada foi gravado."
+      ],
+      "comoResolver": [
+        "Quando a mensagem pedir o motivo, informe por que a remarcação é feita, com até 500 caracteres. Quando disser que ele não cabe, envie o pedido sem ele.",
+        "Para quem integra: envie `motivoDaRemarcacao` quando a consulta da agenda trouxer `exigeMotivoDaRemarcacao` verdadeiro em `remarcar` ou em `acoes.alterarDados`."
+      ],
+      "ondeAparece": [
+        "Agendamento de sessão da banca",
+        "Alteração de sessão da banca",
+        "Inclusão de pessoas em sessão da banca"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.sessao_da_banca.nao_encontrada",
       "requisitos": [
         "UNI-REQ-0662"
@@ -35828,10 +35846,10 @@
         "UNI-REQ-0662"
       ],
       "oQueAconteceu": [
-        "O registro que a banca fez de uma pessoa nesta sessão não permite remarcá-la. A pessoa não pode ser marcada em outra sessão, e a data, o horário e o local desta sessão não mudam. Nada foi gravado."
+        "O que a banca já registrou sobre uma pessoa não permite remarcá-la. A pessoa não pode ser marcada em outra sessão, e a data, o horário e o local desta sessão não mudam. Nada foi gravado."
       ],
       "comoResolver": [
-        "Se o registro foi feito por engano, a presidência ou a vice-presidência da banca precisa corrigi-lo antes, com justificativa."
+        "Fale com a presidência ou a vice-presidência da banca. Um registro de presença ou de falta feito por engano é corrigido por elas, com justificativa."
       ],
       "ondeAparece": [
         "Agendamento de sessão da banca",

@@ -21,7 +21,6 @@ public sealed class AgendaDasBancasQueryTests : IDisposable
 
         sql.Should().MatchRegex(@"NOT EXISTS \(\s*SELECT 1\s*FROM selecao\.participantes_da_sessao AS (\w+)\s*WHERE \1\.participacao_anterior_id = \w+\.id\)");
         sql.Should().Contain("LEFT JOIN selecao.sessoes_da_banca").And.Contain("banca_id = @").And.Contain("chamada_id = @");
-        sql.Should().Contain("selecao.presencas_na_sessao").And.Contain("situacao = 'FALTA'");
     }
 
     [Fact(DisplayName = "Quem ainda não tem registro vem sem número, e o registro que vale é o último feito depois da última alteração da sessão")]
@@ -47,10 +46,20 @@ public sealed class AgendaDasBancasQueryTests : IDisposable
         Agenda().FaltasDaAvaliacao(Guid.CreateVersion7()).ToQueryString().Should()
             .Contain("situacao = 'FALTA'").And.Contain("avaliacao_id = @").And.Contain("numero_da_ultima_alteracao");
 
+    [Fact(DisplayName = "O que decide a remarcação vem das participações vigentes da sessão, sem trazer conteúdo cifrado")]
+    public void RegistrosDaSessao_TraduzOQueDecideARemarcacao()
+    {
+        string sql = Agenda().RegistrosDaSessao(Guid.CreateVersion7()).ToQueryString();
+
+        sql.Should().Contain("sessao_id = @").And.Contain("participacao_anterior_id").And.Contain("numero_da_ultima_alteracao");
+        sql.Should().Contain("selecao.votos_da_avaliacao").And.Contain("parecer_vigente_id IS NOT NULL");
+        sql.Should().NotContain("cifrad").And.NotContain("conteudo").And.NotContain("motivo_id");
+    }
+
     [Fact]
-    public void FaltasDaSessao_ConsultaAoBanco_TraduzOFiltroPelaSituacao() =>
-        Agenda().FaltasDaSessao(Guid.CreateVersion7()).ToQueryString().Should()
-            .Contain("situacao = 'FALTA'").And.Contain("sessao_id = @").And.Contain("numero_da_ultima_alteracao");
+    public void RegistrosDasParticipacoes_TraduzOFiltroPelasParticipacoes() =>
+        Agenda().RegistrosDasParticipacoes([Guid.CreateVersion7()]).ToQueryString().Should()
+            .Contain("= ANY (").And.Contain("numero_da_ultima_alteracao").And.NotContain("cifrad");
 
     public void Dispose() => _contexto.Dispose();
 

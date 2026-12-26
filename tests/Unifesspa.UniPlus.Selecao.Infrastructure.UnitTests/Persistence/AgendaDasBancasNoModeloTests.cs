@@ -60,6 +60,8 @@ public sealed class AgendaDasBancasNoModeloTests
     [InlineData(typeof(SessaoAgendada), "ck_sessoes_da_banca_numeros", "versao_da_sessao >= 1 AND numero_do_aviso >= 1 AND numero_da_ultima_alteracao >= 0")]
     [InlineData(typeof(AlteracaoDaSessao), "ck_alteracoes_da_sessao_autoria", "num_nonnulls(alterada_por_emissor, alterada_por_conta_id) IN (0, 2)")]
     [InlineData(typeof(ParticipanteDaSessao), "ck_participantes_da_sessao_anterior", "participacao_anterior_id <> id")]
+    [InlineData(typeof(ParticipanteDaSessao), "ck_participantes_da_sessao_motivo",
+        "motivo_da_remarcacao_cifrado IS NULL OR participacao_anterior_id IS NOT NULL")]
     [InlineData(typeof(PresencaNaSessao), "ck_presencas_na_sessao_situacao", "situacao IN ('PRESENTE', 'FALTA')")]
     [InlineData(typeof(PresencaNaSessao), "ck_presencas_na_sessao_motivo", "(situacao = 'FALTA') = (motivo_id IS NOT NULL)")]
     [InlineData(typeof(PresencaNaSessao), "ck_presencas_na_sessao_numeros", "numero >= 1 AND numero_da_alteracao >= 0")]
@@ -89,6 +91,15 @@ public sealed class AgendaDasBancasNoModeloTests
             .Should().Be(RestricaoDoTextoCifrado.Tamanho("justificativa_cifrada"));
     }
 
+    [Theory]
+    [InlineData(typeof(AlteracaoDaSessao), Alteracoes, "ck_alteracoes_da_sessao_motivo_cifra")]
+    [InlineData(typeof(ParticipanteDaSessao), Participantes, "ck_participantes_da_sessao_motivo_cifra")]
+    public void MotivoDaRemarcacao_FicaEmBytesComTamanhoLimitado(Type entidade, string tabela, string restricao)
+    {
+        ModeloDaSelecao.PropriedadeDaColuna(tabela, "motivo_da_remarcacao_cifrado").GetColumnType().Should().Be("bytea");
+        ModeloDaSelecao.SqlDaRestricao(entidade, restricao).Should().Be(RestricaoDoTextoCifrado.Tamanho("motivo_da_remarcacao_cifrado"));
+    }
+
     [Theory(DisplayName = "A banca e a participação revelam a cota da pessoa; a data, o local e a autoria são dados pessoais")]
     [InlineData(Sessoes, "banca_id", ClassificacaoDeProtecao.Sensivel)]
     [InlineData(Participantes, "sessao_id", ClassificacaoDeProtecao.Sensivel)]
@@ -104,13 +115,15 @@ public sealed class AgendaDasBancasNoModeloTests
     [InlineData(Presencas, "justificativa_cifrada", ClassificacaoDeProtecao.Identificador)]
     [InlineData(Presencas, "registrada_por_conta_id", ClassificacaoDeProtecao.Pessoal)]
     [InlineData(Presencas, "registrada_em", ClassificacaoDeProtecao.Pessoal)]
+    [InlineData(Alteracoes, "motivo_da_remarcacao_cifrado", ClassificacaoDeProtecao.Identificador)]
+    [InlineData(Participantes, "motivo_da_remarcacao_cifrado", ClassificacaoDeProtecao.Identificador)]
     public void Colunas_TemAClassificacaoDoQueRevelam(string tabela, string coluna, ClassificacaoDeProtecao classificacao) =>
         ClassificacaoDeProtecaoNoModelo.Resolver(ModeloDaSelecao.PropriedadeDaColuna(tabela, coluna)).Should().Be(classificacao);
 
     [Theory]
     [InlineData(typeof(SessaoAgendada), Sessoes, 19)]
-    [InlineData(typeof(AlteracaoDaSessao), Alteracoes, 11)]
-    [InlineData(typeof(ParticipanteDaSessao), Participantes, 7)]
+    [InlineData(typeof(AlteracaoDaSessao), Alteracoes, 12)]
+    [InlineData(typeof(ParticipanteDaSessao), Participantes, 8)]
     [InlineData(typeof(PresencaNaSessao), Presencas, 10)]
     public void Tabelas_DescrevemTodasAsColunas(Type entidade, string tabela, int colunas) =>
         ModeloDaSelecao.Colunas(tabela).Where(coluna => coluna.Nome != "xmin").Should().HaveCount(colunas)

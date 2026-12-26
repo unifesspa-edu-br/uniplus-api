@@ -78,22 +78,27 @@ internal sealed class ComandosDaAgendaNaTransacao
         return (entrada, quemConsulta is null ? entrada : PermissaoSelecao.SessoesDaBancaConsultar);
     }
 
+    /// <summary>O motivo da remarcação que agendar, alterar e incluir levam; nulo, os pedidos vão sem motivo.</summary>
+    internal string? MotivoDaRemarcacao { get; init; }
+
     private static AutoriaDoAto Autoria => new(Usuario(Autora), TimeProvider.System);
+
+    private static PreparoDoMotivoDaRemarcacao Preparo => new(new CifradorDeTextoSensivel(ApoioDoBloqueioDaBanca.Cifra()));
 
     internal static AgendaDasBancasRepository Repositorio(UniPlusDbContext contexto) => new(contexto, Espera);
 
     internal async Task<Result<SessaoDaBancaGravadaDto>> AgendarAsync(DadosDaSessaoNoPedido dados, params ParticipantePedido[] pessoas) =>
         await AgendarSessaoDaBancaCommandHandler.Handle(
-            new(_cenario.Banca.ProcessoSeletivoId, await AcessoAsync(), _cenario.Banca.ChamadaId, dados, pessoas), _travas,
-            new(_acesso, _agenda, _chamadas, _locais, _gravacao), Autoria, CancellationToken.None);
+            new(_cenario.Banca.ProcessoSeletivoId, await AcessoAsync(), _cenario.Banca.ChamadaId, dados, pessoas, MotivoDaRemarcacao),
+            Preparo, _travas, new(_acesso, _agenda, _chamadas, _locais, _gravacao), Autoria, CancellationToken.None);
 
     internal async Task<Result<SessaoDaBancaGravadaDto>> AlterarAsync(Guid sessaoId, int versao, DadosDaSessaoNoPedido dados) =>
-        await AlterarSessaoDaBancaCommandHandler.Handle(new(await AlvoAsync(sessaoId, versao), dados), _travas,
+        await AlterarSessaoDaBancaCommandHandler.Handle(new(await AlvoAsync(sessaoId, versao), dados, MotivoDaRemarcacao), Preparo, _travas,
             new(new(_acesso, _agenda), _chamadas, _locais, _agenda, _gravacao), Autoria, CancellationToken.None);
 
     internal async Task<Result<SessaoDaBancaGravadaDto>> IncluirAsync(Guid sessaoId, int versao, params ParticipantePedido[] pessoas) =>
-        await IncluirParticipantesNaSessaoCommandHandler.Handle(new(await AlvoAsync(sessaoId, versao), pessoas), _travas,
-            new(new(_acesso, _agenda), _chamadas, _agenda, _gravacao), Autoria, CancellationToken.None);
+        await IncluirParticipantesNaSessaoCommandHandler.Handle(new(await AlvoAsync(sessaoId, versao), pessoas, MotivoDaRemarcacao), Preparo,
+            _travas, new(new(_acesso, _agenda), _chamadas, _agenda, _gravacao), Autoria, CancellationToken.None);
 
     /// <summary>Registra a presença por quem conduz a banca, que o banco confere de novo.</summary>
     internal async Task<Result<SessaoDaBancaGravadaDto>> RegistrarPresencasAsync(

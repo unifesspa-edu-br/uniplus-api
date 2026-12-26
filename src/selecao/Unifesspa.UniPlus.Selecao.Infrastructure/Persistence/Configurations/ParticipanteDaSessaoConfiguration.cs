@@ -26,6 +26,10 @@ public sealed class ParticipanteDaSessaoConfiguration : IEntityTypeConfiguration
         {
             tabela.HasComment("Participações das pessoas convocadas nas sessões das bancas, na ordem em que foram incluídas. Só recebe inclusão.");
             tabela.HasCheckConstraint("ck_participantes_da_sessao_anterior", "participacao_anterior_id <> id");
+            tabela.HasCheckConstraint("ck_participantes_da_sessao_motivo",
+                "motivo_da_remarcacao_cifrado IS NULL OR participacao_anterior_id IS NOT NULL");
+            tabela.HasCheckConstraint("ck_participantes_da_sessao_motivo_cifra",
+                RestricaoDoTextoCifrado.Tamanho("motivo_da_remarcacao_cifrado"));
         });
         builder.HasKey(p => p.Id);
         builder.Property(p => p.Id).ValueGeneratedNever().ClassificaComo(ClassificacaoDeProtecao.Interno).HasComment("Identificador da participação.");
@@ -57,6 +61,10 @@ public sealed class ParticipanteDaSessaoConfiguration : IEntityTypeConfiguration
             .HasDatabaseName("ux_participantes_da_sessao_primeira");
         builder.HasIndex(p => new { p.ParticipacaoAnteriorId, p.AvaliacaoId }).IsUnique().HasFilter("participacao_anterior_id IS NOT NULL")
             .HasDatabaseName("ux_participantes_da_sessao_anterior");
+        builder.Property(p => p.MotivoDaRemarcacao).HasColumnName("motivo_da_remarcacao_cifrado").HasColumnType("bytea")
+            .HasConversion(texto => texto!.ParaBytes(), bytes => TextoSensivelCifrado.Reidratar(bytes))
+            .ClassificaComo(ClassificacaoDeProtecao.Identificador)
+            .HasComment("Motivo de a pessoa com presença registrada sair da sessão anterior, guardado cifrado, vazio nas demais.");
     }
 
     private static void ConfigurarAutoria(EntityTypeBuilder<ParticipanteDaSessao> builder)

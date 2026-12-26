@@ -7,15 +7,18 @@ using Unifesspa.UniPlus.Selecao.Application.Services.AgendaDasBancas;
 
 public static class IncluirParticipantesNaSessaoCommandHandler
 {
-    public static async Task<Result<SessaoDaBancaGravadaDto>> Handle(IncluirParticipantesNaSessaoCommand command, TravasDaAgenda travas,
-        InclusaoDeParticipantesNaSessao inclusao, AutoriaDoAto autoria, CancellationToken cancellationToken)
+    public static async Task<Result<SessaoDaBancaGravadaDto>> Handle(IncluirParticipantesNaSessaoCommand command, PreparoDoMotivoDaRemarcacao preparo,
+        TravasDaAgenda travas, InclusaoDeParticipantesNaSessao inclusao, AutoriaDoAto autoria, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
+        ArgumentNullException.ThrowIfNull(preparo);
         ArgumentNullException.ThrowIfNull(travas);
         ArgumentNullException.ThrowIfNull(inclusao);
         ArgumentNullException.ThrowIfNull(autoria);
-        ParticipantesNoPedido participantes = ParticipantesNoPedido.De(command.Participantes);
-        await travas.TomarAsync(command.Sessao, participantes.AConsultar, cancellationToken).ConfigureAwait(false);
-        return await inclusao.IncluirAsync(command.Sessao, participantes, autoria.Autora(), autoria.Agora(), cancellationToken).ConfigureAwait(false);
+        PedidoDeInclusao pedido = PedidoDeInclusao.De(command);
+        MotivoDaRemarcacaoPreparado motivo = await preparo
+            .PrepararAsync(command.MotivoDaRemarcacao, pedido.Recusas, cancellationToken).ConfigureAwait(false);
+        await travas.TomarAsync(pedido.Alvo, pedido.Participantes.AConsultar, cancellationToken).ConfigureAwait(false);
+        return await inclusao.IncluirAsync(pedido, motivo, autoria.Autora(), autoria.Agora(), cancellationToken).ConfigureAwait(false);
     }
 }

@@ -100,6 +100,23 @@ public sealed class PresencasNaListaDeSessoesTests
             .Should().Be(new AcaoDaSessaoDto(false, SessaoDaBancaErrors.ResultadoPublicado().Message));
     }
 
+    [Fact(DisplayName = "Com presença registrada, quem agenda sabe que o pedido precisa do motivo, sem receber a presença")]
+    public async Task Handle_QuemAgenda_RecebeSeORegistroExigeOMotivo()
+    {
+        CenarioDasConsultasDaAgenda cenario = new(PermissaoSelecao.SessoesDaBancaAgendar);
+        SessaoNaAgenda item = cenario.Sessao(CenarioDaAgendaDeTeste.Presencial, ("2027000001", true));
+        cenario.Mostrar(item);
+        cenario.MostrarPresencas(new PresencaNaAgenda(
+            item.Participacoes[0].ParticipacaoId, SituacaoDaPresenca.Presente, null, CenarioDaAgendaDeTeste.Inicio, false));
+        cenario.Agenda.PassarOTempoAte(CenarioDaAgendaDeTeste.Termino.AddMinutes(1));
+
+        SessaoAgendadaDto sessao = (await cenario.ListarAsync()).Itens.Single();
+
+        sessao.Participantes.Single().Remarcar.Should().Be(new AcaoDeRemarcarDto(true, null, true));
+        sessao.Acoes!.AlterarDados.Should().Be(new AcaoDeRemarcarDto(true, null, true));
+        JsonSerializer.Serialize(sessao, Json).Should().Contain("\"exigeMotivoDaRemarcacao\":true").And.NotContain("presenca");
+    }
+
     [Fact(DisplayName = "Quem agenda recebe, por pessoa, se ela pode ser remarcada, sem saber o que a banca registrou")]
     public async Task Handle_QuemAgenda_RecebeQuemPodeSerRemarcado()
     {
@@ -112,8 +129,8 @@ public sealed class PresencasNaListaDeSessoesTests
         SessaoAgendadaDto sessao = (await cenario.ListarAsync()).Itens.Single();
 
         sessao.Participantes.Select(participante => participante.Remarcar).Should().Equal(
-            new AcaoDaSessaoDto(false, SessaoDaBancaErrors.RemarcacaoDaPessoaImpedida().Message), new AcaoDaSessaoDto(true, null));
-        sessao.Acoes!.AlterarDados.Should().Be(new AcaoDaSessaoDto(false, SessaoDaBancaErrors.RemarcacaoDaSessaoImpedida().Message));
+            new AcaoDeRemarcarDto(false, SessaoDaBancaErrors.RemarcacaoDaPessoaImpedida().Message, false), new AcaoDeRemarcarDto(true, null, false));
+        sessao.Acoes!.AlterarDados.Should().Be(new AcaoDeRemarcarDto(false, SessaoDaBancaErrors.RemarcacaoDaSessaoImpedida().Message, false));
         sessao.Acoes.PassarParticipantes.Permitida.Should().BeTrue();
     }
 
@@ -124,7 +141,7 @@ public sealed class PresencasNaListaDeSessoesTests
         cenario.Mostrar(cenario.Sessao(CenarioDaAgendaDeTeste.Presencial, ("2027000001", true)));
 
         JsonSerializer.Serialize((await cenario.ListarAsync()).Itens.Single(), Json).Should().NotContain("remarcar\"").And.NotContain("acoes");
-        await cenario.Reader.DidNotReceiveWithAnyArgs().ListarImpedidasDeRemarcarAsync(default!, default);
+        await cenario.Reader.DidNotReceiveWithAnyArgs().ListarRegistrosDaBancaAsync(default!, default);
     }
 
     [Fact(DisplayName = "Na banca encerrada a presença continua visível, sem o que se pode fazer com ela")]
