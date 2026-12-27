@@ -28,6 +28,7 @@ public abstract class CapacidadesNaBancaTestsBase
     private protected readonly Guid _processoId = Guid.CreateVersion7();
     private protected readonly IProcessoSeletivoRepository _processos = Substitute.For<IProcessoSeletivoRepository>();
     private protected readonly IRegistroCodecsEnvelope _codecs = Substitute.For<IRegistroCodecsEnvelope>();
+    private protected readonly IJulgamentosDeRecurso _julgamentos = Substitute.For<IJulgamentosDeRecurso>();
     private protected readonly IVerificadorDeAcesso _verificador = Substitute.For<IVerificadorDeAcesso>();
     private protected readonly IDesignacoesDeQuemAvaliaRepository _designacoes = Substitute.For<IDesignacoesDeQuemAvaliaRepository>();
     private protected readonly IUserContext _usuario = Substitute.For<IUserContext>();
@@ -37,7 +38,11 @@ public abstract class CapacidadesNaBancaTestsBase
     {
         Responder(ResultadoDoAcesso.Negado);
         _cadastrosDaAgenda.ListarVersoesDasChamadasAsync(default, default).ReturnsForAnyArgs(Array.Empty<Guid>());
+        ComRecursoPendente();
     }
+
+    private protected void ComRecursoPendente(params Guid[] bancas) =>
+        _julgamentos.ListarBancasComRecursoPendenteAsync(_processoId, Arg.Any<CancellationToken>()).Returns(bancas.ToHashSet());
 
     private protected void Responder(ResultadoDoAcesso resultado) => _verificador
         .PodeAsync(Arg.Any<PermissionRequirement>(), Arg.Any<ResourceContext?>(), Arg.Any<CancellationToken>())
@@ -80,6 +85,7 @@ public abstract class CapacidadesNaBancaTestsBase
             new CapacidadesNaAgendaDasBancas(
                 new(new ConfiguracaoVigenteDoProcesso(_processos, _codecs), _cadastrosDaAgenda, new RelogioFixo(DivulgacaoDeTeste.DentroDoPeriodo)),
                 verificador, Substitute.For<ICadastroDaBancaRepository>()),
+            new ResolvedorDoAtoDaBancaDeRecurso(new ConfiguracaoVigenteDoProcesso(_processos, _codecs), _julgamentos, new RelogioFixo(DivulgacaoDeTeste.DentroDoPeriodo)),
             verificador,
             CancellationToken.None);
 

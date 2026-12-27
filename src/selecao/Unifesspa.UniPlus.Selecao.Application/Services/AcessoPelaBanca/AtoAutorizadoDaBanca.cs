@@ -6,12 +6,15 @@ using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
+using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Etapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using BancaResolvida = Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas.AtuacaoEmBancaParalela.BancaResolvida;
 
 /// <summary>
 /// O contexto em que a banca atua num ato: a versão da configuração que o rege, a fase com a unidade que a conduz
@@ -211,6 +214,32 @@ public sealed record AtoAutorizadoDaBanca
         ArgumentNullException.ThrowIfNull(vigente);
         return DasBancasDeEtapa(vigente, BancaComSessoes.QueRecebemConvocados(vigente.Configuracao));
     }
+
+    internal static AtoAutorizadoDaBanca? DoRecurso(
+        ConfiguracaoVigente vigente, IReadOnlySet<Guid> bancasComRecursoPendente, Guid faseId, Guid bancaId) =>
+        ContextosDoRecurso(vigente, bancasComRecursoPendente).FirstOrDefault(ato => ato.Fase.FaseId == faseId && ato.Vinculos.BancaId == bancaId);
+
+    /// <summary>
+    /// Os atos de julgamento de recurso: um por banca que julga o recurso de algum item na configuração vigente e um por banca
+    /// que ainda tem recurso pendente, mesmo que a configuração vigente já indique outra para os recursos novos. Tudo vem da
+    /// configuração vigente, e a banca que não está nela não tem ato.
+    /// </summary>
+    internal static IReadOnlyList<AtoAutorizadoDaBanca> ContextosDoRecurso(ConfiguracaoVigente vigente, IReadOnlySet<Guid> bancasComRecursoPendente)
+    {
+        ArgumentNullException.ThrowIfNull(vigente);
+        ArgumentNullException.ThrowIfNull(bancasComRecursoPendente);
+        ConfiguracaoPublicada configuracao = vigente.Configuracao;
+        BancasResolvidasDaConfiguracao bancas = BancasResolvidasDaConfiguracao.Das(configuracao);
+        return [.. IdsDasBancasQueJulgamRecurso(configuracao).Union(bancasComRecursoPendente).Select(bancas.Buscar)
+            .OfType<BancaResolvida>()
+            .Select(banca => Montar(vigente.VersaoConfiguracaoId, configuracao, banca.FaseId, banca.BancaId, banca.EtapaId))
+            .OfType<AtoAutorizadoDaBanca>()];
+    }
+
+    private static IEnumerable<Guid> IdsDasBancasQueJulgamRecurso(ConfiguracaoPublicada configuracao) =>
+        QuemJulgaORecurso.BancasQueJulgam(QuemJulgaORecurso.Itens(
+            CronogramaDoProcesso.Do(configuracao.Cronograma.CronogramaFases), EtapasDoProcesso.Das(configuracao.Avaliacao.Etapas)))
+            .Select(static banca => banca.Id);
 
     private static IReadOnlyList<AtoAutorizadoDaBanca> ContextosDaDecisao(
         ConfiguracaoVigente vigente, TipoMotivoDeDecisao tipo, Func<FaseCronograma, bool> faseDecide)

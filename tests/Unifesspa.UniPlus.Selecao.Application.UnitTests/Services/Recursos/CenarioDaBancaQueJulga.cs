@@ -1,0 +1,189 @@
+namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.Recursos;
+
+using Microsoft.Extensions.Time.Testing;
+
+using NSubstitute;
+
+using Unifesspa.UniPlus.Application.Abstractions.Authentication;
+using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
+using Unifesspa.UniPlus.Authorization.Abstractions;
+using Unifesspa.UniPlus.Authorization.Contracts;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
+using Unifesspa.UniPlus.Selecao.Application.Commands.JulgamentosDeRecurso;
+using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
+using Unifesspa.UniPlus.Selecao.Application.Queries.Recursos;
+using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
+using Unifesspa.UniPlus.Selecao.Application.Services.Recursos;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos.Julgamento;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ComposicaoDasBancas;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Recursos.Julgamento;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
+using Unifesspa.UniPlus.Testes.Compartilhado;
+
+/// <summary>
+/// Um recurso contra a classificação, encaminhado à banca de três integrantes do edital publicado em produção, com quórum de dois
+/// votos. O prazo de recurso terminou no dia 1, o relógio está no dia 2 e quem atua é a presidência, com acesso permitido. Com
+/// outro tipo de decisão, o recurso contesta essa decisão da mesma fase; na da classificação a proposta não melhora o resultado.
+/// </summary>
+internal sealed class CenarioDaBancaQueJulga
+{
+    internal static readonly Guid BancaId = Guid.CreateVersion7();
+    internal static readonly DateTimeOffset FimDoPrazo = BancaDeTeste.Dia(1);
+    internal static readonly TextoSensivelCifrado JustificativaCifrada = TextoSensivelCifrado.Reidratar([1]);
+    internal const string Justificativa = "Justificativa fictícia.";
+
+    private readonly Dictionary<Guid, PrazoDaDecisaoRecorrida> _prazoDasDecisoes = [];
+
+    internal CenarioDaBancaQueJulga(byte[]? edital = null, IRegistroCodecsEnvelope? leituraDoEdital = null,
+        TipoMotivoDeDecisao tipo = TipoMotivoDeDecisao.Classificacao)
+    {
+        Julgamento = AbrirContra(tipo);
+        Presidencia = Banca.Titular("presidencia", FuncaoNaBanca.Presidencia);
+        Vice = Banca.Titular("vice", FuncaoNaBanca.VicePresidencia);
+        Integrante = Banca.Titular("integrante");
+        VersaoRegente = RecursoContraAClassificacaoDoPsr.Edital(Julgamento.ProcessoSeletivoId, edital ?? EditalComABanca());
+        Ato = new(VersaoRegente.Id, new UnidadeDaFase(Guid.CreateVersion7(), Guid.CreateVersion7()), Guid.CreateVersion7(),
+            VinculosDaBanca.From(Guid.CreateVersion7(), BancaId, null, VersaoRegente.Id).Value!);
+        Receber(FimDoPrazo);
+        Julgamento.Encaminhar(BancaId, VersaoRegente.Id, BancaDeTeste.Dia(0));
+        Montagem = new(new ConfiguracaoVigenteDoProcesso(Processos, leituraDoEdital ?? new EnvelopeCodec()), Prazos, Composicoes, Motivos, Usuario);
+        Cifrador.CifrarAsync(Arg.Any<TextoSensivel>(), Arg.Any<CancellationToken>()).Returns(JustificativaCifrada);
+        ResponderAsLeituras();
+        Atua(Presidencia);
+        Permitir(ResultadoDoAcesso.Permitido);
+    }
+
+    private static JulgamentoDeRecurso AbrirContra(TipoMotivoDeDecisao tipo) =>
+        JulgamentoDeRecurso.Abrir(Guid.CreateVersion7(), Guid.CreateVersion7(), DecisaoContestada.Criar(
+            RecursoContraAClassificacaoDoPsr.DecisaoDaClassificacao.Lugar, tipo, alvo: null, chamadaId: null), BancaDeTeste.Dia(0));
+
+    internal BancaDeTeste Banca { get; } = new(BancaId);
+    internal DesignacaoNaBanca Presidencia { get; }
+    internal DesignacaoNaBanca Vice { get; }
+    internal DesignacaoNaBanca Integrante { get; }
+    internal VersaoConfiguracao VersaoRegente { get; }
+    internal AtoAutorizadoDaBanca Ato { get; }
+    internal MontagemDaAtuacaoNoJulgamento Montagem { get; }
+    internal FakeTimeProvider Relogio { get; } = new(BancaDeTeste.Dia(2));
+    internal JulgamentoDeRecurso Julgamento { get; }
+
+    internal IProcessoSeletivoRepository Processos { get; } = Substitute.For<IProcessoSeletivoRepository>();
+    internal IComposicaoDaBancaRepository Composicoes { get; } = Substitute.For<IComposicaoDaBancaRepository>();
+    internal IJulgamentosDeRecurso Julgamentos { get; } = Substitute.For<IJulgamentosDeRecurso>();
+    internal IPrazoDeRecursoRepository Prazos { get; } = Substitute.For<IPrazoDeRecursoRepository>();
+    internal IMotivoDeDecisaoDoProcessoRepository Motivos { get; } = Substitute.For<IMotivoDeDecisaoDoProcessoRepository>();
+    internal IVerificadorDeAcesso Acesso { get; } = Substitute.For<IVerificadorDeAcesso>();
+    internal IUnitOfWork UnidadeDeTrabalho { get; } = Substitute.For<IUnitOfWork>();
+    internal IUserContext Usuario { get; } = Substitute.For<IUserContext>();
+    internal ICifradorDeTextoSensivel Cifrador { get; } = Substitute.For<ICifradorDeTextoSensivel>();
+
+    internal static byte[] EditalComABanca() =>
+        RecursoContraAClassificacaoDoPsr.ComBancasDeRecurso(CenarioDoRecurso.BytesDoEdital(CenarioDoRecurso.Psr), BancaId);
+
+    /// <summary>Reúne ao julgamento um recurso cujo prazo termina no instante informado.</summary>
+    internal void Receber(DateTimeOffset fimDoPrazo)
+    {
+        DecisaoContestadaNoRecurso recorrida = DecisaoRecorridaDeTeste.Do(Julgamento);
+        _prazoDasDecisoes[recorrida.Id] = new(fimDoPrazo, VersaoRegente.Id);
+        Julgamento.Receber(recorrida);
+    }
+
+    /// <summary>Registra a proposta direto no julgamento, sem passar pelo comando.</summary>
+    internal PropostaDoJulgamento Propor() => Julgamento.Propor(new(
+        new(Presidencia.Pessoa, Banca.LugaresNoDia(2), JulgamentoDecididoDeTeste.Regra(), BancaDeTeste.Dia(2)), FimDoPrazo)).ValorEsperado();
+
+    internal Task<Result<ReciboDaPropostaDoJulgamentoDto>> RegistrarPropostaAsync(AtoAutorizadoDaBanca? ato = null) =>
+        RegistrarPropostaDoJulgamentoCommandHandler.Handle(new(Alvo(julgamentoId: null) with { Ato = ato ?? Ato }), SobTrava(), Gravacao(), CancellationToken.None);
+
+    /// <summary>A proposta votada pela presidência e pelo integrante no mesmo sentido, com a votação encerrada.</summary>
+    internal async Task<PropostaDoJulgamento> VotarPropostaAsync(SentidoDoMotivo sentido)
+    {
+        PropostaDoJulgamento proposta = Propor();
+        await VotarAsync(Integrante, sentido.Codigo()).ConfigureAwait(false);
+        await VotarAsync(Presidencia, sentido.Codigo()).ConfigureAwait(false);
+        (await EncerrarAsync().ConfigureAwait(false)).ValorEsperado();
+        return proposta;
+    }
+
+    /// <summary>Um motivo do cadastro que o processo escolheu; sem tipo e lugar informados, é o da decisão contestada.</summary>
+    internal MotivoDeDecisaoDoProcesso Motivo(SentidoDoMotivo sentido, TipoMotivoDeDecisao? tipo = null, LugarDaDecisao? lugar = null) =>
+        MotivoDeDecisaoDoProcesso.Copiar(Julgamento.ProcessoSeletivoId, lugar ?? Julgamento.Contestada.Lugar,
+            MotivoDeDecisao.Criar(new CamposDoMotivo(
+                (tipo ?? Julgamento.Contestada.TipoDeDecisao).Codigo(), "MOTIVO_DE_TESTE", "Motivo fictício", null, sentido)).ValorEsperado(),
+            versaoDeEntrada: 1, justificativa: null);
+
+    /// <summary>Os motivos que o processo escolheu na versão que rege o julgamento.</summary>
+    internal void Escolher(params MotivoDeDecisaoDoProcesso[] motivos) =>
+        Motivos.ListarDaVersaoPublicadaAsync(Julgamento.ProcessoSeletivoId, VersaoRegente.NumeroVersao, Arg.Any<CancellationToken>()).Returns(motivos);
+
+    /// <summary>A pessoa que faz os próximos pedidos.</summary>
+    internal void Atua(DesignacaoNaBanca quem)
+    {
+        Usuario.Issuer.Returns(quem.Pessoa.Emissor);
+        Usuario.UserId.Returns(quem.Pessoa.ContaId);
+        Usuario.NomeCompleto.Returns($"Pessoa de Teste {quem.Pessoa.ContaId}");
+    }
+
+    internal void Permitir(ResultadoDoAcesso resultado)
+    {
+        Acesso.AvaliarAsync(Arg.Any<PermissionRequirement>(), Arg.Any<ResourceContext?>(), Arg.Any<CancellationToken>())
+            .Returns(pedido => DecisaoDeAcessoDeTeste.Tomada(resultado, pedido.Arg<PermissionRequirement>(), pedido.Arg<ResourceContext?>()));
+        Acesso.PodeAsync(Arg.Any<PermissionRequirement>(), Arg.Any<ResourceContext?>(), Arg.Any<CancellationToken>()).Returns(resultado);
+    }
+
+    internal Task<Result<JulgamentoDeRecursoParaABancaDto>> ConsultarAsync(Guid? julgamentoId = null) =>
+        ObterJulgamentoDeRecursoDaBancaQueryHandler.Handle(new(Julgamento.ProcessoSeletivoId, Ato, julgamentoId ?? Julgamento.Id),
+            Julgamentos, Montagem, Acesso, Relogio, CancellationToken.None);
+
+    internal Task<Result<ReciboDoVotoDto>> VotarAsync(string? sentido, Guid? propostaId = null, Guid? julgamentoId = null) =>
+        VotarNoJulgamentoCommandHandler.Handle(
+            new(Alvo(julgamentoId), propostaId ?? Julgamento.PropostaAtual?.Id ?? Guid.CreateVersion7(), sentido),
+            SobTrava(), Gravacao(), CancellationToken.None);
+
+    internal async Task VotarAsync(DesignacaoNaBanca quem, string sentido)
+    {
+        Atua(quem);
+        (await VotarAsync(sentido).ConfigureAwait(false)).ValorEsperado();
+    }
+
+    internal Task<Result<ReciboDoEncerramentoDaVotacaoDto>> EncerrarAsync(Guid? propostaId = null) =>
+        EncerrarVotacaoDoJulgamentoCommandHandler.Handle(
+            new(Alvo(julgamentoId: null), propostaId ?? Julgamento.PropostaAtual?.Id ?? Guid.CreateVersion7()), SobTrava(), Gravacao(), CancellationToken.None);
+
+    internal Task<Result<ReciboDaDevolucaoDaPropostaDto>> DevolverAsync(string? justificativa = Justificativa, Guid? propostaId = null) =>
+        DevolverPropostaDoJulgamentoCommandHandler.Handle(
+            new(Alvo(julgamentoId: null), propostaId ?? Julgamento.PropostaAtual?.Id ?? Guid.CreateVersion7(), justificativa),
+            SobTrava(), Cifrador, Gravacao(), CancellationToken.None);
+
+    internal Task<Result<ReciboDaDecisaoDoRecursoDto>> DecidirAsync(Guid? motivoId, string? justificativa = Justificativa, Guid? propostaId = null) =>
+        DecidirJulgamentoDeRecursoCommandHandler.Handle(
+            new(Alvo(julgamentoId: null), new(propostaId ?? Julgamento.PropostaAtual?.Id ?? Guid.CreateVersion7(), motivoId, justificativa)),
+            SobTrava(), Montagem, Cifrador, Gravacao(), CancellationToken.None);
+
+    private AlvoDoAtoNoJulgamento Alvo(Guid? julgamentoId) => new(Julgamento.ProcessoSeletivoId, Ato, julgamentoId ?? Julgamento.Id);
+
+    private JulgamentoSobTrava SobTrava() => new(Processos, Composicoes, Acesso, Julgamentos, Montagem, Relogio);
+
+    private GravacaoDoJulgamento Gravacao() => new(Julgamentos, UnidadeDeTrabalho);
+
+    private void ResponderAsLeituras()
+    {
+        Guid processoId = Julgamento.ProcessoSeletivoId;
+        Processos.ObterVersaoVigenteAsync(processoId, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(VersaoRegente);
+        Processos.ObterVersaoDoProcessoAsync(processoId, VersaoRegente.Id, Arg.Any<CancellationToken>()).Returns(VersaoRegente);
+        Julgamentos.ObterAsync(processoId, BancaId, Julgamento.Id, Arg.Any<CancellationToken>()).Returns(Julgamento);
+        Prazos.ObterPrazosDasDecisoesAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns(_prazoDasDecisoes);
+        Composicoes.ObterDaBancaAsync(BancaId, Arg.Any<CancellationToken>()).Returns(_ => Banca.Composicao);
+        Motivos.ListarDaVersaoPublicadaAsync(processoId, VersaoRegente.NumeroVersao, Arg.Any<CancellationToken>()).Returns([]);
+    }
+}

@@ -30,12 +30,16 @@
     <Compile Include="../Shared/EditalSemHomologacao.cs" Link="EditalSemHomologacao.cs" />
     <Compile Include="../Shared/DocumentosNoRecursoDoPsr.cs" Link="DocumentosNoRecursoDoPsr.cs" />
     <Compile Include="../Shared/RecursoContraAClassificacaoDoPsr.cs" Link="RecursoContraAClassificacaoDoPsr.cs" />
+    <Compile Include="../Shared/ResultadoDeTeste.cs" Link="ResultadoDeTeste.cs" />
+    <Compile Include="../Unifesspa.UniPlus.Selecao.Domain.UnitTests/ComposicaoDasBancas/BancaDeTeste.cs" Link="Services/Recursos/BancaDeTeste.cs" />
+    <Compile Include="../Unifesspa.UniPlus.Selecao.Domain.UnitTests/ProcessosSeletivos/Recursos/Julgamento/DecisaoRecorridaDeTeste.cs" Link="Services/Recursos/DecisaoRecorridaDeTeste.cs" />
     <Compile Include="../Shared/DocumentoAPublicarConfirmadoDeTeste.cs" Link="DocumentoAPublicarConfirmadoDeTeste.cs" />
     <Compile Include="../Shared/CondicaoDeHomologacaoComDefeitoDeTeste.cs" Link="CondicaoDeHomologacaoComDefeitoDeTeste.cs" />
     <Compile Include="../Shared/OrigensDoTipoDeFaseDeTeste.cs" Link="OrigensDoTipoDeFaseDeTeste.cs" />
     <Compile Include="../Shared/ConfiguracaoComBancasDeTeste.cs" Link="ConfiguracaoComBancasDeTeste.cs" />
     <Compile Include="../Shared/ConfiguracaoPublicadaDeTeste.cs" Link="ConfiguracaoPublicadaDeTeste.cs" />
     <Compile Include="../Shared/DecisaoDeAcessoDeTeste.cs" Link="DecisaoDeAcessoDeTeste.cs" />
+    <Compile Include="../Unifesspa.UniPlus.IntegrationTests.Fixtures/Observability/ColetorDeMedidas.cs" Link="TestSupport/ColetorDeMedidas.cs" />
     <Compile Include="../Shared/TiposDeProcessoDeTeste.cs" Link="TiposDeProcessoDeTeste.cs" />
     <Using Include="Xunit" />
     <Using Include="Unifesspa.UniPlus.Testes.Compartilhado" />

@@ -399,6 +399,40 @@ public enum PermissaoSelecao
         EscopoContextoObrigatorio = [CamposDeContexto.UnidadeProprietariaId])]
     BancasIndicar = 37,
 
+    /// <summary>Julgar, na banca de recurso, os recursos encaminhados a ela.</summary>
+    [Permissao(
+        "selecao:recursos:julgar",
+        "Julgar recursos",
+        "Julga os recursos encaminhados à banca de recurso, na unidade responsável pela fase, quando a pessoa está designada à banca.",
+        ClassificacaoDeProtecao.Sensivel,
+        BaseLegal = "Lei nº 13.709/2018 (LGPD), art. 11, II, a",
+        EscopoContextoObrigatorio =
+        [
+            CamposDeContexto.UnidadeProprietariaId,
+            "processoId",
+            CamposDeContexto.FaseId,
+            CamposDeContexto.BancaId,
+        ],
+        VerificacoesDeContexto = [DesignacaoNaBancaCheck.NomeCanonico])]
+    RecursosJulgar = 38,
+
+    /// <summary>Presidir o julgamento dos recursos na banca de recurso.</summary>
+    [Permissao(
+        "selecao:recursos:presidir-julgamento",
+        "Presidir o julgamento de recursos",
+        "Conduz o julgamento dos recursos na banca de recurso, na unidade responsável pela fase, quando a pessoa está na presidência ou na vice-presidência da banca. O vice não depende de substituição registrada. Durante a substituição conduz o substituto, e não quem está substituído.",
+        ClassificacaoDeProtecao.Pessoal,
+        BaseLegal = "Lei nº 13.709/2018 (LGPD), art. 7º, III",
+        EscopoContextoObrigatorio =
+        [
+            CamposDeContexto.UnidadeProprietariaId,
+            "processoId",
+            CamposDeContexto.FaseId,
+            CamposDeContexto.BancaId,
+        ],
+        VerificacoesDeContexto = [ConducaoDoTrabalhoDaBancaCheck.NomeDaVerificacao])]
+    RecursosPresidirJulgamento = 39,
+
     /// <summary>Consultar as pessoas convocadas para a avaliação biopsicossocial, com a deficiência informada.</summary>
     [Permissao(
         "selecao:convocados-da-avaliacao-biopsicossocial:consultar",

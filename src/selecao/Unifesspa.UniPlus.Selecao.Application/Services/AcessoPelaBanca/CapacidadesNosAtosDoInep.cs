@@ -63,7 +63,8 @@ internal static class CapacidadesNosAtosDoInep
         BancasDeHomologacao: [],
         BancasDeAvaliacao: [],
         EmitirParecerDaClassificacao: false,
-        BancasDaClassificacao: [])
+        BancasDaClassificacao: [],
+        BancasDeRecurso: [])
     {
         BancasComSessoes = [],
     };

@@ -21,6 +21,7 @@ public static class ObterCapacidadesNaBancaQueryHandler
         BancasEmQueAPessoaEmiteParecer parecer,
         BancasEmQueAPessoaAvalia avaliacao,
         CapacidadesNaAgendaDasBancas agenda,
+        ResolvedorDoAtoDaBancaDeRecurso recurso,
         IVerificadorDeAcesso verificador,
         CancellationToken cancellationToken)
     {
@@ -36,8 +37,11 @@ public static class ObterCapacidadesNaBancaQueryHandler
         if (deHomologacao.IsFailure) return Result<CapacidadesNaBancaDto>.Failure(deHomologacao.Error!);
         Result<IReadOnlyList<BancaDeAvaliacaoDto>> deAvaliacao = await avaliacao.ConsultarAsync(processoId, cancellationToken).ConfigureAwait(false);
         if (deAvaliacao.IsFailure) return Result<CapacidadesNaBancaDto>.Failure(deAvaliacao.Error!);
-        Result<CapacidadesNaBancaDto> semAsSessoes = Combinar(doInep.Value!, deHomologacao.Value!, deAvaliacao.Value!, await parecer.DaClassificacaoAsync(processoId, cancellationToken).ConfigureAwait(false));
-        return ComAsSessoes(semAsSessoes, await agenda.ConsultarAsync(processoId, cancellationToken).ConfigureAwait(false));
+        Result<CapacidadesNaBancaDto> comPareceres = Combinar(doInep.Value!, deHomologacao.Value!, deAvaliacao.Value!,
+            await parecer.DaClassificacaoAsync(processoId, cancellationToken).ConfigureAwait(false));
+        if (comPareceres.IsFailure) return comPareceres;
+        Result<CapacidadesNaBancaDto> comRecurso = await ComRecursoAsync(comPareceres.Value!, recurso, verificador, processoId, cancellationToken).ConfigureAwait(false);
+        return ComAsSessoes(comRecurso, await agenda.ConsultarAsync(processoId, cancellationToken).ConfigureAwait(false));
     }
 
     private static Result<CapacidadesNaBancaDto> ComAsSessoes(
@@ -72,4 +76,15 @@ public static class ObterCapacidadesNaBancaQueryHandler
                 EmitirParecerDaClassificacao = daClassificacao.Value!.Count > 0,
                 BancasDaClassificacao = daClassificacao.Value,
             });
+
+    private static async Task<Result<CapacidadesNaBancaDto>> ComRecursoAsync(
+        CapacidadesNaBancaDto capacidades, ResolvedorDoAtoDaBancaDeRecurso recurso,
+        IVerificadorDeAcesso verificador, Guid processoId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(recurso);
+        Result<IReadOnlyList<BancaDeRecursoDto>> julgar = await CapacidadeDeJulgarRecurso
+            .ConsultarAsync(recurso, verificador, processoId, cancellationToken).ConfigureAwait(false);
+        return julgar.IsFailure ? Result<CapacidadesNaBancaDto>.Failure(julgar.Error!)
+            : Result<CapacidadesNaBancaDto>.Success(capacidades with { BancasDeRecurso = julgar.Value! });
+    }
 }

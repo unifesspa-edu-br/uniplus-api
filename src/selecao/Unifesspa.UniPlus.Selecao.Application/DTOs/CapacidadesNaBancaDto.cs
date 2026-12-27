@@ -20,6 +20,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 /// <param name="BancasDeAvaliacao">Bancas em que a pessoa pode ver os cadastros a avaliar; vazia quando não há nenhuma.</param>
 /// <param name="EmitirParecerDaClassificacao">Emitir o parecer sobre a classificação em alguma banca que a avalia.</param>
 /// <param name="BancasDaClassificacao">Bancas em que a pessoa pode emitir parecer sobre a classificação.</param>
+/// <param name="BancasDeRecurso">Bancas em que a pessoa julga recurso: as que a configuração vigente indica e a que ainda tem recurso pendente, mesmo que a configuração já indique outra.</param>
 public sealed record CapacidadesNaBancaDto(
     bool GerarEnvioAoInep,
     bool ImportarRetornoDoInep,
@@ -30,7 +31,8 @@ public sealed record CapacidadesNaBancaDto(
     IReadOnlyList<BancaParaEmitirParecerDto> BancasDeHomologacao,
     IReadOnlyList<BancaDeAvaliacaoDto> BancasDeAvaliacao,
     bool EmitirParecerDaClassificacao,
-    IReadOnlyList<BancaParaEmitirParecerDto> BancasDaClassificacao)
+    IReadOnlyList<BancaParaEmitirParecerDto> BancasDaClassificacao,
+    IReadOnlyList<BancaDeRecursoDto> BancasDeRecurso)
 {
     /// <summary>
     /// Bancas de etapa que marcam sessões com as pessoas convocadas e em cuja agenda a pessoa tem alguma permissão, na ordem das fases. A banca
@@ -75,3 +77,10 @@ public sealed record BancaDeAvaliacaoDto(
     bool PodeConduzir,
     [property: AceitaCodigosDe<PapelDaBanca>] string Papel,
     [property: AceitaCodigosDe<ModoDeDeliberacao>] string ModoDeDeliberacao);
+
+/// <summary>Uma banca em que a pessoa julga recurso.</summary>
+/// <param name="FaseId">Identificador da fase.</param>
+/// <param name="BancaId">Identificador da banca.</param>
+/// <param name="Nome">Citação da banca na configuração vigente.</param>
+/// <param name="PodePresidir">Se a pessoa conduz o julgamento nessa banca, na presidência ou na vice-presidência.</param>
+public sealed record BancaDeRecursoDto(Guid FaseId, Guid BancaId, string Nome, bool PodePresidir);

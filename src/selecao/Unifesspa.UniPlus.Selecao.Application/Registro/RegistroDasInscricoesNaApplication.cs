@@ -34,6 +34,7 @@ public static class RegistroDasInscricoesNaApplication
         AddRascunhosDaInscricao(services);
         AddConsultaAdministrativaDasInscricoes(services);
         AddResultadosERecursosDaPessoaCandidata(services);
+        AddAtosDaBancaDeRecurso(services);
         return services.AddConvocacoesDaInscricao();
     }
 
@@ -187,6 +188,8 @@ public static class RegistroDasInscricoesNaApplication
         AddConferenciaDosDocumentosDoRecurso(services);
         services.AddScoped<ConferenciaDoRecurso>();
         services.AddScoped<RecebimentoDoRecurso>();
+        services.AddScoped<AberturaDoJulgamento>();
+        services.AddScoped<EncaminhamentoDosRecursos>();
         services.AddScoped<MontagemDoComprovanteDoRecurso>();
         AddDocumentosDoRecurso(services);
     }
@@ -205,5 +208,13 @@ public static class RegistroDasInscricoesNaApplication
         services.AddScoped<InicioDoEnvioNoRecurso>();
         services.AddScoped<ConfirmacaoDoEnvioNoRecurso>();
         services.AddScoped<RetiradaDoArquivoDoRecurso>();
+    }
+
+    private static void AddAtosDaBancaDeRecurso(IServiceCollection services)
+    {
+        services.AddScoped<ResolvedorDoAtoDaBancaDeRecurso>();
+        services.AddScoped<MontagemDaAtuacaoNoJulgamento>();
+        services.AddScoped<JulgamentoSobTrava>();
+        services.AddScoped<GravacaoDoJulgamento>();
     }
 }
