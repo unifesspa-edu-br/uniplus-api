@@ -12,6 +12,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
@@ -38,15 +39,37 @@ internal static class JulgamentoComRecursoNoBanco
     }
 
     /// <summary>Grava o julgamento de um recurso contra a decisão informada, que diz a matéria julgada.</summary>
-    internal static async Task<JulgamentoDeRecurso> GravarContraAsync(
+    internal static Task<JulgamentoDeRecurso> GravarContraAsync(
         IServiceProvider servicos, CenarioDeDesignacaoParaAutorizacao cenario, Cpf pessoa, DateTimeOffset fimDoPrazo,
-        DecisaoContestada contestada, params Guid[] bancas)
+        DecisaoContestada contestada, params Guid[] bancas) =>
+        GravarSobreAsync(servicos, cenario, pessoa, fimDoPrazo, (contestada, null), bancas);
+
+    /// <summary>
+    /// Grava o recurso contra o resultado publicado como o item do edital que tem recurso, e o julgamento encaminhado à banca: a
+    /// consulta do que a pessoa escreveu lê o formulário desse item.
+    /// </summary>
+    internal static async Task<JulgamentoDeRecurso> GravarSobreOResultadoDoItemAsync(
+        IServiceProvider servicos, CenarioDeDesignacaoParaAutorizacao cenario, Cpf pessoa, DateTimeOffset fimDoPrazo, Guid banca)
+    {
+        VersaoConfiguracao versao = await cenario.Contexto.Set<VersaoConfiguracao>().AsNoTracking()
+            .SingleAsync(publicada => publicada.Id == cenario.VersaoId);
+        ConfiguracaoPublicada configuracao = new EnvelopeCodec().Reidratar(versao).ValorEsperado().Configuracao;
+        IdentidadeDoItemDoEdital item = IdentidadeDoItemDoEdital
+            .Dos(configuracao.Cronograma.CronogramaFases, configuracao.Avaliacao.Etapas)[
+                RecursoContraAClassificacaoDoPsr.ItemDoPreliminar(configuracao)];
+
+        return await GravarSobreAsync(servicos, cenario, pessoa, fimDoPrazo, (await DecisaoDaFaseAsync(cenario), item), banca);
+    }
+
+    private static async Task<JulgamentoDeRecurso> GravarSobreAsync(
+        IServiceProvider servicos, CenarioDeDesignacaoParaAutorizacao cenario, Cpf pessoa, DateTimeOffset fimDoPrazo,
+        (DecisaoContestada Contestada, IdentidadeDoItemDoEdital? Item) resultado, params Guid[] bancas)
     {
         await using AsyncServiceScope escopo = servicos.CreateAsyncScope();
         UniPlusDbContext banco = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         InscricaoDoRecurso inscricao = await InscreverAsync(escopo.ServiceProvider, cenario.ProcessoId, pessoa);
-        PrazoDeRecurso prazo = await AbrirPrazoAsync(banco, cenario, fimDoPrazo);
-        RecursoApresentado recurso = await ApresentarAsync(escopo.ServiceProvider, prazo, inscricao, contestada);
+        PrazoDeRecurso prazo = await AbrirPrazoAsync(banco, cenario, fimDoPrazo, resultado.Item);
+        RecursoApresentado recurso = await ApresentarAsync(escopo.ServiceProvider, prazo, inscricao, resultado.Contestada);
         JulgamentoDeRecurso julgamento = Encaminhado(recurso, cenario.VersaoId, bancas);
         await escopo.ServiceProvider.GetRequiredService<IJulgamentosDeRecurso>().AdicionarAsync(julgamento);
         await banco.SaveChangesAsync();
@@ -88,22 +111,24 @@ internal static class JulgamentoComRecursoNoBanco
         : null;
 
     private static async Task<PrazoDeRecurso> AbrirPrazoAsync(
-        UniPlusDbContext banco, CenarioDeDesignacaoParaAutorizacao cenario, DateTimeOffset fim)
+        UniPlusDbContext banco, CenarioDeDesignacaoParaAutorizacao cenario, DateTimeOffset fim, IdentidadeDoItemDoEdital? item = null)
     {
         Guid documento = await banco.DocumentosAPublicar.Where(confirmado => confirmado.ProcessoSeletivoId == cenario.ProcessoId)
             .Select(static confirmado => confirmado.Id).FirstAsync();
         DateTimeOffset inicio = DateTimeOffset.UtcNow.AddDays(-2);
-        AtoDoProcesso ato = Resultado(cenario.ProcessoId, documento, inicio);
+        AtoDoProcesso ato = Resultado(cenario.ProcessoId, documento, inicio, item);
         PrazoDeRecurso prazo = PrazoDeRecurso.Abrir(ato, cenario.VersaoId, new(inicio, inicio, fim));
         banco.AddRange(ato, prazo);
         await banco.SaveChangesAsync();
         return prazo;
     }
 
-    private static AtoDoProcesso Resultado(Guid processoId, Guid documentoId, DateTimeOffset publicadoEm) => AtoDoProcesso.Registrar(
+    private static AtoDoProcesso Resultado(
+        Guid processoId, Guid documentoId, DateTimeOffset publicadoEm, IdentidadeDoItemDoEdital? item) => AtoDoProcesso.Registrar(
         new NovoAtoDoProcesso(
             Guid.CreateVersion7(), processoId, "RESULTADO", "Resultado", $"{Guid.NewGuid().ToString("N")[..8]}/2026",
-            DateOnly.FromDateTime(publicadoEm.UtcDateTime), "Pessoa de Teste", "ceps", "processo-de-teste", documentoId, []),
+            DateOnly.FromDateTime(publicadoEm.UtcDateTime), "Pessoa de Teste", "ceps", "processo-de-teste", documentoId, [],
+            PublicacaoDoItem: item is null ? null : PublicacaoDoItemDoEdital.Original(item, PublicacaoDoItemDoEdital.PrimeiroCiclo)),
         publicadoEm).ValorEsperado();
 
     private static async Task<RecursoApresentado> ApresentarAsync(

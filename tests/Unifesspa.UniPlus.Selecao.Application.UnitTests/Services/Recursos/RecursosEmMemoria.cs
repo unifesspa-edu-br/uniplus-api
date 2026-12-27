@@ -22,4 +22,9 @@ internal sealed class RecursosEmMemoria : IRecursosApresentados
 
     public Task<IReadOnlyList<RecursoApresentado>> ListarDaInscricaoAsync(Guid inscricaoId, CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyList<RecursoApresentado>>([.. _recursos.Where(r => r.InscricaoId == inscricaoId)]);
+
+    public Task<IReadOnlyList<RecursoApresentado>> ListarDasDecisoesAsync(
+        Guid inscricaoId, IReadOnlyCollection<Guid> decisaoRecorridaIds, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<RecursoApresentado>>(
+            [.. _recursos.Where(r => r.InscricaoId == inscricaoId && r.Decisoes.Any(d => decisaoRecorridaIds.Contains(d.Id)))]);
 }

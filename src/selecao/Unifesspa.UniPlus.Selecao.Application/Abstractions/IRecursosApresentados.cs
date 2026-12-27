@@ -19,4 +19,11 @@ public interface IRecursosApresentados
     Task<RecursoApresentado?> ObterAsync(Guid inscricaoId, Guid prazoDeRecursoId, CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<RecursoApresentado>> ListarDaInscricaoAsync(Guid inscricaoId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Os recursos da inscrição que contestam alguma das decisões informadas, na ordem em que foram apresentados. Só a última versão
+    /// de cada um volta decifrada, e ler o conteúdo de outra lança exceção.
+    /// </summary>
+    Task<IReadOnlyList<RecursoApresentado>> ListarDasDecisoesAsync(
+        Guid inscricaoId, IReadOnlyCollection<Guid> decisaoRecorridaIds, CancellationToken cancellationToken = default);
 }

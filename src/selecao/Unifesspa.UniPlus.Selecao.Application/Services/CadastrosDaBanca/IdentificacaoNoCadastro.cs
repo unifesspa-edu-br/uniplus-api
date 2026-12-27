@@ -28,11 +28,15 @@ internal sealed record IdentificacaoNoCadastro(string? NomeCivil, string? NomeSo
     /// <param name="lido">As respostas lidas dos formulários enviados.</param>
     internal static IdentificacaoNoCadastro De(DadosQueAEtapaAnalisa daEtapa, PreenchimentoDoCandidato lido)
     {
-        string? nomeCivil = FormaDoItem.TextoOpcional(PreferenciaDoNome.NomeCivil(lido.Respostas));
-        string? nomeSocial = PreferenciaDoNome.DesejaNomeSocial(lido.Respostas) ? FormaDoItem.TextoOpcional(PreferenciaDoNome.NomeSocial(lido.Respostas)) : null;
+        (string? nomeCivil, string? nomeSocial) = Nomes(lido.Respostas);
         string? cpf = daEtapa.MostraCpfEFamilia ? CpfNoCadastro.NoCampo(Texto(lido.Respostas, ConjuntoBasicoDaInscricao.Cpf)) : null;
         return new(nomeCivil, nomeSocial, cpf, DosFamiliares(daEtapa, lido.Grupos, new(nomeSocial ?? nomeCivil, cpf)));
     }
+
+    /// <summary>O nome civil e, para quem o usa, o nome social da pessoa candidata; nulo o que não foi informado.</summary>
+    internal static (string? Civil, string? Social) Nomes(IReadOnlyDictionary<string, JsonElement> respostas) => (
+        FormaDoItem.TextoOpcional(PreferenciaDoNome.NomeCivil(respostas)),
+        PreferenciaDoNome.DesejaNomeSocial(respostas) ? FormaDoItem.TextoOpcional(PreferenciaDoNome.NomeSocial(respostas)) : null);
 
     /// <summary>O CPF que a pessoa candidata informou, como «999.999.999-99»; nulo quando não foi informado ou não é um CPF válido.</summary>
     internal static string? CpfDaPessoaCandidata(IReadOnlyDictionary<string, JsonElement> respostas) =>

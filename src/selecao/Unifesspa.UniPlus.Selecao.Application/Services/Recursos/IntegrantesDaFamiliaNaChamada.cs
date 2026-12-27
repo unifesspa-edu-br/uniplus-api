@@ -23,6 +23,23 @@ public sealed class IntegrantesDaFamiliaNaChamada(
             ? await TitulosAsync(inscricaoId, resultado.ChamadaId!.Value, recusados.VersaoDaChamada!, visao, cancellationToken).ConfigureAwait(false)
             : new Dictionary<(string Grupo, string OcorrenciaId), string>();
 
+    /// <summary>
+    /// Os títulos das pessoas a que os documentos da versão do recurso respondem. Só o recurso de um resultado de chamada tem
+    /// documento de outra pessoa da família; sem um deles, nada se lê.
+    /// </summary>
+    internal async Task<IReadOnlyDictionary<(string Grupo, string OcorrenciaId), string>> TitulosDaVersaoAsync(DocumentosAReenviarDaPessoa aReenviar,
+        ResultadoRecorrivel resultado, Guid inscricaoId, VersaoDoRecurso versao, VisaoDoComprovante? visao,
+        CancellationToken cancellationToken)
+    {
+        if (versao.Conteudo.Documentos.All(static documento => documento.OcorrenciaId is null))
+        {
+            return new Dictionary<(string Grupo, string OcorrenciaId), string>();
+        }
+
+        ConfiguracaoVigente daChamada = await aReenviar.VersaoDaChamadaAsync(resultado, cancellationToken).ConfigureAwait(false);
+        return await TitulosAsync(inscricaoId, resultado.ChamadaId!.Value, daChamada, visao, cancellationToken, versao.ApresentadaEm).ConfigureAwait(false);
+    }
+
     /// <param name="inscricaoId">A inscrição da própria pessoa.</param>
     /// <param name="chamadaId">A chamada do resultado contestado.</param>
     /// <param name="versao">A versão do edital que a chamada segue, onde estão os grupos da família.</param>

@@ -56,6 +56,22 @@ internal sealed class RecursosApresentadosRepository(
         return recursos;
     }
 
+    public async Task<IReadOnlyList<RecursoApresentado>> ListarDasDecisoesAsync(
+        Guid inscricaoId, IReadOnlyCollection<Guid> decisaoRecorridaIds, CancellationToken cancellationToken = default)
+    {
+        List<RecursoApresentado> recursos = await Completos()
+            .Where(recurso => recurso.InscricaoId == inscricaoId
+                && recurso.Decisoes.Any(decisao => decisaoRecorridaIds.Contains(decisao.Id)))
+            .OrderBy(static recurso => recurso.ApresentadoEm).ThenBy(static recurso => recurso.Id)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        foreach (RecursoApresentado recurso in recursos)
+        {
+            await _conteudo.RestaurarAsync(recurso.VersaoAtual, cancellationToken).ConfigureAwait(false);
+        }
+
+        return recursos;
+    }
+
     // Uma consulta só: a alteração gravada no meio da leitura não separa a versão nova da decisão que ela passou a contestar.
     private IQueryable<RecursoApresentado> Completos() => context.RecursosApresentados
         .AsNoTracking()

@@ -57,6 +57,15 @@ public sealed class EmissaoDoAcessoAoArquivo
     }
 
     /// <summary>
+    /// Emite o acesso para a banca, que vê o arquivo pelo rótulo: o nome é o rótulo com a extensão do formato, sem o nome que a
+    /// pessoa deu ao arquivo. Quem chama já conferiu que o arquivo está verificado e que a pessoa pode abri-lo.
+    /// </summary>
+    internal Task<Result<AcessoArquivoDoCandidatoDto>> EmitirComORotuloAsync(ArquivoDaApresentacao arquivo, string chave, string rotulo,
+        FormaDeEntregaDoArquivo forma, CancellationToken cancellationToken) =>
+        EmitirComONomeAsync(chave, $"{rotulo}.{FormatosDoArquivoDoCandidato.Extensao(arquivo.Formato)}", arquivo.TipoDeMidia, forma,
+            cancellationToken);
+
+    /// <summary>
     /// Emite o acesso com o nome que quem chama mostra para o arquivo. Quem chama já conferiu que o arquivo está verificado e que a pessoa
     /// pode abri-lo.
     /// </summary>

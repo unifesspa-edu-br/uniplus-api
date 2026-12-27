@@ -325,6 +325,11 @@ internal sealed class CenarioDaBancaQueJulga
         ObterJulgamentoDeRecursoDaBancaQueryHandler.Handle(new(Julgamento.ProcessoSeletivoId, Ato, julgamentoId ?? Julgamento.Id),
             Julgamentos, Montagem, AcessoAoJulgamento, Relogio, Protegidos, CancellationToken.None);
 
+    /// <summary>Abre o recurso no instante do relógio ou no informado.</summary>
+    internal Task<Result<RecursoAbertoPelaBanca>> AbrirRecursoAsync(Guid? julgamentoId = null, DateTimeOffset? instante = null) =>
+        AcessoAoJulgamento.AbrirRecursoAsync(Julgamento.ProcessoSeletivoId, Ato, julgamentoId ?? Julgamento.Id,
+            instante ?? Relogio.GetUtcNow(), CancellationToken.None);
+
     internal Task<Result<IReadOnlyList<PessoaQuePodeReceberORecursoDto>>> ListarPessoasAsync(Guid? julgamentoId = null) =>
         ListarPessoasQuePodemReceberORecursoQueryHandler.Handle(new(Julgamento.ProcessoSeletivoId, Ato, julgamentoId ?? Julgamento.Id),
             Julgamentos, Montagem, new ConferenciaDoDestino(Designacoes, Inscricoes), Composicoes, Relogio, CancellationToken.None);
@@ -366,6 +371,7 @@ internal sealed class CenarioDaBancaQueJulga
         Processos.ObterVersaoVigenteAsync(processoId, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(VersaoRegente);
         Processos.ObterVersaoDoProcessoAsync(processoId, VersaoRegente.Id, Arg.Any<CancellationToken>()).Returns(VersaoRegente);
         Julgamentos.ObterAsync(processoId, BancaId, Julgamento.Id, Arg.Any<CancellationToken>()).Returns(Julgamento);
+        Julgamentos.ObterDaBancaSemResultadoAsync(processoId, BancaId, Julgamento.Id, Arg.Any<CancellationToken>()).Returns(Julgamento);
         Julgamentos.ListarEncaminhadosABancaAsync(processoId, BancaId, Arg.Any<CancellationToken>()).Returns([Julgamento]);
         Prazos.ObterPrazosDasDecisoesAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns(_prazoDasDecisoes);
         Composicoes.ObterDaBancaAsync(BancaId, Arg.Any<CancellationToken>()).Returns(_ => Banca.Composicao);

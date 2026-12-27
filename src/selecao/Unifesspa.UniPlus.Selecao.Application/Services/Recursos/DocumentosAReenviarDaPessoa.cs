@@ -43,18 +43,23 @@ public sealed class DocumentosAReenviarDaPessoa(
 
     /// <summary>O nome do documento, na versão que rege o prazo ou, quando ela não o tem, na que a chamada segue.</summary>
     internal async Task<string> NomeDoDocumentoAsync(
+        ResultadoRecorrivel resultado, Guid exigenciaId, CancellationToken cancellationToken) =>
+        (await ExigenciaAsync(resultado, exigenciaId, cancellationToken).ConfigureAwait(false)).TipoDocumentoNome;
+
+    /// <summary>A exigência, na versão que rege o prazo ou, quando ela não a tem, na que a chamada segue.</summary>
+    internal async Task<DocumentoExigido> ExigenciaAsync(
         ResultadoRecorrivel resultado, Guid exigenciaId, CancellationToken cancellationToken)
     {
         DocumentoExigido? doPrazo = resultado.Envelope.Configuracao.Exigencias.DocumentosExigidos
             .SingleOrDefault(documento => documento.Id == exigenciaId);
         if (doPrazo is not null)
         {
-            return doPrazo.TipoDocumentoNome;
+            return doPrazo;
         }
 
         ConfiguracaoVigente versao = await VersaoDaChamadaAsync(resultado, cancellationToken).ConfigureAwait(false);
 
-        return versao.Configuracao.Exigencias.DocumentosExigidos.Single(documento => documento.Id == exigenciaId).TipoDocumentoNome;
+        return versao.Configuracao.Exigencias.DocumentosExigidos.Single(documento => documento.Id == exigenciaId);
     }
 
     private async Task<IReadOnlyList<Guid>> PareceresDaAnaliseAsync(

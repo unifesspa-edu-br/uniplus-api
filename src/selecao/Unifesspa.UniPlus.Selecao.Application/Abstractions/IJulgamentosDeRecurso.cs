@@ -47,6 +47,13 @@ public interface IJulgamentosDeRecurso
     /// </summary>
     Task<JulgamentoDeRecurso?> ObterAsync(Guid processoSeletivoId, Guid bancaId, Guid julgamentoId, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// O julgamento do processo cujo último encaminhamento é da banca, com os recursos que ele reúne, os encaminhamentos, as
+    /// atribuições e a decisão, para conferir quem pode lê-lo. Nada é decifrado nem fica rastreado; nulo quando é de outra banca.
+    /// </summary>
+    Task<JulgamentoDeRecurso?> ObterDaBancaSemResultadoAsync(
+        Guid processoSeletivoId, Guid bancaId, Guid julgamentoId, CancellationToken cancellationToken = default);
+
     /// <summary>As decisões que o recurso contesta e que nenhum julgamento reuniu ainda, na ordem em que entraram no recurso.</summary>
     Task<IReadOnlyList<DecisaoContestadaNoRecurso>> ListarDecisoesSemJulgamentoAsync(
         Guid processoSeletivoId, Guid recursoId, CancellationToken cancellationToken = default);
