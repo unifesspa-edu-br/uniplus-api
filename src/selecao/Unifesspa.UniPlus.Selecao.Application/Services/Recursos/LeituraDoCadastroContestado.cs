@@ -18,23 +18,15 @@ internal sealed record CadastroContestado(ConfiguracaoVigente Versao, ItensDoCad
 /// </summary>
 public sealed class LeituraDoCadastroContestado(
     IEncaminhamentosDaConvocacaoRepository encaminhamentos, ConfiguracaoVigenteDoProcesso configuracoes, ItensDoCadastroAberto itens,
-    IComprovanteDaInscricaoRepository comprovantes, IDocumentoDaInscricaoRepository arquivos)
+    IComprovanteDaInscricaoRepository comprovantes)
 {
     /// <summary>
-    /// O que o parecer viu e o cadastro pode já não ter. Só se lê depois de <see cref="LerAsync"/>, que registra o acesso; do
-    /// comprovante vêm só os documentos, sem as respostas.
+    /// O que a votação conferiu. Só se lê depois de <see cref="LerAsync"/>, que registra o acesso; do comprovante vêm só os
+    /// documentos, sem as respostas.
     /// </summary>
     internal async Task<EvidenciaDaDecisao> LerEvidenciaAsync(
-        Guid inscricaoId, ParecerDaBanca parecer, ConfiguracaoVigente versao, CancellationToken cancellationToken)
-    {
-        Guid[] citados = [.. parecer.Itens.Select(static item => item.ComprovanteId).Concat(parecer.ComprovantesConferidos).Distinct()];
-        IReadOnlyList<DocumentosDoComprovanteEmitido> emitidos = await comprovantes
-            .ListarDocumentosAsync(inscricaoId, citados, cancellationToken).ConfigureAwait(false);
-        IReadOnlyList<ArquivoDaApresentacao> guardados = await arquivos
-            .ListarArquivosDaInscricaoAsync(inscricaoId, cancellationToken).ConfigureAwait(false);
-
-        return new(emitidos, guardados, versao.Configuracao.Exigencias.DocumentosExigidos);
-    }
+        Guid inscricaoId, ParecerDaBanca parecer, CancellationToken cancellationToken) => new(await comprovantes
+            .ListarDocumentosAsync(inscricaoId, parecer.ComprovantesConferidos, cancellationToken).ConfigureAwait(false));
 
     /// <summary>Quem chama já abriu o recurso contra o resultado de uma chamada.</summary>
     internal async Task<Result<CadastroContestado>> LerAsync(

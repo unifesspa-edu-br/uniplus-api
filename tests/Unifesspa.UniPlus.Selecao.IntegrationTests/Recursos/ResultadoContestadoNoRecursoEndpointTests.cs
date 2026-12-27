@@ -37,7 +37,7 @@ public sealed class ResultadoContestadoNoRecursoEndpointTests(CascadingFixture f
             .And.NotContainAny(calculo.Outras.Select(static inscricao => inscricao.ToString()));
     }
 
-    [Fact(DisplayName = "No recurso contra uma chamada, a banca recebe cada documento avaliado, e o que já não consta vem só com o resultado")]
+    [Fact(DisplayName = "No recurso contra uma chamada, a banca recebe cada documento avaliado, com o motivo, a justificativa e os arquivos")]
     public async Task Conteudo_Chamada_TrazOsDocumentos()
     {
         await using ChamadaContestadaDeTeste cenario = await ChamadaContestadaDeTeste.CriarAsync(fixture);
@@ -49,9 +49,10 @@ public sealed class ResultadoContestadoNoRecursoEndpointTests(CascadingFixture f
         JsonElement[] documentos = [.. contestado.GetProperty("documentos").EnumerateArray()];
         documentos.Select(static documento => documento.GetProperty("exigencia").GetProperty("id").GetGuid())
             .Should().Equal(cenario.Laudo.Id, cenario.Registro.Id);
-        ConferirDocumentoAberto(documentos[0], cenario);
-        ConferirDocumentoSoComOResultado(documentos[1]);
-        corpo.Should().NotContain(ChamadaContestadaDeTeste.TextoDoRegistro).And.NotContain(cenario.ContaDeQuemAvaliou);
+        ConferirDocumentoAberto(documentos[0], cenario, ChamadaContestadaDeTeste.TextoDoLaudo,
+            cenario.Cadastro.Arquivos.Select(static arquivo => arquivo.Id));
+        ConferirDocumentoAberto(documentos[1], cenario, ChamadaContestadaDeTeste.TextoDoRegistro, [cenario.ArquivoDoRegistro]);
+        corpo.Should().NotContain(cenario.ContaDeQuemAvaliou);
     }
 
     private Task<JulgamentoDeRecurso> RecorrerDoResultadoDoItemAsync(CenarioDaVotacaoPelaApi cenario) =>
@@ -81,23 +82,14 @@ public sealed class ResultadoContestadoNoRecursoEndpointTests(CascadingFixture f
             .Should().Equal("2024", "2025");
     }
 
-    private static void ConferirDocumentoAberto(JsonElement laudo, ChamadaContestadaDeTeste cenario)
+    private static void ConferirDocumentoAberto(
+        JsonElement documento, ChamadaContestadaDeTeste cenario, string justificativa, IEnumerable<Guid> arquivos)
     {
-        Codigo(laudo, "resultado").Should().Be("NAO_ACEITO");
-        Codigo(laudo, "motivo").Should().Be(cenario.Motivo.Codigo.Valor);
-        laudo.GetProperty("justificativa").GetString().Should().Be(ChamadaContestadaDeTeste.TextoDoLaudo);
-        laudo.GetProperty("mudouDepoisDaDecisao").GetBoolean().Should().BeFalse();
-        laudo.GetProperty("arquivos").EnumerateArray().Select(static arquivo => arquivo.GetProperty("arquivoId").GetGuid())
-            .Should().Equal(cenario.Cadastro.Arquivos.Select(static arquivo => arquivo.Id));
-    }
-
-    private static void ConferirDocumentoSoComOResultado(JsonElement registro)
-    {
-        Codigo(registro, "resultado").Should().Be("NAO_ACEITO");
-        registro.TryGetProperty("motivo", out _).Should().BeFalse();
-        registro.TryGetProperty("justificativa", out _).Should().BeFalse();
-        registro.GetProperty("mudouDepoisDaDecisao").GetBoolean().Should().BeTrue();
-        registro.GetProperty("arquivos").GetArrayLength().Should().Be(0);
+        Codigo(documento, "resultado").Should().Be("NAO_ACEITO");
+        Codigo(documento, "motivo").Should().Be(cenario.Motivo.Codigo.Valor);
+        documento.GetProperty("justificativa").GetString().Should().Be(justificativa);
+        documento.GetProperty("arquivos").EnumerateArray().Select(static arquivo => arquivo.GetProperty("arquivoId").GetGuid())
+            .Should().Equal(arquivos);
     }
 
     private static string? Codigo(JsonElement objeto, string campo) => objeto.GetProperty(campo).GetProperty("codigo").GetString();

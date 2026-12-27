@@ -43,11 +43,17 @@ internal sealed class ArquivosDoCadastroDeTeste : IAsyncDisposable
     private readonly DocumentoExigido _exigencia;
     private readonly Guid _ofertaCursoId;
     private int _chamadas;
+    private DocumentoExigido? _outroDocumento;
 
     private ArquivosDoCadastroDeTeste(LeituraPelaRotaDeTeste leitura, DocumentoExigido exigencia, Guid ofertaCursoId) =>
         (Leitura, _exigencia, _ofertaCursoId) = (leitura, exigencia, ofertaCursoId);
 
     internal LeituraPelaRotaDeTeste Leitura { get; }
+
+    /// <summary>O arquivo do outro documento entregue no envio do laudo, quando o processo o exige.</summary>
+    internal ArquivoDaApresentacao? ArquivoDoOutroDocumento { get; private set; }
+
+    internal Guid ExigenciaDoLaudo => _exigencia.Id;
 
     private CenarioDeDesignacaoParaAutorizacao Designacoes => Leitura.Cenario.Designacoes;
 
@@ -73,12 +79,34 @@ internal sealed class ArquivosDoCadastroDeTeste : IAsyncDisposable
     internal static Task<ArquivosDoCadastroDeTeste> CriarComLaudoNaConvocacaoAsync(CascadingFixture fixture) => CriarAsync(fixture, TipoDeBanca.Entrevista,
         static processo => ExigirNaEtapa(processo, processo.Etapas.Single(), condicao: null, PapelDoFormularioDeTeste.Habilitacao));
 
-    /// <summary>O mesmo laudo da habilitação em um processo que o teste ainda completa antes de publicar.</summary>
-    internal static Task<ArquivosDoCadastroDeTeste> CriarComLaudoNaConvocacaoAsync(
-        CascadingFixture fixture, Action<ProcessoSeletivo, DocumentoExigido> completar) => CriarAsync(fixture, TipoDeBanca.Entrevista, processo =>
+    /// <summary>
+    /// O mesmo laudo da habilitação em um processo que o teste ainda completa antes de publicar. O documento que o teste devolve é
+    /// entregue no mesmo envio, com um arquivo verificado.
+    /// </summary>
+    internal static async Task<ArquivosDoCadastroDeTeste> CriarComLaudoNaConvocacaoAsync(
+        CascadingFixture fixture, Func<ProcessoSeletivo, DocumentoExigido, DocumentoExigido> completar)
+    {
+        DocumentoExigido outro = null!;
+        ArquivosDoCadastroDeTeste cadastros = await CriarAsync(fixture, TipoDeBanca.Entrevista, processo =>
         {
             DocumentoExigido laudo = ExigirNaEtapa(processo, processo.Etapas.Single(), condicao: null, PapelDoFormularioDeTeste.Habilitacao);
-            completar(processo, laudo);
+            outro = completar(processo, laudo);
+            return laudo;
+        });
+        cadastros._outroDocumento = outro;
+        return cadastros;
+    }
+
+    /// <summary>
+    /// A única etapa passa a ser a da análise documental, com o laudo pedido no formulário da habilitação, em um processo que o teste
+    /// ainda completa antes de publicar.
+    /// </summary>
+    internal static Task<ArquivosDoCadastroDeTeste> CriarNaAnaliseDocumentalDaHabilitacaoAsync(
+        CascadingFixture fixture, Action<ProcessoSeletivo> completar) => CriarAsync(fixture, TipoDeBanca.AnaliseDocumental, processo =>
+        {
+            PreAnaliseDeTeste.DeclararSoAAnaliseDocumental(processo);
+            DocumentoExigido laudo = ExigirNaEtapa(processo, processo.Etapas.Single(), condicao: null, PapelDoFormularioDeTeste.Habilitacao);
+            completar(processo);
             return laudo;
         });
 
@@ -164,19 +192,6 @@ internal sealed class ArquivosDoCadastroDeTeste : IAsyncDisposable
         return new(await EncaminharAsync(chamada, convocacao, inscricao.Id, com), inscricao.Id, arquivos);
     }
 
-    /// <summary>Grava um arquivo verificado de outro documento, no envio do formulário que o pede.</summary>
-    internal async Task AnexarAsync(CadastroComArquivos cadastro, DocumentoExigido exigencia)
-    {
-        Guid envio = await Designacoes.Contexto.PreenchimentosDoFormulario
-            .Where(item => item.InscricaoId == cadastro.InscricaoId && item.FormularioCodigo == exigencia.FormularioCodigo.Valor)
-            .Select(static item => item.Id).SingleAsync();
-        ApresentacaoDeDocumento documento = ApresentacaoDeDocumento.Criar(cadastro.InscricaoId, envio, exigencia, null, null).Value!;
-        Designacoes.Contexto.ApresentacoesDeDocumento.Add(documento);
-        await Designacoes.Contexto.SaveChangesAsync();
-        Designacoes.Contexto.ArquivosDaApresentacao.Add(Arquivo(documento, exigencia, SituacaoDoArquivoDoCandidato.Verificado, posicao: 1));
-        await Designacoes.Contexto.SaveChangesAsync();
-    }
-
     /// <summary>Grava, no envio da inscrição, a opção que a pessoa respondeu.</summary>
     internal async Task ResponderAsync(CadastroComArquivos cadastro, string dado, string opcao)
     {
@@ -255,12 +270,22 @@ internal sealed class ArquivosDoCadastroDeTeste : IAsyncDisposable
         contexto.PreenchimentosDoFormulario.AddRange(naInscricao ? [daInscricao] : [daInscricao, envio]);
         ApresentacaoDeDocumento documento = ApresentacaoDeDocumento.Criar(inscricao.Id, envio.Id, _exigencia, null, null).Value!;
         ArquivoDaApresentacao[] arquivos = [.. situacoes.Select((situacao, posicao) => Arquivo(documento, _exigencia, situacao, posicao))];
-        contexto.ApresentacoesDeDocumento.Add(documento);
+        (ApresentacaoDeDocumento[] documentos, ArquivoDaApresentacao[] entregues) = ComOOutroDocumento(documento, envio.Id, arquivos);
+        contexto.ApresentacoesDeDocumento.AddRange(documentos);
         await contexto.SaveChangesAsync();
-        contexto.ArquivosDaApresentacao.AddRange(arquivos);
-        EmitirComprovantes(inscricao, daInscricao, naInscricao ? null : envio, Comprovar([documento], comprovado ? arquivos : []));
+        contexto.ArquivosDaApresentacao.AddRange(entregues);
+        EmitirComprovantes(inscricao, daInscricao, naInscricao ? null : envio, Comprovar(documentos, comprovado ? entregues : []));
         await contexto.SaveChangesAsync();
         return arquivos;
+    }
+
+    private (ApresentacaoDeDocumento[], ArquivoDaApresentacao[]) ComOOutroDocumento(
+        ApresentacaoDeDocumento laudo, Guid envio, ArquivoDaApresentacao[] arquivos)
+    {
+        if (_outroDocumento is null) return ([laudo], arquivos);
+        ApresentacaoDeDocumento outro = ApresentacaoDeDocumento.Criar(laudo.InscricaoId, envio, _outroDocumento, null, null).Value!;
+        ArquivoDoOutroDocumento = Arquivo(outro, _outroDocumento, SituacaoDoArquivoDoCandidato.Verificado, posicao: arquivos.Length);
+        return ([laudo, outro], [.. arquivos, ArquivoDoOutroDocumento]);
     }
 
     /// <summary>Os documentos como o comprovante os lista: de cada um, os arquivos verificados.</summary>

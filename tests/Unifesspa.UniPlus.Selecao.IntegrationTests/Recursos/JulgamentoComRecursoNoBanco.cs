@@ -82,6 +82,16 @@ internal static class JulgamentoComRecursoNoBanco
             escopo.ServiceProvider, cenario, inscricao, DateTimeOffset.UtcNow.AddHours(-1), resultado, banca);
     }
 
+    /// <summary>Publica o resultado da chamada como o item do edital e abre o prazo de recurso, sem recurso nenhum nele.</summary>
+    internal static async Task<PrazoDeRecurso> AbrirPrazoDaChamadaAsync(
+        IServiceProvider servicos, CenarioDeDesignacaoParaAutorizacao cenario, (IdentidadeDoItemDoEdital Item, Guid ChamadaId) resultado,
+        DateTimeOffset fim)
+    {
+        await using AsyncServiceScope escopo = servicos.CreateAsyncScope();
+        return await AbrirPrazoAsync(
+            escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>(), cenario, fim, resultado.Item, resultado.ChamadaId);
+    }
+
     private static async Task<JulgamentoDeRecurso> GravarSobreAsync(
         IServiceProvider servicos, CenarioDeDesignacaoParaAutorizacao cenario, Cpf pessoa, DateTimeOffset fimDoPrazo,
         (DecisaoContestada Contestada, IdentidadeDoItemDoEdital? Item) resultado, params Guid[] bancas)

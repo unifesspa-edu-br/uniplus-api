@@ -99,9 +99,6 @@ internal sealed class CenarioDosDocumentosDoCadastro
     internal ArquivoDaApresentacao Trocar(Envio envio, RegraDeComprovacao regra, bool preservaOAnterior) =>
         _documentos.Trocar(envio.PreenchimentoId, regra.DocumentoExigido!, preservaOAnterior);
 
-    internal ArquivoDaApresentacao EntregarCopia(Envio envio, RegraDeComprovacao regra, ArquivoDaApresentacao original) =>
-        _documentos.EntregarCopia(envio.PreenchimentoId, regra.DocumentoExigido!, original);
-
     private static BancaDaEtapa BancaDoTipo(TipoDeBanca tipo) => tipo == TipoDeBanca.PreAnaliseDocumental
         ? BancaQueAvaliaCadastrosDeTeste.QueConfereEPedeReenvio() : BancaQueAvaliaCadastrosDeTeste.Criar(tipo: tipo);
 

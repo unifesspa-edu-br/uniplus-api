@@ -45,11 +45,9 @@ public sealed record DocumentoAvaliadoParaABancaDto(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] MotivoDoParecerNoResultadoDto? Motivo,
     [property: Description("Ausente quando quem consulta não pode abrir o documento ou ele já não consta do cadastro.")]
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Justificativa,
-    [property: Description("Se a pessoa trocou o documento depois da decisão.")]
-    bool MudouDepoisDaDecisao,
-    [property: Description("Os arquivos que a decisão avaliou, que abrem pela rota de arquivo do recurso. Vazio quando o sistema já não os "
-        + "guarda todos, quando quem consulta não pode abrir o documento, quando o documento já não consta do cadastro e quando nada "
-        + "havia sido entregue.")]
+    [property: Description("Os arquivos que a decisão avaliou, que abrem pela rota de arquivo do recurso. Vazio quando os do cadastro já "
+        + "não são os avaliados, quando quem consulta não pode abrir o documento, quando o documento já não consta do cadastro e quando "
+        + "nada havia sido entregue.")]
     IReadOnlyList<ArquivoDoItemDto> Arquivos)
 {
     public override string ToString() => nameof(DocumentoAvaliadoParaABancaDto);

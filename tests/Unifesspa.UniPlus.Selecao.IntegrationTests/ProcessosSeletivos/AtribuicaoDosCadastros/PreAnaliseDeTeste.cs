@@ -35,6 +35,10 @@ internal static class PreAnaliseDeTeste
         PublicoDasEtapasDeTeste.DeclararBancas(processo);
     }
 
+    /// <summary>A etapa que já existe passa a ser a da análise documental, sem conferência anterior.</summary>
+    internal static void DeclararSoAAnaliseDocumental(ProcessoSeletivo processo) =>
+        DefinirComPublicoEBancas(processo, [NaAnaliseDocumental(processo.Etapas.Single())]);
+
     /// <summary>
     /// A etapa que já existe passa a ser a da análise documental, e as da heteroidentificação e da avaliação biopsicossocial entram
     /// ligadas à mesma pré-análise.
@@ -42,9 +46,7 @@ internal static class PreAnaliseDeTeste
     /// <returns>A etapa da avaliação biopsicossocial.</returns>
     internal static EtapaProcesso DeclararComAsTresBancas(ProcessoSeletivo processo)
     {
-        EtapaProcesso analise = processo.Etapas.Single();
-        analise.DefinirBancas([Banca("banca_analise", TipoDeBanca.AnaliseDocumental)]);
-        analise.DefinirTiposDeDecisao([TipoMotivoDeDecisao.AnaliseDocumental.Codigo()]).IsSuccess.Should().BeTrue();
+        EtapaProcesso analise = NaAnaliseDocumental(processo.Etapas.Single());
         Declarar(processo);
         string preAnalise = analise.EtapaDePreAnaliseChave!;
         EtapaProcesso biopsicossocial = EtapaLigada(4, "biopsicossocial", TipoDeBanca.AvaliacaoBiopsicossocial, analise.FaseCodigo, preAnalise);
@@ -68,6 +70,13 @@ internal static class PreAnaliseDeTeste
         Result definidas = processo.DefinirEtapas([.. processo.Etapas, analise], CenarioDeDesignacaoParaAutorizacao.ConferenciasComModalidadeAc(
             processo.Etapas.Append(analise).SelectMany(static etapa => etapa.Bancas).Select(static declarada => declarada.Chave)));
         definidas.IsSuccess.Should().BeTrue(definidas.Error?.Message);
+    }
+
+    private static EtapaProcesso NaAnaliseDocumental(EtapaProcesso etapa)
+    {
+        etapa.DefinirBancas([Banca("banca_analise", TipoDeBanca.AnaliseDocumental)]);
+        etapa.DefinirTiposDeDecisao([TipoMotivoDeDecisao.AnaliseDocumental.Codigo()]).IsSuccess.Should().BeTrue();
+        return etapa;
     }
 
     private static void DefinirComPublicoEBancas(ProcessoSeletivo processo, EtapaProcesso[] etapas)
