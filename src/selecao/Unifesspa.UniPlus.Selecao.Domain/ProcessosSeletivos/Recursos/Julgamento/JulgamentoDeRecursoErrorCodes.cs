@@ -22,4 +22,5 @@ public static class JulgamentoDeRecursoErrorCodes
     public const string JaAtribuido = "uniplus.selecao.recurso.ja_atribuido";
     public const string AtribuicaoMudou = "uniplus.selecao.recurso.atribuicao_mudou";
     public const string BancaComVotacao = "uniplus.selecao.recurso.banca_com_votacao";
+    public const string FiltroDeSituacaoInvalido = "uniplus.selecao.recurso.filtro_de_situacao_invalido";
 }

@@ -54,6 +54,26 @@ public sealed class DecisaoPorUmaSoPessoaEndpointTests(CascadingFixture fixture)
         (await cenario.DecifrarAsync(decisao.Justificativa)).Should().Be(Justificativa);
     }
 
+    [Fact(DisplayName = "Na lista, quem assumiu o recurso o vê com ele, e a presidência o vê com outra pessoa")]
+    public async Task Lista_ComQuemEstaORecurso()
+    {
+        await using CenarioDaVotacaoPelaApi cenario = await CriarAsync(
+            fixture, UmaSoPessoaDecide(), TipoMotivoDeDecisao.AnaliseDocumental, Escolha);
+        DesignacaoNaBanca titular = await cenario.DesignarSoParaJulgarAsync();
+
+        await LerAsync(cenario.AssumirAsync(titular), HttpStatusCode.Created);
+
+        await ExigirNaListaAsync(cenario, titular, "COM_VOCE");
+        await ExigirNaListaAsync(cenario, cenario.Presidencia, "COM_OUTRA_PESSOA");
+    }
+
+    private static async Task ExigirNaListaAsync(CenarioDaVotacaoPelaApi cenario, DesignacaoNaBanca quem, string situacao)
+    {
+        JsonElement item = (await LerAsync(cenario.ListarAsync(quem), HttpStatusCode.OK)).EnumerateArray().Should().ContainSingle().Subject;
+        (item.GetProperty("decididoPorUmaPessoa").GetBoolean(),
+            item.GetProperty("atribuicao").GetProperty("situacao").GetProperty("codigo").GetString()).Should().Be((true, situacao));
+    }
+
     [Fact(DisplayName = "O suplente não propõe nem decide enquanto não substitui um titular")]
     public async Task Suplente_SoDecideEmSubstituicao()
     {
@@ -86,6 +106,44 @@ public sealed class DecisaoPorUmaSoPessoaEndpointTests(CascadingFixture fixture)
             HttpStatusCode.UnprocessableEntity, JulgamentoDeRecursoErrorCodes.BancaSemVotacao);
 
         (await cenario.PropostaGravadaAsync()).Votos.Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "A vice-presidência passa o recurso a uma pessoa da banca")]
+    public async Task VicePresidencia_PassaORecurso()
+    {
+        await using CenarioDaVotacaoPelaApi cenario = await CriarAsync(fixture, UmaSoPessoaDecide(), TipoMotivoDeDecisao.AnaliseDocumental);
+
+        await LerAsync(cenario.AtribuirAsync(cenario.Vice, cenario.Integrante.Id), HttpStatusCode.Created);
+
+        await cenario.PropostaRegistradaAsync(cenario.Integrante);
+    }
+
+    [Fact(DisplayName = "Quem substitui a presidência passa o recurso enquanto a substitui")]
+    public async Task SubstitutoDaPresidencia_PassaORecurso()
+    {
+        await using CenarioDaVotacaoPelaApi cenario = await CriarAsync(fixture, UmaSoPessoaDecide(), TipoMotivoDeDecisao.AnaliseDocumental);
+        DesignacaoNaBanca suplente = await cenario.DesignarAsync(FuncaoNaBanca.Integrante, TitularidadeNaBanca.Suplente);
+        await cenario.SubstituirAsync(cenario.Presidencia, suplente);
+
+        await LerAsync(cenario.AtribuirAsync(suplente, cenario.Integrante.Id), HttpStatusCode.Created);
+
+        await cenario.PropostaRegistradaAsync(cenario.Integrante);
+    }
+
+    [Fact(DisplayName = "O recurso de quem está substituído passa a outra pessoa, que o decide")]
+    public async Task RecursoDeQuemFoiSubstituido_PassaAOutraPessoa()
+    {
+        await using CenarioDaVotacaoPelaApi cenario = await CriarAsync(fixture, UmaSoPessoaDecide(), TipoMotivoDeDecisao.AnaliseDocumental);
+        Guid primeira = (await LerAsync(cenario.AtribuirAsync(cenario.Presidencia, cenario.Integrante.Id), HttpStatusCode.Created))
+            .GetProperty("atribuicaoId").GetGuid();
+        DesignacaoNaBanca suplente = await cenario.DesignarSoParaJulgarAsync(TitularidadeNaBanca.Suplente);
+        await cenario.SubstituirOIntegranteAsync(suplente);
+        Guid motivo = await cenario.EscolherMotivoAsync();
+
+        await LerAsync(cenario.AtribuirAsync(cenario.Presidencia, suplente.Id, primeira), HttpStatusCode.Created);
+
+        Guid proposta = await cenario.PropostaRegistradaAsync(suplente);
+        await LerAsync(cenario.DecidirAsync(suplente, proposta, motivo), HttpStatusCode.Created);
     }
 
     [Fact(DisplayName = "Quem conduz a banca passa o recurso de uma pessoa a outra, com a justificativa cifrada, e só a última age nele")]

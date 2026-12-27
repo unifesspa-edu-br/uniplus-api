@@ -17004,23 +17004,6 @@
       ]
     },
     {
-      "codigo": "uniplus.selecao.banca.presidente_sem_voto",
-      "requisitos": [
-        "UNI-REQ-0275",
-        "UNI-REQ-0276"
-      ],
-      "oQueAconteceu": [
-        "Com a quantidade de votos registrada, a votação ainda não pode ser encerrada. Ela continua aberta."
-      ],
-      "comoResolver": [
-        "Aguarde os votos que faltam e encerre a votação depois."
-      ],
-      "ondeAparece": [
-        "Encerramento da votação de um cadastro",
-        "Encerramento da votação do julgamento de recurso (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas/{propostaId}/encerramento`)"
-      ]
-    },
-    {
       "codigo": "uniplus.selecao.banca.quem_avaliou_com_impedimento",
       "requisitos": [],
       "oQueAconteceu": [
@@ -17437,6 +17420,23 @@
       "ondeAparece": [
         "Publicação e retificação do processo seletivo",
         "Painel de conformidade"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.banca.votos_insuficientes_para_encerrar",
+      "requisitos": [
+        "UNI-REQ-0275",
+        "UNI-REQ-0276"
+      ],
+      "oQueAconteceu": [
+        "Com a quantidade de votos registrada, a votação ainda não pode ser encerrada. Ela continua aberta."
+      ],
+      "comoResolver": [
+        "Aguarde os votos que faltam e encerre a votação depois."
+      ],
+      "ondeAparece": [
+        "Encerramento da votação de um cadastro",
+        "Encerramento da votação do julgamento de recurso (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas/{propostaId}/encerramento`)"
       ]
     },
     {
@@ -32827,6 +32827,19 @@
       "ondeAparece": [
         "Apresentação do recurso (`POST /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}`)",
         "Alteração do recurso (`PUT /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}`)"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.filtro_de_situacao_invalido",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A situação escolhida para filtrar a lista de julgamentos da banca não é uma das situações que o sistema conhece."
+      ],
+      "comoResolver": [
+        "Use um dos códigos publicados para a situação do julgamento, como PRONTO_PARA_JULGAR ou DECIDIDO, ou retire o filtro."
+      ],
+      "ondeAparece": [
+        "Lista dos julgamentos de recurso da banca (`GET /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso`)"
       ]
     },
     {

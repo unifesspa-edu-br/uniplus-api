@@ -46,6 +46,29 @@ public sealed class MontagemDaAtuacaoNoJulgamento(ConfiguracaoVigenteDoProcesso 
         await motivos.ListarDaVersaoPublicadaAsync(julgamento.ProcessoSeletivoId, numeroDaVersaoRegente, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException($"A versão {numeroDaVersaoRegente}, que rege o julgamento {julgamento.Id}, não está publicada.");
 
+    /// <summary>
+    /// Entre as versões que regem os julgamentos informados, aquelas em que uma só pessoa decide os recursos da banca. Cada
+    /// versão é lida uma vez.
+    /// </summary>
+    internal async Task<IReadOnlySet<Guid>> ListarVersoesDeUmaSoPessoaAsync(
+        Guid processoSeletivoId, Guid bancaId, IEnumerable<Guid> versoesRegentes, CancellationToken cancellationToken)
+    {
+        HashSet<Guid> deUmaSoPessoa = [];
+        foreach (Guid versaoId in versoesRegentes.Distinct())
+        {
+            ConfiguracaoVigente regente = await LerRegenteAsync(processoSeletivoId, versaoId, cancellationToken).ConfigureAwait(false);
+            if (BancaQueJulga(regente.Configuracao, bancaId)?.Regra is { AtoIndividualSemVotacao: true }) { deUmaSoPessoa.Add(versaoId); }
+        }
+
+        return deUmaSoPessoa;
+    }
+
+    /// <summary>A designação de quem faz o pedido em exercício na banca, ou nula quando não está em exercício.</summary>
+    internal async Task<Guid?> ObterDesignacaoDeQuemAtuaAsync(Guid bancaId, DateTimeOffset instante, CancellationToken cancellationToken) =>
+        (await designacoes.ObterEmExercicioAsync(bancaId, QuemAtua(), instante, cancellationToken).ConfigureAwait(false))?.Id;
+
+    private PessoaDaBanca QuemAtua() => GravacaoDaComposicao.Autor(usuario, usuario.NomeCompleto);
+
     // A versão que rege o julgamento é publicada e não muda. Se não se deixa ler, é defeito.
     private async Task<ConfiguracaoVigente> LerRegenteAsync(Guid processoSeletivoId, Guid versaoRegenteId, CancellationToken cancellationToken)
     {
@@ -61,14 +84,13 @@ public sealed class MontagemDaAtuacaoNoJulgamento(ConfiguracaoVigenteDoProcesso 
     private async Task<AtuacaoNoJulgamento> MontarAtuacaoAsync(Guid bancaId, RegraDeDeliberacao regra,
         DistribuicaoDosCadastrosDaBanca distribuicao, DateTimeOffset fimDoPrazo, DateTimeOffset instante, CancellationToken cancellationToken)
     {
-        PessoaDaBanca pessoa = GravacaoDaComposicao.Autor(usuario, usuario.NomeCompleto);
+        PessoaDaBanca pessoa = QuemAtua();
         LugaresDaBanca lugares = await LerLugaresAsync(bancaId, instante, cancellationToken).ConfigureAwait(false);
         AtuacaoNoJulgamento atuacao = new(new(pessoa, lugares, regra, instante), fimDoPrazo) { Distribuicao = distribuicao };
         return atuacao.UmaSoPessoaDecide
             ? atuacao with
             {
-                DesignacaoDeQuemAtuaId = (await designacoes
-                    .ObterEmExercicioAsync(bancaId, pessoa, instante, cancellationToken).ConfigureAwait(false))?.Id,
+                DesignacaoDeQuemAtuaId = await ObterDesignacaoDeQuemAtuaAsync(bancaId, instante, cancellationToken).ConfigureAwait(false),
             }
             : atuacao;
     }

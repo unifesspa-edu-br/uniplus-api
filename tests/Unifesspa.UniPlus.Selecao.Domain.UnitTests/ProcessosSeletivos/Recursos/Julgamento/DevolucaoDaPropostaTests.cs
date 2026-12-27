@@ -112,6 +112,32 @@ public sealed class DevolucaoDaPropostaTests
     }
 
     [Fact]
+    public void UltimaDevolucao_EhADaPropostaDevolvidaMaisRecenteMesmoHavendoOutraDepois()
+    {
+        _teste.Propor();
+        _teste.Julgamento.UltimaDevolucao.Should().BeNull();
+        _teste.Devolver(dia: 2);
+        _teste.Propor();
+        DevolucaoDaProposta segunda = _teste.Devolver(dia: 3).Value!;
+
+        _teste.Propor();
+
+        _teste.Julgamento.UltimaDevolucao.Should().BeSameAs(segunda);
+    }
+
+    [Fact]
+    public void UltimaDevolucao_RecursoEncaminhadoDeNovo_NaoLevaADaBancaAnterior()
+    {
+        _teste.Propor();
+        _teste.Devolver(dia: 2);
+        EncaminhamentoDoRecurso anterior = _teste.Julgamento.EncaminhamentoAtual!;
+
+        _teste.Julgamento.Encaminhar(Guid.CreateVersion7(), anterior.VersaoRegenteId, BancaDeTeste.Dia(3)).IsSuccess.Should().BeTrue();
+
+        _teste.Julgamento.UltimaDevolucao.Should().BeNull();
+    }
+
+    [Fact]
     public void Devolver_PropostaJaDevolvida_NaoSubstituiORegistro()
     {
         PropostaDoJulgamento proposta = _teste.Propor();

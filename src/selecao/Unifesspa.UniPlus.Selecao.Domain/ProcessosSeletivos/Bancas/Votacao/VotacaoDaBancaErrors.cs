@@ -6,7 +6,7 @@ public static class VotacaoDaBancaErrors
 {
     public static DomainError DesignacaoIncompleta(int faltam) => new(VotacaoDaBancaErrorCodes.DesignacaoIncompleta,
         faltam == 1 ? "Falta 1 titular designado para a banca decidir." : $"Faltam {faltam} titulares designados para a banca decidir.");
-    public static DomainError PresidenteSemVoto() => new(VotacaoDaBancaErrorCodes.PresidenteSemVoto,
+    public static DomainError VotosInsuficientesParaEncerrar() => new(VotacaoDaBancaErrorCodes.VotosInsuficientesParaEncerrar,
         "Com esta quantidade de votos, a votação ainda não pode ser encerrada. Aguarde os votos que faltam.");
     public static DomainError NumeroEncerrado() => new(VotacaoDaBancaErrorCodes.NumeroEncerrado,
         "A votação informada não é a que está valendo. Atualize a página para ver a situação atual.");

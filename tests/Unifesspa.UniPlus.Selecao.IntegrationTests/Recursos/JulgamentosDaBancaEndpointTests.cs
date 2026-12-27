@@ -64,6 +64,51 @@ public sealed class JulgamentosDaBancaEndpointTests(CascadingFixture fixture)
             .Should().Equal("AGUARDANDO_FIM_DO_PRAZO", "PRONTO_PARA_JULGAR", "DECIDIDO");
     }
 
+    [Theory(DisplayName = "O filtro por situação traz só os julgamentos dela, com o total quando pedido")]
+    [InlineData("AGUARDANDO_FIM_DO_PRAZO", 0)]
+    [InlineData("PRONTO_PARA_JULGAR", 1)]
+    [InlineData("DECIDIDO", 2)]
+    public async Task FiltroPorSituacao(string situacao, int posicao)
+    {
+        await using CenarioDeDesignacaoParaAutorizacao cenario = await CenarioAsync();
+        VinculosDaBanca banca = await cenario.BancaDeRecursoAsync();
+        string conta = await DesignadaAsync(cenario, banca);
+        JulgamentoDeRecurso[] julgamentos = await UmEmCadaSituacaoAsync(cenario, banca.BancaId);
+
+        using HttpResponseMessage resposta = await ConsultarAsync($"{Rota(cenario, banca)}?situacao={situacao}&include_total=true", conta);
+
+        (await ItensAsync(resposta)).Should().ContainSingle().Which.GetProperty("id").GetGuid().Should().Be(julgamentos[posicao].Id);
+        resposta.Headers.GetValues("X-Total-Count").Should().Equal("1");
+    }
+
+    [Fact(DisplayName = "A lista filtrada continua pelo cursor, e sem pedir o total o cabeçalho não vem")]
+    public async Task FiltroPorSituacao_Paginado()
+    {
+        await using CenarioDeDesignacaoParaAutorizacao cenario = await CenarioAsync();
+        VinculosDaBanca banca = await cenario.BancaDeRecursoAsync();
+        string conta = await DesignadaAsync(cenario, banca);
+        JulgamentoDeRecurso primeiro = await GravarAsync(cenario, PersonasDeTeste.FernandaDrumond, NoPassado, banca.BancaId);
+        await GravarAsync(cenario, PersonasDeTeste.KevinCarvalho, NoFuturo, banca.BancaId);
+        JulgamentoDeRecurso segundo = await GravarAsync(cenario, PersonasDeTeste.ErickIsaacRamos, NoPassado, banca.BancaId);
+
+        using HttpResponseMessage inicio = await ConsultarAsync(Rota(cenario, banca) + "?situacao=PRONTO_PARA_JULGAR&limit=1", conta);
+        using HttpResponseMessage fim = await ConsultarAsync(ProximaPagina(inicio), conta);
+
+        (await ItensAsync(inicio)).Should().ContainSingle().Which.GetProperty("id").GetGuid().Should().Be(primeiro.Id);
+        (await ItensAsync(fim)).Should().ContainSingle().Which.GetProperty("id").GetGuid().Should().Be(segundo.Id);
+        inicio.Headers.Contains("X-Total-Count").Should().BeFalse();
+    }
+
+    [Fact(DisplayName = "A situação que não existe é recusada")]
+    public async Task FiltroPorSituacao_Desconhecida()
+    {
+        await using CenarioDeDesignacaoParaAutorizacao cenario = await CenarioAsync();
+        VinculosDaBanca banca = await cenario.BancaDeRecursoAsync();
+        string conta = await DesignadaAsync(cenario, banca);
+
+        await ExigirRecusaAsync(Rota(cenario, banca) + "?situacao=ENCERRADO", conta, HttpStatusCode.BadRequest);
+    }
+
     [Fact(DisplayName = "O recurso encaminhado de novo sai da lista da banca anterior e aparece na da nova")]
     public async Task Reencaminhado_SaiDaBancaAnterior()
     {
@@ -181,13 +226,25 @@ public sealed class JulgamentosDaBancaEndpointTests(CascadingFixture fixture)
 
     private static PessoaDaBanca Pessoa(string conta) => new(TestAuthHandler.DefaultIssuer, conta);
 
+    // Na ordem: o que aguarda o fim do prazo, o pronto para julgar e o decidido.
+    private async Task<JulgamentoDeRecurso[]> UmEmCadaSituacaoAsync(CenarioDeDesignacaoParaAutorizacao cenario, Guid banca)
+    {
+        JulgamentoDeRecurso aguardando = await GravarAsync(cenario, PersonasDeTeste.FernandaDrumond, NoFuturo, banca);
+        JulgamentoDeRecurso pronto = await GravarAsync(cenario, PersonasDeTeste.KevinCarvalho, NoPassado, banca);
+        JulgamentoDeRecurso decidido = await GravarAsync(cenario, PersonasDeTeste.ErickIsaacRamos, NoPassado, banca);
+        await RecursoEncaminhadoNoBanco.DecidirAsync(cenario.Contexto, decidido);
+        return [aguardando, pronto, decidido];
+    }
+
     private static string Rota(CenarioDeDesignacaoParaAutorizacao cenario, VinculosDaBanca banca) =>
         $"/api/selecao/processos-seletivos/{cenario.ProcessoId}/fases/{banca.FaseId}/bancas/{banca.BancaId}/julgamentos-de-recurso";
 
     private static void ExigirOItem(JsonElement item, Guid julgamentoId, DateTimeOffset fimDoPrazo)
     {
-        item.EnumerateObject().Select(static campo => campo.Name).Should()
-            .BeEquivalentTo("id", "decisao", "encaminhadoEm", "fimDoPrazoDeRecurso", "situacao");
+        item.EnumerateObject().Select(static campo => campo.Name).Should().BeEquivalentTo(
+            "id", "decisao", "encaminhadoEm", "fimDoPrazoDeRecurso", "situacao", "decididoPorUmaPessoa", "atribuicao");
+        (item.GetProperty("decididoPorUmaPessoa").GetBoolean(), item.GetProperty("atribuicao").ValueKind)
+            .Should().Be((false, JsonValueKind.Null));
         item.GetProperty("id").GetGuid().Should().Be(julgamentoId);
         item.GetProperty("decisao").GetProperty("tipoDeDecisao").GetString().Should().Be("CLASSIFICACAO");
         item.GetProperty("fimDoPrazoDeRecurso").GetDateTimeOffset().Should().BeCloseTo(fimDoPrazo, TimeSpan.FromMilliseconds(1));

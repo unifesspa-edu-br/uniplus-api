@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
 using System.ComponentModel;
 
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
+using Unifesspa.UniPlus.Selecao.Application.DTOs.CadastrosDaBanca;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 
@@ -17,8 +18,9 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 /// <param name="Situacao">Se o julgamento aguarda o fim do prazo, está pronto para a banca ou já foi decidido.</param>
 /// <param name="Proposta">A proposta registrada, em votação ou já votada; nula enquanto não há proposta.</param>
 /// <param name="MinhaParticipacao">O que a pessoa que consulta fez e pode fazer.</param>
-/// <param name="Votos">
-/// Os votos registrados e os que faltam, por função da banca; vazio enquanto não há proposta e onde uma só pessoa decide.
+/// <param name="Votacao">
+/// Quantos votos a votação da proposta pede e já tem e, depois de encerrada, o placar; nula enquanto não há proposta e onde uma
+/// só pessoa decide.
 /// </param>
 /// <param name="DecididoPorUmaPessoa">
 /// Se uma só pessoa decide o recurso, sem votação: não há voto nem encerramento, e a proposta se decide direto.
@@ -33,10 +35,19 @@ public sealed record JulgamentoDeRecursoParaABancaDto(
     CodigoComRotulo<SituacaoDoJulgamento> Situacao,
     PropostaDoJulgamentoDto? Proposta,
     ParticipacaoNoJulgamentoDto MinhaParticipacao,
-    IReadOnlyList<VotosDaFuncaoDto> Votos,
+    VotacaoNoJulgamentoDto? Votacao,
     bool DecididoPorUmaPessoa,
     IReadOnlyList<MotivoAceitoNoJulgamentoDto> MotivosAceitos,
-    AtribuicaoNoJulgamentoDto? Atribuicao);
+    AtribuicaoNoJulgamentoDto? Atribuicao)
+{
+    /// <summary>A decisão do recurso.</summary>
+    [Description("A decisão do recurso; nula enquanto ele não é decidido.")]
+    public DecisaoDoRecursoDto? DecisaoDoRecurso { get; init; }
+
+    /// <summary>A devolução de proposta mais recente.</summary>
+    [Description("A devolução de proposta mais recente; nula quando nenhuma proposta foi devolvida.")]
+    public DevolucaoDaPropostaNoJulgamentoDto? UltimaDevolucao { get; init; }
+}
 
 /// <summary>Com quem está o recurso, sem dizer o nome da outra pessoa.</summary>
 public sealed record AtribuicaoNoJulgamentoDto(
@@ -49,8 +60,7 @@ public sealed record PropostaDoJulgamentoDto(
     Guid Id,
     [property: Description("A posição da proposta entre as do julgamento, a partir de 1.")] int Numero,
     DateTimeOffset RegistradaEm,
-    [property: Description("Se a proposta melhora o resultado que a pessoa contestou.")] bool Melhora,
-    [property: Description("O sentido que venceu a votação; nulo enquanto ela não foi encerrada e onde uma só pessoa decide.")] CodigoComRotulo<SentidoDoMotivo>? SentidoApurado);
+    [property: Description("Se a proposta melhora o resultado que a pessoa contestou.")] bool Melhora);
 
 /// <summary>A participação de quem consulta.</summary>
 public sealed record ParticipacaoNoJulgamentoDto(
@@ -58,13 +68,26 @@ public sealed record ParticipacaoNoJulgamentoDto(
     [property: Description("O voto que ela deu na proposta atual; nulo quando não votou.")] CodigoComRotulo<SentidoDoMotivo>? Voto,
     [property: Description("Se ela pode, agora, votar ou mudar o próprio voto.")] bool PodeVotar,
     [property: Description("Se ela pode registrar a proposta, devolvê-la e decidir; na banca que vota, também encerra a votação. "
-        + "Onde uma só pessoa decide, só quando o recurso está com ela.")] bool Conduz);
+        + "Onde uma só pessoa decide, só quando o recurso está com ela.")] bool Conduz,
+    [property: Description("Se, pelo que a consulta informa, ela pode encerrar a votação. O pedido de encerramento ainda pode "
+        + "ser recusado.")] bool PodeEncerrar)
+{
+    /// <summary>Por que a votação não pode ser encerrada agora.</summary>
+    [Description("Por que a votação não pode ser encerrada agora; vazio quando nada o impede, e nulo para quem não conduz e "
+        + "onde não há votação.")]
+    public IReadOnlyList<ImpedimentoDoAtoDto>? ImpedimentosDoEncerramento { get; init; }
+}
 
-/// <summary>Os votos de uma função da banca, sem dizer de quem são nem o sentido deles.</summary>
-public sealed record VotosDaFuncaoDto(
-    CodigoComRotulo<FuncaoNaBanca> Funcao,
-    int Registrados,
-    [property: Description("Quantos lugares da função ainda não votaram; zero depois do encerramento.")] int Faltam);
+/// <summary>Os números da votação da proposta, sem dizer quem votou.</summary>
+public sealed record VotacaoNoJulgamentoDto(
+    [property: Description("O quórum da regra que rege o julgamento.")] int VotosNecessarios,
+    int VotosRegistrados,
+    [property: Description("Quantos votos faltam para o quórum; zero quando ele já foi atingido.")] int Faltam,
+    [property: Description("Se o voto de todos os titulares encerra a votação.")] bool EncerraSozinha,
+    [property: Description("O resultado e a contagem; nulo enquanto a votação está aberta.")] PlacarDoJulgamentoDto? Placar);
+
+/// <summary>O resultado de uma votação encerrada.</summary>
+public sealed record PlacarDoJulgamentoDto(CodigoComRotulo<SentidoDoMotivo> Sentido, int Favoraveis, int Desfavoraveis);
 
 /// <summary>Um motivo com que o julgamento pode ser decidido.</summary>
 public sealed record MotivoAceitoNoJulgamentoDto(Guid Id, string Nome, CodigoComRotulo<SentidoDoMotivo> Sentido);

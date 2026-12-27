@@ -13,6 +13,7 @@ using Unifesspa.UniPlus.Selecao.Application.Queries.Recursos;
 using Unifesspa.UniPlus.Selecao.Application.Services.Recursos;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ComposicaoDasBancas;
@@ -21,14 +22,14 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>
 /// Cada item da lista traz a decisão contestada, o encaminhamento que vale, o fim do prazo que termina por último e a situação
-/// no instante do relógio, sem dado de quem recorreu.
+/// no instante da consulta, se uma só pessoa decide e com quem ele está, sem dado de quem recorreu.
 /// </summary>
 public sealed class ListarJulgamentosDeRecursoDaBancaQueryHandlerTests
 {
     private static readonly DateTimeOffset Fim = BancaDeTeste.Dia(5);
-    private static readonly ListarJulgamentosDeRecursoDaBancaQuery Consulta =
-        new(Guid.CreateVersion7(), Guid.CreateVersion7(), "chave", Guid.CreateVersion7(), 2, PaginationDirection.Next);
+    private static readonly PaginaPedida Pedida = new("chave", Guid.CreateVersion7(), 2, PaginationDirection.Next, IncluirTotal: true);
 
+    private CenarioDaBancaQueJulga _cenario = new();
     private readonly IJulgamentosDeRecurso _julgamentos = Substitute.For<IJulgamentosDeRecurso>();
     private readonly IPrazoDeRecursoRepository _prazos = Substitute.For<IPrazoDeRecursoRepository>();
     private readonly Dictionary<Guid, PrazoDaDecisaoRecorrida> _prazoDasDecisoes = [];
@@ -53,6 +54,9 @@ public sealed class ListarJulgamentosDeRecursoDaBancaQueryHandlerTests
     public async Task Decidido_ContinuaNaLista()
     {
         _relogio.SetUtcNow(Fim.AddDays(-1));
+        // O julgamento decidido de teste é encaminhado com outra versão, que aqui responde com o mesmo edital.
+        _cenario.Processos.ObterVersaoDoProcessoAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(_cenario.VersaoRegente);
         NaBanca(JulgamentoDecididoDeTeste.Decidir(ComRecursos(Aberto(), Fim)));
 
         (await ListarAsync()).Items.Should().ContainSingle().Which.Situacao.Codigo.Should().Be("DECIDIDO");
@@ -74,7 +78,7 @@ public sealed class ListarJulgamentosDeRecursoDaBancaQueryHandlerTests
     public async Task Item_DecisaoEUltimoEncaminhamento()
     {
         JulgamentoDeRecurso julgamento = ComRecursos(Aberto(), Fim);
-        julgamento.Encaminhar(Guid.CreateVersion7(), Guid.CreateVersion7(), BancaDeTeste.Dia(3)).IsSuccess.Should().BeTrue();
+        julgamento.Encaminhar(Guid.CreateVersion7(), _cenario.VersaoRegente.Id, BancaDeTeste.Dia(3)).IsSuccess.Should().BeTrue();
         NaBanca(julgamento);
 
         JulgamentoDeRecursoDaBancaDto item = (await ListarAsync()).Items.Should().ContainSingle().Subject;
@@ -84,20 +88,74 @@ public sealed class ListarJulgamentosDeRecursoDaBancaQueryHandlerTests
         item.EncaminhadoEm.Should().Be(BancaDeTeste.Dia(3));
     }
 
-    [Fact(DisplayName = "A página pedida vai ao repositório, e os cursores dele voltam na resposta")]
+    [Fact(DisplayName = "A situação e a página pedidas vão ao repositório, e os cursores e o total dele voltam na resposta")]
     public async Task Pagina_RepassadaNosDoisSentidos()
     {
         (string, Guid) anterior = ("antes", Guid.CreateVersion7());
         (string, Guid) proximo = ("depois", Guid.CreateVersion7());
-        NaBanca([], anterior, proximo);
+        NaBanca(new PaginaDeJulgamentos([], anterior, proximo, 7, _relogio.GetUtcNow()));
 
-        ListarJulgamentosDeRecursoDaBancaResult resultado = await ListarAsync();
+        ListarJulgamentosDeRecursoDaBancaResult resultado = await ListarAsync(SituacaoDoJulgamento.Decidido);
 
-        resultado.Items.Should().BeEmpty();
-        resultado.Anterior.Should().Be(anterior);
-        resultado.Proximo.Should().Be(proximo);
-        await _julgamentos.Received(1).ListarDaBancaAsync(Consulta.ProcessoSeletivoId, Consulta.BancaId, Consulta.AfterSortKey,
-            Consulta.AfterId, Consulta.Limit, Consulta.Direction, Arg.Any<CancellationToken>());
+        (resultado.Items.Count, resultado.Anterior, resultado.Proximo, resultado.Total).Should().Be((0, anterior, proximo, 7));
+        await _julgamentos.Received(1).ListarDaBancaAsync(_cenario.Julgamento.ProcessoSeletivoId, CenarioDaBancaQueJulga.BancaId,
+            new FiltroDaListaDeJulgamentos(SituacaoDoJulgamento.Decidido, _relogio.GetUtcNow()), Pedida, Arg.Any<CancellationToken>());
+    }
+
+    [Fact(DisplayName = "A situação de cada item é a do instante da primeira página, mesmo com o prazo já encerrado no relógio")]
+    public async Task PaginaSeguinte_SituacaoNoInstanteDaPrimeira()
+    {
+        _relogio.SetUtcNow(Fim.AddDays(1));
+        NaBanca(new PaginaDeJulgamentos([ComRecursos(Aberto(), Fim)], null, null, null, Fim.AddDays(-1)));
+
+        (await ListarAsync()).Items.Should().ContainSingle().Which.Situacao.Codigo.Should().Be("AGUARDANDO_FIM_DO_PRAZO");
+    }
+
+    [Fact(DisplayName = "Onde a banca vota, o item não traz atribuição, e a designação de quem consulta nem é lida")]
+    public async Task BancaQueVota_SemAtribuicao()
+    {
+        NaBanca(ComRecursos(Aberto(), Fim));
+
+        JulgamentoDeRecursoDaBancaDto item = (await ListarAsync()).Items.Should().ContainSingle().Subject;
+
+        (item.DecididoPorUmaPessoa, item.Atribuicao).Should().Be((false, null));
+        _cenario.Designacoes.ReceivedCalls().Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "Onde uma só pessoa decide, o item diz se o recurso está livre, com quem consulta ou com outra pessoa")]
+    public async Task UmaSoPessoaDecide_ComQuemEstaORecurso()
+    {
+        _cenario = CenarioDaBancaQueJulga.DeUmaSoPessoa();
+        foreach (RecursoDoJulgamento recurso in _cenario.Julgamento.Recursos)
+        {
+            _prazoDasDecisoes[recurso.DecisaoRecorridaId] = new(Fim, _cenario.VersaoRegente.Id);
+        }
+
+        NaBanca(_cenario.Julgamento);
+        await ConferirAtribuicaoAsync("LIVRE");
+
+        _cenario.Entregar(_cenario.Integrante);
+
+        await ConferirAtribuicaoAsync("COM_OUTRA_PESSOA");
+        _cenario.Atua(_cenario.Integrante);
+        await ConferirAtribuicaoAsync("COM_VOCE");
+    }
+
+    [Fact(DisplayName = "A versão que rege vários julgamentos da página é lida uma só vez")]
+    public async Task VersaoRegente_LidaUmaVezPorPagina()
+    {
+        NaBanca(ComRecursos(Aberto(), Fim), ComRecursos(Aberto(), Fim), ComRecursos(Aberto(), Fim));
+
+        (await ListarAsync()).Items.Should().HaveCount(3);
+
+        await _cenario.Processos.Received(1).ObterVersaoDoProcessoAsync(
+            _cenario.Julgamento.ProcessoSeletivoId, _cenario.VersaoRegente.Id, Arg.Any<CancellationToken>());
+    }
+
+    private async Task ConferirAtribuicaoAsync(string situacao)
+    {
+        JulgamentoDeRecursoDaBancaDto item = (await ListarAsync()).Items.Should().ContainSingle().Subject;
+        (item.DecididoPorUmaPessoa, item.Atribuicao!.Situacao.Codigo).Should().Be((true, situacao));
     }
 
     private static JulgamentoDeRecurso Aberto() => JulgamentoDeRecurso.Abrir(Guid.CreateVersion7(), Guid.CreateVersion7(),
@@ -112,16 +170,19 @@ public sealed class ListarJulgamentosDeRecursoDaBancaQueryHandlerTests
             julgamento.Receber(recorrida);
         }
 
-        julgamento.Encaminhar(Guid.CreateVersion7(), Guid.CreateVersion7(), BancaDeTeste.Dia(1));
+        julgamento.Encaminhar(CenarioDaBancaQueJulga.BancaId, _cenario.VersaoRegente.Id, BancaDeTeste.Dia(1));
         return julgamento;
     }
 
-    private void NaBanca(params JulgamentoDeRecurso[] julgamentos) => NaBanca(julgamentos, anterior: null, proximo: null);
+    private void NaBanca(params JulgamentoDeRecurso[] julgamentos) =>
+        NaBanca(new PaginaDeJulgamentos(julgamentos, null, null, null, _relogio.GetUtcNow()));
 
-    private void NaBanca(JulgamentoDeRecurso[] julgamentos, (string, Guid)? anterior, (string, Guid)? proximo) =>
-        _julgamentos.ListarDaBancaAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<string?>(), Arg.Any<Guid?>(), Arg.Any<int>(),
-            Arg.Any<PaginationDirection>(), Arg.Any<CancellationToken>()).Returns((julgamentos, anterior, proximo));
+    private void NaBanca(PaginaDeJulgamentos pagina) =>
+        _julgamentos.ListarDaBancaAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<FiltroDaListaDeJulgamentos>(),
+            Arg.Any<PaginaPedida>(), Arg.Any<CancellationToken>()).Returns(pagina);
 
-    private Task<ListarJulgamentosDeRecursoDaBancaResult> ListarAsync() =>
-        ListarJulgamentosDeRecursoDaBancaQueryHandler.Handle(Consulta, _julgamentos, _prazos, _relogio, CancellationToken.None);
+    private Task<ListarJulgamentosDeRecursoDaBancaResult> ListarAsync(SituacaoDoJulgamento? situacao = null) =>
+        ListarJulgamentosDeRecursoDaBancaQueryHandler.Handle(
+            new(_cenario.Julgamento.ProcessoSeletivoId, CenarioDaBancaQueJulga.BancaId, situacao, Pedida),
+            _julgamentos, _prazos, _cenario.Montagem, _relogio, CancellationToken.None);
 }

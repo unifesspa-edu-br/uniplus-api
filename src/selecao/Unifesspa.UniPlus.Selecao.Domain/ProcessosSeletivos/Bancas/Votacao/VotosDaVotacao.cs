@@ -32,25 +32,6 @@ internal static class VotosDaVotacao
         where TVoto : class, IRegistroDeVoto =>
         QueContam(registros).SingleOrDefault(voto => FoiRegistradoPor(voto, pessoa));
 
-    /// <summary>
-    /// Os votos que contam em cada função e, enquanto a votação está aberta, os lugares que têm quem vote por eles e ainda não
-    /// votaram. Não diz de quem é o voto nem o sentido dele.
-    /// </summary>
-    internal static IReadOnlyList<VotosDaFuncao> PorFuncao(
-        IReadOnlyList<IRegistroDeVoto> registros, AtuacaoNaVotacao atuacao, bool aberta)
-    {
-        IReadOnlyList<IRegistroDeVoto> queContam = QueContam(registros);
-        List<FuncaoNaBanca> semVoto = !aberta
-            ? []
-            : [.. ComOsVotosDados(registros, atuacao).Lugares.ComQuemVote.ExceptBy(queContam.Select(static voto => voto.LugarId), static lugar => lugar.LugarId)
-                .Select(static lugar => lugar.FuncaoDoVoto)];
-        return
-        [
-            .. queContam.Select(static voto => voto.FuncaoDoVoto).Union(semVoto).Order().Select(funcao =>
-                new VotosDaFuncao(funcao, queContam.Count(voto => voto.FuncaoDoVoto == funcao), semVoto.Count(outra => outra == funcao))),
-        ];
-    }
-
     internal static ConflitoNoLugar ConflitoEm(
         IReadOnlyList<IRegistroDeVoto> registros, LugarDeVoto lugar, PessoaDaBanca pessoa, SentidoDoMotivo? sentido)
     {

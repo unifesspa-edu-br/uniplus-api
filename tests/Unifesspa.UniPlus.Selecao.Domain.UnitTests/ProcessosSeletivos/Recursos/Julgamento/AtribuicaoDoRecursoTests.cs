@@ -33,6 +33,17 @@ public sealed class AtribuicaoDoRecursoTests
         _teste.Julgamento.AtribuicaoVigente.Should().BeSameAs(atribuicao);
     }
 
+    [Fact]
+    public void SituacaoDaAtribuicao_DizSeEstaLivreComQuemConsultaOuComOutraPessoa()
+    {
+        _teste.Julgamento.SituacaoDaAtribuicaoPara(_teste.Integrante.Id).Should().Be(SituacaoDaAtribuicaoDoRecurso.Livre);
+        _teste.Assumir(_teste.Integrante);
+
+        _teste.Julgamento.SituacaoDaAtribuicaoPara(_teste.Integrante.Id).Should().Be(SituacaoDaAtribuicaoDoRecurso.ComQuemConsulta);
+        _teste.Julgamento.SituacaoDaAtribuicaoPara(_teste.Vice.Id).Should().Be(SituacaoDaAtribuicaoDoRecurso.ComOutraPessoa);
+        _teste.Julgamento.SituacaoDaAtribuicaoPara(null).Should().Be(SituacaoDaAtribuicaoDoRecurso.ComOutraPessoa);
+    }
+
     [Theory]
     [InlineData("AUTOMATICA")]
     [InlineData("MANUAL")]

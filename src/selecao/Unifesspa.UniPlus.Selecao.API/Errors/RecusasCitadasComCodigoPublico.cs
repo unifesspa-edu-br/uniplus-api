@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.API.Errors;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Errors;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
+using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.CadastrosDaBanca;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.NotasDoEnem;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.PareceresDaClassificacao;
@@ -37,6 +38,22 @@ public static class RecusasCitadasComCodigoPublico
                 impedimento with { Codigo = Publico(impedimento.Codigo, mapper) })],
             ImpedimentosDaReabertura = [.. preAnalise.ImpedimentosDaReabertura.Select(impedimento =>
                 impedimento with { Codigo = Publico(impedimento.Codigo, mapper) })],
+        };
+    }
+
+    public static JulgamentoDeRecursoParaABancaDto ComCodigosPublicos(
+        this JulgamentoDeRecursoParaABancaDto julgamento, IDomainErrorMapper mapper)
+    {
+        ArgumentNullException.ThrowIfNull(julgamento);
+        ParticipacaoNoJulgamentoDto minha = julgamento.MinhaParticipacao;
+        return julgamento with
+        {
+            MinhaParticipacao = minha with
+            {
+                ImpedimentosDoEncerramento = minha.ImpedimentosDoEncerramento is { } doEncerramento
+                    ? Publicos(doEncerramento, mapper)
+                    : null,
+            },
         };
     }
 

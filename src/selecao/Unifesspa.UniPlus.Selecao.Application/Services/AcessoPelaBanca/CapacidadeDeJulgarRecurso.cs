@@ -44,7 +44,8 @@ internal static class CapacidadeDeJulgarRecurso
         if (presidir is ResultadoDoAcesso.IdentidadeIncompleta) return SemBancaOuRecusa(presidir);
 
         return Result<BancaDeRecursoDto?>.Success(new(
-            contexto.Ato.Fase.FaseId, contexto.Ato.Vinculos.BancaId, contexto.Banca.Citacao, presidir is ResultadoDoAcesso.Permitido));
+            contexto.Ato.Fase.FaseId, contexto.Ato.Vinculos.BancaId, contexto.Banca.Citacao, presidir is ResultadoDoAcesso.Permitido,
+            contexto.Ato.UmaSoPessoaDecide));
     }
 
     private static Result<BancaDeRecursoDto?> SemBancaOuRecusa(ResultadoDoAcesso resultado) =>

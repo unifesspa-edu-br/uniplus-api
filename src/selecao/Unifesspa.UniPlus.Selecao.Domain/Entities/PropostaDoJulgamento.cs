@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Kernel.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.Votacao;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos.Julgamento;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>O resultado que se propõe para o recurso, com os votos dados a ele e o encerramento da votação.</summary>
@@ -78,6 +79,10 @@ public sealed class PropostaDoJulgamento : IForensicEntity
         _votos.AddRange(VotosDaVotacao.RegistrosDoVoto(_votos, atuacao, sentido).Select(novo => VotoDoJulgamento.Criar(Id, novo)));
         return _votos[^1];
     }
+
+    /// <summary>Os votos que a votação desta proposta pede e já tem, sem dizer de quem são.</summary>
+    internal AndamentoDaVotacao Andamento(RegraDeDeliberacao regra) => new(
+        regra.Quorum!.Value, VotosDaVotacao.QueContam(_votos).Count, regra.Encerramento == EncerramentoDaVotacao.TodosOsTitulares, Votacao);
 
     internal VotacaoDoJulgamento Encerrar(AtuacaoNaVotacao atuacao, SentidoApurado apurado, PessoaDaBanca? encerradaPor)
     {

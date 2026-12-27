@@ -27,7 +27,7 @@ public sealed class EsperaDoVotoComSuplenteTests
     {
         AvaliacaoEmVotacaoDeTeste teste = ComOsDoisVotos(QuorumDois, doIntegrante);
 
-        CodigosDe(teste.Encerrar(teste.Presidencia, dia: 7).Errors).Should().Equal(Codigos.PresidenteSemVoto);
+        CodigosDe(teste.Encerrar(teste.Presidencia, dia: 7).Errors).Should().Equal(Codigos.VotosInsuficientesParaEncerrar);
         CodigosDe(teste.Votar(teste.Presidencia, dia: 7).Errors).Should().Equal(Codigos.LugarJaVotou);
         CodigosDe(teste.Votar(teste.Suplente, dia: 7).Errors).Should().Equal(Codigos.SemLugar);
         CodigosDe(teste.Votar(teste.Vice, dia: 7).Errors).Should().Equal(Codigos.SemLugar);
@@ -50,7 +50,7 @@ public sealed class EsperaDoVotoComSuplenteTests
     public void SubstituicaoDoViceTerminadaNoDia7_OVotoDeleNoDia8Encerra()
     {
         AvaliacaoEmVotacaoDeTeste teste = ComOsDoisVotos(QuorumDois, Contra, fimNoLugarDoVice: 7);
-        CodigosDe(teste.Encerrar(teste.Presidencia, dia: 7).Errors).Should().Equal(Codigos.PresidenteSemVoto);
+        CodigosDe(teste.Encerrar(teste.Presidencia, dia: 7).Errors).Should().Equal(Codigos.VotosInsuficientesParaEncerrar);
 
         teste.Votar(teste.Vice, dia: 8).IsSuccess.Should().BeTrue();
 
@@ -82,7 +82,7 @@ public sealed class EsperaDoVotoComSuplenteTests
             teste.Votar(outro, Informado(dosOutrosDois), dia: 7).IsSuccess.Should().BeTrue();
         }
 
-        CodigosDe(teste.Encerrar(teste.Presidencia, dia: 7).Errors).Should().Equal(Codigos.PresidenteSemVoto);
+        CodigosDe(teste.Encerrar(teste.Presidencia, dia: 7).Errors).Should().Equal(Codigos.VotosInsuficientesParaEncerrar);
         teste.Votar(teste.Vice, Informado(Contra), dia: 10).IsSuccess.Should().BeTrue();
 
         teste.Encerrar(teste.Presidencia, dia: 10).Value!.Resultado!.Forma.Should().Be(FormaDoResultado.Maioria);

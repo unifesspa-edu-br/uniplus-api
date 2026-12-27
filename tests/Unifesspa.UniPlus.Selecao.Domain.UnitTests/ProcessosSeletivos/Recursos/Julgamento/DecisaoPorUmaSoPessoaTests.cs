@@ -130,12 +130,12 @@ public sealed class DecisaoPorUmaSoPessoaTests
     }
 
     [Fact]
-    public void Consulta_NinguemTemLugarComVotoNemHaVotosPorFuncao()
+    public void Consulta_NinguemTemLugarComVotoNemHaVotacao()
     {
         _teste.Propor();
 
         _teste.Participacao(_teste.Presidencia).Should().Be(new ParticipacaoNaVotacao(Funcao: null, Voto: null, PodeVotar: false));
-        _teste.VotosPorFuncao().Should().BeEmpty();
+        _teste.Andamento().Should().BeNull();
     }
 
     [Fact]

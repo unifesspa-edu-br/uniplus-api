@@ -44,27 +44,6 @@ public sealed class VotoDoSuplentePeloLugarDaPresidenciaTests
         teste.Contar(teste.Vice, DiaDaSubstituicao).Should().Be(new SentidoApurado(Favoravel));
     }
 
-    [Fact(DisplayName = "Com o voto do suplente, cada lugar conta uma vez no placar por função")]
-    public void SuplenteVota_NenhumVotoFalta()
-    {
-        VotacaoDeTeste teste = ComViceNaPresidencia();
-        teste.Votar(teste.Suplente, Favoravel, DiaDaSubstituicao);
-        teste.Votar(teste.Vice, Favoravel, DiaDaSubstituicao);
-        teste.Votar(teste.Integrante, Favoravel, DiaDaSubstituicao);
-
-        teste.VotosPorFuncao(DiaDaSubstituicao).Should().Equal((FuncaoNaBanca.VicePresidencia, 1, 0), (FuncaoNaBanca.Integrante, 2, 0));
-    }
-
-    [Fact(DisplayName = "Sem o voto do suplente, o lugar da presidência é o que falta, como de integrante")]
-    public void SuplenteNaoVota_FaltaUmVotoDeIntegrante()
-    {
-        VotacaoDeTeste teste = ComViceNaPresidencia();
-        teste.Votar(teste.Vice, Favoravel, DiaDaSubstituicao);
-        teste.Votar(teste.Integrante, Favoravel, DiaDaSubstituicao);
-
-        teste.VotosPorFuncao(DiaDaSubstituicao).Should().Equal((FuncaoNaBanca.VicePresidencia, 1, 0), (FuncaoNaBanca.Integrante, 1, 1));
-    }
-
     [Fact(DisplayName = "No empate entre o suplente e o vice prevalece o voto do vice")]
     public void Empate_PrevaleceOVotoDoVice()
     {

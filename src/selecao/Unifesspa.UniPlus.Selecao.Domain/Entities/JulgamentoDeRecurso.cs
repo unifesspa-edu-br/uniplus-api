@@ -52,6 +52,11 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
     public AtribuicaoDoJulgamento? AtribuicaoVigente =>
         _atribuicoes.Find(atribuicao => !_atribuicoes.Exists(outra => outra.AtribuicaoAnteriorId == atribuicao.Id));
 
+    /// <summary>A devolução da proposta devolvida mais recente; nula quando nenhuma foi devolvida.</summary>
+    public DevolucaoDaProposta? UltimaDevolucao =>
+        _propostas.Where(proposta => proposta.Devolucao is not null && proposta.EncaminhamentoId == EncaminhamentoAtual?.Id)
+            .MaxBy(static proposta => proposta.Numero)?.Devolucao;
+
     public EncaminhamentoDoRecurso? EncaminhamentoAtual => _encaminhamentos.MaxBy(static encaminhamento => encaminhamento.Numero);
 
     /// <summary>
@@ -148,6 +153,15 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
         return Result<EncaminhamentoDoRecurso>.Success(novo);
     }
 
+    /// <summary>Com quem está o recurso, visto por quem tem a designação informada; nula quando não está em exercício.</summary>
+    internal SituacaoDaAtribuicaoDoRecurso SituacaoDaAtribuicaoPara(Guid? designacaoId)
+    {
+        if (AtribuicaoVigente is not { } vigente) { return SituacaoDaAtribuicaoDoRecurso.Livre; }
+        return vigente.DesignacaoId == designacaoId
+            ? SituacaoDaAtribuicaoDoRecurso.ComQuemConsulta
+            : SituacaoDaAtribuicaoDoRecurso.ComOutraPessoa;
+    }
+
     /// <summary>Se o recurso está com quem faz o pedido.</summary>
     internal bool EstaCom(AtuacaoNoJulgamento atuacao) => RecusasDaAtribuicaoDoRecurso.EstaCom(AtribuicaoVigente, atuacao);
 
@@ -237,9 +251,7 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
     public Result<VotacaoDoJulgamento> Encerrar(AtuacaoNoJulgamento atuacao, Guid propostaId)
     {
         ArgumentNullException.ThrowIfNull(atuacao);
-        ResultadoDaContagem? contagem = !atuacao.UmaSoPessoaDecide && PropostaInformada(propostaId) is { Votacao: null } proposta
-            ? VotosDaVotacao.Contar(proposta.Votos, atuacao.NaVotacao)
-            : null;
+        ResultadoDaContagem? contagem = ContagemDaProposta(atuacao, propostaId);
         List<FieldError> recusas = RecusasDoEncerramento(atuacao, propostaId, contagem);
         return recusas.Count == 0 && contagem is SentidoApurado apurado
             ? Result<VotacaoDoJulgamento>.Success(PropostaAtual!.Encerrar(atuacao.NaVotacao, apurado, atuacao.NaVotacao.Pessoa))
@@ -264,15 +276,25 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
     }
 
     /// <summary>
-    /// Os votos registrados e os que faltam na proposta atual, por função; vazio quando não há proposta ou quando uma só pessoa
-    /// decide.
+    /// Quantos votos a votação da proposta atual pede e já tem, sem dizer de quem são; nulo quando não há proposta ou quando
+    /// uma só pessoa decide.
     /// </summary>
-    internal IReadOnlyList<VotosDaFuncao> VotosPorFuncao(AtuacaoNoJulgamento atuacao)
+    internal AndamentoDaVotacao? AndamentoPara(AtuacaoNoJulgamento atuacao)
     {
         ArgumentNullException.ThrowIfNull(atuacao);
-        return !atuacao.UmaSoPessoaDecide && PropostaAtual is { } atual
-            ? VotosDaVotacao.PorFuncao(atual.Votos, atuacao.NaVotacao, aberta: atual.Votacao is null)
-            : [];
+        return atuacao.UmaSoPessoaDecide ? null : PropostaAtual?.Andamento(atuacao.NaVotacao.Regra);
+    }
+
+    /// <summary>
+    /// O que a consulta informa como impedimento de encerrar a votação da proposta atual. A falta de maioria fica fora: só o
+    /// pedido de encerramento a informa.
+    /// </summary>
+    internal IReadOnlyList<FieldError> ImpedimentosDoEncerramento(AtuacaoNoJulgamento atuacao)
+    {
+        ArgumentNullException.ThrowIfNull(atuacao);
+        Guid propostaId = PropostaAtual?.Id ?? Guid.Empty;
+        ResultadoDaContagem? contagem = ContagemDaProposta(atuacao, propostaId);
+        return RecusasDoEncerramento(atuacao, propostaId, contagem is ExigeNovaVotacao ? null : contagem);
     }
 
     /// <summary>Entre os motivos que o processo escolheu, os que servem para decidir este julgamento.</summary>
@@ -407,6 +429,12 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
             .. RecusasDaVotacaoEncerrada(propostaId),
             .. RecusasDoLugar(atuacao.NaVotacao, propostaId, sentido),
         ]);
+
+    // Só há o que contar na proposta atual, com a votação aberta, onde a banca vota.
+    private ResultadoDaContagem? ContagemDaProposta(AtuacaoNoJulgamento atuacao, Guid propostaId) =>
+        !atuacao.UmaSoPessoaDecide && PropostaInformada(propostaId) is { Votacao: null } proposta
+            ? VotosDaVotacao.Contar(proposta.Votos, atuacao.NaVotacao)
+            : null;
 
     private List<FieldError> RecusasDoEncerramento(AtuacaoNoJulgamento atuacao, Guid propostaId, ResultadoDaContagem? contagem) =>
         RecusasNaVotacao(atuacao, () =>

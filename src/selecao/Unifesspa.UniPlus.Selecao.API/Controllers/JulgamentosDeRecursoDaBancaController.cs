@@ -12,10 +12,13 @@ using Unifesspa.UniPlus.Infrastructure.Core.Pagination;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.API.Authorization;
 using Unifesspa.UniPlus.Selecao.API.Contracts.Requests;
+using Unifesspa.UniPlus.Selecao.API.Errors;
 using Unifesspa.UniPlus.Selecao.Application.Commands.JulgamentosDeRecurso;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Queries.Recursos;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
 /// <summary>
 /// Os julgamentos de recurso da banca: a consulta, as pessoas que podem receber o recurso, a proposta, o voto, o encerramento, a
@@ -28,12 +31,14 @@ public sealed class JulgamentosDeRecursoDaBancaController(ICommandBus commandBus
 {
     /// <summary>
     /// Lista os julgamentos de recurso encaminhados à banca, decididos ou não, ordenados pelo identificador. O julgamento que foi
-    /// encaminhado depois a outra banca sai da lista desta.
+    /// encaminhado depois a outra banca sai da lista desta. O filtro por situação vale no instante da primeira página, que as
+    /// páginas seguintes mantêm; com <c>include_total=true</c>, o total vem em <c>X-Total-Count</c>.
     /// </summary>
     /// <param name="processoSeletivoId">O processo seletivo.</param>
     /// <param name="faseId">A fase da banca.</param>
     /// <param name="bancaId">A banca que julga o recurso.</param>
     /// <param name="page">A página pedida.</param>
+    /// <param name="pedido">O filtro da lista e se o total é pedido.</param>
     /// <param name="cancellationToken">Token de cancelamento.</param>
     [HttpGet("julgamentos-de-recurso")]
     [EndpointName("ListarJulgamentosDeRecursoDaBanca")]
@@ -50,19 +55,23 @@ public sealed class JulgamentosDeRecursoDaBancaController(ICommandBus commandBus
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
     public async Task<IActionResult> Listar(Guid processoSeletivoId, Guid faseId, Guid bancaId,
         [FromCursor("julgamentos-de-recurso-da-banca", "processoSeletivoId", "faseId", "bancaId")] PageRequest page,
-        CancellationToken cancellationToken)
+        [FromQuery] PedidoDosJulgamentos pedido, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(page);
+        ArgumentNullException.ThrowIfNull(pedido);
+        Result<SituacaoDoJulgamento?> situacao = FiltroPedidoDeJulgamentos.Resolver(pedido.Situacao);
+        if (situacao.IsFailure) { return situacao.ToActionResult(mapper); }
+        PaginaPedida pagina = new(page.AfterSortKey, page.AfterId, page.Limit, page.Direction, pedido.IncluirTotal);
         ListarJulgamentosDeRecursoDaBancaResult resultado = await queryBus.Send(
-            new ListarJulgamentosDeRecursoDaBancaQuery(processoSeletivoId, bancaId, page.AfterSortKey, page.AfterId, page.Limit, page.Direction),
-            cancellationToken).ConfigureAwait(false);
-        return await this.OkPaginatedAsync(resultado.Items, resultado.Anterior, resultado.Proximo, page, cancellationToken: cancellationToken)
-            .ConfigureAwait(false);
+            new ListarJulgamentosDeRecursoDaBancaQuery(processoSeletivoId, bancaId, situacao.Value, pagina), cancellationToken).ConfigureAwait(false);
+        return await this.OkPaginatedAsync(resultado.Items, resultado.Anterior, resultado.Proximo, page,
+            total: resultado.Total, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
-    /// Consulta um julgamento encaminhado à banca: a proposta, a participação de quem consulta, quantos votos há e faltam em cada
-    /// função e os motivos com que ele pode ser decidido. Não diz de quem é o recurso, quem votou nem o voto de outra pessoa.
+    /// Consulta um julgamento encaminhado à banca: a proposta, a participação de quem consulta, quantos votos há e faltam na
+    /// votação, o placar depois de encerrada e os motivos com que ele pode ser decidido. Não diz de quem é o recurso, quem votou
+    /// nem o voto de outra pessoa.
     /// </summary>
     /// <param name="processoSeletivoId">O processo seletivo.</param>
     /// <param name="faseId">A fase da banca.</param>
@@ -84,7 +93,7 @@ public sealed class JulgamentosDeRecursoDaBancaController(ICommandBus commandBus
         Result<JulgamentoDeRecursoParaABancaDto> resultado = await queryBus.Send(
             new ObterJulgamentoDeRecursoDaBancaQuery(processoSeletivoId, AtoDaBancaNaRequisicao.Ato(HttpContext), julgamentoId),
             cancellationToken).ConfigureAwait(false);
-        return resultado.IsSuccess ? Ok(resultado.Value) : resultado.ToActionResult(mapper);
+        return resultado.IsSuccess ? Ok(resultado.Value!.ComCodigosPublicos(mapper)) : resultado.ToActionResult(mapper);
     }
 
     /// <summary>

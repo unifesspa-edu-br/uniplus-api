@@ -22,7 +22,7 @@ public sealed class VotacaoDoJulgamentoEndpointTests(CascadingFixture fixture)
     private const string Favoravel = "FAVORAVEL";
     private const string Desfavoravel = "DESFAVORAVEL";
 
-    [Fact(DisplayName = "Dois integrantes votam, o vice encerra, e a consulta passa a trazer o sentido apurado")]
+    [Fact(DisplayName = "Dois integrantes votam, o vice encerra, e a consulta passa a trazer o placar")]
     public async Task VotarEEncerrar()
     {
         await using CenarioDaVotacaoPelaApi cenario = await CriarAsync(fixture);
@@ -37,7 +37,26 @@ public sealed class VotacaoDoJulgamentoEndpointTests(CascadingFixture fixture)
         votacao.Id.Should().Be(encerramento.GetProperty("id").GetGuid());
         votacao.EncerradaPorContaId.Should().Be(cenario.Vice.Pessoa.ContaId);
         JsonElement consulta = await LerAsync(cenario.ConsultarAsync(cenario.Integrante), HttpStatusCode.OK);
-        consulta.GetProperty("proposta").GetProperty("sentidoApurado").GetProperty("codigo").GetString().Should().Be(Favoravel);
+        ExigirOPlacarUnanime(consulta.GetProperty("votacao").GetProperty("placar"));
+    }
+
+    private static void ExigirOPlacarUnanime(JsonElement placar) =>
+        (placar.GetProperty("sentido").GetProperty("codigo").GetString(), placar.GetProperty("favoraveis").GetInt32(),
+            placar.GetProperty("desfavoraveis").GetInt32()).Should().Be((Favoravel, 2, 0));
+
+    [Fact(DisplayName = "A consulta diz a quem conduz o que impede encerrar, com o código publicado, e nada a quem não conduz")]
+    public async Task Consulta_ImpedimentosSoAQuemConduz()
+    {
+        await using CenarioDaVotacaoPelaApi cenario = await CriarAsync(fixture);
+        await LerAsync(cenario.VotarAsync(cenario.Integrante, await cenario.ProporAsync(), Favoravel), HttpStatusCode.Created);
+
+        JsonElement deQuemConduz = (await LerAsync(cenario.ConsultarAsync(cenario.Vice), HttpStatusCode.OK)).GetProperty("minhaParticipacao");
+        JsonElement deIntegrante = (await LerAsync(cenario.ConsultarAsync(cenario.Integrante), HttpStatusCode.OK)).GetProperty("minhaParticipacao");
+
+        deQuemConduz.GetProperty("impedimentosDoEncerramento").EnumerateArray().Select(static item => item.GetProperty("codigo").GetString())
+            .Should().Equal(VotacaoDaBancaErrorCodes.FaltamVotos);
+        deQuemConduz.GetProperty("podeEncerrar").GetBoolean().Should().BeFalse();
+        deIntegrante.GetProperty("impedimentosDoEncerramento").ValueKind.Should().Be(JsonValueKind.Null);
     }
 
     [Fact(DisplayName = "O voto traz o endereço do julgamento, não se guarda, e repetir com a mesma chave devolve o mesmo voto")]
@@ -122,7 +141,7 @@ public sealed class VotacaoDoJulgamentoEndpointTests(CascadingFixture fixture)
         await LerAsync(cenario.VotarAsync(cenario.Integrante, proposta, Desfavoravel), HttpStatusCode.Created);
 
         await ExigirRecusaAsync(cenario.EncerrarAsync(cenario.Vice, proposta),
-            HttpStatusCode.UnprocessableEntity, VotacaoDaBancaErrorCodes.PresidenteSemVoto);
+            HttpStatusCode.UnprocessableEntity, VotacaoDaBancaErrorCodes.VotosInsuficientesParaEncerrar);
         await LerAsync(cenario.VotarAsync(cenario.Presidencia, proposta, Desfavoravel), HttpStatusCode.Created);
         await LerAsync(cenario.EncerrarAsync(cenario.Vice, proposta), HttpStatusCode.Created);
 
@@ -204,12 +223,14 @@ public sealed class VotacaoDoJulgamentoEndpointTests(CascadingFixture fixture)
         using JsonDocument documento = JsonDocument.Parse(corpo);
         JsonElement consulta = documento.RootElement;
         Campos(consulta).Should().BeEquivalentTo(
-            "id", "decisao", "encaminhadoEm", "fimDoPrazoDeRecurso", "situacao", "proposta", "minhaParticipacao", "votos", "decididoPorUmaPessoa",
-            "motivosAceitos");
-        Campos(consulta.GetProperty("proposta")).Should().BeEquivalentTo("id", "numero", "registradaEm", "melhora", "sentidoApurado");
-        Campos(consulta.GetProperty("minhaParticipacao")).Should().BeEquivalentTo("funcao", "voto", "podeVotar", "conduz");
-        Campos(consulta.GetProperty("votos")[0]).Should().BeEquivalentTo("funcao", "registrados", "faltam");
-        consulta.GetProperty("proposta").GetProperty("sentidoApurado").ValueKind.Should().Be(JsonValueKind.Null);
+            "id", "decisao", "encaminhadoEm", "fimDoPrazoDeRecurso", "situacao", "proposta", "minhaParticipacao", "votacao",
+            "decididoPorUmaPessoa", "motivosAceitos", "atribuicao", "decisaoDoRecurso", "ultimaDevolucao");
+        Campos(consulta.GetProperty("proposta")).Should().BeEquivalentTo("id", "numero", "registradaEm", "melhora");
+        Campos(consulta.GetProperty("minhaParticipacao")).Should().BeEquivalentTo(
+            "funcao", "voto", "podeVotar", "conduz", "podeEncerrar", "impedimentosDoEncerramento");
+        Campos(consulta.GetProperty("votacao")).Should().BeEquivalentTo(
+            "votosNecessarios", "votosRegistrados", "faltam", "encerraSozinha", "placar");
+        consulta.GetProperty("votacao").GetProperty("placar").ValueKind.Should().Be(JsonValueKind.Null);
         consulta.GetProperty("minhaParticipacao").GetProperty("voto").ValueKind.Should().Be(JsonValueKind.Null);
     }
 

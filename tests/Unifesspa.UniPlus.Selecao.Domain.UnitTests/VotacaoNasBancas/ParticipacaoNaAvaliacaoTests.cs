@@ -58,7 +58,7 @@ public sealed class ParticipacaoNaAvaliacaoTests
         ParticipacaoNaAvaliacao participacao = teste.Votacoes.ParticipacaoDe(teste.Atuacao(teste.Presidencia), []);
 
         (participacao.PodeVotar, participacao.PodeEncerrar, participacao.PodeRegistrarParecer).Should().Be((true, false, false));
-        CodigosDe(participacao.ImpedimentosDoEncerramento).Should().Equal(Codigos.PresidenteSemVoto);
+        CodigosDe(participacao.ImpedimentosDoEncerramento).Should().Equal(Codigos.VotosInsuficientesParaEncerrar);
         CodigosDe(participacao.ImpedimentosDoParecer).Should().Equal(Codigos.EmCurso);
     }
 

@@ -5,9 +5,11 @@ using Microsoft.EntityFrameworkCore;
 using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
 using Unifesspa.UniPlus.Infrastructure.Core.Pagination;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
-using Unifesspa.UniPlus.Kernel.Pagination;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -92,14 +94,18 @@ internal sealed class JulgamentosDeRecursoRepository(
             .ToHashSetAsync(cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task<(IReadOnlyList<JulgamentoDeRecurso> Itens, (string SortKey, Guid Id)? Anterior, (string SortKey, Guid Id)? Proximo)> ListarDaBancaAsync(
-        Guid processoSeletivoId, Guid bancaId, string? afterSortKey, Guid? afterId, int limit, PaginationDirection direction,
-        CancellationToken cancellationToken = default)
+    public async Task<PaginaDeJulgamentos> ListarDaBancaAsync(Guid processoSeletivoId, Guid bancaId, FiltroDaListaDeJulgamentos filtro,
+        PaginaPedida pagina, CancellationToken cancellationToken = default)
     {
-        OrderedKeysetPage<JulgamentoDeRecurso> pagina = await CursorKeyset
-            .ApplyAsync(DaBanca(processoSeletivoId, bancaId), CondicoesDoFiltro.Nenhuma, afterSortKey, afterId, limit, direction, cancellationToken)
-            .ConfigureAwait(false);
-        return (pagina.Items, pagina.Previous, pagina.Next);
+        ArgumentNullException.ThrowIfNull(filtro);
+        ArgumentNullException.ThrowIfNull(pagina);
+        DateTimeOffset instante = (ChaveDeContinuacao.InstanteCongelado(pagina.AfterSortKey, colunas: 0)
+            ?? filtro.InstanteSeForAPrimeiraPagina).ToUniversalTime();
+        IQueryable<JulgamentoDeRecurso> filtrados = NaSituacao(DaBanca(processoSeletivoId, bancaId), filtro.Situacao, instante);
+        OrderedKeysetPage<JulgamentoDeRecurso> lida = await CursorKeyset.ApplyAsync(filtrados, CondicoesDe(filtro.Situacao, instante),
+            pagina.AfterSortKey, pagina.AfterId, pagina.Limit, pagina.Direction, cancellationToken).ConfigureAwait(false);
+        int? total = pagina.IncluirTotal ? await filtrados.CountAsync(cancellationToken).ConfigureAwait(false) : null;
+        return new(lida.Items, lida.Previous, lida.Next, total, instante);
     }
 
     public async Task PrepararGravacaoAsync(JulgamentoDeRecurso julgamento, CancellationToken cancellationToken = default)
@@ -144,11 +150,39 @@ internal sealed class JulgamentosDeRecursoRepository(
             seguinte.JulgamentoId == encaminhamento.JulgamentoId && seguinte.Numero > encaminhamento.Numero));
     }
 
-    // Uma só consulta traz os recursos e os encaminhamentos do mesmo instante.
+    private static CondicoesDoFiltro CondicoesDe(SituacaoDoJulgamento? situacao, DateTimeOffset instante) =>
+        CondicoesDoFiltro.De(ParteDoFiltro.De(situacao?.Codigo())).CongeladasEm(instante);
+
+    // As mesmas três situações que o julgamento calcula, escritas como condição da consulta.
+    private IQueryable<JulgamentoDeRecurso> NaSituacao(
+        IQueryable<JulgamentoDeRecurso> julgamentos, SituacaoDoJulgamento? situacao, DateTimeOffset instante)
+    {
+        IQueryable<Guid> comPrazoEmCurso = ComPrazoEmCurso(instante);
+        return situacao switch
+        {
+            SituacaoDoJulgamento.Decidido => julgamentos.Where(static julgamento => julgamento.Decisao != null),
+            SituacaoDoJulgamento.AguardandoFimDoPrazo => julgamentos.Where(julgamento =>
+                julgamento.Decisao == null && comPrazoEmCurso.Contains(julgamento.Id)),
+            SituacaoDoJulgamento.ProntoParaJulgar => julgamentos.Where(julgamento =>
+                julgamento.Decisao == null && !comPrazoEmCurso.Contains(julgamento.Id)),
+            _ => julgamentos,
+        };
+    }
+
+    private IQueryable<Guid> ComPrazoEmCurso(DateTimeOffset instante) =>
+        from recurso in context.RecursosDoJulgamento
+        join decisao in context.DecisoesRecorridas on recurso.DecisaoRecorridaId equals decisao.Id
+        join apresentado in context.RecursosApresentados on decisao.RecursoId equals apresentado.Id
+        join prazo in context.PrazosDeRecurso on apresentado.PrazoDeRecursoId equals prazo.Id
+        where prazo.FimExclusivo > instante
+        select recurso.JulgamentoId;
+
+    // Uma só consulta traz os recursos, os encaminhamentos e as atribuições do mesmo instante.
     private IQueryable<JulgamentoDeRecurso> DaBanca(Guid processoSeletivoId, Guid bancaId) =>
         EncaminhadosABanca(processoSeletivoId, bancaId).AsNoTracking()
             .Include(static julgamento => julgamento.Recursos)
             .Include(static julgamento => julgamento.Encaminhamentos)
+            .Include(static julgamento => julgamento.Atribuicoes)
             .Include(static julgamento => julgamento.Decisao)
             .AsSingleQuery();
 

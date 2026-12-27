@@ -108,8 +108,11 @@ internal sealed class CenarioDaVotacaoPelaApi : IAsyncDisposable
     }
 
     /// <summary>Um suplente passa a atuar no lugar do integrante, a partir de agora.</summary>
-    internal Task SubstituirOIntegranteAsync(DesignacaoNaBanca suplente) => Processo.SubstituirAsync(
-        Integrante, suplente, PeriodoDaSubstituicao.Criar(DateTimeOffset.UtcNow.AddMinutes(-1), DateTimeOffset.UtcNow.AddDays(1)));
+    internal Task SubstituirOIntegranteAsync(DesignacaoNaBanca suplente) => SubstituirAsync(Integrante, suplente);
+
+    /// <summary>Um suplente passa a atuar no lugar do titular, a partir de agora.</summary>
+    internal Task SubstituirAsync(DesignacaoNaBanca titular, DesignacaoNaBanca suplente) => Processo.SubstituirAsync(
+        titular, suplente, PeriodoDaSubstituicao.Criar(DateTimeOffset.UtcNow.AddMinutes(-1), DateTimeOffset.UtcNow.AddDays(1)));
 
     /// <summary>
     /// Registra a proposta direto no banco, dando o prazo de recurso por encerrado, para que os testes das recusas tenham uma
@@ -184,6 +187,10 @@ internal sealed class CenarioDaVotacaoPelaApi : IAsyncDisposable
     }
 
     internal Task<HttpResponseMessage> ConsultarAsync(DesignacaoNaBanca quem) => EnviarAsync(HttpMethod.Get, Rota, quem);
+
+    /// <summary>A lista de julgamentos da banca, vista pela pessoa informada.</summary>
+    internal Task<HttpResponseMessage> ListarAsync(DesignacaoNaBanca quem) =>
+        EnviarAsync(HttpMethod.Get, Rota[..Rota.LastIndexOf('/')], quem);
 
     internal Task<HttpResponseMessage> ListarPessoasQuePodemReceberAsync(DesignacaoNaBanca quem) =>
         EnviarAsync(HttpMethod.Get, $"{Rota}/pessoas-que-podem-receber", quem);

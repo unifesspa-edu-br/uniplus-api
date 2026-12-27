@@ -83,4 +83,8 @@ public sealed record BancaDeAvaliacaoDto(
 /// <param name="BancaId">Identificador da banca.</param>
 /// <param name="Nome">Citação da banca na configuração vigente.</param>
 /// <param name="PodePresidir">Se a pessoa conduz o julgamento nessa banca, na presidência ou na vice-presidência.</param>
-public sealed record BancaDeRecursoDto(Guid FaseId, Guid BancaId, string Nome, bool PodePresidir);
+/// <param name="DecididoPorUmaPessoa">
+/// Se, na configuração vigente, a banca decide o recurso por uma só pessoa, a que estiver com ele. Onde for assim, quem julga
+/// também propõe e decide o recurso que assumiu, com ou sem a presidência.
+/// </param>
+public sealed record BancaDeRecursoDto(Guid FaseId, Guid BancaId, string Nome, bool PodePresidir, bool DecididoPorUmaPessoa);

@@ -4,14 +4,15 @@ using Unifesspa.UniPlus.Infrastructure.Core.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos.Julgamento;
 
 /// <summary>
-/// As recusas de consultar um julgamento de recurso, assumi-lo, atribuí-lo, votar, encerrar a votação, devolver a proposta e
-/// decidir. As do voto e da contagem que a votação da avaliação também faz são registradas em <see cref="ErrosDaVotacaoDaBanca"/>.
+/// As recusas de listar e consultar os julgamentos de recurso, assumir, atribuir, votar, encerrar a votação, devolver a proposta
+/// e decidir. As do voto e da contagem que a votação da avaliação também faz são registradas em <see cref="ErrosDaVotacaoDaBanca"/>.
 /// </summary>
 internal static class ErrosDoJulgamentoDeRecurso
 {
     internal static IEnumerable<KeyValuePair<string, DomainErrorMapping>> Mapeamentos() =>
     [
         new(JulgamentoDeRecursoErrorCodes.JulgamentoNaoEncontrado, new DomainErrorMapping(StatusCodes.Status404NotFound, JulgamentoDeRecursoErrorCodes.JulgamentoNaoEncontrado, "Julgamento não encontrado")),
+        new(JulgamentoDeRecursoErrorCodes.FiltroDeSituacaoInvalido, new DomainErrorMapping(StatusCodes.Status400BadRequest, JulgamentoDeRecursoErrorCodes.FiltroDeSituacaoInvalido, "Situação do filtro inválida")),
         new(JulgamentoDeRecursoErrorCodes.DeliberacaoNaoSuportada, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, JulgamentoDeRecursoErrorCodes.DeliberacaoNaoSuportada, "Forma de decisão ainda não disponível")),
         new(JulgamentoDeRecursoErrorCodes.BancaSemVotacao, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, JulgamentoDeRecursoErrorCodes.BancaSemVotacao, "Banca sem votação")),
         new(JulgamentoDeRecursoErrorCodes.PrazoEmCurso, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, JulgamentoDeRecursoErrorCodes.PrazoEmCurso, "Prazo de recurso em curso")),

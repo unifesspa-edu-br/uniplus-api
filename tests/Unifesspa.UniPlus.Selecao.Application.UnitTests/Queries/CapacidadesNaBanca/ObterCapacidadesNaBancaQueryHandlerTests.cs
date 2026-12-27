@@ -25,6 +25,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -309,8 +310,25 @@ public sealed class ObterCapacidadesNaBancaQueryHandlerTests : CapacidadesNaBanc
         Result<CapacidadesNaBancaDto> resultado = await ConsultarAsync();
 
         BancaDeRecursoDto listada = resultado.Value!.BancasDeRecurso.Should().ContainSingle().Subject;
-        listada.Should().BeEquivalentTo(new { FaseId = fase.Id, BancaId = banca, PodePresidir = false });
+        listada.Should().BeEquivalentTo(new { FaseId = fase.Id, BancaId = banca, PodePresidir = false, DecididoPorUmaPessoa = false });
         listada.Nome.Should().NotBeNullOrWhiteSpace();
+    }
+
+    [Fact(DisplayName = "a banca de recurso que não vota vem marcada como de decisão por uma só pessoa")]
+    public async Task Recurso_BancaSemVotacao_MarcaDecisaoPorUmaPessoa()
+    {
+        RegraDeDeliberacao semVotacao = RegraDeDeliberacao.Criar(
+            new DeclaracaoDaDeliberacao("ATO_INDIVIDUAL", 1, 0, new(null, null, null, null, null))).Value!;
+        Vigente(HomologacaoDasInscricoesDeTeste.FaseQueHomologaComRecurso(1, bancas:
+        [
+            BancasDeTeste.DaHomologacaoDasInscricoesDaFase(), BancasDeTeste.DaFase(TipoDeBanca.ImportacaoDeCandidatos),
+            BancasDeTeste.DeRecursosDaFase(semVotacao),
+        ]));
+        Permitir(PermissaoSelecao.RecursosJulgar);
+
+        Result<CapacidadesNaBancaDto> resultado = await ConsultarAsync();
+
+        resultado.Value!.BancasDeRecurso.Should().ContainSingle().Which.DecididoPorUmaPessoa.Should().BeTrue();
     }
 
     [Fact(DisplayName = "a banca vem com a presidência quando julgar e presidir são concedidos nela")]
