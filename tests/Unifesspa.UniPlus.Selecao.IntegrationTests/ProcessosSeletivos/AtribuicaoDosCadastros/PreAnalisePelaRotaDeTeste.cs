@@ -115,11 +115,12 @@ internal static class PreAnalisePelaRotaDeTeste
         return await PedirAsync(caso, HttpMethod.Post, "/conclusoes", Conclusao(aberto, pedidos), etag);
     }
 
-    internal static object Conclusao(JsonElement aberto, object[]? pedidos) => new
+    internal static object Conclusao(JsonElement aberto, object[]? pedidos, object? parecerPreliminar = null) => new
     {
         marcacoes = aberto.GetProperty("itensDeConferencia").EnumerateArray()
             .Select(static item => new { chave = item.GetProperty("chave").GetString(), resposta = "ATENDIDO" }).ToArray(),
         pedidos,
+        parecerPreliminar,
         versaoDasMarcacoes = aberto.TryGetProperty("rascunhoDaConferencia", out JsonElement rascunho) && rascunho.ValueKind == JsonValueKind.Object
             ? rascunho.GetProperty("versaoDasMarcacoes").GetString()
             : null,

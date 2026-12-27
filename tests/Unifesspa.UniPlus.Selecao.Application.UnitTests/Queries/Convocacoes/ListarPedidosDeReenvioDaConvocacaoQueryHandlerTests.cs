@@ -94,6 +94,28 @@ public sealed class ListarPedidosDeReenvioDaConvocacaoQueryHandlerTests
     }
 
     [Fact]
+    public async Task Handle_NovaConclusaoComOutroParecer_MostraSoONovo()
+    {
+        ConcluirDuasVezes(primeiroParecer: true, segundoParecer: true);
+
+        ParecerPreliminarEntregueDto parecer = (await LerAsync(_cenario, _motivos)).Value!.PareceresPreliminares.Should().ContainSingle().Which;
+
+        (parecer.Texto, parecer.ConcluidaEm).Should().Be(("Documento conferido.", CenarioDoRascunhoDaConvocacao.Inicio.AddHours(3)));
+    }
+
+    [Fact]
+    public async Task Handle_NovaConclusaoSemParecer_NaoMostraOAnterior()
+    {
+        ConcluirDuasVezes(primeiroParecer: true);
+
+        PedidosDeReenvioDaConvocacaoDto lidos = (await LerAsync(_cenario, _motivos)).Value!;
+        ConvocacaoDaInscricaoDto resumo = (await _cenario.ListarAsync()).Value!.Should().ContainSingle().Which;
+
+        lidos.PareceresPreliminares.Should().BeEmpty();
+        resumo.TemParecerPreliminar.Should().BeFalse();
+    }
+
+    [Fact]
     public async Task Handle_ItemPedidoDeNovoNaReabertura_OPedidoAnteriorSaiComoSubstituido()
     {
         ConcluirDuasVezes();
@@ -128,16 +150,16 @@ public sealed class ListarPedidosDeReenvioDaConvocacaoQueryHandlerTests
         await _cenario.Preenchimentos.DidNotReceiveWithAnyArgs().ObterConteudoAsync(default, default!, default, default);
     }
 
-    private void ConcluirDuasVezes(string? reenviada = null)
+    private void ConcluirDuasVezes(string? reenviada = null, bool primeiroParecer = false, bool segundoParecer = false)
     {
         ComprovanteInscricao conferido = Enviado(Antes, CenarioDoRascunhoDaConvocacao.Inicio.AddDays(-20));
         DesignacaoNaBanca designacao = Avaliadora();
         AvaliacaoDaConvocacao avaliacao = Assumida(_cenario, _banca, designacao);
         ConclusaoDaPreAnalise primeira = avaliacao.ConcluirPreAnalise(
-            designacao, Cifrada(parecer: false), [conferido.Id], null, CenarioDoRascunhoDaConvocacao.Inicio.AddHours(1)).Value!;
+            designacao, Cifrada(primeiroParecer), [conferido.Id], null, CenarioDoRascunhoDaConvocacao.Inicio.AddHours(1)).Value!;
         avaliacao.Reabrir(designacao, primeira, CenarioDoRascunhoDaConvocacao.Inicio.AddHours(2));
         ConclusaoDaPreAnalise segunda = avaliacao.ConcluirPreAnalise(
-            designacao, Cifrada(parecer: false), [conferido.Id], primeira, CenarioDoRascunhoDaConvocacao.Inicio.AddHours(3)).Value!;
+            designacao, Cifrada(segundoParecer), [conferido.Id], primeira, CenarioDoRascunhoDaConvocacao.Inicio.AddHours(3)).Value!;
         RegistrarComOReenvio(conferido, reenviada, primeira, segunda);
     }
 
