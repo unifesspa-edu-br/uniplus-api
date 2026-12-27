@@ -63,6 +63,11 @@ public sealed class LancamentoDeNota : IForensicEntity
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(nota, 0m);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(nota, NotaMaxima);
+        if (decimal.Round(nota, 4) != nota)
+        {
+            throw new ArgumentOutOfRangeException(nameof(nota), "A nota deve ter até quatro casas decimais.");
+        }
+
         if (!Enum.IsDefined(situacao))
         {
             throw new ArgumentOutOfRangeException(nameof(situacao), "Situação da prova desconhecida.");

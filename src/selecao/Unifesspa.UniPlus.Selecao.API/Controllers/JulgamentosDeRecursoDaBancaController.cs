@@ -135,15 +135,15 @@ public sealed class JulgamentosDeRecursoDaBancaController(ICommandBus commandBus
     }
 
     /// <summary>
-    /// Registra a proposta de decisão. Ela ainda não leva correção de notas: no recurso contra nota, gabarito ou classificação, ela
-    /// não melhora o resultado; nos demais, melhora. A nova substitui a anterior, cujos votos deixam de valer. Na banca que vota,
+    /// Registra a proposta de decisão, que pode informar correções de notas do ENEM em recurso de classificação.
+    /// A nova substitui a anterior, cujos votos deixam de valer. Na banca que vota,
     /// cabe a quem conduz o julgamento; onde uma só pessoa decide, a quem está com o recurso.
     /// </summary>
     /// <param name="processoSeletivoId">O processo seletivo.</param>
     /// <param name="faseId">A fase da banca.</param>
     /// <param name="bancaId">A banca que julga o recurso.</param>
     /// <param name="julgamentoId">O julgamento.</param>
-    /// <param name="request">Um objeto vazio.</param>
+    /// <param name="request">As notas informadas na proposta, quando houver.</param>
     /// <param name="cancellationToken">Token de cancelamento.</param>
     [HttpPost("julgamentos-de-recurso/{julgamentoId:guid}/propostas")]
     [EndpointName("RegistrarPropostaDoJulgamentoDeRecurso")]
@@ -165,7 +165,8 @@ public sealed class JulgamentosDeRecursoDaBancaController(ICommandBus commandBus
     {
         ArgumentNullException.ThrowIfNull(request);
         Result<ReciboDaPropostaDoJulgamentoDto> resultado = await commandBus.Send(
-            new RegistrarPropostaDoJulgamentoCommand(new(processoSeletivoId, AtoDaBancaNaRequisicao.Ato(HttpContext), julgamentoId)),
+            new RegistrarPropostaDoJulgamentoCommand(new(processoSeletivoId, AtoDaBancaNaRequisicao.Ato(HttpContext), julgamentoId),
+                request.Notas?.Select(static nota => (nota ?? new(null, null, null, null)).ParaDominio()).ToArray()),
             cancellationToken).ConfigureAwait(false);
         return resultado.IsSuccess
             ? CreatedAtAction(nameof(Obter), new { processoSeletivoId, faseId, bancaId, julgamentoId }, resultado.Value)

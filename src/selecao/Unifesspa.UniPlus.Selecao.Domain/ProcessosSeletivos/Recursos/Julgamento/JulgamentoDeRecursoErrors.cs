@@ -4,6 +4,15 @@ using Unifesspa.UniPlus.Kernel.Results;
 
 public static class JulgamentoDeRecursoErrors
 {
+    public static DomainError PropostaNaoAceitaNota() => new(JulgamentoDeRecursoErrorCodes.PropostaNaoAceitaNota, "Esta proposta só aceita correções na classificação.");
+    public static DomainError NotaDeEdicaoNaoIndicada() => new(JulgamentoDeRecursoErrorCodes.NotaDeEdicaoNaoIndicada, "Informe uma edição do ENEM indicada na inscrição.");
+    public static DomainError NotaDeAreaInvalida() => new(JulgamentoDeRecursoErrorCodes.NotaDeAreaInvalida, "Informe uma das cinco áreas do ENEM.");
+    public static DomainError NotaInvalida() => new(JulgamentoDeRecursoErrorCodes.NotaInvalida, "Informe um valor de 0 a 1000, com até quatro casas decimais.");
+    public static DomainError NotaComSituacaoInvalida() => new(JulgamentoDeRecursoErrorCodes.NotaComSituacaoInvalida, "Informe se a pessoa compareceu à prova.");
+    public static DomainError NotaDeProvaAusente() => new(JulgamentoDeRecursoErrorCodes.NotaDeProvaAusente, "O valor de uma prova sem comparecimento deve ser zero.");
+    public static DomainError NotaRepetida() => new(JulgamentoDeRecursoErrorCodes.NotaRepetida, "Esta área e edição já foram informadas.");
+    public static DomainError AvaliacaoSemCincoAreas() => new(JulgamentoDeRecursoErrorCodes.AvaliacaoSemCincoAreas, "Para uma edição sem avaliação anterior, informe as cinco áreas do ENEM.");
+    public static DomainError LinhasEliminadasNoCurso() => new(JulgamentoDeRecursoErrorCodes.LinhasEliminadasNoCurso, "Todas as linhas desta edição foram eliminadas no curso.");
     public static DomainError JulgamentoNaoEncontrado() => new(JulgamentoDeRecursoErrorCodes.JulgamentoNaoEncontrado, "Este julgamento não foi encontrado nesta banca.");
     public static DomainError DeliberacaoNaoSuportada() => new(JulgamentoDeRecursoErrorCodes.DeliberacaoNaoSuportada,
         "A regra de decisão desta banca ainda não pode ser aplicada pelo sistema.");

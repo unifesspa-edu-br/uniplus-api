@@ -230,19 +230,22 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
 
     /// <summary>
     /// Registra a proposta que a banca vai votar. A nova substitui a anterior, cujos votos não valem para ela. A banca incompleta
-    /// já propõe: a composição se cobra de quem vota e de quem encerra a votação. A proposta ainda não leva correção de notas:
-    /// só na matéria que decide a situação da pessoa ela melhora o resultado.
+    /// já propõe: a composição se cobra de quem vota e de quem encerra a votação.
     /// </summary>
     /// <param name="atuacao">A pessoa que propõe, no instante do ato.</param>
-    public Result<PropostaDoJulgamento> Propor(AtuacaoNoJulgamento atuacao)
+    public Result<PropostaDoJulgamento> Propor(AtuacaoNoJulgamento atuacao, PedidoDeProposta? pedido = null, ContextoDasNotasDaProposta? contexto = null)
     {
         ArgumentNullException.ThrowIfNull(atuacao);
+        pedido ??= new([]);
+        contexto ??= new([], []);
         List<FieldError> recusas = RecusasNaBanca(atuacao.NaVotacao.Lugares.BancaId, () =>
-            [.. atuacao.RecusasDoInicio(), .. RecusasDeQuemNaoEstaCom(atuacao), .. RecusasDaConclusao(), .. RecusasDaPropostaNova()]);
+            [.. atuacao.RecusasDoInicio(), .. RecusasDeQuemNaoEstaCom(atuacao), .. RecusasDaConclusao(), .. RecusasDaPropostaNova(),
+                .. ConferenciaDasNotasDaProposta.Recusas(TipoDeDecisao, pedido, contexto)]);
         if (recusas.Count > 0) { return Result<PropostaDoJulgamento>.ValidationFailure(recusas); }
         PropostaDoJulgamento proposta = PropostaDoJulgamento.Criar(Id, EncaminhamentoAtual!.Id, _propostas.Count + 1,
-            MelhoraPelaSituacao.Basta(TipoDeDecisao),
+            pedido.Notas.Count == 0 ? MelhoraPelaSituacao.Basta(TipoDeDecisao) : MelhoraPelasNotas.Apurada(pedido, contexto),
             new(atuacao.NaVotacao.Pessoa.ContaId, atuacao.NaVotacao.Pessoa.Nome, atuacao.NaVotacao.Instante));
+        proposta.GuardarNotas(pedido.Notas);
         _propostas.Add(proposta);
         return Result<PropostaDoJulgamento>.Success(proposta);
     }

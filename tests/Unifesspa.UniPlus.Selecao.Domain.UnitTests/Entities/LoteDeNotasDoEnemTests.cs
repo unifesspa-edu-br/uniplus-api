@@ -80,6 +80,24 @@ public sealed class LoteDeNotasDoEnemTests
     }
 
     [Fact]
+    public void Registrar_NotaComQuatroCasas_PreservaValor()
+    {
+        LancamentoDeNota lancamento = LancamentoDeNota.Registrar(
+            Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(), AreaDoEnem.Redacao, 999.1234m, SituacaoDaProvaNoEnem.Presente);
+
+        lancamento.Nota.Should().Be(999.1234m);
+    }
+
+    [Fact]
+    public void Registrar_NotaComMaisDeQuatroCasas_Recusa()
+    {
+        Action registrar = () => LancamentoDeNota.Registrar(
+            Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(), AreaDoEnem.Redacao, 999.12345m, SituacaoDaProvaNoEnem.Presente);
+
+        registrar.Should().Throw<ArgumentOutOfRangeException>();
+    }
+
+    [Fact]
     public void Registrar_LancamentoImportado_GuardaOrigemComOsMesmosDados()
     {
         Guid lote = Guid.CreateVersion7();

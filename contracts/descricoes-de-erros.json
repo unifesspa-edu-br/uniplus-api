@@ -32664,6 +32664,16 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.recurso.avaliacao_sem_cinco_areas",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A edição ainda não tem avaliação e a proposta não informa as cinco áreas do ENEM."
+      ],
+      "comoResolver": [
+        "Informe uma nota para cada área da edição."
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.recurso.banca_com_votacao",
       "requisitos": [
         "UNI-REQ-0275"
@@ -32732,6 +32742,21 @@
         "Início do envio de documento do recurso (`POST /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}/documentos/envios`)",
         "Confirmação do envio de documento do recurso (`POST /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}/documentos/envios/{arquivoId}/confirmacao`)",
         "Retirada de arquivo do recurso (`DELETE /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}/documentos/arquivos/{arquivoId}`)"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.conflito_do_inep",
+      "requisitos": [
+        "UNI-REQ-0234"
+      ],
+      "oQueAconteceu": [
+        "Há linhas diferentes no retorno do INEP para a inscrição, sem decisão sobre qual utilizar."
+      ],
+      "comoResolver": [
+        "Aguarde a decisão da banca responsável pelo conflito antes de registrar a proposta."
+      ],
+      "ondeAparece": [
+        "Registro da proposta de nota no julgamento do recurso"
       ]
     },
     {
@@ -33003,6 +33028,16 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.recurso.linhas_eliminadas_no_curso",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "Todas as linhas da edição foram eliminadas no curso."
+      ],
+      "comoResolver": [
+        "Confira a edição e o resultado no curso antes de registrar a proposta."
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.recurso.motivo_de_falta_de_envio_indisponivel",
       "requisitos": [],
       "oQueAconteceu": [
@@ -33127,6 +33162,66 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.recurso.nota_com_situacao_invalida",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A situação informada para a prova não é reconhecida."
+      ],
+      "comoResolver": [
+        "Informe PRESENTE ou AUSENTE para a situação da prova."
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.nota_de_area_invalida",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A área informada não é uma das cinco áreas do ENEM."
+      ],
+      "comoResolver": [
+        "Informe o código de uma área do ENEM."
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.nota_de_edicao_nao_indicada",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A edição informada não foi indicada na inscrição."
+      ],
+      "comoResolver": [
+        "Informe uma edição do ENEM indicada na inscrição."
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.nota_de_prova_ausente",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A nota informada para uma prova sem comparecimento não é zero."
+      ],
+      "comoResolver": [
+        "Informe zero para a nota da prova sem comparecimento."
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.nota_invalida",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A nota está fora do intervalo permitido ou tem mais de quatro casas decimais."
+      ],
+      "comoResolver": [
+        "Informe uma nota de zero a mil, com até quatro casas decimais."
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.nota_repetida",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A proposta informa mais de uma nota para a mesma área e edição."
+      ],
+      "comoResolver": [
+        "Informe uma única nota por área em cada edição."
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.recurso.prazo_em_curso",
       "requisitos": [],
       "oQueAconteceu": [
@@ -33226,6 +33321,16 @@
         "Encerramento da votação (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas/{propostaId}/encerramento`)",
         "Devolução da proposta (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas/{propostaId}/devolucao`)",
         "Decisão do recurso (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/decisao`)"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.proposta_nao_aceita_nota",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A proposta informa notas para um recurso que não trata de classificação ou para um processo que não usa a nota do ENEM."
+      ],
+      "comoResolver": [
+        "Retire as notas da proposta."
       ]
     },
     {

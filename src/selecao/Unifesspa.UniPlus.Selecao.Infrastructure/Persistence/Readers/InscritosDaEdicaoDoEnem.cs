@@ -43,6 +43,26 @@ public sealed class InscritosDaEdicaoDoEnem : IInscritosDaEdicaoDoEnem
             [.. new[] { i.OfertaCursoId, i.OfertaCursoSegundaOpcaoId }.OfType<Guid>().Distinct()]))];
     }
 
+    public async Task<IReadOnlyList<string>> ListarEdicoesDaInscricaoAsync(
+        Guid processoSeletivoId, Guid inscricaoId, CancellationToken cancellationToken = default)
+    {
+        IQueryable<InscricaoRecord> inscricoes = _context.Inscricoes.AsNoTracking();
+        return await EdicoesEscolhidas(_context.RespostasDaInscricao.AsNoTracking())
+            .Where(r => r.InscricaoId == inscricaoId && r.ValorCodigo != null && inscricoes.Any(i => i.Id == r.InscricaoId
+                && i.ProcessoSeletivoId == processoSeletivoId && i.Situacao == SituacaoInscricao.Enviada))
+            .Select(r => r.ValorCodigo!).Distinct().ToListAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<IReadOnlyList<Guid>> ListarCursosDaInscricaoAsync(
+        Guid processoSeletivoId, Guid inscricaoId, CancellationToken cancellationToken = default)
+    {
+        var inscricao = await _context.Inscricoes.AsNoTracking()
+            .Where(i => i.Id == inscricaoId && i.ProcessoSeletivoId == processoSeletivoId && i.Situacao == SituacaoInscricao.Enviada)
+            .Select(i => new { i.OfertaCursoId, i.OfertaCursoSegundaOpcaoId })
+            .SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+        return inscricao is null ? [] : [.. new[] { inscricao.OfertaCursoId, inscricao.OfertaCursoSegundaOpcaoId }.OfType<Guid>().Distinct()];
+    }
+
     /// <inheritdoc />
     public async Task<IReadOnlyList<Guid>> ListarIdsDasInscricoesAsync(
         Guid processoSeletivoId, string edicaoCodigo, CancellationToken cancellationToken = default) =>

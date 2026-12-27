@@ -303,7 +303,10 @@ internal sealed class CenarioDaBancaQueJulga
         TemVicePresidente: true)).ValorEsperado();
 
     internal Task<Result<ReciboDaPropostaDoJulgamentoDto>> RegistrarPropostaAsync(AtoAutorizadoDaBanca? ato = null) =>
-        RegistrarPropostaDoJulgamentoCommandHandler.Handle(new(Alvo(julgamentoId: null) with { Ato = ato ?? Ato }), SobTrava(), Gravacao(), CancellationToken.None);
+        RegistrarPropostaDoJulgamentoCommandHandler.Handle(new(Alvo(julgamentoId: null) with { Ato = ato ?? Ato }), SobTrava(), Gravacao(),
+            new LeituraDoContextoDasNotas(new(Processos, new EnvelopeCodec()), Substitute.For<IInscritosDaEdicaoDoEnem>(),
+                Substitute.For<ILeitorDaEvidenciaDoRetornoDoInep>(), new(Substitute.For<IAvaliacoesDaEtapaReader>(),
+                    Substitute.For<ILeitorDosConflitosDoRetornoDoInep>())), CancellationToken.None);
 
     /// <summary>A proposta votada pela presidência e pelo integrante no mesmo sentido, com a votação encerrada.</summary>
     internal async Task<PropostaDoJulgamento> VotarPropostaAsync(SentidoDoMotivo sentido)

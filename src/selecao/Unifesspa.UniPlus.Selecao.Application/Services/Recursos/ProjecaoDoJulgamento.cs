@@ -35,7 +35,11 @@ internal static class ProjecaoDoJulgamento
             julgamento.PodeAssumir(atuacao));
 
     private static PropostaDoJulgamentoDto Proposta(PropostaDoJulgamento proposta) =>
-        new(proposta.Id, proposta.Numero, proposta.RegistradaEm, proposta.ItemMelhora);
+        new(proposta.Id, proposta.Numero, proposta.RegistradaEm, proposta.ItemMelhora)
+        {
+            Notas = [.. proposta.Notas.Select(static nota => new NotaDaPropostaDto(
+                nota.EdicaoCodigo, nota.AreaCodigo, nota.Nota, CodigoComRotulo<SituacaoDaProvaNoEnem>.De(nota.Situacao)))],
+        };
 
     private static ParticipacaoNoJulgamentoDto Participacao(JulgamentoDeRecurso julgamento, AtuacaoNoJulgamento? atuacao, bool permitido)
     {

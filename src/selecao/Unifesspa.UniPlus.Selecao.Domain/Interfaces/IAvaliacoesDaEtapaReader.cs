@@ -22,6 +22,7 @@ public sealed record EdicaoDoEnemDaNota(string Codigo, int Ano)
 /// A nota da etapa de uma inscrição numa oferta de curso que ela concorre, como a classificação a lê.
 /// Não expõe leiaute, hash nem número de inscrição no ENEM: quem classifica não conhece a origem do arquivo.
 /// </summary>
+/// <param name="VeioDeRecurso">A avaliação foi refeita com nota deferida em recurso.</param>
 public sealed record AvaliacaoVigente(
     Guid InscricaoId,
     Guid OfertaCursoId,
@@ -29,7 +30,8 @@ public sealed record AvaliacaoVigente(
     EdicaoDoEnemDaNota Edicao,
     SituacaoDaAvaliacao Situacao,
     MediaPonderada? Media,
-    IReadOnlyList<AreaDaAvaliacao> Areas);
+    IReadOnlyList<AreaDaAvaliacao> Areas,
+    bool VeioDeRecurso = false);
 
 public sealed record AvaliacoesDaEtapaLidas(
     IReadOnlyList<AvaliacaoVigente> Apuradas,

@@ -70,7 +70,19 @@ public sealed record PropostaDoJulgamentoDto(
     Guid Id,
     [property: Description("A posição da proposta entre as do julgamento, a partir de 1.")] int Numero,
     DateTimeOffset RegistradaEm,
-    [property: Description("Se a proposta melhora o resultado que a pessoa contestou.")] bool Melhora);
+    [property: Description("Se a proposta melhora o resultado que a pessoa contestou.")] bool Melhora)
+{
+    /// <summary>As notas informadas na proposta.</summary>
+    public IReadOnlyList<NotaDaPropostaDto> Notas { get; init; } = [];
+
+    public override string ToString() => nameof(PropostaDoJulgamentoDto);
+}
+
+/// <summary>Uma nota informada na proposta.</summary>
+public sealed record NotaDaPropostaDto(string EdicaoCodigo, string AreaCodigo, decimal Nota, CodigoComRotulo<SituacaoDaProvaNoEnem> Situacao)
+{
+    public override string ToString() => nameof(NotaDaPropostaDto);
+}
 
 /// <summary>A participação de quem consulta.</summary>
 public sealed record ParticipacaoNoJulgamentoDto(

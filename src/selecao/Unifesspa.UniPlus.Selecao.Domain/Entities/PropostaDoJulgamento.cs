@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.Entities;
 
 using Unifesspa.UniPlus.Kernel.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.Votacao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos.Julgamento;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -10,6 +11,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 public sealed class PropostaDoJulgamento : IForensicEntity
 {
     private readonly List<VotoDoJulgamento> _votos = [];
+    private readonly List<NotaDaProposta> _notas = [];
     private bool? _itemMelhora;
 
     public Guid Id { get; private init; } = Guid.CreateVersion7();
@@ -41,6 +43,9 @@ public sealed class PropostaDoJulgamento : IForensicEntity
     public IReadOnlyList<VotoDoJulgamento> Votos =>
         [.. _votos.OrderBy(static voto => voto.RegistradoEm).ThenBy(static voto => voto.OrdemDeRegistro == 0 ? long.MaxValue : voto.OrdemDeRegistro)];
 
+    /// <summary>As notas informadas na proposta.</summary>
+    public IReadOnlyList<NotaDaProposta> Notas => _notas.AsReadOnly();
+
     /// <summary>O encerramento da votação; nulo enquanto ela está em curso.</summary>
     public VotacaoDoJulgamento? Votacao { get; private set; }
 
@@ -54,6 +59,9 @@ public sealed class PropostaDoJulgamento : IForensicEntity
     public bool FavoravelSemMelhora => !ItemMelhora && Votacao is { SentidoApurado: SentidoDoMotivo.Favoravel };
 
     private PropostaDoJulgamento() { }
+
+    internal void GuardarNotas(IReadOnlyList<NotaInformadaNaProposta> notas) =>
+        _notas.AddRange(notas.Select(n => NotaDaProposta.Criar(Id, n.EdicaoCodigo!, new AreaDaAvaliacao(n.AreaCodigo!, n.Nota!.Value, n.Situacao!.Value))));
 
     public static PropostaDoJulgamento Criar(Guid julgamentoId, Guid encaminhamentoId, int numero, bool itemMelhora, AutoriaDoRegistro autoria)
     {
