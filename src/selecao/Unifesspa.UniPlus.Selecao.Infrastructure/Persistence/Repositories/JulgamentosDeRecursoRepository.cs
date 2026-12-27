@@ -114,6 +114,19 @@ internal sealed class JulgamentosDeRecursoRepository(
         Guid processoSeletivoId, Guid bancaId, CancellationToken cancellationToken = default) =>
         EncaminhadosABanca(processoSeletivoId, bancaId).CountAsync(static julgamento => julgamento.Decisao == null, cancellationToken);
 
+    public async Task<IReadOnlyDictionary<Guid, int>> ContarSemDecisaoPorBancaAsync(
+        Guid processoSeletivoId, IReadOnlyCollection<Guid> bancas, CancellationToken cancellationToken = default)
+    {
+        IQueryable<EncaminhamentoDoRecurso> queValem = EncaminhamentosQueValem();
+        return await context.JulgamentosDeRecurso.AsNoTracking()
+            .Where(julgamento => julgamento.ProcessoSeletivoId == processoSeletivoId && julgamento.Decisao == null)
+            .SelectMany(julgamento => queValem.Where(encaminhamento => encaminhamento.JulgamentoId == julgamento.Id))
+            .Where(encaminhamento => bancas.Contains(encaminhamento.BancaId))
+            .GroupBy(static encaminhamento => encaminhamento.BancaId)
+            .Select(static grupo => new { BancaId = grupo.Key, Quantidade = grupo.Count() })
+            .ToDictionaryAsync(static linha => linha.BancaId, static linha => linha.Quantidade, cancellationToken).ConfigureAwait(false);
+    }
+
     public async Task<IReadOnlySet<Guid>> ListarBancasComRecursoPendenteAsync(Guid processoSeletivoId, CancellationToken cancellationToken = default)
     {
         IQueryable<EncaminhamentoDoRecurso> queValem = EncaminhamentosQueValem();
