@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 
 using Microsoft.Extensions.Logging;
 
+using Unifesspa.UniPlus.Application.Abstractions.Confirmacao;
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Autorizacao.Application.Abstractions;
 using Unifesspa.UniPlus.Autorizacao.Domain.Entities;
