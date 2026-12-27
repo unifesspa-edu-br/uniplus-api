@@ -79,6 +79,17 @@ internal sealed class CenarioDeDesignacaoParaAutorizacao(UniPlusDbContext contex
         ProcessoSeletivo processo = ProcessoSeletivoPublicacaoSeeder.NovoProcessoConforme(
             "Designações", fase: ProcessoSeletivoPublicacaoSeeder.FaseDeResultadoFinal(regraDosRecursos: regraDosRecursos));
         DeclararModalidadesDaBancaDaFase(processo);
+        DeclararBancasDaEtapa(processo, regraDaVotacao, comSegundaBancaDeEtapa, declararNaBancaDaEtapa);
+        declararNoProcesso?.Invoke(processo);
+        ProcessoSeletivoPublicacaoSeeder.Resultado publicado = await ProcessoSeletivoPublicacaoSeeder.PublicarAsync(criarContexto, processo);
+        CenarioDeDesignacaoParaAutorizacao cenario = new(criarContexto()) { ProcessoId = publicado.ProcessoId, VersaoId = publicado.VersaoId };
+        await cenario.PrepararAsync(diasDeVigencia);
+        return cenario;
+    }
+
+    private static void DeclararBancasDaEtapa(ProcessoSeletivo processo, RegraDeDeliberacao? regraDaVotacao,
+        bool comSegundaBancaDeEtapa, Action<BancaDaEtapa>? declararNaBancaDaEtapa)
+    {
         BancaDaEtapa deEntrevista = BancaDaEtapaDeEntrevista(regraDaVotacao);
         BancaDaEtapa[] bancas = comSegundaBancaDeEtapa ? [deEntrevista, BancaDaEtapaDeHeteroidentificacao()] : [deEntrevista];
         declararNaBancaDaEtapa?.Invoke(bancas[0]);
@@ -86,11 +97,6 @@ internal sealed class CenarioDeDesignacaoParaAutorizacao(UniPlusDbContext contex
         Result resultado = processo.DefinirEtapas([.. processo.Etapas], ConferenciasComModalidadeAc(bancas.Select(b => b.Chave)));
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
         PublicoDasEtapasDeTeste.DeclararBancas(processo);
-        declararNoProcesso?.Invoke(processo);
-        ProcessoSeletivoPublicacaoSeeder.Resultado publicado = await ProcessoSeletivoPublicacaoSeeder.PublicarAsync(criarContexto, processo);
-        CenarioDeDesignacaoParaAutorizacao cenario = new(criarContexto()) { ProcessoId = publicado.ProcessoId, VersaoId = publicado.VersaoId };
-        await cenario.PrepararAsync(diasDeVigencia);
-        return cenario;
     }
 
     /// <summary>As mesmas designações sobre um processo que outro apoio já publicou, com uma única versão.</summary>

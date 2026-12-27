@@ -362,8 +362,7 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
             .. RecusasDaProposta(pedido.PropostaId),
             .. RecusasDoResultado(atuacao, pedido, motivo.Sentido),
             .. motivo.Recusas(),
-            .. pedido.RecusasDosItens(motivo.Sentido),
-            .. JustificativaDoJulgamento.Recusas(pedido.Justificativa),
+            .. pedido.RecusasDosDados(motivo.Sentido),
         ]);
     }
 

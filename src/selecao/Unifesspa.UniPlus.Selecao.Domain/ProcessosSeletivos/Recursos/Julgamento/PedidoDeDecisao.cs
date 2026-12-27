@@ -21,6 +21,9 @@ public sealed record PedidoDeDecisao(Guid PropostaId, Guid? MotivoId, string? Ju
     /// <summary>Os itens do edital como se gravam, ou as recusas deles.</summary>
     internal Result<ItensDoEditalDescumpridos> ConferirItens() => ItensDoEditalDescumpridos.Criar(ItensDoEdital, CampoDosItens);
 
+    internal IReadOnlyList<FieldError> RecusasDosDados(SentidoDoMotivo? sentido) =>
+        [.. RecusasDosItens(sentido), .. JustificativaDoJulgamento.Recusas(Justificativa)];
+
     /// <summary>As recusas de cada item e, no sentido favorável, a de que itens não são admitidos.</summary>
     /// <param name="sentido">O sentido da decisão; nulo enquanto ele não é conhecido.</param>
     internal IReadOnlyList<FieldError> RecusasDosItens(SentidoDoMotivo? sentido)
