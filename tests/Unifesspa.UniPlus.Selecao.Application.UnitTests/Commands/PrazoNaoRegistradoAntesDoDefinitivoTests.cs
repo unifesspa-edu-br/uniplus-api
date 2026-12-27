@@ -88,6 +88,21 @@ public sealed class PrazoNaoRegistradoAntesDoDefinitivoTests
         await ConferirRecusa(definitivo);
     }
 
+    [Fact(DisplayName = "Prazo não registrado aparece antes do recurso sem julgamento")]
+    public async Task PrazoNaoRegistradoERecursoPendente_SaemNessaOrdem()
+    {
+        (ProdutoDaFase preliminar, ProdutoDaFase definitivo) = _cenario.ParComRecurso(AnoInteiro);
+        AtoDoProcesso primeiro = _cenario.Publicado(Materia, preliminar.Id);
+        _cenario.Recursos.ComRecursosSemDecisao(_cenario.Recursos.ComPrazo(primeiro, Agora), 1);
+        _cenario.Publicado(Materia, preliminar.Id, 2, primeiro);
+
+        IReadOnlyList<FieldError> recusas = await _cenario.Recusas(_cenario.Comando(definitivo.Id));
+
+        recusas.Select(static r => r.Error.Code).Should().Equal(
+            AtoDoProcessoErrorCodes.PrazoDeRecursoNaoRegistrado, AtoDoProcessoErrorCodes.RecursosSemJulgamento);
+        recusas[0].Error.Message.Should().Be(NaoRegistrado);
+    }
+
     [Fact(DisplayName = "A versão da data que não se lê devolve o erro da leitura na publicação e na lista")]
     public async Task VersaoDaDataIlegivel_DevolveOErro()
     {

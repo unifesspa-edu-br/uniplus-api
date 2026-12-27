@@ -5,11 +5,16 @@ using System.Text.Json;
 
 using AwesomeAssertions;
 
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
+using Unifesspa.UniPlus.Host;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -19,6 +24,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Recursos;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
@@ -36,6 +42,24 @@ public sealed class DefinitivoEsperaOsRecursosEndpointTests(CascadingFixture fix
     private const string SemPrazoRegistrado = "uniplus.selecao.ato_do_processo.prazo_de_recurso_nao_registrado";
 
     private const string SemJulgamento = "uniplus.selecao.ato_do_processo.recursos_sem_julgamento";
+
+    [Fact(DisplayName = "A recusa não registra nem devolve o nome e o número de inscrição")]
+    public async Task RecursoPendente_RecusaSemIdentificarAPessoa()
+    {
+        ProcessoComResultadosPreliminares processo = await ProcessoComResultadosPreliminares.PublicadoAsync(fixture, nameof(RecursoPendente_RecusaSemIdentificarAPessoa));
+        await processo.PublicarOItemAsync(processo.Itens.PreliminarDaFase);
+        InscricaoDoRecurso inscricao = await GravarRecursoAsync(processo);
+        LogsCapturados registros = new();
+        await using WebApplicationFactory<HostAssemblyMarker> host = fixture.Factory.WithWebHostBuilder(
+            builder => builder.ConfigureTestServices(servicos => servicos.TrocarServicoDeTeste(ServiceDescriptor.Singleton<ILoggerFactory>(new FabricaCapturadora(registros)))));
+        using HttpClient cliente = host.CreateClient();
+        using HttpResponseMessage resposta = await PublicarProdutoDoEditalEndpointTests.PublicarAsync(
+            cliente, processo.ProcessoId, processo.Itens.DefinitivoDaFase, await processo.DocumentoDoItemAsync());
+        string corpo = await resposta.Content.ReadAsStringAsync();
+        resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        corpo.Should().Contain(SemJulgamento).And.NotContain(inscricao.Numero).And.NotContain(PersonasDeTeste.NomeFernandaDrumond);
+        string.Join('\n', registros.Mensagens).Should().NotContain(inscricao.Numero).And.NotContain(PersonasDeTeste.NomeFernandaDrumond);
+    }
 
     [Fact(DisplayName = "O recurso julgado libera a publicação do definitivo depois dos prazos")]
     public async Task RecursoJulgado_DepoisDosPrazos_LiberaODefinitivo()
@@ -241,13 +265,13 @@ public sealed class DefinitivoEsperaOsRecursosEndpointTests(CascadingFixture fix
     });
 
     // Grava a inscrição e o recurso sem passar pela API: o que se confere aqui é a publicação, não a apresentação do recurso.
-    private static async Task GravarRecursoAsync(ProcessoComResultadosPreliminares processo)
+    private static async Task<InscricaoDoRecurso> GravarRecursoAsync(ProcessoComResultadosPreliminares processo)
     {
         await using AsyncServiceScope escopo = processo.Api.Services.CreateAsyncScope();
-        await GravarRecursoAsync(escopo.ServiceProvider, processo.ProcessoId);
+        return await GravarRecursoAsync(escopo.ServiceProvider, processo.ProcessoId);
     }
 
-    private static async Task GravarRecursoAsync(IServiceProvider servicos, Guid processoId)
+    private static async Task<InscricaoDoRecurso> GravarRecursoAsync(IServiceProvider servicos, Guid processoId)
     {
         UniPlusDbContext banco = servicos.GetRequiredService<UniPlusDbContext>();
         PrazoDeRecurso prazo = await banco.PrazosDeRecurso.AsNoTracking()
@@ -257,6 +281,7 @@ public sealed class DefinitivoEsperaOsRecursosEndpointTests(CascadingFixture fix
             prazo, inscricao, CenarioDoRecursoGravado.Envio(), prazo.InicioDaContagem.AddSeconds(1));
         await servicos.GetRequiredService<IRecursosApresentados>().AdicionarAsync(recurso);
         await banco.SaveChangesAsync();
+        return inscricao;
     }
 
     // Retém a mesma trava que a apresentação toma no processo, com o recurso gravado e ainda não confirmado.
@@ -273,12 +298,21 @@ public sealed class DefinitivoEsperaOsRecursosEndpointTests(CascadingFixture fix
         Inscricao inscricao = CenarioDaInscricaoGravada.NovaInscricao(
             PersonasDeTeste.FernandaDrumond, processoId, conta: $"conta-{Guid.NewGuid():N}");
         string numero = Guid.NewGuid().ToString("N")[..12];
-        ComprovanteInscricao comprovante = CenarioDaInscricaoGravada.Enviar(inscricao, numero).ValorEsperado();
+        ComprovanteInscricao comprovante = CenarioDaInscricaoGravada.Enviar(inscricao, numero, ConteudoDaInscricao()).ValorEsperado();
         await servicos.GetRequiredService<IInscricaoRepository>().AdicionarAsync(inscricao);
         await servicos.GetRequiredService<IComprovanteDaInscricaoRepository>().AdicionarComprovanteAsync(comprovante);
 
         return new(inscricao.Id, numero, comprovante.Id);
     }
+
+    private static ConteudoDoEnvio ConteudoDaInscricao() => new()
+    {
+        Respostas = CenarioDaInscricaoGravada.Respostas(
+            ("NOME", PersonasDeTeste.NomeFernandaDrumond), ("DESEJA_NOME_SOCIAL", true),
+            ("NOME_SOCIAL", PersonasDeTeste.NomeSocialFernandaDrumond)),
+        Admitidas = ListagemDasInscricoesEnviadasTests.AdmitidasComNomeCivilESocial(),
+        Derivados = CenarioDaInscricaoGravada.Respostas(("FAIXA_ETARIA", 25)),
+    };
 
     // O prazo é somente de inserção: o gatilho fica suspenso só nesta transação, para reproduzir o preliminar publicado sem ele.
     private static async Task ApagarOPrazoAsync(ProcessoComResultadosPreliminares processo)
