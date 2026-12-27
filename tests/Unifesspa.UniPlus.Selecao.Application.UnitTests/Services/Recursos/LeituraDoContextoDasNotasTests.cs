@@ -24,7 +24,7 @@ using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Recursos.Jul
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
 
-public sealed class LeituraDoContextoDasNotasTests
+public sealed partial class LeituraDoContextoDasNotasTests
 {
     private readonly CenarioDaBancaQueJulga _cenario = new();
     internal CenarioDaBancaQueJulga Cenario => _cenario;
@@ -321,7 +321,7 @@ public sealed class LeituraDoContextoDasNotasTests
         INotasDaDecisaoDeRecurso repositorio = Substitute.For<INotasDaDecisaoDeRecurso>();
         repositorio.ObterJulgamentoAsync(evento.ProcessoSeletivoId, evento.JulgamentoId, default).Returns(_cenario.Julgamento);
         _cenario.UnidadeDeTrabalho.ClearReceivedCalls();
-        await DecisaoDeRecursoSobreNotaHandler.Handle(evento, _cenario.Processos, repositorio, CriarLeitura(edital), _cenario.UnidadeDeTrabalho, default);
+        await DecisaoDeRecursoSobreNotaHandler.Handle(evento, new(_cenario.Processos, repositorio, CriarLeitura(edital)), _cenario.UnidadeDeTrabalho, default);
         repositorio.Received(1).Adicionar(Arg.Is<NotasDaDecisaoDeRecurso>(n => n.Avaliacoes.Count == 0 && n.Lancamentos.Count == 0),
             Arg.Is<DecisaoComNotaProcessada>(p => p.DecisaoId == decisao.Id));
         await _cenario.UnidadeDeTrabalho.Received(1).SalvarAlteracoesAsync(default);
@@ -334,7 +334,7 @@ public sealed class LeituraDoContextoDasNotasTests
         INotasDaDecisaoDeRecurso repositorio = Substitute.For<INotasDaDecisaoDeRecurso>();
         repositorio.ObterJulgamentoAsync(evento.ProcessoSeletivoId, evento.JulgamentoId, default).Returns(_cenario.Julgamento);
         _cenario.UnidadeDeTrabalho.ClearReceivedCalls();
-        await DecisaoDeRecursoSobreNotaHandler.Handle(evento, _cenario.Processos, repositorio, CriarLeitura(edital), _cenario.UnidadeDeTrabalho, default);
+        await DecisaoDeRecursoSobreNotaHandler.Handle(evento, new(_cenario.Processos, repositorio, CriarLeitura(edital)), _cenario.UnidadeDeTrabalho, default);
         repositorio.Received(1).Adicionar(Arg.Is<NotasDaDecisaoDeRecurso>(n => n.Avaliacoes.Count == 1 && n.Avaliacoes[0].OfertaCursoId == curso && n.Lancamentos.Count == 5),
             Arg.Is<DecisaoComNotaProcessada>(p => p.DecisaoId == decisao.Id));
         await _cenario.UnidadeDeTrabalho.Received(1).SalvarAlteracoesAsync(default);
@@ -347,7 +347,7 @@ public sealed class LeituraDoContextoDasNotasTests
         INotasDaDecisaoDeRecurso repositorio = Substitute.For<INotasDaDecisaoDeRecurso>();
         repositorio.ObterJulgamentoAsync(evento.ProcessoSeletivoId, evento.JulgamentoId, default).Returns(_cenario.Julgamento);
         _cenario.UnidadeDeTrabalho.ClearReceivedCalls();
-        Func<Task> acao = () => DecisaoDeRecursoSobreNotaHandler.Handle(evento, _cenario.Processos, repositorio, CriarLeitura(edital, comEtapa), _cenario.UnidadeDeTrabalho, default);
+        Func<Task> acao = () => DecisaoDeRecursoSobreNotaHandler.Handle(evento, new(_cenario.Processos, repositorio, CriarLeitura(edital, comEtapa)), _cenario.UnidadeDeTrabalho, default);
         await acao.Should().ThrowAsync<InvalidOperationException>();
         repositorio.DidNotReceive().Adicionar(Arg.Any<NotasDaDecisaoDeRecurso>(), Arg.Any<DecisaoComNotaProcessada>());
         await _cenario.UnidadeDeTrabalho.DidNotReceive().SalvarAlteracoesAsync(default);

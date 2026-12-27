@@ -22,7 +22,6 @@ using Unifesspa.UniPlus.Selecao.Application.Services.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Events;
-using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos.Julgamento;
 
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem.ApoioDaImportacaoDeNotasDeTeste;
@@ -60,8 +59,7 @@ internal static class ApoioDaCorrecaoNoCalculo
     }
 
     internal static Task AplicarAsync(IServiceProvider servicos, DecisaoDeRecursoSobreNotaEvent evento) =>
-        DecisaoDeRecursoSobreNotaHandler.Handle(evento, servicos.GetRequiredService<IProcessoSeletivoRepository>(),
-            servicos.GetRequiredService<INotasDaDecisaoDeRecurso>(), servicos.GetRequiredService<LeituraDoContextoDasNotas>(),
+        DecisaoDeRecursoSobreNotaHandler.Handle(evento, servicos.GetRequiredService<AplicacaoDaDecisaoSobreNota>(),
             servicos.GetRequiredService<IUnitOfWork>(), default);
 
     internal static Task<List<ParticipacaoNoCalculo>> ParticipacoesAsync(ApoioDoCalculoPelaRota apoio, Cenario cenario) =>

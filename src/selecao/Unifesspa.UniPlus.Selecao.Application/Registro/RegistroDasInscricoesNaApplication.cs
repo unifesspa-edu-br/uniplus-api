@@ -255,6 +255,7 @@ public static class RegistroDasInscricoesNaApplication
         services.AddScoped<JulgamentoSobTrava>();
         services.AddScoped<GravacaoDoJulgamento>();
         services.AddScoped<LeituraDoContextoDasNotas>();
+        services.AddScoped<AplicacaoDaDecisaoSobreNota>();
         AddConteudoDoRecursoDaBanca(services);
     }
 
