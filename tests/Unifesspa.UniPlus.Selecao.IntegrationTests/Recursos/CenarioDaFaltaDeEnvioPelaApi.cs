@@ -60,7 +60,7 @@ internal sealed class CenarioDaFaltaDeEnvioPelaApi(CascadingFixture fixture, Cen
     private async Task GravarResultadoERecursoAsync()
     {
         Guid inscricao = await InscreverAsync();
-        var chamada = ProcessoComHabilitacaoDeTeste.NovaChamada(Processo.ProcessoId, Processo.VersaoId, "fase", 1);
+        Unifesspa.UniPlus.Ingresso.Domain.Entities.Chamada chamada = ProcessoComHabilitacaoDeTeste.NovaChamada(Processo.ProcessoId, Processo.VersaoId, "fase", 1);
         Guid convocacao = (await ProcessoComHabilitacaoDeTeste.GravarChamadaAsync(
             Processo.Contexto, chamada, () => ProcessoComHabilitacaoDeTeste.Grupo(Guid.CreateVersion7(), "AC"), [inscricao])).Single();
         (EtapaProcesso etapa, IdentidadeDoItemDoEdital item) = await PassosDaChamadaContestadaDeTeste.ItemComRecursoAsync(Processo);

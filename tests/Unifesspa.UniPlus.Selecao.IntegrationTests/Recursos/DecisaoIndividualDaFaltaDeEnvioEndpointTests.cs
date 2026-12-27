@@ -5,6 +5,7 @@ using System.Text.Json;
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos.Julgamento;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
@@ -26,7 +27,7 @@ public sealed class DecisaoIndividualDaFaltaDeEnvioEndpointTests(CascadingFixtur
         await LerAsync(cenario.EnviarAsync("decisao", new { propostaId = proposta, justificativa = Justificativa, sentido = "DESFAVORAVEL" }),
             HttpStatusCode.Created);
 
-        var decisao = (await cenario.LerAsync()).Decisao;
+        DecisaoDeRecurso? decisao = (await cenario.LerAsync()).Decisao;
         decisao.Should().NotBeNull();
         (decisao!.MotivoId, decisao.Sentido).Should().Be((cenario.MotivoId, SentidoDoMotivo.Desfavoravel));
     }
