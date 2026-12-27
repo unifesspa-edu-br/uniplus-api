@@ -26,31 +26,31 @@ internal static partial class ProcessoDoEnemPublicadoDeTeste
 
     /// <summary>O processo publicado e divulgado com as ofertas dadas, com a pessoa de teste na presidência da banca.</summary>
     /// <returns>O processo, com as duas primeiras ofertas no lugar das ofertas do processo de teste comum.</returns>
-    public static async Task<Publicado> SemearEPublicarComCotasAsync(CascadingFixture fixture, IReadOnlyList<Guid> ofertas)
+    public static async Task<Publicado> SemearEPublicarComCotasAsync(CascadingFixture fixture, IReadOnlyList<Guid> ofertas, int vagasPorOferta = VagasPorOfertaComCotas)
     {
         ArgumentNullException.ThrowIfNull(fixture);
         ArgumentNullException.ThrowIfNull(ofertas);
         await TiposDeAtoSeeder.SemearAsync(fixture.Factory.Services);
-        (Publicado publicado, Guid documentoId) = await SemearComCotasAsync(fixture, ofertas);
+        (Publicado publicado, Guid documentoId) = await SemearComCotasAsync(fixture, ofertas, vagasPorOferta);
         await DivulgarAsync(fixture, publicado.ProcessoId, documentoId);
         await DesignarAsync(fixture, publicado.ProcessoId, PresidenteDeTeste, FuncaoNaBanca.Presidencia);
         return publicado;
     }
 
-    private static async Task<(Publicado Publicado, Guid DocumentoId)> SemearComCotasAsync(CascadingFixture fixture, IReadOnlyList<Guid> ofertas)
+    private static async Task<(Publicado Publicado, Guid DocumentoId)> SemearComCotasAsync(CascadingFixture fixture, IReadOnlyList<Guid> ofertas, int vagasPorOferta)
     {
         Guid etapa = Guid.Empty;
         await using AsyncServiceScope scope = fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext db = scope.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         Dictionary<string, ReferenciaRegra> regras = await RegrasAsync(db);
         (ProcessoSeletivo processo, DocumentoAPublicar documento) = await ProcessoSeletivoPublicavelSeeder.SemearAsync(db,
-            OpcoesComNotaDoEnemDaBanca(p => etapa = ConfigurarEnemComCotas(p, ofertas, regras)));
+            OpcoesComNotaDoEnemDaBanca(p => etapa = ConfigurarEnemComCotas(p, ofertas, regras, vagasPorOferta)));
         return (new Publicado(processo.Id, etapa, ofertas[0], ofertas[1]), documento.Id);
     }
 
-    private static Guid ConfigurarEnemComCotas(ProcessoSeletivo processo, IReadOnlyList<Guid> ofertas, Dictionary<string, ReferenciaRegra> regras)
+    private static Guid ConfigurarEnemComCotas(ProcessoSeletivo processo, IReadOnlyList<Guid> ofertas, Dictionary<string, ReferenciaRegra> regras, int vagasPorOferta)
     {
-        Guid etapa = ConfigurarEnem(processo, [.. ofertas.Select((oferta, indice) => DistribuicaoComCotas(oferta, indice, regras))], regras);
+        Guid etapa = ConfigurarEnem(processo, [.. ofertas.Select((oferta, indice) => DistribuicaoComCotas(oferta, indice, regras, vagasPorOferta))], regras);
         // A banca já tinha o filtro só com a ampla concorrência: passa a ter as modalidades das ofertas.
         Cenarios.PublicoDasEtapasDeTeste.DeclararBancas(processo, substituir: true);
         PerguntarSobreAsCotas(processo);
@@ -78,16 +78,16 @@ internal static partial class ProcessoDoEnemPublicadoDeTeste
             PreenchimentoFederalDeTeste.Regra(RegraDeOcupacaoDasVagas.Lei12711ComAmplaConcorrenciaEPessoaComDeficiencia.Codigo(), "v2"),
             PreenchimentoFederalDeTeste.Regra(RegraDoQuadroDeRemanejamento.Lei12711ComAmplaConcorrenciaEPessoaComDeficiencia.Codigo()))));
 
-    private static ConfiguracaoDistribuicaoVagas DistribuicaoComCotas(Guid oferta, int indice, Dictionary<string, ReferenciaRegra> regras) =>
-        ConfiguracaoDistribuicaoVagas.Criar(oferta, VagasComCotas(regras), new DadosDaOfertaNoCadastro
+    private static ConfiguracaoDistribuicaoVagas DistribuicaoComCotas(Guid oferta, int indice, Dictionary<string, ReferenciaRegra> regras, int vagasPorOferta) =>
+        ConfiguracaoDistribuicaoVagas.Criar(oferta, VagasComCotas(regras, vagasPorOferta), new DadosDaOfertaNoCadastro
         {
             OfertaCurso = CursoFicticio(indice),
             GrupoAreaEnem = indice % 2 == 0 ? ("TECNOLOGICA", "Tecnológica") : ("HUMANISTICA_I", "Humanística I"),
         }).Value!;
 
-    private static DistribuicaoDeVagasDeclarada VagasComCotas(Dictionary<string, ReferenciaRegra> regras) => new()
+    private static DistribuicaoDeVagasDeclarada VagasComCotas(Dictionary<string, ReferenciaRegra> regras, int vagasPorOferta) => new()
     {
-        VagasOfertadasBase = VagasPorOfertaComCotas,
+        VagasOfertadasBase = vagasPorOferta,
         PercentualDaReservaLegal = 0.5m,
         RegraDeDistribuicao = Copiar(regras[RegraDeDistribuicaoDeVagas.Lei12711ComAmplaConcorrenciaEPessoaComDeficiencia.Codigo()]),
         RegraDeAjuste = Copiar(regras[RegraDeAjusteDaDistribuicaoDeVagas.AjusteDoTotalPeloArtigo11.Codigo()]),

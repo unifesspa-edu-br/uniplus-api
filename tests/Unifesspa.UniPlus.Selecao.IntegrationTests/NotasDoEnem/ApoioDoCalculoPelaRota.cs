@@ -108,12 +108,15 @@ internal sealed class ApoioDoCalculoPelaRota(CascadingFixture fixture)
 
     internal async Task<Cenario> PrepararAsync(
         PermissaoSelecao permissao = PermissaoSelecao.ClassificacaoCalcular, bool desempataPorIdoso = false,
-        DateTimeOffset? fimDasInscricoes = null, int[]? pessoas = null)
+        DateTimeOffset? fimDasInscricoes = null, int[]? pessoas = null, Publicado? processo = null,
+        IReadOnlyDictionary<int, string[]>? modalidades = null)
     {
-        Publicado publicado = await SemearEPublicarAsync(fixture, fimDasInscricoes, desempataPorIdoso: desempataPorIdoso);
+        Publicado publicado = processo ?? await SemearEPublicarAsync(fixture, fimDasInscricoes, desempataPorIdoso: desempataPorIdoso);
         int[] inscritas = pessoas ?? [0, 1];
         Dictionary<int, Guid> inscricoes = await ImportacaoDeNotasDeTeste.InscreverAsync(fixture, publicado, inscritas, semSegundaOpcao: inscritas);
-        await CompletarEConcederAsync(publicado, inscricoes.Values, permissao);
+        foreach ((int pessoa, Guid inscricao) in inscricoes)
+            await CompletarAsync(publicado, inscricao, modalidades?.GetValueOrDefault(pessoa));
+        await ConcederAsync(permissao);
         return new(publicado, inscricoes, fixture);
     }
 
@@ -138,7 +141,7 @@ internal sealed class ApoioDoCalculoPelaRota(CascadingFixture fixture)
     }
 
     // A inscrição semeada pela importação não tem nascimento nem comprovante, e é dele que a classificação lê as modalidades.
-    private async Task CompletarAsync(Publicado publicado, Guid inscricao)
+    private async Task CompletarAsync(Publicado publicado, Guid inscricao, string[]? modalidades = null)
     {
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
@@ -147,7 +150,8 @@ internal sealed class ApoioDoCalculoPelaRota(CascadingFixture fixture)
         db.ComprovantesInscricao.Add(ComprovanteInscricao.Emitir(inscricao, gravada.NumeroInscricao!, gravada.CreatedAt,
             PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(publicado.OfertaTecnologicaId, null), new Dictionary<string, JsonElement>(),
                 new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>(), []),
-            new Dictionary<string, JsonElement>(), [], ModalidadesDoEnvio.DoComprovante([new("AC", "Ampla concorrência", 1)], null)));
+            new Dictionary<string, JsonElement>(), [], ModalidadesDoEnvio.DoComprovante(
+                [.. (modalidades ?? ["AC"]).Select(static (codigo, indice) => new ModalidadeDeConcorrencia(codigo, ModalidadesNoCadastroDeTeste.NomeDe(codigo), indice + 1))], null)));
         await db.SaveChangesAsync();
     }
 
