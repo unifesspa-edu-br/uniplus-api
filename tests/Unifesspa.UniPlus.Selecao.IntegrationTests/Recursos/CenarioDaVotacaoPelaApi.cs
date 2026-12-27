@@ -101,7 +101,7 @@ internal sealed class CenarioDaVotacaoPelaApi : IAsyncDisposable
         ProcessoSeletivo processo, RegraDeDeliberacao? regra, string? forma, bool impedeQuemAvaliou)
     {
         // Onde uma só pessoa decide, o edital não se publica sem dizer como o recurso é atribuído.
-        forma ??= regra is { Modo: not ModoDeDeliberacao.ColegiadaComVotacao } ? "ESCOLHA_DO_AVALIADOR" : null;
+        forma ??= regra is { Modo: not ModoDeDeliberacao.ColegiadaComVotacao } ? "MANUAL" : null;
         BancaRequerida recursos = processo.CronogramaFases.Single().BancasRequeridas
             .Single(static banca => banca.Tipo.Codigo == TipoDeBanca.AnaliseDeRecursos);
         recursos.DeclararDistribuicaoDosCadastros(limite: null, forma, "banca de recursos").IsSuccess.Should().BeTrue();
