@@ -116,6 +116,35 @@ public sealed class RecursosAntesDoDefinitivoTests
         recusas[^1].Error.Message.Should().StartWith("Falta julgar 3 recursos");
     }
 
+    [Fact(DisplayName = "O recurso pendente apenas no ciclo anterior impede o definitivo")]
+    public async Task RecursoPendenteNoCicloAnterior_ImpedeODefinitivo()
+    {
+        (ProdutoDaFase preliminar, ProdutoDaFase definitivo) = _cenario.ParComRecurso(AnoInteiro);
+        AtoDoProcesso primeiro = _cenario.Publicado(Materia, preliminar.Id);
+        _cenario.Recursos.ComRecursosSemDecisao(_cenario.Recursos.ComPrazo(primeiro, Agora), 1);
+        _cenario.Recursos.ComPrazo(_cenario.Publicado(Materia, preliminar.Id, 2, primeiro), Agora);
+
+        IReadOnlyList<FieldError> recusas = await _cenario.Recusas(_cenario.Comando(definitivo.Id));
+
+        recusas.Select(static r => r.Error.Code).Should().Equal(AtoDoProcessoErrorCodes.RecursosSemJulgamento);
+        recusas[0].Error.Message.Should().StartWith("Falta julgar 1 recurso ");
+        (await _cenario.Recursos.ItemNaLista(definitivo.Id)).Impedimento!.Motivo.Codigo.Should().Be("RECURSOS_SEM_JULGAMENTO");
+    }
+
+    [Fact(DisplayName = "Prazo aberto, recurso pendente e recusa do cálculo aparecem juntos")]
+    public async Task PrazoRecursoEClassificacao_SaemJuntos()
+    {
+        (ProdutoDaFase preliminar, ProdutoDaFase definitivo) = _cenario.ParComRecurso(AnoInteiro);
+        FaseCronograma fase = _cenario.Recursos.FaseComRecurso(preliminar, definitivo);
+        _cenario.Cronograma(FaseDaClassificacao(fase.RegraRecurso, preliminar, definitivo));
+        _cenario.Recursos.ComRecursosSemDecisao(_cenario.Recursos.ComPrazo(_cenario.Publicado(Materia, preliminar.Id), Agora.AddHours(1)), 1);
+
+        IReadOnlyList<FieldError> recusas = await _cenario.Recusas(_cenario.Comando(definitivo.Id));
+
+        recusas.Select(static r => r.Error.Code).Should().Equal(AtoDoProcessoErrorCodes.PrazoDeRecursoAberto,
+            AtoDoProcessoErrorCodes.RecursosSemJulgamento, PreenchimentoDasVagasErrorCodes.PreenchimentoNaoDeclarado);
+    }
+
     [Fact(DisplayName = "O recurso sem julgamento impede o definitivo da classificação")]
     public async Task RecursoSemJulgamento_ImpedeODefinitivoDaClassificacao()
     {

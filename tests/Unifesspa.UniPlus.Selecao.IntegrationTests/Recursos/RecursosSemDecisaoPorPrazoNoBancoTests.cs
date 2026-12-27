@@ -14,6 +14,18 @@ using Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes;
 [Trait("Category", "Integration")]
 public sealed class RecursosSemDecisaoPorPrazoNoBancoTests(InscricaoDbFixture fixture) : IClassFixture<InscricaoDbFixture>
 {
+    [Fact(DisplayName = "A votação em andamento mantém o recurso na contagem")]
+    public async Task VotacaoEmAndamento_ContaORecurso()
+    {
+        CenarioDoJulgamentoEmCurso cenario = await CenarioDoJulgamentoEmCurso.CriarAsync(fixture, TipoMotivoDeDecisao.Classificacao);
+        Guid julgamento = await cenario.AbrirAsync();
+        await cenario.PraticarAsync(julgamento, cenario.Propor);
+        await cenario.PraticarAsync(julgamento, proposto => cenario.Votar(proposto, cenario.Presidencia, cenario.Motivo.Sentido));
+
+        (await ContarAsync(cenario.Apresentado.ProcessoSeletivoId)).Should().BeEquivalentTo(
+            new Dictionary<Guid, int> { [cenario.Apresentado.PrazoDeRecursoId] = 1 });
+    }
+
     [Fact(DisplayName = "Conta o recurso sem julgamento e o de julgamento em curso, e deixa de contar o decidido")]
     public async Task RecursoContaAteADecisao()
     {
