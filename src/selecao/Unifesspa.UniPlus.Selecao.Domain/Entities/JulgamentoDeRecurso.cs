@@ -152,7 +152,8 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
     /// Encaminha a uma banca. Com a mesma banca e a mesma versão, devolve o encaminhamento que já vale, salvo se ele já tem
     /// proposta: o encaminhamento novo a deixa para trás, com os votos, e a banca julga de novo com todos os recursos reunidos.
     /// </summary>
-    public Result<EncaminhamentoDoRecurso> Encaminhar(Guid bancaId, Guid versaoRegenteId, DateTimeOffset instante)
+    /// <param name="indicadoPor">Quem indicou a banca pela unidade; nulo quando o sistema a escolheu.</param>
+    public Result<EncaminhamentoDoRecurso> Encaminhar(Guid bancaId, Guid versaoRegenteId, DateTimeOffset instante, PessoaDaBanca? indicadoPor = null)
     {
         if (Decisao is not null) { return Result<EncaminhamentoDoRecurso>.Failure(JulgamentoDeRecursoErrors.JulgamentoConcluido()); }
         if (EncaminhamentoAtual is { } atual && atual.BancaId == bancaId && atual.VersaoRegenteId == versaoRegenteId && !TemProposta(atual))
@@ -160,7 +161,7 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
             return Result<EncaminhamentoDoRecurso>.Success(atual);
         }
 
-        EncaminhamentoDoRecurso novo = EncaminhamentoDoRecurso.Criar(this, bancaId, versaoRegenteId, _encaminhamentos.Count + 1, instante);
+        EncaminhamentoDoRecurso novo = EncaminhamentoDoRecurso.Criar(this, bancaId, versaoRegenteId, _encaminhamentos.Count + 1, instante, indicadoPor);
         _encaminhamentos.Add(novo);
         return Result<EncaminhamentoDoRecurso>.Success(novo);
     }

@@ -7,6 +7,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Protecao;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 internal sealed class EncaminhamentoDoRecursoConfiguration : IEntityTypeConfiguration<EncaminhamentoDoRecurso>
 {
@@ -18,10 +19,22 @@ internal sealed class EncaminhamentoDoRecursoConfiguration : IEntityTypeConfigur
         {
             tabela.HasComment("Banca que julga o recurso e versão que rege o julgamento. Vale o de maior número; a linha nunca é alterada nem apagada.");
             tabela.HasCheckConstraint("ck_encaminhamentos_do_recurso_numero", "numero >= 1");
+            tabela.HasCheckConstraint("ck_encaminhamentos_do_recurso_autoria", "num_nonnulls(indicado_por_emissor, indicado_por_conta_id) IN (0, 2)");
         });
         ConfigurarColunas(builder);
+        ConfigurarAutoria(builder);
         ConfigurarVinculos(builder);
         ConfigurarIndices(builder);
+    }
+
+    private static void ConfigurarAutoria(EntityTypeBuilder<EncaminhamentoDoRecurso> builder)
+    {
+        builder.Property(encaminhamento => encaminhamento.IndicadoPorEmissor).HasMaxLength(PessoaDaBanca.MaximoDeCaracteres)
+            .ClassificaComo(ClassificacaoDeProtecao.Pessoal)
+            .HasComment("Emissor da conta de quem indicou a banca; nulo quando o sistema a escolheu.");
+        builder.Property(encaminhamento => encaminhamento.IndicadoPorContaId).HasMaxLength(PessoaDaBanca.MaximoDeCaracteres)
+            .ClassificaComo(ClassificacaoDeProtecao.Pessoal)
+            .HasComment("Conta de quem indicou a banca; nula quando o sistema a escolheu.");
     }
 
     private static void ConfigurarColunas(EntityTypeBuilder<EncaminhamentoDoRecurso> builder)
