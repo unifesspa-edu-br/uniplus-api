@@ -38,7 +38,8 @@ public sealed class PropostaDoJulgamento : IForensicEntity
     public DateTimeOffset RegistradaEm { get; private init; }
 
     /// <summary>Todos os registros de voto, inclusive os que já não contam.</summary>
-    public IReadOnlyList<VotoDoJulgamento> Votos => _votos.AsReadOnly();
+    public IReadOnlyList<VotoDoJulgamento> Votos =>
+        [.. _votos.OrderBy(static voto => voto.RegistradoEm).ThenBy(static voto => voto.OrdemDeRegistro == 0 ? long.MaxValue : voto.OrdemDeRegistro)];
 
     /// <summary>O encerramento da votação; nulo enquanto ela está em curso.</summary>
     public VotacaoDoJulgamento? Votacao { get; private set; }
@@ -76,7 +77,7 @@ public sealed class PropostaDoJulgamento : IForensicEntity
     /// </summary>
     internal VotoDoJulgamento Votar(AtuacaoNaVotacao atuacao, SentidoDoMotivo sentido)
     {
-        _votos.AddRange(VotosDaVotacao.RegistrosDoVoto(_votos, atuacao, sentido).Select(novo => VotoDoJulgamento.Criar(Id, novo)));
+        _votos.AddRange(VotosDaVotacao.RegistrosDoVoto(Votos, atuacao, sentido).Select(novo => VotoDoJulgamento.Criar(Id, novo)));
         return _votos[^1];
     }
 

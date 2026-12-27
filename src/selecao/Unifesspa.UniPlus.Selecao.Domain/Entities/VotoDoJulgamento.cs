@@ -39,6 +39,9 @@ public sealed class VotoDoJulgamento : IForensicEntity, IRegistroDeVoto
     public string RegistradoPorContaId { get; private init; } = null!;
     public DateTimeOffset RegistradoEm { get; private init; }
 
+    /// <summary>Ordem atribuída pelo banco ao registro do voto.</summary>
+    public long OrdemDeRegistro { get; private set; }
+
     private VotoDoJulgamento() { }
 
     public static VotoDoJulgamento Criar(Guid propostaId, RegistroDeVotoNovo novo)
