@@ -32682,7 +32682,9 @@
     },
     {
       "codigo": "uniplus.selecao.recurso.avaliacao_sem_cinco_areas",
-      "requisitos": [],
+      "requisitos": [
+        "UNI-REQ-0174"
+      ],
       "oQueAconteceu": [
         "A edição ainda não tem avaliação e a proposta não informa as cinco áreas do ENEM."
       ],
@@ -32829,11 +32831,11 @@
         "UNI-REQ-0385"
       ],
       "oQueAconteceu": [
-        "O recurso seria deferido, pelo resultado da votação ou pelo motivo escolhido por quem decide, mas o sistema ainda não registra a melhora do resultado. O sistema não grava um deferimento que nada mudaria.",
-        "A decisão não foi gravada: o recurso continua aberto, e o que já estava registrado continua como está."
+        "O recurso seria deferido, pelo resultado da votação ou pelo motivo escolhido por quem decide, mas a proposta que está no julgamento não melhora o resultado. O sistema não grava um deferimento que nada mudaria.",
+        "A decisão não foi gravada, e o que já estava registrado continua como está."
       ],
       "comoResolver": [
-        "- **Para dar razão ao recurso:** deixe o julgamento aberto. Será preciso registrar uma nova proposta, com a correção, quando o sistema passar a aceitar essa correção. Antes de registrar a nova proposta, devolva a que está no julgamento.\n- **Para indeferir, na banca que vota:** devolva a proposta, registre outra e vote de novo.\n- **Para indeferir, na banca em que uma só pessoa decide:** decida com um motivo desfavorável."
+        "- **Para dar razão ao recurso:** devolva a proposta que está no julgamento e registre outra, com a correção que melhora o resultado. Se essa correção não puder ser informada na proposta, deixe o julgamento aberto.\n- **Para indeferir, na banca que vota:** devolva a proposta, registre outra e vote de novo.\n- **Para indeferir, na banca em que uma só pessoa decide:** decida com um motivo desfavorável."
       ],
       "ondeAparece": [
         "Decisão do recurso (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/decisao`)"
@@ -33180,7 +33182,9 @@
     },
     {
       "codigo": "uniplus.selecao.recurso.nota_com_situacao_invalida",
-      "requisitos": [],
+      "requisitos": [
+        "UNI-REQ-0174"
+      ],
       "oQueAconteceu": [
         "A situação informada para a prova não é reconhecida."
       ],
@@ -33190,7 +33194,9 @@
     },
     {
       "codigo": "uniplus.selecao.recurso.nota_de_area_invalida",
-      "requisitos": [],
+      "requisitos": [
+        "UNI-REQ-0174"
+      ],
       "oQueAconteceu": [
         "A área informada não é uma das cinco áreas do ENEM."
       ],
@@ -33200,7 +33206,9 @@
     },
     {
       "codigo": "uniplus.selecao.recurso.nota_de_edicao_nao_indicada",
-      "requisitos": [],
+      "requisitos": [
+        "UNI-REQ-0439"
+      ],
       "oQueAconteceu": [
         "A edição informada não foi indicada na inscrição."
       ],
@@ -33210,7 +33218,9 @@
     },
     {
       "codigo": "uniplus.selecao.recurso.nota_de_prova_ausente",
-      "requisitos": [],
+      "requisitos": [
+        "UNI-REQ-0174"
+      ],
       "oQueAconteceu": [
         "A nota informada para uma prova sem comparecimento não é zero."
       ],
