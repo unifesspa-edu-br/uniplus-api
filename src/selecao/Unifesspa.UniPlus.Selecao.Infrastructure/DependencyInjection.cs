@@ -185,6 +185,7 @@ public static class SelecaoInfrastructureRegistration
     private static void AddPrazosERecursos(this IServiceCollection services)
     {
         services.AddScoped<IRecursosApresentados, RecursosApresentadosRepository>();
+        services.AddScoped<IJulgamentosDeRecurso, JulgamentosDeRecursoRepository>();
         services.AddScoped<IDocumentosDoRecurso, DocumentosDoRecursoRepository>();
         services.AddScoped<ITravaDaInscricao, TravaDaInscricao>();
         services.AddScoped<IResultadoDaPessoaNaClassificacao, ResultadoDaPessoaNaClassificacaoPublicado>();

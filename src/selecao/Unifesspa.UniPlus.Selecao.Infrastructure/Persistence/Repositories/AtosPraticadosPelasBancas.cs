@@ -20,7 +20,8 @@ internal sealed class AtosPraticadosPelasBancas(UniPlusDbContext context) : IAto
             await QueAparecemAsync(apontamentos, bancas, cancellationToken).ConfigureAwait(false),
             await QueAparecemAsync(BancasDasPublicacoes(processoId), bancas, cancellationToken).ConfigureAwait(false),
             await QueAparecemAsync(BancasDosEnvios(processoId), bancas, cancellationToken).ConfigureAwait(false),
-            await EtapasComEnvioOuNotaAsync(processoId, cancellationToken).ConfigureAwait(false));
+            await EtapasComEnvioOuNotaAsync(processoId, cancellationToken).ConfigureAwait(false),
+            await ComRecursoEncaminhadoAsync(processoId, bancas, cancellationToken).ConfigureAwait(false));
     }
 
     private IQueryable<Guid> BancasDasPublicacoes(Guid processoId) => FasesIniciadasDoProcesso.AtosDoProcesso(context, processoId)
@@ -41,4 +42,10 @@ internal sealed class AtosPraticadosPelasBancas(UniPlusDbContext context) : IAto
     private static async Task<IReadOnlySet<Guid>> QueAparecemAsync(
         IQueryable<Guid> bancasDosAtos, IReadOnlyCollection<Guid> bancas, CancellationToken cancellationToken) =>
         await bancasDosAtos.Where(banca => bancas.Contains(banca)).Distinct().ToHashSetAsync(cancellationToken).ConfigureAwait(false);
+
+    // O encaminhamento anterior também conta: a banca que passou o recurso a outra já o recebeu.
+    private Task<HashSet<Guid>> ComRecursoEncaminhadoAsync(Guid processoId, IReadOnlyCollection<Guid> bancas, CancellationToken cancellationToken) =>
+        context.EncaminhamentosDoRecurso.AsNoTracking()
+            .Where(encaminhamento => encaminhamento.ProcessoSeletivoId == processoId && bancas.Contains(encaminhamento.BancaId))
+            .Select(static encaminhamento => encaminhamento.BancaId).ToHashSetAsync(cancellationToken);
 }
