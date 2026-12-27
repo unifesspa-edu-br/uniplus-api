@@ -226,3 +226,15 @@ A cópia dos sinalizadores na gravação por dimensão e a resolução dos atrib
 **Consequências.** Cadastro, restrições do banco, domínio e leitura da versão congelada passam a aceitar `CONFERENCIA`. Os outros caracteres e a exigência de pontuação para o tipo cuja nota vem do ENEM conservam seu sentido. A prova cobre também a publicação direta do rascunho por documento e a retificação com mudança apenas de caráter.
 
 **Referências e alcance.** Rege a [api#3701](https://github.com/unifesspa-edu-br/uniplus-api/issues/3701), em conjunto com UNI-REQ-0246 e 0642 e ADRs-0061, 0113, 0172, 0175 e 0190. A gravação por dimensão já usa essa distinção. A via por documento hoje lê e materializa de outro modo. [Caráter atual](/home/jeferson/Projects/workspaces/uniplus/repositories/uniplus-api/src/selecao/Unifesspa.UniPlus.Selecao.Domain/Enums/CaraterEtapa.cs:11) · [Cópia na gravação por dimensão](/home/jeferson/Projects/workspaces/uniplus/repositories/uniplus-api/src/selecao/Unifesspa.UniPlus.Selecao.Application/Commands/ProcessosSeletivos/MontagemDasEtapas.cs:97) · [Leitura por documento](/home/jeferson/Projects/workspaces/uniplus/repositories/uniplus-api/src/selecao/Unifesspa.UniPlus.Selecao.Domain/ProcessosSeletivos/LeituraDoDocumento/LeituraDasEtapas.cs:27)
+
+## Emenda 5 (2026-12-26) — A etapa de conferência admite parecer preliminar, que não decide
+
+**Contexto.** A Emenda 4 diz que a etapa de caráter Conferência fica sem parecer. Quem faz a pré-análise precisa registrar, além do motivo de cada pedido de reenvio, uma avaliação em texto que oriente a pessoa candidata e a banca de análise. Decisão do líder técnico de 23/12/2026.
+
+**Decisão.** Na frase da Emenda 4 «Fica sem nota, eliminação, deferimento, indeferimento, parecer ou consequência», sai a palavra «parecer». A etapa continua sem nota, eliminação, deferimento, indeferimento, consequência e recurso.
+
+Quem está com o cadastro pode registrar um **parecer preliminar**: um motivo e um texto opcional, com ou sem pedido de reenvio, que não aceita resultado nem consequência. O motivo é um dos desfavoráveis da análise documental ligada à pré-análise, usado sem indeferir. Ele não substitui o motivo de cada pedido, que também é obrigatório. A pessoa candidata o vê quando a pré-análise é concluída, junto com os pedidos. A banca de análise o vê e pode decidir de outra forma. Reaberta e concluída de novo a pré-análise, vale o texto novo, e o anterior fica no histórico.
+
+**Proteção.** O motivo e o texto têm cifra individual desde a primeira gravação e ficam fora de eventos, registros do sistema e métricas. Leem-no a própria pessoa candidata (depois da conclusão), quem tem o cadastro ou conduz a pré-análise e a banca de análise, com permissão. A resposta à pessoa candidata não identifica quem escreveu.
+
+**Referências.** UNI-REQ-0642, 0645 e 0625. [api#4227](https://github.com/unifesspa-edu-br/uniplus-api/issues/4227).
