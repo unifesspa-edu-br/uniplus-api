@@ -80,6 +80,21 @@ public sealed class LeiturasDoImpedimentoSemBancoTests : IAsyncDisposable
         _comandos.Textos.Should().ContainSingle().Which.Should().Contain("decisoes_de_recurso");
     }
 
+    [Fact(DisplayName = "O que falta reexaminar se conta pela decisão recorrida, com o prazo encerrado e os arquivos de todas as bancas")]
+    public async Task PorConcluirDoRecurso_Traduz()
+    {
+        ReexamesDosRecursosRepository reexames = new(_contexto);
+
+        await reexames.ContarPorConcluirAsync([Guid.CreateVersion7()], DateTimeOffset.UnixEpoch, CancellationToken.None);
+
+        _comandos.Textos.Should().SatisfyRespectively(
+            static decisoes => decisoes.Should().Contain("decisoes_recorridas"),
+            static recursos => recursos.Should().Contain("fim_exclusivo"),
+            static versoes => versoes.Should().Contain("versoes_do_recurso"),
+            static arquivos => arquivos.Should().Contain("documentos_reenviados_recurso").And.NotContain("banca_id ="),
+            static conclusoes => conclusoes.Should().Contain("reexames_de_documento").And.NotContain("banca_id ="));
+    }
+
     private sealed class Contexto(DbContextOptions<Contexto> opcoes) : UniPlusDbContext(opcoes)
     {
         protected override IReadOnlyList<IContribuicaoDoModulo> Contribuicoes { get; } = [new SelecaoContribuicao()];

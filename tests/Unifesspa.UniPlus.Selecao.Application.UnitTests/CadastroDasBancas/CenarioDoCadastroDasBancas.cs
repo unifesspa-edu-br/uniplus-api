@@ -9,6 +9,7 @@ using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Configuracao.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Commands.CadastroDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ListaDeConferenciaDaAnalise;
@@ -73,6 +74,10 @@ internal sealed class CenarioDoCadastroDasBancas
     internal CenarioDaFormaDeEncaminhamento Processo { get; }
 
     internal IAvaliacoesDaConvocacaoRepository Avaliacoes { get; } = Substitute.For<IAvaliacoesDaConvocacaoRepository>();
+
+    internal IJulgamentosDeRecurso Julgamentos { get; } = Substitute.For<IJulgamentosDeRecurso>();
+
+    internal IReexamesDosRecursos Reexames { get; } = Substitute.For<IReexamesDosRecursos>();
 
     internal AtuacoesNasBancasEmMemoria Atuacoes { get; }
 
@@ -148,7 +153,8 @@ internal sealed class CenarioDoCadastroDasBancas
             .Handle(new(new(Processo.ProcessoId, Processo.FaseId, etapa, declarada), listaId, lida), CancellationToken.None);
 
     internal Task<Result> Encerrar(Guid banca, Guid? etapa = null) =>
-        new EncerrarBancaCommandHandler(Acesso, SobTrava, Avaliacoes, CenarioDaFormaDeEncaminhamento.Autoria(), Processo.Unidade())
+        new EncerrarBancaCommandHandler(
+                Acesso, SobTrava, Avaliacoes, Julgamentos, Reexames, CenarioDaFormaDeEncaminhamento.Autoria(), Processo.Unidade())
             .Handle(new(NoLugar(banca, etapa)), CancellationToken.None);
 
     /// <summary>A revisão do cadastro que a unidade leria agora.</summary>
@@ -158,6 +164,12 @@ internal sealed class CenarioDoCadastroDasBancas
 
     internal void DeixarSemResultado(Guid banca, int pessoas) =>
         Avaliacoes.ContarSemResultadoNaBancaAsync(banca, Arg.Any<CancellationToken>()).Returns(pessoas);
+
+    internal void DeixarSemDecisao(Guid banca, int julgamentos) =>
+        Julgamentos.ContarSemDecisaoNaBancaAsync(Processo.ProcessoId, banca, Arg.Any<CancellationToken>()).Returns(julgamentos);
+
+    internal void DeixarSemReexame(Guid banca, int recursos) =>
+        Reexames.ContarSemConclusaoNaBancaAsync(banca, Arg.Any<CancellationToken>()).Returns(recursos);
 
     /// <summary>As recusas da operação feita sem a permissão de designar, que volta a valer depois dela.</summary>
     internal async Task<string[]> SemPermissaoAsync(Func<Task<string[]>> operacao)

@@ -15,10 +15,10 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// Reúne o que a banca precisa para atuar em um julgamento: a regra de deliberação e os motivos da versão que o rege, o fim do
-/// prazo de recurso, os lugares da banca e a pessoa que faz o pedido e, onde uma só pessoa decide, a designação dela e a forma
-/// de atribuição da banca. Chame depois de conferir a autorização.
+/// prazo de recurso e o que falta reexaminar, os lugares da banca e a pessoa que faz o pedido e, onde uma só pessoa decide, a
+/// designação dela e a forma de atribuição da banca. Chame depois de conferir a autorização.
 /// </summary>
-public sealed class MontagemDaAtuacaoNoJulgamento(ConfiguracaoVigenteDoProcesso versoes, IPrazoDeRecursoRepository prazos,
+public sealed class MontagemDaAtuacaoNoJulgamento(ConfiguracaoVigenteDoProcesso versoes, InicioDosJulgamentos inicios,
     IComposicaoDaBancaRepository composicoes, IDesignacoesDeQuemAvaliaRepository designacoes,
     IMotivoDeDecisaoDoProcessoRepository motivos, IUserContext usuario, QuemAvaliouAPessoa quemAvaliou)
 {
@@ -33,26 +33,13 @@ public sealed class MontagemDaAtuacaoNoJulgamento(ConfiguracaoVigenteDoProcesso 
         ArgumentNullException.ThrowIfNull(julgamento);
         EncaminhamentoDoRecurso encaminhamento = EncaminhamentoDe(julgamento);
         ConfiguracaoVigente regente = await LerRegenteAsync(julgamento.ProcessoSeletivoId, encaminhamento.VersaoRegenteId, cancellationToken).ConfigureAwait(false);
-        DateTimeOffset fimDoPrazo = (await ListarFinsDoPrazoAsync([julgamento], cancellationToken).ConfigureAwait(false))[julgamento.Id];
+        InicioDoJulgamento inicio = (await inicios.ListarAsync([julgamento], instante, cancellationToken).ConfigureAwait(false))[julgamento.Id];
         ImpedimentoDaBanca impedimento = (await ConferirImpedimentoAsync(bancaId, [julgamento], instante, cancellationToken)
             .ConfigureAwait(false)).GetValueOrDefault(julgamento.Id);
         AtuacaoNoJulgamento? atuacao = impedimento == ImpedimentoDaBanca.Nenhum && BancaQueJulga(regente.Configuracao, encaminhamento.BancaId) is { } banca
-            ? await MontarAtuacaoAsync(bancaId, banca, fimDoPrazo, instante, cancellationToken).ConfigureAwait(false)
+            ? await MontarAtuacaoAsync(bancaId, banca, inicio, instante, cancellationToken).ConfigureAwait(false)
             : null;
-        return new(regente.NumeroDaVersao, fimDoPrazo, atuacao) { BancaImpedida = impedimento == ImpedimentoDaBanca.Impedida };
-    }
-
-    /// <summary>
-    /// O fim do prazo de recurso de cada julgamento, pelo identificador dele: o que termina por último entre os recursos que ele
-    /// reúne. Os julgamentos precisam vir com os recursos.
-    /// </summary>
-    internal async Task<IReadOnlyDictionary<Guid, DateTimeOffset>> ListarFinsDoPrazoAsync(
-        IReadOnlyList<JulgamentoDeRecurso> julgamentos, CancellationToken cancellationToken)
-    {
-        IReadOnlyDictionary<Guid, PrazoDaDecisaoRecorrida> dasDecisoes = await prazos.ObterPrazosDasDecisoesAsync(
-            [.. julgamentos.SelectMany(static julgamento => julgamento.Recursos).Select(static recurso => recurso.DecisaoRecorridaId)],
-            cancellationToken).ConfigureAwait(false);
-        return julgamentos.ToDictionary(static julgamento => julgamento.Id, julgamento => julgamento.FimDoPrazo(dasDecisoes));
+        return new(regente.NumeroDaVersao, inicio, atuacao) { BancaImpedida = impedimento == ImpedimentoDaBanca.Impedida };
     }
 
     /// <summary>
@@ -161,11 +148,11 @@ public sealed class MontagemDaAtuacaoNoJulgamento(ConfiguracaoVigenteDoProcesso 
     };
 
     private async Task<AtuacaoNoJulgamento> MontarAtuacaoAsync(
-        Guid bancaId, BancaDeclarada banca, DateTimeOffset fimDoPrazo, DateTimeOffset instante, CancellationToken cancellationToken)
+        Guid bancaId, BancaDeclarada banca, InicioDoJulgamento inicio, DateTimeOffset instante, CancellationToken cancellationToken)
     {
         PessoaDaBanca pessoa = QuemAtua();
         LugaresDaBanca lugares = await LerLugaresAsync(bancaId, instante, cancellationToken).ConfigureAwait(false);
-        AtuacaoNoJulgamento atuacao = new(new(pessoa, lugares, banca.Regra!, instante), fimDoPrazo) { Distribuicao = banca.Distribuicao };
+        AtuacaoNoJulgamento atuacao = new(new(pessoa, lugares, banca.Regra!, instante), inicio) { Distribuicao = banca.Distribuicao };
         return atuacao.UmaSoPessoaDecide
             ? atuacao with
             {

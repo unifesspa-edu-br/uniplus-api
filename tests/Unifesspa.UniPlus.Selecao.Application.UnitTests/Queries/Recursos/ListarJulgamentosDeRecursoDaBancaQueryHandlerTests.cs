@@ -160,11 +160,10 @@ public sealed class ListarJulgamentosDeRecursoDaBancaQueryHandlerTests
     public async Task Impedido_ForaDaConsulta()
     {
         _cenario = CenarioDaBancaQueJulga.DeUmaChamada();
-        JulgamentoDeRecurso deOutraPessoa = JulgamentoDeRecurso.Abrir(
-            _cenario.Julgamento.ProcessoSeletivoId, Guid.CreateVersion7(), _cenario.Julgamento.Contestada, BancaDeTeste.Dia(0));
-        deOutraPessoa.Encaminhar(CenarioDaBancaQueJulga.BancaId, _cenario.VersaoRegente.Id, BancaDeTeste.Dia(0));
-        _julgamentos.ListarEncaminhadosABancaAsync(_cenario.Julgamento.ProcessoSeletivoId, CenarioDaBancaQueJulga.BancaId, Arg.Any<CancellationToken>())
-            .Returns([_cenario.Julgamento, deOutraPessoa]);
+        JulgamentoDeRecurso deOutraPessoa = ComRecursos(JulgamentoDeRecurso.Abrir(
+            _cenario.Julgamento.ProcessoSeletivoId, Guid.CreateVersion7(), _cenario.Julgamento.Contestada, BancaDeTeste.Dia(0)), Fim);
+        _prazoDasDecisoes[_cenario.Julgamento.Recursos[0].DecisaoRecorridaId] = new(Fim, _cenario.VersaoRegente.Id);
+        Encaminhados(_cenario.Julgamento, deOutraPessoa);
         _cenario.AnalisesDaChamada((_cenario.Julgamento.InscricaoId, [_cenario.Vice.Pessoa]), (deOutraPessoa.InscricaoId, [new("emissor", "de-fora")]));
         NaBanca(new PaginaDeJulgamentos([], null, null, 1, _relogio.GetUtcNow()));
 
@@ -172,6 +171,23 @@ public sealed class ListarJulgamentosDeRecursoDaBancaQueryHandlerTests
 
         await _julgamentos.Received(1).ListarDaBancaAsync(_cenario.Julgamento.ProcessoSeletivoId, CenarioDaBancaQueJulga.BancaId,
             Arg.Is<FiltroDaListaDeJulgamentos>(filtro => filtro.SoEstes!.SequenceEqual(new[] { deOutraPessoa.Id })),
+            Pedida, Arg.Any<CancellationToken>());
+    }
+
+    [Fact(DisplayName = "Do fim do prazo em diante, o julgamento que aguarda o reexame fica fora das páginas e do total")]
+    public async Task AguardandoReexame_ForaDaConsulta()
+    {
+        _relogio.SetUtcNow(Fim);
+        JulgamentoDeRecurso aguardando = ComRecursos(Aberto(), Fim);
+        JulgamentoDeRecurso pronto = ComRecursos(Aberto(), Fim);
+        _cenario.AguardarReexame(aguardando);
+        NaBanca(new PaginaDeJulgamentos([], null, null, 1, _relogio.GetUtcNow()));
+        Encaminhados(aguardando, pronto);
+
+        await ListarAsync();
+
+        await _julgamentos.Received(1).ListarDaBancaAsync(_cenario.Julgamento.ProcessoSeletivoId, CenarioDaBancaQueJulga.BancaId,
+            Arg.Is<FiltroDaListaDeJulgamentos>(filtro => filtro.SoEstes!.SequenceEqual(new[] { pronto.Id })),
             Pedida, Arg.Any<CancellationToken>());
     }
 
@@ -252,7 +268,7 @@ public sealed class ListarJulgamentosDeRecursoDaBancaQueryHandlerTests
         (item.DecididoPorUmaPessoa, item.Atribuicao!.Situacao.Codigo).Should().Be((true, situacao));
     }
 
-    private static JulgamentoDeRecurso Aberto() => JulgamentoDeRecurso.Abrir(Guid.CreateVersion7(), Guid.CreateVersion7(),
+    private JulgamentoDeRecurso Aberto() => JulgamentoDeRecurso.Abrir(_cenario.Julgamento.ProcessoSeletivoId, Guid.CreateVersion7(),
         RecursoContraAClassificacaoDoPsr.DecisaoDaClassificacao, BancaDeTeste.Dia(0));
 
     private JulgamentoDeRecurso ComRecursos(JulgamentoDeRecurso julgamento, params DateTimeOffset[] fins)
@@ -271,9 +287,18 @@ public sealed class ListarJulgamentosDeRecursoDaBancaQueryHandlerTests
     private void NaBanca(params JulgamentoDeRecurso[] julgamentos) =>
         NaBanca(new PaginaDeJulgamentos(julgamentos, null, null, null, _relogio.GetUtcNow()));
 
-    private void NaBanca(PaginaDeJulgamentos pagina) =>
+    // A página só traz julgamentos encaminhados à banca.
+    private void NaBanca(PaginaDeJulgamentos pagina)
+    {
+        if (pagina.Itens.Count > 0) { Encaminhados([.. pagina.Itens]); }
+
         _julgamentos.ListarDaBancaAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<FiltroDaListaDeJulgamentos>(),
             Arg.Any<PaginaPedida>(), Arg.Any<CancellationToken>()).Returns(pagina);
+    }
+
+    private void Encaminhados(params JulgamentoDeRecurso[] julgamentos) =>
+        _julgamentos.ListarEncaminhadosABancaAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(julgamentos);
 
     private async Task<ListarJulgamentosDeRecursoDaBancaResult> ListarAsync(SituacaoDoJulgamento? situacao = null) =>
         (await ConsultarAsync(situacao)).ValorEsperado();

@@ -9,7 +9,11 @@ public enum SituacaoDoJulgamento
     [CodigoDeContrato("AGUARDANDO_FIM_DO_PRAZO", "Aguardando o fim do prazo de recurso")]
     AguardandoFimDoPrazo,
 
-    /// <summary>O prazo de recurso terminou e o julgamento ainda não foi decidido.</summary>
+    /// <summary>O prazo de recurso terminou e há documento reenviado que ainda não foi reexaminado.</summary>
+    [CodigoDeContrato("AGUARDANDO_REEXAME", "Aguardando o reexame dos documentos")]
+    AguardandoReexame,
+
+    /// <summary>O prazo de recurso terminou, não há documento por reexaminar e o julgamento ainda não foi decidido.</summary>
     [CodigoDeContrato("PRONTO_PARA_JULGAR", "Pronto para julgar")]
     ProntoParaJulgar,
 

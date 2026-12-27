@@ -10,6 +10,8 @@ public static class JulgamentoDeRecursoErrors
     public static DomainError BancaSemVotacao() => new(JulgamentoDeRecursoErrorCodes.BancaSemVotacao,
         "Nesta banca uma só pessoa decide o recurso: não há voto a dar nem votação a encerrar. Registre a decisão.");
     public static DomainError PrazoEmCurso() => new(JulgamentoDeRecursoErrorCodes.PrazoEmCurso, "O julgamento só começa depois do fim do prazo de recurso.");
+    public static DomainError ReexamePendente() => new(JulgamentoDeRecursoErrorCodes.ReexamePendente,
+        "Há documento anexado de novo no recurso que ainda não foi reexaminado. O julgamento só começa depois do reexame.");
     public static DomainError VotoSemProposta() => new(JulgamentoDeRecursoErrorCodes.VotoSemProposta, "Ainda não há proposta para votar neste julgamento.");
     public static DomainError PropostaMudou() => new(JulgamentoDeRecursoErrorCodes.PropostaMudou, "A proposta informada não é mais a atual. Consulte o julgamento e repita a operação.");
     public static DomainError VotacaoEncerrada() => new(JulgamentoDeRecursoErrorCodes.VotacaoEncerrada, "A votação desta proposta já foi encerrada.");

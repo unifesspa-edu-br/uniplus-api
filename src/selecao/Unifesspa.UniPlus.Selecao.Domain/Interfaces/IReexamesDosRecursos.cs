@@ -32,17 +32,22 @@ public sealed record ArquivoReenviado(DocumentoReenviadoNoRecurso Documento, Arq
 public sealed record DocumentoDoReexame(
     DocumentoReenviadoNoRecurso Documento, SituacaoDoDocumentoNoReexame Situacao, IReadOnlyList<ArquivoDaApresentacao> Verificados)
 {
+    /// <summary>Se o documento ainda espera a conclusão da banca, agora ou quando a verificação do arquivo terminar.</summary>
+    public bool PorConcluir =>
+        Situacao is SituacaoDoDocumentoNoReexame.Pendente or SituacaoDoDocumentoNoReexame.AguardandoVerificacao;
+
     /// <summary>Os documentos reenviados, cada um com a situação dele.</summary>
     public static IReadOnlyList<DocumentoDoReexame> Agrupar(
         IReadOnlyList<ArquivoReenviado> arquivos, IReadOnlyCollection<ReexameDeDocumento> conclusoes)
     {
         ArgumentNullException.ThrowIfNull(arquivos);
         ArgumentNullException.ThrowIfNull(conclusoes);
-        HashSet<(Guid, Guid, string?)> concluidos =
-            [.. conclusoes.Select(static conclusao => (conclusao.VersaoDoRecursoId, conclusao.ExigenciaId, conclusao.OcorrenciaId))];
+        HashSet<(Guid, Guid, string?, Guid)> concluidos = [.. conclusoes.Select(static conclusao =>
+            (conclusao.VersaoDoRecursoId, conclusao.ExigenciaId, conclusao.OcorrenciaId, conclusao.BancaId))];
 
         return [.. arquivos
-            .GroupBy(static arquivo => (arquivo.Documento.VersaoDoRecursoId, arquivo.Documento.ExigenciaId, arquivo.Documento.OcorrenciaId))
+            .GroupBy(static arquivo => (arquivo.Documento.VersaoDoRecursoId, arquivo.Documento.ExigenciaId,
+                arquivo.Documento.OcorrenciaId, arquivo.Documento.BancaId))
             .Select(grupo => De([.. grupo], concluidos.Contains(grupo.Key)))];
     }
 
@@ -130,12 +135,25 @@ public interface IReexamesDosRecursos
     Task<PaginaDeReexames> ListarAsync(Guid processoSeletivoId, Guid bancaId, DateTimeOffset agora, PaginaPedida pagina,
         CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Quantos recursos têm documento que a banca ainda não reexaminou, com o prazo encerrado ou não: vale a última versão do recurso,
+    /// com arquivo não recusado, mesmo que ainda em verificação. O recurso de inscrição cancelada não conta.
+    /// </summary>
+    Task<int> ContarSemConclusaoNaBancaAsync(Guid bancaId, CancellationToken cancellationToken = default);
+
     Task<IReadOnlyList<ReexameDeDocumento>> ListarConclusoesAsync(
         Guid versaoDoRecursoId, Guid bancaId, CancellationToken cancellationToken = default);
 
     /// <summary>As decisões do parecer que não aceitaram os documentos, ainda cifradas.</summary>
     Task<IReadOnlyList<ItemDoParecer>> ListarRecusasAsync(
         IReadOnlyCollection<Guid> itemDoParecerIds, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Quantos documentos o recurso de cada decisão recorrida tem por concluir no instante informado, somadas todas as bancas, pela
+    /// mesma regra de prazo e de última versão dos reexames de uma banca. Fica de fora a decisão cujo recurso nada tem por concluir.
+    /// </summary>
+    Task<IReadOnlyDictionary<Guid, int>> ContarPorConcluirAsync(
+        IReadOnlyCollection<Guid> decisaoRecorridaIds, DateTimeOffset agora, CancellationToken cancellationToken = default);
 
     void Adicionar(IReadOnlyList<ReexameDeDocumento> conclusoes);
 }

@@ -17570,11 +17570,11 @@
       "codigo": "uniplus.selecao.cadastro_de_bancas.banca_com_pendencias",
       "requisitos": [],
       "oQueAconteceu": [
-        "A banca recebeu pessoas que ainda não têm o resultado dela, e por isso não pode ser encerrada. Nada mudou.",
-        "A mensagem da resposta diz quantas são."
+        "A banca ainda tem trabalho por fazer: pessoas sem o resultado dela, julgamentos de recurso sem decisão ou reexames de recurso sem conclusão. Por isso não pode ser encerrada. Nada mudou.",
+        "A mensagem da resposta diz quantos são, em cada caso."
       ],
       "comoResolver": [
-        "Conclua a análise dessas pessoas na banca e tente encerrá-la de novo."
+        "Conclua na banca a análise das pessoas, decida os julgamentos de recurso e conclua os reexames; depois tente encerrá-la de novo. O reexame só se faz depois do fim do prazo do recurso."
       ],
       "ondeAparece": [
         "Ao encerrar uma banca"
@@ -33222,6 +33222,25 @@
       ],
       "ondeAparece": [
         "Conclusão do reexame do documento reenviado (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/etapas/{etapaId}/bancas/{bancaId}/reexames-de-recurso/{recursoId}/conclusao`)"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.reexame_pendente",
+      "requisitos": [
+        "UNI-REQ-0633"
+      ],
+      "oQueAconteceu": [
+        "O recurso tem documento anexado de novo que ainda não foi reexaminado pela banca que o analisa. O julgamento só começa depois do reexame. Nada foi registrado."
+      ],
+      "comoResolver": [
+        "Aguarde o reexame e repita a operação depois dele. O documento cujo arquivo ainda está na verificação de segurança só pode ser reexaminado quando ela terminar."
+      ],
+      "ondeAparece": [
+        "Registro da proposta (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas`)",
+        "Voto na proposta (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas/{propostaId}/votos`)",
+        "Encerramento da votação (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas/{propostaId}/encerramento`)",
+        "Devolução da proposta (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas/{propostaId}/devolucao`)",
+        "Decisão do recurso (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/decisao`)"
       ]
     },
     {

@@ -59,7 +59,7 @@ internal static class JulgamentoDecididoDeTeste
     }
 
     private static AtuacaoNoJulgamento Atuacao(BancaDeTeste banca, DesignacaoNaBanca quem) =>
-        new(new(quem.Pessoa, banca.LugaresNoDia(2), Regra(), BancaDeTeste.Dia(2)), FimDoPrazo);
+        new(new(quem.Pessoa, banca.LugaresNoDia(2), Regra(), BancaDeTeste.Dia(2)), new(FimDoPrazo, DocumentosPorConcluir: 0));
 
     internal static RegraDeDeliberacao Regra() => RegraDeDeliberacao.Criar(new(
         ModoDeDeliberacao.ColegiadaComVotacao.Codigo(), Integrantes: 3, Suplentes: 0,

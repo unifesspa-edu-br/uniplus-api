@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.Recursos;
 
 using System.Net;
+using System.Net.Http.Json;
 using System.Text.Json;
 
 using AwesomeAssertions;
@@ -47,6 +48,7 @@ internal sealed class ResultadoIndeferidoNaAnaliseDeTeste : IAsyncDisposable
     private readonly FakeTimeProvider _dentroDoPrazo = new(DateTimeOffset.UtcNow.AddHours(-2));
     private CadastroComArquivos _cadastro = null!;
     private Guid _prazoId;
+    private Guid _motivoId;
     private string _julgamento = string.Empty;
     private string _leitor = string.Empty;
 
@@ -72,7 +74,7 @@ internal sealed class ResultadoIndeferidoNaAnaliseDeTeste : IAsyncDisposable
 
     /// <summary>
     /// A pessoa candidata consulta o que pode contestar, anexa o laudo de novo e apresenta o recurso, tudo pelas rotas. Depois
-    /// entra na banca de recurso quem vai consultá-lo.
+    /// entra na banca de recurso quem vai consultá-lo, e a banca que avaliou conclui o reexame do laudo anexado.
     /// </summary>
     /// <returns>O arquivo anexado no recurso.</returns>
     internal async Task<Guid> RecorrerComOLaudoAnexadoAsync()
@@ -87,6 +89,7 @@ internal sealed class ResultadoIndeferidoNaAnaliseDeTeste : IAsyncDisposable
         await ApresentarAsync(cliente, decisao);
         // O servidor só é encerrado depois que o recurso chega à banca, porque é ele quem o encaminha.
         await EntrarNaBancaQueRecebeuAsync();
+        await ConcluirOReexameAsync();
         return arquivo;
     }
 
@@ -111,6 +114,7 @@ internal sealed class ResultadoIndeferidoNaAnaliseDeTeste : IAsyncDisposable
             _cadastros, TipoMotivoDeDecisao.AnaliseDocumental);
         await PassosDaChamadaContestadaDeTeste.RegistrarParecerAsync(
             _fixture, _cadastros, _cadastro.CadastroId, [LaudoNaoAceito(motivo.Id)]);
+        _motivoId = motivo.Id;
     }
 
     private object LaudoNaoAceito(Guid motivoId) => new
@@ -183,6 +187,20 @@ internal sealed class ResultadoIndeferidoNaAnaliseDeTeste : IAsyncDisposable
     private Task<JsonElement> ApresentarAsync(HttpClient cliente, JsonElement decisao) => PedirAsync(
         cliente, HttpMethod.Post, $"{Recursos}/{_prazoId}", "recibo-do-recurso",
         new { decisoes = new[] { decisao }, aceites = Array.Empty<object>() }, HttpStatusCode.Created);
+
+    // O documento anexado no recurso volta a quem avaliou antes de a banca de recurso poder abrir o julgamento.
+    private async Task ConcluirOReexameAsync()
+    {
+        Guid recurso = await Designacoes.Contexto.RecursosApresentados.AsNoTracking()
+            .Where(apresentado => apresentado.InscricaoId == _cadastro.InscricaoId).Select(static apresentado => apresentado.Id).SingleAsync();
+        using HttpRequestMessage pedido = PassosDaChamadaContestadaDeTeste.Pedido(HttpMethod.Post,
+            _cadastros.Leitura.Rota($"{ReexamePelaRotaDeTeste.Lista}/{recurso}/conclusao"), _cadastros.Leitura.Pessoa.Conta);
+        pedido.Headers.TryAddWithoutValidation("Idempotency-Key", Guid.NewGuid().ToString());
+        pedido.Content = JsonContent.Create(new { itens = new[] { LaudoNaoAceito(_motivoId) } });
+        using HttpClient cliente = _fixture.Factory.CreateClient();
+        using HttpResponseMessage resposta = await cliente.SendAsync(pedido);
+        resposta.IsSuccessStatusCode.Should().BeTrue(await resposta.Content.ReadAsStringAsync());
+    }
 
     private async Task EntrarNaBancaQueRecebeuAsync()
     {

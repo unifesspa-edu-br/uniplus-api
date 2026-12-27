@@ -88,6 +88,10 @@ internal sealed class JulgamentosDeRecursoRepository(
             .SingleOrDefaultAsync(cancellationToken);
     }
 
+    public Task<int> ContarSemDecisaoNaBancaAsync(
+        Guid processoSeletivoId, Guid bancaId, CancellationToken cancellationToken = default) =>
+        EncaminhadosABanca(processoSeletivoId, bancaId).CountAsync(static julgamento => julgamento.Decisao == null, cancellationToken);
+
     public async Task<IReadOnlySet<Guid>> ListarBancasComRecursoPendenteAsync(Guid processoSeletivoId, CancellationToken cancellationToken = default)
     {
         IQueryable<EncaminhamentoDoRecurso> queValem = EncaminhamentosQueValem();
@@ -101,6 +105,7 @@ internal sealed class JulgamentosDeRecursoRepository(
     public async Task<IReadOnlyList<JulgamentoDeRecurso>> ListarEncaminhadosABancaAsync(
         Guid processoSeletivoId, Guid bancaId, CancellationToken cancellationToken = default) =>
         await EncaminhadosABanca(processoSeletivoId, bancaId).AsNoTracking()
+            .Include(static julgamento => julgamento.Recursos)
             .Include(static julgamento => julgamento.Encaminhamentos)
             .Include(static julgamento => julgamento.Decisao)
             .AsSingleQuery()
@@ -170,7 +175,8 @@ internal sealed class JulgamentosDeRecursoRepository(
         IQueryable<JulgamentoDeRecurso> julgamentos, IReadOnlyCollection<Guid>? soEstes) =>
         soEstes is null ? julgamentos : julgamentos.Where(julgamento => soEstes.Contains(julgamento.Id));
 
-    // As mesmas três situações que o julgamento calcula, escritas como condição da consulta.
+    // As situações que o julgamento calcula, escritas como condição da consulta. O que aguarda o reexame não é listado à banca:
+    // quem chama já o deixa fora dos julgamentos informados, e o filtro por essa situação não traz nenhum.
     private IQueryable<JulgamentoDeRecurso> NaSituacao(
         IQueryable<JulgamentoDeRecurso> julgamentos, SituacaoDoJulgamento? situacao, DateTimeOffset instante)
     {
@@ -182,6 +188,7 @@ internal sealed class JulgamentosDeRecursoRepository(
                 julgamento.Decisao == null && comPrazoEmCurso.Contains(julgamento.Id)),
             SituacaoDoJulgamento.ProntoParaJulgar => julgamentos.Where(julgamento =>
                 julgamento.Decisao == null && !comPrazoEmCurso.Contains(julgamento.Id)),
+            SituacaoDoJulgamento.AguardandoReexame => julgamentos.Where(static julgamento => false),
             _ => julgamentos,
         };
     }

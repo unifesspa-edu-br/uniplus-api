@@ -76,6 +76,9 @@ internal sealed class JulgamentoDeTeste
     internal DesignacaoNaBanca Suplente { get; }
     internal JulgamentoDeRecurso Julgamento { get; }
 
+    /// <summary>Quantos documentos reenviados esperam o reexame nos próximos atos.</summary>
+    internal int DocumentosPorConcluir { get; set; }
+
     internal static JulgamentoDeRecurso Aberto(TipoMotivoDeDecisao tipo = TipoMotivoDeDecisao.Classificacao) => JulgamentoDeRecurso.Abrir(
         Guid.CreateVersion7(), Guid.CreateVersion7(), DecisaoContestada.Criar(LugarDaDecisao.DaFase(Guid.CreateVersion7()), tipo, null, null),
         BancaDeTeste.Dia(0));
@@ -152,7 +155,8 @@ internal sealed class JulgamentoDeTeste
         VotosDaVotacao.QueContam(Julgamento.PropostaAtual!.Votos).Select(voto => (voto.LugarId, voto.RegistradoPorContaId, voto.Sentido));
 
     internal AtuacaoNoJulgamento Atuacao(DesignacaoNaBanca quem, int dia = FimDoPrazo) =>
-        new(new(quem.Pessoa, Banca.LugaresNoDia(dia), _regra, BancaDeTeste.Dia(dia)), BancaDeTeste.Dia(FimDoPrazo))
+        new(new(quem.Pessoa, Banca.LugaresNoDia(dia), _regra, BancaDeTeste.Dia(dia)),
+            new(BancaDeTeste.Dia(FimDoPrazo), DocumentosPorConcluir))
         {
             DesignacaoDeQuemAtuaId = quem.Id,
             Distribuicao = EscolhaDoAvaliador,

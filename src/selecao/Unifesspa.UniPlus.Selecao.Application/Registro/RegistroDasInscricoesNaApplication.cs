@@ -245,6 +245,7 @@ public static class RegistroDasInscricoesNaApplication
     {
         services.AddScoped<ResolvedorDoAtoDaBancaDeRecurso>();
         services.AddScoped<QuemAvaliouAPessoa>();
+        services.AddScoped<InicioDosJulgamentos>();
         services.AddScoped<MontagemDaAtuacaoNoJulgamento>();
         services.AddScoped<AcessoAoJulgamentoDaBanca>();
         services.AddScoped<DadosProtegidosDoJulgamento>();

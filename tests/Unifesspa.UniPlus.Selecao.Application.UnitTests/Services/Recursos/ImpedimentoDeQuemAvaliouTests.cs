@@ -294,6 +294,7 @@ public sealed class ImpedimentoDeQuemAvaliouTests
     {
         JulgamentoDeRecurso pendente = JulgamentoDeRecurso.Abrir(
             cenario.Julgamento.ProcessoSeletivoId, Guid.CreateVersion7(), cenario.Julgamento.Contestada, BancaDeTeste.Dia(0));
+        cenario.Receber(CenarioDaBancaQueJulga.FimDoPrazo, pendente);
         pendente.Encaminhar(CenarioDaBancaQueJulga.BancaId, cenario.VersaoRegente.Id, BancaDeTeste.Dia(0)).ValorEsperado();
         return pendente;
     }

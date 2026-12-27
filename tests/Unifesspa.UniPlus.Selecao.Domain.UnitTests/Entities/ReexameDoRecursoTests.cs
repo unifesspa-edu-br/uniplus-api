@@ -9,6 +9,8 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.AnaliseDosDocumentos;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos.Julgamento;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Recursos.Julgamento;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 public sealed class ReexameDoRecursoTests
@@ -75,6 +77,51 @@ public sealed class ReexameDoRecursoTests
             ("mae", SituacaoDoDocumentoNoReexame.Concluido),
             ("pai", SituacaoDoDocumentoNoReexame.Pendente),
         });
+    }
+
+    [Fact(DisplayName = "Fica por concluir o documento pendente ou em verificação; o recusado, o não recebido e o concluído não")]
+    public void PorConcluir_SoOPendenteEOEmVerificacao()
+    {
+        ReexameDoRecurso reexame = Reexame(
+            Verificado("1"), EmVerificacao("2"), Recusado("3"), NaoRecebido("4"), Verificado("5"));
+
+        IReadOnlyList<DocumentoDoReexame> documentos = reexame.Documentos([Conclusao("5")]);
+
+        documentos.Where(static d => d.PorConcluir).Select(static d => d.Documento.OcorrenciaId).Should().BeEquivalentTo("1", "2");
+    }
+
+    [Fact(DisplayName = "A conclusão de uma banca não conclui o mesmo documento reenviado para outra")]
+    public void Documentos_ConclusaoDeUmaBanca_DeixaODaOutraPendente()
+    {
+        ArquivoReenviado daBanca = Verificado("mae");
+        ArquivoDaApresentacao doOutro = Verificado("mae").Arquivo;
+        DocumentoNoRecurso anexo = new(doOutro.Id, Exigencia, "mae", "Comprovante de renda", HashSha256: null);
+        Guid outraBanca = Guid.CreateVersion7();
+        ReexameDoRecurso reexame = Reexame(
+            daBanca, new(DocumentoReenviadoNoRecurso.De(Versao, anexo, Guid.CreateVersion7(), outraBanca), doOutro));
+
+        IReadOnlyList<DocumentoDoReexame> documentos = reexame.Documentos([Conclusao("mae")]);
+
+        documentos.Select(static d => (d.Documento.BancaId, d.PorConcluir)).Should().BeEquivalentTo(new[]
+        {
+            (Banca, false),
+            (outraBanca, true),
+        });
+    }
+
+    [Fact(DisplayName = "O julgamento é recusado enquanto o reexame não termina e segue depois dele, também quando a banca é a mesma")]
+    public void Julgamento_SoDepoisDoReexame()
+    {
+        JulgamentoDeTeste teste = new();
+        ReexameDoRecurso reexame = Reexame(Verificado("mae"));
+        teste.DocumentosPorConcluir = reexame.Documentos([]).Count(static d => d.PorConcluir);
+
+        teste.RegistrarProposta(dia: 2).Errors.Select(static erro => erro.Error.Code)
+            .Should().Equal(JulgamentoDeRecursoErrorCodes.ReexamePendente);
+
+        teste.DocumentosPorConcluir = reexame.Documentos([Conclusao("mae")]).Count(static d => d.PorConcluir);
+
+        teste.RegistrarProposta(dia: 2).IsSuccess.Should().BeTrue();
     }
 
     private static ItemDaAnalise ItemDaPessoa(string pessoa) =>
