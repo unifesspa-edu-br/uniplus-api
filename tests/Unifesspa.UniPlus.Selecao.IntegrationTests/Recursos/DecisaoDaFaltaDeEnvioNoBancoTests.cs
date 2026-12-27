@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.Recursos;
 
 using AwesomeAssertions;
+using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -17,7 +18,7 @@ public sealed class DecisaoDaFaltaDeEnvioNoBancoTests(InscricaoDbFixture fixture
         CenarioDoJulgamentoEmCurso cenario = await CenarioDoJulgamentoEmCurso.CriarAsync(fixture, TipoMotivoDeDecisao.AnaliseDocumental);
         MotivoDeDecisao motivo = MotivoDeDecisao.Criar(new CamposDoMotivo(TipoMotivoDeDecisao.AnaliseDocumental.Codigo(),
             $"FALTA_{Guid.NewGuid():N}".ToUpperInvariant(), "Falta de envio", "SEM_ENVIO", SentidoDoMotivo.Desfavoravel)).Value!;
-        await using (var contexto = cenario.CriarContexto()) { contexto.Add(motivo); await contexto.SaveChangesAsync(); }
+        await using (UniPlusDbContext contexto = cenario.CriarContexto()) { contexto.Add(motivo); await contexto.SaveChangesAsync(); }
         Guid julgamento = await cenario.AbrirAsync();
         await cenario.PraticarAsync(julgamento, cenario.Propor);
         await cenario.PraticarAsync(julgamento, atual => cenario.Votar(atual, cenario.Presidencia, SentidoDoMotivo.Desfavoravel));
