@@ -169,9 +169,7 @@ public sealed class ResultadoContestadoDoRecursoTests
     [InlineData(TipoDeBanca.Heteroidentificacao, TipoMotivoDeDecisao.Heteroidentificacao, false)]
     public async Task Familiar_SoNaAnaliseDocumental(TipoDeBanca banca, TipoMotivoDeDecisao contestada, bool recebe)
     {
-        CenarioDosDocumentosDoCadastro cadastros = new(tipo: banca);
-        cadastros.Processo.Responder(CenarioDosDadosAnalisados.Cpf, PersonasDeTeste.FernandaDrumond.Valor)
-            .ComFamiliar("mae", "MAE", NomeDaMae, PersonasDeTeste.KevinCarvalho.Valor);
+        CenarioDosDocumentosDoCadastro cadastros = CadastroComFamiliar(banca);
         CenarioDoResultadoContestado cenario = new(cadastros, contestada);
         RegraDeComprovacao daFamilia = PorMembro(CenarioDosDadosAnalisados.Familia, cadastros.Etapa.Id, ClassificacaoDeProtecao.Pessoal);
         CadastroALer cadastro = await cadastros.ConvocarAsync(cadastros.Processo.Publicar([cadastros.Etapa], daFamilia));
@@ -184,7 +182,15 @@ public sealed class ResultadoContestadoDoRecursoTests
         documento.Arquivos.Should().ContainSingle();
         (documento.Pessoa is not null).Should().Be(recebe);
         (documento.Pessoa?.Nome, documento.Pessoa?.Cpf).Should().Be(
-            recebe ? (NomeDaMae, PersonasDeTeste.KevinCarvalho.Valor) : (null, null));
+            recebe ? (NomeDaMae, PersonasDeTeste.KevinCarvalho.Mascarado) : (null, null));
+    }
+
+    private static CenarioDosDocumentosDoCadastro CadastroComFamiliar(TipoDeBanca banca)
+    {
+        CenarioDosDocumentosDoCadastro cadastros = new(tipo: banca);
+        cadastros.Processo.Responder(CenarioDosDadosAnalisados.Cpf, PersonasDeTeste.FernandaDrumond.Valor)
+            .ComFamiliar("mae", "MAE", NomeDaMae, PersonasDeTeste.KevinCarvalho.Valor);
+        return cadastros;
     }
 
     [Theory(DisplayName = "Do documento que já não consta do cadastro sai só o resultado, sem motivo, justificativa nem item do edital")]

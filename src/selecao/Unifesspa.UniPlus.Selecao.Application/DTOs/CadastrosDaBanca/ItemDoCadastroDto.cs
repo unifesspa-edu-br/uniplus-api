@@ -109,7 +109,7 @@ public sealed record PessoaDoItemDto(string OcorrenciaId, string Rotulo)
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Nome { get; init; }
 
-    /// <summary>O CPF completo da pessoa da família, como «999.999.999-99»; ausente nos mesmos casos do nome.</summary>
+    /// <summary>O CPF da pessoa da família: completo no cadastro e mascarado no conteúdo do recurso. Ausente nos mesmos casos do nome.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Cpf { get; init; }
 }

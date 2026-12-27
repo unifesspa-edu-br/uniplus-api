@@ -38,6 +38,11 @@ public sealed class ConteudoDoRecursoDaBancaEndpointTests(CascadingFixture fixtu
 
         using HttpResponseMessage resposta = await cenario.EnviarAsync(HttpMethod.Get, Conteudo(cenario, julgamento.Id), cenario.Integrante);
 
+        await ConferirConteudoAsync(resposta, cenario.Integrante, julgamento);
+    }
+
+    private async Task ConferirConteudoAsync(HttpResponseMessage resposta, DesignacaoNaBanca integrante, JulgamentoDeRecurso julgamento)
+    {
         string corpo = await resposta.Content.ReadAsStringAsync();
         resposta.StatusCode.Should().Be(HttpStatusCode.OK, corpo);
         (resposta.Headers.CacheControl?.NoStore).Should().BeTrue();
@@ -45,12 +50,19 @@ public sealed class ConteudoDoRecursoDaBancaEndpointTests(CascadingFixture fixtu
         JsonElement recurso = consulta.RootElement.GetProperty("recursos").EnumerateArray().Should().ContainSingle().Subject;
         recurso.GetProperty("versao").GetInt32().Should().Be(1);
         recurso.GetProperty("documentos").GetArrayLength().Should().Be(0);
-        consulta.RootElement.GetProperty("pessoa").TryGetProperty("cpf", out _).Should().BeFalse();
+        ConferirPessoa(consulta.RootElement.GetProperty("pessoa"));
         JsonElement contestado = consulta.RootElement.GetProperty("resultadoContestado");
         contestado.GetProperty("situacao").GetProperty("codigo").GetString().Should().Be("SEM_CALCULO");
         contestado.TryGetProperty("cursos", out _).Should().BeFalse();
         corpo.Should().NotContain(PersonasDeTeste.KevinCarvalho.Valor);
-        Registros(cenario.Integrante).Should().ContainSingle().Which.InscricaoId.Should().Be(julgamento.InscricaoId);
+        Registros(integrante).Should().ContainSingle().Which.InscricaoId.Should().Be(julgamento.InscricaoId);
+    }
+
+    private static void ConferirPessoa(JsonElement pessoa)
+    {
+        pessoa.TryGetProperty("cpf", out _).Should().BeFalse();
+        pessoa.TryGetProperty("nomeCivil", out _).Should().BeFalse();
+        pessoa.TryGetProperty("nomeSocial", out _).Should().BeFalse();
     }
 
     [Fact(DisplayName = "Antes do fim do prazo de recurso a consulta é recusada, sem registrar a inscrição")]

@@ -49,7 +49,7 @@ public sealed class ConteudoDoRecursoDaBancaTests
         DocumentoDoRecursoParaABancaDto documento = recurso.Documentos.Should().ContainSingle().Subject;
         (documento.ArquivoId, documento.ExigenciaId, documento.Nome, documento.Rotulo, documento.PodeAbrir)
             .Should().Be((arquivo.Id, DocumentosNoRecursoDoPsr.Laudo, "Laudo", "Arquivo 1", true));
-        documento.Pessoa.Should().BeEquivalentTo(new PessoaDoDocumentoNoRecursoDto(PersonasDeTeste.NomeFernandaDrumond, null, null));
+        documento.Pessoa.Should().BeEquivalentTo(new PessoaDoDocumentoNoRecursoDto(PersonasDeTeste.NomeFernandaDrumond));
         JsonSerializer.Serialize(recurso, JsonSerializerOptions.Web).Should().NotContain(PersonasDeTeste.FernandaDrumond.Valor);
     }
 
@@ -118,30 +118,45 @@ public sealed class ConteudoDoRecursoDaBancaTests
         JsonSerializer.Serialize((await Montagem(cenario.Recurso).MontarAsync(aberto, CancellationToken.None)).Value).Should().Be(antes);
     }
 
-    [Fact(DisplayName = "No recurso de uma chamada, vêm os nomes civil e social, e o integrante da família sem nome")]
+    [Fact(DisplayName = "No recurso de uma chamada, vem o nome de exibição e o integrante da família sem nome")]
     public async Task Consulta_RecursoDaChamada_NomesDasPessoas()
     {
         (CenarioDosDocumentosDoRecurso cenario, _) = await RecursoDaChamadaAsync();
 
         IReadOnlyList<DocumentoDoRecursoParaABancaDto> documentos = (await ConsultarAsync(cenario.Recurso)).Recursos.Single().Documentos;
 
-        PessoaDoDocumentoNoRecursoDto candidata = new(PersonasDeTeste.NomeSocialFernandaDrumond,
-            PersonasDeTeste.NomeFernandaDrumond, PersonasDeTeste.NomeSocialFernandaDrumond);
+        PessoaDoDocumentoNoRecursoDto candidata = new(PersonasDeTeste.NomeSocialFernandaDrumond);
         documentos.Select(static documento => documento.Pessoa).Should().BeEquivalentTo(
-            [candidata, candidata, candidata, new PessoaDoDocumentoNoRecursoDto("Integrante 1", null, null)],
+            [candidata, candidata, candidata, new PessoaDoDocumentoNoRecursoDto("Integrante 1")],
             static opcoes => opcoes.WithStrictOrdering());
     }
 
-    [Fact(DisplayName = "No recurso contra a análise documental, vão os nomes e o CPF de quem recorreu, com o resultado contestado")]
+    [Fact(DisplayName = "No recurso contra a análise documental, vão o nome de exibição e o CPF mascarado")]
     public async Task Consulta_RecursoDaChamada_QuemRecorreu()
     {
         (CenarioDosDocumentosDoRecurso cenario, _) = await RecursoDaChamadaAsync();
 
         ConteudoDoRecursoParaABancaDto consulta = await ConsultarAsync(cenario.Recurso);
 
-        consulta.Pessoa.Should().Be(new PessoaQueRecorreuDto(PersonasDeTeste.NomeSocialFernandaDrumond,
-            PersonasDeTeste.NomeFernandaDrumond, PersonasDeTeste.NomeSocialFernandaDrumond, PersonasDeTeste.FernandaDrumond.Valor));
+        consulta.Pessoa.Should().Be(new PessoaQueRecorreuDto(PersonasDeTeste.NomeSocialFernandaDrumond, PersonasDeTeste.FernandaDrumond.Mascarado));
+        string json = JsonSerializer.Serialize(consulta, JsonSerializerOptions.Web);
+        json.Should().NotContain(PersonasDeTeste.FernandaDrumond.Valor).And.NotContain("nomeCivil").And.NotContain("nomeSocial");
         consulta.ResultadoContestado!.Situacao.Codigo.Should().Be("SEM_ENVIO");
+    }
+
+    [Theory(DisplayName = "Quem recorreu e a pessoa dos documentos usam o nome de exibição")]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    public async Task Consulta_PreferenciaDoNome_ExibeNomeEscolhido(bool temSocial, bool prefereSocial)
+    {
+        (CenarioDosDocumentosDoRecurso cenario, _) = await RecursoDaChamadaAsync();
+        ComPreferenciaDoNome(cenario.Recurso, temSocial, prefereSocial);
+        ConteudoDoRecursoParaABancaDto consulta = await ConsultarAsync(cenario.Recurso);
+        string nome = prefereSocial ? PersonasDeTeste.NomeSocialFernandaDrumond : PersonasDeTeste.NomeFernandaDrumond;
+
+        consulta.Pessoa.Nome.Should().Be(nome);
+        consulta.Recursos.Single().Documentos[0].Pessoa!.Nome.Should().Be(nome);
     }
 
     [Fact(DisplayName = "No recurso contra a classificação ligado a uma chamada, o nome civil de quem prefere o social não sai")]
@@ -154,9 +169,9 @@ public sealed class ConteudoDoRecursoDaBancaTests
         ConteudoDoRecursoParaABancaDto consulta =
             (await Montagem(cenario.Recurso, recursos).MontarAsync(aberto, CancellationToken.None)).ValorEsperado();
 
-        consulta.Pessoa.Should().Be(new PessoaQueRecorreuDto(PersonasDeTeste.NomeSocialFernandaDrumond, null, null, null));
+        consulta.Pessoa.Should().Be(new PessoaQueRecorreuDto(PersonasDeTeste.NomeSocialFernandaDrumond, null));
         consulta.Recursos.Single().Documentos[0].Pessoa.Should().Be(
-            new PessoaDoDocumentoNoRecursoDto(PersonasDeTeste.NomeSocialFernandaDrumond, null, null));
+            new PessoaDoDocumentoNoRecursoDto(PersonasDeTeste.NomeSocialFernandaDrumond));
         JsonSerializer.Serialize(consulta, JsonSerializerOptions.Web).Should().NotContain(PersonasDeTeste.NomeFernandaDrumond);
         consulta.ResultadoContestado!.Situacao.Codigo.Should().Be("SEM_CALCULO");
     }
@@ -277,6 +292,12 @@ public sealed class ConteudoDoRecursoDaBancaTests
             .Returns(ComprovanteDeTeste.Emitir(recurso.Inscricao, ComprovanteDeTeste.Respostas(
                 ("NOME", PersonasDeTeste.NomeFernandaDrumond), ("NOME_SOCIAL", PersonasDeTeste.NomeSocialFernandaDrumond),
                 ("DESEJA_NOME_SOCIAL", true), ("CPF", PersonasDeTeste.FernandaDrumond.Valor))));
+
+    private static void ComPreferenciaDoNome(CenarioDoRecurso recurso, bool temSocial, bool prefereSocial) =>
+        recurso.ComprovantesDaInscricao.ObterPorIdAsync(recurso.Inscricao.Id, Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(ComprovanteDeTeste.Emitir(recurso.Inscricao, ComprovanteDeTeste.Respostas(
+                ("NOME", PersonasDeTeste.NomeFernandaDrumond), ("NOME_SOCIAL", temSocial ? PersonasDeTeste.NomeSocialFernandaDrumond : null),
+                ("DESEJA_NOME_SOCIAL", prefereSocial), ("CPF", PersonasDeTeste.FernandaDrumond.Valor))));
 
     private static async Task EnviarOsDaCandidataEDaFamiliaAsync(CenarioDosDocumentosDoRecurso cenario)
     {

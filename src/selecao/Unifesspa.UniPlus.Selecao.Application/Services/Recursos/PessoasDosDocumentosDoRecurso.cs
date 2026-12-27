@@ -12,9 +12,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// Quem recorreu e a quem cada documento do recurso se refere, para a banca. A própria pessoa candidata vem pelo comprovante da
-/// inscrição que o recurso guarda; o nome civil e o social, separados, só no recurso contra a decisão tomada numa chamada, o que
-/// não inclui a classificação, e o CPF completo só no recurso contra a análise documental. O integrante da família vem, nos documentos do recurso, como o comprovante
-/// do recurso o chama, sem nome nem CPF.
+/// inscrição que o recurso guarda, com nome de exibição e CPF mascarado na análise documental. O integrante da família vem, nos
+/// documentos do recurso, como o comprovante do recurso o chama, sem nome nem CPF.
 /// </summary>
 public sealed class PessoasDosDocumentosDoRecurso(
     IComprovanteDaInscricaoRepository comprovantes, DocumentosAReenviarDaPessoa aReenviar, IntegrantesDaFamiliaNaChamada integrantes)
@@ -24,21 +23,20 @@ public sealed class PessoasDosDocumentosDoRecurso(
         RecursoAbertoPelaBanca aberto, RecursoReunido reunido, CancellationToken cancellationToken)
     {
         ComprovanteInscricao inscricao = await InscricaoAsync(reunido.Recurso, cancellationToken).ConfigureAwait(false);
-        (string? civil, string? social) = NomesSeparados(aberto, inscricao);
         string? cpf = aberto.Julgamento.TipoDeDecisao == TipoMotivoDeDecisao.AnaliseDocumental
             ? IdentificacaoNoCadastro.DigitosDoCpfDaPessoaCandidata(inscricao.TodasAsRespostas())
             : null;
 
-        return new(PreferenciaDoNome.NomeDeExibicao(inscricao.Respostas), civil, social, cpf);
+        return new(PreferenciaDoNome.NomeDeExibicao(inscricao.Respostas), cpf is null ? null : Cpf.Mascarar(cpf));
     }
 
     /// <summary>A pessoa de cada documento da versão; sem documento, nada se lê.</summary>
     internal async Task<Func<DocumentoNoRecurso, PessoaDoDocumentoNoRecursoDto?>> LerAsync(
-        RecursoAbertoPelaBanca aberto, RecursoReunido reunido, CancellationToken cancellationToken)
+        RecursoReunido reunido, CancellationToken cancellationToken)
     {
         if (reunido.Versao.Conteudo.Documentos.Count == 0) { return static _ => null; }
 
-        PessoaDoDocumentoNoRecursoDto? candidata = await CandidataAsync(aberto, reunido, cancellationToken).ConfigureAwait(false);
+        PessoaDoDocumentoNoRecursoDto? candidata = await CandidataAsync(reunido, cancellationToken).ConfigureAwait(false);
         IReadOnlyDictionary<(string Grupo, string OcorrenciaId), string> titulos = await integrantes.TitulosDaVersaoAsync(
             aReenviar, reunido.Resultado, reunido.Recurso.InscricaoId, reunido.Versao, visao: null, cancellationToken).ConfigureAwait(false);
         ConfiguracaoVigente? daChamada = titulos.Count == 0 ? null : await aReenviar.VersaoDaChamadaAsync(reunido.Resultado, cancellationToken).ConfigureAwait(false);
@@ -53,21 +51,17 @@ public sealed class PessoasDosDocumentosDoRecurso(
     {
         null => null,
         TitulosDasOcorrencias.DoCandidato => candidata,
-        _ => new(titulo, NomeCivil: null, NomeSocial: null),
+        _ => new(titulo),
     };
 
     private async Task<PessoaDoDocumentoNoRecursoDto?> CandidataAsync(
-        RecursoAbertoPelaBanca aberto, RecursoReunido reunido, CancellationToken cancellationToken)
+        RecursoReunido reunido, CancellationToken cancellationToken)
     {
         ComprovanteInscricao inscricao = await InscricaoAsync(reunido.Recurso, cancellationToken).ConfigureAwait(false);
         if (PreferenciaDoNome.NomeDeExibicao(inscricao.Respostas) is not { } nome) { return null; }
 
-        (string? civil, string? social) = NomesSeparados(aberto, inscricao);
-        return new(nome, civil, social);
+        return new(nome);
     }
-
-    private static (string? Civil, string? Social) NomesSeparados(RecursoAbertoPelaBanca aberto, ComprovanteInscricao inscricao) =>
-        aberto.ContestaDecisaoTomadaNaChamada ? IdentificacaoNoCadastro.Nomes(inscricao.Respostas) : (null, null);
 
     private async Task<ComprovanteInscricao> InscricaoAsync(RecursoApresentado recurso, CancellationToken cancellationToken) =>
         await comprovantes.ObterPorIdAsync(recurso.InscricaoId, recurso.ComprovanteInscricaoId, cancellationToken).ConfigureAwait(false)

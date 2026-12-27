@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services.Recursos;
 
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
@@ -107,7 +108,12 @@ public sealed class MontagemDoResultadoContestado(
                 arquivo.Id, arquivo.Rotulo, CodigoComRotulo<FormatoPermitido>.De(arquivo.Formato), arquivo.TamanhoBytes))]);
 
         // O integrante da família só é identificado no recurso contra a análise documental; a pessoa candidata num grupo, sempre.
-        private PessoaDoItemDto? Pessoa(PessoaDoItemDto? pessoa) => Tipo == TipoMotivoDeDecisao.AnaliseDocumental
-            || pessoa?.Rotulo == DocumentosNaVersaoDaChamada.PessoaCandidata ? pessoa : null;
+        private PessoaDoItemDto? Pessoa(PessoaDoItemDto? pessoa) => pessoa is not null
+            && (Tipo == TipoMotivoDeDecisao.AnaliseDocumental || pessoa.Rotulo == DocumentosNaVersaoDaChamada.PessoaCandidata)
+                ? ComCpfMascarado(pessoa)
+                : null;
+
+        private static PessoaDoItemDto ComCpfMascarado(PessoaDoItemDto pessoa) =>
+            pessoa with { Cpf = pessoa.Cpf is null ? null : Cpf.Mascarar(pessoa.Cpf) };
     }
 }
