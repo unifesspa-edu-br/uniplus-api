@@ -12,7 +12,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos.Julgamento;
 internal static class ProjecaoDoJulgamento
 {
     internal static JulgamentoDeRecursoParaABancaDto ParaABanca(JulgamentoDeRecurso julgamento, QuemRecorreu quem,
-        CondicoesDoJulgamento condicoes, IReadOnlyList<MotivoDeDecisaoDoProcesso> motivosDaVersao, bool conduz, DateTimeOffset agora) => new(
+        CondicoesDoJulgamento condicoes, MotivosDaDecisao motivos, bool conduz, DateTimeOffset agora) => new(
         julgamento.Id,
         quem.NumeroInscricao,
         quem.Nome,
@@ -25,7 +25,7 @@ internal static class ProjecaoDoJulgamento
         Participacao(julgamento, condicoes.Atuacao, conduz),
         Votacao(julgamento, condicoes.Atuacao),
         condicoes.Atuacao is { UmaSoPessoaDecide: true },
-        [.. julgamento.MotivosAceitos(motivosDaVersao).OrderBy(static motivo => motivo.Sentido)
+        [.. julgamento.MotivosAceitos(motivos).OrderBy(static motivo => motivo.Sentido)
             .ThenBy(static motivo => motivo.Descricao, StringComparer.Ordinal).Select(Motivo)],
         condicoes.Atuacao is { UmaSoPessoaDecide: true } quemConsulta ? Atribuicao(julgamento, quemConsulta) : null);
 

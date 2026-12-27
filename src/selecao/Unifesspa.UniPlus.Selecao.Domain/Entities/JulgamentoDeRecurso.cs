@@ -312,8 +312,9 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
     }
 
     /// <summary>Entre os motivos que o processo escolheu, os que servem para decidir este julgamento.</summary>
-    internal IEnumerable<MotivoDeDecisaoDoProcesso> MotivosAceitos(IReadOnlyList<MotivoDeDecisaoDoProcesso> motivos) =>
-        MotivoDaDecisaoDoRecurso.Aceitos(motivos, Contestada);
+    internal IEnumerable<MotivoDeDecisaoDoProcesso> MotivosAceitos(MotivosDaDecisao motivos) =>
+        MotivoDaDecisaoDoRecurso.Aceitos(motivos.DaVersao, Contestada)
+            .Where(motivo => !motivos.ContestaFaltaDeEnvio || motivo.Sentido == SentidoDoMotivo.Favoravel);
 
     /// <summary>As recusas de devolver, para que só se cifre a justificativa de um pedido válido.</summary>
     internal IReadOnlyList<FieldError> ConferirDevolucao(AtuacaoNoJulgamento atuacao, Guid propostaId, string? justificativa)
