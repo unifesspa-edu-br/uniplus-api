@@ -33,7 +33,6 @@ internal sealed class SelecaoDomainErrorRegistration : IDomainErrorRegistration
         .. ErrosDaContagemDoPrazoDeRecurso.Mapeamentos(),
         .. ErrosDaApuracaoDaHomologacao.Mapeamentos(),
         .. ErrosDoFormularioDoRecurso.Mapeamentos(),
-        .. ErrosDoRecursoApresentado.Mapeamentos(),
         .. ErrosDoEfeitoSuspensivo.Mapeamentos(),
         .. ErrosDaProvaPresencial.Mapeamentos(),
         .. ErrosDaAssinaturaDasFases.Mapeamentos(),
@@ -80,5 +79,5 @@ internal sealed class SelecaoDomainErrorRegistration : IDomainErrorRegistration
     ];
 
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> DoCandidato() =>
-        [.. ErrosDaInscricao.Mapeamentos(), .. ErrosDoPreenchimentoDaConvocacao.Mapeamentos()];
+        [.. ErrosDaInscricao.Mapeamentos(), .. ErrosDoPreenchimentoDaConvocacao.Mapeamentos(), .. ErrosDoRecursoApresentado.Mapeamentos()];
 }
