@@ -32966,6 +32966,22 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.recurso.exige_outro_avaliador",
+      "requisitos": [
+        "UNI-REQ-0275"
+      ],
+      "oQueAconteceu": [
+        "O edital exige que este recurso seja julgado por outra pessoa, que não a que avaliou. O recurso continua como estava."
+      ],
+      "comoResolver": [
+        "Quem conduz a banca atribui o recurso a outra pessoa da banca."
+      ],
+      "ondeAparece": [
+        "Assunção do recurso por quem julga (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/assuncao`)",
+        "Atribuição do recurso por quem conduz a banca (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/atribuicoes`)"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.recurso.filtro_de_situacao_invalido",
       "requisitos": [],
       "oQueAconteceu": [
@@ -33411,6 +33427,21 @@
       ],
       "comoResolver": [
         "Retire as notas da proposta."
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.redesignacao_nao_permitida",
+      "requisitos": [
+        "UNI-REQ-0647"
+      ],
+      "oQueAconteceu": [
+        "O edital não permite que a presidência passe a outra pessoa o recurso que já está com alguém ou reservado a alguém. O recurso continua como estava."
+      ],
+      "comoResolver": [
+        "O recurso é julgado por quem está com ele ou por quem o substitui. Se essa pessoa não puder atuar, a unidade responsável registra a substituição na banca."
+      ],
+      "ondeAparece": [
+        "Atribuição do recurso por quem conduz a banca (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/atribuicoes`)"
       ]
     },
     {

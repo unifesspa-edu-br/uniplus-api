@@ -9927,6 +9927,11 @@
       "titulo": "Documento não aceito sem novo anexo"
     },
     {
+      "codigo": "uniplus.selecao.recurso.exige_outro_avaliador",
+      "status": 422,
+      "titulo": "Exige outro avaliador"
+    },
+    {
       "codigo": "uniplus.selecao.recurso.filtro_de_situacao_invalido",
       "status": 400,
       "titulo": "Situação do filtro inválida"
@@ -10075,6 +10080,11 @@
       "codigo": "uniplus.selecao.recurso.proposta_nao_aceita_nota",
       "status": 422,
       "titulo": "Proposta inválida"
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.redesignacao_nao_permitida",
+      "status": 422,
+      "titulo": "Redesignação não permitida"
     },
     {
       "codigo": "uniplus.selecao.recurso.reexame_ja_concluido",

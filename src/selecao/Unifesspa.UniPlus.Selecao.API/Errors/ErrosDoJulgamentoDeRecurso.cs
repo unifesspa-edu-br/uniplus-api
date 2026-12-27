@@ -59,6 +59,8 @@ internal static class ErrosDoJulgamentoDeRecurso
         new(JulgamentoDeRecursoErrorCodes.NaoEstaComVoce, new DomainErrorMapping(StatusCodes.Status409Conflict, JulgamentoDeRecursoErrorCodes.NaoEstaComVoce, "Recurso não está com você")),
         new(JulgamentoDeRecursoErrorCodes.NaoPermiteAssumir, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, JulgamentoDeRecursoErrorCodes.NaoPermiteAssumir, "Banca sem escolha de recurso")),
         new(JulgamentoDeRecursoErrorCodes.JaAtribuido, new DomainErrorMapping(StatusCodes.Status409Conflict, JulgamentoDeRecursoErrorCodes.JaAtribuido, "Recurso já atribuído")),
+        new(JulgamentoDeRecursoErrorCodes.RedesignacaoNaoPermitida, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, JulgamentoDeRecursoErrorCodes.RedesignacaoNaoPermitida, "Redesignação não permitida")),
+        new(JulgamentoDeRecursoErrorCodes.ExigeOutroAvaliador, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, JulgamentoDeRecursoErrorCodes.ExigeOutroAvaliador, "Exige outro avaliador")),
         new(JulgamentoDeRecursoErrorCodes.AtribuicaoMudou, new DomainErrorMapping(StatusCodes.Status409Conflict, JulgamentoDeRecursoErrorCodes.AtribuicaoMudou, "A atribuição mudou")),
         new(JulgamentoDeRecursoErrorCodes.BancaComVotacao, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, JulgamentoDeRecursoErrorCodes.BancaComVotacao, "Banca com votação")),
     ];

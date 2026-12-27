@@ -17,6 +17,8 @@ public sealed class QuemAvaliou
     /// <summary>Se o sistema sabe de todos os que avaliaram.</summary>
     public bool EhConhecido { get; }
 
+    internal bool Inclui(PessoaDaBanca pessoa) => _pessoas.Any(pessoa.EhAMesmaPessoaQue);
+
     /// <param name="pessoas">Todos os que avaliaram; vazio só quando não houve o que avaliar.</param>
     public static QuemAvaliou Conhecido(IEnumerable<PessoaDaBanca> pessoas)
     {
