@@ -27,7 +27,7 @@ public sealed class RecusasDasBancasNosEnvelopesPublicadosTests
     [InlineData("medicina-publicado-em-producao")]
     public void Conferir_EnvelopePublicado_NaoDisparaRecusasNovas(string assunto)
     {
-        byte[] bytes = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "historicos-prd", assunto + ".envelope.json"));
+        byte[] bytes = File.ReadAllBytes(Path.Join(AppContext.BaseDirectory, "historicos-prd", assunto + ".envelope.json"));
         string hashDoAto = JsonNode.Parse(bytes)!["hashesEdital"]!["hashSha256"]!.GetValue<string>();
         DocumentoCongelado documento = new(bytes, "0.0.59", PerfilCanonicoV1.Instancia.Algoritmo, hashDoAto);
         VersaoConfiguracao versao = VersaoConfiguracao.Abrir(Guid.NewGuid(), documento, Guid.NewGuid(), "usuario-ficticio", DateTimeOffset.UnixEpoch);
