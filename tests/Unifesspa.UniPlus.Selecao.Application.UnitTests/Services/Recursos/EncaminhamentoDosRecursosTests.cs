@@ -219,15 +219,32 @@ public sealed class EncaminhamentoDosRecursosTests
         });
     }
 
-    [Fact(DisplayName = "Sem destino, nenhuma banca é bloqueada")]
-    public async Task SemDestino_NaoBloqueia()
+    [Fact(DisplayName = "Sem destino, as bancas possíveis são bloqueadas e o julgamento aguarda")]
+    public async Task SemDestino_BloqueiaBancasPossiveisEAguarda()
     {
         JulgamentoDeRecurso julgamento = ComRecurso();
         _cenario.Vigora(julgamento, ComBancasDeRecurso(Psr, Banca, OutraBanca));
 
         await _cenario.EncaminharAsync(julgamento);
 
-        await _cenario.Composicoes.DidNotReceive().TravarParaDecidirAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        julgamento.Encaminhamentos.Should().BeEmpty();
+        await _cenario.Composicoes.Received(1).TravarParaDecidirAsync(julgamento.ProcessoSeletivoId, Banca, Arg.Any<CancellationToken>());
+        await _cenario.Composicoes.Received(1).TravarParaDecidirAsync(julgamento.ProcessoSeletivoId, OutraBanca, Arg.Any<CancellationToken>());
+    }
+
+    [Fact(DisplayName = "As bancas possíveis são bloqueadas antes da escolha do destino")]
+    public async Task BancasPossiveis_BloqueiaAntesDeEscolher()
+    {
+        JulgamentoDeRecurso julgamento = ComRecurso();
+        _cenario.Vigora(julgamento, ComBancasDeRecurso(Psr, Banca, OutraBanca));
+        _cenario.Cadastros.ListarEncerradasAsync(Arg.Any<Guid>(), Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(_ => { _cenario.Logger.Registros.Should().BeEmpty(); return new HashSet<Guid>(); });
+
+        await _cenario.EncaminharAsync(julgamento);
+
+        await _cenario.Cadastros.Received(1).ListarEncerradasAsync(
+            julgamento.ProcessoSeletivoId, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>());
+        ExigirAviso(julgamento, "mais de uma banca apta");
     }
 
     [Fact(DisplayName = "Sem edital em vigor, o julgamento aguarda sem erro")]

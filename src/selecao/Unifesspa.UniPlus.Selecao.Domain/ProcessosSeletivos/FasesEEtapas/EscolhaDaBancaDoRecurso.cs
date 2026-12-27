@@ -52,9 +52,15 @@ internal static class EscolhaDaBancaDoRecurso
         ArgumentException.ThrowIfNullOrWhiteSpace(modalidadeDeOrigem);
         ArgumentNullException.ThrowIfNull(contestada);
 
+        return QueAtendemAPessoa(cronograma, avaliacao, modalidadeDeOrigem, BancasDaAnalise(cronograma, avaliacao, contestada).Julgadoras);
+    }
+
+    internal static IReadOnlyList<BancaDeclarada> QueAtendemAPessoa(
+        CronogramaDeclarado cronograma, AvaliacaoDeclarada avaliacao, string modalidadeDeOrigem, IReadOnlySet<BancaDeclarada> declaradas)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(modalidadeDeOrigem);
         ConferenciasDasBancasPorChave conferencias = Conferencias(cronograma, avaliacao);
-        return [.. QuemJulgaORecurso.BancasQueJulgam(ItensDaDecisao(cronograma, avaliacao, contestada))
-            .Where(banca => Atende(banca, conferencias, [modalidadeDeOrigem]))];
+        return [.. declaradas.Where(banca => Atende(banca, conferencias, [modalidadeDeOrigem]))];
     }
 
     /// <summary>As bancas que avaliaram o item da decisão contestada, julguem ou não o recurso dela.</summary>
@@ -69,6 +75,16 @@ internal static class EscolhaDaBancaDoRecurso
             .SelectMany(static item => item.Avaliadoras)
             .Select(static banca => banca.Id)
             .ToHashSet();
+    }
+
+    internal static (IReadOnlySet<BancaDeclarada> Julgadoras, IReadOnlySet<Guid> Declaradas) BancasDaAnalise(
+        CronogramaDeclarado cronograma, AvaliacaoDeclarada avaliacao, DecisaoContestada contestada)
+    {
+        QuemJulgaORecurso.ItemJulgado[] itens = ItensDaDecisao(cronograma, avaliacao, contestada);
+        IReadOnlySet<BancaDeclarada> julgadoras = QuemJulgaORecurso.BancasQueJulgam(itens);
+        HashSet<Guid> declaradas = julgadoras.Select(static banca => banca.Id).ToHashSet();
+        declaradas.UnionWith(itens.SelectMany(static item => item.Avaliadoras).Select(static banca => banca.Id));
+        return (julgadoras, declaradas);
     }
 
     private static QuemJulgaORecurso.ItemJulgado[] ItensDaDecisao(
