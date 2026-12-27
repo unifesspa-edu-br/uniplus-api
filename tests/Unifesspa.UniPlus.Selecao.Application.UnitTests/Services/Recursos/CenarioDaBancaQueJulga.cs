@@ -23,6 +23,7 @@ using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Application.Services.AtribuicaoDosCadastros;
 using Unifesspa.UniPlus.Selecao.Application.Services.Recursos;
+using Unifesspa.UniPlus.Selecao.Contracts;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -48,6 +49,8 @@ internal sealed class CenarioDaBancaQueJulga
     internal static readonly DateTimeOffset FimDoPrazo = BancaDeTeste.Dia(1);
     internal static readonly TextoSensivelCifrado JustificativaCifrada = TextoSensivelCifrado.Reidratar([1]);
     internal const string Justificativa = "Justificativa fictícia.";
+    internal const string NomeDeQuemRecorre = PersonasDeTeste.NomeSocialFernandaDrumond;
+    internal const int NumeroDaChamada = 2;
 
     private readonly Dictionary<Guid, PrazoDaDecisaoRecorrida> _prazoDasDecisoes = [];
 
@@ -69,6 +72,20 @@ internal sealed class CenarioDaBancaQueJulga
         Atua(Presidencia);
         Permitir(ResultadoDoAcesso.Permitido);
     }
+
+    private void ResponderPelaInscricao()
+    {
+        Numeros.LerAsync(Arg.Any<Guid>(), Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(pedido => pedido.Arg<IReadOnlyCollection<Guid>>().ToDictionary(static id => id, NumeroDe));
+        Identificacao.LerNomesAsync(Arg.Any<Guid>(), Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<Guid, string> { [Julgamento.InscricaoId] = NomeDeQuemRecorre });
+        Chamadas.DoProcessoAsync(Julgamento.ProcessoSeletivoId, Arg.Any<CancellationToken>()).Returns(_ => Julgamento.ChamadaId is { } chamada
+            ? [new ChamadaPublicadaView(chamada, NumeroDaChamada, HabilitacaoComRecursoDeTeste.ChaveDaFase, VersaoRegente.Id,
+                BancaDeTeste.Dia(0), BancaDeTeste.Dia(0), BancaDeTeste.Dia(1), Excluida: false)]
+            : []);
+    }
+
+    internal static string NumeroDe(Guid inscricaoId) => inscricaoId.ToString("N")[^12..];
 
     private void ResponderPeloCifrador()
     {
@@ -95,6 +112,12 @@ internal sealed class CenarioDaBancaQueJulga
     internal VersaoConfiguracao VersaoRegente { get; }
     internal AtoAutorizadoDaBanca Ato { get; set; }
     internal MontagemDaAtuacaoNoJulgamento Montagem { get; }
+    internal AcessoAoJulgamentoDaBanca AcessoAoJulgamento =>
+        new(Acesso, new AcessoAsInscricoesExibidas(Acesso), Julgamentos, Montagem);
+    internal DadosProtegidosDoJulgamento Protegidos => new(Numeros, Identificacao, Chamadas, Montagem, Cifrador);
+    internal INumerosDasInscricoes Numeros { get; } = Substitute.For<INumerosDasInscricoes>();
+    internal IIdentificacaoDasInscricoes Identificacao { get; } = Substitute.For<IIdentificacaoDasInscricoes>();
+    internal IChamadasPublicadasReader Chamadas { get; } = Substitute.For<IChamadasPublicadasReader>();
     internal FakeTimeProvider Relogio { get; } = new(BancaDeTeste.Dia(2));
     internal JulgamentoDeRecurso Julgamento { get; }
 
@@ -300,7 +323,7 @@ internal sealed class CenarioDaBancaQueJulga
 
     internal Task<Result<JulgamentoDeRecursoParaABancaDto>> ConsultarAsync(Guid? julgamentoId = null) =>
         ObterJulgamentoDeRecursoDaBancaQueryHandler.Handle(new(Julgamento.ProcessoSeletivoId, Ato, julgamentoId ?? Julgamento.Id),
-            Julgamentos, Montagem, Acesso, Relogio, Cifrador, CancellationToken.None);
+            Julgamentos, Montagem, AcessoAoJulgamento, Relogio, Protegidos, CancellationToken.None);
 
     internal Task<Result<IReadOnlyList<PessoaQuePodeReceberORecursoDto>>> ListarPessoasAsync(Guid? julgamentoId = null) =>
         ListarPessoasQuePodemReceberORecursoQueryHandler.Handle(new(Julgamento.ProcessoSeletivoId, Ato, julgamentoId ?? Julgamento.Id),
@@ -343,10 +366,12 @@ internal sealed class CenarioDaBancaQueJulga
         Processos.ObterVersaoVigenteAsync(processoId, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(VersaoRegente);
         Processos.ObterVersaoDoProcessoAsync(processoId, VersaoRegente.Id, Arg.Any<CancellationToken>()).Returns(VersaoRegente);
         Julgamentos.ObterAsync(processoId, BancaId, Julgamento.Id, Arg.Any<CancellationToken>()).Returns(Julgamento);
+        Julgamentos.ListarEncaminhadosABancaAsync(processoId, BancaId, Arg.Any<CancellationToken>()).Returns([Julgamento]);
         Prazos.ObterPrazosDasDecisoesAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns(_prazoDasDecisoes);
         Composicoes.ObterDaBancaAsync(BancaId, Arg.Any<CancellationToken>()).Returns(_ => Banca.Composicao);
         Motivos.ListarDaVersaoPublicadaAsync(processoId, VersaoRegente.NumeroVersao, Arg.Any<CancellationToken>()).Returns([]);
         ResponderPelasDesignacoes();
+        ResponderPelaInscricao();
     }
 
     private void ResponderPelasDesignacoes()

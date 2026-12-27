@@ -30,7 +30,8 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 public sealed class JulgamentosDeRecursoDaBancaController(ICommandBus commandBus, IQueryBus queryBus, IDomainErrorMapper mapper) : ControllerBase
 {
     /// <summary>
-    /// Lista os julgamentos de recurso encaminhados à banca, decididos ou não, ordenados pelo identificador. O julgamento que foi
+    /// Lista os julgamentos de recurso encaminhados à banca, decididos ou não, ordenados pelo identificador, com o número da
+    /// inscrição, o nome de quem recorreu e a análise contestada; cada inscrição exibida fica registrada. O julgamento que foi
     /// encaminhado depois a outra banca sai da lista desta. O filtro por situação vale no instante da primeira página, que as
     /// páginas seguintes mantêm; com <c>include_total=true</c>, o total vem em <c>X-Total-Count</c>.
     /// </summary>
@@ -53,6 +54,7 @@ public sealed class JulgamentosDeRecursoDaBancaController(ICommandBus commandBus
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status406NotAcceptable)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status410Gone)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
     public async Task<IActionResult> Listar(Guid processoSeletivoId, Guid faseId, Guid bancaId,
         [FromCursor("julgamentos-de-recurso-da-banca", "processoSeletivoId", "faseId", "bancaId")] PageRequest page,
         [FromQuery] PedidoDosJulgamentos pedido, CancellationToken cancellationToken)
@@ -62,16 +64,19 @@ public sealed class JulgamentosDeRecursoDaBancaController(ICommandBus commandBus
         Result<SituacaoDoJulgamento?> situacao = FiltroPedidoDeJulgamentos.Resolver(pedido.Situacao);
         if (situacao.IsFailure) { return situacao.ToActionResult(mapper); }
         PaginaPedida pagina = new(page.AfterSortKey, page.AfterId, page.Limit, page.Direction, pedido.IncluirTotal);
-        ListarJulgamentosDeRecursoDaBancaResult resultado = await queryBus.Send(
-            new ListarJulgamentosDeRecursoDaBancaQuery(processoSeletivoId, bancaId, situacao.Value, pagina), cancellationToken).ConfigureAwait(false);
-        return await this.OkPaginatedAsync(resultado.Items, resultado.Anterior, resultado.Proximo, page,
-            total: resultado.Total, cancellationToken: cancellationToken).ConfigureAwait(false);
+        Result<ListarJulgamentosDeRecursoDaBancaResult> resultado = await queryBus.Send(
+            new ListarJulgamentosDeRecursoDaBancaQuery(processoSeletivoId, AtoDaBancaNaRequisicao.Ato(HttpContext), situacao.Value, pagina),
+            cancellationToken).ConfigureAwait(false);
+        if (resultado.IsFailure) { return resultado.ToActionResult(mapper); }
+        ListarJulgamentosDeRecursoDaBancaResult lista = resultado.Value!;
+        return await this.OkPaginatedAsync(lista.Items, lista.Anterior, lista.Proximo, page,
+            total: lista.Total, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
-    /// Consulta um julgamento encaminhado à banca: a proposta, a participação de quem consulta, quantos votos há e faltam na
-    /// votação, o placar depois de encerrada e os motivos com que ele pode ser decidido. Não diz de quem é o recurso, quem votou
-    /// nem o voto de outra pessoa.
+    /// Consulta um julgamento encaminhado à banca: o número da inscrição, o nome de quem recorreu, a análise contestada, a
+    /// proposta, a participação de quem consulta, quantos votos há e faltam na votação, o placar depois de encerrada e os motivos
+    /// com que ele pode ser decidido. A inscrição fica registrada. Não diz quem votou nem o voto de outra pessoa.
     /// </summary>
     /// <param name="processoSeletivoId">O processo seletivo.</param>
     /// <param name="faseId">A fase da banca.</param>
@@ -88,6 +93,7 @@ public sealed class JulgamentosDeRecursoDaBancaController(ICommandBus commandBus
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status406NotAcceptable)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
     public async Task<IActionResult> Obter(Guid processoSeletivoId, Guid faseId, Guid bancaId, Guid julgamentoId, CancellationToken cancellationToken)
     {
         Result<JulgamentoDeRecursoParaABancaDto> resultado = await queryBus.Send(

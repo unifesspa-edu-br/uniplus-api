@@ -74,8 +74,8 @@ public interface IJulgamentosDeRecurso
     Task<IReadOnlySet<Guid>> ListarBancasComRecursoPendenteAsync(Guid processoSeletivoId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Todos os julgamentos do processo, decididos ou não, cujo último encaminhamento é da banca, só com os encaminhamentos.
-    /// Nada é decifrado nem fica rastreado.
+    /// Todos os julgamentos do processo, decididos ou não, cujo último encaminhamento é da banca, só com os encaminhamentos e a
+    /// decisão que os conclui. Nada é decifrado nem fica rastreado.
     /// </summary>
     Task<IReadOnlyList<JulgamentoDeRecurso>> ListarEncaminhadosABancaAsync(
         Guid processoSeletivoId, Guid bancaId, CancellationToken cancellationToken = default);

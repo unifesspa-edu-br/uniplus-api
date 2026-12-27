@@ -5,9 +5,11 @@ using Microsoft.Extensions.DependencyInjection;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
+using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
@@ -16,14 +18,24 @@ using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
 
 /// <summary>
 /// O julgamento do recurso que uma inscrição nova apresentou em um prazo próprio, em um processo publicado que já tem as
-/// bancas. A decisão contestada é a classificação de uma fase fictícia.
+/// bancas. A decisão contestada é de uma fase do processo, porque as consultas da banca dizem o nome dela. Só a inscrição de
+/// Fernanda Drumond informa nome social, para haver um nome a exibir e inscrições sem nome.
 /// </summary>
 internal static class JulgamentoComRecursoNoBanco
 {
     /// <summary>Grava o recurso e o julgamento encaminhado a cada uma das bancas, na ordem dada.</summary>
-    internal static Task<JulgamentoDeRecurso> GravarAsync(
+    internal static async Task<JulgamentoDeRecurso> GravarAsync(
         IServiceProvider servicos, CenarioDeDesignacaoParaAutorizacao cenario, Cpf pessoa, DateTimeOffset fimDoPrazo, params Guid[] bancas) =>
-        GravarContraAsync(servicos, cenario, pessoa, fimDoPrazo, CenarioDoRecursoGravado.Classificacao, bancas);
+        await GravarContraAsync(servicos, cenario, pessoa, fimDoPrazo, await DecisaoDaFaseAsync(cenario), bancas);
+
+    /// <summary>A decisão da matéria informada na única fase do processo, tomada ou não em uma chamada.</summary>
+    internal static async Task<DecisaoContestada> DecisaoDaFaseAsync(CenarioDeDesignacaoParaAutorizacao cenario,
+        TipoMotivoDeDecisao materia = TipoMotivoDeDecisao.Classificacao, Guid? chamadaId = null)
+    {
+        Guid fase = await cenario.Contexto.Set<FaseCronograma>().Where(item => item.ProcessoSeletivoId == cenario.ProcessoId)
+            .Select(static item => item.TipoFaseOrigemId).SingleAsync();
+        return DecisaoContestada.Criar(LugarDaDecisao.DaFase(fase), materia, alvo: null, chamadaId);
+    }
 
     /// <summary>Grava o julgamento de um recurso contra a decisão informada, que diz a matéria julgada.</summary>
     internal static async Task<JulgamentoDeRecurso> GravarContraAsync(
@@ -60,12 +72,20 @@ internal static class JulgamentoComRecursoNoBanco
     {
         Inscricao inscricao = CenarioDaInscricaoGravada.NovaInscricao(pessoa, processoId, conta: $"conta-{Guid.NewGuid():N}");
         string numero = Guid.NewGuid().ToString("N")[..12];
-        ComprovanteInscricao comprovante = CenarioDaInscricaoGravada.Enviar(inscricao, numero).ValorEsperado();
+        ComprovanteInscricao comprovante = CenarioDaInscricaoGravada.Enviar(inscricao, numero, Conteudo(pessoa)).ValorEsperado();
         await servicos.GetRequiredService<IInscricaoRepository>().AdicionarAsync(inscricao);
         await servicos.GetRequiredService<IComprovanteDaInscricaoRepository>().AdicionarComprovanteAsync(comprovante);
         await servicos.GetRequiredService<UniPlusDbContext>().SaveChangesAsync();
         return new(inscricao.Id, numero, comprovante.Id);
     }
+
+    private static ConteudoDoEnvio? Conteudo(Cpf pessoa) => pessoa == PersonasDeTeste.FernandaDrumond
+        ? new()
+        {
+            Respostas = CenarioDaInscricaoGravada.Respostas(
+                ("NOME_SOCIAL", PersonasDeTeste.NomeSocialFernandaDrumond), ("DESEJA_NOME_SOCIAL", true)),
+        }
+        : null;
 
     private static async Task<PrazoDeRecurso> AbrirPrazoAsync(
         UniPlusDbContext banco, CenarioDeDesignacaoParaAutorizacao cenario, DateTimeOffset fim)

@@ -33,7 +33,7 @@ public sealed class MontagemDaAtuacaoNoJulgamento(ConfiguracaoVigenteDoProcesso 
         ArgumentNullException.ThrowIfNull(julgamento);
         EncaminhamentoDoRecurso encaminhamento = EncaminhamentoDe(julgamento);
         ConfiguracaoVigente regente = await LerRegenteAsync(julgamento.ProcessoSeletivoId, encaminhamento.VersaoRegenteId, cancellationToken).ConfigureAwait(false);
-        DateTimeOffset fimDoPrazo = await LerFimDoPrazoAsync(julgamento, cancellationToken).ConfigureAwait(false);
+        DateTimeOffset fimDoPrazo = (await ListarFinsDoPrazoAsync([julgamento], cancellationToken).ConfigureAwait(false))[julgamento.Id];
         ImpedimentoDaBanca impedimento = (await ConferirImpedimentoAsync(bancaId, [julgamento], instante, cancellationToken)
             .ConfigureAwait(false)).GetValueOrDefault(julgamento.Id);
         AtuacaoNoJulgamento? atuacao = impedimento == ImpedimentoDaBanca.Nenhum && BancaQueJulga(regente.Configuracao, encaminhamento.BancaId) is { } banca
@@ -43,8 +43,22 @@ public sealed class MontagemDaAtuacaoNoJulgamento(ConfiguracaoVigenteDoProcesso 
     }
 
     /// <summary>
-    /// Para cada julgamento em que a banca declara o impedimento de quem avaliou, se ela pode julgá-lo; os demais ficam fora do
-    /// resultado. Os julgamentos precisam vir com os encaminhamentos.
+    /// O fim do prazo de recurso de cada julgamento, pelo identificador dele: o que termina por último entre os recursos que ele
+    /// reúne. Os julgamentos precisam vir com os recursos.
+    /// </summary>
+    internal async Task<IReadOnlyDictionary<Guid, DateTimeOffset>> ListarFinsDoPrazoAsync(
+        IReadOnlyList<JulgamentoDeRecurso> julgamentos, CancellationToken cancellationToken)
+    {
+        IReadOnlyDictionary<Guid, PrazoDaDecisaoRecorrida> dasDecisoes = await prazos.ObterPrazosDasDecisoesAsync(
+            [.. julgamentos.SelectMany(static julgamento => julgamento.Recursos).Select(static recurso => recurso.DecisaoRecorridaId)],
+            cancellationToken).ConfigureAwait(false);
+        return julgamentos.ToDictionary(static julgamento => julgamento.Id, julgamento => julgamento.FimDoPrazo(dasDecisoes));
+    }
+
+    /// <summary>
+    /// Para cada julgamento sem decisão em que a banca declara o impedimento de quem avaliou, se ela pode julgá-lo; os demais
+    /// ficam fora do resultado. Depois da decisão não há o que distribuir, atribuir nem julgar, e a banca continua vendo o que
+    /// decidiu. Os julgamentos precisam vir com os encaminhamentos e a decisão.
     /// </summary>
     internal async Task<IReadOnlyDictionary<Guid, ImpedimentoDaBanca>> ConferirImpedimentoAsync(
         Guid bancaId, IReadOnlyList<JulgamentoDeRecurso> julgamentos, DateTimeOffset instante, CancellationToken cancellationToken)
@@ -83,6 +97,24 @@ public sealed class MontagemDaAtuacaoNoJulgamento(ConfiguracaoVigenteDoProcesso 
         return deUmaSoPessoa;
     }
 
+    /// <summary>
+    /// O nome da fase ou da etapa de cada decisão contestada, como na versão que rege o julgamento, pelo identificador do
+    /// julgamento. Os julgamentos precisam vir com os encaminhamentos.
+    /// </summary>
+    internal async Task<IReadOnlyDictionary<Guid, string>> ListarNomesDasAnalisesAsync(
+        Guid processoSeletivoId, IReadOnlyList<JulgamentoDeRecurso> julgamentos, CancellationToken cancellationToken)
+    {
+        Dictionary<Guid, string> nomes = [];
+        foreach (JulgamentoDeRecurso julgamento in julgamentos)
+        {
+            ConfiguracaoVigente regente = await LerRegenteAsync(
+                processoSeletivoId, EncaminhamentoDe(julgamento).VersaoRegenteId, cancellationToken).ConfigureAwait(false);
+            nomes[julgamento.Id] = ResultadoRecorrivel.NomeNaConfiguracao(regente.Configuracao, julgamento.Contestada.Lugar);
+        }
+
+        return nomes;
+    }
+
     /// <summary>A designação de quem faz o pedido em exercício na banca, ou nula quando não está em exercício.</summary>
     internal async Task<Guid?> ObterDesignacaoDeQuemAtuaAsync(Guid bancaId, DateTimeOffset instante, CancellationToken cancellationToken) =>
         (await designacoes.ObterEmExercicioAsync(bancaId, QuemAtua(), instante, cancellationToken).ConfigureAwait(false))?.Id;
@@ -107,7 +139,7 @@ public sealed class MontagemDaAtuacaoNoJulgamento(ConfiguracaoVigenteDoProcesso 
         IReadOnlyList<JulgamentoDeRecurso> julgamentos, CancellationToken cancellationToken)
     {
         List<DecisaoAConferir> declaram = [];
-        foreach (JulgamentoDeRecurso julgamento in julgamentos)
+        foreach (JulgamentoDeRecurso julgamento in julgamentos.Where(static julgamento => julgamento.Decisao is null))
         {
             EncaminhamentoDoRecurso encaminhamento = EncaminhamentoDe(julgamento);
             ConfiguracaoVigente regente = await LerRegenteAsync(
@@ -127,10 +159,6 @@ public sealed class MontagemDaAtuacaoNoJulgamento(ConfiguracaoVigenteDoProcesso 
         { EhConhecido: false } => ImpedimentoDaBanca.SemSaberQuemAvaliou,
         _ => ImpedimentoDaBanca.Nenhum,
     };
-
-    private async Task<DateTimeOffset> LerFimDoPrazoAsync(JulgamentoDeRecurso julgamento, CancellationToken cancellationToken) =>
-        julgamento.FimDoPrazo(await prazos.ObterPrazosDasDecisoesAsync(
-            [.. julgamento.Recursos.Select(static recurso => recurso.DecisaoRecorridaId)], cancellationToken).ConfigureAwait(false));
 
     private async Task<AtuacaoNoJulgamento> MontarAtuacaoAsync(
         Guid bancaId, BancaDeclarada banca, DateTimeOffset fimDoPrazo, DateTimeOffset instante, CancellationToken cancellationToken)

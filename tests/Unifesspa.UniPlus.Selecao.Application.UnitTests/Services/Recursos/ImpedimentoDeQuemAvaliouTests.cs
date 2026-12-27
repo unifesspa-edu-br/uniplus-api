@@ -3,20 +3,29 @@ namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.Recursos;
 using AwesomeAssertions;
 
 using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 
+using Unifesspa.UniPlus.Authorization.Abstractions;
+using Unifesspa.UniPlus.Authorization.Contracts;
+using Unifesspa.UniPlus.Kernel.Pagination;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Commands.JulgamentosDeRecurso;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
+using Unifesspa.UniPlus.Selecao.Application.Permissoes;
+using Unifesspa.UniPlus.Selecao.Application.Queries.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos.Julgamento;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// A banca que declara que quem avaliou não julga o recurso deixa de julgar o de quem algum integrante em exercício avaliou, e a
-/// resposta é a de quem não tem permissão (UNI-REQ-0477). Sem saber quem avaliou, nenhum ato é aceito.
+/// resposta é a de quem não tem permissão (UNI-REQ-0477). Sem saber quem avaliou, nenhum ato é aceito. O julgamento já
+/// decidido não está sujeito a isso: a banca continua vendo o que decidiu, e os atos são recusados porque ele está concluído.
 /// </summary>
 public sealed class ImpedimentoDeQuemAvaliouTests
 {
@@ -192,6 +201,122 @@ public sealed class ImpedimentoDeQuemAvaliouTests
         cenario.Avaliaram(suplente.Pessoa);
 
         (await cenario.RegistrarPropostaAsync()).Errors.Should().ContainSingle().Which.Error.Code.Should().Be(SemPermissao);
+    }
+
+    [Fact(DisplayName = "O julgamento decidido de quem um integrante avaliou é consultado, com a inscrição registrada antes de decifrar")]
+    public async Task Decidido_ConsultaRegistraAntesDeDecifrar()
+    {
+        CenarioDaBancaQueJulga cenario = await DecididoAntesDeIntegrarQuemAvaliouAsync();
+
+        JulgamentoDeRecursoParaABancaDto consulta = (await cenario.ConsultarAsync()).ValorEsperado();
+
+        consulta.DecisaoDoRecurso!.Justificativa.Should().Be(CenarioDaBancaQueJulga.Justificativa);
+        Received.InOrder(() =>
+        {
+            _ = cenario.Acesso.RegistrarParaCadaAsync(Arg.Any<DecisaoPermitida>(), ResourceTiposSelecao.Inscricao,
+                Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Single() == cenario.Julgamento.InscricaoId),
+                resourceEhInscricao: true, Arg.Any<CancellationToken>());
+            _ = cenario.Cifrador.DecifrarAsync(Arg.Any<TextoSensivelCifrado>(), Arg.Any<CancellationToken>());
+        });
+    }
+
+    [Fact(DisplayName = "Sem conseguir registrar o acesso ao julgamento decidido, a consulta falha sem decifrar nem ler dado da pessoa")]
+    public async Task Decidido_RegistroFalha_NadaEhDecifrado()
+    {
+        CenarioDaBancaQueJulga cenario = await DecididoAntesDeIntegrarQuemAvaliouAsync();
+        cenario.Acesso.RegistrarParaCadaAsync(Arg.Any<DecisaoPermitida>(), Arg.Any<string>(), Arg.Any<IReadOnlyCollection<Guid>>(),
+                Arg.Any<bool>(), Arg.Any<CancellationToken>())
+            .ThrowsAsync(new RegistroDeAcessoNaoGravadoException(new InvalidOperationException("falha de teste")));
+
+        await cenario.Invoking(static julgado => julgado.ConsultarAsync()).Should().ThrowAsync<RegistroDeAcessoNaoGravadoException>();
+
+        cenario.Cifrador.ReceivedCalls().Should().BeEmpty();
+        cenario.Identificacao.ReceivedCalls().Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "Na lista e no total, o julgamento decidido de quem um integrante avaliou aparece, e o pendente não")]
+    public async Task Decidido_NaListaENoTotal()
+    {
+        CenarioDaBancaQueJulga cenario = await DecididoAntesDeIntegrarQuemAvaliouAsync();
+        JulgamentoDeRecurso pendente = PendenteDeOutraPessoa(cenario);
+        cenario.AnalisesDaChamada(
+            (cenario.Julgamento.InscricaoId, [cenario.Vice.Pessoa]), (pendente.InscricaoId, [cenario.Vice.Pessoa]));
+
+        ListarJulgamentosDeRecursoDaBancaResult lista = await ListarAsync(cenario, cenario.Julgamento, pendente);
+
+        lista.Items.Should().ContainSingle().Which.Id.Should().Be(cenario.Julgamento.Id);
+        lista.Total.Should().Be(1);
+    }
+
+    [Theory(DisplayName = "No julgamento decidido, o ato da banca com quem avaliou é recusado porque o julgamento está concluído")]
+    [InlineData("propor", false)]
+    [InlineData("votar", false)]
+    [InlineData("encerrar", false)]
+    [InlineData("devolver", false)]
+    [InlineData("decidir", false)]
+    [InlineData("assumir", true)]
+    [InlineData("atribuir", true)]
+    public async Task Decidido_AtosRecusadosPorConcluido(string ato, bool umaSoPessoa)
+    {
+        CenarioDaBancaQueJulga cenario = await DecididoAntesDeIntegrarQuemAvaliouAsync(umaSoPessoa);
+
+        IEnumerable<string> recusas = (await AtoAsync(cenario, ato)).Select(static recusa => recusa.Error.Code);
+
+        recusas.Should().Contain(JulgamentoDeRecursoErrorCodes.JulgamentoConcluido).And.NotContain(SemPermissao);
+        cenario.UnidadeDeTrabalho.ReceivedCalls().Should().BeEmpty();
+    }
+
+    // A banca decide quando quem avaliou não a integra; só depois a pessoa que avaliou está entre os integrantes.
+    private static async Task<CenarioDaBancaQueJulga> DecididoAntesDeIntegrarQuemAvaliouAsync(bool umaSoPessoa = false)
+    {
+        CenarioDaBancaQueJulga cenario = CenarioDaBancaQueJulga.DeUmaChamada(umaSoPessoa: umaSoPessoa);
+        MotivoDeDecisaoDoProcesso motivo = cenario.Motivo(SentidoDoMotivo.Desfavoravel);
+        cenario.Escolher(motivo);
+        cenario.Avaliaram(DeFora);
+        await (umaSoPessoa ? AssumirEProporAsync(cenario) : cenario.VotarPropostaAsync(SentidoDoMotivo.Desfavoravel));
+        (await cenario.DecidirAsync(motivo.MotivoDeDecisaoOrigemId)).ValorEsperado();
+
+        cenario.Avaliaram(cenario.Vice.Pessoa);
+        cenario.Cifrador.ClearReceivedCalls();
+        cenario.Identificacao.ClearReceivedCalls();
+        cenario.UnidadeDeTrabalho.ClearReceivedCalls();
+        return cenario;
+    }
+
+    private static async Task AssumirEProporAsync(CenarioDaBancaQueJulga cenario)
+    {
+        cenario.Atua(cenario.Integrante);
+        (await AssumirAsync(cenario)).ValorEsperado();
+        (await cenario.RegistrarPropostaAsync()).ValorEsperado();
+    }
+
+    private static JulgamentoDeRecurso PendenteDeOutraPessoa(CenarioDaBancaQueJulga cenario)
+    {
+        JulgamentoDeRecurso pendente = JulgamentoDeRecurso.Abrir(
+            cenario.Julgamento.ProcessoSeletivoId, Guid.CreateVersion7(), cenario.Julgamento.Contestada, BancaDeTeste.Dia(0));
+        pendente.Encaminhar(CenarioDaBancaQueJulga.BancaId, cenario.VersaoRegente.Id, BancaDeTeste.Dia(0)).ValorEsperado();
+        return pendente;
+    }
+
+    // A página e o total saem dos julgamentos que o filtro deixa passar.
+    private static async Task<ListarJulgamentosDeRecursoDaBancaResult> ListarAsync(
+        CenarioDaBancaQueJulga cenario, params JulgamentoDeRecurso[] daBanca)
+    {
+        cenario.Julgamentos.ListarEncaminhadosABancaAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(daBanca);
+        cenario.Julgamentos.ListarDaBancaAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<FiltroDaListaDeJulgamentos>(),
+                Arg.Any<PaginaPedida>(), Arg.Any<CancellationToken>())
+            .Returns(pedido => Pagina(daBanca, pedido.Arg<FiltroDaListaDeJulgamentos>()));
+        ListarJulgamentosDeRecursoDaBancaQuery consulta = new(cenario.Julgamento.ProcessoSeletivoId, cenario.Ato,
+            Situacao: null, new(null, null, 10, PaginationDirection.Next, IncluirTotal: true));
+
+        return (await ListarJulgamentosDeRecursoDaBancaQueryHandler.Handle(consulta, cenario.Julgamentos, cenario.Montagem,
+            cenario.AcessoAoJulgamento, cenario.Relogio, cenario.Protegidos, CancellationToken.None)).ValorEsperado();
+    }
+
+    private static PaginaDeJulgamentos Pagina(JulgamentoDeRecurso[] daBanca, FiltroDaListaDeJulgamentos filtro)
+    {
+        JulgamentoDeRecurso[] itens = [.. daBanca.Where(julgamento => filtro.SoEstes!.Contains(julgamento.Id))];
+        return new(itens, null, null, itens.Length, filtro.InstanteSeForAPrimeiraPagina);
     }
 
     private static Task<Result<ReciboDaAssuncaoDoRecursoDto>> AssumirAsync(CenarioDaBancaQueJulga cenario) =>

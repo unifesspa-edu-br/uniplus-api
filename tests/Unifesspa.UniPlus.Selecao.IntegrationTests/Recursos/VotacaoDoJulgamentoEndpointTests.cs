@@ -78,7 +78,7 @@ public sealed class VotacaoDoJulgamentoEndpointTests(CascadingFixture fixture)
     }
 
     [Fact(DisplayName = "A consulta só tem os campos previstos e, durante a votação, não mostra a quem não votou o sentido de voto algum")]
-    public async Task Consulta_NaoExpoeDadoDePessoaNemVoto()
+    public async Task Consulta_SoOsCamposPrevistosESemVotoAlheio()
     {
         await using CenarioDaVotacaoPelaApi cenario = await CriarAsync(fixture);
         await LerAsync(cenario.VotarAsync(cenario.Integrante, await cenario.ProporAsync(), Desfavoravel), HttpStatusCode.Created);
@@ -223,8 +223,9 @@ public sealed class VotacaoDoJulgamentoEndpointTests(CascadingFixture fixture)
         using JsonDocument documento = JsonDocument.Parse(corpo);
         JsonElement consulta = documento.RootElement;
         Campos(consulta).Should().BeEquivalentTo(
-            "id", "decisao", "encaminhadoEm", "fimDoPrazoDeRecurso", "situacao", "proposta", "minhaParticipacao", "votacao",
-            "decididoPorUmaPessoa", "motivosAceitos", "atribuicao", "decisaoDoRecurso", "ultimaDevolucao");
+            "id", "numeroInscricao", "nome", "analiseContestada", "decisao", "encaminhadoEm", "fimDoPrazoDeRecurso", "situacao",
+            "proposta", "minhaParticipacao", "votacao", "decididoPorUmaPessoa", "motivosAceitos", "atribuicao", "decisaoDoRecurso",
+            "ultimaDevolucao");
         Campos(consulta.GetProperty("proposta")).Should().BeEquivalentTo("id", "numero", "registradaEm", "melhora");
         Campos(consulta.GetProperty("minhaParticipacao")).Should().BeEquivalentTo(
             "funcao", "voto", "podeVotar", "conduz", "podeEncerrar", "impedimentosDoEncerramento");

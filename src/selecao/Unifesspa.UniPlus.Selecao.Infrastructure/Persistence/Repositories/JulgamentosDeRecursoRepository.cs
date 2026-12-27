@@ -98,6 +98,7 @@ internal sealed class JulgamentosDeRecursoRepository(
         Guid processoSeletivoId, Guid bancaId, CancellationToken cancellationToken = default) =>
         await EncaminhadosABanca(processoSeletivoId, bancaId).AsNoTracking()
             .Include(static julgamento => julgamento.Encaminhamentos)
+            .Include(static julgamento => julgamento.Decisao)
             .AsSingleQuery()
             .ToListAsync(cancellationToken).ConfigureAwait(false);
 

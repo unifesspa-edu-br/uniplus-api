@@ -26,10 +26,13 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.CadastroDeReserva;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos.Julgamento;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.ParecerDosDocumentos;
 using Unifesspa.UniPlus.Testes.Compartilhado;
+
+using Chamada = Unifesspa.UniPlus.Ingresso.Domain.Entities.Chamada;
 
 /// <summary>
 /// Um recurso encaminhado à banca de recurso do edital, que decide com dois votos de três titulares, e os pedidos que a banca faz
@@ -83,7 +86,10 @@ internal sealed class CenarioDaVotacaoPelaApi : IAsyncDisposable
         VinculosDaBanca banca = await processo.BancaDeRecursoAsync();
         JulgamentoDeRecurso julgamento = await JulgamentoComRecursoNoBanco.GravarContraAsync(
             fixture.Factory.Services, processo, PersonasDeTeste.FernandaDrumond, fimDoPrazo,
-            edital.DaChamada ? await DecisaoDeUmaChamadaAsync(processo, materia) : DecisaoDaMateria(materia), banca.BancaId);
+            edital.DaChamada
+                ? await DecisaoDeUmaChamadaAsync(processo, materia)
+                : await JulgamentoComRecursoNoBanco.DecisaoDaFaseAsync(processo, materia),
+            banca.BancaId);
         CenarioDaVotacaoPelaApi cenario = new(fixture, processo, banca, julgamento);
         cenario.Presidencia = await cenario.DesignarAsync(FuncaoNaBanca.Presidencia);
         return cenario;
@@ -97,11 +103,14 @@ internal sealed class CenarioDaVotacaoPelaApi : IAsyncDisposable
         recursos.DeclararImpedimentoDeQuemAvaliou(impedeQuemAvaliou);
     }
 
+    // A consulta da banca diz o número da chamada contestada: ela precisa existir no Ingresso.
     private static async Task<DecisaoContestada> DecisaoDeUmaChamadaAsync(
         CenarioDeDesignacaoParaAutorizacao processo, TipoMotivoDeDecisao materia)
     {
-        FaseCronograma fase = await processo.Contexto.Set<FaseCronograma>().SingleAsync(item => item.ProcessoSeletivoId == processo.ProcessoId);
-        return DecisaoContestada.Criar(LugarDaDecisao.DaFase(fase.TipoFaseOrigemId), materia, alvo: null, chamadaId: Guid.CreateVersion7());
+        Chamada chamada = ProcessoComHabilitacaoDeTeste.NovaChamada(processo.ProcessoId, processo.VersaoId, "fase", 1);
+        processo.Contexto.Set<Chamada>().Add(chamada);
+        await processo.Contexto.SaveChangesAsync();
+        return await JulgamentoComRecursoNoBanco.DecisaoDaFaseAsync(processo, materia, chamada.Id);
     }
 
     /// <summary>
@@ -129,9 +138,6 @@ internal sealed class CenarioDaVotacaoPelaApi : IAsyncDisposable
             Processo.Banca, new PessoaDaBanca(noRecurso.Pessoa.Emissor, noRecurso.Pessoa.ContaId), FuncaoNaBanca.Integrante);
         return (naAnalise, noRecurso);
     }
-
-    private static DecisaoContestada DecisaoDaMateria(TipoMotivoDeDecisao materia) =>
-        DecisaoContestada.Criar(LugarDaDecisao.DaFase(Guid.CreateVersion7()), materia, alvo: null, chamadaId: null);
 
     internal Task<DesignacaoNaBanca> DesignarAsync(FuncaoNaBanca funcao, TitularidadeNaBanca titularidade = TitularidadeNaBanca.Titular) =>
         DesignarComAsync(funcao, titularidade, PermissaoSelecao.RecursosJulgar.Codigo, PermissaoSelecao.RecursosPresidirJulgamento.Codigo);

@@ -6,10 +6,14 @@ using System.Text.Json;
 
 using AwesomeAssertions;
 
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
+using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Host;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
@@ -17,8 +21,12 @@ using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
+
+using Chamada = Unifesspa.UniPlus.Ingresso.Domain.Entities.Chamada;
 
 /// <summary>A lista de julgamentos de recurso da banca, pela API inteira, com permissão, designação e impedimento do banco.</summary>
 [Collection(CascadingCollection.Name)]
@@ -31,8 +39,8 @@ public sealed class JulgamentosDaBancaEndpointTests(CascadingFixture fixture)
 
     private static DateTimeOffset NoPassado => DateTimeOffset.UtcNow.AddHours(-1);
 
-    [Fact(DisplayName = "O item traz a decisão, o prazo e a situação, sem dado de quem recorreu, e a resposta não se guarda")]
-    public async Task Item_SemDadoDePessoa()
+    [Fact(DisplayName = "O item traz quem recorreu, a análise, a decisão, o prazo e a situação, registra a inscrição e não se guarda")]
+    public async Task Item_IdentificaERegistra()
     {
         await using CenarioDeDesignacaoParaAutorizacao cenario = await CenarioAsync();
         VinculosDaBanca banca = await cenario.BancaDeRecursoAsync();
@@ -43,8 +51,69 @@ public sealed class JulgamentosDaBancaEndpointTests(CascadingFixture fixture)
         using HttpResponseMessage resposta = await ConsultarAsync(Rota(cenario, banca), conta);
 
         (resposta.Headers.CacheControl?.NoStore).Should().BeTrue();
-        ExigirOItem((await ItensAsync(resposta)).Should().ContainSingle().Subject, julgamento.Id, fim);
-        RegistrosPorInscricao(conta).Should().BeEmpty("a lista não informa de quem é o recurso");
+        JsonElement item = (await ItensAsync(resposta)).Should().ContainSingle().Subject;
+        ExigirOItem(item, julgamento.Id, fim);
+        await ExigirQuemRecorreuAsync(cenario, item, julgamento.InscricaoId);
+        RegistrosPorInscricao(conta).Should().ContainSingle().Which.InscricaoId.Should().Be(julgamento.InscricaoId);
+    }
+
+    [Fact(DisplayName = "A consulta do julgamento traz o número, o nome e a análise contestada, e registra a inscrição")]
+    public async Task Consulta_IdentificaERegistra()
+    {
+        await using CenarioDeDesignacaoParaAutorizacao cenario = await CenarioAsync();
+        VinculosDaBanca banca = await cenario.BancaDeRecursoAsync();
+        string conta = await DesignadaAsync(cenario, banca);
+        JulgamentoDeRecurso julgamento = await GravarAsync(cenario, PersonasDeTeste.FernandaDrumond, NoFuturo, banca.BancaId);
+
+        using HttpResponseMessage resposta = await ConsultarAsync($"{Rota(cenario, banca)}/{julgamento.Id}", conta);
+
+        string corpo = await resposta.Content.ReadAsStringAsync();
+        resposta.StatusCode.Should().Be(HttpStatusCode.OK, corpo);
+        using JsonDocument consulta = JsonDocument.Parse(corpo);
+        await ExigirQuemRecorreuAsync(cenario, consulta.RootElement, julgamento.InscricaoId);
+        RegistrosPorInscricao(conta).Should().ContainSingle().Which.InscricaoId.Should().Be(julgamento.InscricaoId);
+    }
+
+    [Fact(DisplayName = "No recurso de uma chamada, o item diz a chamada e o número dela, e a inscrição sem nome vem sem o campo")]
+    public async Task DeUmaChamada_SemNome()
+    {
+        await using CenarioDeDesignacaoParaAutorizacao cenario = await CenarioAsync();
+        VinculosDaBanca banca = await cenario.BancaDeRecursoAsync();
+        string conta = await DesignadaAsync(cenario, banca);
+        Chamada chamada = ProcessoComHabilitacaoDeTeste.NovaChamada(cenario.ProcessoId, cenario.VersaoId, "fase", 1);
+        cenario.Contexto.Set<Chamada>().Add(chamada);
+        await cenario.Contexto.SaveChangesAsync();
+        await JulgamentoComRecursoNoBanco.GravarContraAsync(fixture.Factory.Services, cenario, PersonasDeTeste.KevinCarvalho, NoFuturo,
+            await JulgamentoComRecursoNoBanco.DecisaoDaFaseAsync(cenario, chamadaId: chamada.Id), banca.BancaId);
+
+        using HttpResponseMessage resposta = await ConsultarAsync(Rota(cenario, banca), conta);
+
+        JsonElement item = (await ItensAsync(resposta)).Should().ContainSingle().Subject;
+        item.TryGetProperty("nome", out _).Should().BeFalse();
+        JsonElement daChamada = item.GetProperty("analiseContestada").GetProperty("chamada");
+        (daChamada.GetProperty("id").GetGuid(), daChamada.GetProperty("numero").GetInt32()).Should().Be((chamada.Id, 1));
+    }
+
+    [Theory(DisplayName = "Sem conseguir registrar o acesso à inscrição, a lista e a consulta respondem 503 sem dado de quem recorreu")]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task RegistroFalha_Indisponivel(bool deUmJulgamento)
+    {
+        await using CenarioDeDesignacaoParaAutorizacao cenario = await CenarioAsync();
+        VinculosDaBanca banca = await cenario.BancaDeRecursoAsync();
+        string conta = await DesignadaAsync(cenario, banca);
+        JulgamentoDeRecurso julgamento = await GravarAsync(cenario, PersonasDeTeste.FernandaDrumond, NoFuturo, banca.BancaId);
+        await using WebApplicationFactory<HostAssemblyMarker> comFalha = fixture.Factory.WithWebHostBuilder(static construtor =>
+            construtor.ConfigureServices(static servicos => servicos.TrocarServicoDeTeste(
+                ServiceDescriptor.Singleton<IRegistroOperacionalRestrito, RegistroQueFalhaNaInscricao>())));
+        using HttpClient client = comFalha.CreateClient();
+
+        using HttpResponseMessage resposta = await ConsultarComAsync(
+            client, deUmJulgamento ? $"{Rota(cenario, banca)}/{julgamento.Id}" : Rota(cenario, banca), conta);
+
+        string corpo = await resposta.Content.ReadAsStringAsync();
+        resposta.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable, corpo);
+        corpo.Should().NotContain(PersonasDeTeste.NomeSocialFernandaDrumond).And.NotContain(julgamento.InscricaoId.ToString());
     }
 
     [Fact(DisplayName = "A situação é aguardando antes do fim do prazo, pronto depois dele e decidido com a decisão, que continua na lista")]
@@ -242,12 +311,25 @@ public sealed class JulgamentosDaBancaEndpointTests(CascadingFixture fixture)
     private static void ExigirOItem(JsonElement item, Guid julgamentoId, DateTimeOffset fimDoPrazo)
     {
         item.EnumerateObject().Select(static campo => campo.Name).Should().BeEquivalentTo(
-            "id", "decisao", "encaminhadoEm", "fimDoPrazoDeRecurso", "situacao", "decididoPorUmaPessoa", "atribuicao");
+            "id", "numeroInscricao", "nome", "analiseContestada", "decisao", "encaminhadoEm", "fimDoPrazoDeRecurso", "situacao",
+            "decididoPorUmaPessoa", "atribuicao");
         (item.GetProperty("decididoPorUmaPessoa").GetBoolean(), item.GetProperty("atribuicao").ValueKind)
             .Should().Be((false, JsonValueKind.Null));
         item.GetProperty("id").GetGuid().Should().Be(julgamentoId);
         item.GetProperty("decisao").GetProperty("tipoDeDecisao").GetString().Should().Be("CLASSIFICACAO");
         item.GetProperty("fimDoPrazoDeRecurso").GetDateTimeOffset().Should().BeCloseTo(fimDoPrazo, TimeSpan.FromMilliseconds(1));
+    }
+
+    private static async Task ExigirQuemRecorreuAsync(
+        CenarioDeDesignacaoParaAutorizacao cenario, JsonElement julgamento, Guid inscricaoId)
+    {
+        string numero = await cenario.Contexto.ComprovantesInscricao.AsNoTracking()
+            .Where(emitido => emitido.InscricaoId == inscricaoId).Select(static emitido => emitido.NumeroInscricao).SingleAsync();
+        (julgamento.GetProperty("numeroInscricao").GetString(), julgamento.GetProperty("nome").GetString())
+            .Should().Be((numero, PersonasDeTeste.NomeSocialFernandaDrumond));
+        JsonElement analise = julgamento.GetProperty("analiseContestada");
+        analise.EnumerateObject().Select(static campo => campo.Name).Should().Equal("nome");
+        analise.GetProperty("nome").GetString().Should().NotBeNullOrWhiteSpace();
     }
 
     private static string ProximaPagina(HttpResponseMessage resposta)
@@ -292,6 +374,11 @@ public sealed class JulgamentosDaBancaEndpointTests(CascadingFixture fixture)
     private async Task<HttpResponseMessage> ConsultarAsync(string rota, string? conta)
     {
         using HttpClient client = fixture.Factory.CreateClient();
+        return await ConsultarComAsync(client, rota, conta);
+    }
+
+    private static async Task<HttpResponseMessage> ConsultarComAsync(HttpClient client, string rota, string? conta)
+    {
         using HttpRequestMessage pedido = new(HttpMethod.Get, new Uri(rota, UriKind.Relative));
         if (conta is not null)
         {

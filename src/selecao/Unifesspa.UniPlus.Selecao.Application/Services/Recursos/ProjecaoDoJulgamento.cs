@@ -8,12 +8,15 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos.Julgamento;
 
-/// <summary>Leva o julgamento à forma que a banca consulta, sem dado de quem recorreu nem de quem votou.</summary>
+/// <summary>Leva o julgamento à forma que a banca consulta, sem dado de quem votou.</summary>
 internal static class ProjecaoDoJulgamento
 {
-    internal static JulgamentoDeRecursoParaABancaDto ParaABanca(JulgamentoDeRecurso julgamento, CondicoesDoJulgamento condicoes,
-        IReadOnlyList<MotivoDeDecisaoDoProcesso> motivosDaVersao, bool conduz, DateTimeOffset agora) => new(
+    internal static JulgamentoDeRecursoParaABancaDto ParaABanca(JulgamentoDeRecurso julgamento, QuemRecorreu quem,
+        CondicoesDoJulgamento condicoes, IReadOnlyList<MotivoDeDecisaoDoProcesso> motivosDaVersao, bool conduz, DateTimeOffset agora) => new(
         julgamento.Id,
+        quem.NumeroInscricao,
+        quem.Nome,
+        quem.AnaliseContestada,
         ProjecaoDoRecurso.Decisao(julgamento.Contestada),
         julgamento.EncaminhamentoAtual!.EncaminhadoEm,
         condicoes.FimDoPrazo,
