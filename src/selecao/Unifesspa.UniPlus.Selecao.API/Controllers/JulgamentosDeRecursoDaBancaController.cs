@@ -17,7 +17,10 @@ using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Queries.Recursos;
 
-/// <summary>Os julgamentos de recurso da banca: a consulta, a proposta, o voto, o encerramento, a devolução e a decisão.</summary>
+/// <summary>
+/// Os julgamentos de recurso da banca: a consulta, as pessoas que podem receber o recurso, a proposta, o voto, o encerramento, a
+/// devolução e a decisão.
+/// </summary>
 [ApiController]
 [Authorize]
 [Route("processos-seletivos/{processoSeletivoId:guid}/fases/{faseId:guid}/bancas/{bancaId:guid}")]
@@ -85,9 +88,39 @@ public sealed class JulgamentosDeRecursoDaBancaController(ICommandBus commandBus
     }
 
     /// <summary>
+    /// Lista quem pode receber agora o recurso: quem está em exercício na banca, não tem inscrição enviada no processo e ainda não
+    /// está com ele. Vem a presidência, a vice-presidência e os demais, em ordem alfabética, com a função que cada pessoa exerce.
+    /// A lista é vazia onde a banca vota, no julgamento decidido e quando o sistema não sabe aplicar a regra da banca. Cabe a quem
+    /// conduz o julgamento, na presidência ou na vice.
+    /// </summary>
+    /// <param name="processoSeletivoId">O processo seletivo.</param>
+    /// <param name="faseId">A fase da banca.</param>
+    /// <param name="bancaId">A banca que julga o recurso.</param>
+    /// <param name="julgamentoId">O julgamento.</param>
+    /// <param name="cancellationToken">Token de cancelamento.</param>
+    [HttpGet("julgamentos-de-recurso/{julgamentoId:guid}/pessoas-que-podem-receber")]
+    [EndpointName("ListarPessoasQuePodemReceberORecurso")]
+    [ExigeAtoDaBancaDeRecurso(PermissaoSelecao.RecursosPresidirJulgamento)]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [VendorMediaType(Resource = "pessoa-que-pode-receber-o-recurso", Versions = [1])]
+    [ProducesResponseType(typeof(IEnumerable<PessoaQuePodeReceberORecursoDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status406NotAcceptable)]
+    public async Task<IActionResult> ListarPessoasQuePodemReceber(
+        Guid processoSeletivoId, Guid faseId, Guid bancaId, Guid julgamentoId, CancellationToken cancellationToken)
+    {
+        Result<IReadOnlyList<PessoaQuePodeReceberORecursoDto>> resultado = await queryBus.Send(
+            new ListarPessoasQuePodemReceberORecursoQuery(processoSeletivoId, AtoDaBancaNaRequisicao.Ato(HttpContext), julgamentoId),
+            cancellationToken).ConfigureAwait(false);
+        return resultado.IsSuccess ? Ok(resultado.Value) : resultado.ToActionResult(mapper);
+    }
+
+    /// <summary>
     /// Registra a proposta de decisão. Ela ainda não leva correção de notas: no recurso contra nota, gabarito ou classificação, ela
     /// não melhora o resultado; nos demais, melhora. A nova substitui a anterior, cujos votos deixam de valer. Na banca que vota,
-    /// cabe a quem conduz o julgamento; onde uma só pessoa decide, a quem está designado em exercício na banca.
+    /// cabe a quem conduz o julgamento; onde uma só pessoa decide, a quem está com o recurso.
     /// </summary>
     /// <param name="processoSeletivoId">O processo seletivo.</param>
     /// <param name="faseId">A fase da banca.</param>
@@ -196,7 +229,7 @@ public sealed class JulgamentosDeRecursoDaBancaController(ICommandBus commandBus
     /// <summary>
     /// Devolve a proposta, com a justificativa, para que se registre outra: por defeito visto antes do encerramento da votação, ou
     /// porque a votação foi favorável e a proposta não melhora o resultado. Na banca que vota, cabe a quem conduz o julgamento; onde
-    /// uma só pessoa decide, a quem está designado em exercício na banca.
+    /// uma só pessoa decide, a quem está com o recurso.
     /// </summary>
     /// <param name="processoSeletivoId">O processo seletivo.</param>
     /// <param name="faseId">A fase da banca.</param>
@@ -235,7 +268,7 @@ public sealed class JulgamentosDeRecursoDaBancaController(ICommandBus commandBus
     /// <summary>
     /// Decide o recurso com um dos motivos do edital e a justificativa, e conclui o julgamento. Na banca que vota, o sentido é o
     /// apurado na votação, e decide quem conduz o julgamento; onde uma só pessoa decide, o sentido é o do motivo, e decide quem
-    /// está designado em exercício na banca. A decisão não muda depois de registrada.
+    /// está com o recurso. A decisão não muda depois de registrada.
     /// </summary>
     /// <param name="processoSeletivoId">O processo seletivo.</param>
     /// <param name="faseId">A fase da banca.</param>

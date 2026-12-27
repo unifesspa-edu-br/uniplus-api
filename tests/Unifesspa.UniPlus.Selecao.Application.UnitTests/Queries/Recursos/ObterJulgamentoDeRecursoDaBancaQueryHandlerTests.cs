@@ -102,10 +102,11 @@ public sealed class ObterJulgamentoDeRecursoDaBancaQueryHandlerTests
         await _cenario.Acesso.DidNotReceive().AvaliarAsync(Arg.Any<PermissionRequirement>(), Arg.Any<ResourceContext?>(), Arg.Any<CancellationToken>());
     }
 
-    [Fact(DisplayName = "Onde uma só pessoa decide, a consulta o diz, sem lugar com voto nem votos, e a condução vem da permissão de julgar")]
+    [Fact(DisplayName = "Onde uma só pessoa decide, a consulta o diz, sem lugar com voto nem votos, e conduz quem está com o recurso")]
     public async Task UmaSoPessoaDecide_SemVotacao()
     {
         CenarioDaBancaQueJulga cenario = CenarioDaBancaQueJulga.DeUmaSoPessoa();
+        cenario.Entregar(cenario.Presidencia);
         (await cenario.RegistrarPropostaAsync()).IsSuccess.Should().BeTrue();
         cenario.Acesso.ClearReceivedCalls();
 
@@ -126,11 +127,57 @@ public sealed class ObterJulgamentoDeRecursoDaBancaQueryHandlerTests
     {
         CenarioDaBancaQueJulga cenario = vigenteDeUmaSoPessoa ? new() : CenarioDaBancaQueJulga.DeUmaSoPessoa();
         cenario.Ato = cenario.Ato with { UmaSoPessoaDecide = vigenteDeUmaSoPessoa };
+        if (!vigenteDeUmaSoPessoa) { cenario.Entregar(cenario.Presidencia); }
         (await cenario.ConsultarAsync()).ValorEsperado().MinhaParticipacao.Conduz.Should().BeTrue();
 
         cenario.Negar(vigenteDeUmaSoPessoa ? PermissaoSelecao.RecursosPresidirJulgamento : PermissaoSelecao.RecursosJulgar);
 
         (await cenario.ConsultarAsync()).ValorEsperado().MinhaParticipacao.Conduz.Should().BeFalse();
+    }
+
+    [Fact(DisplayName = "Onde uma só pessoa decide, a consulta diz se o recurso está livre, com quem consulta ou com outra pessoa")]
+    public async Task UmaSoPessoaDecide_ComQuemEstaORecurso()
+    {
+        CenarioDaBancaQueJulga cenario = CenarioDaBancaQueJulga.DeUmaSoPessoa();
+        await ConferirAtribuicaoAsync(cenario, null, "LIVRE", conduz: false);
+
+        AtribuicaoDoJulgamento atribuicao = cenario.Entregar(cenario.Integrante);
+
+        await ConferirAtribuicaoAsync(cenario, atribuicao.Id, "COM_OUTRA_PESSOA", conduz: false);
+        cenario.Atua(cenario.Integrante);
+        await ConferirAtribuicaoAsync(cenario, atribuicao.Id, "COM_VOCE", conduz: true);
+    }
+
+    [Theory(DisplayName = "A consulta diz que se pode assumir o recurso livre só quando o edital deixa o avaliador escolher")]
+    [InlineData("ESCOLHA_DO_AVALIADOR", true)]
+    [InlineData("MANUAL", false)]
+    [InlineData("AUTOMATICA", false)]
+    public async Task UmaSoPessoaDecide_PodeAssumir(string forma, bool esperado)
+    {
+        CenarioDaBancaQueJulga cenario = CenarioDaBancaQueJulga.DeUmaSoPessoa(forma: forma);
+
+        (await cenario.ConsultarAsync()).ValorEsperado().Atribuicao!.PodeAssumir.Should().Be(esperado);
+    }
+
+    [Fact(DisplayName = "Com o recurso já atribuído, a consulta não diz que se pode assumir, nem a quem está com ele")]
+    public async Task UmaSoPessoaDecide_RecursoAtribuido_NaoSeAssume()
+    {
+        CenarioDaBancaQueJulga cenario = CenarioDaBancaQueJulga.DeUmaSoPessoa();
+        cenario.Entregar(cenario.Integrante);
+
+        (await cenario.ConsultarAsync()).ValorEsperado().Atribuicao!.PodeAssumir.Should().BeFalse();
+        cenario.Atua(cenario.Integrante);
+        (await cenario.ConsultarAsync()).ValorEsperado().Atribuicao!.PodeAssumir.Should().BeFalse();
+    }
+
+    [Fact(DisplayName = "Onde a banca vota, a consulta não informa atribuição")]
+    public async Task BancaQueVota_SemAtribuicao() => (await ConsultarAsync()).Atribuicao.Should().BeNull();
+
+    private static async Task ConferirAtribuicaoAsync(CenarioDaBancaQueJulga cenario, Guid? id, string situacao, bool conduz)
+    {
+        JulgamentoDeRecursoParaABancaDto consulta = (await cenario.ConsultarAsync()).ValorEsperado();
+        (consulta.Atribuicao!.Id, consulta.Atribuicao.Situacao.Codigo, consulta.MinhaParticipacao.Conduz)
+            .Should().Be((id, situacao, conduz));
     }
 
     [Fact(DisplayName = "Só vêm os motivos da versão que rege o julgamento que servem à decisão contestada")]
@@ -178,7 +225,7 @@ public sealed class ObterJulgamentoDeRecursoDaBancaQueryHandlerTests
 
         Campos(resposta).Should().BeEquivalentTo(
             "Id", "Decisao", "EncaminhadoEm", "FimDoPrazoDeRecurso", "Situacao", "Proposta", "MinhaParticipacao", "Votos",
-            "DecididoPorUmaPessoa", "MotivosAceitos");
+            "DecididoPorUmaPessoa", "MotivosAceitos", "Atribuicao");
         Campos(resposta["Proposta"]).Should().BeEquivalentTo("Id", "Numero", "RegistradaEm", "Melhora", "SentidoApurado");
         Campos(resposta["MinhaParticipacao"]).Should().BeEquivalentTo("Funcao", "Voto", "PodeVotar", "Conduz");
         Campos(resposta["Votos"]![0]).Should().BeEquivalentTo("Funcao", "Registrados", "Faltam");

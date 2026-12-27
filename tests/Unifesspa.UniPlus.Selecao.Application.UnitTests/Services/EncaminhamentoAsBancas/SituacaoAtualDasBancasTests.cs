@@ -46,7 +46,9 @@ public sealed class SituacaoAtualDasBancasTests
         SituacaoDaBancaAgora situacao = (await LerAsync(Analise(null, banca)))[banca.Id];
 
         situacao.Pronta.Should().BeTrue();
-        situacao.Integrantes.Should().Equal(new("Pessoa a", FuncaoNaBanca.Presidencia), new IntegranteEmExercicio("Pessoa b", FuncaoNaBanca.Integrante));
+        situacao.Integrantes.Should().Equal(
+            new(titulares[0].Id, "Pessoa a", FuncaoNaBanca.Presidencia),
+            new IntegranteEmExercicio(titulares[1].Id, "Pessoa b", FuncaoNaBanca.Integrante));
     }
 
     [Fact(DisplayName = "A banca sem composição não está pronta e vem sem ninguém, sem alterar as demais")]

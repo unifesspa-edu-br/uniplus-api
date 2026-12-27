@@ -177,4 +177,23 @@ public sealed class EncerramentoDaVotacaoDoJulgamentoTests
 
         teste.Encerrar(teste.Vice).Errors.Select(erro => erro.Error.Code).Should().Equal(VotacaoDaBancaErrorCodes.FaltamVotos);
     }
+
+    [Fact]
+    public void Encerrar_QuorumDeTresComUmAusente_EsperaOSuplenteENaoEncerraComDoisVotos()
+    {
+        JulgamentoDeTeste teste = new(JulgamentoDeTeste.QuorumDeTresComNovaVotacao);
+        teste.Propor();
+        teste.Votar(teste.Presidencia, Favoravel);
+        teste.Votar(teste.Vice, Desfavoravel);
+
+        teste.Encerrar(teste.Presidencia).Errors.Select(erro => erro.Error.Code).Should().Equal(VotacaoDaBancaErrorCodes.FaltamVotos);
+        teste.Julgamento.PropostaAtual!.Votacao.Should().BeNull();
+
+        teste.Banca.Substituir(teste.Integrante, teste.Suplente, 2, 9);
+        teste.Votar(teste.Suplente, Favoravel, dia: 3).IsSuccess.Should().BeTrue();
+        VotacaoDoJulgamento? votacao = teste.Encerrar(teste.Presidencia, dia: 3).Value;
+
+        votacao!.SentidoApurado.Should().Be(Favoravel);
+        (votacao.Favoraveis, votacao.Desfavoraveis).Should().Be((2, 1));
+    }
 }

@@ -5374,7 +5374,7 @@
     {
       "codigo": "uniplus.selecao.banca.votacao_do_recurso_ainda_nao_aceita",
       "status": 422,
-      "titulo": "A votação declarada para o recurso ainda não é aceita"
+      "titulo": "O recurso contra o gabarito da prova ainda não é aceito"
     },
     {
       "codigo": "uniplus.selecao.banca.votacao_do_recurso_incompleta",
@@ -9817,6 +9817,16 @@
       "titulo": "Sem permissão para configurar processos na unidade informada"
     },
     {
+      "codigo": "uniplus.selecao.recurso.atribuicao_mudou",
+      "status": 409,
+      "titulo": "A atribuição mudou"
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.banca_com_votacao",
+      "status": 422,
+      "titulo": "Banca com votação"
+    },
+    {
       "codigo": "uniplus.selecao.recurso.banca_sem_votacao",
       "status": 422,
       "titulo": "Banca sem votação"
@@ -9887,6 +9897,11 @@
       "titulo": "Recurso já apresentado"
     },
     {
+      "codigo": "uniplus.selecao.recurso.ja_atribuido",
+      "status": 409,
+      "titulo": "Recurso já atribuído"
+    },
+    {
       "codigo": "uniplus.selecao.recurso.julgamento_concluido",
       "status": 409,
       "titulo": "Julgamento já decidido"
@@ -9922,9 +9937,19 @@
       "titulo": "Recurso não apresentado"
     },
     {
+      "codigo": "uniplus.selecao.recurso.nao_esta_com_voce",
+      "status": 409,
+      "titulo": "Recurso não está com você"
+    },
+    {
       "codigo": "uniplus.selecao.recurso.nao_participou_do_resultado",
       "status": 422,
       "titulo": "Você não participou deste resultado"
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.nao_permite_assumir",
+      "status": 422,
+      "titulo": "Banca sem escolha de recurso"
     },
     {
       "codigo": "uniplus.selecao.recurso.prazo_em_curso",
@@ -9994,7 +10019,7 @@
     {
       "codigo": "uniplus.selecao.recurso.votacao_sem_maioria",
       "status": 422,
-      "titulo": "Votação sem maioria"
+      "titulo": "Votação sem resultado"
     },
     {
       "codigo": "uniplus.selecao.recurso.voto_sem_proposta",
@@ -10709,7 +10734,7 @@
     {
       "codigo": "uniplus.selecao.votacao.sem_lugar",
       "status": 422,
-      "titulo": "Você não vota nesta avaliação"
+      "titulo": "Você não vota nesta banca"
     },
     {
       "codigo": "uniplus.selecao.votacao.sentido_invalido",

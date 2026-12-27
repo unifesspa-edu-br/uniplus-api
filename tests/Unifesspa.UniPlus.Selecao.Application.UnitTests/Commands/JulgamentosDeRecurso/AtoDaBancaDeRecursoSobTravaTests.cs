@@ -89,6 +89,7 @@ public sealed class AtoDaBancaDeRecursoSobTravaTests
     public async Task AtoIndividual_Atendida()
     {
         CenarioDaBancaQueJulga cenario = CenarioDaBancaQueJulga.DeUmaSoPessoa();
+        cenario.Entregar(cenario.Presidencia);
 
         (await cenario.RegistrarPropostaAsync()).IsSuccess.Should().BeTrue();
 

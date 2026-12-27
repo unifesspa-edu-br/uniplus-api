@@ -24,6 +24,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 /// Se uma só pessoa decide o recurso, sem votação: não há voto nem encerramento, e a proposta se decide direto.
 /// </param>
 /// <param name="MotivosAceitos">Os motivos do edital com que este julgamento pode ser decidido.</param>
+/// <param name="Atribuicao">Com quem está o recurso onde uma só pessoa decide; nulo onde a banca vota.</param>
 public sealed record JulgamentoDeRecursoParaABancaDto(
     Guid Id,
     DecisaoContestadaDto Decisao,
@@ -34,7 +35,14 @@ public sealed record JulgamentoDeRecursoParaABancaDto(
     ParticipacaoNoJulgamentoDto MinhaParticipacao,
     IReadOnlyList<VotosDaFuncaoDto> Votos,
     bool DecididoPorUmaPessoa,
-    IReadOnlyList<MotivoAceitoNoJulgamentoDto> MotivosAceitos);
+    IReadOnlyList<MotivoAceitoNoJulgamentoDto> MotivosAceitos,
+    AtribuicaoNoJulgamentoDto? Atribuicao);
+
+/// <summary>Com quem está o recurso, sem dizer o nome da outra pessoa.</summary>
+public sealed record AtribuicaoNoJulgamentoDto(
+    [property: Description("A atribuição que vale, informada ao passar o recurso a alguém; nula quando ele está livre.")] Guid? Id,
+    CodigoComRotulo<SituacaoDaAtribuicaoDoRecurso> Situacao,
+    [property: Description("Se quem consulta pode, agora, assumir o recurso.")] bool PodeAssumir);
 
 /// <summary>A proposta que a banca vota ou que uma só pessoa decide.</summary>
 public sealed record PropostaDoJulgamentoDto(
@@ -49,7 +57,8 @@ public sealed record ParticipacaoNoJulgamentoDto(
     [property: Description("A função por que a pessoa vota ou votou; nula quando ela não tem lugar com voto.")] CodigoComRotulo<FuncaoNaBanca>? Funcao,
     [property: Description("O voto que ela deu na proposta atual; nulo quando não votou.")] CodigoComRotulo<SentidoDoMotivo>? Voto,
     [property: Description("Se ela pode, agora, votar ou mudar o próprio voto.")] bool PodeVotar,
-    [property: Description("Se ela pode registrar a proposta, devolvê-la e decidir; na banca que vota, também encerra a votação.")] bool Conduz);
+    [property: Description("Se ela pode registrar a proposta, devolvê-la e decidir; na banca que vota, também encerra a votação. "
+        + "Onde uma só pessoa decide, só quando o recurso está com ela.")] bool Conduz);
 
 /// <summary>Os votos de uma função da banca, sem dizer de quem são nem o sentido deles.</summary>
 public sealed record VotosDaFuncaoDto(

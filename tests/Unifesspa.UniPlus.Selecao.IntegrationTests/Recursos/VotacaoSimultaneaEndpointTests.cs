@@ -118,18 +118,89 @@ public sealed class VotacaoSimultaneaEndpointTests(CascadingFixture fixture)
     [Fact(DisplayName = "Onde uma só pessoa decide, de duas decisões ao mesmo tempo uma é gravada e a outra recebe que o julgamento já tem decisão")]
     public async Task DuasDecisoesDeUmaSoPessoaJuntas()
     {
-        await using CenarioDaVotacaoPelaApi cenario = await CriarAsync(
-            fixture, DecisaoPorUmaSoPessoaEndpointTests.UmaSoPessoaDecide(), TipoMotivoDeDecisao.AnaliseDocumental);
+        await using CenarioDaVotacaoPelaApi cenario = await CriarComUmaSoPessoaAsync();
+        await LerAsync(cenario.AssumirAsync(cenario.Integrante), HttpStatusCode.Created);
         Guid proposta = await cenario.PropostaRegistradaAsync(cenario.Integrante);
         Guid motivo = await cenario.EscolherMotivoAsync();
 
         (HttpStatusCode Status, string Corpo)[] respostas = await JuntosAsync(cenario,
             () => cenario.DecidirAsync(cenario.Integrante, proposta, motivo),
-            () => cenario.DecidirAsync(cenario.Vice, proposta, motivo));
+            () => cenario.DecidirAsync(cenario.Integrante, proposta, motivo));
 
         respostas.Should().ContainSingle(static resposta => resposta.Status == HttpStatusCode.Created);
         respostas.Should().ContainSingle(static resposta => resposta.Status == HttpStatusCode.Conflict)
             .Which.Corpo.Should().Contain(JulgamentoDeRecursoErrorCodes.JulgamentoConcluido);
+    }
+
+    [Fact(DisplayName = "De duas pessoas que assumem o mesmo recurso ao mesmo tempo, uma fica com ele e a outra recebe que ele já está atribuído")]
+    public async Task DuasAssuncoesJuntas()
+    {
+        await using CenarioDaVotacaoPelaApi cenario = await CriarComUmaSoPessoaAsync();
+
+        (HttpStatusCode Status, string Corpo)[] respostas = await JuntosAsync(cenario,
+            () => cenario.AssumirAsync(cenario.Integrante),
+            () => cenario.AssumirAsync(cenario.Vice));
+
+        respostas.Should().ContainSingle(static resposta => resposta.Status == HttpStatusCode.Created);
+        respostas.Should().ContainSingle(static resposta => resposta.Status == HttpStatusCode.Conflict)
+            .Which.Corpo.Should().Contain(JulgamentoDeRecursoErrorCodes.JaAtribuido);
+        (await cenario.JulgamentoGravadoAsync()).Atribuicoes.Should().ContainSingle();
+    }
+
+    [Fact(DisplayName = "De duas passagens do recurso feitas sobre a mesma atribuição, uma é gravada e a outra recebe que a atribuição mudou")]
+    public async Task DuasPassagensJuntas()
+    {
+        await using CenarioDaVotacaoPelaApi cenario = await CriarComUmaSoPessoaAsync();
+        Guid primeira = await PassarAoIntegranteAsync(cenario);
+
+        (HttpStatusCode Status, string Corpo)[] respostas = await JuntosAsync(cenario,
+            () => cenario.AtribuirAsync(cenario.Presidencia, cenario.Vice.Id, primeira),
+            () => cenario.AtribuirAsync(cenario.Vice, cenario.Presidencia.Id, primeira));
+
+        ExigirSoUmAceito(respostas, JulgamentoDeRecursoErrorCodes.AtribuicaoMudou, JulgamentoDeRecursoErrorCodes.AtribuicaoMudou);
+        IReadOnlyList<AtribuicaoDoJulgamento> gravadas = (await cenario.JulgamentoGravadoAsync()).Atribuicoes;
+        gravadas.Should().HaveCount(2);
+        gravadas.Should().ContainSingle(atribuicao => atribuicao.AtribuicaoAnteriorId == primeira);
+    }
+
+    [Fact(DisplayName = "Da decisão e da passagem do recurso pedidas ao mesmo tempo, só uma é aceita")]
+    public async Task DecisaoEPassagemJuntas()
+    {
+        await using CenarioDaVotacaoPelaApi cenario = await CriarComUmaSoPessoaAsync();
+        Guid primeira = await PassarAoIntegranteAsync(cenario);
+        Guid proposta = await cenario.PropostaRegistradaAsync(cenario.Integrante);
+        Guid motivo = await cenario.EscolherMotivoAsync();
+
+        (HttpStatusCode Status, string Corpo)[] respostas = await JuntosAsync(cenario,
+            () => cenario.DecidirAsync(cenario.Integrante, proposta, motivo),
+            () => cenario.AtribuirAsync(cenario.Presidencia, cenario.Vice.Id, primeira));
+
+        await ExigirSoADecisaoOuAPassagemAsync(cenario, respostas);
+    }
+
+    private static async Task ExigirSoADecisaoOuAPassagemAsync(
+        CenarioDaVotacaoPelaApi cenario, (HttpStatusCode Status, string Corpo)[] respostas)
+    {
+        bool decidiu = ExigirSoUmAceito(
+            respostas, JulgamentoDeRecursoErrorCodes.NaoEstaComVoce, JulgamentoDeRecursoErrorCodes.JulgamentoConcluido);
+        JulgamentoDeRecurso gravado = await cenario.JulgamentoGravadoAsync();
+        (gravado.Decisao is not null, gravado.AtribuicaoVigente!.DesignacaoId)
+            .Should().Be((decidiu, decidiu ? cenario.Integrante.Id : cenario.Vice.Id));
+    }
+
+    [Fact(DisplayName = "Entre assumir e passar o recurso livre ao mesmo tempo, só um pedido é aceito, e o outro recebe a própria recusa")]
+    public async Task AssuncaoEPassagemJuntas()
+    {
+        await using CenarioDaVotacaoPelaApi cenario = await CriarComUmaSoPessoaAsync();
+
+        (HttpStatusCode Status, string Corpo)[] respostas = await JuntosAsync(cenario,
+            () => cenario.AssumirAsync(cenario.Integrante),
+            () => cenario.AtribuirAsync(cenario.Presidencia, cenario.Vice.Id));
+
+        bool assumiu = ExigirSoUmAceito(
+            respostas, JulgamentoDeRecursoErrorCodes.JaAtribuido, JulgamentoDeRecursoErrorCodes.AtribuicaoMudou);
+        (await cenario.JulgamentoGravadoAsync()).Atribuicoes.Should().ContainSingle()
+            .Which.DesignacaoId.Should().Be(assumiu ? cenario.Integrante.Id : cenario.Vice.Id);
     }
 
     [Fact(DisplayName = "A decisão pedida enquanto a classificação é calculada espera o cálculo terminar para ser gravada")]
@@ -178,6 +249,31 @@ public sealed class VotacaoSimultaneaEndpointTests(CascadingFixture fixture)
 
         respostas.Should().AllSatisfy(static resposta => resposta.Status.Should().Be(HttpStatusCode.Created, resposta.Corpo));
         (await cenario.JulgamentoGravadoAsync()).Propostas.Select(static gravada => gravada.Numero).Should().BeEquivalentTo([1, 2]);
+    }
+
+    private Task<CenarioDaVotacaoPelaApi> CriarComUmaSoPessoaAsync() => CriarAsync(
+        fixture, DecisaoPorUmaSoPessoaEndpointTests.UmaSoPessoaDecide(), TipoMotivoDeDecisao.AnaliseDocumental,
+        "ESCOLHA_DO_AVALIADOR");
+
+    private static async Task<Guid> PassarAoIntegranteAsync(CenarioDaVotacaoPelaApi cenario) =>
+        (await LerAsync(cenario.AtribuirAsync(cenario.Presidencia, cenario.Integrante.Id), HttpStatusCode.Created))
+            .GetProperty("atribuicaoId").GetGuid();
+
+    /// <summary>
+    /// Confere que só um dos dois pedidos é aceito e que o outro recebe a recusa dele, e diz se o aceito é o primeiro. A ordem em
+    /// que o banco os atende não é fixa.
+    /// </summary>
+    private static bool ExigirSoUmAceito(
+        (HttpStatusCode Status, string Corpo)[] respostas, string recusaDoPrimeiro, string recusaDoSegundo)
+    {
+        bool aceitouOPrimeiro = respostas[0].Status == HttpStatusCode.Created;
+        (HttpStatusCode Status, string Corpo) aceito = respostas[aceitouOPrimeiro ? 0 : 1];
+        (HttpStatusCode Status, string Corpo) recusado = respostas[aceitouOPrimeiro ? 1 : 0];
+
+        aceito.Status.Should().Be(HttpStatusCode.Created, aceito.Corpo);
+        recusado.Status.Should().Be(HttpStatusCode.Conflict, recusado.Corpo);
+        recusado.Corpo.Should().Contain(aceitouOPrimeiro ? recusaDoSegundo : recusaDoPrimeiro);
+        return aceitouOPrimeiro;
     }
 
     /// <summary>Envia os pedidos com o processo travado e solta a trava quando todos esperam por ela. As respostas vêm na ordem dos pedidos.</summary>

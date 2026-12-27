@@ -20,11 +20,13 @@ using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Queries.Recursos;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
+using Unifesspa.UniPlus.Selecao.Application.Services.AtribuicaoDosCadastros;
 using Unifesspa.UniPlus.Selecao.Application.Services.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos.Julgamento;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ComposicaoDasBancas;
@@ -37,6 +39,7 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 /// Um recurso contra a classificação, encaminhado à banca de três integrantes do edital publicado em produção, com quórum de dois
 /// votos. O prazo de recurso terminou no dia 1, o relógio está no dia 2 e quem atua é a presidência, com acesso permitido. Com
 /// outro tipo de decisão, o recurso contesta essa decisão da mesma fase; na da classificação a proposta não melhora o resultado.
+/// As três pessoas estão em exercício na banca e nenhuma tem inscrição no processo.
 /// </summary>
 internal sealed class CenarioDaBancaQueJulga
 {
@@ -57,13 +60,19 @@ internal sealed class CenarioDaBancaQueJulga
         VersaoRegente = RecursoContraAClassificacaoDoPsr.Edital(Julgamento.ProcessoSeletivoId, edital ?? EditalComABanca());
         Ato = new(VersaoRegente.Id, new UnidadeDaFase(Guid.CreateVersion7(), Guid.CreateVersion7()), Guid.CreateVersion7(),
             VinculosDaBanca.From(Guid.CreateVersion7(), BancaId, null, VersaoRegente.Id).Value!);
-        Receber(FimDoPrazo);
-        Julgamento.Encaminhar(BancaId, VersaoRegente.Id, BancaDeTeste.Dia(0));
-        Montagem = new(new ConfiguracaoVigenteDoProcesso(Processos, leituraDoEdital ?? new EnvelopeCodec()), Prazos, Composicoes, Motivos, Usuario);
+        ReceberEEncaminhar();
+        Montagem = new(new ConfiguracaoVigenteDoProcesso(Processos, leituraDoEdital ?? new EnvelopeCodec()), Prazos, Composicoes,
+            Designacoes, Motivos, Usuario);
         Cifrador.CifrarAsync(Arg.Any<TextoSensivel>(), Arg.Any<CancellationToken>()).Returns(JustificativaCifrada);
         ResponderAsLeituras();
         Atua(Presidencia);
         Permitir(ResultadoDoAcesso.Permitido);
+    }
+
+    private void ReceberEEncaminhar()
+    {
+        Receber(FimDoPrazo);
+        Julgamento.Encaminhar(BancaId, VersaoRegente.Id, BancaDeTeste.Dia(0));
     }
 
     private static JulgamentoDeRecurso AbrirContra(TipoMotivoDeDecisao tipo) =>
@@ -89,6 +98,8 @@ internal sealed class CenarioDaBancaQueJulga
     internal IUnitOfWork UnidadeDeTrabalho { get; } = Substitute.For<IUnitOfWork>();
     internal IUserContext Usuario { get; } = Substitute.For<IUserContext>();
     internal ICifradorDeTextoSensivel Cifrador { get; } = Substitute.For<ICifradorDeTextoSensivel>();
+    internal IDesignacoesDeQuemAvaliaRepository Designacoes { get; } = Substitute.For<IDesignacoesDeQuemAvaliaRepository>();
+    internal IInscricaoDoSujeitoNoProcesso Inscricoes { get; } = Substitute.For<IInscricaoDoSujeitoNoProcesso>();
 
     internal static byte[] EditalComABanca() =>
         RecursoContraAClassificacaoDoPsr.ComBancasDeRecurso(CenarioDoRecurso.BytesDoEdital(CenarioDoRecurso.Psr), BancaId);
@@ -105,12 +116,34 @@ internal sealed class CenarioDaBancaQueJulga
         return PerfilCanonicoV1.Instancia.Serializar(edital);
     }
 
-    /// <summary>A banca em que uma só pessoa decide, na versão vigente, que é a mesma que rege o julgamento.</summary>
-    internal static CenarioDaBancaQueJulga DeUmaSoPessoa(TipoMotivoDeDecisao tipo = TipoMotivoDeDecisao.AnaliseDocumental)
+    /// <summary>
+    /// A banca em que uma só pessoa decide, na versão vigente, que é a mesma que rege o julgamento. A forma de atribuição é a
+    /// informada; o edital publicado em produção é anterior a ela, e quem a declara é a leitura dele.
+    /// </summary>
+    internal static CenarioDaBancaQueJulga DeUmaSoPessoa(
+        TipoMotivoDeDecisao tipo = TipoMotivoDeDecisao.AnaliseDocumental, string? forma = "ESCOLHA_DO_AVALIADOR")
     {
-        CenarioDaBancaQueJulga cenario = new(EditalDeUmaSoPessoa(), tipo: tipo);
+        CenarioDaBancaQueJulga cenario = new(EditalDeUmaSoPessoa(), ComForma(forma), tipo);
         cenario.Ato = cenario.Ato with { UmaSoPessoaDecide = true };
         return cenario;
+    }
+
+    private static IRegistroCodecsEnvelope ComForma(string? forma)
+    {
+        IRegistroCodecsEnvelope leitura = Substitute.For<IRegistroCodecsEnvelope>();
+        leitura.LeAVersao(Arg.Any<string>()).Returns(true);
+        leitura.Reidratar(Arg.Any<VersaoConfiguracao>()).Returns(pedido => Declarando(pedido.Arg<VersaoConfiguracao>(), forma));
+        return leitura;
+    }
+
+    private static Result<EnvelopeReidratado> Declarando(VersaoConfiguracao versao, string? forma)
+    {
+        Result<EnvelopeReidratado> edital = new EnvelopeCodec().Reidratar(versao);
+        BancaRequerida banca = edital.ValorEsperado().Configuracao.Cronograma.CronogramaFases
+            .SelectMany(static fase => fase.BancasRequeridas).Single(static banca => banca.Id == BancaId);
+        return banca.DeclararDistribuicaoDosCadastros(limite: null, forma, "banca").IsSuccess
+            ? edital
+            : throw new InvalidOperationException($"A forma de atribuição '{forma}' foi recusada.");
     }
 
     /// <summary>Responde à permissão informada com outro resultado; chame depois de <see cref="Permitir"/>.</summary>
@@ -132,6 +165,18 @@ internal sealed class CenarioDaBancaQueJulga
     /// <summary>Registra a proposta direto no julgamento, sem passar pelo comando.</summary>
     internal PropostaDoJulgamento Propor() => Julgamento.Propor(new(
         new(Presidencia.Pessoa, Banca.LugaresNoDia(2), JulgamentoDecididoDeTeste.Regra(), BancaDeTeste.Dia(2)), FimDoPrazo)).ValorEsperado();
+
+    /// <summary>Entrega o recurso à pessoa direto no julgamento, sem passar pelo comando.</summary>
+    internal AtribuicaoDoJulgamento Entregar(DesignacaoNaBanca quem) => Julgamento.Assumir(new(
+        new(quem.Pessoa, Banca.LugaresNoDia(2), RegraDeUmaSoPessoa(), BancaDeTeste.Dia(2)), FimDoPrazo)
+    {
+        DesignacaoDeQuemAtuaId = quem.Id,
+        Distribuicao = DistribuicaoDosCadastrosDaBanca.Criar(null, "ESCOLHA_DO_AVALIADOR", "banca").ValorEsperado(),
+    }).ValorEsperado();
+
+    private static RegraDeDeliberacao RegraDeUmaSoPessoa() => RegraDeDeliberacao.Criar(new(
+        ModoDeDeliberacao.AtoIndividual.Codigo(), Integrantes: 3, Suplentes: 0, new(null, null, null, null, null),
+        TemVicePresidente: true)).ValorEsperado();
 
     internal Task<Result<ReciboDaPropostaDoJulgamentoDto>> RegistrarPropostaAsync(AtoAutorizadoDaBanca? ato = null) =>
         RegistrarPropostaDoJulgamentoCommandHandler.Handle(new(Alvo(julgamentoId: null) with { Ato = ato ?? Ato }), SobTrava(), Gravacao(), CancellationToken.None);
@@ -176,6 +221,10 @@ internal sealed class CenarioDaBancaQueJulga
         ObterJulgamentoDeRecursoDaBancaQueryHandler.Handle(new(Julgamento.ProcessoSeletivoId, Ato, julgamentoId ?? Julgamento.Id),
             Julgamentos, Montagem, Acesso, Relogio, CancellationToken.None);
 
+    internal Task<Result<IReadOnlyList<PessoaQuePodeReceberORecursoDto>>> ListarPessoasAsync(Guid? julgamentoId = null) =>
+        ListarPessoasQuePodemReceberORecursoQueryHandler.Handle(new(Julgamento.ProcessoSeletivoId, Ato, julgamentoId ?? Julgamento.Id),
+            Julgamentos, Montagem, new ConferenciaDoDestino(Designacoes, Inscricoes), Composicoes, Relogio, CancellationToken.None);
+
     internal Task<Result<ReciboDoVotoDto>> VotarAsync(string? sentido, Guid? propostaId = null, Guid? julgamentoId = null) =>
         VotarNoJulgamentoCommandHandler.Handle(
             new(Alvo(julgamentoId), propostaId ?? Julgamento.PropostaAtual?.Id ?? Guid.CreateVersion7(), sentido),
@@ -201,11 +250,11 @@ internal sealed class CenarioDaBancaQueJulga
             new(Alvo(julgamentoId: null), new(propostaId ?? Julgamento.PropostaAtual?.Id ?? Guid.CreateVersion7(), motivoId, justificativa)),
             SobTrava(), Montagem, Cifrador, Gravacao(), CancellationToken.None);
 
-    private AlvoDoAtoNoJulgamento Alvo(Guid? julgamentoId) => new(Julgamento.ProcessoSeletivoId, Ato, julgamentoId ?? Julgamento.Id);
+    internal AlvoDoAtoNoJulgamento Alvo(Guid? julgamentoId) => new(Julgamento.ProcessoSeletivoId, Ato, julgamentoId ?? Julgamento.Id);
 
-    private JulgamentoSobTrava SobTrava() => new(Processos, Composicoes, Acesso, Julgamentos, Montagem, Relogio);
+    internal JulgamentoSobTrava SobTrava() => new(Processos, Composicoes, Acesso, Julgamentos, Montagem, Relogio);
 
-    private GravacaoDoJulgamento Gravacao() => new(Julgamentos, UnidadeDeTrabalho);
+    internal GravacaoDoJulgamento Gravacao() => new(Julgamentos, UnidadeDeTrabalho);
 
     private void ResponderAsLeituras()
     {
@@ -216,5 +265,18 @@ internal sealed class CenarioDaBancaQueJulga
         Prazos.ObterPrazosDasDecisoesAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns(_prazoDasDecisoes);
         Composicoes.ObterDaBancaAsync(BancaId, Arg.Any<CancellationToken>()).Returns(_ => Banca.Composicao);
         Motivos.ListarDaVersaoPublicadaAsync(processoId, VersaoRegente.NumeroVersao, Arg.Any<CancellationToken>()).Returns([]);
+        ResponderPelasDesignacoes();
+    }
+
+    private void ResponderPelasDesignacoes()
+    {
+        Designacoes.ObterDaBancaAsync(Arg.Any<Guid>(), BancaId, Arg.Any<CancellationToken>())
+            .Returns(pedido => Banca.Composicao.Designacoes.SingleOrDefault(designacao => designacao.Id == pedido.ArgAt<Guid>(0)));
+        Designacoes.ObterEmExercicioAsync(BancaId, Arg.Any<PessoaDaBanca>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
+            .Returns(pedido => Banca.Composicao.Designacoes.SingleOrDefault(
+                designacao => designacao.Pessoa.ContaId == pedido.Arg<PessoaDaBanca>().ContaId));
+        Designacoes.ListarEmExercicioAsync(
+            Arg.Is<IReadOnlyCollection<Guid>>(bancas => bancas.Contains(BancaId)), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
+            .Returns(_ => Banca.Composicao.Designacoes);
     }
 }

@@ -14,6 +14,7 @@ public sealed record BancasDaFase
             {
                 CandidatosAtendidos = [.. bancas[banca.Posicao].CandidatosAtendidos.Select(static categoria => categoria.Codigo)],
                 Chave = bancas[banca.Posicao].Chave,
+                Distribuicao = bancas[banca.Posicao].Distribuicao,
                 Id = bancas[banca.Posicao].Id,
                 CriterioDeAtribuicaoDoRecurso = bancas[banca.Posicao].Distribuicao.CriterioDeAtribuicaoDoRecurso,
                 FormaDeAtribuicaoAosAvaliadores = bancas[banca.Posicao].Distribuicao.FormaDeAtribuicaoAosAvaliadores,

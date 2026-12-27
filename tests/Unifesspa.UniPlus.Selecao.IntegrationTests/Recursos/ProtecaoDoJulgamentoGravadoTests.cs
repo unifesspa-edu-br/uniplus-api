@@ -47,6 +47,10 @@ public sealed class ProtecaoDoJulgamentoGravadoTests(InscricaoDbFixture fixture)
     [InlineData("votacoes_do_julgamento", "proposta_id={proposta}", "ux_votacoes_do_julgamento_proposta")]
     [InlineData("devolucoes_da_proposta", "proposta_id={propostaDevolvida}", "ux_devolucoes_da_proposta_proposta")]
     [InlineData("decisoes_de_recurso", "julgamento_id={julgamento}; proposta_id={proposta}; votacao_id={votacao}", "ux_decisoes_de_recurso_julgamento")]
+    [InlineData("atribuicoes_do_julgamento", "julgamento_id={julgamento}", "ux_atribuicoes_do_julgamento_primeira")]
+    [InlineData("atribuicoes_do_julgamento",
+        "julgamento_id={julgamento}; atribuicao_anterior_id={atribuicao}; justificativa_cifrada=decode('01', 'hex')",
+        "ux_atribuicoes_do_julgamento_anterior")]
     public async Task Repetido_Recusado(string tabela, string alteracoes, string chave)
     {
         CenarioDoJulgamentoGravado cenario = await CenarioDoJulgamentoGravado.CriarAsync(fixture);
@@ -54,6 +58,18 @@ public sealed class ProtecaoDoJulgamentoGravadoTests(InscricaoDbFixture fixture)
         PostgresException erro = await cenario.RecusaDaInclusaoAsync(tabela, alteracoes);
 
         (erro.SqlState, erro.ConstraintName).Should().Be((PostgresErrorCodes.UniqueViolation, chave));
+    }
+
+    [Fact(DisplayName = "Quem passa o recurso de uma pessoa a outra precisa justificar")]
+    public async Task TrocaSemJustificativa_Recusada()
+    {
+        CenarioDoJulgamentoGravado cenario = await CenarioDoJulgamentoGravado.CriarAsync(fixture);
+
+        PostgresException erro = await cenario.RecusaDaInclusaoAsync(
+            "atribuicoes_do_julgamento", "julgamento_id={julgamento}; atribuicao_anterior_id={sucessora}");
+
+        (erro.SqlState, erro.ConstraintName)
+            .Should().Be((PostgresErrorCodes.CheckViolation, "ck_atribuicoes_do_julgamento_justificativa"));
     }
 
     [Theory(DisplayName = "A mesma inscrição tem outro julgamento quando contesta outra decisão, outra parte dela ou outra chamada")]
@@ -86,6 +102,10 @@ public sealed class ProtecaoDoJulgamentoGravadoTests(InscricaoDbFixture fixture)
     [InlineData("devolucoes_da_proposta", "proposta_id=gen_random_uuid()", "fk_devolucoes_da_proposta_proposta")]
     [InlineData("decisoes_de_recurso", "proposta_id={proposta}; votacao_id={votacao}", "fk_decisoes_de_recurso_proposta")]
     [InlineData("decisoes_de_recurso", "votacao_id={votacao}", "fk_decisoes_de_recurso_votacao")]
+    [InlineData("atribuicoes_do_julgamento", "julgamento_id=gen_random_uuid()", "fk_atribuicoes_do_julgamento_julgamento")]
+    [InlineData("atribuicoes_do_julgamento", "designacao_id=gen_random_uuid()", "fk_atribuicoes_do_julgamento_designacao")]
+    [InlineData("atribuicoes_do_julgamento", "atribuicao_anterior_id={sucessora}; justificativa_cifrada=decode('01', 'hex')",
+        "fk_atribuicoes_do_julgamento_anterior")]
     public async Task LigadaAOutroRegistro_Recusada(string tabela, string alteracoes, string chave)
     {
         CenarioDoJulgamentoGravado cenario = await CenarioDoJulgamentoGravado.CriarAsync(fixture);

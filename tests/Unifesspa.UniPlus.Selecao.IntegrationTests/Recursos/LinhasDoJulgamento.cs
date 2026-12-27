@@ -29,6 +29,8 @@ internal static class LinhasDoJulgamento
             + Cifra + "; ausentes=2; encerrada_em=now(); encerrada_por_emissor='emissor'; encerrada_por_conta_id='conta'",
         ["devolucoes_da_proposta"] = "id=gen_random_uuid(); proposta_id={proposta}; justificativa_cifrada=decode('01', 'hex'); "
             + "devolvida_por_emissor='emissor'; devolvida_por_conta_id='conta'; devolvida_em=now()",
+        ["atribuicoes_do_julgamento"] = "id=gen_random_uuid(); julgamento_id={seguinte}; designacao_id={designacao}; atribuicao_anterior_id=NULL; "
+            + "atribuida_por_emissor='emissor'; atribuida_por_conta_id='conta'; atribuida_em=now(); justificativa_cifrada=NULL",
         ["decisoes_de_recurso"] = "id=gen_random_uuid(); julgamento_id={seguinte}; proposta_id={propostaDoSeguinte}; votacao_id={votacaoDoSeguinte}; " + DecisaoDaBanca
             + "; decidida_por_emissor='emissor'; decidida_por_conta_id='conta'; decidida_em=now()",
     };
@@ -36,8 +38,8 @@ internal static class LinhasDoJulgamento
     internal static IReadOnlyCollection<string> Tabelas => Novas.Keys;
 
     /// <summary>
-    /// O julgamento com uma proposta devolvida e outra votada e decidida, e o julgamento seguinte, com uma proposta de votação encerrada e
-    /// ainda sem decisão.
+    /// O julgamento com uma proposta devolvida e outra votada e decidida, atribuído a uma pessoa e depois passado a outra, e o
+    /// julgamento seguinte, com uma proposta de votação encerrada, ainda sem decisão e sem atribuição.
     /// </summary>
     internal static string JulgamentoDecididoESeguinte(IReadOnlyDictionary<string, Guid> identificadores) => string.Concat(new[]
     {
@@ -50,6 +52,9 @@ internal static class LinhasDoJulgamento
         ("votos_do_julgamento", "numero_no_lugar=1"),
         ("votacoes_do_julgamento", "id={votacao}; proposta_id={proposta}"),
         ("decisoes_de_recurso", "julgamento_id={julgamento}; proposta_id={proposta}; votacao_id={votacao}"),
+        ("atribuicoes_do_julgamento", "id={atribuicao}; julgamento_id={julgamento}"),
+        ("atribuicoes_do_julgamento",
+            "id={sucessora}; julgamento_id={julgamento}; atribuicao_anterior_id={atribuicao}; justificativa_cifrada=decode('01', 'hex')"),
         ("julgamentos_de_recurso", "id={seguinte}; anterior_id={julgamento}"),
         ("encaminhamentos_do_recurso", "id={encaminhamentoDoSeguinte}; julgamento_id={seguinte}; numero=1"),
         ("propostas_do_julgamento", "id={propostaDoSeguinte}; julgamento_id={seguinte}; encaminhamento_id={encaminhamentoDoSeguinte}; numero=1"),

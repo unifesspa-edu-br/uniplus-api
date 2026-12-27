@@ -51,11 +51,16 @@ internal sealed class CenarioDaVotacaoPelaApi : IAsyncDisposable
     internal string Rota =>
         $"/api/selecao/processos-seletivos/{Processo.ProcessoId}/fases/{Banca.FaseId}/bancas/{Banca.BancaId}/julgamentos-de-recurso/{Julgamento.Id}";
 
-    /// <summary>A banca completa, com o prazo de recurso já terminado; sem regra informada, decide com dois votos.</summary>
+    /// <summary>
+    /// A banca completa, com o prazo de recurso já terminado; sem regra informada, decide com dois votos, e sem forma de atribuição
+    /// informada, o edital não a declara.
+    /// </summary>
     internal static async Task<CenarioDaVotacaoPelaApi> CriarAsync(
-        CascadingFixture fixture, RegraDeDeliberacao? regra = null, TipoMotivoDeDecisao materia = TipoMotivoDeDecisao.Classificacao)
+        CascadingFixture fixture, RegraDeDeliberacao? regra = null, TipoMotivoDeDecisao materia = TipoMotivoDeDecisao.Classificacao,
+        string? formaDeAtribuicao = null)
     {
-        CenarioDaVotacaoPelaApi cenario = await SoComAPresidenciaAsync(fixture, DateTimeOffset.UtcNow.AddHours(-1), regra, materia);
+        CenarioDaVotacaoPelaApi cenario = await SoComAPresidenciaAsync(
+            fixture, DateTimeOffset.UtcNow.AddHours(-1), regra, materia, formaDeAtribuicao);
         cenario.Vice = await cenario.DesignarAsync(FuncaoNaBanca.VicePresidencia);
         cenario.Integrante = await cenario.DesignarAsync(FuncaoNaBanca.Integrante);
         return cenario;
@@ -64,10 +69,11 @@ internal sealed class CenarioDaVotacaoPelaApi : IAsyncDisposable
     /// <summary>A banca com um titular só, dos três que o edital exige.</summary>
     internal static async Task<CenarioDaVotacaoPelaApi> SoComAPresidenciaAsync(
         CascadingFixture fixture, DateTimeOffset fimDoPrazo, RegraDeDeliberacao? regra = null,
-        TipoMotivoDeDecisao materia = TipoMotivoDeDecisao.Classificacao)
+        TipoMotivoDeDecisao materia = TipoMotivoDeDecisao.Classificacao, string? formaDeAtribuicao = null)
     {
         CenarioDeDesignacaoParaAutorizacao processo = await CenarioDeDesignacaoParaAutorizacao.CriarAsync(
-            () => CenarioDeDesignacaoParaAutorizacao.CriarContexto(fixture.ConnectionString), 3650, regraDosRecursos: regra);
+            () => CenarioDeDesignacaoParaAutorizacao.CriarContexto(fixture.ConnectionString), 3650, regraDosRecursos: regra,
+            declararNoProcesso: declarado => DeclararFormaDosRecursos(declarado, formaDeAtribuicao));
         VinculosDaBanca banca = await processo.BancaDeRecursoAsync();
         JulgamentoDeRecurso julgamento = await JulgamentoComRecursoNoBanco.GravarContraAsync(
             fixture.Factory.Services, processo, PersonasDeTeste.FernandaDrumond, fimDoPrazo,
@@ -75,6 +81,13 @@ internal sealed class CenarioDaVotacaoPelaApi : IAsyncDisposable
         CenarioDaVotacaoPelaApi cenario = new(fixture, processo, banca, julgamento);
         cenario.Presidencia = await cenario.DesignarAsync(FuncaoNaBanca.Presidencia);
         return cenario;
+    }
+
+    private static void DeclararFormaDosRecursos(ProcessoSeletivo processo, string? forma)
+    {
+        BancaRequerida recursos = processo.CronogramaFases.Single().BancasRequeridas
+            .Single(static banca => banca.Tipo.Codigo == TipoDeBanca.AnaliseDeRecursos);
+        recursos.DeclararDistribuicaoDosCadastros(limite: null, forma, "banca de recursos").IsSuccess.Should().BeTrue();
     }
 
     private static DecisaoContestada DecisaoDaMateria(TipoMotivoDeDecisao materia) =>
@@ -171,6 +184,16 @@ internal sealed class CenarioDaVotacaoPelaApi : IAsyncDisposable
     }
 
     internal Task<HttpResponseMessage> ConsultarAsync(DesignacaoNaBanca quem) => EnviarAsync(HttpMethod.Get, Rota, quem);
+
+    internal Task<HttpResponseMessage> ListarPessoasQuePodemReceberAsync(DesignacaoNaBanca quem) =>
+        EnviarAsync(HttpMethod.Get, $"{Rota}/pessoas-que-podem-receber", quem);
+
+    internal Task<HttpResponseMessage> AssumirAsync(DesignacaoNaBanca quem, string? chave = null) =>
+        EnviarAsync(HttpMethod.Post, $"{Rota}/assuncao", quem, chave: chave);
+
+    internal Task<HttpResponseMessage> AtribuirAsync(DesignacaoNaBanca quem, Guid? designacaoId, Guid? atribuicaoVistaId = null,
+        string? justificativa = Justificativa, string? chave = null) =>
+        EnviarAsync(HttpMethod.Post, $"{Rota}/atribuicoes", quem, new { designacaoId, atribuicaoVistaId, justificativa }, chave);
 
     internal Task<HttpResponseMessage> RegistrarPropostaAsync(DesignacaoNaBanca quem, object? corpo = null, string? chave = null) =>
         EnviarAsync(HttpMethod.Post, $"{Rota}/propostas", quem, corpo ?? new { }, chave);

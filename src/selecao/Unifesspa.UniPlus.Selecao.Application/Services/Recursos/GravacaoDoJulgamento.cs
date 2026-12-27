@@ -5,6 +5,7 @@ using Unifesspa.UniPlus.Application.Abstractions.Persistence;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Commands;
+using Unifesspa.UniPlus.Selecao.Application.Services.AtribuicaoDosCadastros;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 
 /// <summary>
@@ -13,7 +14,20 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 /// </summary>
 public sealed class GravacaoDoJulgamento(IJulgamentosDeRecurso julgamentos, IUnitOfWork unitOfWork)
 {
-    internal async Task<Result> GravarAsync(JulgamentoDeRecurso julgamento, CancellationToken cancellationToken)
+    internal Task<Result> GravarAsync(JulgamentoDeRecurso julgamento, CancellationToken cancellationToken) =>
+        GravarAsync(julgamento,
+            static excecao => OptimisticConcurrencyViolation.Is(excecao) || OutroAtoGravouAntes(excecao), Conflito(), cancellationToken);
+
+    /// <summary>Grava quem assumiu ou recebeu o recurso.</summary>
+    /// <param name="julgamento">O julgamento com a atribuição incluída.</param>
+    /// <param name="disputaPerdida">A resposta quando outra atribuição do mesmo recurso foi gravada antes.</param>
+    /// <param name="cancellationToken">Token de cancelamento.</param>
+    internal Task<Result> GravarAtribuicaoAsync(
+        JulgamentoDeRecurso julgamento, DomainError disputaPerdida, CancellationToken cancellationToken) =>
+        GravarAsync(julgamento, DisputaPeloCadastro.Perdida, disputaPerdida, cancellationToken);
+
+    private async Task<Result> GravarAsync(JulgamentoDeRecurso julgamento, Func<Exception, bool> gravouAntes, DomainError recusa,
+        CancellationToken cancellationToken)
     {
         await julgamentos.PrepararGravacaoAsync(julgamento, cancellationToken).ConfigureAwait(false);
         try
@@ -21,10 +35,10 @@ public sealed class GravacaoDoJulgamento(IJulgamentosDeRecurso julgamentos, IUni
             await unitOfWork.SalvarAlteracoesAsync(cancellationToken).ConfigureAwait(false);
             return Result.Success();
         }
-        catch (Exception excecao) when (OptimisticConcurrencyViolation.Is(excecao) || OutroAtoGravouAntes(excecao))
+        catch (Exception excecao) when (gravouAntes(excecao))
         {
             unitOfWork.DescartarAlteracoesNaoSalvas();
-            return Result.Failure(Conflito());
+            return Result.Failure(recusa);
         }
     }
 

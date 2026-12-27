@@ -35,6 +35,9 @@ public sealed record BancaDeclarada(int Posicao, int PosicaoNoTipo, TipoDeBancaC
     /// <summary>Os códigos das categorias de candidatos atendidos; uma lista vazia atende todas.</summary>
     public IReadOnlyList<string> CandidatosAtendidos { get; init; } = [];
 
+    /// <summary>Como o edital entrega os recursos ou cadastros a quem atua na banca; sem declaração, ninguém assume.</summary>
+    public DistribuicaoDosCadastrosDaBanca Distribuicao { get; init; } = DistribuicaoDosCadastrosDaBanca.NaoDeclarada;
+
     /// <summary>Como as mensagens citam a banca: o rótulo fixo do tipo e a posição entre as do mesmo tipo.</summary>
     public string Citacao => $"{Tipo.Codigo.Rotulo()} {PosicaoNoTipo}";
 
