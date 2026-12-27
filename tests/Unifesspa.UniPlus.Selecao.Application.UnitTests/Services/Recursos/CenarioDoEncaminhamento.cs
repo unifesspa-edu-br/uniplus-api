@@ -12,11 +12,13 @@ using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.CadastroDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Services.Recursos;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
+using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Events;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Recursos.Julgamento;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
@@ -36,13 +38,36 @@ internal sealed class CenarioDoEncaminhamento
     {
         _prazos.ObterPrazosDasDecisoesAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns(_prazoDasDecisoes);
         Encerradas();
+        Composicoes.ObterDaBancaAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(chamada => ComposicaoCompleta(chamada.ArgAt<Guid>(0)));
+        Julgamentos.ContarSemDecisaoPorBancaAsync(default, default!, default)
+            .ReturnsForAnyArgs(new Dictionary<Guid, int>());
+        Avaliacoes.ListarDasInscricoesAsync(default!, default!, default).ReturnsForAnyArgs(Array.Empty<AvaliacaoNaAnalise>());
+        Avaliacoes.ListarQuemAvaliouAsync(default!, default).ReturnsForAnyArgs(Array.Empty<(Guid Id, PessoaDaBanca Pessoa)>()
+            .ToLookup(static item => item.Id, static item => item.Pessoa));
         _encaminhamento = new(
             Julgamentos, _prazos, new ConfiguracaoVigenteDoProcesso(Processos, new EnvelopeCodec()),
-            new DistribuicaoDoRecursoDeChamada(new BancasDoRecursoDaChamada(Convocacoes, new ConfiguracaoVigenteDoProcesso(Processos, LeitorDaChamada)), Formas),
+            new DistribuicaoDoRecursoDeChamada(new BancasDoRecursoDaChamada(Convocacoes, new ConfiguracaoVigenteDoProcesso(Processos, LeitorDaChamada)), Formas, Aptidao),
             new CadastroDaBancaSobTrava(null!, Composicoes, Cadastros), Relogio, Logger);
     }
 
     internal IComposicaoDaBancaRepository Composicoes { get; } = Substitute.For<IComposicaoDaBancaRepository>();
+
+    internal IAvaliacoesDaConvocacaoRepository Avaliacoes { get; } = Substitute.For<IAvaliacoesDaConvocacaoRepository>();
+
+    internal IResultadosDasAvaliacoesRepository Resultados { get; } = Substitute.For<IResultadosDasAvaliacoesRepository>();
+
+    internal AptidaoDasBancasDoRecurso Aptidao => new(Composicoes, Cadastros,
+        new QuemAvaliouAPessoa(Avaliacoes, Resultados, Convocacoes), Julgamentos, Relogio);
+
+    private static ComposicaoDaBanca ComposicaoCompleta(Guid id)
+    {
+        BancaDeTeste banca = new(id);
+        banca.Titular("presidencia", FuncaoNaBanca.Presidencia);
+        banca.Titular("vice", FuncaoNaBanca.VicePresidencia);
+        banca.Titular("integrante");
+        return banca.Composicao;
+    }
 
     internal IFormaDeEncaminhamentoRepository Formas { get; } = Substitute.For<IFormaDeEncaminhamentoRepository>();
 

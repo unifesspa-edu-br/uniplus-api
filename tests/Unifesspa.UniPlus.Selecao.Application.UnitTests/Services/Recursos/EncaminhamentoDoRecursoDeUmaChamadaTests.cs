@@ -97,7 +97,7 @@ public sealed class EncaminhamentoDoRecursoDeUmaChamadaTests
         BancasDoRecursoDaChamada leitura = new(_cenario.Convocacoes, new ConfiguracaoVigenteDoProcesso(_cenario.Processos, _cenario.LeitorDaChamada));
         BancasDoRecurso antes = (await leitura.LerAsync(julgamento, CancellationToken.None))!;
         BancasDoRecurso alterada = antes with { QueAtendem = [.. antes.QueAtendem.Reverse()] };
-        DistribuicaoDoRecursoDeChamada distribuicao = new(leitura, _cenario.Formas);
+        DistribuicaoDoRecursoDeChamada distribuicao = new(leitura, _cenario.Formas, _cenario.Aptidao);
 
         Dictionary<JulgamentoDeRecurso, DecisaoDoEncaminhamentoDaChamada> decisoes =
             await distribuicao.DecidirAsync(_processo, new Dictionary<JulgamentoDeRecurso, BancasDoRecurso?> { [julgamento] = alterada }, CancellationToken.None);
@@ -205,7 +205,7 @@ public sealed class EncaminhamentoDoRecursoDeUmaChamadaTests
             .Should().Equal((_habilitacao.BancaDeRecursosDaFase, versao));
         heteroidentificacao.Encaminhamentos.Should().BeEmpty();
         biopsicossocial.Encaminhamentos.Should().BeEmpty();
-        Motivos().Should().Equal("mais de uma banca apta", "mais de uma banca apta");
+        Motivos().Should().Equal("nenhuma banca apta", "nenhuma banca apta");
     }
 
     [Fact(DisplayName = "A única banca que atende, encerrada, não recebe o recurso da chamada")]
@@ -218,11 +218,11 @@ public sealed class EncaminhamentoDoRecursoDeUmaChamadaTests
         await _cenario.EncaminharAsync(julgamento);
 
         julgamento.Encaminhamentos.Should().BeEmpty();
-        Motivos().Should().Equal("banca encerrada");
+        Motivos().Should().Equal("nenhuma banca apta");
     }
 
-    [Fact(DisplayName = "Com várias bancas que atendem, encerrar todas menos uma não faz o recurso ir à que sobrou")]
-    public async Task VariasBancasQueAtendem_ContamTambemAsEncerradas()
+    [Fact(DisplayName = "Com várias bancas, a aberta impedida não recebe o recurso")]
+    public async Task VariasBancasQueAtendem_AbertaImpedidaAguarda()
     {
         Convocar(_chamada, _habilitacao.Publicar());
         JulgamentoDeRecurso julgamento = ComRecurso(_habilitacao.Heteroidentificacao, TipoMotivoDeDecisao.Heteroidentificacao);
@@ -232,7 +232,7 @@ public sealed class EncaminhamentoDoRecursoDeUmaChamadaTests
         await _cenario.EncaminharAsync(julgamento);
 
         julgamento.Encaminhamentos.Should().BeEmpty();
-        Motivos().Should().Equal("mais de uma banca apta");
+        Motivos().Should().Equal("nenhuma banca apta");
     }
 
     [Fact(DisplayName = "A versão e a banca são as da convocação, mesmo que o edital em vigor e o prazo sejam de outra versão")]
@@ -301,9 +301,9 @@ public sealed class EncaminhamentoDoRecursoDeUmaChamadaTests
     }
 
     [Theory(DisplayName = "A única banca que atende só a recebe quando isso não depende de quem avaliou a pessoa nem do que ela comprova")]
-    [InlineData(true, "LB_PPI", "falta saber quem avaliou a pessoa")]
-    [InlineData(false, "AC", "nenhuma banca apta")]
-    public async Task BancaUnicaQueNaoBasta_Aguarda(bool impede, string modalidadeAtendida, string motivo)
+    [InlineData(true, "LB_PPI")]
+    [InlineData(false, "AC")]
+    public async Task BancaUnicaQueNaoBasta_Aguarda(bool impede, string modalidadeAtendida)
     {
         Convocar(_chamada, _habilitacao.Publicar(impede, modalidadeAtendida));
         JulgamentoDeRecurso julgamento = ComRecurso(_habilitacao.Documental, TipoMotivoDeDecisao.AnaliseDocumental);
@@ -311,7 +311,7 @@ public sealed class EncaminhamentoDoRecursoDeUmaChamadaTests
         await _cenario.EncaminharAsync(julgamento);
 
         julgamento.Encaminhamentos.Should().BeEmpty();
-        Motivos().Should().Equal(motivo);
+        Motivos().Should().Equal("nenhuma banca apta");
     }
 
     [Fact(DisplayName = "A única banca que atende só algumas categorias de candidato não recebe o recurso sem saber o que a pessoa comprova")]

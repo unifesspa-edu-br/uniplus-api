@@ -86,7 +86,11 @@ internal sealed class ConsumoDoRecursoApresentado : IAsyncDisposable
         _julgamentos, new PrazoDeRecursoRepository(_contexto), new ConfiguracaoVigenteDoProcesso(processos, _editais),
         new DistribuicaoDoRecursoDeChamada(
             new BancasDoRecursoDaChamada(new ConvocacaoReader(_contexto, TimeProvider.System), new ConfiguracaoVigenteDoProcesso(processos, _editais)),
-            new FormaDeEncaminhamentoRepository(_contexto, Options.Create(new TravaDoProcessoOptions()))),
+            new FormaDeEncaminhamentoRepository(_contexto, Options.Create(new TravaDoProcessoOptions())),
+            new AptidaoDasBancasDoRecurso(new ComposicaoDaBancaRepository(_contexto, Options.Create(new TravaDoProcessoOptions())),
+                new CadastroDaBancaRepository(_contexto), new QuemAvaliouAPessoa(
+                    new AvaliacoesDaConvocacaoRepository(_contexto, Options.Create(new TravaDoProcessoOptions())),
+                    new ResultadosDasAvaliacoesRepository(_contexto), new ConvocacaoReader(_contexto, TimeProvider.System)), _julgamentos, TimeProvider.System)),
         new CadastroDaBancaSobTrava(
             null!, new ComposicaoDaBancaRepository(_contexto, Options.Create(new TravaDoProcessoOptions())),
             new CadastroDaBancaRepository(_contexto)),
