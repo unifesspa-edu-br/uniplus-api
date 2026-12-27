@@ -79,6 +79,7 @@ public sealed class OrdemDasCausasDasBancasTests
         "cronograma_banca_que_julga_o_recurso_nao_se_aplica",
         "cronograma_banca_que_julga_o_recurso_divergente",
         "cronograma_criterios_de_atribuicao_do_recurso_diferentes",
+        "cronograma_votacao_do_recurso_aceita",
         "cronograma_banca_com_o_minimo_de_integrantes",
     ];
 
@@ -209,6 +210,20 @@ public sealed class OrdemDasCausasDasBancasTests
         causas.Should().Equal(
             ("ProcessoSeletivo.NotaDoEnemSemBancaDeImportacao", "etapas[0].bancas"),
             ("Banca.RegraDeDeliberacaoObrigatoria", "etapas[1].bancas[0]"));
+    }
+
+    [Fact(DisplayName = "A conferência da configuração inteira, da publicação e da retificação, recusa o recurso contra o gabarito da prova")]
+    public void RecursoContraOGabarito_ImpedeCongelar()
+    {
+        ModeloDeEtapa prova = DaRegraLida(EtapaComRecurso(
+            "Prova", Avaliacao, [Procedimento(TipoMotivoDeDecisao.GabaritoDaProva)], false,
+            NaEtapa(Avaliadora(TipoDeBanca.Entrevista, false, TipoMotivoDeDecisao.NotaDaEtapa)), BancasDeTeste.DeRecursosDaEtapa()));
+        ConfiguracaoDeclarada configuracao = Montar(
+            [new ModeloDeFase(Avaliacao, 1)], [prova], ApoioConformidadePublicabilidadeEstrutural.ProcessoConforme().Declaracao());
+
+        ConfiguracaoAptaACongelar.Conferir(Guid.CreateVersion7(), configuracao, CadastrosDeTeste.Com(corretores: TresCorretores)).Errors
+            .Where(static causa => causa.Error.Code == "Banca.VotacaoDoRecursoAindaNaoAceita")
+            .Select(static causa => causa.Field).Should().Equal("etapas[0].bancas");
     }
 
     [Fact(DisplayName = "Cada causa das bancas aparece em alguma das duas configurações, e nenhuma aparece duas vezes na mesma")]

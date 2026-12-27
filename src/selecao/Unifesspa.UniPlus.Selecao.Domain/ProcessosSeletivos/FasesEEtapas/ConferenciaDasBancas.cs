@@ -7,6 +7,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ConceitoDaAvaliacao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Etapas;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
@@ -58,6 +59,9 @@ public static class ConferenciaDasBancas
         new("cronograma_banca_que_julga_o_recurso_nao_se_aplica", "Cronograma: a declaração da banca que julga o recurso se aplica à banca", static (_, c, e, _, f, t) => Veredicto.Com(ConferenciaDasDeclaracoesDoRecurso.Causas(c, e, ConferenciaDasDeclaracoesDoRecurso.Regra.BancaNaoSeAplica, f, t), QuemJulgaIndeterminado(c, e))),
         new("cronograma_banca_que_julga_o_recurso_divergente", "Cronograma: as bancas avaliadoras concordam sobre quem julga o recurso", static (_, c, e, _, f, t) => Veredicto.Com(ConferenciaDasDeclaracoesDoRecurso.Causas(c, e, ConferenciaDasDeclaracoesDoRecurso.Regra.BancaDivergente, f, t), QuemJulgaIndeterminado(c, e))),
         new("cronograma_criterios_de_atribuicao_do_recurso_diferentes", "Cronograma: as bancas julgadoras concordam sobre o critério de atribuição do recurso", static (_, c, e, _, f, t) => Veredicto.Com(ConferenciaDasDeclaracoesDoRecurso.Causas(c, e, ConferenciaDasDeclaracoesDoRecurso.Regra.CriteriosDiferentes, f, t), QuemJulgaIndeterminado(c, e))),
+        new("cronograma_votacao_do_recurso_aceita",
+            "Cronograma: nenhum recurso contesta o gabarito da prova, que ainda não é aceito",
+            static (_, cronograma, etapas, _, _, _) => Veredicto.Com(VotacaoDoRecursoAindaNaoAceita.Causas(cronograma, etapas), QuemJulgaIndeterminado(cronograma, etapas))),
         new("cronograma_banca_com_o_minimo_de_integrantes",
             "Cronograma: toda banca tem ao menos o mínimo de integrantes que o quórum e os corretores das etapas julgadas exigem",
             static (_, cronograma, etapas, corretores, _, _) => Veredicto.Com(ConferirMinimoDeIntegrantes(cronograma, etapas, corretores), EtapaJulgadaIndeterminada(cronograma, etapas))),
