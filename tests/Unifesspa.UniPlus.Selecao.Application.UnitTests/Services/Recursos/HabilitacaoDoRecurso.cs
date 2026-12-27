@@ -109,6 +109,24 @@ internal sealed class HabilitacaoDoRecurso : IRegistroCodecsEnvelope
 
     internal IComprovanteDaInscricaoRepository Comprovantes { get; } = Substitute.For<IComprovanteDaInscricaoRepository>();
 
+    internal async Task EnviarComFamiliaEmOutraOrdemAsync(Guid inscricaoId, DateTimeOffset instante)
+    {
+        EnviosDasInscricoes anteriores = await Envios.ListarAsync([inscricaoId], CancellationToken.None);
+        ComprovanteInscricao anterior = (await Comprovantes.ObterPorIdAsync(inscricaoId, anteriores.Comprovantes[0].Id, CancellationToken.None))!;
+        Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> grupos = new(StringComparer.Ordinal)
+        {
+            [Grupo] = [.. anterior.Grupos[Grupo].Reverse()],
+        };
+        PreenchimentoDoCandidato preenchimento = PreenchimentoDoCandidato.Criar(
+            OpcoesDeCursoDaInscricao.Reidratar(null, null), new Dictionary<string, JsonElement>(), grupos, []);
+        ComprovanteInscricao novo = ComprovanteInscricao.EmitirDaConvocacao(inscricaoId, "000123", instante, preenchimento,
+            new Dictionary<string, JsonElement>(), [],
+            new ConvocacaoDoComprovante(ConvocacaoId, "habilitacao", Guid.CreateVersion7(), new("AC", "Ampla concorrência"), null));
+        Envios.ListarAsync(default!, default).ReturnsForAnyArgs(new EnviosDasInscricoes(
+            [], [.. anteriores.Comprovantes, new(novo.Id, inscricaoId, ConvocacaoId, "HABILITACAO", instante, null)]));
+        Comprovantes.ObterPorIdAsync(inscricaoId, novo.Id, Arg.Any<CancellationToken>()).Returns(novo);
+    }
+
     internal LeituraDaPessoaNasBancas Leitura => new(_encaminhamentos, _resultados, _avaliacoes, _cifrador, Convocacoes);
 
     public bool LeAVersao(string schemaVersion) => _edital.LeAVersao(schemaVersion);

@@ -62,7 +62,7 @@ public sealed class MontagemDoComprovanteDoRecurso(
         ConfiguracaoVigente daChamada = await aReenviar.VersaoDaChamadaAsync(lido.Resultado, cancellationToken).ConfigureAwait(false);
 
         return await integrantes
-            .TitulosAsync(lido.Inscricao.Id, lido.Resultado.ChamadaId!.Value, daChamada, cancellationToken).ConfigureAwait(false);
+            .TitulosAsync(lido.Inscricao.Id, lido.Resultado.ChamadaId!.Value, daChamada, cancellationToken, versao.ApresentadaEm).ConfigureAwait(false);
     }
 
     private async Task<ComprovanteInscricao> ObterComprovanteDaInscricaoAsync(RecursoLido lido, CancellationToken cancellationToken) =>

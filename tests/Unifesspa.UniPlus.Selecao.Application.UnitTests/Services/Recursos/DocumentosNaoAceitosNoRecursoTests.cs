@@ -330,6 +330,35 @@ public sealed class DocumentosNaoAceitosNoRecursoTests
 
     private static CenarioDosDocumentosDoRecurso DeHabilitacao() => new(habilitacao: new HabilitacaoDoRecurso());
 
+    [Fact(DisplayName = "Cada versão do recurso mostra o título da pessoa quando foi apresentada")]
+    public async Task ObterComprovante_AlteracaoAposEnvioPosterior_MantemOTituloDeCadaVersao()
+    {
+        HabilitacaoDoRecurso habilitacao = new();
+        CenarioDosDocumentosDoRecurso cenario = new(habilitacao: habilitacao);
+        Guid arquivo = await PrepararRecursoComEnvioPosteriorDaFamiliaEmOutraOrdemAsync(cenario, habilitacao);
+
+        (await cenario.Recurso.ObterFormulario()).Value!.DocumentosNaoAceitos.Single(d => d.OcorrenciaId == HabilitacaoDoRecurso.PrimeiraPessoa)
+            .PessoaDaFamilia.Should().Be("Integrante 2");
+        cenario.Recurso.Relogio.SetUtcNow(cenario.Recurso.Relogio.GetUtcNow().AddMinutes(2));
+        (await cenario.Recurso.Alterar(CenarioDoRecurso.Pedido("Peço a revisão dos documentos apresentados.", decisoes: habilitacao.DecisaoDaAnalise), "\"1\""))
+            .Value!.Recibo.Versao.Should().Be(2);
+
+        ComprovanteDoRecursoDto primeira = (await cenario.Recurso.ObterComprovante(1)).Value!;
+        ComprovanteDoRecursoDto segunda = (await cenario.Recurso.ObterComprovante(2)).Value!;
+        (primeira.Documentos.Single(d => d.ArquivoId == arquivo).PessoaDaFamilia,
+            segunda.Documentos.Single(d => d.ArquivoId == arquivo).PessoaDaFamilia).Should().Be(("Integrante 1", "Integrante 2"));
+    }
+
+    private static async Task<Guid> PrepararRecursoComEnvioPosteriorDaFamiliaEmOutraOrdemAsync(
+        CenarioDosDocumentosDoRecurso cenario, HabilitacaoDoRecurso habilitacao)
+    {
+        await EnviarOsNaoAceitosAsync(cenario);
+        Guid arquivo = cenario.Documentos.Arquivos[1].Id;
+        (await cenario.Recurso.Apresentar(CenarioDoRecurso.Pedido(decisoes: habilitacao.DecisaoDaAnalise))).Errors.Should().BeEmpty();
+        await habilitacao.EnviarComFamiliaEmOutraOrdemAsync(cenario.Recurso.Inscricao.Id, cenario.Recurso.Relogio.GetUtcNow().AddMinutes(1));
+        return arquivo;
+    }
+
     private static Task<Result<IniciarEnvioDeDocumentoDaInscricaoDto>> Renda(CenarioDosDocumentosDoRecurso cenario, string pessoa) =>
         cenario.Iniciar(HabilitacaoDoRecurso.RendaDaFamilia, ocorrencia: pessoa);
 

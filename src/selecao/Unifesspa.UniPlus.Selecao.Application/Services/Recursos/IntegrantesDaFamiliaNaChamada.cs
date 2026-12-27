@@ -27,13 +27,14 @@ public sealed class IntegrantesDaFamiliaNaChamada(
     /// <param name="chamadaId">A chamada do resultado contestado.</param>
     /// <param name="versao">A versão do edital que a chamada segue, onde estão os grupos da família.</param>
     /// <param name="cancellationToken">O cancelamento da leitura.</param>
+    /// <param name="ate">O instante limite dos comprovantes; nulo para considerar todos.</param>
     /// <returns>O título de cada pessoa, pelo grupo e ocorrência; o da convocação vale sobre o da inscrição.</returns>
     internal async Task<IReadOnlyDictionary<(string Grupo, string OcorrenciaId), string>> TitulosAsync(
-        Guid inscricaoId, Guid chamadaId, ConfiguracaoVigente versao, CancellationToken cancellationToken)
+        Guid inscricaoId, Guid chamadaId, ConfiguracaoVigente versao, CancellationToken cancellationToken, DateTimeOffset? ate = null)
     {
         IReadOnlyList<GrupoDoProcesso> grupos = DadosDaVersao.DosFormularios(versao.Lida, [.. versao.Configuracao.Coleta.Formularios]).Grupos;
         Dictionary<(string Grupo, string OcorrenciaId), string> titulos = [];
-        foreach (Guid comprovanteId in await ComprovantesAsync(inscricaoId, chamadaId, cancellationToken).ConfigureAwait(false))
+        foreach (Guid comprovanteId in await ComprovantesAsync(inscricaoId, chamadaId, ate, cancellationToken).ConfigureAwait(false))
         {
             ComprovanteInscricao comprovante = await comprovantes
                 .ObterPorIdAsync(inscricaoId, comprovanteId, cancellationToken).ConfigureAwait(false)
@@ -54,7 +55,7 @@ public sealed class IntegrantesDaFamiliaNaChamada(
         }
     }
 
-    private async Task<IReadOnlyList<Guid>> ComprovantesAsync(Guid inscricaoId, Guid chamadaId, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<Guid>> ComprovantesAsync(Guid inscricaoId, Guid chamadaId, DateTimeOffset? ate, CancellationToken cancellationToken)
     {
         IReadOnlyList<ConvocacaoView> daInscricao = await convocacoes.DaInscricaoAsync(inscricaoId, cancellationToken).ConfigureAwait(false);
         Guid convocacaoId = daInscricao.Single(convocacao => convocacao.ChamadaId == chamadaId).Id;
@@ -62,6 +63,7 @@ public sealed class IntegrantesDaFamiliaNaChamada(
 
         return [.. feitos.Comprovantes
             .Where(comprovante => comprovante.ConvocacaoId == convocacaoId || comprovante.ConvocacaoId is null)
+            .Where(comprovante => ate is null || comprovante.Instante <= ate.Value)
             .OrderBy(static comprovante => comprovante.ConvocacaoId is null).ThenByDescending(static comprovante => comprovante.Instante)
             .Select(static comprovante => comprovante.Id)];
     }
