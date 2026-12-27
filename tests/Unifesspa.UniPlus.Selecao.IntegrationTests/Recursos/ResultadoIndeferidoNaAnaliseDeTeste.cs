@@ -109,8 +109,8 @@ internal sealed class ResultadoIndeferidoNaAnaliseDeTeste : IAsyncDisposable
     }
 
     /// <summary>
-    /// A pessoa candidata consulta o que pode contestar, anexa o laudo de novo e apresenta o recurso, tudo pelas rotas. Depois
-    /// entra na banca de recurso quem vai consultá-lo, e a banca que avaliou conclui o reexame do laudo anexado.
+    /// A pessoa candidata consulta o que pode contestar, anexa o laudo de novo e apresenta o recurso, tudo pelas rotas. O recurso
+    /// vai à banca de recurso, já composta, e a banca que avaliou conclui o reexame do laudo anexado.
     /// </summary>
     /// <returns>O arquivo anexado no recurso.</returns>
     internal async Task<Guid> RecorrerComOLaudoAnexadoAsync()
@@ -131,7 +131,7 @@ internal sealed class ResultadoIndeferidoNaAnaliseDeTeste : IAsyncDisposable
         await VerificarAsync(servidor.Services, arquivo);
         await ApresentarAsync(cliente, decisao);
         // O servidor só é encerrado depois que o recurso chega à banca, porque é ele quem o encaminha.
-        await EntrarNaBancaQueRecebeuAsync();
+        await LocalizarNaBancaQueRecebeuAsync();
         return arquivo;
     }
 
@@ -145,7 +145,7 @@ internal sealed class ResultadoIndeferidoNaAnaliseDeTeste : IAsyncDisposable
         Guid[] arquivos = [await AnexarAsync(cliente), await AnexarAsync(cliente, _outraExigencia)];
         foreach (Guid arquivo in arquivos) await VerificarAsync(servidor.Services, arquivo);
         await ApresentarAsync(cliente, decisao);
-        await EntrarNaBancaQueRecebeuAsync();
+        await LocalizarNaBancaQueRecebeuAsync();
         await ConcluirOReexameAsync();
         return arquivos;
     }
@@ -178,6 +178,7 @@ internal sealed class ResultadoIndeferidoNaAnaliseDeTeste : IAsyncDisposable
             _fixture, _cadastros, _cadastro.CadastroId, ItensNaoAceitos(motivo.Id));
         _motivoId = motivo.Id;
         await DefinirModoAutomaticoAsync();
+        await ComporBancaDeRecursoAsync();
     }
 
     // Sem o modo automático na análise contestada, o recurso esperaria a unidade indicar a banca.
@@ -187,6 +188,15 @@ internal sealed class ResultadoIndeferidoNaAnaliseDeTeste : IAsyncDisposable
             Designacoes.ProcessoId, _cadastros.Leitura.Cenario.Banca.BancaId, FormaEmVigor.SemDefinicao, FormaDeEncaminhamento.Automatica,
             ApoioDasFormasDeEncaminhamento.Autora, ApoioDasFormasDeEncaminhamento.Instante));
         await Designacoes.Contexto.SaveChangesAsync();
+    }
+
+    // Só a banca com presidência, vice e titular recebe o recurso.
+    private async Task ComporBancaDeRecursoAsync()
+    {
+        VinculosDaBanca banca = await Designacoes.BancaDeRecursoAsync();
+        await Designacoes.DesignarAsync(banca, new(TestAuthHandler.DefaultIssuer, $"presidencia.{Guid.NewGuid():N}"), FuncaoNaBanca.Presidencia);
+        await Designacoes.DesignarAsync(banca, new(TestAuthHandler.DefaultIssuer, $"vice.{Guid.NewGuid():N}"), FuncaoNaBanca.VicePresidencia);
+        _leitor = await PassosDaChamadaContestadaDeTeste.IncluirNaBancaDeRecursoAsync(_fixture, Designacoes, banca);
     }
 
     private object LaudoNaoAceito(Guid motivoId) => new
@@ -284,12 +294,11 @@ internal sealed class ResultadoIndeferidoNaAnaliseDeTeste : IAsyncDisposable
         resposta.IsSuccessStatusCode.Should().BeTrue(await resposta.Content.ReadAsStringAsync());
     }
 
-    private async Task EntrarNaBancaQueRecebeuAsync()
+    private async Task LocalizarNaBancaQueRecebeuAsync()
     {
         JulgamentoDeRecurso julgamento = await JulgamentoEncaminhadoAsync();
         VinculosDaBanca banca = await Designacoes.BancaDeRecursoAsync();
         julgamento.EncaminhamentoAtual!.BancaId.Should().Be(banca.BancaId);
-        _leitor = await PassosDaChamadaContestadaDeTeste.IncluirNaBancaDeRecursoAsync(_fixture, Designacoes, banca);
         _julgamento = PassosDaChamadaContestadaDeTeste.RotaDoJulgamento(Designacoes.ProcessoId, banca, julgamento.Id);
     }
 

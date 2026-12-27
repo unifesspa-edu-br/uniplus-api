@@ -3,10 +3,12 @@ namespace Unifesspa.UniPlus.Selecao.Application.Services.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>Reúne as bancas e decide os recursos contra decisões de chamada.</summary>
-public sealed class DistribuicaoDoRecursoDeChamada(BancasDoRecursoDaChamada bancas, IFormaDeEncaminhamentoRepository formas)
+public sealed class DistribuicaoDoRecursoDeChamada(
+    BancasDoRecursoDaChamada bancas, IFormaDeEncaminhamentoRepository formas, AptidaoDasBancasDoRecurso aptidao)
 {
     internal async Task<Dictionary<JulgamentoDeRecurso, BancasDoRecurso?>> ReunirAsync(
         IReadOnlyList<JulgamentoDeRecurso> julgamentos, CancellationToken cancellationToken)
@@ -28,8 +30,25 @@ public sealed class DistribuicaoDoRecursoDeChamada(BancasDoRecursoDaChamada banc
         Dictionary<JulgamentoDeRecurso, BancasDoRecurso?> relidas = await bancas.RelerAsync(reunidas.Keys, cancellationToken).ConfigureAwait(false);
         IReadOnlyDictionary<Guid, FormaEmVigor> modos = primeiras.Length == 0
             ? new Dictionary<Guid, FormaEmVigor>() : await formas.ObterEmVigorAsync(processo, primeiras, cancellationToken).ConfigureAwait(false);
-        return reunidas.ToDictionary(static par => par.Key, par => Mudaram(par.Value, relidas[par.Key])
-            ? new DecisaoDoEncaminhamentoDaChamada(null, null, "as bancas mudaram durante o encaminhamento") : Decidir(relidas[par.Key], modos));
+        Dictionary<JulgamentoDeRecurso, DecisaoDoEncaminhamentoDaChamada> decisoes = [];
+        Dictionary<JulgamentoDeRecurso, BancasDoRecurso> aEscolher = SepararParaEscolha(reunidas, relidas, modos, decisoes);
+        if (aEscolher.Count > 0) { await EscolherAsync(processo, aEscolher, decisoes, cancellationToken).ConfigureAwait(false); }
+        return decisoes;
+    }
+
+    private static Dictionary<JulgamentoDeRecurso, BancasDoRecurso> SepararParaEscolha(
+        IReadOnlyDictionary<JulgamentoDeRecurso, BancasDoRecurso?> reunidas,
+        Dictionary<JulgamentoDeRecurso, BancasDoRecurso?> relidas, IReadOnlyDictionary<Guid, FormaEmVigor> modos,
+        Dictionary<JulgamentoDeRecurso, DecisaoDoEncaminhamentoDaChamada> decisoes)
+    {
+        Dictionary<JulgamentoDeRecurso, BancasDoRecurso> aEscolher = [];
+        foreach (KeyValuePair<JulgamentoDeRecurso, BancasDoRecurso?> par in reunidas)
+        {
+            DecisaoDoEncaminhamentoDaChamada? espera = Espera(par.Value, relidas[par.Key], modos);
+            if (espera is not null) { decisoes[par.Key] = espera; }
+            else { aEscolher[par.Key] = relidas[par.Key]!; }
+        }
+        return aEscolher;
     }
 
     private static bool Mudaram(BancasDoRecurso? antes, BancasDoRecurso? depois) =>
@@ -38,21 +57,44 @@ public sealed class DistribuicaoDoRecursoDeChamada(BancasDoRecursoDaChamada banc
         || !antes.Declaradas.SetEquals(depois.Declaradas)
         || !antes.QueAtendem.Select(static banca => banca.Id).SequenceEqual(depois.QueAtendem.Select(static banca => banca.Id));
 
-    private static DecisaoDoEncaminhamentoDaChamada Decidir(BancasDoRecurso? bancas, IReadOnlyDictionary<Guid, FormaEmVigor> modos)
+    private static DecisaoDoEncaminhamentoDaChamada? Espera(
+        BancasDoRecurso? antes, BancasDoRecurso? bancas, IReadOnlyDictionary<Guid, FormaEmVigor> modos)
     {
+        if (Mudaram(antes, bancas)) { return new(null, null, "as bancas mudaram durante o encaminhamento"); }
         if (bancas is null) { return new(null, null, "convocação não encontrada"); }
         if (bancas.PrimeiraBancaDaAnalise is not { } primeira) { return new(null, null, "análise não identificada"); }
         if (modos[primeira].Forma != FormaDeEncaminhamento.Automatica) { return new(null, null, "modo manual ou não definido"); }
-        if (bancas.QueAtendem is [{ ImpedeQuemAvaliouDeJulgarORecurso: not true, CandidatosAtendidos.Count: 0 } unica])
+        return null;
+    }
+
+    private async Task EscolherAsync(Guid processo, Dictionary<JulgamentoDeRecurso, BancasDoRecurso> bancas,
+        Dictionary<JulgamentoDeRecurso, DecisaoDoEncaminhamentoDaChamada> decisoes, CancellationToken cancellationToken)
+    {
+        LeituraDaAptidao leitura = await aptidao.LerAsync(processo, bancas, cancellationToken).ConfigureAwait(false);
+        Dictionary<Guid, int> carga = new(leitura.SemDecisao);
+        foreach (KeyValuePair<JulgamentoDeRecurso, BancasDoRecurso> par in bancas)
         {
-            return new(unica.Id, bancas.VersaoConfiguracaoId, null);
+            DecisaoDoEncaminhamentoDaChamada decisao = Escolher(par.Value, leitura.PorJulgamento[par.Key], carga);
+            decisoes[par.Key] = decisao;
+            if (decisao.Banca is { } id) { carga[id] = carga.GetValueOrDefault(id) + 1; }
         }
-        string motivo = bancas.QueAtendem switch
+    }
+
+    private static DecisaoDoEncaminhamentoDaChamada Escolher(
+        BancasDoRecurso bancas, AptidaoParaOJulgamento aptidao, IReadOnlyDictionary<Guid, int> carga)
+    {
+        bool algumaApta = aptidao.Bancas.Any(static banca => banca.Apta);
+        if (algumaApta && aptidao.Parecer?.Situacao == SituacaoDoParecerDaDecisao.Desconhecido)
         {
-            [] or [{ CandidatosAtendidos.Count: > 0 }] => "nenhuma banca apta",
-            [_] => "falta saber quem avaliou a pessoa",
-            _ => "mais de uma banca apta",
+            return new(null, null, "falta saber quem avaliou a pessoa");
+        }
+        ResultadoDaEscolhaDaBanca escolha = EscolhaAutomaticaDaBancaDoRecurso.Escolher(
+            aptidao.Bancas, bancas.Dedicadas, bancas.Declaracao, aptidao.Parecer?.Parecer?.BancaId, carga);
+        return escolha.Situacao switch
+        {
+            SituacaoDaEscolhaDaBanca.Escolhida => new(escolha.BancaId, bancas.VersaoConfiguracaoId, null),
+            SituacaoDaEscolhaDaBanca.SemBancaApta => new(null, null, "nenhuma banca apta"),
+            _ => new(null, null, "destino não definido"),
         };
-        return new(null, null, motivo);
     }
 }

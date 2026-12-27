@@ -62,6 +62,21 @@ internal sealed class HabilitacaoComRecursoDeTeste
         return Configuracao(daFase, [], "LB_PPI");
     }
 
+    internal ConfiguracaoPublicada PublicarSemBancaDeRecurso(params BancaDaEtapa[] bancas)
+    {
+        EtapaProcesso etapa = BancasDaChamadaDeTeste.Etapa(1, null, bancas);
+        Documental = etapa.Id;
+        ProdutoDaFase preliminar = ProdutoDaFase.Criar("RESULTADO_HABILITACAO", PapelDaPublicacaoPrevista.Preliminar);
+        FaseCronograma fase = FaseCronograma.Criar(Chave(ChaveDaFase),
+            OrigensDoTipoDeFaseDeTeste.Da(Guid.CreateVersion7(), CodigoDaFase, OrigemDataFase.NaExecucao, agrupaEtapas: true,
+                permitePedidoDeReenvio: true, coletaInscricao: false, coletaSolicitacaoIsencao: false).ComChamadas(true),
+            new DecisoesDeCronogramaDaFase(2, Inicio: null, Fim: null, UnidadeResponsavel: UnidadesDeTeste.Cga),
+            new PublicacoesDaFase([preliminar], Recurso(preliminar.Id)), []).ValorEsperado();
+        Fase = fase.TipoFaseOrigemId;
+        return BancasDaChamadaDeTeste.Configuracao(fase, [etapa],
+            bancas.ToDictionary(static banca => banca.Chave.Valor, static _ => (string[]?)["LB_PPI"]));
+    }
+
     /// <summary>Uma configuração em que a etapa informada analisa as pessoas, e o recurso da fase alcança a decisão dela.</summary>
     internal ConfiguracaoPublicada PublicarCom(EtapaProcesso analise, IReadOnlyDictionary<string, string[]?>? modalidades = null)
     {

@@ -13,10 +13,10 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// Encaminha à banca os julgamentos em curso, sem confirmar a transação. O que já tem banca continua com ela, mesmo que o edital
-/// passe a indicar outra; o que não tem vai à única banca que pode julgá-lo, ou aguarda. A banca que a unidade encerrou não recebe
-/// encaminhamento novo. Fora de chamada, quem diz a banca é a configuração vigente; contra o resultado de uma chamada, a da versão em
-/// que a pessoa foi convocada. Chame com o processo travado e depois de reunir os recursos: a configuração e os prazos são os lidos
-/// agora.
+/// passe a indicar outra. A banca que a unidade encerrou não recebe encaminhamento novo. Fora de chamada, o recurso vai à única banca
+/// que pode julgá-lo na configuração vigente. Contra o resultado de uma chamada, vale a versão em que a pessoa foi convocada, e o
+/// sistema só escolhe a banca no modo automático. Sem destino, o recurso aguarda. Chame com o processo travado e
+/// depois de reunir os recursos: a configuração e os prazos são os lidos agora.
 /// </summary>
 public sealed partial class EncaminhamentoDosRecursos(
     IJulgamentosDeRecurso julgamentos,
