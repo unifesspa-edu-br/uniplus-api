@@ -72,6 +72,13 @@ public sealed class ResultadoDaHabilitacaoDaInscricaoEndpointTests(CascadingFixt
         resposta.StatusCode.Should().Be(HttpStatusCode.OK, texto);
         ConferirParecerDaVotacao(texto, cenario.CodigoDoMotivo);
         texto.Should().NotContainAny(cenario.Designacoes);
+        ConferirSigiloDaVotacao(texto);
+    }
+
+    private static void ConferirSigiloDaVotacao(string texto)
+    {
+        texto.Should().NotContainAny(PareceresDaChamadaDeTeste.MarcacaoDoPrimeiroVoto, PareceresDaChamadaDeTeste.MarcacaoDoSegundoVoto,
+            "favoraveis", "desfavoraveis", "formaDoResultado", "UNANIMIDADE", "MAIORIA");
         texto.Should().NotContainAny(PareceresDaChamadaDeTeste.TextoDoPrimeiroVoto, PareceresDaChamadaDeTeste.TextoDoSegundoVoto,
             PareceresDaChamadaDeTeste.ContaDaAvaliadora, NomeDaAvaliadora, PareceresDaChamadaDeTeste.ContaDaPresidencia,
             PareceresDaChamadaDeTeste.NomeDaPresidencia, "voto", "placar", "numeroDoParecer");

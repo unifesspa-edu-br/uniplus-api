@@ -62,6 +62,8 @@ internal sealed class ResultadoIndeferidoNaAnaliseDeTeste : IAsyncDisposable
 
     internal Guid InscricaoId => _cadastro.InscricaoId;
 
+    internal Guid ProcessoId => Designacoes.ProcessoId;
+
     internal string ContaDaBanca => _leitor;
 
     private CenarioDeDesignacaoParaAutorizacao Designacoes => _cadastros.Leitura.Cenario.Designacoes;

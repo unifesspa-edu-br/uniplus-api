@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
+using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 
@@ -32,7 +33,7 @@ public sealed class DocumentoAnexadoNoRecursoEndpointTests(CascadingFixture fixt
         await AbrirAsync(cenario, arquivo);
 
         IEnumerable<RegistroDecisaoAcesso> registros = registro.Registrados.Skip(anteriores);
-        registros.Should().Contain(item => item.AtorContaId == cenario.ContaDaBanca && item.InscricaoId == cenario.InscricaoId);
+        ConferirRegistros(registros, cenario, arquivo);
     }
 
     [Fact(DisplayName = "A banca de recurso vê e abre o arquivo que a decisão avaliou e o que a pessoa anexou no recurso")]
@@ -62,6 +63,13 @@ public sealed class DocumentoAnexadoNoRecursoEndpointTests(CascadingFixture fixt
         conteudo.GetProperty("resultadoContestado").GetProperty("documentos").EnumerateArray()
             .SelectMany(item => item.GetProperty("arquivos").EnumerateArray()).Select(item => item.GetProperty("arquivoId").GetGuid())
             .Should().BeEquivalentTo([cenario.ArquivoAvaliado, cenario.OutroArquivoAvaliado]);
+    }
+
+    private static void ConferirRegistros(IEnumerable<RegistroDecisaoAcesso> registros, ResultadoIndeferidoNaAnaliseDeTeste cenario, Guid arquivo)
+    {
+        registros.Should().Contain(item => item.AtorContaId == cenario.ContaDaBanca && item.InscricaoId == cenario.InscricaoId);
+        registros.Should().Contain(item => item.AtorContaId == cenario.ContaDaBanca && item.ResourceId == arquivo
+            && item.ResourceTipo == ResourceTiposSelecao.DocumentoDaInscricao && item.ProcessoId == cenario.ProcessoId && item.Permitido);
     }
 
     private static void ConferirOsArquivosDoConteudo(JsonElement conteudo, Guid avaliado, Guid anexado)
