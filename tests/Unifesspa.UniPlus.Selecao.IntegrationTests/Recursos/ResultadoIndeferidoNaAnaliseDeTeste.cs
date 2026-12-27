@@ -49,6 +49,7 @@ internal sealed class ResultadoIndeferidoNaAnaliseDeTeste : IAsyncDisposable
     private CadastroComArquivos _cadastro = null!;
     private Guid _prazoId;
     private Guid _motivoId;
+    private Guid _outraExigencia;
     private string _julgamento = string.Empty;
     private string _leitor = string.Empty;
 
@@ -56,6 +57,12 @@ internal sealed class ResultadoIndeferidoNaAnaliseDeTeste : IAsyncDisposable
         (_fixture, _cadastros) = (fixture, cadastros);
 
     internal Guid ArquivoAvaliado => _cadastro.Arquivos.Single().Id;
+
+    internal Guid OutroArquivoAvaliado => _cadastros.ArquivoDoOutroDocumento!.Id;
+
+    internal Guid InscricaoId => _cadastro.InscricaoId;
+
+    internal string ContaDaBanca => _leitor;
 
     private CenarioDeDesignacaoParaAutorizacao Designacoes => _cadastros.Leitura.Cenario.Designacoes;
 
@@ -70,6 +77,33 @@ internal sealed class ResultadoIndeferidoNaAnaliseDeTeste : IAsyncDisposable
         await cenario.IndeferirAsync();
         await cenario.PublicarAsync();
         return cenario;
+    }
+
+    internal static async Task<ResultadoIndeferidoNaAnaliseDeTeste> CriarComDoisDocumentosAsync(CascadingFixture fixture)
+    {
+        DocumentoExigido outro = null!;
+        ArquivosDoCadastroDeTeste cadastros = await ArquivosDoCadastroDeTeste.CriarNaAnaliseDocumentalComOutroDocumentoAsync(fixture, (processo, laudo) =>
+        {
+            outro = ExigirOutroDocumento(processo, laudo);
+            PassosDaChamadaContestadaDeTeste.DeclararORecursoDaEtapa(processo, TipoMotivoDeDecisao.AnaliseDocumental);
+            return outro;
+        });
+        ResultadoIndeferidoNaAnaliseDeTeste cenario = new(fixture, cadastros) { _outraExigencia = outro.Id };
+        await cenario.IndeferirAsync();
+        await cenario.PublicarAsync();
+        return cenario;
+    }
+
+    private static DocumentoExigido ExigirOutroDocumento(ProcessoSeletivo processo, DocumentoExigido laudo)
+    {
+        DocumentoExigido outro = DocumentoExigidoDeTeste.Novo().NaFase(processo.CronogramaFases.Single().Id)
+            .NaEtapa(processo.Etapas.Single().Id).NoFormulario(PapelDoFormularioDeTeste.Habilitacao)
+            .ComTipo("REGISTRO_MIGRATORIO", "Registro migratório", "IDENTIFICACAO").ComBasesLegais([DocumentoExigidoBaseLegal.Criar(
+                "Lei 12.711/2012, art. 3º", TipoAbrangencia.InternaEdital, StatusBaseLegal.Resolvido, null).Value!]).Criar().Value!;
+        processo.DefinirDocumentosExigidosNosFormulariosMinimos(
+            [RegraDeComprovacao.CriarRegraDeDocumento(laudo, 0).Value!, RegraDeComprovacao.CriarRegraDeDocumento(outro, 1).Value!])
+            .IsSuccess.Should().BeTrue();
+        return outro;
     }
 
     /// <summary>
@@ -93,6 +127,21 @@ internal sealed class ResultadoIndeferidoNaAnaliseDeTeste : IAsyncDisposable
         return arquivo;
     }
 
+    internal async Task<Guid[]> RecorrerComDoisDocumentosAsync()
+    {
+        await using WebApplicationFactory<HostAssemblyMarker> servidor = _fixture.Factory.WithWebHostBuilder(
+            builder => builder.ConfigureTestServices(services =>
+                services.TrocarServicoDeTeste(ServiceDescriptor.Singleton<TimeProvider>(_dentroDoPrazo))));
+        using HttpClient cliente = servidor.CreateClient();
+        JsonElement decisao = await DecisaoContestavelAsync(cliente);
+        Guid[] arquivos = [await AnexarAsync(cliente), await AnexarAsync(cliente, _outraExigencia)];
+        foreach (Guid arquivo in arquivos) await VerificarAsync(servidor.Services, arquivo);
+        await ApresentarAsync(cliente, decisao);
+        await EntrarNaBancaQueRecebeuAsync();
+        await ConcluirOReexameAsync();
+        return arquivos;
+    }
+
     /// <summary>A consulta, por quem integra a banca de recurso, do que há no julgamento no caminho informado.</summary>
     internal async Task<JsonElement> ConsultarComoBancaAsync(string caminho)
     {
@@ -113,7 +162,7 @@ internal sealed class ResultadoIndeferidoNaAnaliseDeTeste : IAsyncDisposable
         MotivoDeDecisao motivo = await PassosDaChamadaContestadaDeTeste.OferecerMotivoAsync(
             _cadastros, TipoMotivoDeDecisao.AnaliseDocumental);
         await PassosDaChamadaContestadaDeTeste.RegistrarParecerAsync(
-            _fixture, _cadastros, _cadastro.CadastroId, [LaudoNaoAceito(motivo.Id)]);
+            _fixture, _cadastros, _cadastro.CadastroId, ItensNaoAceitos(motivo.Id));
         _motivoId = motivo.Id;
     }
 
@@ -124,6 +173,16 @@ internal sealed class ResultadoIndeferidoNaAnaliseDeTeste : IAsyncDisposable
         motivoId,
         texto = "O laudo fictício não traz a assinatura.",
     };
+
+    private object[] ItensNaoAceitos(Guid motivoId) => _outraExigencia == Guid.Empty
+        ? [LaudoNaoAceito(motivoId)]
+        : [LaudoNaoAceito(motivoId), new
+        {
+            itemId = ItemDaAnalise.IdentificadorDe(_cadastro.CadastroId, _outraExigencia, null),
+            resultado = "NAO_ACEITO",
+            motivoId,
+            texto = "O registro fictício está ilegível.",
+        }];
 
     // As rotas da pessoa candidata acham a inscrição pela conta e pelo CPF de quem chama.
     private async Task EntregarAInscricaoACandidataAsync()
@@ -158,12 +217,12 @@ internal sealed class ResultadoIndeferidoNaAnaliseDeTeste : IAsyncDisposable
         return prazo.GetProperty("decisoesContestaveis").EnumerateArray().Should().ContainSingle().Subject.GetProperty("decisao");
     }
 
-    private async Task<Guid> AnexarAsync(HttpClient cliente)
+    private async Task<Guid> AnexarAsync(HttpClient cliente, Guid? exigencia = null)
     {
         const string Acesso = "acesso-arquivo-do-candidato";
         string envios = $"{Recursos}/{_prazoId}/documentos/envios";
         JsonElement inicio = await PedirAsync(cliente, HttpMethod.Post, envios, Acesso,
-            new { exigenciaId = _cadastros.ExigenciaDoLaudo, tipoDeMidia = "application/pdf", tamanhoBytes = 1024 },
+            new { exigenciaId = exigencia ?? _cadastros.ExigenciaDoLaudo, tipoDeMidia = "application/pdf", tamanhoBytes = 1024 },
             HttpStatusCode.Created);
         Guid arquivo = inicio.GetProperty("arquivoId").GetGuid();
         await PedirAsync(cliente, HttpMethod.Post, $"{envios}/{arquivo}/confirmacao", Acesso, new { etag = "\"etag\"" }, HttpStatusCode.OK);
@@ -196,7 +255,7 @@ internal sealed class ResultadoIndeferidoNaAnaliseDeTeste : IAsyncDisposable
         using HttpRequestMessage pedido = PassosDaChamadaContestadaDeTeste.Pedido(HttpMethod.Post,
             _cadastros.Leitura.Rota($"{ReexamePelaRotaDeTeste.Lista}/{recurso}/conclusao"), _cadastros.Leitura.Pessoa.Conta);
         pedido.Headers.TryAddWithoutValidation("Idempotency-Key", Guid.NewGuid().ToString());
-        pedido.Content = JsonContent.Create(new { itens = new[] { LaudoNaoAceito(_motivoId) } });
+        pedido.Content = JsonContent.Create(new { itens = ItensNaoAceitos(_motivoId) });
         using HttpClient cliente = _fixture.Factory.CreateClient();
         using HttpResponseMessage resposta = await cliente.SendAsync(pedido);
         resposta.IsSuccessStatusCode.Should().BeTrue(await resposta.Content.ReadAsStringAsync());
