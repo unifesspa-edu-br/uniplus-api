@@ -11,8 +11,19 @@ public sealed record DeclaracaoDaVotacao(int? Quorum, string? Criterio, string? 
     internal EncerramentoDaVotacao? EncerramentoConferido() => Converter<EncerramentoDaVotacao>(Encerramento);
     internal ResultadoSemUnanimidade? SemUnanimidadeConferido() => Converter<ResultadoSemUnanimidade>(SemUnanimidade);
 
-    internal bool DeclaraAlgo() => Quorum.HasValue || Criterio is not null || Desempate is not null
-        || Encerramento is not null || SemUnanimidade is not null;
+    internal bool DeclaraAlgo() => CamposDeclarados().Any();
+
+    internal IEnumerable<string> CamposDeclarados()
+    {
+        if (Quorum is not null) yield return "quorum";
+        if (Criterio is not null) yield return "criterio";
+        if (Desempate is not null) yield return "desempate";
+        if (Encerramento is not null) yield return "encerramento";
+        if (SemUnanimidade is not null) yield return "semUnanimidade";
+    }
+
+    internal static DeclaracaoDaVotacao Da(RegraDeDeliberacao regra) =>
+        new(regra.Quorum, regra.Criterio?.Codigo(), regra.Desempate?.Codigo(), regra.Encerramento?.Codigo(), regra.SemUnanimidade?.Codigo());
 
     private static T? Converter<T>(string? codigo) where T : struct, Enum =>
         CatalogoDe<T>.TentarObter(codigo, out T valor) ? valor : null;

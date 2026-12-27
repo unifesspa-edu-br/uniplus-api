@@ -142,17 +142,8 @@ public static class ConferenciaDasBancas
         if (!banca.Tipo.JulgaAPrimeiraInstancia || banca.Regra.Modo != ModoDeDeliberacao.AtoIndividual)
             return [];
         RegraDeDeliberacao regra = banca.Regra;
-        return [.. CamposDeVotacao(regra).Select(campo => new FieldError($".regraDeDeliberacao.{campo}",
+        return [.. DeclaracaoDaVotacao.Da(regra).CamposDeclarados().Select(campo => new FieldError($".regraDeDeliberacao.{campo}",
             new DomainError(BancaErrorCodes.VotacaoNaoSeAplica, "A votação não se aplica à banca de recurso em ato individual.")))];
-    }
-
-    private static IEnumerable<string> CamposDeVotacao(RegraDeDeliberacao regra)
-    {
-        if (regra.Quorum is not null) yield return "quorum";
-        if (regra.Criterio is not null) yield return "criterio";
-        if (regra.Desempate is not null) yield return "desempate";
-        if (regra.Encerramento is not null) yield return "encerramento";
-        if (regra.SemUnanimidade is not null) yield return "semUnanimidade";
     }
 
     private static string EtapaNaPosicao(int posicao) => $"etapa na posição {posicao + 1}";
