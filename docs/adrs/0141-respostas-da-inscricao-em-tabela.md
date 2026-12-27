@@ -19,6 +19,8 @@ informed:
 >
 > **Emendada em 2026-12-14** (Emenda 4, no fim deste documento) quanto ao novo envio e aos arquivos preparados.
 >
+> **Emendada em 2026-12-26** (Emenda 5, no fim deste documento) quanto ao pedido de correção feito na pré-análise.
+>
 > **Emendada pela [ADR-0187](0187-cada-convocacao-tem-a-propria-habilitacao.md)** quanto à unicidade e à versão do preenchimento de formulário de fase organizada em chamadas. Os valores e documentos vigentes continuam por inscrição.
 
 ## Contexto e enunciado do problema
@@ -365,3 +367,21 @@ Correções autorizadas e deferidas em recurso seguem seus atos próprios; recur
 Preparar ou retirar arquivo não produz nem altera conclusão de fase; a conclusão vem do envio aceito ou da retificação, como a Emenda 3 define, na mesma transação, e nunca altera nem apaga conclusão já gravada.
 
 **Confirmação.** A recusa de rascunho cobre respostas, grupos, escolhas e aceites; o preparo de anexo ou retirada preserva o envio e o comprovante anteriores. O envio aceito integra somente arquivos aceitos na conferência e registra os movimentos e o comprovante na mesma transação; falha nessa transação preserva o envio anterior. Um arquivo apresentado substituído fica `SUBSTITUIDO` e guardado. Dados antigos de correção pendente são ignorados e removidos nos casos previstos. A aplicação autorizada disputa e avança a revisão da inscrição.
+
+## Emenda 5 (2026-12-26) — correção pedida na pré-análise
+
+**Contexto.** A Emenda 2 prevê preenchimento próprio para todo reenvio pedido. O pedido da pré-análise não tem data limite própria: segue o prazo do formulário (ADR-0187, Emenda 1). Enquanto esse prazo está aberto, a correção cabe no envio comum do formulário. A decisão é do líder técnico, de 26/12/2026.
+
+**Decisão.** Esta emenda prevalece sobre o texto anterior desta ADR só quanto ao pedido feito na pré-análise.
+
+- **Entrega.** Os pedidos chegam à pessoa candidata de uma só vez, quando o avaliador conclui a pré-análise. O pedido sobre formulário com prazo já encerrado não é entregue, e o avaliador é informado. Se a pré-análise for reaberta, os pedidos já entregues continuam visíveis, e os novos chegam na conclusão seguinte.
+- **Correção.** A pessoa candidata corrige pelo envio comum do formulário, até o fim efetivo do prazo dele, sem preenchimento próprio. Esta emenda não muda os casos em que o envio comum é recusado nem o que o pedido libera neles, definidos na ADR-0171, Emenda 10, e na ADR-0187.
+- **Registro.** O pedido fica ligado à conclusão da pré-análise, ao formulário e ao último envio conferido, quando houver. Cada item indica a exigência ou o dado e, quando for o caso, a pessoa da família. O item aparece como alterado quando o conteúdo do envio posterior é diferente do que foi conferido.
+- **Motivo e texto.** Na pré-análise, o motivo do pedido é obrigatório, escolhido entre os motivos desfavoráveis da análise documental declarados no edital, e o texto é opcional. Quando houver texto, continuam valendo a cifra individual e o limite de tamanho da Emenda 2.
+- **Pedido feito na análise.** Continua a gerar preenchimento próprio de motivo `REENVIO_PEDIDO`, com vínculo obrigatório ao pedido e unicidade por pedido, como a Emenda 2 define.
+
+**Consequências.** A correção segue as regras de novo envio desta ADR, com histórico e comprovante novo, inclusive quanto ao arquivo anterior. O arquivo ainda em verificação só passa a valer se constar de um envio aceito dentro do prazo. O preenchimento continua com o motivo `FORMULARIO` e sem `pedido_id`. A chave estrangeira, a unicidade e a restrição de `pedido_id` valem só para o pedido feito na análise e entram com ele. A proteção do conteúdo do pedido, definida na Emenda 2, continua valendo.
+
+**Confirmação.** Integração: antes da conclusão, a pessoa não vê nenhum pedido; depois dela, vê todos os entregues; o novo envio emite comprovante, grava o histórico e não cria preenchimento `REENVIO_PEDIDO`; reenviar o mesmo conteúdo não marca o item como alterado; o pedido de formulário vencido não é entregue.
+
+**Referências.** UNI-REQ-0642, 0643 e 0645. ADR-0171, Emenda 10, e ADR-0187. api#3713 e api#3217.
