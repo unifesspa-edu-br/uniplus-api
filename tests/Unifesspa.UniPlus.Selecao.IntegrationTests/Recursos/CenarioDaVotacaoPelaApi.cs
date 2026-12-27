@@ -84,7 +84,7 @@ internal sealed class CenarioDaVotacaoPelaApi : IAsyncDisposable
     {
         CenarioDeDesignacaoParaAutorizacao processo = await CenarioDeDesignacaoParaAutorizacao.CriarAsync(
             () => CenarioDeDesignacaoParaAutorizacao.CriarContexto(fixture.ConnectionString), 3650, regraDosRecursos: regra,
-            declararNoProcesso: declarado => DeclararNosRecursos(declarado, edital.FormaDeAtribuicao, edital.ImpedeQuemAvaliou));
+            declararNoProcesso: declarado => DeclararNosRecursos(declarado, regra, edital.FormaDeAtribuicao, edital.ImpedeQuemAvaliou));
         VinculosDaBanca banca = await processo.BancaDeRecursoAsync();
         JulgamentoDeRecurso julgamento = await JulgamentoComRecursoNoBanco.GravarContraAsync(
             fixture.Factory.Services, processo, PersonasDeTeste.FernandaDrumond, fimDoPrazo,
@@ -97,8 +97,11 @@ internal sealed class CenarioDaVotacaoPelaApi : IAsyncDisposable
         return cenario;
     }
 
-    private static void DeclararNosRecursos(ProcessoSeletivo processo, string? forma, bool impedeQuemAvaliou)
+    private static void DeclararNosRecursos(
+        ProcessoSeletivo processo, RegraDeDeliberacao? regra, string? forma, bool impedeQuemAvaliou)
     {
+        // Onde uma só pessoa decide, o edital não se publica sem dizer como o recurso é atribuído.
+        forma ??= regra is { Modo: not ModoDeDeliberacao.ColegiadaComVotacao } ? "ESCOLHA_DO_AVALIADOR" : null;
         BancaRequerida recursos = processo.CronogramaFases.Single().BancasRequeridas
             .Single(static banca => banca.Tipo.Codigo == TipoDeBanca.AnaliseDeRecursos);
         recursos.DeclararDistribuicaoDosCadastros(limite: null, forma, "banca de recursos").IsSuccess.Should().BeTrue();
