@@ -48,7 +48,7 @@ public sealed class NomeDoProcessoNaVersaoPublicadaTests
     }
 
     private static byte[] Bytes(string arquivo) =>
-        File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Canonicalization", "Fixtures", "historicos-prd", arquivo));
+        File.ReadAllBytes(Path.Join(AppContext.BaseDirectory, "Canonicalization", "Fixtures", "historicos-prd", arquivo));
 
     private static VersaoConfiguracao Versao(byte[] bytes)
     {
