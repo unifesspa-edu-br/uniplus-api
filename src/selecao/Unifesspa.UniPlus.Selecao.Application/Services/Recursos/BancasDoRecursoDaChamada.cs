@@ -1,0 +1,53 @@
+namespace Unifesspa.UniPlus.Selecao.Application.Services.Recursos;
+
+using Unifesspa.UniPlus.Ingresso.Contracts;
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+
+/// <summary>
+/// Lê a convocação da pessoa e a configuração da versão em que ela foi convocada, e diz que bancas podem julgar o recurso contra
+/// o resultado da chamada. Guarda o que leu enquanto trata a mensagem, porque a mesma pessoa recorre de mais de uma decisão.
+/// </summary>
+public sealed class BancasDoRecursoDaChamada(IConvocacaoReader convocacoes, ConfiguracaoVigenteDoProcesso versoes)
+{
+    private readonly Dictionary<Guid, IReadOnlyList<ConvocacaoView>> _convocacoesPorInscricao = [];
+    private readonly Dictionary<Guid, ConfiguracaoPublicada> _configuracoesPorVersao = [];
+
+    /// <summary>As bancas do recurso, ou nulo quando a convocação da pessoa na chamada não é encontrada.</summary>
+    /// <exception cref="InvalidOperationException">A versão da configuração da convocação não pôde ser lida.</exception>
+    public async Task<BancasDoRecurso?> LerAsync(JulgamentoDeRecurso julgamento, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(julgamento);
+        if (await ConvocacaoDoJulgamentoAsync(julgamento, cancellationToken).ConfigureAwait(false) is not { } convocacao) { return null; }
+
+        ConfiguracaoPublicada configuracao = await DaVersaoAsync(
+            julgamento.ProcessoSeletivoId, convocacao.VersaoConfiguracaoId, cancellationToken).ConfigureAwait(false);
+        return new(convocacao.VersaoConfiguracaoId, EscolhaDaBancaDoRecurso.QueAtendemAPessoa(
+            configuracao.Cronograma, configuracao.Avaliacao, convocacao.GrupoDeVagasDeOrigem.ModalidadeCodigo, julgamento.Contestada));
+    }
+
+    private async Task<ConvocacaoView?> ConvocacaoDoJulgamentoAsync(JulgamentoDeRecurso julgamento, CancellationToken cancellationToken)
+    {
+        if (!_convocacoesPorInscricao.TryGetValue(julgamento.InscricaoId, out IReadOnlyList<ConvocacaoView>? daInscricao))
+        {
+            daInscricao = await convocacoes.DaInscricaoAsync(julgamento.InscricaoId, cancellationToken).ConfigureAwait(false);
+            _convocacoesPorInscricao.Add(julgamento.InscricaoId, daInscricao);
+        }
+
+        return daInscricao.SingleOrDefault(convocacao =>
+            convocacao.ChamadaId == julgamento.ChamadaId && convocacao.ProcessoSeletivoId == julgamento.ProcessoSeletivoId);
+    }
+
+    private async Task<ConfiguracaoPublicada> DaVersaoAsync(Guid processoSeletivoId, Guid versaoId, CancellationToken cancellationToken)
+    {
+        if (_configuracoesPorVersao.TryGetValue(versaoId, out ConfiguracaoPublicada? lida)) { return lida; }
+
+        Result<ConfiguracaoVigente> versao = await versoes.LerDaVersaoAsync(processoSeletivoId, versaoId, cancellationToken).ConfigureAwait(false);
+        ConfiguracaoPublicada configuracao = versao.Value?.Configuracao ?? throw new InvalidOperationException(
+            $"A versão {versaoId} da configuração do processo {processoSeletivoId} não pôde ser lida ({versao.Error?.Code}).");
+        _configuracoesPorVersao.Add(versaoId, configuracao);
+        return configuracao;
+    }
+}

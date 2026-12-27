@@ -8,6 +8,7 @@ using Microsoft.Extensions.Options;
 using Npgsql;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Ingresso.Infrastructure.Readers;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Events.Recursos;
 using Unifesspa.UniPlus.Selecao.Application.Services;
@@ -82,6 +83,8 @@ internal sealed class ConsumoDoRecursoApresentado : IAsyncDisposable
 
     private EncaminhamentoDosRecursos Encaminhamento(ProcessoSeletivoRepository processos) => new(
         _julgamentos, new PrazoDeRecursoRepository(_contexto), new ConfiguracaoVigenteDoProcesso(processos, _editais),
+        new BancasDoRecursoDaChamada(
+            new ConvocacaoReader(_contexto, TimeProvider.System), new ConfiguracaoVigenteDoProcesso(processos, _editais)),
         TimeProvider.System, NullLogger<EncaminhamentoDosRecursos>.Instance);
 
     internal Task ConfirmarAsync() => _transacao.CommitAsync();
