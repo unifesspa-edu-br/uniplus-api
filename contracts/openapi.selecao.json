@@ -57713,6 +57713,9 @@
             "items": {
               "$ref": "#/components/schemas/PedidoDeReenvioDoItemDto"
             }
+          },
+          "arquivoReenviado": {
+            "type": "boolean"
           }
         }
       },
