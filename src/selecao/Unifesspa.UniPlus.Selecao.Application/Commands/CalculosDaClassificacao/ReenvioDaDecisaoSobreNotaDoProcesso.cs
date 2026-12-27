@@ -13,9 +13,7 @@ using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Application.Services.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
-using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ClassificacaoDasInscricoes;
 
 public sealed class ReenvioDaDecisaoSobreNotaDoProcesso(IProcessoSeletivoRepository processos, ConfiguracaoVigenteDoProcesso configuracoes,
     INotasDaDecisaoDeRecurso repositorio, AplicacaoDaDecisaoSobreNota aplicacao, IUnitOfWork unidade, TimeProvider relogio)
@@ -29,8 +27,7 @@ public sealed class ReenvioDaDecisaoSobreNotaDoProcesso(IProcessoSeletivoReposit
         if (vigente.IsFailure) return Result<ReenvioDaDecisaoSobreNotaDto>.Failure(vigente.Error!);
         if (vigente.Value!.VersaoConfiguracaoId != command.Item.VersaoConfiguracaoId)
             return Result<ReenvioDaDecisaoSobreNotaDto>.Failure(AtoAutorizadoDaBanca.ConfiguracaoMudou);
-        DomainError? recusa = ConferenciaDaConfiguracaoDoCalculo.Conferir(vigente.Value.Configuracao, command.Item.ProdutoId)
-            .Recusas.FirstOrDefault(e => e.Code == CalculoDaClassificacaoErrorCodes.ItemSemDecisaoDeClassificacao);
+        DomainError? recusa = ConferenciaDoItemDaDecisaoSobreNota.Conferir(vigente.Value.Configuracao, command.Item.ProdutoId);
         if (recusa is not null) return Result<ReenvioDaDecisaoSobreNotaDto>.Failure(recusa);
         return await RegistrarAsync(command, usuario, instante, cancellationToken).ConfigureAwait(false);
     }

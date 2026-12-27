@@ -8,4 +8,14 @@ public interface ILeitorDasCorrecoesDoRecurso
     /// </summary>
     /// <remarks>Lê o banco na transação de quem chama e não trava: quem grava com base na resposta trava o processo antes.</remarks>
     Task<int> ContarPorAplicarAsync(Guid processoSeletivoId, CancellationToken cancellationToken);
+
+    /// <summary>Lista as decisões por aplicar, da mais antiga para a mais recente.</summary>
+    Task<PaginaDasDecisoesPorAplicar> ListarPorAplicarAsync(Guid processoSeletivoId, PedidoDaPaginaEmMemoria pagina, CancellationToken cancellationToken);
 }
+
+/// <summary>Identificação e instante de uma decisão por aplicar.</summary>
+public sealed record DecisaoPorAplicar(Guid DecisaoId, Guid JulgamentoId, DateTimeOffset DecididaEm);
+
+/// <summary>Página de decisões por aplicar.</summary>
+public sealed record PaginaDasDecisoesPorAplicar(IReadOnlyList<DecisaoPorAplicar> Itens,
+    (string SortKey, Guid Id)? Anterior, (string SortKey, Guid Id)? Proximo);

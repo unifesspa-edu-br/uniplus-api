@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.API;
 using JasperFx;
 using JasperFx.CodeGeneration;
 
+using Unifesspa.UniPlus.Selecao.Application.Services.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.Events;
 
 using Wolverine.Configuration;
@@ -17,7 +18,7 @@ internal sealed class ReentregaDaDecisaoDeRecursoSobreNota : IHandlerPolicy
         foreach (HandlerChain chain in chains.Where(static c => c.MessageType == typeof(DecisaoDeRecursoSobreNotaEvent)))
         {
             chain.OnException<Exception>()
-                .RetryWithCooldown(TimeSpan.FromMilliseconds(200), TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(5))
+                .RetryWithCooldown([.. PrazosDaAplicacaoDaNota.Repeticoes])
                 .Then.MoveToErrorQueue();
         }
     }
