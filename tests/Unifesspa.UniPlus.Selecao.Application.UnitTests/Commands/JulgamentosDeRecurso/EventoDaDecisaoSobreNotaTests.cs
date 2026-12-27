@@ -119,7 +119,7 @@ public sealed class EventoDaDecisaoSobreNotaTests
         DecisaoDeRecursoSobreNotaEvent evento = Evento(cenario);
         repositorio.ObterJulgamentoAsync(evento.ProcessoSeletivoId, evento.JulgamentoId, default).Returns(cenario.Julgamento);
         cenario.UnidadeDeTrabalho.ClearReceivedCalls();
-        await DecisaoDeRecursoSobreNotaHandler.Handle(evento, cenario.Processos, repositorio, Leitura(cenario), cenario.UnidadeDeTrabalho, default);
+        await DecisaoDeRecursoSobreNotaHandler.Handle(evento, new(cenario.Processos, repositorio, Leitura(cenario)), cenario.UnidadeDeTrabalho, default);
         repositorio.Received(1).Adicionar(Arg.Is<NotasDaDecisaoDeRecurso>(n => n.Avaliacoes.Count == 0 && n.Lancamentos.Count == 0),
             Arg.Is<DecisaoComNotaProcessada>(p => p.DecisaoId == evento.DecisaoId));
         await cenario.UnidadeDeTrabalho.Received(1).SalvarAlteracoesAsync(default);
@@ -133,7 +133,7 @@ public sealed class EventoDaDecisaoSobreNotaTests
         DecisaoDeRecursoSobreNotaEvent evento = Evento(cenario);
         repositorio.JaProcessadaAsync(evento.DecisaoId, default).Returns(true);
         cenario.UnidadeDeTrabalho.ClearReceivedCalls();
-        await DecisaoDeRecursoSobreNotaHandler.Handle(evento, cenario.Processos, repositorio, Leitura(cenario), cenario.UnidadeDeTrabalho, default);
+        await DecisaoDeRecursoSobreNotaHandler.Handle(evento, new(cenario.Processos, repositorio, Leitura(cenario)), cenario.UnidadeDeTrabalho, default);
         repositorio.DidNotReceive().Adicionar(Arg.Any<NotasDaDecisaoDeRecurso>(), Arg.Any<DecisaoComNotaProcessada>());
         await cenario.UnidadeDeTrabalho.DidNotReceive().SalvarAlteracoesAsync(default);
     }
