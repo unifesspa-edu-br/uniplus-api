@@ -214,6 +214,7 @@ public static class RegistroDasInscricoesNaApplication
     private static void AddAtosDaBancaDeRecurso(IServiceCollection services)
     {
         services.AddScoped<ResolvedorDoAtoDaBancaDeRecurso>();
+        services.AddScoped<QuemAvaliouAPessoa>();
         services.AddScoped<MontagemDaAtuacaoNoJulgamento>();
         services.AddScoped<JulgamentoSobTrava>();
         services.AddScoped<GravacaoDoJulgamento>();

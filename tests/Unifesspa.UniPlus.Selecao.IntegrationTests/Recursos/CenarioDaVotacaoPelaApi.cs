@@ -7,6 +7,7 @@ using System.Text.Json;
 
 using AwesomeAssertions;
 
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 using Unifesspa.UniPlus.Authorization.Contracts;
@@ -21,11 +22,13 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos.Julgamento;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.CadastroDeReserva;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos.Julgamento;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.ParecerDosDocumentos;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>
@@ -55,12 +58,14 @@ internal sealed class CenarioDaVotacaoPelaApi : IAsyncDisposable
     /// A banca completa, com o prazo de recurso já terminado; sem regra informada, decide com dois votos, e sem forma de atribuição
     /// informada, o edital não a declara.
     /// </summary>
+    /// <param name="daChamada">Se o recurso contesta uma decisão da fase tomada em uma chamada.</param>
+    /// <param name="impedeQuemAvaliou">Se a banca declara que quem avaliou não julga o recurso.</param>
     internal static async Task<CenarioDaVotacaoPelaApi> CriarAsync(
         CascadingFixture fixture, RegraDeDeliberacao? regra = null, TipoMotivoDeDecisao materia = TipoMotivoDeDecisao.Classificacao,
-        string? formaDeAtribuicao = null)
+        string? formaDeAtribuicao = null, bool daChamada = false, bool impedeQuemAvaliou = false)
     {
         CenarioDaVotacaoPelaApi cenario = await SoComAPresidenciaAsync(
-            fixture, DateTimeOffset.UtcNow.AddHours(-1), regra, materia, formaDeAtribuicao);
+            fixture, DateTimeOffset.UtcNow.AddHours(-1), regra, materia, (formaDeAtribuicao, daChamada, impedeQuemAvaliou));
         cenario.Vice = await cenario.DesignarAsync(FuncaoNaBanca.VicePresidencia);
         cenario.Integrante = await cenario.DesignarAsync(FuncaoNaBanca.Integrante);
         return cenario;
@@ -69,25 +74,60 @@ internal sealed class CenarioDaVotacaoPelaApi : IAsyncDisposable
     /// <summary>A banca com um titular só, dos três que o edital exige.</summary>
     internal static async Task<CenarioDaVotacaoPelaApi> SoComAPresidenciaAsync(
         CascadingFixture fixture, DateTimeOffset fimDoPrazo, RegraDeDeliberacao? regra = null,
-        TipoMotivoDeDecisao materia = TipoMotivoDeDecisao.Classificacao, string? formaDeAtribuicao = null)
+        TipoMotivoDeDecisao materia = TipoMotivoDeDecisao.Classificacao,
+        (string? FormaDeAtribuicao, bool DaChamada, bool ImpedeQuemAvaliou) edital = default)
     {
         CenarioDeDesignacaoParaAutorizacao processo = await CenarioDeDesignacaoParaAutorizacao.CriarAsync(
             () => CenarioDeDesignacaoParaAutorizacao.CriarContexto(fixture.ConnectionString), 3650, regraDosRecursos: regra,
-            declararNoProcesso: declarado => DeclararFormaDosRecursos(declarado, formaDeAtribuicao));
+            declararNoProcesso: declarado => DeclararNosRecursos(declarado, edital.FormaDeAtribuicao, edital.ImpedeQuemAvaliou));
         VinculosDaBanca banca = await processo.BancaDeRecursoAsync();
         JulgamentoDeRecurso julgamento = await JulgamentoComRecursoNoBanco.GravarContraAsync(
             fixture.Factory.Services, processo, PersonasDeTeste.FernandaDrumond, fimDoPrazo,
-            DecisaoDaMateria(materia), banca.BancaId);
+            edital.DaChamada ? await DecisaoDeUmaChamadaAsync(processo, materia) : DecisaoDaMateria(materia), banca.BancaId);
         CenarioDaVotacaoPelaApi cenario = new(fixture, processo, banca, julgamento);
         cenario.Presidencia = await cenario.DesignarAsync(FuncaoNaBanca.Presidencia);
         return cenario;
     }
 
-    private static void DeclararFormaDosRecursos(ProcessoSeletivo processo, string? forma)
+    private static void DeclararNosRecursos(ProcessoSeletivo processo, string? forma, bool impedeQuemAvaliou)
     {
         BancaRequerida recursos = processo.CronogramaFases.Single().BancasRequeridas
             .Single(static banca => banca.Tipo.Codigo == TipoDeBanca.AnaliseDeRecursos);
         recursos.DeclararDistribuicaoDosCadastros(limite: null, forma, "banca de recursos").IsSuccess.Should().BeTrue();
+        recursos.DeclararImpedimentoDeQuemAvaliou(impedeQuemAvaliou);
+    }
+
+    private static async Task<DecisaoContestada> DecisaoDeUmaChamadaAsync(
+        CenarioDeDesignacaoParaAutorizacao processo, TipoMotivoDeDecisao materia)
+    {
+        FaseCronograma fase = await processo.Contexto.Set<FaseCronograma>().SingleAsync(item => item.ProcessoSeletivoId == processo.ProcessoId);
+        return DecisaoContestada.Criar(LugarDaDecisao.DaFase(fase.TipoFaseOrigemId), materia, alvo: null, chamadaId: Guid.CreateVersion7());
+    }
+
+    /// <summary>
+    /// Grava o parecer que a pessoa designada na banca de homologação deu sobre os documentos da inscrição que recorre, na chamada
+    /// contestada.
+    /// </summary>
+    internal async Task AvaliadaPorAsync(DesignacaoNaBanca quem)
+    {
+        ConvocacaoDaChamada convocacao = new(Guid.CreateVersion7(), Julgamento.InscricaoId, "AC");
+        AvaliacaoDaConvocacao avaliacao = EncaminhamentosDeTeste.Incluir(
+            Processo, convocacao, Processo.Banca.BancaId, chamadaId: Julgamento.ChamadaId);
+        await Processo.Contexto.SaveChangesAsync();
+        await (await CadastroComParecerDeTeste.IncluirNaAsync(Processo, avaliacao, quem)).ConcluirEGravarAsync();
+    }
+
+    /// <summary>A pessoa informada passa a integrar a banca de recurso.</summary>
+    internal Task<DesignacaoNaBanca> IncluirNaBancaAsync(PessoaDaBanca pessoa) =>
+        Processo.DesignarAsync(Banca, pessoa, FuncaoNaBanca.Integrante);
+
+    /// <summary>A mesma conta avalia na banca de homologação e, com a permissão de julgar, integra a de recurso.</summary>
+    internal async Task<(DesignacaoNaBanca NaAnalise, DesignacaoNaBanca NoRecurso)> DesignarNasDuasBancasAsync()
+    {
+        DesignacaoNaBanca noRecurso = await DesignarSoParaJulgarAsync();
+        DesignacaoNaBanca naAnalise = await Processo.DesignarAsync(
+            Processo.Banca, new PessoaDaBanca(noRecurso.Pessoa.Emissor, noRecurso.Pessoa.ContaId), FuncaoNaBanca.Integrante);
+        return (naAnalise, noRecurso);
     }
 
     private static DecisaoContestada DecisaoDaMateria(TipoMotivoDeDecisao materia) =>

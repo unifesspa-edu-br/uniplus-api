@@ -173,7 +173,7 @@ internal sealed class CenarioDoResultadoDaChamada
             new(convocado.Id, convocado.InscricaoId, convocado.GrupoDeVagasDeOrigem.ModalidadeCodigo), bancaId, bancaId, FimDoEnvio);
         AvaliacaoDaConvocacao avaliacao = AvaliacaoDaConvocacao.Do(encaminhamento);
         Encaminhamentos.Adicionar(encaminhamento, avaliacao);
-        _avaliacoes.Add((convocado.InscricaoId, new(convocado.Id, bancaId, avaliacao.Id, ParecerVigenteId: null)));
+        _avaliacoes.Add((convocado.InscricaoId, new(convocado.Id, bancaId, avaliacao.Id, ParecerVigenteId: null, convocado.InscricaoId)));
     }
 
     /// <summary>A banca deu o parecer das análises que a pessoa tinha nela.</summary>

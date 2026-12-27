@@ -27,6 +27,13 @@ public interface IResultadosDasAvaliacoesRepository
     void AdicionarVarios(IReadOnlyCollection<ResultadoDaAvaliacao> resultados);
 
     /// <summary>
+    /// Se algum preliminar publicado registra que a pessoa não concluiu o envio desta convocação, e que por isso não houve o
+    /// que avaliar.
+    /// </summary>
+    /// <remarks>Quem chama confere antes a autorização.</remarks>
+    Task<bool> NaoConcluiuOEnvioAsync(Guid inscricaoId, Guid convocacaoId, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Os resultados das inscrições no preliminar informado, ainda que um ciclo posterior o tenha substituído. Uma inscrição tem uma linha
     /// por avaliação ou uma só pela falta de envio; a que não tem resultado não aparece.
     /// </summary>

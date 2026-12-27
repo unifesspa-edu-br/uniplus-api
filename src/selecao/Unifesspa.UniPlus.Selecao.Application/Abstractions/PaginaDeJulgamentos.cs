@@ -8,7 +8,14 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 /// <param name="InstanteSeForAPrimeiraPagina">
 /// O instante em que a situação é calculada quando a consulta não continua outra; a que continua mantém o da primeira.
 /// </param>
-public sealed record FiltroDaListaDeJulgamentos(SituacaoDoJulgamento? Situacao, DateTimeOffset InstanteSeForAPrimeiraPagina);
+public sealed record FiltroDaListaDeJulgamentos(SituacaoDoJulgamento? Situacao, DateTimeOffset InstanteSeForAPrimeiraPagina)
+{
+    /// <summary>
+    /// Quando informado, só estes entram na página e no total: os julgamentos já conferidos que a banca pode julgar. O que
+    /// chegar à banca depois da conferência fica para a consulta seguinte.
+    /// </summary>
+    public IReadOnlyCollection<Guid>? SoEstes { get; init; }
+}
 
 /// <summary>Uma página da lista de julgamentos da banca.</summary>
 /// <param name="Total">Quantos julgamentos o filtro alcança; nulo quando o total não foi pedido.</param>

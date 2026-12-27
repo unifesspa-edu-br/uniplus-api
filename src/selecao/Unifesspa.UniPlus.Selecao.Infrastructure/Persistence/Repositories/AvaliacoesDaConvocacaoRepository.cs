@@ -7,6 +7,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 internal sealed class AvaliacoesDaConvocacaoRepository(UniPlusDbContext contexto, IOptions<TravaDoProcessoOptions> opcoes)
     : IAvaliacoesDaConvocacaoRepository
@@ -77,9 +78,31 @@ internal sealed class AvaliacoesDaConvocacaoRepository(UniPlusDbContext contexto
         await (from encaminhamento in EncaminhadosDa(chamada)
                join avaliacao in contexto.AvaliacoesDaConvocacao on encaminhamento.Id equals avaliacao.EncaminhamentoId
                where inscricaoIds.Contains(encaminhamento.InscricaoId)
-               select new AvaliacaoNaAnalise(
-                   encaminhamento.ConvocacaoId, encaminhamento.PrimeiraBancaDaAnaliseId, avaliacao.Id, avaliacao.ParecerVigenteId))
+               select new AvaliacaoNaAnalise(encaminhamento.ConvocacaoId, encaminhamento.PrimeiraBancaDaAnaliseId, avaliacao.Id,
+                   avaliacao.ParecerVigenteId, encaminhamento.InscricaoId))
             .ToListAsync(cancellationToken).ConfigureAwait(false);
+
+    // As duas leituras projetam só a conta: nenhum conteúdo de parecer ou de votação sai do banco.
+    public async Task<ILookup<Guid, PessoaDaBanca>> ListarQuemAvaliouAsync(
+        IReadOnlyCollection<Guid> avaliacaoIds, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(avaliacaoIds);
+        List<ContaQueAvaliou> assinaram = await QuemAssinouParecer(avaliacaoIds).ToListAsync(cancellationToken).ConfigureAwait(false);
+        List<ContaQueAvaliou> integraram = await QuemIntegrouVotacao(avaliacaoIds).ToListAsync(cancellationToken).ConfigureAwait(false);
+        return assinaram.Concat(integraram).Distinct().ToLookup(
+            static conta => conta.AvaliacaoId, static conta => new PessoaDaBanca(conta.Emissor, conta.ContaId));
+    }
+
+    private IQueryable<ContaQueAvaliou> QuemAssinouParecer(IReadOnlyCollection<Guid> avaliacaoIds) =>
+        contexto.PareceresDaBanca.Where(parecer => avaliacaoIds.Contains(parecer.AvaliacaoId))
+            .Select(static parecer => new ContaQueAvaliou(parecer.AvaliacaoId, parecer.RegistradoPorEmissor, parecer.RegistradoPorContaId));
+
+    private IQueryable<ContaQueAvaliou> QuemIntegrouVotacao(IReadOnlyCollection<Guid> avaliacaoIds) =>
+        from votacao in contexto.VotacoesDaAvaliacao
+        where avaliacaoIds.Contains(votacao.AvaliacaoId)
+        from integrante in votacao.Integrantes
+        join designacao in contexto.Set<DesignacaoNaBanca>() on integrante.DesignacaoId equals designacao.Id
+        select new ContaQueAvaliou(votacao.AvaliacaoId, designacao.Pessoa.Emissor, designacao.Pessoa.ContaId);
 
     public async Task<IReadOnlyList<ParecerDaBanca>> ListarPareceresAsync(
         IReadOnlyCollection<Guid> parecerIds, CancellationToken cancellationToken) =>
@@ -163,4 +186,6 @@ internal sealed class AvaliacoesDaConvocacaoRepository(UniPlusDbContext contexto
         ArgumentNullException.ThrowIfNull(avaliacao);
         contexto.Entry(avaliacao).Property(a => a.ParecerVigenteId).IsModified = true;
     }
+
+    private sealed record ContaQueAvaliou(Guid AvaliacaoId, string Emissor, string ContaId);
 }

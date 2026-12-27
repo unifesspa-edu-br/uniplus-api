@@ -10,6 +10,7 @@ using Unifesspa.UniPlus.Application.Abstractions.Authentication;
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
+using Unifesspa.UniPlus.Ingresso.Contracts;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
@@ -51,9 +52,9 @@ internal sealed class CenarioDaBancaQueJulga
     private readonly Dictionary<Guid, PrazoDaDecisaoRecorrida> _prazoDasDecisoes = [];
 
     internal CenarioDaBancaQueJulga(byte[]? edital = null, IRegistroCodecsEnvelope? leituraDoEdital = null,
-        TipoMotivoDeDecisao tipo = TipoMotivoDeDecisao.Classificacao)
+        TipoMotivoDeDecisao tipo = TipoMotivoDeDecisao.Classificacao, DecisaoContestada? contestada = null)
     {
-        Julgamento = AbrirContra(tipo);
+        Julgamento = AbrirContra(contestada ?? ForaDeChamada(tipo));
         Presidencia = Banca.Titular("presidencia", FuncaoNaBanca.Presidencia);
         Vice = Banca.Titular("vice", FuncaoNaBanca.VicePresidencia);
         Integrante = Banca.Titular("integrante");
@@ -62,7 +63,7 @@ internal sealed class CenarioDaBancaQueJulga
             VinculosDaBanca.From(Guid.CreateVersion7(), BancaId, null, VersaoRegente.Id).Value!);
         ReceberEEncaminhar();
         Montagem = new(new ConfiguracaoVigenteDoProcesso(Processos, leituraDoEdital ?? new EnvelopeCodec()), Prazos, Composicoes,
-            Designacoes, Motivos, Usuario);
+            Designacoes, Motivos, Usuario, new QuemAvaliouAPessoa(Avaliacoes, Resultados, Convocacoes));
         ResponderPeloCifrador();
         ResponderAsLeituras();
         Atua(Presidencia);
@@ -81,9 +82,11 @@ internal sealed class CenarioDaBancaQueJulga
         Julgamento.Encaminhar(BancaId, VersaoRegente.Id, BancaDeTeste.Dia(0));
     }
 
-    private static JulgamentoDeRecurso AbrirContra(TipoMotivoDeDecisao tipo) =>
-        JulgamentoDeRecurso.Abrir(Guid.CreateVersion7(), Guid.CreateVersion7(), DecisaoContestada.Criar(
-            RecursoContraAClassificacaoDoPsr.DecisaoDaClassificacao.Lugar, tipo, alvo: null, chamadaId: null), BancaDeTeste.Dia(0));
+    private static JulgamentoDeRecurso AbrirContra(DecisaoContestada contestada) =>
+        JulgamentoDeRecurso.Abrir(Guid.CreateVersion7(), Guid.CreateVersion7(), contestada, BancaDeTeste.Dia(0));
+
+    private static DecisaoContestada ForaDeChamada(TipoMotivoDeDecisao tipo) =>
+        DecisaoContestada.Criar(RecursoContraAClassificacaoDoPsr.DecisaoDaClassificacao.Lugar, tipo, alvo: null, chamadaId: null);
 
     internal BancaDeTeste Banca { get; } = new(BancaId);
     internal DesignacaoNaBanca Presidencia { get; }
@@ -106,6 +109,78 @@ internal sealed class CenarioDaBancaQueJulga
     internal ICifradorDeTextoSensivel Cifrador { get; } = Substitute.For<ICifradorDeTextoSensivel>();
     internal IDesignacoesDeQuemAvaliaRepository Designacoes { get; } = Substitute.For<IDesignacoesDeQuemAvaliaRepository>();
     internal IInscricaoDoSujeitoNoProcesso Inscricoes { get; } = Substitute.For<IInscricaoDoSujeitoNoProcesso>();
+    internal IAvaliacoesDaConvocacaoRepository Avaliacoes { get; } = Substitute.For<IAvaliacoesDaConvocacaoRepository>();
+    internal IResultadosDasAvaliacoesRepository Resultados { get; } = Substitute.For<IResultadosDasAvaliacoesRepository>();
+    internal IConvocacaoReader Convocacoes { get; } = Substitute.For<IConvocacaoReader>();
+
+    /// <summary>A banca que identifica a análise documental, no cenário do recurso de uma chamada.</summary>
+    internal Guid PrimeiraBancaDaAnalise { get; private set; }
+
+    /// <summary>
+    /// O recurso contra a análise documental de uma chamada, julgado pela banca de recursos da fase, que declara ou não o
+    /// impedimento de quem avaliou.
+    /// </summary>
+    internal static CenarioDaBancaQueJulga DeUmaChamada(bool impede = true, bool umaSoPessoa = false)
+    {
+        HabilitacaoComRecursoDeTeste habilitacao = new();
+        ConfiguracaoPublicada configuracao = umaSoPessoa
+            ? ComEscolhaDoAvaliador(habilitacao.Publicar(impede, idDaBanca: BancaId, regra: RegraDeUmaSoPessoa()))
+            : habilitacao.Publicar(impede, idDaBanca: BancaId);
+        CenarioDaBancaQueJulga cenario = new(leituraDoEdital: LeituraDe(configuracao), contestada: DecisaoContestada.Criar(
+            LugarDaDecisao.DaEtapa(habilitacao.Documental), TipoMotivoDeDecisao.AnaliseDocumental, alvo: null, Guid.CreateVersion7()));
+        cenario.PrimeiraBancaDaAnalise = configuracao.Avaliacao.Etapas.Single(etapa => etapa.Id == habilitacao.Documental).Bancas.Single().Id;
+        cenario.Ato = cenario.Ato with { UmaSoPessoaDecide = umaSoPessoa };
+        return cenario;
+    }
+
+    private static ConfiguracaoPublicada ComEscolhaDoAvaliador(ConfiguracaoPublicada configuracao) =>
+        configuracao.Cronograma.CronogramaFases.SelectMany(static fase => fase.BancasRequeridas).Single(static banca => banca.Id == BancaId)
+            .DeclararDistribuicaoDosCadastros(limite: null, "ESCOLHA_DO_AVALIADOR", "banca").IsSuccess
+            ? configuracao
+            : throw new InvalidOperationException("A forma de atribuição foi recusada.");
+
+    private static IRegistroCodecsEnvelope LeituraDe(ConfiguracaoPublicada configuracao)
+    {
+        IRegistroCodecsEnvelope leitura = Substitute.For<IRegistroCodecsEnvelope>();
+        leitura.LeAVersao(Arg.Any<string>()).Returns(true);
+        leitura.Reidratar(Arg.Any<VersaoConfiguracao>()).Returns(pedido =>
+        {
+            EnvelopeReidratado lido = new EnvelopeCodec().Reidratar(pedido.Arg<VersaoConfiguracao>()).ValorEsperado();
+            return Result<EnvelopeReidratado>.Success(new(
+                configuracao, lido.Dados, lido.HashDocumento, lido.FusoHorario, lido.Retificacao, lido.Conformidade, lido.DadosDeCatalogo));
+        });
+        return leitura;
+    }
+
+    /// <summary>A análise documental da pessoa que recorre, avaliada pelas contas informadas.</summary>
+    internal void Avaliaram(params PessoaDaBanca[] quem) => AnalisesDaChamada((Julgamento.InscricaoId, quem));
+
+    /// <summary>As análises documentais da chamada, uma por inscrição informada, cada uma com quem a avaliou.</summary>
+    internal void AnalisesDaChamada(params (Guid InscricaoId, PessoaDaBanca[] Quem)[] analises)
+    {
+        AvaliacaoNaAnalise[] avaliacoes = [.. analises.Select(analise => new AvaliacaoNaAnalise(
+            Guid.CreateVersion7(), PrimeiraBancaDaAnalise, Guid.CreateVersion7(), null, analise.InscricaoId))];
+        Avaliacoes.ListarDasInscricoesAsync(
+            new(Julgamento.ProcessoSeletivoId, VersaoRegente.Id, Julgamento.ChamadaId!.Value),
+            Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns(avaliacoes);
+        ILookup<Guid, PessoaDaBanca> pessoas = avaliacoes.Zip(analises)
+            .SelectMany(static par => par.Second.Quem.Select(pessoa => (par.First.AvaliacaoId, Pessoa: pessoa)))
+            .ToLookup(static par => par.AvaliacaoId, static par => par.Pessoa);
+        Avaliacoes.ListarQuemAvaliouAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns(pessoas);
+    }
+
+    /// <summary>A pessoa que recorre não concluiu o envio, e o preliminar publicado registra isso.</summary>
+    internal void NaoConcluiuOEnvio()
+    {
+        Guid convocacaoId = Guid.CreateVersion7();
+        Convocacoes.DaInscricaoAsync(Julgamento.InscricaoId, Arg.Any<CancellationToken>()).Returns(
+        [
+            new ConvocacaoView(convocacaoId, Julgamento.ChamadaId!.Value, Julgamento.InscricaoId, 1, Julgamento.ProcessoSeletivoId,
+                HabilitacaoComRecursoDeTeste.ChaveDaFase, VersaoRegente.Id, new(BancaDeTeste.Dia(0), BancaDeTeste.Dia(1)),
+                new(Guid.CreateVersion7(), "AC", "Ampla concorrência")),
+        ]);
+        Resultados.NaoConcluiuOEnvioAsync(Julgamento.InscricaoId, convocacaoId, Arg.Any<CancellationToken>()).Returns(true);
+    }
 
     internal static byte[] EditalComABanca() =>
         RecursoContraAClassificacaoDoPsr.ComBancasDeRecurso(CenarioDoRecurso.BytesDoEdital(CenarioDoRecurso.Psr), BancaId);

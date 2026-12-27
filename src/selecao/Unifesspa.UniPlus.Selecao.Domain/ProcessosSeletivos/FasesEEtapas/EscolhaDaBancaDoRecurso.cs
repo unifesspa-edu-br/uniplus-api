@@ -57,6 +57,20 @@ internal static class EscolhaDaBancaDoRecurso
             .Where(banca => Atende(banca, conferencias, [modalidadeDeOrigem]))];
     }
 
+    /// <summary>As bancas que avaliaram o item da decisão contestada, julguem ou não o recurso dela.</summary>
+    internal static IReadOnlySet<Guid> AvaliadorasDaDecisao(
+        CronogramaDeclarado cronograma, AvaliacaoDeclarada avaliacao, DecisaoContestada contestada)
+    {
+        ArgumentNullException.ThrowIfNull(cronograma);
+        ArgumentNullException.ThrowIfNull(avaliacao);
+        ArgumentNullException.ThrowIfNull(contestada);
+
+        return ItensDaDecisao(cronograma, avaliacao, contestada)
+            .SelectMany(static item => item.Avaliadoras)
+            .Select(static banca => banca.Id)
+            .ToHashSet();
+    }
+
     private static QuemJulgaORecurso.ItemJulgado[] ItensDaDecisao(
         CronogramaDeclarado cronograma, AvaliacaoDeclarada avaliacao, DecisaoContestada contestada) =>
     [
