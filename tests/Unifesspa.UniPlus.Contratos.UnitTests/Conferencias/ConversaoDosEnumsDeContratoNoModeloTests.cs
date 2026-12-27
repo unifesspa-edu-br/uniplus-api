@@ -26,7 +26,6 @@ public sealed class ConversaoDosEnumsDeContratoNoModeloTests
     [
         "ArquivoDoModeloDeDocumento.MotivoDaRecusa",
         "ArquivoDaApresentacao.MotivoDaRecusa",
-        "DocumentoAPublicar.MotivoDaRecusa",
         "TermoAssinadoDaBanca.MotivoDaRecusa",
     ];
 

@@ -17356,6 +17356,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnName("id")
                         .HasComment("Identificador do documento.");
 
+                    b.Property<Guid?>("ArquivoGeradoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("arquivo_gerado_id")
+                        .HasComment("Registro desta mesma tabela com o PDF gerado pelo sistema que este arquivo devolve assinado; vazio nas outras finalidades.");
+
                     b.Property<DateTimeOffset?>("ConfirmadoEm")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("confirmado_em")
@@ -17387,7 +17392,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasMaxLength(19)
                         .HasColumnType("character varying(19)")
                         .HasColumnName("finalidade")
-                        .HasComment("Finalidade do documento. Códigos: DOCUMENTO_DO_EDITAL, ANEXO_DO_EDITAL, DOCUMENTO_DE_ATO, ANEXO_DO_RESULTADO.");
+                        .HasComment("Finalidade do documento. Códigos: DOCUMENTO_DO_EDITAL, ANEXO_DO_EDITAL, DOCUMENTO_DE_ATO, ANEXO_DO_RESULTADO, LISTA_ASSINADA.");
 
                     b.Property<string>("Formato")
                         .IsRequired()
@@ -17406,8 +17411,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasMaxLength(40)
                         .HasColumnType("character varying(40)")
                         .HasColumnName("motivo_da_recusa")
-                        .HasComment("Motivo da recusa na verificação. Códigos: TAMANHO_EXCEDIDO, FORMATO_NAO_CORRESPONDE, PDF_COM_SENHA, NAO_PASSOU_NA_VERIFICACAO_DE_SEGURANCA.")
-                        .HasAnnotation("UniPlus:CodigosAdmitidos", "TAMANHO_EXCEDIDO,FORMATO_NAO_CORRESPONDE,PDF_COM_SENHA,NAO_PASSOU_NA_VERIFICACAO_DE_SEGURANCA");
+                        .HasComment("Motivo da recusa na verificação. Códigos: TAMANHO_EXCEDIDO, FORMATO_NAO_CORRESPONDE, PDF_COM_SENHA, NAO_PASSOU_NA_VERIFICACAO_DE_SEGURANCA, NAO_E_O_ARQUIVO_GERADO, SEM_ASSINATURA.");
 
                     b.Property<string>("NomeArquivo")
                         .IsRequired()
@@ -17427,7 +17431,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)")
                         .HasColumnName("object_key_confirmado")
-                        .HasComment("Chave da cópia gravada na confirmação, quando houver.");
+                        .HasComment("Chave da cópia gravada na confirmação; vazia antes dela e depois que o arquivo é apagado.");
 
                     b.Property<Guid>("ProcessoSeletivoId")
                         .HasColumnType("uuid")
@@ -17454,6 +17458,10 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.HasKey("Id")
                         .HasName("pk_documentos_a_publicar");
 
+                    b.HasIndex("ArquivoGeradoId")
+                        .HasDatabaseName("ix_documentos_a_publicar_arquivo_gerado")
+                        .HasFilter("arquivo_gerado_id IS NOT NULL");
+
                     b.HasIndex("ProcessoSeletivoId", "CreatedAt", "Id")
                         .IsDescending(false, true, true)
                         .HasDatabaseName("ix_documentos_a_publicar_processo_recentes");
@@ -17464,11 +17472,15 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_documentos_a_publicar_apresentacao_no_edital", "(ordem_no_edital IS NULL AND nome_no_edital IS NULL) OR (ordem_no_edital IS NOT NULL AND nome_no_edital IS NOT NULL AND finalidade = 'ANEXO_DO_EDITAL')");
 
+                            t.HasCheckConstraint("ck_documentos_a_publicar_arquivo_gerado", "(arquivo_gerado_id IS NOT NULL) = (finalidade = 'LISTA_ASSINADA')");
+
                             t.HasCheckConstraint("ck_documentos_a_publicar_fase", "fase_id IS NULL OR finalidade = 'DOCUMENTO_DE_ATO'");
 
-                            t.HasCheckConstraint("ck_documentos_a_publicar_finalidade", "finalidade IN ('DOCUMENTO_DO_EDITAL', 'ANEXO_DO_EDITAL', 'DOCUMENTO_DE_ATO', 'ANEXO_DO_RESULTADO')");
+                            t.HasCheckConstraint("ck_documentos_a_publicar_finalidade", "finalidade IN ('DOCUMENTO_DO_EDITAL', 'ANEXO_DO_EDITAL', 'DOCUMENTO_DE_ATO', 'ANEXO_DO_RESULTADO', 'LISTA_ASSINADA')");
 
                             t.HasCheckConstraint("ck_documentos_a_publicar_formato", "formato IN ('DOCX', 'ODT', 'PDF', 'ODS')");
+
+                            t.HasCheckConstraint("ck_documentos_a_publicar_lista_assinada_pdf", "finalidade <> 'LISTA_ASSINADA' OR formato = 'PDF'");
 
                             t.HasCheckConstraint("ck_documentos_a_publicar_planilha_gerada", "formato <> 'ODS' OR finalidade = 'ANEXO_DO_RESULTADO'");
 
@@ -32055,6 +32067,12 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.DocumentoAPublicar", b =>
                 {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.DocumentoAPublicar", null)
+                        .WithMany()
+                        .HasForeignKey("ArquivoGeradoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_documentos_a_publicar_arquivo_gerado");
+
                     b.OwnsOne("Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ApresentacaoNoEdital", "ApresentacaoNoEdital", b1 =>
                         {
                             b1.Property<Guid>("DocumentoAPublicarId")
