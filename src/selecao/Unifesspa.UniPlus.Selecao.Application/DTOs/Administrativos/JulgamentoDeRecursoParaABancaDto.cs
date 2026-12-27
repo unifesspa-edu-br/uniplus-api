@@ -117,7 +117,12 @@ public sealed record VotacaoNoJulgamentoDto(
     int VotosRegistrados,
     [property: Description("Quantos votos faltam para o quórum; zero quando ele já foi atingido.")] int Faltam,
     [property: Description("Se o voto de todos os titulares encerra a votação.")] bool EncerraSozinha,
-    [property: Description("O resultado e a contagem; nulo enquanto a votação está aberta.")] PlacarDoJulgamentoDto? Placar);
+    [property: Description("O resultado e a contagem; nulo enquanto a votação está aberta.")] PlacarDoJulgamentoDto? Placar)
+{
+    /// <summary>Como a banca resolve o empate, quando declarado no edital.</summary>
+    [Description("Como a banca resolve o empate; nulo quando o edital não declara desempate.")]
+    public CodigoComRotulo<DesempateDaVotacao>? Desempate { get; init; }
+}
 
 /// <summary>O resultado de uma votação encerrada.</summary>
 public sealed record PlacarDoJulgamentoDto(CodigoComRotulo<SentidoDoMotivo> Sentido, int Favoraveis, int Desfavoraveis);
