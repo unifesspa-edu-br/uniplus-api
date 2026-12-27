@@ -6,7 +6,7 @@ using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
 using Unifesspa.UniPlus.Selecao.Application.Services.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos.Julgamento;
 
-/// <summary>Decide o recurso no sentido apurado na votação e conclui o julgamento.</summary>
+/// <summary>Decide o recurso, no sentido apurado na votação ou no do motivo, e conclui o julgamento.</summary>
 /// <param name="Alvo">O julgamento e o ato em que o acesso foi decidido.</param>
 /// <param name="Pedido">A proposta, o motivo e a justificativa, que não aparecem na impressão do registro.</param>
 public sealed record DecidirJulgamentoDeRecursoCommand(AlvoDoAtoNoJulgamento Alvo, PedidoDeDecisao Pedido)

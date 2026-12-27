@@ -32605,6 +32605,22 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.recurso.banca_sem_votacao",
+      "requisitos": [
+        "UNI-REQ-0275"
+      ],
+      "oQueAconteceu": [
+        "Nesta banca uma só pessoa decide o recurso: não há voto a dar nem votação a encerrar. Nada foi registrado."
+      ],
+      "comoResolver": [
+        "Registre a decisão do recurso, depois de registrada a proposta."
+      ],
+      "ondeAparece": [
+        "Voto na proposta (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas/{propostaId}/votos`)",
+        "Encerramento da votação (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas/{propostaId}/encerramento`)"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.recurso.calendario_sem_cobertura",
       "requisitos": [
         "UNI-REQ-0679",
@@ -32696,11 +32712,11 @@
         "UNI-REQ-0385"
       ],
       "oQueAconteceu": [
-        "A votação foi favorável, mas o sistema ainda não registra a melhora do resultado. O sistema não grava um deferimento que nada mudaria.",
-        "A decisão não foi gravada: o recurso continua aberto e a votação continua registrada."
+        "O recurso seria deferido, pelo resultado da votação ou pelo motivo escolhido por quem decide, mas o sistema ainda não registra a melhora do resultado. O sistema não grava um deferimento que nada mudaria.",
+        "A decisão não foi gravada: o recurso continua aberto, e o que já estava registrado continua como está."
       ],
       "comoResolver": [
-        "- **Para dar razão ao recurso:** deixe o julgamento aberto. Será preciso registrar uma nova proposta, com a correção, e votar de novo, quando o sistema passar a aceitar essa correção. Antes de registrar a nova proposta, devolva a que foi votada.\n- **Se a banca mudou de entendimento e quer indeferir:** devolva a proposta, registre outra e vote de novo."
+        "- **Para dar razão ao recurso:** deixe o julgamento aberto. Será preciso registrar uma nova proposta, com a correção, quando o sistema passar a aceitar essa correção. Antes de registrar a nova proposta, devolva a que está no julgamento.\n- **Para indeferir, na banca que vota:** devolva a proposta, registre outra e vote de novo.\n- **Para indeferir, na banca em que uma só pessoa decide:** decida com um motivo desfavorável."
       ],
       "ondeAparece": [
         "Decisão do recurso (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/decisao`)"
@@ -32730,7 +32746,7 @@
         "UNI-REQ-0275"
       ],
       "oQueAconteceu": [
-        "O edital declara, para esta banca, uma forma de decidir que o sistema ainda não sabe aplicar, como a decisão por unanimidade ou por uma só pessoa. Nada foi registrado.",
+        "O edital declara, para esta banca, uma forma de decidir que o sistema ainda não sabe aplicar. Nada foi registrado.",
         "Isso também acontece quando a banca impede quem avaliou de julgar o recurso, ou quando ela não consta da versão do edital que rege o julgamento."
       ],
       "comoResolver": [

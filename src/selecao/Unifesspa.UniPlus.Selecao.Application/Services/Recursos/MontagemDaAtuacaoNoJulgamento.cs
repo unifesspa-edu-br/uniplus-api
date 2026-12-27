@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.Services.Recursos;
 using Unifesspa.UniPlus.Application.Abstractions.Authentication;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
+using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -65,9 +66,8 @@ public sealed class MontagemDaAtuacaoNoJulgamento(ConfiguracaoVigenteDoProcesso 
     /// </summary>
     private static RegraDeDeliberacao? RegraAtendida(ConfiguracaoPublicada configuracao, Guid bancaId)
     {
-        BancaDeclarada? banca = configuracao.Cronograma.CronogramaFases.SelectMany(static fase => fase.Declaracao().Bancas.Declaradas)
-            .Concat(configuracao.Avaliacao.Etapas.SelectMany(static etapa => etapa.Declaracao().Bancas.Declaradas))
-            .FirstOrDefault(declarada => declarada.Id == bancaId);
-        return banca is { Regra: { } regra, ImpedeQuemAvaliouDeJulgarORecurso: not true } && ContagemDosVotos.Atende(regra) ? regra : null;
+        BancaDeclarada? banca = BancasDeclaradasNaConfiguracao.Das(configuracao).FirstOrDefault(declarada => declarada.Id == bancaId);
+        return banca is { Regra: { } regra, ImpedeQuemAvaliouDeJulgarORecurso: not true }
+            && (regra.AtoIndividualSemVotacao || ContagemDosVotos.Atende(regra)) ? regra : null;
     }
 }

@@ -85,9 +85,9 @@ public sealed class JulgamentosDeRecursoDaBancaController(ICommandBus commandBus
     }
 
     /// <summary>
-    /// Registra a proposta que a banca vai votar. Ela ainda não leva correção de notas: no recurso contra nota, gabarito ou
-    /// classificação, ela não melhora o resultado; nos demais, melhora. A nova substitui a anterior, cujos votos deixam de
-    /// valer. Cabe a quem conduz o julgamento.
+    /// Registra a proposta de decisão. Ela ainda não leva correção de notas: no recurso contra nota, gabarito ou classificação, ela
+    /// não melhora o resultado; nos demais, melhora. A nova substitui a anterior, cujos votos deixam de valer. Na banca que vota,
+    /// cabe a quem conduz o julgamento; onde uma só pessoa decide, a quem está designado em exercício na banca.
     /// </summary>
     /// <param name="processoSeletivoId">O processo seletivo.</param>
     /// <param name="faseId">A fase da banca.</param>
@@ -97,7 +97,7 @@ public sealed class JulgamentosDeRecursoDaBancaController(ICommandBus commandBus
     /// <param name="cancellationToken">Token de cancelamento.</param>
     [HttpPost("julgamentos-de-recurso/{julgamentoId:guid}/propostas")]
     [EndpointName("RegistrarPropostaDoJulgamentoDeRecurso")]
-    [ExigeAtoDaBancaDeRecurso(PermissaoSelecao.RecursosPresidirJulgamento)]
+    [ExigeConducaoDoJulgamentoDeRecurso]
     [RequiresIdempotencyKey]
     [EmiteEsperaEsgotadaPelaTrava]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
@@ -195,7 +195,8 @@ public sealed class JulgamentosDeRecursoDaBancaController(ICommandBus commandBus
 
     /// <summary>
     /// Devolve a proposta, com a justificativa, para que se registre outra: por defeito visto antes do encerramento da votação, ou
-    /// porque a votação foi favorável e a proposta não melhora o resultado. Cabe a quem conduz o julgamento.
+    /// porque a votação foi favorável e a proposta não melhora o resultado. Na banca que vota, cabe a quem conduz o julgamento; onde
+    /// uma só pessoa decide, a quem está designado em exercício na banca.
     /// </summary>
     /// <param name="processoSeletivoId">O processo seletivo.</param>
     /// <param name="faseId">A fase da banca.</param>
@@ -206,7 +207,7 @@ public sealed class JulgamentosDeRecursoDaBancaController(ICommandBus commandBus
     /// <param name="cancellationToken">Token de cancelamento.</param>
     [HttpPost("julgamentos-de-recurso/{julgamentoId:guid}/propostas/{propostaId:guid}/devolucao")]
     [EndpointName("DevolverPropostaDoJulgamentoDeRecurso")]
-    [ExigeAtoDaBancaDeRecurso(PermissaoSelecao.RecursosPresidirJulgamento)]
+    [ExigeConducaoDoJulgamentoDeRecurso]
     [RequiresIdempotencyKey]
     [EmiteEsperaEsgotadaPelaTrava]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
@@ -232,18 +233,19 @@ public sealed class JulgamentosDeRecursoDaBancaController(ICommandBus commandBus
     }
 
     /// <summary>
-    /// Decide o recurso no sentido apurado na votação, com um dos motivos do edital e a justificativa, e conclui o julgamento. A
-    /// decisão não muda depois de registrada. Cabe a quem conduz o julgamento.
+    /// Decide o recurso com um dos motivos do edital e a justificativa, e conclui o julgamento. Na banca que vota, o sentido é o
+    /// apurado na votação, e decide quem conduz o julgamento; onde uma só pessoa decide, o sentido é o do motivo, e decide quem
+    /// está designado em exercício na banca. A decisão não muda depois de registrada.
     /// </summary>
     /// <param name="processoSeletivoId">O processo seletivo.</param>
     /// <param name="faseId">A fase da banca.</param>
     /// <param name="bancaId">A banca que julga o recurso.</param>
     /// <param name="julgamentoId">O julgamento.</param>
-    /// <param name="request">A proposta votada, o motivo e a justificativa.</param>
+    /// <param name="request">A proposta, o motivo e a justificativa.</param>
     /// <param name="cancellationToken">Token de cancelamento.</param>
     [HttpPost("julgamentos-de-recurso/{julgamentoId:guid}/decisao")]
     [EndpointName("DecidirJulgamentoDeRecurso")]
-    [ExigeAtoDaBancaDeRecurso(PermissaoSelecao.RecursosPresidirJulgamento)]
+    [ExigeConducaoDoJulgamentoDeRecurso]
     [RequiresIdempotencyKey]
     [EmiteEsperaEsgotadaPelaTrava]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]

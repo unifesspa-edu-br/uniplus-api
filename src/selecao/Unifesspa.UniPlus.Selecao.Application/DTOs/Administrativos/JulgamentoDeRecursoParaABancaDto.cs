@@ -15,9 +15,14 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 /// <param name="EncaminhadoEm">Quando o julgamento foi encaminhado à banca.</param>
 /// <param name="FimDoPrazoDeRecurso">O fim do prazo de recurso; com vários recursos no julgamento, o que termina por último.</param>
 /// <param name="Situacao">Se o julgamento aguarda o fim do prazo, está pronto para a banca ou já foi decidido.</param>
-/// <param name="Proposta">A proposta em votação ou já votada; nula enquanto não há proposta.</param>
+/// <param name="Proposta">A proposta registrada, em votação ou já votada; nula enquanto não há proposta.</param>
 /// <param name="MinhaParticipacao">O que a pessoa que consulta fez e pode fazer.</param>
-/// <param name="Votos">Os votos registrados e os que faltam, por função da banca; vazio enquanto não há proposta.</param>
+/// <param name="Votos">
+/// Os votos registrados e os que faltam, por função da banca; vazio enquanto não há proposta e onde uma só pessoa decide.
+/// </param>
+/// <param name="DecididoPorUmaPessoa">
+/// Se uma só pessoa decide o recurso, sem votação: não há voto nem encerramento, e a proposta se decide direto.
+/// </param>
 /// <param name="MotivosAceitos">Os motivos do edital com que este julgamento pode ser decidido.</param>
 public sealed record JulgamentoDeRecursoParaABancaDto(
     Guid Id,
@@ -28,22 +33,23 @@ public sealed record JulgamentoDeRecursoParaABancaDto(
     PropostaDoJulgamentoDto? Proposta,
     ParticipacaoNoJulgamentoDto MinhaParticipacao,
     IReadOnlyList<VotosDaFuncaoDto> Votos,
+    bool DecididoPorUmaPessoa,
     IReadOnlyList<MotivoAceitoNoJulgamentoDto> MotivosAceitos);
 
-/// <summary>A proposta que a banca vota.</summary>
+/// <summary>A proposta que a banca vota ou que uma só pessoa decide.</summary>
 public sealed record PropostaDoJulgamentoDto(
     Guid Id,
     [property: Description("A posição da proposta entre as do julgamento, a partir de 1.")] int Numero,
     DateTimeOffset RegistradaEm,
     [property: Description("Se a proposta melhora o resultado que a pessoa contestou.")] bool Melhora,
-    [property: Description("O sentido que venceu a votação; nulo enquanto ela não foi encerrada.")] CodigoComRotulo<SentidoDoMotivo>? SentidoApurado);
+    [property: Description("O sentido que venceu a votação; nulo enquanto ela não foi encerrada e onde uma só pessoa decide.")] CodigoComRotulo<SentidoDoMotivo>? SentidoApurado);
 
 /// <summary>A participação de quem consulta.</summary>
 public sealed record ParticipacaoNoJulgamentoDto(
     [property: Description("A função por que a pessoa vota ou votou; nula quando ela não tem lugar com voto.")] CodigoComRotulo<FuncaoNaBanca>? Funcao,
     [property: Description("O voto que ela deu na proposta atual; nulo quando não votou.")] CodigoComRotulo<SentidoDoMotivo>? Voto,
     [property: Description("Se ela pode, agora, votar ou mudar o próprio voto.")] bool PodeVotar,
-    [property: Description("Se ela conduz o julgamento: registra a proposta, encerra a votação, devolve e decide.")] bool Conduz);
+    [property: Description("Se ela pode registrar a proposta, devolvê-la e decidir; na banca que vota, também encerra a votação.")] bool Conduz);
 
 /// <summary>Os votos de uma função da banca, sem dizer de quem são nem o sentido deles.</summary>
 public sealed record VotosDaFuncaoDto(

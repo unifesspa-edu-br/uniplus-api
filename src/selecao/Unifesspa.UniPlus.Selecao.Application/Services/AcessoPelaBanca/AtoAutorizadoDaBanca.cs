@@ -46,6 +46,9 @@ public sealed record AtoAutorizadoDaBanca
     /// <summary>Se a banca de etapa que analisa cadastros decide por votação na versão da configuração que resolveu o ato.</summary>
     internal bool DecidePorVotacao { get; init; }
 
+    /// <summary>Se, na versão que resolveu o ato, uma só pessoa decide o recurso nesta banca, sem votação.</summary>
+    internal bool UmaSoPessoaDecide { get; init; }
+
     /// <summary>De onde vem o ato, para quem o grava: a fase, a versão da configuração e a banca em que o acesso foi decidido.</summary>
     public OrigemDoAtoDaBanca Origem => new(TipoFaseOrigemId, VersaoConfiguracaoId, Vinculos.BancaId);
 
@@ -230,10 +233,13 @@ public sealed record AtoAutorizadoDaBanca
         ArgumentNullException.ThrowIfNull(bancasComRecursoPendente);
         ConfiguracaoPublicada configuracao = vigente.Configuracao;
         BancasResolvidasDaConfiguracao bancas = BancasResolvidasDaConfiguracao.Das(configuracao);
+        HashSet<Guid> semVotacao = [.. BancasDeclaradasNaConfiguracao.Das(configuracao)
+            .Where(static banca => banca.SemVotacaoDoRecurso).Select(static banca => banca.Id)];
         return [.. IdsDasBancasQueJulgamRecurso(configuracao).Union(bancasComRecursoPendente).Select(bancas.Buscar)
             .OfType<BancaResolvida>()
             .Select(banca => Montar(vigente.VersaoConfiguracaoId, configuracao, banca.FaseId, banca.BancaId, banca.EtapaId))
-            .OfType<AtoAutorizadoDaBanca>()];
+            .OfType<AtoAutorizadoDaBanca>()
+            .Select(ato => ato with { UmaSoPessoaDecide = semVotacao.Contains(ato.Vinculos.BancaId) })];
     }
 
     private static IEnumerable<Guid> IdsDasBancasQueJulgamRecurso(ConfiguracaoPublicada configuracao) =>

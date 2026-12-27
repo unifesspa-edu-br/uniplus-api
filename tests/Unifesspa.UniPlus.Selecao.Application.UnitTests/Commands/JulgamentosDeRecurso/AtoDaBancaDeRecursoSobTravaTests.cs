@@ -1,7 +1,5 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.JulgamentosDeRecurso;
 
-using System.Text.Json.Nodes;
-
 using AwesomeAssertions;
 
 using NSubstitute;
@@ -80,12 +78,22 @@ public sealed class AtoDaBancaDeRecursoSobTravaTests
         await cenario.Prazos.DidNotReceive().ObterPrazosDasDecisoesAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>());
     }
 
-    [Theory(DisplayName = "A banca que a versão do edital não tem e a que decide por ato individual não votam ainda")]
-    [InlineData("fora da versão")]
-    [InlineData("ato individual")]
-    public async Task RegraQueNaoSeAplica_Recusa(string banca)
+    [Fact(DisplayName = "A banca que a versão do edital não tem não vota")]
+    public async Task BancaForaDaVersao_Recusa()
     {
-        await ConferirRegraNaoAtendidaAsync(new(Edital(banca)));
+        await ConferirRegraNaoAtendidaAsync(new(
+            RecursoContraAClassificacaoDoPsr.ComBancasDeRecurso(CenarioDoRecurso.BytesDoEdital(CenarioDoRecurso.Psr), Guid.CreateVersion7())));
+    }
+
+    [Fact(DisplayName = "A banca que decide por ato individual é atendida: recebe a proposta, e o voto é recusado porque não há votação")]
+    public async Task AtoIndividual_Atendida()
+    {
+        CenarioDaBancaQueJulga cenario = CenarioDaBancaQueJulga.DeUmaSoPessoa();
+
+        (await cenario.RegistrarPropostaAsync()).IsSuccess.Should().BeTrue();
+
+        (await cenario.VotarAsync("FAVORAVEL")).Errors.Should().ContainSingle()
+            .Which.Error.Code.Should().Be(JulgamentoDeRecursoErrorCodes.BancaSemVotacao);
     }
 
     [Fact(DisplayName = "A banca que impede quem avaliou de julgar o recurso não vota ainda, porque não se sabe quem avaliou")]
@@ -152,26 +160,5 @@ public sealed class AtoDaBancaDeRecursoSobTravaTests
         edital.ValorEsperado().Configuracao.Cronograma.CronogramaFases.SelectMany(static fase => fase.BancasRequeridas)
             .Single(static banca => banca.Id == CenarioDaBancaQueJulga.BancaId).DeclararImpedimentoDeQuemAvaliou(true);
         return edital;
-    }
-
-    private static byte[] Edital(string banca) => banca switch
-    {
-        "ato individual" => ComABanca(DecidirPorAtoIndividual),
-        _ => RecursoContraAClassificacaoDoPsr.ComBancasDeRecurso(CenarioDoRecurso.BytesDoEdital(CenarioDoRecurso.Psr), Guid.CreateVersion7()),
-    };
-
-    private static void DecidirPorAtoIndividual(JsonNode banca)
-    {
-        JsonNode regra = banca["regraDeDeliberacao"]!;
-        regra["modo"] = "ATO_INDIVIDUAL";
-        foreach (string campo in new[] { "criterio", "desempate", "encerramento", "quorum" }) { regra[campo] = null; }
-    }
-
-    private static byte[] ComABanca(Action<JsonNode> alterar)
-    {
-        JsonObject edital = JsonNode.Parse(CenarioDaBancaQueJulga.EditalComABanca())!.AsObject();
-        alterar(edital["cronogramaFases"]!["fases"]!.AsArray().SelectMany(static fase => fase!["bancasRequeridas"]?.AsArray() ?? [])
-            .Single(static banca => banca!["id"]!.GetValue<string>() == CenarioDaBancaQueJulga.BancaId.ToString())!);
-        return PerfilCanonicoV1.Instancia.Serializar(edital);
     }
 }

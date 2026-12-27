@@ -11,8 +11,9 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos.Julgamento;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
-/// O julgamento, por uma banca, dos recursos de uma inscrição contra a mesma decisão (UNI-REQ-0273 a UNI-REQ-0278). Cada
-/// proposta tem a própria votação. A situação do julgamento se calcula do que já foi registrado, e nada se altera depois.
+/// O julgamento, por uma banca, dos recursos de uma inscrição contra a mesma decisão (UNI-REQ-0273 a UNI-REQ-0278). Na banca
+/// que vota, cada proposta tem a própria votação; onde uma só pessoa decide, a decisão segue a proposta, sem voto. A situação do
+/// julgamento se calcula do que já foi registrado, e nada se altera depois.
 /// </summary>
 public sealed class JulgamentoDeRecurso : IForensicEntity
 {
@@ -178,7 +179,7 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
     public Result<VotacaoDoJulgamento> Encerrar(AtuacaoNoJulgamento atuacao, Guid propostaId)
     {
         ArgumentNullException.ThrowIfNull(atuacao);
-        ResultadoDaContagem? contagem = PropostaInformada(propostaId) is { Votacao: null } proposta
+        ResultadoDaContagem? contagem = !atuacao.UmaSoPessoaDecide && PropostaInformada(propostaId) is { Votacao: null } proposta
             ? VotosDaVotacao.Contar(proposta.Votos, atuacao.NaVotacao)
             : null;
         List<FieldError> recusas = RecusasDoEncerramento(atuacao, propostaId, contagem);
@@ -194,6 +195,7 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
     internal ParticipacaoNaVotacao ParticipacaoDe(AtuacaoNoJulgamento atuacao)
     {
         ArgumentNullException.ThrowIfNull(atuacao);
+        if (atuacao.UmaSoPessoaDecide) { return new(Funcao: null, Voto: null, PodeVotar: false); }
         Guid propostaId = PropostaAtual?.Id ?? Guid.Empty;
         VotoDoJulgamento? voto = VotoDe(atuacao.NaVotacao.Pessoa);
         SentidoDoMotivo aindaNaoDado = voto?.Sentido == SentidoDoMotivo.Favoravel ? SentidoDoMotivo.Desfavoravel : SentidoDoMotivo.Favoravel;
@@ -203,11 +205,16 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
             PodeVotar: RecusasDoVoto(atuacao, propostaId, aindaNaoDado).Count == 0);
     }
 
-    /// <summary>Os votos registrados e os que faltam na proposta atual, por função; vazio quando não há proposta.</summary>
+    /// <summary>
+    /// Os votos registrados e os que faltam na proposta atual, por função; vazio quando não há proposta ou quando uma só pessoa
+    /// decide.
+    /// </summary>
     internal IReadOnlyList<VotosDaFuncao> VotosPorFuncao(AtuacaoNoJulgamento atuacao)
     {
         ArgumentNullException.ThrowIfNull(atuacao);
-        return PropostaAtual is { } atual ? VotosDaVotacao.PorFuncao(atual.Votos, atuacao.NaVotacao, aberta: atual.Votacao is null) : [];
+        return !atuacao.UmaSoPessoaDecide && PropostaAtual is { } atual
+            ? VotosDaVotacao.PorFuncao(atual.Votos, atuacao.NaVotacao, aberta: atual.Votacao is null)
+            : [];
     }
 
     /// <summary>Entre os motivos que o processo escolheu, os que servem para decidir este julgamento.</summary>
@@ -252,22 +259,30 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
             .. atuacao.RecusasDoPrazo(),
             .. RecusasDaConclusao(),
             .. RecusasDaProposta(pedido.PropostaId),
-            .. RecusasDoResultado(PropostaInformada(pedido.PropostaId)),
+            .. RecusasDoResultado(atuacao, pedido, motivos),
             .. RecusasDoMotivo(pedido, motivos),
             .. JustificativaDoJulgamento.Recusas(pedido.Justificativa),
         ]);
     }
 
-    /// <summary>Decide o recurso no sentido apurado e conclui o julgamento.</summary>
+    /// <summary>
+    /// Decide o recurso e conclui o julgamento, no sentido apurado na votação ou, onde uma só pessoa decide, no do motivo.
+    /// </summary>
     public Result<DecisaoDeRecurso> Decidir(AtuacaoNoJulgamento atuacao, PedidoDeDecisao pedido,
         IReadOnlyList<MotivoDeDecisaoDoProcesso> motivos, TextoSensivelCifrado cifrada)
     {
         IReadOnlyList<FieldError> recusas = ConferirDecisao(atuacao, pedido, motivos);
         if (recusas.Count > 0) { return Result<DecisaoDeRecurso>.ValidationFailure(recusas); }
-        Decisao = DecisaoDeRecurso.Criar(
-            Id, PropostaAtual!.Votacao!, pedido.MotivoId!.Value, cifrada, atuacao.NaVotacao.Pessoa, atuacao.NaVotacao.Instante);
+        Decisao = NovaDecisao(atuacao, pedido, motivos, cifrada);
         return Result<DecisaoDeRecurso>.Success(Decisao);
     }
+
+    private DecisaoDeRecurso NovaDecisao(AtuacaoNoJulgamento atuacao, PedidoDeDecisao pedido,
+        IReadOnlyList<MotivoDeDecisaoDoProcesso> motivos, TextoSensivelCifrado cifrada) => atuacao.UmaSoPessoaDecide
+            ? DecisaoDeRecurso.CriarSemVotacao(
+                PropostaAtual!, MotivoAceito(pedido, motivos)!, cifrada, atuacao.NaVotacao.Pessoa, atuacao.NaVotacao.Instante)
+            : DecisaoDeRecurso.Criar(
+                Id, PropostaAtual!.Votacao!, pedido.MotivoId!.Value, cifrada, atuacao.NaVotacao.Pessoa, atuacao.NaVotacao.Instante);
 
     private bool TemProposta(EncaminhamentoDoRecurso encaminhamento) =>
         _propostas.Exists(proposta => proposta.EncaminhamentoId == encaminhamento.Id);
@@ -293,8 +308,17 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
             ? [.. demais()]
             : [new(null, JulgamentoDeRecursoErrors.JulgamentoNaoEncontrado())];
 
+    /// <summary>
+    /// Onde uma só pessoa decide não há voto nem votação, e essa recusa vem sozinha: as demais contam votos ou conferem a
+    /// composição da banca que vota.
+    /// </summary>
+    private List<FieldError> RecusasNaVotacao(AtuacaoNoJulgamento atuacao, Func<IEnumerable<FieldError>> demais) =>
+        RecusasNaBanca(atuacao.NaVotacao.Lugares.BancaId, () => atuacao.UmaSoPessoaDecide
+            ? [new(null, JulgamentoDeRecursoErrors.BancaSemVotacao())]
+            : demais());
+
     private List<FieldError> RecusasDoVoto(AtuacaoNoJulgamento atuacao, Guid propostaId, SentidoDoMotivo? sentido) =>
-        RecusasNaBanca(atuacao.NaVotacao.Lugares.BancaId, () =>
+        RecusasNaVotacao(atuacao, () =>
         [
             .. RecusasDoSentido(sentido),
             .. atuacao.RecusasDoPrazo(),
@@ -307,7 +331,7 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
         ]);
 
     private List<FieldError> RecusasDoEncerramento(AtuacaoNoJulgamento atuacao, Guid propostaId, ResultadoDaContagem? contagem) =>
-        RecusasNaBanca(atuacao.NaVotacao.Lugares.BancaId, () =>
+        RecusasNaVotacao(atuacao, () =>
         [
             .. atuacao.RecusasDoPrazo(),
             .. atuacao.NaVotacao.RecusasDaBancaIncompleta(),
@@ -348,11 +372,30 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
         if (PropostaInformada(propostaId)?.Votacao is not null) { yield return new(null, JulgamentoDeRecursoErrors.VotacaoEncerrada()); }
     }
 
-    private static IEnumerable<FieldError> RecusasDoResultado(PropostaDoJulgamento? proposta)
+    private IEnumerable<FieldError> RecusasDoResultado(
+        AtuacaoNoJulgamento atuacao, PedidoDeDecisao pedido, IReadOnlyList<MotivoDeDecisaoDoProcesso> motivos)
     {
-        if (proposta is { Votacao: null }) { yield return new(null, JulgamentoDeRecursoErrors.VotacaoEmCurso()); }
-        else if (proposta is { FavoravelSemMelhora: true }) { yield return new(null, JulgamentoDeRecursoErrors.DeferimentoSemMelhora()); }
+        PropostaDoJulgamento? proposta = PropostaInformada(pedido.PropostaId);
+        if (!atuacao.UmaSoPessoaDecide && proposta is { Votacao: null }) { yield return new(null, JulgamentoDeRecursoErrors.VotacaoEmCurso()); }
+        else if (proposta is { ItemMelhora: false } && SentidoDaDecisao(atuacao, pedido, motivos) == SentidoDoMotivo.Favoravel)
+        {
+            yield return new(null, JulgamentoDeRecursoErrors.DeferimentoSemMelhora());
+        }
     }
+
+    /// <summary>
+    /// O sentido em que o recurso se decide: o apurado na votação ou, onde uma só pessoa decide, o do motivo aceito; nulo enquanto
+    /// não há um nem outro.
+    /// </summary>
+    private SentidoDoMotivo? SentidoDaDecisao(
+        AtuacaoNoJulgamento atuacao, PedidoDeDecisao pedido, IReadOnlyList<MotivoDeDecisaoDoProcesso> motivos) =>
+        atuacao.UmaSoPessoaDecide
+            ? MotivoAceito(pedido, motivos)?.Sentido
+            : PropostaInformada(pedido.PropostaId)?.Votacao?.SentidoApurado;
+
+    /// <summary>O motivo informado, quando o julgamento o aceita.</summary>
+    private MotivoDeDecisaoDoProcesso? MotivoAceito(PedidoDeDecisao pedido, IReadOnlyList<MotivoDeDecisaoDoProcesso> motivos) =>
+        MotivosAceitos(motivos).FirstOrDefault(motivo => motivo.MotivoDeDecisaoOrigemId == pedido.MotivoId);
 
     private IEnumerable<FieldError> RecusasDoMotivo(PedidoDeDecisao pedido, IReadOnlyList<MotivoDeDecisaoDoProcesso> motivos)
     {
@@ -360,7 +403,7 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
         {
             yield return new("motivoId", JulgamentoDeRecursoErrors.MotivoNaoInformado());
         }
-        else if (MotivosAceitos(motivos).FirstOrDefault(motivo => motivo.MotivoDeDecisaoOrigemId == motivoId) is not { } escolhido)
+        else if (MotivoAceito(pedido, motivos) is not { } escolhido)
         {
             yield return new("motivoId", JulgamentoDeRecursoErrors.MotivoNaoAceito());
         }

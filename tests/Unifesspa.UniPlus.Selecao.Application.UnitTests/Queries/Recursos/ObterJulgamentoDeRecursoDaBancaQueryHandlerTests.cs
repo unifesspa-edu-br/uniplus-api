@@ -102,6 +102,37 @@ public sealed class ObterJulgamentoDeRecursoDaBancaQueryHandlerTests
         await _cenario.Acesso.DidNotReceive().AvaliarAsync(Arg.Any<PermissionRequirement>(), Arg.Any<ResourceContext?>(), Arg.Any<CancellationToken>());
     }
 
+    [Fact(DisplayName = "Onde uma só pessoa decide, a consulta o diz, sem lugar com voto nem votos, e a condução vem da permissão de julgar")]
+    public async Task UmaSoPessoaDecide_SemVotacao()
+    {
+        CenarioDaBancaQueJulga cenario = CenarioDaBancaQueJulga.DeUmaSoPessoa();
+        (await cenario.RegistrarPropostaAsync()).IsSuccess.Should().BeTrue();
+        cenario.Acesso.ClearReceivedCalls();
+
+        JulgamentoDeRecursoParaABancaDto consulta = (await cenario.ConsultarAsync()).ValorEsperado();
+
+        (consulta.DecididoPorUmaPessoa, consulta.MinhaParticipacao.Funcao, consulta.MinhaParticipacao.PodeVotar, consulta.MinhaParticipacao.Conduz)
+            .Should().Be((true, null, false, true));
+        consulta.Votos.Should().BeEmpty();
+        await cenario.Acesso.Received(1).PodeAsync(
+            PermissaoSelecao.RecursosJulgar.Requisito, Arg.Any<ResourceContext?>(), Arg.Any<CancellationToken>());
+        cenario.Acesso.ReceivedCalls().Should().ContainSingle();
+    }
+
+    [Theory(DisplayName = "Quando a versão vigente e a que rege decidem de formas diferentes, só conduz quem tem as duas permissões")]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task FormasDiferentes_ConduzComAsDuasPermissoes(bool vigenteDeUmaSoPessoa)
+    {
+        CenarioDaBancaQueJulga cenario = vigenteDeUmaSoPessoa ? new() : CenarioDaBancaQueJulga.DeUmaSoPessoa();
+        cenario.Ato = cenario.Ato with { UmaSoPessoaDecide = vigenteDeUmaSoPessoa };
+        (await cenario.ConsultarAsync()).ValorEsperado().MinhaParticipacao.Conduz.Should().BeTrue();
+
+        cenario.Negar(vigenteDeUmaSoPessoa ? PermissaoSelecao.RecursosPresidirJulgamento : PermissaoSelecao.RecursosJulgar);
+
+        (await cenario.ConsultarAsync()).ValorEsperado().MinhaParticipacao.Conduz.Should().BeFalse();
+    }
+
     [Fact(DisplayName = "Só vêm os motivos da versão que rege o julgamento que servem à decisão contestada")]
     public async Task MotivosAceitos()
     {
@@ -146,7 +177,8 @@ public sealed class ObterJulgamentoDeRecursoDaBancaQueryHandlerTests
         JsonObject resposta = JsonSerializer.SerializeToNode(await ConsultarAsync())!.AsObject();
 
         Campos(resposta).Should().BeEquivalentTo(
-            "Id", "Decisao", "EncaminhadoEm", "FimDoPrazoDeRecurso", "Situacao", "Proposta", "MinhaParticipacao", "Votos", "MotivosAceitos");
+            "Id", "Decisao", "EncaminhadoEm", "FimDoPrazoDeRecurso", "Situacao", "Proposta", "MinhaParticipacao", "Votos",
+            "DecididoPorUmaPessoa", "MotivosAceitos");
         Campos(resposta["Proposta"]).Should().BeEquivalentTo("Id", "Numero", "RegistradaEm", "Melhora", "SentidoApurado");
         Campos(resposta["MinhaParticipacao"]).Should().BeEquivalentTo("Funcao", "Voto", "PodeVotar", "Conduz");
         Campos(resposta["Votos"]![0]).Should().BeEquivalentTo("Funcao", "Registrados", "Faltam");

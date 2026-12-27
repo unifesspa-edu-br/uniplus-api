@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.Recursos;
 
+using System.Text.Json.Nodes;
+
 using Microsoft.Extensions.Time.Testing;
 
 using NSubstitute;
@@ -14,6 +16,7 @@ using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Commands.JulgamentosDeRecurso;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
+using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Queries.Recursos;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
@@ -72,7 +75,7 @@ internal sealed class CenarioDaBancaQueJulga
     internal DesignacaoNaBanca Vice { get; }
     internal DesignacaoNaBanca Integrante { get; }
     internal VersaoConfiguracao VersaoRegente { get; }
-    internal AtoAutorizadoDaBanca Ato { get; }
+    internal AtoAutorizadoDaBanca Ato { get; set; }
     internal MontagemDaAtuacaoNoJulgamento Montagem { get; }
     internal FakeTimeProvider Relogio { get; } = new(BancaDeTeste.Dia(2));
     internal JulgamentoDeRecurso Julgamento { get; }
@@ -89,6 +92,34 @@ internal sealed class CenarioDaBancaQueJulga
 
     internal static byte[] EditalComABanca() =>
         RecursoContraAClassificacaoDoPsr.ComBancasDeRecurso(CenarioDoRecurso.BytesDoEdital(CenarioDoRecurso.Psr), BancaId);
+
+    /// <summary>O mesmo edital, com a banca decidindo por ato individual, sem votação.</summary>
+    internal static byte[] EditalDeUmaSoPessoa()
+    {
+        JsonObject edital = JsonNode.Parse(EditalComABanca())!.AsObject();
+        JsonNode banca = edital["cronogramaFases"]!["fases"]!.AsArray().SelectMany(static fase => fase!["bancasRequeridas"]?.AsArray() ?? [])
+            .Single(static banca => banca!["id"]!.GetValue<string>() == BancaId.ToString())!;
+        JsonNode regra = banca["regraDeDeliberacao"]!;
+        regra["modo"] = "ATO_INDIVIDUAL";
+        foreach (string campo in new[] { "criterio", "desempate", "encerramento", "quorum" }) { regra[campo] = null; }
+        return PerfilCanonicoV1.Instancia.Serializar(edital);
+    }
+
+    /// <summary>A banca em que uma só pessoa decide, na versão vigente, que é a mesma que rege o julgamento.</summary>
+    internal static CenarioDaBancaQueJulga DeUmaSoPessoa(TipoMotivoDeDecisao tipo = TipoMotivoDeDecisao.AnaliseDocumental)
+    {
+        CenarioDaBancaQueJulga cenario = new(EditalDeUmaSoPessoa(), tipo: tipo);
+        cenario.Ato = cenario.Ato with { UmaSoPessoaDecide = true };
+        return cenario;
+    }
+
+    /// <summary>Responde à permissão informada com outro resultado; chame depois de <see cref="Permitir"/>.</summary>
+    internal void Negar(PermissaoSelecao permissao)
+    {
+        Acesso.AvaliarAsync(permissao.Requisito, Arg.Any<ResourceContext?>(), Arg.Any<CancellationToken>())
+            .Returns(pedido => DecisaoDeAcessoDeTeste.Tomada(ResultadoDoAcesso.Negado, pedido.Arg<PermissionRequirement>(), pedido.Arg<ResourceContext?>()));
+        Acesso.PodeAsync(permissao.Requisito, Arg.Any<ResourceContext?>(), Arg.Any<CancellationToken>()).Returns(ResultadoDoAcesso.Negado);
+    }
 
     /// <summary>Reúne ao julgamento um recurso cujo prazo termina no instante informado.</summary>
     internal void Receber(DateTimeOffset fimDoPrazo)

@@ -115,6 +115,23 @@ public sealed class VotacaoSimultaneaEndpointTests(CascadingFixture fixture)
             .Which.Corpo.Should().Contain(JulgamentoDeRecursoErrorCodes.JulgamentoConcluido);
     }
 
+    [Fact(DisplayName = "Onde uma só pessoa decide, de duas decisões ao mesmo tempo uma é gravada e a outra recebe que o julgamento já tem decisão")]
+    public async Task DuasDecisoesDeUmaSoPessoaJuntas()
+    {
+        await using CenarioDaVotacaoPelaApi cenario = await CriarAsync(
+            fixture, DecisaoPorUmaSoPessoaEndpointTests.UmaSoPessoaDecide(), TipoMotivoDeDecisao.AnaliseDocumental);
+        Guid proposta = await cenario.PropostaRegistradaAsync(cenario.Integrante);
+        Guid motivo = await cenario.EscolherMotivoAsync();
+
+        (HttpStatusCode Status, string Corpo)[] respostas = await JuntosAsync(cenario,
+            () => cenario.DecidirAsync(cenario.Integrante, proposta, motivo),
+            () => cenario.DecidirAsync(cenario.Vice, proposta, motivo));
+
+        respostas.Should().ContainSingle(static resposta => resposta.Status == HttpStatusCode.Created);
+        respostas.Should().ContainSingle(static resposta => resposta.Status == HttpStatusCode.Conflict)
+            .Which.Corpo.Should().Contain(JulgamentoDeRecursoErrorCodes.JulgamentoConcluido);
+    }
+
     [Fact(DisplayName = "A decisão pedida enquanto a classificação é calculada espera o cálculo terminar para ser gravada")]
     public async Task DecisaoDuranteOCalculo_Espera()
     {
