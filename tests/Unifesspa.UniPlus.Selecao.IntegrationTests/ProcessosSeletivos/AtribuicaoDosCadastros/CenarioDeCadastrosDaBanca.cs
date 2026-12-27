@@ -14,6 +14,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes;
+using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using Chamada = Unifesspa.UniPlus.Ingresso.Domain.Entities.Chamada;
 
@@ -43,7 +44,7 @@ internal sealed class CenarioDeCadastrosDaBanca(
         Func<UniPlusDbContext> criarContexto, RegraDeDeliberacao? regra = null)
     {
         CenarioDeDesignacaoParaAutorizacao designacoes = await CenarioDeDesignacaoParaAutorizacao.CriarAsync(
-            criarContexto, DiasDeVigencia, comVotacaoNaBancaDaEtapa: true, regraDaVotacao: regra);
+            criarContexto, DiasDeVigencia, regraDaVotacao: regra ?? BancasDeTeste.Regra());
         return new(designacoes, await designacoes.BancaDaEtapaAsync());
     }
 

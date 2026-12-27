@@ -55,6 +55,10 @@ internal sealed class SessaoQueRetemProcessoOuRascunho : IRetencaoDoProcesso, IA
         return await AbrirAsync(connectionString, processoId, TravaDoProcesso);
     }
 
+    /// <summary>A trava compartilhada do processo, a primeira que o cálculo da classificação toma e mantém até terminar.</summary>
+    public static Task<SessaoQueRetemProcessoOuRascunho> AbrirCompartilhadaAsync(string connectionString, Guid processoId) =>
+        AbrirAsync(connectionString, processoId, "SELECT 1 FROM selecao.processos_seletivos WHERE id = @processo FOR SHARE");
+
     public static Task<SessaoQueRetemProcessoOuRascunho> AbrirRascunhoAsync(string connectionString, Guid id) =>
         AbrirAsync(connectionString, id, "SELECT 1 FROM selecao.rascunhos_processos_seletivos WHERE id = @processo FOR UPDATE");
 

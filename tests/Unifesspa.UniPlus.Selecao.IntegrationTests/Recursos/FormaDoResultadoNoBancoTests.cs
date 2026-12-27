@@ -1,0 +1,109 @@
+namespace Unifesspa.UniPlus.Selecao.IntegrationTests.Recursos;
+
+using AwesomeAssertions;
+
+using Microsoft.EntityFrameworkCore;
+
+using Unifesspa.UniPlus.Application.Abstractions.Persistence;
+using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes;
+
+using static Unifesspa.UniPlus.Selecao.Domain.Enums.SentidoDoMotivo;
+
+/// <summary>O que o banco guarda do resultado, e o que a leitura aceita dele.</summary>
+[Trait("Category", "Integration")]
+public sealed class FormaDoResultadoNoBancoTests(InscricaoDbFixture fixture) : IClassFixture<InscricaoDbFixture>
+{
+    [Theory(DisplayName = "Em todo tipo de decisão, o resultado se grava cifrado e a leitura o devolve")]
+    [InlineData(TipoMotivoDeDecisao.Classificacao, false)]
+    [InlineData(TipoMotivoDeDecisao.AnaliseDocumental, true)]
+    public async Task Resultado_GravadoCifrado_LidoIgual(TipoMotivoDeDecisao tipo, bool melhora)
+    {
+        (CenarioDoJulgamentoEmCurso cenario, Guid id) = await AbertoAsync(tipo, Desfavoravel);
+        await cenario.PraticarAsync(id, julgamento => cenario.Votar(julgamento, cenario.Presidencia, Desfavoravel));
+        await cenario.PraticarAsync(id, julgamento => cenario.Votar(julgamento, cenario.Integrante, Desfavoravel));
+        await cenario.PraticarAsync(id, cenario.Encerrar);
+        await cenario.PraticarAsync(id, cenario.Decidir);
+
+        JulgamentoDeRecurso lido = await cenario.LerAsync(id);
+
+        ColunasCifradas(lido).Should().OnlyContain(static valor => valor != null);
+        PropostaDoJulgamento proposta = lido.PropostaAtual!;
+        VotacaoDoJulgamento votacao = proposta.Votacao!;
+        (proposta.ItemMelhora, votacao.SentidoApurado, votacao.Favoraveis, votacao.Desfavoraveis)
+            .Should().Be((melhora, Desfavoravel, 0, 2));
+        proposta.Votos.Select(static voto => voto.Sentido).Should().Equal(Desfavoravel, Desfavoravel);
+        (lido.Decisao!.Sentido, lido.Decisao.MotivoId).Should().Be((Desfavoravel, cenario.Motivo.Id));
+    }
+
+    [Fact(DisplayName = "O voto favorável e o desfavorável cifrados ocupam o mesmo tamanho no banco")]
+    public async Task VotosOpostos_TemOMesmoTamanho()
+    {
+        (CenarioDoJulgamentoEmCurso cenario, Guid id) = await AbertoAsync(TipoMotivoDeDecisao.AnaliseDocumental);
+        await cenario.PraticarAsync(id, julgamento => cenario.Votar(julgamento, cenario.Presidencia, Favoravel));
+        await cenario.PraticarAsync(id, julgamento => cenario.Votar(julgamento, cenario.Integrante, Desfavoravel));
+
+        IReadOnlyList<VotoDoJulgamento> votos = (await cenario.LerAsync(id)).PropostaAtual!.Votos;
+
+        votos.Select(static voto => voto.Sentido).Should().BeEquivalentTo([Favoravel, Desfavoravel]);
+        votos.Select(static voto => voto.ResultadoCifrado!.Length).Distinct().Should().ContainSingle();
+    }
+
+    [Fact(DisplayName = "O resultado cifrado copiado de outro voto é recusado na leitura")]
+    public async Task ConteudoDeOutroVoto_FalhaNaLeitura()
+    {
+        (CenarioDoJulgamentoEmCurso cenario, Guid id) = await AbertoAsync(TipoMotivoDeDecisao.AnaliseDocumental);
+        await cenario.PraticarAsync(id, julgamento => cenario.Votar(julgamento, cenario.Integrante, Favoravel));
+        Guid voto = (await cenario.LerAsync(id)).PropostaAtual!.Votos[0].Id;
+        await cenario.ExecutarAsync($"""
+            INSERT INTO selecao.votos_do_julgamento (id, proposta_id, lugar_id, numero_no_lugar, designacao_de_quem_votou_id, funcao_do_voto,
+                deixou_o_lugar, resultado_cifrado, resultado_hmac, registrado_por_emissor, registrado_por_conta_id, registrado_em)
+            SELECT '{Guid.CreateVersion7()}', proposta_id, lugar_id, 2, designacao_de_quem_votou_id, funcao_do_voto,
+                deixou_o_lugar, resultado_cifrado, resultado_hmac, registrado_por_emissor, registrado_por_conta_id, registrado_em
+            FROM selecao.votos_do_julgamento WHERE id = '{voto}';
+            """);
+
+        Func<Task> ler = () => cenario.LerAsync(id);
+
+        (await ler.Should().ThrowAsync<InvalidOperationException>()).Which.Message.Should().Contain("o vínculo não confere");
+    }
+
+    [Theory(DisplayName = "O banco recusa o voto gravado sem cifrar")]
+    [InlineData(TipoMotivoDeDecisao.Classificacao)]
+    [InlineData(TipoMotivoDeDecisao.AnaliseDocumental)]
+    public async Task SemPrepararAGravacao_Recusado(TipoMotivoDeDecisao tipo)
+    {
+        (CenarioDoJulgamentoEmCurso cenario, Guid id) = await AbertoAsync(tipo);
+
+        Func<Task> gravar = () => VotarSemPrepararAsync(cenario, id);
+
+        ConstraintVioladaNaGravacao.NomeDaConstraintViolada((await gravar.Should().ThrowAsync<DbUpdateException>()).Which)
+            .Should().Be("ck_votos_do_julgamento_resultado");
+    }
+
+    private async Task<(CenarioDoJulgamentoEmCurso Cenario, Guid JulgamentoId)> AbertoAsync(
+        TipoMotivoDeDecisao tipo, SentidoDoMotivo sentidoDoMotivo = Favoravel)
+    {
+        CenarioDoJulgamentoEmCurso cenario = await CenarioDoJulgamentoEmCurso.CriarAsync(fixture, tipo, sentidoDoMotivo);
+        Guid id = await cenario.AbrirAsync();
+        await cenario.PraticarAsync(id, cenario.Propor);
+        return (cenario, id);
+    }
+
+    private static async Task VotarSemPrepararAsync(CenarioDoJulgamentoEmCurso cenario, Guid id)
+    {
+        await using UniPlusDbContext contexto = cenario.CriarContexto();
+        JulgamentoDeRecurso julgamento = await cenario.ObterAsync(cenario.Repositorio(contexto), id);
+        cenario.Votar(julgamento, cenario.Integrante, Desfavoravel);
+        await contexto.SaveChangesAsync();
+    }
+
+    private static byte[]?[] ColunasCifradas(JulgamentoDeRecurso julgamento)
+    {
+        PropostaDoJulgamento proposta = julgamento.PropostaAtual!;
+        return [proposta.ResultadoCifrado, proposta.Votos[0].ResultadoCifrado, proposta.Votacao!.ResultadoCifrado, julgamento.Decisao!.ResultadoCifrado];
+    }
+}

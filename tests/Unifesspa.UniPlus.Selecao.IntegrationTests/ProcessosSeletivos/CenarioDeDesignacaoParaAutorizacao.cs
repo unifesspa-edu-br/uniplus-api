@@ -6,9 +6,11 @@ using Microsoft.EntityFrameworkCore;
 
 using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Interceptors;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Monolito.Persistencia;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
@@ -17,6 +19,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Authorization;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Cenarios;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 using Unifesspa.UniPlus.Testes.Compartilhado;
@@ -41,19 +44,32 @@ internal sealed class CenarioDeDesignacaoParaAutorizacao(UniPlusDbContext contex
         return await CriarAsync(fixture.CreateDbContext, diasDeVigencia);
     }
 
+    /// <summary>O contexto do banco de um host de teste, com os interceptadores de exclusão lógica e de auditoria.</summary>
+    internal static UniPlusDbContext CriarContexto(string connectionString)
+    {
+        DbContextOptions<MonolitoDbContext> options = new DbContextOptionsBuilder<MonolitoDbContext>()
+            .UseNpgsql(connectionString).UseSnakeCaseNamingConvention()
+            .AddInterceptors(new SoftDeleteInterceptor(TimeProvider.System, userContext: null),
+                new AuditableInterceptor(TimeProvider.System, userContext: null)).Options;
+        return new MonolitoDbContext(options);
+    }
+
     /// <summary>
     /// O processo publicado com a banca da fase e a banca de entrevista da etapa (um titular na presidência, sem suplente) e, se pedido,
     /// a segunda banca da etapa: heteroidentificação, de 2 a 3 titulares, com vice-presidência e um suplente no máximo. Toda banca
     /// declara explicitamente a modalidade AC; os tipos diferentes dispensam competências distintas entre elas. O cenário que precisa de
-    /// outra declaração na banca de entrevista a faz antes da publicação. A banca de entrevista decide por ato individual ou, se pedido, por votação.
+    /// outra declaração na banca de entrevista a faz antes da publicação. A banca de entrevista decide por ato individual ou, quando se
+    /// informa a regra, por votação. A regra com que a banca de recursos da fase delibera só se informa quando não é a de
+    /// <see cref="BancasDeTeste.Regra()"/>.
     /// </summary>
     internal static async Task<CenarioDeDesignacaoParaAutorizacao> CriarAsync(Func<UniPlusDbContext> criarContexto, int diasDeVigencia = 10,
         bool comSegundaBancaDeEtapa = false, Action<BancaDaEtapa>? declararNaBancaDaEtapa = null, Action<ProcessoSeletivo>? declararNoProcesso = null,
-        bool comVotacaoNaBancaDaEtapa = false, RegraDeDeliberacao? regraDaVotacao = null)
+        RegraDeDeliberacao? regraDaVotacao = null, RegraDeDeliberacao? regraDosRecursos = null)
     {
-        ProcessoSeletivo processo = ProcessoSeletivoPublicacaoSeeder.NovoProcessoConforme("Designações");
+        ProcessoSeletivo processo = ProcessoSeletivoPublicacaoSeeder.NovoProcessoConforme(
+            "Designações", fase: ProcessoSeletivoPublicacaoSeeder.FaseDeResultadoFinal(regraDosRecursos: regraDosRecursos));
         DeclararModalidadesDaBancaDaFase(processo);
-        BancaDaEtapa deEntrevista = BancaDaEtapaDeEntrevista(comVotacaoNaBancaDaEtapa, regraDaVotacao);
+        BancaDaEtapa deEntrevista = BancaDaEtapaDeEntrevista(regraDaVotacao);
         BancaDaEtapa[] bancas = comSegundaBancaDeEtapa ? [deEntrevista, BancaDaEtapaDeHeteroidentificacao()] : [deEntrevista];
         declararNaBancaDaEtapa?.Invoke(bancas[0]);
         processo.Etapas.Single().DefinirBancas(bancas);
@@ -86,10 +102,10 @@ internal sealed class CenarioDeDesignacaoParaAutorizacao(UniPlusDbContext contex
     internal static ConferenciasDasBancasPorChave ConferenciasComModalidadeAc(IEnumerable<ChaveLocal> chaves) =>
         new([.. chaves.Select(chave => new ConferenciaDaBancaDeclarada(chave, [ModalidadeDaConvocacaoCopiada.Criar("AC", Guid.CreateVersion7())], []))]);
 
-    private static BancaDaEtapa BancaDaEtapaDeEntrevista(bool comVotacao, RegraDeDeliberacao? regraDaVotacao) =>
+    private static BancaDaEtapa BancaDaEtapaDeEntrevista(RegraDeDeliberacao? regraDaVotacao) =>
         BancaDaEtapa.Criar(ChaveLocal.Criar("banca_etapa").Value!,
             TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.Entrevista, Guid.CreateVersion7()),
-            comVotacao ? regraDaVotacao ?? BancasDeTeste.Regra() : RegraDeDeliberacao.Criar(new DeclaracaoDaDeliberacao(
+            regraDaVotacao ?? RegraDeDeliberacao.Criar(new DeclaracaoDaDeliberacao(
                 ModoDeDeliberacao.AtoIndividual.Codigo(), 1, 0, new(null, null, null, null, null))).Value!);
 
     private static BancaDaEtapa BancaDaEtapaDeHeteroidentificacao() =>
@@ -122,6 +138,14 @@ internal sealed class CenarioDeDesignacaoParaAutorizacao(UniPlusDbContext contex
         DesignacaoNaBanca designacao = DesignacaoNaBanca.Criar(Banca.BancaId, pessoa, TitularidadeNaBanca.Titular, funcao, Inicio, Inicio.AddDays(diasDeVigencia));
         designacao.Designar(portariaId, VersaoId, Presidente, Inicio.AddDays(-1));
         return designacao;
+    }
+
+    internal async Task<VinculosDaBanca> BancaDeRecursoAsync()
+    {
+        FaseCronograma fase = await Contexto.Set<FaseCronograma>().Include(item => item.BancasRequeridas)
+            .SingleAsync(item => item.ProcessoSeletivoId == ProcessoId);
+        return VinculosDaBanca.From(fase.Id, fase.BancasRequeridas.Single(b => b.Tipo.Codigo == TipoDeBanca.AnaliseDeRecursos).Id)
+            .ValorEsperado();
     }
 
     internal async Task<VinculosDaBanca> BancaDaEtapaAsync(TipoDeBanca tipo = TipoDeBanca.Entrevista)
@@ -160,6 +184,16 @@ internal sealed class CenarioDeDesignacaoParaAutorizacao(UniPlusDbContext contex
         linha.Designar(Presidencia.PortariaId!.Value, VersaoId, Presidente, Inicio.AddDays(-1));
         await Contexto.SaveChangesAsync();
         return linha;
+    }
+
+    /// <summary>Grava a inscrição, já enviada, da pessoa neste processo.</summary>
+    internal async Task InscreverAsync(PessoaDaBanca pessoa)
+    {
+        InscricaoRecord inscricao = ApoioDaUnidadeDaFaseNaVersaoVigente.InscricaoSubmetida(ProcessoId, DateTimeOffset.UtcNow);
+        inscricao.ContaId = pessoa.ContaId;
+        inscricao.EmissorToken = pessoa.Emissor;
+        Contexto.Add(inscricao);
+        await Contexto.SaveChangesAsync();
     }
 
     internal Task<bool> TemDesignacaoNaBancaAsync(VinculosDaBanca banca, PessoaDaBanca pessoa, DateTimeOffset instante) =>
@@ -210,10 +244,11 @@ internal sealed class CenarioDeDesignacaoParaAutorizacao(UniPlusDbContext contex
         }
     }
 
-    internal async Task<SubstituicaoNaBanca> SubstituirAsync(DesignacaoNaBanca substituida, DesignacaoNaBanca substituta)
+    internal async Task<SubstituicaoNaBanca> SubstituirAsync(DesignacaoNaBanca substituida, DesignacaoNaBanca substituta,
+        PeriodoDaSubstituicao? periodo = null)
     {
-        SubstituicaoNaBanca substituicao = SubstituicaoNaBanca.Criar(Banca.BancaId, substituida.Id, substituta.Id,
-            PeriodoDaSubstituicao.Criar(Inicio.AddDays(2), Inicio.AddDays(4)),
+        SubstituicaoNaBanca substituicao = SubstituicaoNaBanca.Criar(substituida.BancaId, substituida.Id, substituta.Id,
+            periodo ?? PeriodoDaSubstituicao.Criar(Inicio.AddDays(2), Inicio.AddDays(4)),
             Presidente, TextoSensivelCifrado.Reidratar([1, 2, 3]), Inicio);
         Contexto.Add(substituicao);
         await Contexto.SaveChangesAsync();

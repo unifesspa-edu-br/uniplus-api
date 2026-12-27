@@ -4,9 +4,9 @@ using Npgsql;
 
 internal sealed class CenarioDasPublicacoesComContexto
 {
-    internal Guid Processo { get; } = Guid.NewGuid();
-    internal Guid Versao { get; } = Guid.NewGuid();
-    internal Guid Documento { get; } = Guid.NewGuid();
+    internal Guid Processo { get; init; } = Guid.NewGuid();
+    internal Guid Versao { get; init; } = Guid.NewGuid();
+    internal Guid Documento { get; init; } = Guid.NewGuid();
     internal Guid Banca { get; } = Guid.NewGuid();
     internal Guid Chamada { get; } = Guid.NewGuid();
     internal string Item { get; } = $"fase:{Guid.NewGuid()}|RESULTADO|PRELIMINAR";
@@ -52,6 +52,12 @@ internal sealed class CenarioDasPublicacoesComContexto
     private string DadosDaBanca() => $"""
             INSERT INTO selecao.bancas (id, processo_seletivo_id, chave_local, lugar, filtro_de_modalidades_declarado)
             VALUES ('{Banca}', '{Processo}', 'banca', 'FASE', false);
+            """;
+
+    /// <summary>Uma banca do processo sem a declaração dela na fase, que o banco completo só aceita já retirada.</summary>
+    internal string InserirBancaRetirada(Guid banca) => $"""
+            INSERT INTO selecao.bancas (id, processo_seletivo_id, chave_local, lugar, filtro_de_modalidades_declarado, retirada_na_versao)
+            VALUES ('{banca}', '{Processo}', 'banca_de_recurso', 'FASE', false, 1);
             """;
 
     internal string InserirAto(Guid ato) => $"""

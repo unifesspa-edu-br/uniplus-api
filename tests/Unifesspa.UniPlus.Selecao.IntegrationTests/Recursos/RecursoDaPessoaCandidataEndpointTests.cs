@@ -91,7 +91,8 @@ public sealed class RecursoDaPessoaCandidataEndpointTests(CascadingFixture fixtu
     public async Task AlteracoesSimultaneas_UmaGravada()
     {
         await using CenarioDoRecursoPeloEndpoint cenario = await CenarioDoRecursoPeloEndpoint.CriarAsync(fixture);
-        await Ler(cenario.ApresentarAsync(Pedido("Peço a revisão da minha classificação.")), HttpStatusCode.Created);
+        // Sem publicar a mensagem, porque o consumidor também esperaria a trava e seria contado como um dos dois pedidos.
+        await cenario.GravarSemPublicarAsync("Peço a revisão da minha classificação.");
 
         HttpStatusCode[] respostas = await SimultaneasAsync(cenario, texto => cenario.AlterarAsync(Pedido(texto), "\"1\""));
 

@@ -126,7 +126,7 @@ internal sealed class ArquivosDoCadastroDeTeste : IAsyncDisposable
             {
                 exigencia = exigir(processo);
                 ofertaCursoId = processo.DistribuicaoVagas.Single().OfertaCursoOrigemId;
-            }, comVotacaoNaBancaDaEtapa: comVotacao);
+            }, regraDaVotacao: comVotacao ? BancasDeTeste.Regra() : null);
         CenarioDeCadastrosDaBanca cenario = new(designacoes, await designacoes.BancaDaEtapaAsync(banca));
         return new(new(fixture, new AssuncaoPelaRotaDeTeste(fixture, cenario)), exigencia, ofertaCursoId);
     }

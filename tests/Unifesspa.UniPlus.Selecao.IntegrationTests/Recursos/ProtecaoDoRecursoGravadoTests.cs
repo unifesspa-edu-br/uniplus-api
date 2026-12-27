@@ -17,7 +17,7 @@ public sealed class ProtecaoDoRecursoGravadoTests(InscricaoDbFixture fixture) : 
     [InlineData("recursos_apresentados", "TRUNCATE selecao.recursos_apresentados CASCADE")]
     [InlineData("decisoes_recorridas", "UPDATE selecao.decisoes_recorridas SET versao_em_que_entrou = 2")]
     [InlineData("decisoes_recorridas", "DELETE FROM selecao.decisoes_recorridas")]
-    [InlineData("decisoes_recorridas", "TRUNCATE selecao.decisoes_recorridas")]
+    [InlineData("decisoes_recorridas", "TRUNCATE selecao.decisoes_recorridas CASCADE")]
     [InlineData("versoes_do_recurso", "UPDATE selecao.versoes_do_recurso SET numero = 9")]
     [InlineData("versoes_do_recurso", "DELETE FROM selecao.versoes_do_recurso")]
     [InlineData("versoes_do_recurso", "TRUNCATE selecao.versoes_do_recurso")]

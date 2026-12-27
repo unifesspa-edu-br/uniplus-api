@@ -41,6 +41,7 @@ public sealed class CapacidadesNaBancaController : ControllerBase
     /// Lista ainda as bancas de etapa em que ela pode ver os cadastros a avaliar, com fase, etapa, banca e nome, se conduz o trabalho
     /// da banca, o papel e o modo de deliberação.
     /// Lista ainda as bancas de etapa cuja agenda de sessões a pessoa pode abrir, e se em cada uma pode agendar e abrir os links.
+    /// E as bancas em que a pessoa julga recurso, com fase, banca, nome e se ela preside o julgamento nelas.
     /// Não registra acesso e não vale como decisão: cada ato confere o acesso de novo, na edição e na ocorrência que pede.
     /// </summary>
     /// <remarks>

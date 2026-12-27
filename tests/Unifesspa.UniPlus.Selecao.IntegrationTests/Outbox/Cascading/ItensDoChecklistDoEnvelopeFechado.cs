@@ -144,6 +144,7 @@ internal static class ItensDoChecklistDoEnvelopeFechado
         "cronograma_banca_que_julga_o_recurso_nao_se_aplica",
         "cronograma_banca_que_julga_o_recurso_divergente",
         "cronograma_criterios_de_atribuicao_do_recurso_diferentes",
+        "cronograma_votacao_do_recurso_aceita",
         "cronograma_banca_com_o_minimo_de_integrantes",
         "prova_presencial",
         "cidade_de_prova_nos_formularios",
