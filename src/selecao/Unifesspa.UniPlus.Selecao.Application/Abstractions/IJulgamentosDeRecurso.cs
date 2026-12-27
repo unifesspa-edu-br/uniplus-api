@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// Grava e lê os julgamentos de recurso. O que revela o resultado se guarda cifrado em todo julgamento. As linhas só se incluem, e dois atos
@@ -39,6 +40,9 @@ public interface IJulgamentosDeRecurso
 
     /// <summary>Inclui o julgamento novo, com tudo o que ele já tem, à transação atual.</summary>
     Task AdicionarAsync(JulgamentoDeRecurso julgamento, CancellationToken cancellationToken = default);
+
+    /// <summary>O endereço sem dados de pessoa; pode ser lido antes de conferir a autorização.</summary>
+    Task<EnderecoDoJulgamento?> ObterEnderecoAsync(Guid processoSeletivoId, Guid julgamentoId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// O julgamento completo, só se ele é do processo e o último encaminhamento dele é da banca; de outra banca, nada se lê. O que
