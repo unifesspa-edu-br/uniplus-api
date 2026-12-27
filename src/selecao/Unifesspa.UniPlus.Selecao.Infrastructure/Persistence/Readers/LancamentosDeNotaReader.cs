@@ -40,8 +40,8 @@ public sealed class LancamentosDeNotaReader : ILancamentosDeNotaReader
         Guid etapaProcessoId, Guid[] ids, IQueryable<RespostaDaInscricaoRecord> edicoes) =>
         from lancamento in _context.LancamentosDeNota.AsNoTracking()
         join presenca in VigenciaDasNotasDoEnem.InscricoesVigentes(_context)
-            on new { lancamento.LoteId, lancamento.InscricaoId } equals new { presenca.LoteId, presenca.InscricaoId }
-        join lote in _context.LotesDeNotasDoEnem on lancamento.LoteId equals lote.Id
+            on new { lancamento.OrigemDeImportacao.LoteId, lancamento.InscricaoId } equals new { presenca.LoteId, presenca.InscricaoId }
+        join lote in _context.LotesDeNotasDoEnem on lancamento.OrigemDeImportacao.LoteId equals lote.Id
         where lote.EtapaProcessoId == etapaProcessoId
             && ids.Contains(presenca.InscricaoId)
             && edicoes.Any(r => r.InscricaoId == lancamento.InscricaoId
@@ -51,5 +51,5 @@ public sealed class LancamentosDeNotaReader : ILancamentosDeNotaReader
             lancamento.ItemCodigo,
             lancamento.Nota,
             lancamento.Situacao,
-            lancamento.LoteId);
+            lancamento.OrigemDeImportacao.LoteId);
 }

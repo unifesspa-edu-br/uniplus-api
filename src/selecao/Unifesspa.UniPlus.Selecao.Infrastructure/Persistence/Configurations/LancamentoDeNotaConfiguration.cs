@@ -31,16 +31,17 @@ internal sealed class LancamentoDeNotaConfiguration : IEntityTypeConfiguration<L
             t.HasComment("Uma nota de uma inscrição em uma área do ENEM, com sua situação. Os registros não são alterados ou excluídos; a correção exige importar outro lote.");
             t.HasCheckConstraint("ck_lancamentos_de_nota_nota", "nota BETWEEN 0 AND 1000");
             t.HasCheckConstraint("ck_lancamentos_de_nota_situacao", $"situacao IN ({SqlDosCodigosDeContrato.Lista<SituacaoDaProvaNoEnem>()})");
+            t.HasCheckConstraint("ck_lancamentos_de_nota_tipo_de_origem", "tipo_de_origem IN ('IMPORTACAO')");
         });
 
         builder.HasKey(l => l.Id);
         builder.Property(l => l.Id).ValueGeneratedNever().HasComment("Identificador do lançamento da nota.");
 
-        builder.Property(l => l.LoteId).HasColumnName("importacao_id").IsRequired().HasComment("Identificador da importação que originou o lançamento.");
+        builder.Property(l => l.TipoDeOrigem).HasMaxLength(20).IsRequired().HasComment("Tipo de origem do lançamento.");
         builder.Property(l => l.InscricaoId).IsRequired().HasComment("Identificador da inscrição à qual pertence a nota.");
         builder.Property(l => l.EtapaProcessoId)
             .IsRequired()
-            .HasComment("A etapa do lote, repetida para ler o lançamento sem o lote; a chave estrangeira composta com o lote impede que divirja.");
+            .HasComment("Identificador da etapa à qual pertence a nota.");
 
         builder.Property(l => l.ItemCodigo)
             .HasMaxLength(ItemMaxLength)
@@ -57,16 +58,8 @@ internal sealed class LancamentoDeNotaConfiguration : IEntityTypeConfiguration<L
             .IsRequired()
             .HasComment("Situação da prova no ENEM.");
 
-        builder.HasOne<InscritoDoLoteDeNotas>()
-            .WithMany()
-            .HasForeignKey(l => new { l.LoteId, l.InscricaoId })
-            .HasConstraintName("fk_lancamentos_de_nota_inscrito_da_importacao")
-            .HasPrincipalKey(i => new { i.LoteId, i.InscricaoId })
-            .OnDelete(DeleteBehavior.Restrict);
-
-        builder.HasIndex(l => new { l.LoteId, l.InscricaoId, l.ItemCodigo })
-            .IsUnique()
-            .HasDatabaseName("ux_lancamentos_de_nota_importacao_inscricao_item");
+        builder.HasAlternateKey(l => new { l.Id, l.TipoDeOrigem, l.InscricaoId, l.EtapaProcessoId, l.ItemCodigo })
+            .HasName("ak_lancamentos_de_nota_origem");
 
         builder.HasIndex(l => new { l.InscricaoId, l.EtapaProcessoId })
             .HasDatabaseName("ix_lancamentos_de_nota_inscricao_etapa");

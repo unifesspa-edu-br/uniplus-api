@@ -2305,11 +2305,11 @@ selecao.itens_do_parecer.ocorrencia_id: Pessoal
 selecao.itens_do_parecer.parecer_id: Interno
 selecao.lancamentos_de_nota.etapa_processo_id: Pessoal
 selecao.lancamentos_de_nota.id: Pessoal
-selecao.lancamentos_de_nota.importacao_id: Pessoal
 selecao.lancamentos_de_nota.inscricao_id: Pessoal
 selecao.lancamentos_de_nota.item_codigo: Pessoal
 selecao.lancamentos_de_nota.nota: Pessoal
 selecao.lancamentos_de_nota.situacao: Pessoal
+selecao.lancamentos_de_nota.tipo_de_origem: Pessoal
 selecao.limites_de_consulta_de_conta.inicio_do_periodo: Interno
 selecao.limites_de_consulta_de_conta.quantidade: Interno
 selecao.limites_de_consulta_de_conta.quantidade_permitida: Interno
@@ -2454,6 +2454,12 @@ selecao.opcoes_declaradas_do_dado.ordem: Interno
 selecao.opcoes_declaradas_do_dado.processo_seletivo_id: Interno
 selecao.opcoes_declaradas_do_dado.rotulo: Interno
 selecao.opcoes_declaradas_do_dado.updated_at: Interno
+selecao.origens_importacao_nota.etapa_processo_id: Pessoal
+selecao.origens_importacao_nota.importacao_id: Pessoal
+selecao.origens_importacao_nota.inscricao_id: Pessoal
+selecao.origens_importacao_nota.item_codigo: Pessoal
+selecao.origens_importacao_nota.lancamento_id: Pessoal
+selecao.origens_importacao_nota.tipo_de_origem: Pessoal
 selecao.paginas_do_formulario.aviso: Interno
 selecao.paginas_do_formulario.bloco: Interno
 selecao.paginas_do_formulario.codigo: Interno

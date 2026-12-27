@@ -116,13 +116,7 @@ public sealed class LoteDeNotasDoEnemConfiguration : IEntityTypeConfiguration<Lo
             .OnDelete(DeleteBehavior.Restrict);
         builder.Navigation(l => l.Inscritos).UsePropertyAccessMode(PropertyAccessMode.Field);
 
-        builder.HasMany(l => l.Lancamentos)
-            .WithOne()
-            .HasForeignKey(l => new { l.LoteId, l.EtapaProcessoId })
-            .HasConstraintName("fk_lancamentos_de_nota_importacao_de_notas_do_enem")
-            .HasPrincipalKey(l => new { l.Id, l.EtapaProcessoId })
-            .OnDelete(DeleteBehavior.Restrict);
-        builder.Navigation(l => l.Lancamentos).UsePropertyAccessMode(PropertyAccessMode.Field);
+        builder.Ignore(l => l.Lancamentos);
 
         builder.HasMany(l => l.Avaliacoes)
             .WithOne()

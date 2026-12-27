@@ -18893,7 +18893,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.Property<Guid>("EtapaProcessoId")
                         .HasColumnType("uuid")
                         .HasColumnName("etapa_processo_id")
-                        .HasComment("A etapa do lote, repetida para ler o lançamento sem o lote; a chave estrangeira composta com o lote impede que divirja.");
+                        .HasComment("Identificador da etapa à qual pertence a nota.");
 
                     b.Property<Guid>("InscricaoId")
                         .HasColumnType("uuid")
@@ -18906,11 +18906,6 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnType("character varying(40)")
                         .HasColumnName("item_codigo")
                         .HasComment("Área do ENEM.");
-
-                    b.Property<Guid>("LoteId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("importacao_id")
-                        .HasComment("Identificador da importação que originou o lançamento.");
 
                     b.Property<decimal>("Nota")
                         .HasPrecision(7, 3)
@@ -18925,18 +18920,21 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnName("situacao")
                         .HasComment("Situação da prova no ENEM. Códigos: PRESENTE, AUSENTE.");
 
+                    b.Property<string>("TipoDeOrigem")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("tipo_de_origem")
+                        .HasComment("Tipo de origem do lançamento. Código: IMPORTACAO.");
+
                     b.HasKey("Id")
                         .HasName("pk_lancamentos_de_nota");
 
+                    b.HasAlternateKey("Id", "TipoDeOrigem", "InscricaoId", "EtapaProcessoId", "ItemCodigo")
+                        .HasName("ak_lancamentos_de_nota_origem");
+
                     b.HasIndex("InscricaoId", "EtapaProcessoId")
                         .HasDatabaseName("ix_lancamentos_de_nota_inscricao_etapa");
-
-                    b.HasIndex("LoteId", "EtapaProcessoId")
-                        .HasDatabaseName("ix_lancamentos_de_nota_importacao_id_etapa_processo_id");
-
-                    b.HasIndex("LoteId", "InscricaoId", "ItemCodigo")
-                        .IsUnique()
-                        .HasDatabaseName("ux_lancamentos_de_nota_importacao_inscricao_item");
 
                     b.ToTable("lancamentos_de_nota", "selecao", t =>
                         {
@@ -18945,6 +18943,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             t.HasCheckConstraint("ck_lancamentos_de_nota_nota", "nota BETWEEN 0 AND 1000");
 
                             t.HasCheckConstraint("ck_lancamentos_de_nota_situacao", "situacao IN ('PRESENTE', 'AUSENTE')");
+
+                            t.HasCheckConstraint("ck_lancamentos_de_nota_tipo_de_origem", "tipo_de_origem IN ('IMPORTACAO')");
                         });
                 });
 
@@ -20073,6 +20073,64 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.ToTable("opcoes_declaradas_do_dado", "selecao", t =>
                         {
                             t.HasComment("Opções de resposta declaradas pelo processo para um dado.");
+                        });
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.OrigemDeImportacaoDaNota", b =>
+                {
+                    b.Property<Guid>("LancamentoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("lancamento_id")
+                        .HasComment("Identificador do lançamento da nota.");
+
+                    b.Property<Guid>("EtapaProcessoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("etapa_processo_id")
+                        .HasComment("Identificador da etapa.");
+
+                    b.Property<Guid>("InscricaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("inscricao_id")
+                        .HasComment("Identificador da inscrição.");
+
+                    b.Property<string>("ItemCodigo")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("item_codigo")
+                        .HasComment("Área do ENEM.");
+
+                    b.Property<Guid>("LoteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("importacao_id")
+                        .HasComment("Identificador da importação.");
+
+                    b.Property<string>("TipoDeOrigem")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("tipo_de_origem")
+                        .HasComment("Tipo de origem do lançamento. Código: IMPORTACAO.");
+
+                    b.HasKey("LancamentoId")
+                        .HasName("pk_origens_importacao_nota");
+
+                    b.HasIndex("LoteId", "EtapaProcessoId")
+                        .HasDatabaseName("ix_origens_importacao_nota_importacao_etapa");
+
+                    b.HasIndex("LoteId", "InscricaoId", "ItemCodigo")
+                        .IsUnique()
+                        .HasDatabaseName("ux_origens_importacao_nota_importacao_inscricao_item");
+
+                    b.HasIndex("LancamentoId", "TipoDeOrigem", "InscricaoId", "EtapaProcessoId", "ItemCodigo")
+                        .IsUnique()
+                        .HasDatabaseName("ux_origens_importacao_nota_lancamento");
+
+                    b.ToTable("origens_importacao_nota", "selecao", t =>
+                        {
+                            t.HasComment("Origem dos lançamentos de nota feitos por importação.");
+
+                            t.HasCheckConstraint("ck_origens_importacao_nota_tipo", "tipo_de_origem = 'IMPORTACAO'");
                         });
                 });
 
@@ -31339,25 +31397,6 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasConstraintName("fk_itens_do_parecer_parecer");
                 });
 
-            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.LancamentoDeNota", b =>
-                {
-                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.LoteDeNotasDoEnem", null)
-                        .WithMany("Lancamentos")
-                        .HasForeignKey("LoteId", "EtapaProcessoId")
-                        .HasPrincipalKey("Id", "EtapaProcessoId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
-                        .HasConstraintName("fk_lancamentos_de_nota_importacao_de_notas_do_enem");
-
-                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.InscritoDoLoteDeNotas", null)
-                        .WithMany()
-                        .HasForeignKey("LoteId", "InscricaoId")
-                        .HasPrincipalKey("LoteId", "InscricaoId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
-                        .HasConstraintName("fk_lancamentos_de_nota_inscrito_da_importacao");
-                });
-
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.LimitesDeEscolhasDoDado", b =>
                 {
                     b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.ProcessoSeletivo", null)
@@ -31563,6 +31602,33 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_opcoes_declaradas_do_dado_processo_seletivo");
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.OrigemDeImportacaoDaNota", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.LoteDeNotasDoEnem", null)
+                        .WithMany()
+                        .HasForeignKey("LoteId", "EtapaProcessoId")
+                        .HasPrincipalKey("Id", "EtapaProcessoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_origens_importacao_nota_importacao");
+
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.InscritoDoLoteDeNotas", null)
+                        .WithMany()
+                        .HasForeignKey("LoteId", "InscricaoId")
+                        .HasPrincipalKey("LoteId", "InscricaoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_origens_importacao_nota_inscrito");
+
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.LancamentoDeNota", null)
+                        .WithOne("OrigemDeImportacao")
+                        .HasForeignKey("Unifesspa.UniPlus.Selecao.Domain.Entities.OrigemDeImportacaoDaNota", "LancamentoId", "TipoDeOrigem", "InscricaoId", "EtapaProcessoId", "ItemCodigo")
+                        .HasPrincipalKey("Unifesspa.UniPlus.Selecao.Domain.Entities.LancamentoDeNota", "Id", "TipoDeOrigem", "InscricaoId", "EtapaProcessoId", "ItemCodigo")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_origens_importacao_nota_lancamento");
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.PaginaDoFormulario", b =>
@@ -33568,6 +33634,12 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.Navigation("Areas");
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.LancamentoDeNota", b =>
+                {
+                    b.Navigation("OrigemDeImportacao")
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.LinhaDeRemanejamento", b =>
                 {
                     b.Navigation("Destinos");
@@ -33585,8 +33657,6 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.Navigation("Avaliacoes");
 
                     b.Navigation("Inscritos");
-
-                    b.Navigation("Lancamentos");
 
                     b.Navigation("Ocorrencias");
                 });
