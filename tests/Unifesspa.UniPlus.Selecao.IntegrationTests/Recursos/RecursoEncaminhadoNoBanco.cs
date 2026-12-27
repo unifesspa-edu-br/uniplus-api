@@ -31,18 +31,19 @@ internal static class RecursoEncaminhadoNoBanco
     }
 
     /// <summary>Grava a proposta, a votação e a decisão da banca atual, que concluem o julgamento.</summary>
-    internal static async Task DecidirAsync(UniPlusDbContext contexto, JulgamentoDeRecurso julgamento)
+    internal static async Task DecidirAsync(UniPlusDbContext contexto, JulgamentoDeRecurso julgamento, string colunasDaDecisao = "")
     {
         Dictionary<string, Guid> identificadores = new(StringComparer.Ordinal)
         {
             ["julgamento"] = julgamento.Id,
-            ["encaminhamento"] = julgamento.EncaminhamentoAtual!.Id,
+            ["encaminhamento"] = (julgamento.EncaminhamentoAtual ?? throw new InvalidOperationException("O julgamento não foi encaminhado.")).Id,
             ["proposta"] = Guid.CreateVersion7(),
             ["votacao"] = Guid.CreateVersion7(),
         };
         string decisao = LinhasDoJulgamento.Inserir("propostas_do_julgamento", identificadores, "id={proposta}; numero=1")
             + LinhasDoJulgamento.Inserir("votacoes_do_julgamento", identificadores, "id={votacao}; proposta_id={proposta}")
-            + LinhasDoJulgamento.Inserir("decisoes_de_recurso", identificadores, "julgamento_id={julgamento}; proposta_id={proposta}; votacao_id={votacao}");
+            + LinhasDoJulgamento.Inserir("decisoes_de_recurso", identificadores,
+                $"julgamento_id={{julgamento}}; proposta_id={{proposta}}; votacao_id={{votacao}}; {colunasDaDecisao}");
         await contexto.Database.ExecuteSqlRawAsync(decisao);
     }
 }

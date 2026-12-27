@@ -16,7 +16,8 @@ public sealed class PreparacaoDaPublicacaoDoProdutoDoEdital(
     ConferenciaDoCalculoNaPublicacao calculos,
     ConferenciaDosRecursosAntesDoDefinitivo recursos,
     IPublicacoesDoCalculoRepository publicacoesDoCalculo,
-    ConferenciaDaListaDoResultado listas)
+    ConferenciaDaListaDoResultado listas,
+    JulgamentosDosRecursosDosPreliminares julgamentos)
 {
     /// <param name="command">O pedido.</param>
     /// <param name="faseDoItem">A fase em que o acesso foi decidido, com o processo bloqueado.</param>
@@ -33,10 +34,20 @@ public sealed class PreparacaoDaPublicacaoDoProdutoDoEdital(
         IReadOnlyList<FieldError> dosRecursos = await recursos.RecusasAsync(pedido, produto, cancellationToken).ConfigureAwait(false);
         ListaDoResultadoConferida lista = await listas.ConferirAsync(command, pedido, calculo, cancellationToken).ConfigureAwait(false);
 
-        return pedido.Reunir(
+        Result<AtoAPublicar> reunido = pedido.Reunir(
             [.. produto.DoItem, .. dosRecursos, .. calculo.Recusas, .. lista.Recusas],
             [.. produto.DaPolitica, .. produto.DaCorrecao],
             () => lista.Em(Ato(pedido, produto) with { Calculo = calculo.Calculo, CalculoDoAtoCorrigido = doAtoCorrigido }));
+        return await ComJulgamentosAsync(reunido, produto, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<Result<AtoAPublicar>> ComJulgamentosAsync(
+        Result<AtoAPublicar> reunido, ProdutoDoEditalConferido produto, CancellationToken cancellationToken)
+    {
+        if (reunido.IsFailure || reunido.Value is not { } ato) return reunido;
+
+        IReadOnlyList<JulgamentoComposto> compostos = await julgamentos.ListarAsync(ato, produto.Declarado, cancellationToken).ConfigureAwait(false);
+        return Result<AtoAPublicar>.Success(ato with { JulgamentosCompostos = compostos });
     }
 
     private static AtoAPublicar Ato(PedidoDoAtoConferido pedido, ProdutoDoEditalConferido produto) =>

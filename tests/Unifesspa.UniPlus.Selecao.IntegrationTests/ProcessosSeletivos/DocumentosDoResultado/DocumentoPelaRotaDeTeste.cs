@@ -157,14 +157,14 @@ internal sealed class DocumentoPelaRotaDeTeste
     }
 
     /// <summary>Grava o pedido sem enviar a mensagem que inicia a geração: o documento continua em geração até o teste terminá-lo.</summary>
-    internal async Task<Guid> PedirSemGerarAsync()
+    internal async Task<Guid> PedirSemGerarAsync(Guid? itemId = null)
     {
         IUserContext usuario = Substitute.For<IUserContext>();
         usuario.UserId.Returns(Marlene);
         usuario.NomeCompleto.Returns("Servidora Fictícia do Pedido");
         await using AsyncServiceScope escopo = _host.Services.CreateAsyncScope();
         await using IDbContextTransaction transacao = await escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>().Database.BeginTransactionAsync();
-        (Result<Guid> resposta, _) = await PedirDocumentoDoResultadoCommandHandler.Handle(Comando(),
+        (Result<Guid> resposta, _) = await PedirDocumentoDoResultadoCommandHandler.Handle(Comando(itemId),
             escopo.ServiceProvider.GetRequiredService<ConferenciaDoPedidoDoDocumento>(),
             escopo.ServiceProvider.GetRequiredService<RegistroDoPedidoDoDocumento>(), usuario, TimeProvider.System, CancellationToken.None);
         resposta.IsSuccess.Should().BeTrue(resposta.Error?.Message);
@@ -172,7 +172,7 @@ internal sealed class DocumentoPelaRotaDeTeste
         return resposta.Value;
     }
 
-    private PedirDocumentoDoResultadoCommand Comando() => new(ProcessoId, new(HostComCalculoDeTeste.Resultado.Id, _versaoId,
+    private PedirDocumentoDoResultadoCommand Comando(Guid? itemId) => new(ProcessoId, new(itemId ?? HostComCalculoDeTeste.Resultado.Id, _versaoId,
         new(FaseDoResultadoDeTeste.Fase.Id, UnidadesDeTeste.Cga.OrigemId)));
 
     /// <summary>Termina o documento em geração na situação dada; o pronto tem todas as inscrições no arquivo da classificação.</summary>
@@ -196,12 +196,16 @@ internal sealed class DocumentoPelaRotaDeTeste
         _ => false,
     };
 
-    internal async Task<Guid> PedirETerminarAsync(SituacaoDoDocumentoDoResultado situacao, DateTimeOffset? geradoEm = null)
+    internal async Task<Guid> PedirETerminarAsync(SituacaoDoDocumentoDoResultado situacao, DateTimeOffset? geradoEm = null, Guid? itemId = null)
     {
-        Guid documentoId = await PedirSemGerarAsync();
+        Guid documentoId = await PedirSemGerarAsync(itemId);
         await TerminarAsync(documentoId, situacao, geradoEm);
         return documentoId;
     }
+
+    internal async Task<Guid> CalcularDefinitivoAsync() => (await ApoioDoCalculoPelaRota.CorpoAsync(
+        await ApoioDoCalculoPelaRota.PedirAsync(_host, _processo, item: HostComCalculoDeTeste.Definitivo.Id),
+        HttpStatusCode.Created)).GetProperty("id").GetGuid();
 
     /// <summary>Grava um documento em geração cujo prazo já passou, sem ninguém ter registrado a falha.</summary>
     internal Task<Guid> GravarForaDoPrazoAsync() => NoBancoAsync(async contexto =>

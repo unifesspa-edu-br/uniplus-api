@@ -25,7 +25,7 @@ public sealed record PublicarResultadoPreliminarDaChamadaCommand(
     DateOnly? DataDoAto,
     string? Assinante,
     Guid? DocumentoPrincipalId,
-    bool PoliticaDeDivulgacaoConfirmada = false) : ICommand<Result<AtoPublicadoDto>>, IDadosDoAtoPublicado
+    bool PoliticaDeDivulgacaoConfirmada = false) : ICommand<Result<AtoPublicadoDto>>, IDadosDoResultadoDaChamada
 {
     /// <summary>O resultado da chamada sai sem anexos.</summary>
     public IReadOnlyList<AnexoSolicitadoDoAto>? Anexos => [];

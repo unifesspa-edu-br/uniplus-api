@@ -110,6 +110,7 @@ public sealed class CenarioDaPublicacaoDoProdutoDoEdital
     public IVerificadorDeAcesso Verificador { get; } = Substitute.For<IVerificadorDeAcesso>();
     public IUnitOfWork UnitOfWork { get; } = Substitute.For<IUnitOfWork>();
     public IPublicacoesDoCalculoRepository PublicacoesDoCalculo { get; } = Substitute.For<IPublicacoesDoCalculoRepository>();
+    public IJulgamentosDoDefinitivoRepository JulgamentosDoDefinitivo { get; } = Substitute.For<IJulgamentosDoDefinitivoRepository>();
 
     public IDocumentosDoResultadoRepository DocumentosDoResultado { get; } = Substitute.For<IDocumentosDoResultadoRepository>();
 
@@ -169,9 +170,11 @@ public sealed class CenarioDaPublicacaoDoProdutoDoEdital
             new ConferenciaDoCalculoNaPublicacao(new(UltimosCalculos, comparacao: null!, pareceres: null!, alcance: null!)),
             new ConferenciaDosRecursosAntesDoDefinitivo(Recursos.RecursoDosItens()),
             PublicacoesDoCalculo,
-            new ConferenciaDaListaDoResultado(DocumentosDoResultado, new ConferenciaDoDocumentoNaPublicacao(null!, Documentos), Documentos));
+            new ConferenciaDaListaDoResultado(DocumentosDoResultado, new ConferenciaDoDocumentoNaPublicacao(null!, Documentos), Documentos),
+            new JulgamentosDosRecursosDosPreliminares(Prazos, JulgamentosDoDefinitivo));
 
-    internal PublicacaoDoAtoDoProcesso Publicacao() => new(Atos, Prazos, PublicacoesDoCalculo, Resultados, Registro, UnitOfWork);
+    internal PublicacaoDoAtoDoProcesso Publicacao() => new(Atos, Prazos, PublicacoesDoCalculo, Resultados,
+        JulgamentosDoDefinitivo, Registro, UnitOfWork);
 
     private ConferenciaDoPedidoDoAto Pedidos(TimeProvider? relogio, IResolvedorFusoInstitucional? fuso) =>
         new(new ConferenciaDoProcessoDivulgado(Processos, Divulgados),

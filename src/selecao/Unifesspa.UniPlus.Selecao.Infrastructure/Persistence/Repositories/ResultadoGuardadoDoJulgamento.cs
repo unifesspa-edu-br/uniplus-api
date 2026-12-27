@@ -79,7 +79,7 @@ internal sealed class ResultadoGuardadoDoJulgamento(IUniPlusEncryptionService en
         guardar(cifrado.Cifrado, cifrado.Hmac);
     }
 
-    private async Task<IForensicEntity> RestaurarAsync(IForensicEntity registro, CancellationToken cancellationToken)
+    internal async Task<IForensicEntity> RestaurarAsync(IForensicEntity registro, CancellationToken cancellationToken)
     {
         await (registro switch
         {

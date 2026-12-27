@@ -24,6 +24,50 @@ public sealed class PreliminaresConsolidadosTests
     private readonly BancaRequerida _documental = BancaDaFase(PapelDaBanca.AvaliaOMerito);
     private readonly BancaRequerida _preAnalise = BancaDaFase(PapelDaBanca.ConfereEPedeReenvio);
 
+    [Fact(DisplayName = "O definitivo da fase em chamadas devolve o preliminar consolidado da fase")]
+    public void DefinitivoDaFaseDaChamada_DefinitivoDaFase_DevolvePreliminar()
+    {
+        ProdutoDaFase definitivo = ProdutoDaFase.Criar("RESULTADO", PapelDaPublicacaoPrevista.Definitivo);
+        ConfiguracaoPublicada configuracao = Configuracao(FaseCom(Consolidado(_item.Id), true, definitivo), []);
+
+        DefinitivoConsolidado resultado = PreliminaresConsolidados.DefinitivoDaFaseDaChamada(configuracao, "fase", definitivo.Id)!;
+        resultado.ItemId.Should().Be(definitivo.Id);
+        resultado.Preliminares.Should().ContainSingle().Which.ItemId.Should().Be(_item.Id);
+        resultado.FaseId.Should().Be(configuracao.Cronograma.CronogramaFases.Single().Id);
+    }
+
+    [Fact(DisplayName = "O definitivo da etapa em chamadas devolve o preliminar consolidado da etapa")]
+    public void DefinitivoDaFaseDaChamada_DefinitivoDaEtapa_DevolvePreliminar()
+    {
+        ProdutoDaEtapa preliminar = ProdutoDaEtapa.Criar("RESULTADO", PapelDaPublicacaoPrevista.Preliminar);
+        ProdutoDaEtapa definitivo = ProdutoDaEtapa.Criar("RESULTADO", PapelDaPublicacaoPrevista.Definitivo);
+        EtapaProcesso etapa = Etapa(Fase, [], preliminar, FormaDeAberturaDoRecurso.ResultadoPreliminarConsolidado);
+        etapa.DefinirProdutos([preliminar, definitivo]).IsSuccess.Should().BeTrue();
+        ConfiguracaoPublicada configuracao = Configuracao(EmChamadas(null), [etapa]);
+
+        DefinitivoConsolidado resultado = PreliminaresConsolidados.DefinitivoDaFaseDaChamada(configuracao, "fase", definitivo.Id)!;
+        resultado.Preliminares.Should().ContainSingle().Which.ItemId.Should().Be(preliminar.Id);
+        resultado.ItemId.Should().Be(definitivo.Id);
+    }
+
+    [Fact(DisplayName = "A busca pelo definitivo devolve nulo para item preliminar ou inexistente")]
+    public void DefinitivoDaFaseDaChamada_ItemPreliminarOuInexistente_DevolveNulo()
+    {
+        ConfiguracaoPublicada configuracao = Configuracao(EmChamadas(Consolidado(_item.Id)), []);
+
+        PreliminaresConsolidados.DefinitivoDaFaseDaChamada(configuracao, "fase", _item.Id).Should().BeNull();
+        PreliminaresConsolidados.DefinitivoDaFaseDaChamada(configuracao, "fase", Guid.NewGuid()).Should().BeNull();
+    }
+
+    [Fact(DisplayName = "A busca pelo definitivo devolve nulo quando o preliminar não é consolidado")]
+    public void DefinitivoDaFaseDaChamada_PreliminarNaoConsolidado_DevolveNulo()
+    {
+        ProdutoDaFase definitivo = ProdutoDaFase.Criar("RESULTADO", PapelDaPublicacaoPrevista.Definitivo);
+        ConfiguracaoPublicada configuracao = Configuracao(FaseCom(Recurso(_item.Id, FormaDeAberturaDoRecurso.ResultadoPorBanca), true, definitivo), []);
+
+        PreliminaresConsolidados.DefinitivoDaFaseDaChamada(configuracao, "fase", definitivo.Id).Should().BeNull();
+    }
+
     [Fact(DisplayName = "O resultado da fase reúne as bancas de mérito da fase e das etapas dela, sem a pré-análise")]
     public void DaFaseDaChamada_PreliminarDaFase_ReuneAsBancasDeMerito()
     {
@@ -88,9 +132,10 @@ public sealed class PreliminaresConsolidadosTests
 
     private FaseCronograma EmChamadas(RegraRecursoFase? recurso) => FaseCom(recurso, emChamadas: true);
 
-    private FaseCronograma FaseCom(RegraRecursoFase? recurso, bool emChamadas)
+    private FaseCronograma FaseCom(RegraRecursoFase? recurso, bool emChamadas, ProdutoDaFase? definitivo = null)
     {
-        ModeloDeFase modelo = new ModeloDeFase(Fase, 1) { Bancas = [_documental, _preAnalise], RegraRecurso = recurso }.Publicando(recurso is null ? [] : [_item]);
+        ProdutoDaFase[] produtos = recurso is null ? [] : definitivo is null ? [_item] : [_item, definitivo];
+        ModeloDeFase modelo = new ModeloDeFase(Fase, 1) { Bancas = [_documental, _preAnalise], RegraRecurso = recurso }.Publicando(produtos);
 
         return FaseCronograma.Criar(
             ChaveLocal.Criar("fase").Value!, modelo.Origem() with { OrganizadaEmChamadas = emChamadas }, modelo.Decisoes(), modelo.Publicacoes(), modelo.Bancas).Value!;

@@ -2428,6 +2428,13 @@ selecao.julgamentos_de_recurso.processo_seletivo_id: Interno
 selecao.julgamentos_de_recurso.tipo_de_decisao: Interno
 selecao.julgamentos_de_recurso.tipo_do_alvo: Interno
 selecao.julgamentos_de_recurso.tipo_fase_origem_id: Interno
+selecao.julgamentos_do_definitivo.ato_id: Interno
+selecao.julgamentos_do_definitivo.chamada_id: Interno
+selecao.julgamentos_do_definitivo.id: Interno
+selecao.julgamentos_do_definitivo.inscricao_id: Interno
+selecao.julgamentos_do_definitivo.julgamento_id: Interno
+selecao.julgamentos_do_definitivo.papel: Interno
+selecao.julgamentos_do_definitivo.processo_seletivo_id: Interno
 selecao.lancamentos_de_nota.etapa_processo_id: Pessoal
 selecao.lancamentos_de_nota.id: Pessoal
 selecao.lancamentos_de_nota.inscricao_id: Pessoal

@@ -21,17 +21,22 @@ public sealed class LeituraDosPareceresDosConvocados(
 {
     internal async Task<PareceresDosConvocados> LerAsync(
         ChamadaLocalizada chamada, IEnumerable<AnaliseDoConvocado> analises, CancellationToken cancellationToken)
+        => await LerAsync(chamada.Origem.ProcessoId, chamada.Versao.Congelada.NumeroVersao,
+            analises.Select(static analise => analise.ParecerVigenteId).OfType<Guid>(), cancellationToken).ConfigureAwait(false);
+
+    internal async Task<PareceresDosConvocados> LerAsync(
+        Guid processoId, int numeroDaVersao, IEnumerable<Guid> parecerIds, CancellationToken cancellationToken)
     {
-        Guid[] vigentes = [.. analises.Select(static analise => analise.ParecerVigenteId).OfType<Guid>()];
-        if (vigentes.Length == 0)
+        Guid[] ids = [.. parecerIds.Distinct()];
+        if (ids.Length == 0)
         {
             return new([], []);
         }
 
-        IReadOnlyList<ParecerDaBanca> gravados = await avaliacoes.ListarPareceresAsync(vigentes, cancellationToken).ConfigureAwait(false);
+        IReadOnlyList<ParecerDaBanca> gravados = await avaliacoes.ListarPareceresAsync(ids, cancellationToken).ConfigureAwait(false);
         IReadOnlyList<DecisoesDoParecer> decisoes = await cifrador.DecifrarDecisoesAsync(gravados, cancellationToken).ConfigureAwait(false);
         IReadOnlyList<MotivoDeDecisaoDoProcesso>? daVersao = await motivos.ListarDaVersaoPublicadaAsync(
-            chamada.Origem.ProcessoId, chamada.Versao.Congelada.NumeroVersao, cancellationToken).ConfigureAwait(false);
+            processoId, numeroDaVersao, cancellationToken).ConfigureAwait(false);
 
         return new(decisoes, daVersao ?? []);
     }

@@ -46,7 +46,11 @@ internal sealed record RecursosContraOsPreliminares(
             return [];
         }
 
-        AtoDoProcesso[] preliminares = [.. PublicacoesPorPreliminar(produto, configuracao, ciclos).SelectMany(static doItem => doItem)];
+        return ImpedimentosDasPublicacoes([.. PublicacoesPorPreliminar(produto, configuracao, ciclos).SelectMany(static doItem => doItem)]);
+    }
+
+    internal IReadOnlyList<ImpedimentoDoProdutoDto> ImpedimentosDasPublicacoes(IReadOnlyList<AtoDoProcesso> preliminares)
+    {
         PrazoDeRecurso[] prazos = [.. preliminares.Select(ato => PrazosPorAto.GetValueOrDefault(ato.Id)).OfType<PrazoDeRecurso>()];
 
         return [.. DoPrazoNaoRegistrado(preliminares), .. DoPrazoAberto(prazos), .. DosRecursosSemJulgamento(prazos)];
@@ -58,11 +62,13 @@ internal sealed record RecursosContraOsPreliminares(
     /// </summary>
     internal static IReadOnlyList<AtoDoProcesso> PublicacoesSemPrazoAConferir(
         ConfiguracaoPublicada configuracao, CiclosDosItensDoEdital ciclos, IReadOnlyDictionary<Guid, PrazoDeRecurso> prazosPorAto) =>
-        [.. ProjecaoDosProdutosPrevistos.Declarados(configuracao)
+        PublicacoesSemPrazoAConferir(ProjecaoDosProdutosPrevistos.Declarados(configuracao)
             .Where(produto => EsperaOsRecursos(produto, configuracao, ciclos))
-            .SelectMany(definitivo => PublicacoesPorPreliminar(definitivo, configuracao, ciclos))
-            .SelectMany(doItem => doItem.Reverse().TakeWhile(ato => !prazosPorAto.ContainsKey(ato.Id)))
-            .Distinct()];
+            .SelectMany(definitivo => PublicacoesPorPreliminar(definitivo, configuracao, ciclos)), prazosPorAto);
+
+    internal static IReadOnlyList<AtoDoProcesso> PublicacoesSemPrazoAConferir(
+        IEnumerable<IReadOnlyList<AtoDoProcesso>> publicacoes, IReadOnlyDictionary<Guid, PrazoDeRecurso> prazosPorAto) =>
+        [.. publicacoes.SelectMany(doItem => doItem.Reverse().TakeWhile(ato => !prazosPorAto.ContainsKey(ato.Id))).Distinct()];
 
     /// <summary>Os atos, entre os sem prazo gravado, contra os quais a versão da data da publicação previa recurso.</summary>
     internal static IReadOnlySet<Guid> ComRecursoPrevisto(IEnumerable<(AtoDoProcesso Ato, ConfiguracaoPublicada DaData)> publicacoes) =>
@@ -87,7 +93,7 @@ internal sealed record RecursosContraOsPreliminares(
             produto, ciclos.CicloVigenteDe(OcorrenciaDaPublicacao.DoItem(produto.Item.Chave)), configuracao, ciclos) is null;
 
     // De cada preliminar que o definitivo espera, a publicação original de todos os ciclos, da mais antiga à mais nova.
-    private static IEnumerable<IReadOnlyList<AtoDoProcesso>> PublicacoesPorPreliminar(
+    internal static IEnumerable<IReadOnlyList<AtoDoProcesso>> PublicacoesPorPreliminar(
         ProjecaoDosProdutosPrevistos.Declarado definitivo, ConfiguracaoPublicada configuracao, CiclosDosItensDoEdital ciclos)
     {
         Dictionary<Guid, IdentidadeDoItemDoEdital> itens = IdentidadeDoItemDoEdital.Dos(configuracao.Cronograma.CronogramaFases, configuracao.Avaliacao.Etapas);

@@ -26,6 +26,11 @@ internal sealed record AtoAPublicar(
     /// <summary>O que sustenta cada resultado que o ato publica; vazio quando o ato não publica o preliminar de uma chamada.</summary>
     public IReadOnlyList<ResultadoAPublicar> Resultados { get; init; } = [];
 
+    /// <summary>Os atos preliminares reunidos pelo definitivo.</summary>
+    public IReadOnlyList<Guid> PreliminaresDoDefinitivo { get; init; } = [];
+
+    public IReadOnlyList<JulgamentoComposto> JulgamentosCompostos { get; init; } = [];
+
     /// <summary>As convocações de quem não concluiu o envio, cujo resultado o ato publica sem parecer.</summary>
     public IReadOnlyList<ConvocacaoDaChamada> SemEnvio { get; init; } = [];
 
@@ -41,3 +46,5 @@ internal sealed record AtoAPublicar(
     /// <summary>O cálculo da classificação que o ato corrigido publicou e a correção repete; nulo quando não há o que repetir.</summary>
     public PublicacaoDoCalculo? CalculoDoAtoCorrigido { get; init; }
 }
+
+internal sealed record JulgamentoComposto(Guid InscricaoId, Guid JulgamentoId);

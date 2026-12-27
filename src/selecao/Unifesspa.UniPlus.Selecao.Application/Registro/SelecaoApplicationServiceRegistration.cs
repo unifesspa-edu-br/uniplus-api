@@ -260,6 +260,7 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<ConferenciaDoTipoDoItem>();
         services.AddScoped<ConferenciaDaListaDoResultado>();
         services.AddScoped<PreparacaoDaPublicacaoDoProdutoDoEdital>();
+        services.AddScoped<JulgamentosDosRecursosDosPreliminares>();
         services.AddScoped<ConferenciaDoItemDaConvocacao>();
         services.AddScoped<IAtoDaChamada, AtoDaChamada>();
     }
