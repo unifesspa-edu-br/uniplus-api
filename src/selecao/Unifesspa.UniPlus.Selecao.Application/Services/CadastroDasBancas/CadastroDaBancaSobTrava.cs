@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services.CadastroDasBancas;
 
+using System.Collections.Frozen;
+
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
@@ -9,7 +11,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// Abre o cadastro de uma banca para mudança, com a banca bloqueada até o fim da transação. A banca do edital em que a unidade ainda não
-/// mudou nada ganha um cadastro novo, que só entra na transação quando a mudança é aceita.
+/// mudou nada ganha um cadastro novo, que só entra na transação quando a mudança é aceita. A quem só encaminha às bancas, bloqueia e diz
+/// quais estão encerradas.
 /// </summary>
 public sealed class CadastroDaBancaSobTrava(
     BloqueioDasBancasParalelas paralelas, IComposicaoDaBancaRepository composicoes, ICadastroDaBancaRepository cadastros)
@@ -31,6 +34,23 @@ public sealed class CadastroDaBancaSobTrava(
     {
         await paralelas.BloquearAsync(banca.ProcessoId, banca.BancaId, cancellationToken).ConfigureAwait(false);
         return await LerAsync(banca, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Bloqueia as bancas até o fim da transação, na ordem do identificador, e diz quais delas a unidade encerrou. O bloqueio é
+    /// compartilhado: o encerramento espera, e quem encaminha ou decide na mesma banca não.
+    /// </summary>
+    internal async Task<IReadOnlySet<Guid>> TravarELerEncerradasAsync(
+        Guid processoId, IEnumerable<Guid> bancas, CancellationToken cancellationToken)
+    {
+        Guid[] naOrdem = [.. bancas.Distinct().Order()];
+        if (naOrdem.Length == 0) { return FrozenSet<Guid>.Empty; }
+        foreach (Guid banca in naOrdem)
+        {
+            await composicoes.TravarParaDecidirAsync(processoId, banca, cancellationToken).ConfigureAwait(false);
+        }
+
+        return await cadastros.ListarEncerradasAsync(processoId, naOrdem, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<Result<CadastroNaRevisao>> LerAsync(BancaNoLugar banca, CancellationToken cancellationToken)

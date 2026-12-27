@@ -146,6 +146,75 @@ public sealed class EncaminhamentoDosRecursosTests
         ExigirAviso(julgamento, motivo);
     }
 
+    [Fact(DisplayName = "A única banca do recurso, encerrada, não o recebe: o julgamento aguarda e o aviso diz o motivo")]
+    public async Task BancaEncerrada_Aguarda()
+    {
+        JulgamentoDeRecurso julgamento = ComRecurso();
+        _cenario.Vigora(julgamento, ComBancasDeRecurso(Psr, Banca));
+        _cenario.Encerradas(Banca);
+
+        await _cenario.EncaminharAsync(julgamento);
+
+        julgamento.Encaminhamentos.Should().BeEmpty();
+        ExigirAviso(julgamento, "banca encerrada");
+        await _cenario.Julgamentos.DidNotReceive().PrepararGravacaoAsync(Arg.Any<JulgamentoDeRecurso>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact(DisplayName = "Com duas bancas e uma encerrada, o recurso não vai à outra")]
+    public async Task DuasBancasUmaEncerrada_NaoVaiAOutra()
+    {
+        JulgamentoDeRecurso julgamento = ComRecurso();
+        _cenario.Vigora(julgamento, ComBancasDeRecurso(Psr, Banca, OutraBanca));
+        _cenario.Encerradas(Banca);
+
+        await _cenario.EncaminharAsync(julgamento);
+
+        julgamento.Encaminhamentos.Should().BeEmpty();
+        ExigirAviso(julgamento, "mais de uma banca apta");
+    }
+
+    [Fact(DisplayName = "A banca encerrada não ganha encaminhamento novo do julgamento que já estava com ela")]
+    public async Task JaEncaminhadoABancaEncerrada_NaoGanhaOutro()
+    {
+        JulgamentoDeRecurso julgamento = ComRecurso();
+        _cenario.Vigora(julgamento, ComBancasDeRecurso(Psr, Banca));
+        await _cenario.EncaminharAsync(julgamento);
+        _cenario.Encerradas(Banca);
+        _cenario.Recorrer(julgamento, Fim.AddDays(5), Guid.CreateVersion7());
+
+        await _cenario.EncaminharAsync(julgamento);
+
+        julgamento.Encaminhamentos.Should().ContainSingle();
+    }
+
+    [Fact(DisplayName = "A banca do destino é bloqueada antes de se ler se está encerrada, e só então o julgamento é encaminhado")]
+    public async Task Destino_BloqueiaLeEEncaminha()
+    {
+        JulgamentoDeRecurso julgamento = ComRecurso();
+        _cenario.Vigora(julgamento, ComBancasDeRecurso(Psr, Banca));
+
+        await _cenario.EncaminharAsync(julgamento);
+
+        Received.InOrder(() =>
+        {
+            _ = _cenario.Composicoes.TravarParaDecidirAsync(julgamento.ProcessoSeletivoId, Banca, Arg.Any<CancellationToken>());
+            _ = _cenario.Cadastros.ListarEncerradasAsync(
+                julgamento.ProcessoSeletivoId, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>());
+            _ = _cenario.Julgamentos.PrepararGravacaoAsync(julgamento, Arg.Any<CancellationToken>());
+        });
+    }
+
+    [Fact(DisplayName = "Sem destino, nenhuma banca é bloqueada")]
+    public async Task SemDestino_NaoBloqueia()
+    {
+        JulgamentoDeRecurso julgamento = ComRecurso();
+        _cenario.Vigora(julgamento, ComBancasDeRecurso(Psr, Banca, OutraBanca));
+
+        await _cenario.EncaminharAsync(julgamento);
+
+        await _cenario.Composicoes.DidNotReceive().TravarParaDecidirAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+    }
+
     [Fact(DisplayName = "Sem edital em vigor, o julgamento aguarda sem erro")]
     public async Task SemEditalEmVigor_Aguarda()
     {

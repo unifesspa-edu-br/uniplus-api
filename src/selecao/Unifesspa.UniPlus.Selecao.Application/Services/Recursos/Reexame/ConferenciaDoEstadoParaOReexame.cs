@@ -5,6 +5,7 @@ using Unifesspa.UniPlus.Selecao.Application.Commands.Recursos;
 using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Application.Services.AnaliseDosCadastros;
 using Unifesspa.UniPlus.Selecao.Application.Services.AtribuicaoDosCadastros;
+using Unifesspa.UniPlus.Selecao.Application.Services.CadastroDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -14,7 +15,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// <summary>Confere, com os bloqueios já tomados, se a pessoa ainda pode concluir os documentos que preparou.</summary>
 public sealed class ConferenciaDoEstadoParaOReexame(
     DesignacaoDeQuemAvaliaSobTrava quemAvalia, ConfiguracaoVigenteDoProcesso configuracoes, IReexamesDosRecursos reexames,
-    ConferenciaDaInscricaoDoCadastro inscricao)
+    ConferenciaDaInscricaoDoCadastro inscricao, ICadastroDaBancaRepository cadastros)
 {
     internal async Task<Result<DesignacaoNaBanca>> ConferirAsync(ConcluirReexameDoRecursoCommand command, PessoaDaBanca pessoa,
         ReexameLido lido, DateTimeOffset instante, CancellationToken cancellationToken)
@@ -26,7 +27,9 @@ public sealed class ConferenciaDoEstadoParaOReexame(
             return Result<DesignacaoNaBanca>.Failure(AtoAutorizadoDaBanca.DesignacaoMudou);
         }
 
-        DomainError? recusa = await RecusaDaConfiguracaoAsync(command, instante, cancellationToken).ConfigureAwait(false)
+        DomainError? recusa = await RecusaDaBancaEncerrada.LerAsync(
+                cadastros, command.ProcessoSeletivoId, command.AtoAutorizado.Vinculos.BancaId, cancellationToken).ConfigureAwait(false)
+            ?? await RecusaDaConfiguracaoAsync(command, instante, cancellationToken).ConfigureAwait(false)
             ?? await inscricao.RecusaDaCanceladaAsync(lido.Reexame.Cadastro.Encaminhamento.InscricaoId, cancellationToken).ConfigureAwait(false)
             ?? await RecusaDoJaConcluidoAsync(command, lido, cancellationToken).ConfigureAwait(false);
 

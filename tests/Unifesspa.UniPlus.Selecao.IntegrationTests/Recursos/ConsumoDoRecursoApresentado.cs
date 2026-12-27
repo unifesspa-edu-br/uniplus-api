@@ -12,6 +12,7 @@ using Unifesspa.UniPlus.Ingresso.Infrastructure.Readers;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Events.Recursos;
 using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Application.Services.CadastroDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Services.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Events;
@@ -85,6 +86,9 @@ internal sealed class ConsumoDoRecursoApresentado : IAsyncDisposable
         _julgamentos, new PrazoDeRecursoRepository(_contexto), new ConfiguracaoVigenteDoProcesso(processos, _editais),
         new BancasDoRecursoDaChamada(
             new ConvocacaoReader(_contexto, TimeProvider.System), new ConfiguracaoVigenteDoProcesso(processos, _editais)),
+        new CadastroDaBancaSobTrava(
+            null!, new ComposicaoDaBancaRepository(_contexto, Options.Create(new TravaDoProcessoOptions())),
+            new CadastroDaBancaRepository(_contexto)),
         TimeProvider.System, NullLogger<EncaminhamentoDosRecursos>.Instance);
 
     internal Task ConfirmarAsync() => _transacao.CommitAsync();

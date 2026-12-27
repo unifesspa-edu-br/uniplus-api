@@ -54,6 +54,33 @@ public sealed class EncaminhamentoDoRecursoDeUmaChamadaTests
         Motivos().Should().Equal("mais de uma banca apta", "mais de uma banca apta");
     }
 
+    [Fact(DisplayName = "A única banca que atende, encerrada, não recebe o recurso da chamada")]
+    public async Task BancaEncerrada_Aguarda()
+    {
+        Convocar(_chamada, _habilitacao.Publicar());
+        JulgamentoDeRecurso julgamento = ComRecurso(_habilitacao.Documental, TipoMotivoDeDecisao.AnaliseDocumental);
+        _cenario.Encerradas(_habilitacao.BancaDeRecursosDaFase);
+
+        await _cenario.EncaminharAsync(julgamento);
+
+        julgamento.Encaminhamentos.Should().BeEmpty();
+        Motivos().Should().Equal("banca encerrada");
+    }
+
+    [Fact(DisplayName = "Com várias bancas que atendem, encerrar todas menos uma não faz o recurso ir à que sobrou")]
+    public async Task VariasBancasQueAtendem_ContamTambemAsEncerradas()
+    {
+        Convocar(_chamada, _habilitacao.Publicar());
+        JulgamentoDeRecurso julgamento = ComRecurso(_habilitacao.Heteroidentificacao, TipoMotivoDeDecisao.Heteroidentificacao);
+        _cenario.Cadastros.ListarEncerradasAsync(default, default!, default)
+            .ReturnsForAnyArgs(chamada => chamada.ArgAt<IReadOnlyCollection<Guid>>(1).Skip(1).ToHashSet());
+
+        await _cenario.EncaminharAsync(julgamento);
+
+        julgamento.Encaminhamentos.Should().BeEmpty();
+        Motivos().Should().Equal("mais de uma banca apta");
+    }
+
     [Fact(DisplayName = "A versão e a banca são as da convocação, mesmo que o edital em vigor e o prazo sejam de outra versão")]
     public async Task VersaoDaChamada_PrevaleceSobreAVigenteEADoPrazo()
     {
