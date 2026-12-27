@@ -66,7 +66,7 @@ internal static class TermosEDocumentosDoComprovante
         ? "Dispensado"
         : CatalogoDe<SituacaoDoDocumento>.TentarObter(codigo, out SituacaoDoDocumento situacao) ? situacao switch
         {
-            SituacaoDoDocumento.Satisfeita => "Atendido",
+            SituacaoDoDocumento.Satisfeita => "Enviado",
             SituacaoDoDocumento.Pendente => "Pendente",
             SituacaoDoDocumento.PodeSerExigido when daConvocacao => "Pode ser exigido; faltava um dado para decidir",
             SituacaoDoDocumento.PodeSerExigido => "Pode ser exigido, conforme as respostas",
