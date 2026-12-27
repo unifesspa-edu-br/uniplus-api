@@ -202,6 +202,25 @@ public sealed class ConferenciaDoCicloNovoDaRetificacaoTests
         mantido.Should().BeEmpty();
     }
 
+    [Fact(DisplayName = "Trocar só o procedimento de recurso da fase do preliminar exige declarar o novo ciclo")]
+    public void ProcedimentoDeRecursoDaFaseDoPreliminar_ExigeDeclararOCiclo()
+    {
+        ProdutoDaFase preliminar = Preliminar(Materia);
+        FaseCronograma fase = Fase(1, "PROVA", produtos: [preliminar]);
+        FaseCronograma publicada = FaseComProcedimento(fase, RegraDeProcedimentoDoRecurso.Recalculo.Codigo());
+        FaseCronograma nova = FaseComProcedimento(fase, RegraDeProcedimentoDoRecurso.Recorrecao.Codigo());
+        DadosDaExecucao dados = Dados(Iniciadas(), Item(publicada, preliminar));
+
+        IReadOnlyList<FieldError> recusado = ConferenciaDoCicloNovoDaRetificacao.Conferir([publicada], [], [nova], [], CiclosNovosDeclarados.Nenhum, dados, NomesDaVersaoPublicada);
+        IReadOnlyList<FieldError> declarado = ConferenciaDoCicloNovoDaRetificacao.Conferir([publicada], [], [nova], [], Declarados(CicloDaFase(0, publicada, preliminar)), dados, NomesDaVersaoPublicada);
+        FaseCronograma mesma = FaseComProcedimento(fase, RegraDeProcedimentoDoRecurso.Recalculo.Codigo());
+        IReadOnlyList<FieldError> mantido = ConferenciaDoCicloNovoDaRetificacao.Conferir([publicada], [], [mesma], [], CiclosNovosDeclarados.Nenhum, dados, NomesDaVersaoPublicada);
+
+        recusado.Should().ContainSingle().Which.Error.Code.Should().Be(RetificacaoErrorCodes.CicloNovoNaoDeclarado);
+        declarado.Should().BeEmpty();
+        mantido.Should().BeEmpty();
+    }
+
     [Fact(DisplayName = "Preliminar de etapa com mudança numa fase de momento anterior à fase da etapa exige declarar o novo ciclo")]
     public void FaseAnteriorAFaseDaEtapa_ExigeDeclararOCiclo()
     {
@@ -252,6 +271,19 @@ public sealed class ConferenciaDoCicloNovoDaRetificacaoTests
             [publicado.Inscricao, publicado.Resultado, publicado.Matricula], [], publicado.ItemPreliminar);
 
         resultado.Should().BeEmpty();
+    }
+
+    private static FaseCronograma FaseComProcedimento(FaseCronograma fase, string regraDoProcedimento)
+    {
+        RegraRecursoFase recurso = RegraRecursoFase.Criar(
+            ReferenciaRegra.De(RegraDePrazoDoRecurso.ContadoDaPublicacaoDoAto.Codigo(), "v1", new string('c', 64)),
+            ParametrosDoRecursoDeTeste.Declarados(2m, UnidadePrazo.DiasUteis), fase.Produtos.Single().Id,
+            ProcedimentosDeRecurso.De([ProcedimentoDeRecursoDeclarado.De(
+                TipoMotivoDeDecisao.Classificacao, null, ReferenciaRegra.De(regraDoProcedimento, "v1", new string('a', 64)))])).Value!;
+        return FaseCronograma.Criar(fase.Chave,
+            OrigensDoTipoDeFaseDeTeste.Da(fase.TipoFaseOrigemId, fase.Codigo, fase.OrigemData, fase.AgrupaEtapas, fase.PermitePedidoDeReenvio, fase.ColetaInscricao, fase.ColetaSolicitacaoIsencao),
+            new DecisoesDeCronogramaDaFase(fase.Ordem, Inicio: fase.Inicio, Fim: fase.Fim, UnidadeResponsavel: UnidadesDeTeste.Ceps),
+            new PublicacoesDaFase(Produtos: [.. fase.Produtos], RegraRecurso: recurso), bancasRequeridas: []).Value!;
     }
 
     private static ProdutoDaEtapa PreliminarDaEtapaPublicada(EtapaProcesso etapa) =>
