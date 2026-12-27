@@ -84,6 +84,16 @@ public sealed class LeitorDaEvidenciaDoRetornoDoInepTests(InscricaoDbFixture fix
         resultado.Single(r => r.InscricaoId == comResultado).Evidencias.Should().Equal(EvidenciaDoRetornoDoInep.ComResultado(2025));
         resultado.Single(r => r.InscricaoId == semResultado).Evidencias.Should().Equal(EvidenciaDoRetornoDoInep.SemResultado(2025));
         resultado.Single(r => r.InscricaoId == conflito).Evidencias.Should().Equal(EvidenciaDoRetornoDoInep.ConflitoPendente(2025));
+        await ConferirLeituraDeCadaInscricaoAsync(apoio, resultado);
+    }
+
+    private static async Task ConferirLeituraDeCadaInscricaoAsync(ApoioDaEvidenciaDoInepDeTeste apoio, IReadOnlyList<EvidenciasDaInscricaoDoInep> doProcesso)
+    {
+        foreach (EvidenciasDaInscricaoDoInep esperada in doProcesso)
+        {
+            IReadOnlyList<EvidenciasDaInscricaoDoInep> sozinha = await apoio.LerAsync(Fim.AddDays(3), [Edicao], [esperada.InscricaoId]);
+            sozinha.Should().ContainSingle().Which.Evidencias.Should().Equal(esperada.Evidencias);
+        }
     }
 
     [Fact]
