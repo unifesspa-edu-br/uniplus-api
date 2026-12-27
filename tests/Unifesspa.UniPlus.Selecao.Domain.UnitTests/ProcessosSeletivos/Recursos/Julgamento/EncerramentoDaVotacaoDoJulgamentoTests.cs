@@ -69,7 +69,7 @@ public sealed class EncerramentoDaVotacaoDoJulgamentoTests
         teste.Votar(teste.Vice, Favoravel);
         teste.Votar(teste.Integrante, Desfavoravel);
 
-        teste.Encerrar(teste.Presidencia).Errors.Select(erro => erro.Error.Code).Should().Equal(VotacaoDaBancaErrorCodes.PresidenteSemVoto);
+        teste.Encerrar(teste.Presidencia).Errors.Select(erro => erro.Error.Code).Should().Equal(VotacaoDaBancaErrorCodes.VotosInsuficientesParaEncerrar);
         teste.Julgamento.PropostaAtual!.Votacao.Should().BeNull();
     }
 

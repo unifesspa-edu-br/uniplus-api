@@ -1,10 +1,11 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services.Recursos;
 
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
+using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
+using Unifesspa.UniPlus.Selecao.Application.DTOs.CadastrosDaBanca;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.Votacao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos.Julgamento;
 
 /// <summary>Leva o julgamento à forma que a banca consulta, sem dado de quem recorreu nem de quem votou.</summary>
@@ -18,10 +19,8 @@ internal static class ProjecaoDoJulgamento
         condicoes.FimDoPrazo,
         CodigoComRotulo<SituacaoDoJulgamento>.De(julgamento.SituacaoEm(condicoes.FimDoPrazo, agora)),
         julgamento.PropostaAtual is { } proposta ? Proposta(proposta) : null,
-        Participacao(condicoes.Atuacao is { } pessoa ? julgamento.ParticipacaoDe(pessoa) : null,
-            // Onde uma só pessoa decide, a permissão não basta: o recurso precisa estar com quem consulta.
-            conduz && (condicoes.Atuacao is not { UmaSoPessoaDecide: true } sozinha || julgamento.EstaCom(sozinha))),
-        condicoes.Atuacao is { } atuacao ? [.. julgamento.VotosPorFuncao(atuacao).Select(Votos)] : [],
+        Participacao(julgamento, condicoes.Atuacao, conduz),
+        Votacao(julgamento, condicoes.Atuacao),
         condicoes.Atuacao is { UmaSoPessoaDecide: true },
         [.. julgamento.MotivosAceitos(motivosDaVersao).OrderBy(static motivo => motivo.Sentido)
             .ThenBy(static motivo => motivo.Descricao, StringComparer.Ordinal).Select(Motivo)],
@@ -29,19 +28,38 @@ internal static class ProjecaoDoJulgamento
 
     private static AtribuicaoNoJulgamentoDto Atribuicao(JulgamentoDeRecurso julgamento, AtuacaoNoJulgamento atuacao) =>
         new(julgamento.AtribuicaoVigente?.Id,
-            CodigoComRotulo<SituacaoDaAtribuicaoDoRecurso>.De(julgamento.AtribuicaoVigente is null
-                ? SituacaoDaAtribuicaoDoRecurso.Livre
-                : julgamento.EstaCom(atuacao) ? SituacaoDaAtribuicaoDoRecurso.ComQuemConsulta : SituacaoDaAtribuicaoDoRecurso.ComOutraPessoa),
+            CodigoComRotulo<SituacaoDaAtribuicaoDoRecurso>.De(julgamento.SituacaoDaAtribuicaoPara(atuacao.DesignacaoDeQuemAtuaId)),
             julgamento.PodeAssumir(atuacao));
 
     private static PropostaDoJulgamentoDto Proposta(PropostaDoJulgamento proposta) =>
-        new(proposta.Id, proposta.Numero, proposta.RegistradaEm, proposta.ItemMelhora, Codigo(proposta.Votacao?.SentidoApurado));
+        new(proposta.Id, proposta.Numero, proposta.RegistradaEm, proposta.ItemMelhora);
 
-    private static ParticipacaoNoJulgamentoDto Participacao(ParticipacaoNaVotacao? participacao, bool conduz) =>
-        new(Codigo(participacao?.Funcao), Codigo(participacao?.Voto), participacao?.PodeVotar ?? false, conduz);
+    private static ParticipacaoNoJulgamentoDto Participacao(JulgamentoDeRecurso julgamento, AtuacaoNoJulgamento? atuacao, bool permitido)
+    {
+        ParticipacaoNaVotacao? minha = atuacao is null ? null : julgamento.ParticipacaoDe(atuacao);
+        // Onde uma só pessoa decide, a permissão não basta: o recurso precisa estar com quem consulta.
+        bool conduz = permitido && (atuacao is not { UmaSoPessoaDecide: true } || julgamento.EstaCom(atuacao));
+        ImpedimentoDoAtoDto[]? impedimentos = conduz ? ImpedimentosDoEncerramento(julgamento, atuacao) : null;
+        return new(Codigo(minha?.Funcao), Codigo(minha?.Voto), minha?.PodeVotar ?? false, conduz, impedimentos is { Length: 0 })
+        { ImpedimentosDoEncerramento = impedimentos };
+    }
 
-    private static VotosDaFuncaoDto Votos(VotosDaFuncao votos) =>
-        new(CodigoComRotulo<FuncaoNaBanca>.De(votos.Funcao), votos.Registrados, votos.Faltam);
+    // Só há o que encerrar onde a banca vota.
+    private static ImpedimentoDoAtoDto[]? ImpedimentosDoEncerramento(JulgamentoDeRecurso julgamento, AtuacaoNoJulgamento? atuacao) =>
+        atuacao is { UmaSoPessoaDecide: false }
+            ? [.. julgamento.ImpedimentosDoEncerramento(atuacao).Select(Impedimento)]
+            : null;
+
+    private static ImpedimentoDoAtoDto Impedimento(FieldError recusa) => new(recusa.Error.Code, recusa.Error.Message);
+
+    private static VotacaoNoJulgamentoDto? Votacao(JulgamentoDeRecurso julgamento, AtuacaoNoJulgamento? atuacao) =>
+        atuacao is not null && julgamento.AndamentoPara(atuacao) is { } andamento
+            ? new(andamento.VotosNecessarios, andamento.VotosRegistrados, andamento.Faltam, andamento.EncerraSozinha,
+                andamento.Encerrada is { } encerrada ? Placar(encerrada) : null)
+            : null;
+
+    private static PlacarDoJulgamentoDto Placar(VotacaoDoJulgamento votacao) => new(
+        CodigoComRotulo<SentidoDoMotivo>.De(votacao.SentidoApurado), votacao.Favoraveis, votacao.Desfavoraveis);
 
     private static MotivoAceitoNoJulgamentoDto Motivo(MotivoDeDecisaoDoProcesso motivo) =>
         new(motivo.MotivoDeDecisaoOrigemId, motivo.Descricao, CodigoComRotulo<SentidoDoMotivo>.De(motivo.Sentido));

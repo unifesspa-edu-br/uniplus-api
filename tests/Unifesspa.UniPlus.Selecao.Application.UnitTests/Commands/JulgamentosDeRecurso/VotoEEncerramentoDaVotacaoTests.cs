@@ -106,7 +106,7 @@ public sealed class VotoEEncerramentoDaVotacaoTests
         await _cenario.VotarAsync(_cenario.Integrante, "DESFAVORAVEL");
 
         (await _cenario.EncerrarAsync()).Errors.Should().ContainSingle()
-            .Which.Error.Code.Should().Be(VotacaoDaBancaErrorCodes.PresidenteSemVoto);
+            .Which.Error.Code.Should().Be(VotacaoDaBancaErrorCodes.VotosInsuficientesParaEncerrar);
 
         await _cenario.VotarAsync(_cenario.Presidencia, "DESFAVORAVEL");
         (await _cenario.EncerrarAsync()).IsSuccess.Should().BeTrue();

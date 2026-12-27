@@ -7,12 +7,10 @@ using NSubstitute;
 using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Kernel.Pagination;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
-
-using Pagina = (System.Collections.Generic.IReadOnlyList<Unifesspa.UniPlus.Selecao.Domain.Entities.JulgamentoDeRecurso> Itens,
-    (string SortKey, System.Guid Id)? Anterior, (string SortKey, System.Guid Id)? Proximo);
 
 /// <summary>Os julgamentos da banca: aqueles do processo cujo último encaminhamento é dela, decididos ou não.</summary>
 [Trait("Category", "Integration")]
@@ -31,7 +29,7 @@ public sealed class JulgamentosDaBancaNoBancoTests(ProcessoSeletivoDbFixture fix
         await RecursoEncaminhadoNoBanco.GravarAsync(cenario, (await cenario.BancaDaEtapaAsync()).BancaId);
         await RecursoEncaminhadoNoBanco.GravarAsync(outro, outro.Banca.BancaId);
 
-        Pagina pagina = await ListarAsync(cenario.ProcessoId, banca);
+        PaginaDeJulgamentos pagina = await ListarAsync(cenario.ProcessoId, banca);
 
         pagina.Itens.Select(static julgamento => julgamento.Id).Should().Equal(pendente.Id, decidido.Id);
         pagina.Itens.Select(static julgamento => julgamento.Decisao is not null).Should().Equal(false, true);
@@ -61,9 +59,9 @@ public sealed class JulgamentosDaBancaNoBancoTests(ProcessoSeletivoDbFixture fix
         JulgamentoDeRecurso segundo = await RecursoEncaminhadoNoBanco.GravarAsync(cenario, banca);
         JulgamentoDeRecurso terceiro = await RecursoEncaminhadoNoBanco.GravarAsync(cenario, banca);
 
-        Pagina inicio = await ListarAsync(cenario.ProcessoId, banca, limite: 2);
-        Pagina fim = await ListarAsync(cenario.ProcessoId, banca, limite: 2, continuacao: inicio.Proximo);
-        Pagina volta = await ListarAsync(cenario.ProcessoId, banca, limite: 2, continuacao: fim.Anterior, direcao: PaginationDirection.Prev);
+        PaginaDeJulgamentos inicio = await ListarAsync(cenario.ProcessoId, banca, limite: 2);
+        PaginaDeJulgamentos fim = await ListarAsync(cenario.ProcessoId, banca, limite: 2, continuacao: inicio.Proximo);
+        PaginaDeJulgamentos volta = await ListarAsync(cenario.ProcessoId, banca, limite: 2, continuacao: fim.Anterior, direcao: PaginationDirection.Prev);
 
         inicio.Itens.Select(static julgamento => julgamento.Id).Should().Equal(primeiro.Id, segundo.Id);
         fim.Itens.Select(static julgamento => julgamento.Id).Should().Equal(terceiro.Id);
@@ -72,13 +70,14 @@ public sealed class JulgamentosDaBancaNoBancoTests(ProcessoSeletivoDbFixture fix
     }
 
     /// <summary>Lê em um contexto próprio e exige que nada seja decifrado nem fique rastreado.</summary>
-    private async Task<Pagina> ListarAsync(Guid processoId, Guid bancaId, int limite = 10, (string SortKey, Guid Id)? continuacao = null,
+    private async Task<PaginaDeJulgamentos> ListarAsync(Guid processoId, Guid bancaId, int limite = 10, (string SortKey, Guid Id)? continuacao = null,
         PaginationDirection direcao = PaginationDirection.Next)
     {
         await using UniPlusDbContext contexto = fixture.CreateDbContext();
         IUniPlusEncryptionService cifra = Substitute.For<IUniPlusEncryptionService>();
-        Pagina pagina = await new JulgamentosDeRecursoRepository(contexto, cifra, Substitute.For<IUniPlusBlindIndexService>())
-            .ListarDaBancaAsync(processoId, bancaId, continuacao?.SortKey, continuacao?.Id, limite, direcao);
+        PaginaDeJulgamentos pagina = await new JulgamentosDeRecursoRepository(contexto, cifra, Substitute.For<IUniPlusBlindIndexService>())
+            .ListarDaBancaAsync(processoId, bancaId, new(Situacao: null, DateTimeOffset.UtcNow),
+                new(continuacao?.SortKey, continuacao?.Id, limite, direcao, IncluirTotal: false));
 
         cifra.ReceivedCalls().Should().BeEmpty();
         contexto.ChangeTracker.Entries().Should().BeEmpty();

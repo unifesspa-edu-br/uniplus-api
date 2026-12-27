@@ -34,6 +34,13 @@ public sealed class DevolucaoEDecisaoDoJulgamentoEndpointTests(CascadingFixture 
         await ExigirDevolucaoDoViceCifradaAsync(cenario);
         JsonElement consulta = await LerAsync(cenario.ConsultarAsync(cenario.Vice), HttpStatusCode.OK);
         consulta.GetProperty("proposta").ValueKind.Should().Be(JsonValueKind.Null);
+        ExigirADevolucaoSemAutor(consulta.GetProperty("ultimaDevolucao"));
+    }
+
+    private static void ExigirADevolucaoSemAutor(JsonElement devolucao)
+    {
+        devolucao.EnumerateObject().Select(static campo => campo.Name).Should().BeEquivalentTo("justificativa", "devolvidaEm");
+        devolucao.GetProperty("justificativa").GetString().Should().Be(Justificativa);
     }
 
     [Fact(DisplayName = "Decidir com um motivo da consulta grava a decisão cifrando a justificativa; a mesma chave repete a resposta e outra é recusada")]
@@ -51,8 +58,18 @@ public sealed class DevolucaoEDecisaoDoJulgamentoEndpointTests(CascadingFixture 
             HttpStatusCode.Conflict, JulgamentoDeRecursoErrorCodes.JulgamentoConcluido);
 
         await ExigirUmaSoDecisaoFavoravelAsync(cenario, motivo, primeira, repetida);
-        JsonElement depois = await LerAsync(cenario.ConsultarAsync(cenario.Presidencia), HttpStatusCode.OK);
-        depois.GetProperty("situacao").GetProperty("codigo").GetString().Should().Be("DECIDIDO");
+        await ExigirNaConsultaDecididoAsync(cenario, motivo);
+    }
+
+    private static async Task ExigirNaConsultaDecididoAsync(CenarioDaVotacaoPelaApi cenario, Guid motivo)
+    {
+        JsonElement consulta = await LerAsync(cenario.ConsultarAsync(cenario.Presidencia), HttpStatusCode.OK);
+        consulta.GetProperty("situacao").GetProperty("codigo").GetString().Should().Be("DECIDIDO");
+        JsonElement decisao = consulta.GetProperty("decisaoDoRecurso");
+        decisao.EnumerateObject().Select(static campo => campo.Name).Should()
+            .BeEquivalentTo("sentido", "motivo", "justificativa", "decididaEm");
+        decisao.GetProperty("motivo").GetProperty("id").GetGuid().Should().Be(motivo);
+        decisao.GetProperty("justificativa").GetString().Should().Be(Justificativa);
     }
 
     private static async Task ExigirDevolucaoDoViceCifradaAsync(CenarioDaVotacaoPelaApi cenario)

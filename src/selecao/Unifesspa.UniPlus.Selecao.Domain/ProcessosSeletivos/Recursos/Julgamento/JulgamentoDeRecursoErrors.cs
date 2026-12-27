@@ -40,4 +40,6 @@ public static class JulgamentoDeRecursoErrors
         "A pessoa com quem o recurso está mudou. Consulte o julgamento e repita a operação.");
     public static DomainError BancaComVotacao() => new(JulgamentoDeRecursoErrorCodes.BancaComVotacao,
         "Nesta banca o recurso é decidido por votação e não é entregue a uma só pessoa: não há o que assumir nem atribuir.");
+    public static DomainError FiltroDeSituacaoInvalido() => new(JulgamentoDeRecursoErrorCodes.FiltroDeSituacaoInvalido,
+        "Situação inválida. Use um dos códigos publicados para a situação do julgamento.");
 }

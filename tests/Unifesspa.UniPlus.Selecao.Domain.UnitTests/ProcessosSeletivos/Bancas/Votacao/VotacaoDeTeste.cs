@@ -63,11 +63,6 @@ internal sealed class VotacaoDeTeste
 
     internal ResultadoDaContagem Contar(DesignacaoNaBanca quem, int dia = 2) => VotosDaVotacao.Contar(Registros, Atuacao(quem, dia));
 
-    /// <summary>A função, os votos registrados e os que faltam em cada uma.</summary>
-    internal IEnumerable<(FuncaoNaBanca Funcao, int Registrados, int Faltam)> VotosPorFuncao(int dia = 2, bool aberta = true) =>
-        VotosDaVotacao.PorFuncao(Registros, Atuacao(Integrante, dia), aberta)
-            .Select(static votos => (votos.Funcao, votos.Registrados, votos.Faltam));
-
     private static RegraDeDeliberacao Regra(int quorum, EncerramentoDaVotacao encerramento) => RegrasEVotosDeTeste.Criar(
         ModoDeDeliberacao.ColegiadaComVotacao, 3,
         new(quorum, CriterioDeVotacao.MaioriaSimples.Codigo(), DesempateDaVotacao.VotoDaPresidencia.Codigo(), encerramento.Codigo(), null),

@@ -70,7 +70,7 @@ public sealed class RecusasDoEncerramentoTests
         FieldError recusa = _teste.Encerrar(_teste.Presidencia).Errors.Should().ContainSingle().Subject;
 
         (recusa.Field, recusa.Error.Code, recusa.Error.Message).Should().Be((
-            null, Codigos.PresidenteSemVoto,
+            null, Codigos.VotosInsuficientesParaEncerrar,
             "Com esta quantidade de votos, a votação ainda não pode ser encerrada. Aguarde os votos que faltam."));
     }
 

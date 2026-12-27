@@ -81,7 +81,7 @@ public sealed partial class ConsultaDaVotacaoTests
 
         votacao.MinhaParticipacao.PodeEncerrar.Should().BeFalse();
         votacao.MinhaParticipacao.ImpedimentosDoEncerramento.Select(static impedimento => impedimento.Codigo)
-            .Should().Equal(VotacaoDaBancaErrorCodes.PresidenteSemVoto);
+            .Should().Equal(VotacaoDaBancaErrorCodes.VotosInsuficientesParaEncerrar);
     }
 
     [Fact]
@@ -91,7 +91,7 @@ public sealed partial class ConsultaDaVotacaoTests
         string divididos = await TudoOQueSeVeAsync(daVice: "FAVORAVEL");
 
         iguais.Should().Be(divididos)
-            .And.Contain(VotacaoDaBancaErrorCodes.PresidenteSemVoto).And.Contain(VotacaoDaBancaErrorCodes.EmCurso);
+            .And.Contain(VotacaoDaBancaErrorCodes.VotosInsuficientesParaEncerrar).And.Contain(VotacaoDaBancaErrorCodes.EmCurso);
     }
 
     [Fact]

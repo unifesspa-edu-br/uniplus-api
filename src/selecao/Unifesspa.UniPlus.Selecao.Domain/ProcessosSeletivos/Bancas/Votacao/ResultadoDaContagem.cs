@@ -10,7 +10,7 @@ internal abstract record ResultadoDaContagem
     internal IEnumerable<FieldError> RecusasPorFaltaDeVoto() => this switch
     {
         FaltamVotos faltam => [new(null, VotacaoDaBancaErrors.FaltamVotos(faltam.Quantidade))],
-        FaltaVotoDaPresidencia => [new(null, VotacaoDaBancaErrors.PresidenteSemVoto())],
+        FaltaVotoDaPresidencia => [new(null, VotacaoDaBancaErrors.VotosInsuficientesParaEncerrar())],
         _ => [],
     };
 }

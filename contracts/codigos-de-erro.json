@@ -5247,11 +5247,6 @@
       "titulo": "A presidência não confere com o declarado pela banca"
     },
     {
-      "codigo": "uniplus.selecao.banca.presidente_sem_voto",
-      "status": 422,
-      "titulo": "A votação ainda não pode ser encerrada"
-    },
-    {
       "codigo": "uniplus.selecao.banca.quem_avaliou_com_impedimento",
       "status": 422,
       "titulo": "O critério de atribuição contraria o impedimento"
@@ -5385,6 +5380,11 @@
       "codigo": "uniplus.selecao.banca.votacao_nao_se_aplica",
       "status": 422,
       "titulo": "A votação não se aplica à banca dedicada em ato individual"
+    },
+    {
+      "codigo": "uniplus.selecao.banca.votos_insuficientes_para_encerrar",
+      "status": 422,
+      "titulo": "A votação ainda não pode ser encerrada"
     },
     {
       "codigo": "uniplus.selecao.banca_requerida.candidatos_atendidos_obrigatorios",
@@ -9880,6 +9880,11 @@
       "codigo": "uniplus.selecao.recurso.documento_indeferido_nao_anexado",
       "status": 422,
       "titulo": "Documento não aceito sem novo anexo"
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.filtro_de_situacao_invalido",
+      "status": 400,
+      "titulo": "Situação do filtro inválida"
     },
     {
       "codigo": "uniplus.selecao.recurso.fora_do_prazo",

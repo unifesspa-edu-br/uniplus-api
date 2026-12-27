@@ -16,8 +16,10 @@ using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.Votacao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos.Julgamento;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>
@@ -28,7 +30,7 @@ public sealed class ObterJulgamentoDeRecursoDaBancaQueryHandlerTests
 {
     private readonly CenarioDaBancaQueJulga _cenario = new();
 
-    [Fact(DisplayName = "Antes da proposta, traz a decisão contestada e o prazo, sem votos, e a pessoa ainda não pode votar")]
+    [Fact(DisplayName = "Antes da proposta, traz a decisão contestada e o prazo, sem votação, e a pessoa ainda não pode votar")]
     public async Task SemProposta()
     {
         JulgamentoDeRecursoParaABancaDto consulta = await ConsultarAsync();
@@ -37,12 +39,13 @@ public sealed class ObterJulgamentoDeRecursoDaBancaQueryHandlerTests
             .Should().Be((_cenario.Julgamento.Id, CenarioDaBancaQueJulga.FimDoPrazo, "PRONTO_PARA_JULGAR"));
         consulta.EncaminhadoEm.Should().Be(_cenario.Julgamento.EncaminhamentoAtual!.EncaminhadoEm);
         consulta.Decisao.Should().BeEquivalentTo(ProjecaoDoRecurso.Decisao(_cenario.Julgamento.Contestada));
-        consulta.Proposta.Should().BeNull();
-        consulta.Votos.Should().BeEmpty();
+        (consulta.Proposta, consulta.Votacao, consulta.DecisaoDoRecurso, consulta.UltimaDevolucao).Should().Be((null, null, null, null));
         (consulta.MinhaParticipacao.Funcao!.Codigo, consulta.MinhaParticipacao.Voto, consulta.MinhaParticipacao.PodeVotar).Should().Be(("PRESIDENCIA", null, false));
+        Impedimentos(consulta).Should().Equal(JulgamentoDeRecursoErrorCodes.VotoSemProposta);
+        await _cenario.Cifrador.DidNotReceive().DecifrarAsync(Arg.Any<TextoSensivelCifrado>(), Arg.Any<CancellationToken>());
     }
 
-    [Fact(DisplayName = "Durante a votação, a pessoa vê o próprio voto, e dos outros só quantos votaram e quantos faltam em cada função")]
+    [Fact(DisplayName = "Durante a votação, a pessoa vê o próprio voto, e dos outros só quantos votaram e quantos faltam")]
     public async Task VotacaoAberta()
     {
         CenarioDaBancaQueJulga cenario = new(tipo: TipoMotivoDeDecisao.AnaliseDocumental);
@@ -52,11 +55,12 @@ public sealed class ObterJulgamentoDeRecursoDaBancaQueryHandlerTests
 
         JulgamentoDeRecursoParaABancaDto consulta = (await cenario.ConsultarAsync()).ValorEsperado();
 
-        (consulta.Proposta!.Id, consulta.Proposta.Numero, consulta.Proposta.Melhora, consulta.Proposta.SentidoApurado).Should().Be((proposta.Id, 1, true, null));
+        (consulta.Proposta!.Id, consulta.Proposta.Numero, consulta.Proposta.Melhora).Should().Be((proposta.Id, 1, true));
         (consulta.MinhaParticipacao.Funcao!.Codigo, consulta.MinhaParticipacao.Voto!.Codigo, consulta.MinhaParticipacao.PodeVotar)
             .Should().Be(("PRESIDENCIA", "FAVORAVEL", true));
-        consulta.Votos.Select(static votos => (votos.Funcao.Codigo, votos.Registrados, votos.Faltam))
-            .Should().BeEquivalentTo([("PRESIDENCIA", 1, 0), ("VICE_PRESIDENCIA", 0, 1), ("INTEGRANTE", 1, 0)]);
+        consulta.Votacao.Should().Be(new VotacaoNoJulgamentoDto(2, 2, 0, EncerraSozinha: false, Placar: null));
+        consulta.MinhaParticipacao.PodeEncerrar.Should().BeTrue();
+        Impedimentos(consulta).Should().BeEmpty();
         JsonSerializer.Serialize(consulta).Should().NotContain("DESFAVORAVEL");
     }
 
@@ -70,10 +74,12 @@ public sealed class ObterJulgamentoDeRecursoDaBancaQueryHandlerTests
         JulgamentoDeRecursoParaABancaDto consulta = await ConsultarAsync();
 
         (consulta.MinhaParticipacao.Voto, consulta.MinhaParticipacao.PodeVotar).Should().Be((null, true));
+        (consulta.Votacao!.VotosRegistrados, consulta.Votacao.Faltam, consulta.MinhaParticipacao.PodeEncerrar).Should().Be((1, 1, false));
+        Impedimentos(consulta).Should().Equal(VotacaoDaBancaErrorCodes.FaltamVotos);
         JsonSerializer.Serialize(consulta).Should().NotContain("FAVORAVEL");
     }
 
-    [Fact(DisplayName = "Encerrada a votação, traz o sentido apurado, e ninguém mais pode votar")]
+    [Fact(DisplayName = "Encerrada a votação, traz o placar, e ninguém mais pode votar nem encerrar")]
     public async Task VotacaoEncerrada()
     {
         _cenario.Propor();
@@ -83,9 +89,40 @@ public sealed class ObterJulgamentoDeRecursoDaBancaQueryHandlerTests
 
         JulgamentoDeRecursoParaABancaDto consulta = await ConsultarAsync();
 
-        consulta.Proposta!.SentidoApurado!.Codigo.Should().Be("FAVORAVEL");
-        consulta.MinhaParticipacao.PodeVotar.Should().BeFalse();
-        consulta.Votos.Should().OnlyContain(static votos => votos.Faltam == 0);
+        PlacarDoJulgamentoDto placar = consulta.Votacao!.Placar!;
+        (placar.Sentido.Codigo, placar.Favoraveis, placar.Desfavoraveis).Should().Be(("FAVORAVEL", 2, 0));
+        (consulta.MinhaParticipacao.PodeVotar, consulta.MinhaParticipacao.PodeEncerrar).Should().Be((false, false));
+        Impedimentos(consulta).Should().Equal(JulgamentoDeRecursoErrorCodes.VotacaoEncerrada);
+    }
+
+    [Fact(DisplayName = "Depois de decidido, traz a decisão com a justificativa decifrada, sem dizer quem decidiu")]
+    public async Task Decidido_TrazADecisaoSemAutor()
+    {
+        MotivoDeDecisaoDoProcesso motivo = _cenario.Motivo(SentidoDoMotivo.Desfavoravel);
+        _cenario.Escolher(motivo);
+        await _cenario.VotarPropostaAsync(SentidoDoMotivo.Desfavoravel);
+        (await _cenario.DecidirAsync(motivo.MotivoDeDecisaoOrigemId)).ValorEsperado();
+
+        DecisaoDoRecursoDto decisao = (await ConsultarAsync()).DecisaoDoRecurso!;
+
+        (decisao.Sentido.Codigo, decisao.Motivo, decisao.Justificativa, decisao.DecididaEm).Should().Be(("DESFAVORAVEL",
+            new MotivoDaDecisaoDoRecursoDto(motivo.MotivoDeDecisaoOrigemId, "Motivo fictício"),
+            CenarioDaBancaQueJulga.Justificativa, _cenario.Relogio.GetUtcNow()));
+        Campos(JsonSerializer.SerializeToNode(decisao)).Should().BeEquivalentTo("Sentido", "Motivo", "Justificativa", "DecididaEm");
+        decisao.ToString().Should().NotContain(CenarioDaBancaQueJulga.Justificativa);
+    }
+
+    [Fact(DisplayName = "A devolução mais recente vem com a justificativa decifrada, sem autor, mesmo com outra proposta registrada")]
+    public async Task UltimaDevolucao_ContinuaDepoisDaNovaProposta()
+    {
+        _cenario.Propor();
+        (await _cenario.DevolverAsync()).ValorEsperado();
+        _cenario.Propor();
+
+        DevolucaoDaPropostaNoJulgamentoDto devolucao = (await ConsultarAsync()).UltimaDevolucao!;
+
+        devolucao.Should().Be(new DevolucaoDaPropostaNoJulgamentoDto(CenarioDaBancaQueJulga.Justificativa, _cenario.Relogio.GetUtcNow()));
+        devolucao.ToString().Should().NotContain(CenarioDaBancaQueJulga.Justificativa);
     }
 
     [Theory(DisplayName = "A condução vem da permissão de presidir o julgamento, decidida sem registrar acesso")]
@@ -95,14 +132,15 @@ public sealed class ObterJulgamentoDeRecursoDaBancaQueryHandlerTests
     {
         _cenario.Permitir(resultado);
 
-        (await ConsultarAsync()).MinhaParticipacao.Conduz.Should().Be(esperado);
+        ParticipacaoNoJulgamentoDto minha = (await ConsultarAsync()).MinhaParticipacao;
 
+        (minha.Conduz, minha.ImpedimentosDoEncerramento is not null).Should().Be((esperado, esperado));
         await _cenario.Acesso.Received(1).PodeAsync(
             PermissaoSelecao.RecursosPresidirJulgamento.Requisito, Arg.Any<ResourceContext?>(), Arg.Any<CancellationToken>());
         await _cenario.Acesso.DidNotReceive().AvaliarAsync(Arg.Any<PermissionRequirement>(), Arg.Any<ResourceContext?>(), Arg.Any<CancellationToken>());
     }
 
-    [Fact(DisplayName = "Onde uma só pessoa decide, a consulta o diz, sem lugar com voto nem votos, e conduz quem está com o recurso")]
+    [Fact(DisplayName = "Onde uma só pessoa decide, a consulta o diz, sem lugar com voto nem votação, e conduz quem está com o recurso")]
     public async Task UmaSoPessoaDecide_SemVotacao()
     {
         CenarioDaBancaQueJulga cenario = CenarioDaBancaQueJulga.DeUmaSoPessoa();
@@ -114,7 +152,8 @@ public sealed class ObterJulgamentoDeRecursoDaBancaQueryHandlerTests
 
         (consulta.DecididoPorUmaPessoa, consulta.MinhaParticipacao.Funcao, consulta.MinhaParticipacao.PodeVotar, consulta.MinhaParticipacao.Conduz)
             .Should().Be((true, null, false, true));
-        consulta.Votos.Should().BeEmpty();
+        (consulta.Votacao, consulta.MinhaParticipacao.ImpedimentosDoEncerramento, consulta.MinhaParticipacao.PodeEncerrar)
+            .Should().Be((null, null, false));
         await cenario.Acesso.Received(1).PodeAsync(
             PermissaoSelecao.RecursosJulgar.Requisito, Arg.Any<ResourceContext?>(), Arg.Any<CancellationToken>());
         cenario.Acesso.ReceivedCalls().Should().ContainSingle();
@@ -201,8 +240,7 @@ public sealed class ObterJulgamentoDeRecursoDaBancaQueryHandlerTests
 
         JulgamentoDeRecursoParaABancaDto consulta = (await cenario.ConsultarAsync()).ValorEsperado();
 
-        (consulta.MinhaParticipacao.Funcao, consulta.MinhaParticipacao.PodeVotar).Should().Be((null, false));
-        consulta.Votos.Should().BeEmpty();
+        (consulta.MinhaParticipacao.Funcao, consulta.MinhaParticipacao.PodeVotar, consulta.Votacao).Should().Be((null, false, null));
     }
 
     [Fact(DisplayName = "O julgamento que não está com a banca não é encontrado, e nada mais é lido")]
@@ -213,6 +251,7 @@ public sealed class ObterJulgamentoDeRecursoDaBancaQueryHandlerTests
 
         _cenario.Motivos.ReceivedCalls().Should().BeEmpty();
         _cenario.Composicoes.ReceivedCalls().Should().BeEmpty();
+        _cenario.Cifrador.ReceivedCalls().Should().BeEmpty();
     }
 
     [Fact(DisplayName = "A resposta não tem campo de quem recorreu, de quem votou, do texto do recurso nem de documento, nem vazio")]
@@ -224,15 +263,20 @@ public sealed class ObterJulgamentoDeRecursoDaBancaQueryHandlerTests
         JsonObject resposta = JsonSerializer.SerializeToNode(await ConsultarAsync())!.AsObject();
 
         Campos(resposta).Should().BeEquivalentTo(
-            "Id", "Decisao", "EncaminhadoEm", "FimDoPrazoDeRecurso", "Situacao", "Proposta", "MinhaParticipacao", "Votos",
-            "DecididoPorUmaPessoa", "MotivosAceitos", "Atribuicao");
-        Campos(resposta["Proposta"]).Should().BeEquivalentTo("Id", "Numero", "RegistradaEm", "Melhora", "SentidoApurado");
-        Campos(resposta["MinhaParticipacao"]).Should().BeEquivalentTo("Funcao", "Voto", "PodeVotar", "Conduz");
-        Campos(resposta["Votos"]![0]).Should().BeEquivalentTo("Funcao", "Registrados", "Faltam");
+            "Id", "Decisao", "EncaminhadoEm", "FimDoPrazoDeRecurso", "Situacao", "Proposta", "MinhaParticipacao", "Votacao",
+            "DecididoPorUmaPessoa", "MotivosAceitos", "Atribuicao", "DecisaoDoRecurso", "UltimaDevolucao");
+        Campos(resposta["Proposta"]).Should().BeEquivalentTo("Id", "Numero", "RegistradaEm", "Melhora");
+        Campos(resposta["MinhaParticipacao"]).Should().BeEquivalentTo(
+            "Funcao", "Voto", "PodeVotar", "Conduz", "PodeEncerrar", "ImpedimentosDoEncerramento");
+        Campos(resposta["Votacao"]).Should().BeEquivalentTo(
+            "VotosNecessarios", "VotosRegistrados", "Faltam", "EncerraSozinha", "Placar");
         resposta.ToJsonString().Should().NotContain(_cenario.Julgamento.InscricaoId.ToString()).And.NotContain("conta-de-teste");
     }
 
     private static IEnumerable<string> Campos(JsonNode? objeto) => objeto!.AsObject().Select(static campo => campo.Key);
+
+    private static IEnumerable<string> Impedimentos(JulgamentoDeRecursoParaABancaDto consulta) =>
+        consulta.MinhaParticipacao.ImpedimentosDoEncerramento!.Select(static impedimento => impedimento.Codigo);
 
     private async Task<JulgamentoDeRecursoParaABancaDto> ConsultarAsync() => (await _cenario.ConsultarAsync()).ValorEsperado();
 }

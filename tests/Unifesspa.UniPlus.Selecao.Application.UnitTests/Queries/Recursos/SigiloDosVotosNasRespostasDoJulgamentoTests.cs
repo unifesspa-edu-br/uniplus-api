@@ -8,10 +8,14 @@ using NSubstitute;
 
 using Unifesspa.UniPlus.Kernel.Pagination;
 using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
+using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
+using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Queries.Recursos;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -53,6 +57,44 @@ public sealed class SigiloDosVotosNasRespostasDoJulgamentoTests
         _cenario.Atua(_cenario.Vice);
 
         JsonSerializer.Serialize((await _cenario.ConsultarAsync()).ValorEsperado()).Should().Be(antes);
+    }
+
+    [Theory(DisplayName = "Com um voto dado, trocar a função de quem votou não muda o que quem não votou recebe, conduzindo ou não")]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task FuncaoDeQuemVotouTrocada_MesmaResposta(bool conduz)
+    {
+        string comOVotoDaIntegrante = await VistoPeloViceAsync(conduz, static cenario => cenario.Integrante);
+        string comOVotoDaPresidencia = await VistoPeloViceAsync(conduz, static cenario => cenario.Presidencia);
+
+        comOVotoDaPresidencia.Should().Be(comOVotoDaIntegrante);
+    }
+
+    [Fact(DisplayName = "Com a votação aberta, votos divididos e votos no mesmo sentido dão a mesma consulta")]
+    public async Task VotosDivididos_MesmaResposta()
+    {
+        await _cenario.RegistrarPropostaAsync();
+        await _cenario.VotarAsync(_cenario.Integrante, "FAVORAVEL");
+        await _cenario.VotarAsync(_cenario.Presidencia, "DESFAVORAVEL");
+        _cenario.Atua(_cenario.Vice);
+        string divididos = JsonSerializer.Serialize((await _cenario.ConsultarAsync()).ValorEsperado());
+
+        await _cenario.VotarAsync(_cenario.Presidencia, "FAVORAVEL");
+        _cenario.Atua(_cenario.Vice);
+
+        JsonSerializer.Serialize((await _cenario.ConsultarAsync()).ValorEsperado()).Should().Be(divididos);
+    }
+
+    // O que depende dos votos; cada cenário tem os próprios identificadores, que ficam fora.
+    private static async Task<string> VistoPeloViceAsync(bool conduz, Func<CenarioDaBancaQueJulga, DesignacaoNaBanca> quemVota)
+    {
+        CenarioDaBancaQueJulga cenario = new();
+        cenario.Propor();
+        await cenario.VotarAsync(quemVota(cenario), "FAVORAVEL").ConfigureAwait(false);
+        cenario.Atua(cenario.Vice);
+        if (!conduz) { cenario.Negar(PermissaoSelecao.RecursosPresidirJulgamento); }
+        JulgamentoDeRecursoParaABancaDto consulta = (await cenario.ConsultarAsync().ConfigureAwait(false)).ValorEsperado();
+        return JsonSerializer.Serialize(new { consulta.Votacao, consulta.MinhaParticipacao });
     }
 
     private async Task VotarEDevolverAsync()
@@ -100,13 +142,14 @@ public sealed class SigiloDosVotosNasRespostasDoJulgamentoTests
 
     private async Task ListarAsync()
     {
-        _cenario.Julgamentos.ListarDaBancaAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<string?>(), Arg.Any<Guid?>(), Arg.Any<int>(),
-            Arg.Any<PaginationDirection>(), Arg.Any<CancellationToken>()).Returns((new[] { _cenario.Julgamento }, null, null));
-        ListarJulgamentosDeRecursoDaBancaQuery consulta = new(
-            _cenario.Julgamento.ProcessoSeletivoId, CenarioDaBancaQueJulga.BancaId, null, null, 10, PaginationDirection.Next);
+        _cenario.Julgamentos.ListarDaBancaAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<FiltroDaListaDeJulgamentos>(),
+            Arg.Any<PaginaPedida>(), Arg.Any<CancellationToken>())
+            .Returns(new PaginaDeJulgamentos([_cenario.Julgamento], null, null, null, _cenario.Relogio.GetUtcNow()));
+        ListarJulgamentosDeRecursoDaBancaQuery consulta = new(_cenario.Julgamento.ProcessoSeletivoId, CenarioDaBancaQueJulga.BancaId,
+            Situacao: null, new(null, null, 10, PaginationDirection.Next, IncluirTotal: false));
 
         Guardar(await ListarJulgamentosDeRecursoDaBancaQueryHandler.Handle(
-            consulta, _cenario.Julgamentos, _cenario.Prazos, _cenario.Relogio, CancellationToken.None));
+            consulta, _cenario.Julgamentos, _cenario.Prazos, _cenario.Montagem, _cenario.Relogio, CancellationToken.None));
     }
 
     private void Guardar<T>(T resposta) => _respostas.Add(JsonSerializer.Serialize(resposta));

@@ -63,10 +63,16 @@ internal sealed class CenarioDaBancaQueJulga
         ReceberEEncaminhar();
         Montagem = new(new ConfiguracaoVigenteDoProcesso(Processos, leituraDoEdital ?? new EnvelopeCodec()), Prazos, Composicoes,
             Designacoes, Motivos, Usuario);
-        Cifrador.CifrarAsync(Arg.Any<TextoSensivel>(), Arg.Any<CancellationToken>()).Returns(JustificativaCifrada);
+        ResponderPeloCifrador();
         ResponderAsLeituras();
         Atua(Presidencia);
         Permitir(ResultadoDoAcesso.Permitido);
+    }
+
+    private void ResponderPeloCifrador()
+    {
+        Cifrador.CifrarAsync(Arg.Any<TextoSensivel>(), Arg.Any<CancellationToken>()).Returns(JustificativaCifrada);
+        Cifrador.DecifrarAsync(Arg.Any<TextoSensivelCifrado>(), Arg.Any<CancellationToken>()).Returns(TextoSensivel.Criar(Justificativa));
     }
 
     private void ReceberEEncaminhar()
@@ -219,7 +225,7 @@ internal sealed class CenarioDaBancaQueJulga
 
     internal Task<Result<JulgamentoDeRecursoParaABancaDto>> ConsultarAsync(Guid? julgamentoId = null) =>
         ObterJulgamentoDeRecursoDaBancaQueryHandler.Handle(new(Julgamento.ProcessoSeletivoId, Ato, julgamentoId ?? Julgamento.Id),
-            Julgamentos, Montagem, Acesso, Relogio, CancellationToken.None);
+            Julgamentos, Montagem, Acesso, Relogio, Cifrador, CancellationToken.None);
 
     internal Task<Result<IReadOnlyList<PessoaQuePodeReceberORecursoDto>>> ListarPessoasAsync(Guid? julgamentoId = null) =>
         ListarPessoasQuePodemReceberORecursoQueryHandler.Handle(new(Julgamento.ProcessoSeletivoId, Ato, julgamentoId ?? Julgamento.Id),

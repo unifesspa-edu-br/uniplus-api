@@ -36,7 +36,7 @@ public sealed class EncerramentoDaAvaliacaoEmVotacaoTests
     {
         CenarioDeVotacaoDeTeste caso = await CenarioDeVotacaoDeTeste.Criar().SemOVotoDaPresidenciaAsync(daVice);
 
-        Codigos(await caso.Cenario.Atos.EncerrarAsync(caso.Cadastro)).Should().Equal(VotacaoDaBancaErrorCodes.PresidenteSemVoto);
+        Codigos(await caso.Cenario.Atos.EncerrarAsync(caso.Cadastro)).Should().Equal(VotacaoDaBancaErrorCodes.VotosInsuficientesParaEncerrar);
     }
 
     [Fact]

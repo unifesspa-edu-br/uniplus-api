@@ -140,11 +140,12 @@ internal sealed class JulgamentoDeTeste
     internal Result<VotacaoDoJulgamento> Encerrar(DesignacaoNaBanca quem, int dia = 2, Guid? propostaId = null) =>
         Julgamento.Encerrar(Atuacao(quem, dia), propostaId ?? Julgamento.PropostaAtual?.Id ?? Guid.CreateVersion7());
 
-    internal ParticipacaoNaVotacao Participacao(DesignacaoNaBanca quem, int dia = 2) => Julgamento.ParticipacaoDe(Atuacao(quem, dia));
+    internal AndamentoDaVotacao? Andamento(int dia = 2) => Julgamento.AndamentoPara(Atuacao(Integrante, dia));
 
-    /// <summary>A função, os votos registrados e os que faltam em cada uma.</summary>
-    internal IEnumerable<(FuncaoNaBanca Funcao, int Registrados, int Faltam)> VotosPorFuncao(int dia = 2) =>
-        Julgamento.VotosPorFuncao(Atuacao(Integrante, dia)).Select(static votos => (votos.Funcao, votos.Registrados, votos.Faltam));
+    internal IEnumerable<string> Impedimentos(DesignacaoNaBanca quem, int dia = 2) =>
+        Julgamento.ImpedimentosDoEncerramento(Atuacao(quem, dia)).Select(static recusa => recusa.Error.Code);
+
+    internal ParticipacaoNaVotacao Participacao(DesignacaoNaBanca quem, int dia = 2) => Julgamento.ParticipacaoDe(Atuacao(quem, dia));
 
     /// <summary>Quem vota pelo lugar e com qual sentido, nos votos que contam.</summary>
     internal IEnumerable<(Guid LugarId, string Conta, SentidoDoMotivo? Sentido)> VotosQueContam =>

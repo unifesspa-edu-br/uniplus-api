@@ -113,7 +113,7 @@ public sealed class RecusasDoJulgamentoTests
         _teste.Banca.Revogar(_teste.Presidencia, DentroDoPrazo);
 
         CodigosDe(_teste.Encerrar(_teste.Vice, DentroDoPrazo)).Should().Equal(
-            Codigos.PrazoEmCurso, CodigosDaVotacao.DesignacaoIncompleta, CodigosDaVotacao.PresidenteSemVoto);
+            Codigos.PrazoEmCurso, CodigosDaVotacao.DesignacaoIncompleta, CodigosDaVotacao.VotosInsuficientesParaEncerrar);
     }
 
     [Fact]
