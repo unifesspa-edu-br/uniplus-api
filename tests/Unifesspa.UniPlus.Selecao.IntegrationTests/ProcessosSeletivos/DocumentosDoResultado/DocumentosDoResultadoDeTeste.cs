@@ -85,7 +85,7 @@ internal static class DocumentosDoResultadoDeTeste
     /// <summary>
     /// Conclui o documento com o PDF e a planilha de cada anexo, acrescentados ao contexto. As inscrições ficam nos da classificação.
     /// </summary>
-    internal static bool Concluir(UniPlusDbContext contexto, DocumentoDoResultado documento, params Guid[] inscricoes)
+    internal static bool Concluir(UniPlusDbContext contexto, DocumentoDoResultado documento, Guid[] inscricoes, DateTimeOffset? geradoEm = null)
     {
         ArquivoGerado[] arquivos =
         [
@@ -95,7 +95,7 @@ internal static class DocumentosDoResultadoDeTeste
             Arquivo(documento, AnexoDoResultado.ListaDeEspera, FormatoDeDocumento.Ods, []),
         ];
         contexto.AddRange(arquivos.Select(static arquivo => arquivo.Documento));
-        return documento.Concluir(arquivos, GeradoEm);
+        return documento.Concluir(arquivos, geradoEm ?? GeradoEm);
     }
 
     private static ArquivoGerado Arquivo(DocumentoDoResultado documento, AnexoDoResultado anexo, FormatoDeDocumento formato, Guid[] inscricoes) =>

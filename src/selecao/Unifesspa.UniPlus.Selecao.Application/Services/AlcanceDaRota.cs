@@ -18,7 +18,7 @@ internal sealed class AlcanceDaRota(Guid processoId, bool processoExiste, IReadO
     public bool ProcessoExiste { get; } = processoExiste;
 
     public bool Alcanca(DocumentoAPublicar documento) =>
-        documento.ProcessoSeletivoId == processoId && FinalidadesDeDocumento.EnviadaPorPessoa(documento.Finalidade) && fases.Contains(documento.FaseId);
+        documento.ProcessoSeletivoId == processoId && FinalidadesDeDocumento.AceitaNasRotasDeDocumentosAPublicar(documento.Finalidade) && fases.Contains(documento.FaseId);
 
     /// <summary>O documento que a rota pode abrir, confirmar ou remover.</summary>
     public Result<DocumentoAPublicar> Conferir(DocumentoAPublicar? documento) =>

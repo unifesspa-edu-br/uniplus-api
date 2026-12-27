@@ -10,8 +10,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// O documento do resultado de um item do edital, pedido por uma pessoa e gerado pelo sistema a partir de um cálculo da classificação ou de
-/// uma chamada. Fica em geração até terminar pronto, com falha ou descartado; o pronto ainda passa a substituído quando outra emissão da
-/// mesma lista é pedida. Em cada lista só um documento vale: o que está em geração ou pronto.
+/// uma chamada. Fica em geração até terminar pronto, com falha ou descartado; outra emissão torna o pronto substituído.
+/// Em cada lista só um documento vale: o que está em geração ou pronto.
 /// </summary>
 public sealed class DocumentoDoResultado : EntityBase
 {
@@ -38,7 +38,7 @@ public sealed class DocumentoDoResultado : EntityBase
     /// <summary>O SHA-256 dos dados de que o documento depende: quando eles mudam, é preciso gerar outro.</summary>
     public string ResumoDosDados { get; private init; } = null!;
 
-    /// <summary>A situação gravada, que não considera o prazo; <see cref="SituacaoEm"/> considera.</summary>
+    /// <summary>A situação gravada; <see cref="SituacaoEm"/> também considera o prazo da geração.</summary>
     public SituacaoDoDocumentoDoResultado Situacao { get; private set; }
 
     /// <summary>Preenchida só quando a geração falhou.</summary>
@@ -55,7 +55,11 @@ public sealed class DocumentoDoResultado : EntityBase
     public string PedidoPorConta { get; private init; } = null!;
     public string? PedidoPorNome { get; private init; }
 
-    /// <summary>Os arquivos na ordem de publicação, por anexo, formato e parte; vazia enquanto o documento não está pronto.</summary>
+    /// <summary>O PDF do documento que recebe assinatura; nulo quando o arquivo não é do documento ou é a planilha.</summary>
+    public ArquivoDoResultado? PdfQueRecebeAssinatura(Guid arquivoId) =>
+        _arquivos.SingleOrDefault(arquivo => arquivo.Id == arquivoId && arquivo.Formato == FormatoDeDocumento.Pdf);
+
+    /// <summary>Os arquivos na ordem de publicação, por anexo, formato e parte; permanecem após o encerramento do documento pronto.</summary>
     public IReadOnlyList<ArquivoDoResultado> Arquivos =>
         [.. _arquivos.OrderBy(static arquivo => arquivo.Anexo).ThenBy(static arquivo => arquivo.Formato).ThenBy(static arquivo => arquivo.Parte)];
 
@@ -130,8 +134,7 @@ public sealed class DocumentoDoResultado : EntityBase
         && ResumoDosDados == resumoDosDados;
 
     /// <summary>
-    /// Deixa de ser o documento que vale, porque outra emissão da lista é pedida: o pronto fica substituído, a geração em andamento é
-    /// descartada e a que passou do prazo é registrada como falha.
+    /// Deixa de ser o documento que vale: o pronto fica substituído, a geração em andamento é descartada e a atrasada falha.
     /// </summary>
     /// <returns>Falso, sem mudar nada, quando o documento já não valia.</returns>
     public bool EncerrarPorNovaEmissao(DateTimeOffset instante)

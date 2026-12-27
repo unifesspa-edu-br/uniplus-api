@@ -14,6 +14,7 @@ using Unifesspa.UniPlus.Selecao.Application.Commands.DocumentosDoResultado;
 using Unifesspa.UniPlus.Selecao.Application.Services.DocumentosDoResultado;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Assinantes;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.DocumentosDoResultado;
@@ -117,6 +118,32 @@ public sealed class RegistroDoPedidoDoDocumentoTests
         (vigente.Situacao, vigente.Falha).Should().Be((SituacaoDoDocumentoDoResultado.Falhou, FalhaNaGeracaoDoDocumento.TempoEsgotado));
         _passos.Should().Equal("travar o pedido", "reconferir", "procurar o vigente", "salvar", "adicionar", "salvar");
         mensagens.Should().Equal(new GerarDocumentoDoResultado(resposta.Value));
+    }
+
+    [Fact(DisplayName = "O pedido com os mesmos dados devolve o documento pronto")]
+    public async Task Registrar_MesmosDados_DevolveOMesmo()
+    {
+        DocumentoDoResultado vigente = Na(SituacaoDoDocumentoDoResultado.Pronto);
+        ComOVigente(vigente);
+        (Result<Guid> resposta, IEnumerable<object> mensagens) = await RegistrarAsync(Conferido());
+        resposta.Value.Should().Be(vigente.Id);
+        vigente.Situacao.Should().Be(SituacaoDoDocumentoDoResultado.Pronto);
+        mensagens.Should().BeEmpty();
+        _passos.Should().Equal("travar o pedido", "reconferir", "procurar o vigente");
+    }
+
+    [Fact(DisplayName = "Resultado já publicado impede outro pedido e conserva o documento pronto")]
+    public async Task Registrar_Publicado_RecusaSemMudarDocumento()
+    {
+        DocumentoDoResultado vigente = Na(SituacaoDoDocumentoDoResultado.Pronto);
+        ComOVigente(vigente);
+        DomainError publicado = new(PublicacaoDoResultadoErrorCodes.ResultadoJaPublicado, "O resultado já foi publicado.");
+        _origem.Reconferencia = Result<AssinantesDaEmissao>.ValidationFailure([new(null, publicado)]);
+        (Result<Guid> resposta, IEnumerable<object> mensagens) = await RegistrarAsync(Conferido());
+        resposta.Errors.Select(static erro => erro.Error.Code).Should().Equal(PublicacaoDoResultadoErrorCodes.ResultadoJaPublicado);
+        vigente.Situacao.Should().Be(SituacaoDoDocumentoDoResultado.Pronto);
+        mensagens.Should().BeEmpty();
+        _passos.Should().Equal("travar o pedido", "reconferir");
     }
 
     [Fact(DisplayName = "As recusas da reconferência saem todas juntas, sem ler nem gravar documento")]

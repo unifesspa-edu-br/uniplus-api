@@ -21,6 +21,15 @@ internal static class ErrosDaPublicacaoDoResultado
         Impedida(PublicacaoDoResultadoErrorCodes.DocumentoDesatualizado, "Documento do resultado desatualizado"),
         Impedida(PublicacaoDoResultadoErrorCodes.ListaNaoSeAplica, "A publicação não recebe o documento do resultado"),
         Impedida(PublicacaoDoResultadoErrorCodes.AssinanteDefinidoNaGeracao, "Quem assina vem do documento do resultado"),
+        .. DosArquivos(),
+    ];
+
+    private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> DosArquivos() =>
+    [
+        Impedida(PublicacaoDoResultadoErrorCodes.ArquivoInformadoInvalido, "Arquivo informado inválido"),
+        Impedida(PublicacaoDoResultadoErrorCodes.ArquivoAssinadoSubstituido, "Arquivo assinado substituído"),
+        Impedida(PublicacaoDoResultadoErrorCodes.SemArquivoAssinado, "Faltam arquivos assinados"),
+        Impedida(PublicacaoDoResultadoErrorCodes.ArquivoApagado, "Arquivo não disponível"),
     ];
 
     private static KeyValuePair<string, DomainErrorMapping> Impedida(string codigo, string titulo) =>

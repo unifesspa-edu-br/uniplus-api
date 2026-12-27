@@ -28,7 +28,8 @@ public sealed class ImpedimentosDaPublicacaoController(IQueryBus queryBus, IDoma
     [ExigePermissaoNoItemDaClassificacao(PermissaoSelecao.DocumentosDaFasePublicar)]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     [VendorMediaType(Resource = "impedimentos-da-publicacao-do-resultado", Versions = [1])]
-    [ProducesResponseType(typeof(ImpedimentosDaPublicacaoDoResultadoDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ImpedimentosDaPublicacaoDoResultadoDto), StatusCodes.Status200OK,
+        Description = "Os impedimentos podem incluir a falta de arquivos assinados (uniplus.selecao.documento_do_resultado.sem_arquivo_assinado).")]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]

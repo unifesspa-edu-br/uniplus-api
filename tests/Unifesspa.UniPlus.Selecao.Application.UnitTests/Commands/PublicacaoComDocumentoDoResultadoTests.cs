@@ -105,6 +105,39 @@ public sealed class PublicacaoComDocumentoDoResultadoTests
         await ExigirQueNenhumDocumentoFoiLidoAsync();
     }
 
+    [Fact(DisplayName = "Arquivos assinados sem documento são recusados")]
+    public async Task AssinadosSemDocumento_Recusa()
+    {
+        PublicarProdutoDoEditalCommand comando = _cenario.Comando(_preliminar.Id) with { ArquivosAssinados = [] };
+        PedidoDoAtoConferido pedido = new(comando, PedidoDoAtoDoProcesso.De(comando, []), null, [], ResultadoDosDocumentos.NaoLido);
+        ConferenciaDaListaDoResultado conferencia = new(_cenario.DocumentosDoResultado, null!, _cenario.Documentos);
+        ListaDoResultadoConferida lista = await conferencia.ConferirAsync(comando, pedido, CalculoNaPublicacaoConferido.SemCalculo, CancellationToken.None);
+        lista.Recusas.Select(static recusa => (recusa.Field, recusa.Error.Code)).Should().Equal(
+            (Campo, PublicacaoDoResultadoErrorCodes.DocumentoNaoGerado));
+        await ExigirQueNenhumDocumentoFoiLidoAsync();
+    }
+
+    [Fact(DisplayName = "Arquivos assinados não se aplicam ao item que não exige cálculo")]
+    public async Task AssinadosNoItemSemCalculo_Recusa()
+    {
+        PublicarProdutoDoEditalCommand comando = _cenario.Comando(_preliminar.Id) with { ArquivosAssinados = [] };
+        IReadOnlyList<FieldError> recusas = await _cenario.Recusas(comando);
+        recusas.Select(static recusa => (recusa.Field, recusa.Error.Code)).Should().Equal(
+            ("arquivosAssinados", PublicacaoDoResultadoErrorCodes.ListaNaoSeAplica));
+        await ExigirQueNenhumDocumentoFoiLidoAsync();
+    }
+
+    [Fact(DisplayName = "Arquivos assinados não se aplicam à correção de um ato")]
+    public async Task AssinadosNaCorrecao_Recusa()
+    {
+        AtoDoProcesso original = _cenario.Publicado(Materia, _preliminar.Id);
+        PublicarProdutoDoEditalCommand comando = _cenario.Comando(_preliminar.Id, corrige: original.Id) with { ArquivosAssinados = [] };
+        IReadOnlyList<FieldError> recusas = await _cenario.Recusas(comando);
+        recusas.Select(static recusa => (recusa.Field, recusa.Error.Code)).Should().Equal(
+            ("arquivosAssinados", PublicacaoDoResultadoErrorCodes.ListaNaoSeAplica));
+        await ExigirQueNenhumDocumentoFoiLidoAsync();
+    }
+
     [Fact(DisplayName = "Com o documento aceito, as planilhas entram depois dos anexos enviados, e o ato leva os nomes gravados nele")]
     public async Task DocumentoAceito_AnexosEAssinantes()
     {

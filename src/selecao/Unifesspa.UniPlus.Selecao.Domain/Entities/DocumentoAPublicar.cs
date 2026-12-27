@@ -58,6 +58,9 @@ public sealed class DocumentoAPublicar : EntityBase, IArquivoEnviado
     /// </summary>
     public Guid? FaseId { get; private set; }
 
+    /// <summary>O PDF gerado que a lista assinada devolve; nulo nas outras finalidades.</summary>
+    public Guid? ArquivoGeradoId { get; private set; }
+
     public string NomeArquivo { get; private set; } = string.Empty;
     public FormatoDeDocumento Formato { get; private set; }
     public string ObjectKey { get; private set; } = string.Empty;
@@ -177,7 +180,7 @@ public sealed class DocumentoAPublicar : EntityBase, IArquivoEnviado
 
     private static FieldError? RecusaDaFinalidade(FinalidadeDoDocumento? finalidade, FormatoDeDocumento? formato)
     {
-        if (finalidade is not { } declarada || !FinalidadesDeDocumento.EnviadaPorPessoa(declarada))
+        if (finalidade is not { } declarada || !FinalidadesDeDocumento.AceitaNasRotasDeDocumentosAPublicar(declarada))
             return new FieldError("finalidade", new DomainError(DocumentoAPublicarErrorCodes.FinalidadeInvalida,
                 "A finalidade do documento é obrigatória: edital, anexo do edital ou documento de ato."));
         return formato is { } formatoDeclarado && !FinalidadesDeDocumento.AceitaFormato(declarada, formatoDeclarado)
@@ -236,6 +239,31 @@ public sealed class DocumentoAPublicar : EntityBase, IArquivoEnviado
         Confirmar(tamanhoBytes, hashSha256, geradoEm, ChaveDefinitivaPrevista);
     }
 
+    /// <summary>
+    /// Cria o registro pendente do PDF gerado que vai voltar assinado, com o nome do gerado. O envio segue o dos demais documentos,
+    /// e o arquivo só vale depois de verificado.
+    /// </summary>
+    /// <exception cref="ArgumentException">O arquivo informado não é um PDF do resultado já gravado pelo sistema.</exception>
+    public static DocumentoAPublicar IniciarAssinado(DocumentoAPublicar gerado, TimeProvider clock, TimeSpan ttl)
+    {
+        ArgumentNullException.ThrowIfNull(gerado);
+        ArgumentNullException.ThrowIfNull(clock);
+        if (gerado is not { Finalidade: FinalidadeDoDocumento.AnexoDoResultado, Formato: FormatoDeDocumento.Pdf, Situacao: StatusArquivoEnviado.Confirmado })
+            throw new ArgumentException("Só o PDF do resultado já gravado pelo sistema recebe assinatura.", nameof(gerado));
+        DocumentoAPublicar assinado = Pendente(
+            gerado.ProcessoSeletivoId, FinalidadeDoDocumento.ListaAssinada, gerado.NomeArquivo, FormatoDeDocumento.Pdf,
+            (clock.GetUtcNow() + ttl).TruncadoEmMicrossegundos());
+        assinado.ArquivoGeradoId = gerado.Id;
+        return assinado;
+    }
+
+    /// <summary>Se este registro é a devolução assinada daquele PDF gerado, no mesmo processo.</summary>
+    public bool EhAssinadoDe(DocumentoAPublicar gerado)
+    {
+        ArgumentNullException.ThrowIfNull(gerado);
+        return ArquivoGeradoId == gerado.Id && ProcessoSeletivoId == gerado.ProcessoSeletivoId;
+    }
+
     public Result EnviarParaVerificacao(string? etag)
     {
         string? normalizado = ETagDoArmazenamento.Normalizar(etag);
@@ -248,9 +276,16 @@ public sealed class DocumentoAPublicar : EntityBase, IArquivoEnviado
         return Result.Success();
     }
 
-    public bool RegistrarVerificado(long tamanhoBytes, string hashSha256, DateTimeOffset confirmadoEm, string chaveDefinitiva)
+    /// <summary>
+    /// Confirma o arquivo aprovado pela verificação. A lista assinada só se confirma quando foi comparada com o PDF gerado; sem a
+    /// comparação, o arquivo tem de ser enviado de novo.
+    /// </summary>
+    /// <returns>Falso, sem mudar nada, quando o documento já não está em verificação.</returns>
+    public bool RegistrarVerificado(
+        long tamanhoBytes, string hashSha256, DateTimeOffset confirmadoEm, string chaveDefinitiva, bool comparadoComOGerado = false)
     {
         if (Situacao != StatusArquivoEnviado.EmVerificacao) return false;
+        if (Finalidade == FinalidadeDoDocumento.ListaAssinada && !comparadoComOGerado) return RegistrarReenvioNecessario();
         DadosDoArquivoVerificado.Conferir(tamanhoBytes, TamanhoMaximoBytes, hashSha256, chaveDefinitiva, ChaveDefinitivaPrevista);
         Confirmar(tamanhoBytes, hashSha256, confirmadoEm, chaveDefinitiva);
         return true;

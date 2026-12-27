@@ -5,6 +5,7 @@ using System.Linq.Expressions;
 using Domain.Entities;
 using Domain.Enums;
 using Domain.Interfaces;
+using Domain.Services;
 
 using Microsoft.EntityFrameworkCore;
 
@@ -28,6 +29,12 @@ public sealed class DocumentoAPublicarRepository : IDocumentoAPublicarRepository
             .ConfigureAwait(false);
     }
 
+    public async Task<Guid?> ObterProcessoDoAssinadoAsync(Guid id, CancellationToken cancellationToken = default) =>
+        await _context.DocumentosAPublicar.AsNoTracking()
+            .Where(d => d.Id == id && d.Finalidade == FinalidadeDoDocumento.ListaAssinada)
+            .Select(d => (Guid?)d.ProcessoSeletivoId)
+            .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+
     public async Task<DocumentoAPublicar?> ObterParaMutacaoAsync(Guid id, CancellationToken cancellationToken = default) =>
         await _context.DocumentosAPublicar
             .FromSqlInterpolated($"SELECT * FROM selecao.documentos_a_publicar WHERE id = {id} FOR UPDATE")
@@ -49,7 +56,7 @@ public sealed class DocumentoAPublicarRepository : IDocumentoAPublicarRepository
     {
         return await _context.DocumentosAPublicar
             .AsNoTracking()
-            .Where(d => d.ProcessoSeletivoId == processoSeletivoId && d.Finalidade != FinalidadeDoDocumento.AnexoDoResultado)
+            .Where(d => d.ProcessoSeletivoId == processoSeletivoId && FinalidadesDeDocumento.DasRotasDeDocumentosAPublicar.Contains(d.Finalidade))
             .Where(d => finalidade == null || d.Finalidade == finalidade)
             .Where(d => faseId == null || d.FaseId == faseId)
             .OrderByDescending(d => d.CreatedAt)
@@ -88,6 +95,14 @@ public sealed class DocumentoAPublicarRepository : IDocumentoAPublicarRepository
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
     }
+
+    public async Task<IReadOnlyList<DocumentoAPublicar>> ListarAssinadosDosArquivosAsync(
+        Guid processoSeletivoId, IReadOnlyCollection<Guid> arquivosGeradosIds, CancellationToken cancellationToken = default) =>
+        await _context.DocumentosAPublicar.AsNoTracking()
+            .Where(d => d.ProcessoSeletivoId == processoSeletivoId && d.Finalidade == FinalidadeDoDocumento.ListaAssinada
+                && d.ArquivoGeradoId.HasValue && arquivosGeradosIds.Contains(d.ArquivoGeradoId.Value))
+            .OrderByDescending(d => d.CreatedAt).ThenByDescending(d => d.Id)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
 
     public async Task<IReadOnlyList<string>> RemoverDoProcessoAsync(Guid processoSeletivoId, CancellationToken cancellationToken = default)
     {

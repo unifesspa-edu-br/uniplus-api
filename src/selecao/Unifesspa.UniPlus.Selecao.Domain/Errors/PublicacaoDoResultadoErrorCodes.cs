@@ -35,4 +35,16 @@ public static class PublicacaoDoResultadoErrorCodes
 
     /// <summary>O pedido de publicação informa o documento do resultado e também quem assina o ato.</summary>
     public const string AssinanteDefinidoNaGeracao = "uniplus.selecao.documento_do_resultado.assinante_definido_na_geracao";
+
+    /// <summary>O arquivo informado não identifica uma única parte em PDF do documento.</summary>
+    public const string ArquivoInformadoInvalido = "uniplus.selecao.documento_do_resultado.arquivo_informado_invalido";
+
+    /// <summary>O arquivo assinado informado não é o último confirmado da parte.</summary>
+    public const string ArquivoAssinadoSubstituido = "uniplus.selecao.documento_do_resultado.arquivo_assinado_substituido";
+
+    /// <summary>Faltam arquivos assinados de partes do documento.</summary>
+    public const string SemArquivoAssinado = "uniplus.selecao.documento_do_resultado.sem_arquivo_assinado";
+
+    /// <summary>O arquivo não está mais disponível para abertura.</summary>
+    public const string ArquivoApagado = "uniplus.selecao.documento_do_resultado.arquivo_apagado";
 }

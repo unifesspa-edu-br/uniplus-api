@@ -133,6 +133,52 @@ public sealed class DocumentoGeradoPeloSistemaTests
             .OnlyContain(static chave => chave.StartsWith("selecao/documentos-a-publicar/", StringComparison.Ordinal));
     }
 
+    [Fact(DisplayName = "A lista assinada nasce pendente, ligada ao PDF gerado, com o nome dele e no caminho dos documentos a publicar")]
+    public void IniciarAssinado_PdfGeradoEGravado_NascePendenteLigadoAoGerado()
+    {
+        DocumentoAPublicar gerado = Gravado(FormatoDeDocumento.Pdf);
+
+        DocumentoAPublicar assinado = DocumentoAPublicar.IniciarAssinado(gerado, TimeProvider.System, TimeSpan.FromMinutes(15));
+
+        (assinado.Finalidade, assinado.Formato, assinado.Situacao, assinado.ArquivoGeradoId).Should()
+            .Be((FinalidadeDoDocumento.ListaAssinada, FormatoDeDocumento.Pdf, StatusArquivoEnviado.Pendente, gerado.Id));
+        (assinado.ProcessoSeletivoId, assinado.NomeArquivo).Should().Be((gerado.ProcessoSeletivoId, gerado.NomeArquivo));
+        assinado.ObjectKey.Should().StartWith("selecao/documentos-a-publicar/");
+        assinado.ChaveDefinitivaPrevista.Should().StartWith("selecao/documentos-a-publicar/").And.NotBe(gerado.ChaveDefinitivaPrevista);
+    }
+
+    [Fact(DisplayName = "Só o PDF gerado e já gravado recebe assinatura")]
+    public void IniciarAssinado_OutroArquivo_Recusa()
+    {
+        DocumentoAPublicar[] outros =
+        [
+            Gravado(FormatoDeDocumento.Ods),
+            DocumentoAPublicar.IniciarGerado(Processo, "Anexo I", FormatoDeDocumento.Pdf, Prazo),
+            Iniciar(FinalidadeDoDocumento.DocumentoDeAto).Value!,
+        ];
+
+        foreach (DocumentoAPublicar outro in outros)
+        {
+            FluentActions.Invoking(() => DocumentoAPublicar.IniciarAssinado(outro, TimeProvider.System, TimeSpan.FromMinutes(15)))
+                .Should().Throw<ArgumentException>();
+        }
+    }
+
+    [Fact(DisplayName = "O envio comum com a finalidade da lista assinada é recusado, e as rotas comuns não a aceitam")]
+    public void IniciarPendente_ListaAssinada_Recusa()
+    {
+        Iniciar(FinalidadeDoDocumento.ListaAssinada).Errors.Should().ContainSingle()
+            .Which.Should().BeEquivalentTo(new { Field = "finalidade", Error = new { Code = DocumentoAPublicarErrorCodes.FinalidadeInvalida } });
+        FinalidadesDeDocumento.AceitaNasRotasDeDocumentosAPublicar(FinalidadeDoDocumento.ListaAssinada).Should().BeFalse();
+    }
+
+    private static DocumentoAPublicar Gravado(FormatoDeDocumento formato)
+    {
+        DocumentoAPublicar documento = DocumentoAPublicar.IniciarGerado(Processo, "Anexo I", formato, Prazo);
+        documento.RegistrarGerado(2048, Hash, GeradoEm);
+        return documento;
+    }
+
     private static Result<DocumentoAPublicar> Iniciar(FinalidadeDoDocumento finalidade) => DocumentoAPublicar.IniciarPendente(
         Processo, finalidade, "Anexo I", TiposDeMidiaDeArquivo.Pdf, TimeProvider.System, TimeSpan.FromMinutes(15));
 }

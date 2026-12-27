@@ -22,7 +22,7 @@ public sealed class ConsultaDosImpedimentosDaPublicacaoTests
 {
     private readonly CenarioDosImpedimentosDaPublicacao _cenario = new();
 
-    [Fact(DisplayName = "Com o cálculo em ordem e o documento pronto e atual, nada impede publicar")]
+    [Fact(DisplayName = "O documento atual sem arquivos assinados impede a publicação")]
     public async Task Consultar_TudoEmOrdem_ListaVazia()
     {
         DocumentoDoResultado documento = await _cenario.ComDocumentoAsync(SituacaoDoDocumentoDoResultado.Pronto);
@@ -33,7 +33,7 @@ public sealed class ConsultaDosImpedimentosDaPublicacaoTests
         resposta.Causas.Should().BeEmpty();
         resposta.CalculoId.Should().Be(_cenario.Classificacao.Calculo.Id);
         Documento(resposta).Should().Be((documento.Id, "PRONTO", true));
-        resposta.ImpedimentosDaPrimeiraPublicacao.Should().BeEmpty();
+        Codigos(resposta).Should().Equal(PublicacaoDoResultadoErrorCodes.SemArquivoAssinado);
         resposta.ConferidoEm.Should().Be(CenarioDoCalculoNaPublicacao.Encerradas);
     }
 
@@ -68,9 +68,12 @@ public sealed class ConsultaDosImpedimentosDaPublicacaoTests
         ImpedimentosDaPublicacaoDoResultadoDto resposta = await _cenario.ConsultadoAsync();
 
         DomainError[] daPublicacao = await _cenario.RecusasDoCalculoNaPublicacaoAsync();
+        daPublicacao.Select(static erro => erro.Code).FirstOrDefault().Should().Be(primeira);
+        if (situacao == Situacao.EmOrdem)
+            daPublicacao = [.. daPublicacao, new(PublicacaoDoResultadoErrorCodes.SemArquivoAssinado,
+                "Faltam os arquivos assinados de 2 das 2 partes das listas.")];
         resposta.ImpedimentosDaPrimeiraPublicacao!.Select(static causa => (causa.Codigo, causa.Mensagem)).Should()
             .Equal(daPublicacao.Select(static erro => (erro.Code, erro.Message)));
-        daPublicacao.Select(static erro => erro.Code).FirstOrDefault().Should().Be(primeira);
     }
 
     private void Preparar(Situacao situacao)
@@ -180,7 +183,7 @@ public sealed class ConsultaDosImpedimentosDaPublicacaoTests
 
         ImpedimentosDaPublicacaoDoResultadoDto resposta = await definitivo.ConsultadoAsync();
 
-        resposta.ImpedimentosDaPrimeiraPublicacao.Should().BeEmpty();
+        Codigos(resposta).Should().Equal(PublicacaoDoResultadoErrorCodes.SemArquivoAssinado);
         resposta.Documento!.Atual.Should().BeTrue();
     }
 

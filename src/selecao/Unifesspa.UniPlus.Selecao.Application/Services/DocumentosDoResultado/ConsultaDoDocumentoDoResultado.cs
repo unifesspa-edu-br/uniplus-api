@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.Services.DocumentosDoResultado;
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
+using Unifesspa.UniPlus.Selecao.Application.Mappings;
 using Unifesspa.UniPlus.Selecao.Application.Queries.DocumentosDoResultado;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -17,11 +18,11 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 /// Não autoriza. O documento que não existe, o de outro item e o de outra origem recebem a mesma recusa do processo que não existe.
 /// </remarks>
 public sealed class ConsultaDoDocumentoDoResultado(ConfiguracaoVigenteDoProcesso configuracoes, IDocumentosDoResultadoRepository documentos,
-    IDocumentoAPublicarRepository gravados, AcessoAosArquivosDoResultado acesso, TimeProvider relogio)
+    IDocumentoAPublicarRepository gravados, AcessoAosArquivosDoResultado acesso, TimeProvider relogio,
+    DisponibilidadeDosArquivosDoResultado disponibilidade)
 {
     private static readonly DomainError NaoGerado = new(
         PublicacaoDoResultadoErrorCodes.DocumentoNaoGerado, "O documento do resultado não está pronto, e não há arquivo para abrir.");
-
     internal async Task<Result<DocumentoDoResultadoDto>> ObterAsync(ObterDocumentoDoResultadoQuery query, CancellationToken cancellationToken)
     {
         Result<DocumentoDoResultado> lido = await DoItemAsync(
@@ -42,7 +43,12 @@ public sealed class ConsultaDoDocumentoDoResultado(ConfiguracaoVigenteDoProcesso
         Guid[] ids = [.. documento.Arquivos.Select(static arquivo => arquivo.DocumentoAPublicarId)];
         IReadOnlyList<DocumentoAPublicar> dosArquivos = await gravados
             .ListarDoProcessoAsync(documento.ProcessoSeletivoId, ids, cancellationToken).ConfigureAwait(false);
-        return [.. documento.Arquivos.Join(dosArquivos, static arquivo => arquivo.DocumentoAPublicarId, static gravado => gravado.Id, NaResposta)];
+        IReadOnlyList<DocumentoAPublicar> assinados = await gravados
+            .ListarAssinadosDosArquivosAsync(documento.ProcessoSeletivoId, ids, cancellationToken).ConfigureAwait(false);
+        IReadOnlySet<Guid> usados = await disponibilidade.DocumentosUsadosAsync(documento.ProcessoSeletivoId, assinados, cancellationToken).ConfigureAwait(false);
+        if (usados.Count > 0) assinados = [.. assinados.Where(assinado => usados.Contains(assinado.Id))];
+        return [.. documento.Arquivos.Join(dosArquivos, static arquivo => arquivo.DocumentoAPublicarId, static gravado => gravado.Id,
+            (arquivo, gravado) => NaResposta(arquivo, gravado, assinados))];
     }
 
     /// <returns>O arquivo e o registro dele no armazenamento, ou a recusa quando o documento não está pronto ou não tem o arquivo.</returns>
@@ -52,15 +58,20 @@ public sealed class ConsultaDoDocumentoDoResultado(ConfiguracaoVigenteDoProcesso
         Result<DocumentoDoResultado> lido = await DoItemAsync(
             query.ProcessoSeletivoId, query.Item, query.DocumentoId, cancellationToken).ConfigureAwait(false);
         if (lido.IsFailure) return Result<(ArquivoDoResultado, DocumentoAPublicar)>.Failure(lido.Error!);
-        if (lido.Value!.Situacao != SituacaoDoDocumentoDoResultado.Pronto) return Result<(ArquivoDoResultado, DocumentoAPublicar)>.Failure(NaoGerado);
-        if (lido.Value.Arquivos.SingleOrDefault(arquivo => arquivo.Id == query.ArquivoId) is not { } arquivo)
+        DocumentoDoResultado documento = lido.Value ?? throw new InvalidOperationException("A leitura não devolveu o documento.");
+        if (documento.Situacao != SituacaoDoDocumentoDoResultado.Pronto)
+            return Result<(ArquivoDoResultado, DocumentoAPublicar)>.Failure(NaoGerado);
+        if (documento.Arquivos.SingleOrDefault(arquivo => arquivo.Id == query.ArquivoId) is not { } arquivo)
             return Result<(ArquivoDoResultado, DocumentoAPublicar)>.Failure(AcessoAoProcesso.NaoEncontrado());
+        DomainError? recusa = await disponibilidade.RecusaAsync(documento, arquivo, null, cancellationToken).ConfigureAwait(false);
+        if (recusa is not null) return Result<(ArquivoDoResultado, DocumentoAPublicar)>.Failure(recusa);
         IReadOnlyList<DocumentoAPublicar> gravado = await gravados.ListarDoProcessoAsync(
             query.ProcessoSeletivoId, [arquivo.DocumentoAPublicarId], cancellationToken).ConfigureAwait(false);
         return Result<(ArquivoDoResultado, DocumentoAPublicar)>.Success((arquivo, gravado.Single()));
     }
 
-    private async Task<Result<DocumentoDoResultado>> DoItemAsync(
+    /// <returns>O documento do cálculo daquele item, ou a mesma recusa do processo que não existe.</returns>
+    internal async Task<Result<DocumentoDoResultado>> DoItemAsync(
         Guid processoId, ItemDaClassificacao item, Guid documentoId, CancellationToken cancellationToken)
     {
         Result<ConfiguracaoVigente> lida = await configuracoes.LerDaVersaoAsync(processoId, item.VersaoConfiguracaoId, cancellationToken).ConfigureAwait(false);
@@ -78,7 +89,18 @@ public sealed class ConsultaDoDocumentoDoResultado(ConfiguracaoVigenteDoProcesso
         documento.PedidoEm, documento.GeradoEm, podeAbrir, arquivos,
         [.. documento.AssinantesAptos().Select(static apto => new AssinanteDoDocumentoDoResultadoDto(apto.Posicao, apto.Nome))]);
 
-    private static ArquivoDoDocumentoDoResultadoDto NaResposta(ArquivoDoResultado arquivo, DocumentoAPublicar gravado) => new(
-        arquivo.Id, gravado.NomeArquivo, CodigoComRotulo<AnexoDoResultado>.De(arquivo.Anexo),
-        CodigoComRotulo<FormatoDeDocumento>.De(arquivo.Formato), arquivo.Parte, arquivo.TotalDePartes, gravado.TamanhoBytes!.Value);
+    private static ArquivoDoDocumentoDoResultadoDto NaResposta(
+        ArquivoDoResultado arquivo, DocumentoAPublicar gravado, IReadOnlyList<DocumentoAPublicar> assinados)
+    {
+        DocumentoAPublicar[] envios = arquivo.Formato == FormatoDeDocumento.Pdf
+            ? [.. assinados.Where(a => a.ArquivoGeradoId == gravado.Id)] : [];
+        DocumentoAPublicar? ultimo = envios.FirstOrDefault();
+        DocumentoAPublicar? confirmado = ArquivosAssinadosDoResultado.UltimoConfirmado(arquivo, envios);
+        return new(
+            arquivo.Id, gravado.NomeArquivo, CodigoComRotulo<AnexoDoResultado>.De(arquivo.Anexo),
+            CodigoComRotulo<FormatoDeDocumento>.De(arquivo.Formato), arquivo.Parte, arquivo.TotalDePartes,
+            gravado.TamanhoBytes ?? throw new InvalidOperationException("O arquivo gerado não tem tamanho."),
+            ultimo is null ? null : DocumentoAPublicarMapping.ToAssinadoDoResultadoDto(ultimo),
+            confirmado?.ConfirmadoEm is { } data ? new(confirmado.Id, data) : null);
+    }
 }

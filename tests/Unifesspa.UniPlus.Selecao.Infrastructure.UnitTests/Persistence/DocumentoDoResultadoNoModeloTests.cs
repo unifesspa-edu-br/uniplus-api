@@ -62,7 +62,7 @@ public sealed class DocumentoDoResultadoNoModeloTests
     public void Finalidade_AnexoDoResultado_CabeNaColuna()
     {
         ModeloDaSelecao.SqlDaRestricao(typeof(DocumentoAPublicar), "ck_documentos_a_publicar_finalidade").Should()
-            .Be("finalidade IN ('DOCUMENTO_DO_EDITAL', 'ANEXO_DO_EDITAL', 'DOCUMENTO_DE_ATO', 'ANEXO_DO_RESULTADO')");
+            .Be("finalidade IN ('DOCUMENTO_DO_EDITAL', 'ANEXO_DO_EDITAL', 'DOCUMENTO_DE_ATO', 'ANEXO_DO_RESULTADO', 'LISTA_ASSINADA')");
         ModeloDaSelecao.Propriedade(typeof(DocumentoAPublicar), nameof(DocumentoAPublicar.Finalidade)).GetMaxLength()
             .Should().BeGreaterThanOrEqualTo("ANEXO_DO_RESULTADO".Length);
     }

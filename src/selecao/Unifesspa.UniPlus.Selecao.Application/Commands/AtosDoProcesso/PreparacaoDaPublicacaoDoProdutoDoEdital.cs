@@ -28,7 +28,7 @@ public sealed class PreparacaoDaPublicacaoDoProdutoDoEdital(
             .ConferirAsync(command, ConferenciaDaListaDoResultado.RecusasDaForma(command), faseDoItem, cancellationToken).ConfigureAwait(false);
         ProdutoDoEditalConferido produto = await ProdutoAsync(command, pedido, cancellationToken).ConfigureAwait(false);
         CalculoNaPublicacaoConferido calculo = await calculos
-            .ConferirAsync(pedido, produto, command.DocumentoDoResultadoId is not null, cancellationToken).ConfigureAwait(false);
+            .ConferirAsync(pedido, produto, command.InformaODocumentoDoResultado, cancellationToken).ConfigureAwait(false);
         PublicacaoDoCalculo? doAtoCorrigido = await CalculoDoAtoCorrigidoAsync(pedido.Pedido.Correcao, produto, cancellationToken).ConfigureAwait(false);
         IReadOnlyList<FieldError> dosRecursos = await recursos.RecusasAsync(pedido, produto, cancellationToken).ConfigureAwait(false);
         ListaDoResultadoConferida lista = await listas.ConferirAsync(command, pedido, calculo, cancellationToken).ConfigureAwait(false);

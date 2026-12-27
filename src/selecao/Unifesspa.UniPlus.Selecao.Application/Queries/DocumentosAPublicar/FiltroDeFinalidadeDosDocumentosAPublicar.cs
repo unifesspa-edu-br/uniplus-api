@@ -18,7 +18,7 @@ public static class FiltroDeFinalidadeDosDocumentosAPublicar
     {
         DomainError invalida = new(CodigoDeErro, "Finalidade inválida. Use a de um documento enviado: edital, anexo do edital ou documento de ato.");
         Result<FinalidadeDoDocumento?> lida = FiltroPorCodigoPedido.Ler<FinalidadeDoDocumento>(finalidade, invalida);
-        return lida is { IsSuccess: true, Value: { } informada } && !FinalidadesDeDocumento.EnviadaPorPessoa(informada)
+        return lida is { IsSuccess: true, Value: { } informada } && !FinalidadesDeDocumento.AceitaNasRotasDeDocumentosAPublicar(informada)
             ? Result<FinalidadeDoDocumento?>.Failure(invalida)
             : lida;
     }

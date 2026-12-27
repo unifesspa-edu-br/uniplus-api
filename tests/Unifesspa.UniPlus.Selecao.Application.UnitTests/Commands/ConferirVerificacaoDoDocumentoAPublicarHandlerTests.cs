@@ -51,6 +51,22 @@ public sealed class ConferirVerificacaoDoDocumentoAPublicarHandlerTests
     public async Task Handle_DocumentoInexistente_NaoPublicaMensagens() =>
         (await ConferirVerificacaoDoDocumentoAPublicarHandler.Handle(new(Guid.NewGuid()), _repository, default)).Should().BeEmpty();
 
+    [Fact]
+    public async Task Handle_ListaAssinadaEmVerificacao_PedeAComparacaoComOPdfGerado()
+    {
+        DocumentoAPublicar gerado = DocumentoAPublicar.IniciarGerado(Guid.NewGuid(), "Anexo I", FormatoDeDocumento.Pdf, DateTimeOffset.UtcNow);
+        gerado.RegistrarGerado(2048, new string('b', 64), DateTimeOffset.UtcNow);
+        DocumentoAPublicar assinado = DocumentoAPublicar.IniciarAssinado(gerado, TimeProvider.System, TimeSpan.FromMinutes(15));
+        assinado.EnviarParaVerificacao("etag");
+        _repository.ObterPorIdAsync(assinado.Id, default).Returns(assinado);
+        _repository.ObterPorIdAsync(gerado.Id, default).Returns(gerado);
+
+        object[] mensagens = [.. await ConferirVerificacaoDoDocumentoAPublicarHandler.Handle(new(assinado.Id), _repository, default)];
+
+        mensagens.OfType<PedidoDeVerificacaoDeArquivo>().Should().ContainSingle()
+            .Which.InicioEsperado.Should().Be(new InicioEsperado(2048, new string('b', 64)));
+    }
+
     private DocumentoAPublicar CriarDocumento()
     {
         DocumentoAPublicar documento = CenarioDoDocumentoAPublicar.Pendente(Guid.NewGuid());

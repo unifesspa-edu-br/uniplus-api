@@ -4,6 +4,8 @@ using System.Text.Json;
 
 using AwesomeAssertions;
 
+using Microsoft.Extensions.Time.Testing;
+
 using NSubstitute;
 
 using Unifesspa.UniPlus.Kernel.Results;
@@ -34,17 +36,21 @@ public sealed class ConferenciaDaListaDoResultadoTests
         _arquivos.ListarDoProcessoAsync(default, default!, default).ReturnsForAnyArgs(chamada =>
             _gravados.Where(gravado => chamada.ArgAt<IReadOnlyCollection<Guid>>(1).Contains(gravado.Id)).Reverse().ToArray());
 
-    [Fact(DisplayName = "O documento pronto entrega as planilhas na ordem dos anexos do resultado e os nomes de quem assina gravados nele")]
+    [Fact(DisplayName = "O documento pronto entrega os PDFs assinados e as planilhas na ordem e os nomes de quem assina")]
     public async Task Conferir_DocumentoPronto_PlanilhasEAssinantes()
     {
         DocumentoDoResultado documento = await ProntoAsync();
 
-        ListaDoResultadoConferida lista = await ConferirAsync(Comando(documento.Id));
+        ArquivoAssinadoDoAto[] pares = Assinar(documento);
+        ListaDoResultadoConferida lista = await ConferirAsync(Comando(documento.Id) with { ArquivosAssinados = [.. pares.Reverse()] });
 
         lista.Recusas.Should().BeEmpty();
-        lista.Planilhas.Select(static planilha => planilha.Nome).Should().Equal(
+        lista.Anexos.Select(static anexo => anexo.Nome).Should().Equal(
+            "Resultado preliminar – Anexo I.pdf", "Resultado preliminar – Anexo II.pdf",
             "Resultado preliminar – Anexo I.ods", "Resultado preliminar – Anexo II.ods");
-        lista.Planilhas.Select(static planilha => planilha.Documento.Formato).Should().OnlyContain(static formato => formato == FormatoDeDocumento.Ods);
+        lista.Anexos.Select(static anexo => anexo.Documento.Formato).Should().Equal(
+            FormatoDeDocumento.Pdf, FormatoDeDocumento.Pdf, FormatoDeDocumento.Ods, FormatoDeDocumento.Ods);
+        lista.Anexos.Take(2).Select(static anexo => anexo.Documento.Id).Should().Equal(pares.Select(static par => par.AssinadoId));
         lista.Assinante.Should().Be(AssinantesDaEmissao.NomesNoAto(documento.AssinantesAptos()));
     }
 
@@ -57,7 +63,7 @@ public sealed class ConferenciaDaListaDoResultadoTests
         ListaDoResultadoConferida lista = await ConferirAsync(Comando(outro));
 
         Causas(lista).Should().Equal((Campo, PublicacaoDoResultadoErrorCodes.DocumentoNaoGerado));
-        lista.Planilhas.Should().BeEmpty();
+        lista.Anexos.Should().BeEmpty();
         await _cenario.Documentos.Received(1).ObterDeCalculoDoItemAsync(
             _cenario.Item.ProcessoSeletivoId, _cenario.Item.ItemDoEdital, outro, Arg.Any<CancellationToken>());
     }
@@ -127,16 +133,16 @@ public sealed class ConferenciaDaListaDoResultadoTests
         Causas(lista).Should().Equal((Campo, PublicacaoDoResultadoErrorCodes.DocumentoDesatualizado));
     }
 
-    [Theory(DisplayName = "Os anexos enviados e as planilhas somam até 22; acima disso o ato é recusado")]
-    [InlineData(20, false)]
-    [InlineData(21, true)]
+    [Theory(DisplayName = "Os anexos enviados, PDFs assinados e planilhas somam até 22; acima disso o ato é recusado")]
+    [InlineData(18, false)]
+    [InlineData(19, true)]
     [InlineData(23, false)] // Os enviados sozinhos já passam, e a forma do pedido os recusa.
     public async Task Conferir_LimiteDeAnexos(int enviados, bool excede)
     {
         DocumentoDoResultado documento = await ProntoAsync();
         AnexoSolicitadoDoAto[] anexos = [.. Enumerable.Range(1, enviados).Select(static n => new AnexoSolicitadoDoAto(Guid.CreateVersion7(), $"anexo {n}"))];
 
-        ListaDoResultadoConferida lista = await ConferirAsync(Comando(documento.Id) with { Anexos = anexos });
+        ListaDoResultadoConferida lista = await ConferirAsync(Comando(documento.Id) with { Anexos = anexos, ArquivosAssinados = Assinar(documento) });
 
         (string?, string)[] esperadas = excede ? [("anexos", AtoDoProcessoErrorCodes.QuantidadeDeAnexosExcedida)] : [];
         Causas(lista).Should().Equal(esperadas);
@@ -147,7 +153,7 @@ public sealed class ConferenciaDaListaDoResultadoTests
     {
         DocumentoDoResultado documento = await ProntoAsync();
 
-        Causas(await ConferirAsync(Comando(documento.Id) with { Assinante = "Diretora Fictícia" })).Should().Equal(
+        Causas(await ConferirAsync(Comando(documento.Id) with { Assinante = "Diretora Fictícia", ArquivosAssinados = Assinar(documento) })).Should().Equal(
             ("assinante", PublicacaoDoResultadoErrorCodes.AssinanteDefinidoNaGeracao));
         Causas(await ConferirAsync(Comando(Guid.CreateVersion7()) with { Assinante = "Diretora Fictícia" })).Should().Equal(
             (Campo, PublicacaoDoResultadoErrorCodes.DocumentoNaoGerado),
@@ -198,6 +204,92 @@ public sealed class ConferenciaDaListaDoResultadoTests
         await ExigirNenhumaLeituraAsync();
     }
 
+    [Theory(DisplayName = "O documento sem pares de assinados é recusado")]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Conferir_DocumentoSemAssinados_Recusa(bool listaVazia)
+    {
+        DocumentoDoResultado documento = await ProntoAsync();
+        ArquivoAssinadoDoAto[]? pares = listaVazia ? [] : null;
+        ListaDoResultadoConferida lista = await ConferirAsync(Comando(documento.Id) with { ArquivosAssinados = pares });
+        FieldError recusa = lista.Recusas.Should().ContainSingle().Subject;
+        recusa.Field.Should().Be(Campo);
+        recusa.Error.Should().Be(new DomainError(PublicacaoDoResultadoErrorCodes.SemArquivoAssinado, "Faltam os arquivos assinados de 2 das 2 partes das listas."));
+    }
+
+    [Fact(DisplayName = "Todas as posições repetidas são recusadas e a outra parte é indicada como faltante")]
+    public async Task Conferir_ParteRepetida_RecusaTodasAsPosicoesEAOutraFalta()
+    {
+        DocumentoDoResultado documento = await ProntoAsync();
+        Guid parte = documento.Arquivos.First(static arquivo => arquivo.Formato == FormatoDeDocumento.Pdf).Id;
+        ArquivoAssinadoDoAto par = new(parte, Guid.NewGuid());
+        ListaDoResultadoConferida lista = await ConferirAsync(Comando(documento.Id) with { ArquivosAssinados = [par, par, par] });
+        Causas(lista).Should().Equal(
+            ("arquivosAssinados[0].arquivoId", PublicacaoDoResultadoErrorCodes.ArquivoInformadoInvalido),
+            ("arquivosAssinados[1].arquivoId", PublicacaoDoResultadoErrorCodes.ArquivoInformadoInvalido),
+            ("arquivosAssinados[2].arquivoId", PublicacaoDoResultadoErrorCodes.ArquivoInformadoInvalido),
+            (Campo, PublicacaoDoResultadoErrorCodes.SemArquivoAssinado));
+        lista.Recusas[^1].Error.Message.Should().Be("Faltam os arquivos assinados de 1 das 2 partes das listas.");
+    }
+
+    [Fact(DisplayName = "O par inválido e a falta das partes são informados juntos")]
+    public async Task Conferir_ParInvalidoEFaltas_RecusaAmbos()
+    {
+        DocumentoDoResultado documento = await ProntoAsync();
+        ListaDoResultadoConferida lista = await ConferirAsync(Comando(documento.Id) with { ArquivosAssinados = [new(Guid.NewGuid(), Guid.NewGuid())] });
+        Causas(lista).Should().Equal(
+            ("arquivosAssinados[0].arquivoId", PublicacaoDoResultadoErrorCodes.ArquivoInformadoInvalido),
+            (Campo, PublicacaoDoResultadoErrorCodes.SemArquivoAssinado));
+    }
+
+    [Fact(DisplayName = "Pares repetidos, parte inválida e assinado substituído são recusados na ordem")]
+    public async Task Conferir_ParesInvalidos_RecusaNaOrdem()
+    {
+        DocumentoDoResultado documento = await ProntoAsync();
+        Guid[] partes = [.. documento.Arquivos.Where(static arquivo => arquivo.Formato == FormatoDeDocumento.Pdf).Select(static arquivo => arquivo.Id)];
+        ArquivoAssinadoDoAto repetido = new(partes[0], Guid.NewGuid());
+        ArquivoAssinadoDoAto[] pares = [repetido, new(Guid.NewGuid(), Guid.NewGuid()), repetido, new(partes[1], Guid.NewGuid())];
+        ListaDoResultadoConferida lista = await ConferirAsync(Comando(documento.Id) with { ArquivosAssinados = pares });
+        Causas(lista).Should().Equal(
+            ("arquivosAssinados[0].arquivoId", PublicacaoDoResultadoErrorCodes.ArquivoInformadoInvalido),
+            ("arquivosAssinados[1].arquivoId", PublicacaoDoResultadoErrorCodes.ArquivoInformadoInvalido),
+            ("arquivosAssinados[2].arquivoId", PublicacaoDoResultadoErrorCodes.ArquivoInformadoInvalido),
+            ("arquivosAssinados[3].assinadoId", PublicacaoDoResultadoErrorCodes.ArquivoAssinadoSubstituido));
+    }
+
+    [Fact(DisplayName = "O arquivo assinado que não é o último confirmado é recusado")]
+    public async Task Conferir_AssinadoDiferente_Recusa()
+    {
+        DocumentoDoResultado documento = await ProntoAsync();
+        ArquivoAssinadoDoAto[] pares = Assinar(documento);
+        pares[0] = pares[0] with { AssinadoId = Guid.NewGuid() };
+        ListaDoResultadoConferida lista = await ConferirAsync(Comando(documento.Id) with { ArquivosAssinados = pares });
+        Causas(lista).Should().Equal(("arquivosAssinados[0].assinadoId", PublicacaoDoResultadoErrorCodes.ArquivoAssinadoSubstituido));
+    }
+
+    [Fact(DisplayName = "O assinado anterior é recusado depois que outro é confirmado")]
+    public async Task Conferir_AssinadoAnterior_Recusa()
+    {
+        DocumentoDoResultado documento = await ProntoAsync();
+        ArquivoAssinadoDoAto[] anteriores = Assinar(documento);
+        Assinar(documento);
+        ListaDoResultadoConferida lista = await ConferirAsync(Comando(documento.Id) with { ArquivosAssinados = anteriores });
+        Causas(lista).Should().Equal(
+            ("arquivosAssinados[0].assinadoId", PublicacaoDoResultadoErrorCodes.ArquivoAssinadoSubstituido),
+            ("arquivosAssinados[1].assinadoId", PublicacaoDoResultadoErrorCodes.ArquivoAssinadoSubstituido));
+    }
+
+    [Fact(DisplayName = "O nome enviado igual ao nome de arquivo do resultado é recusado junto das demais causas")]
+    public async Task Conferir_NomeRepetidoEFaltas_RecusaAmbos()
+    {
+        DocumentoDoResultado documento = await ProntoAsync();
+        ResultadoDosDocumentos enviados = new([], null) { NomesDosAnexos = [("anexos[0].nome", "Resultado preliminar – Anexo I.pdf")] };
+        ListaDoResultadoConferida lista = await ConferirAsync(Comando(documento.Id), documentos: enviados);
+        Causas(lista).Should().Equal(
+            (Campo, PublicacaoDoResultadoErrorCodes.SemArquivoAssinado),
+            ("anexos[0].nome", AtoDoProcessoErrorCodes.AnexoNomeRepetido));
+    }
+
     [Fact(DisplayName = "Com o cálculo recusado, o documento não é conferido, e o assinante enviado junto com ele é recusado")]
     public async Task Conferir_CalculoRecusado_NaoLeODocumento()
     {
@@ -224,13 +316,14 @@ public sealed class ConferenciaDaListaDoResultadoTests
         DocumentoPrincipalId: Guid.CreateVersion7(), DocumentoDoResultadoId: documentoId);
 
     private Task<ListaDoResultadoConferida> ConferirAsync(
-        PublicarProdutoDoEditalCommand comando, CalculoNaPublicacaoConferido? calculo = null, DateTimeOffset? instante = null)
+        PublicarProdutoDoEditalCommand comando, CalculoNaPublicacaoConferido? calculo = null, DateTimeOffset? instante = null,
+        ResultadoDosDocumentos? documentos = null)
     {
         ConferenciaDaListaDoResultado conferencia = new(_cenario.Documentos,
-            new ConferenciaDoDocumentoNaPublicacao(new(Substitute.For<ILeituraNoMesmoInstante>(), new(_cenario.Origem()))), _arquivos);
+            new ConferenciaDoDocumentoNaPublicacao(new(Substitute.For<ILeituraNoMesmoInstante>(), new(_cenario.Origem())), _arquivos), _arquivos);
         EstadoDoPedidoConferido estado = new(null!, new InstanteDoComando(instante ?? NaPublicacao, new DateOnly(2027, 1, 20)));
         PedidoDoAtoConferido pedido = new(comando,
-            PedidoDoAtoDoProcesso.De(comando, ConferenciaDaListaDoResultado.RecusasDaForma(comando)), estado, [], ResultadoDosDocumentos.NaoLido);
+            PedidoDoAtoDoProcesso.De(comando, ConferenciaDaListaDoResultado.RecusasDaForma(comando)), estado, [], documentos ?? ResultadoDosDocumentos.NaoLido);
         return conferencia.ConferirAsync(
             comando, pedido, calculo ?? new([], new(_cenario.Calculo.Id, _cenario.Item)), CancellationToken.None);
     }
@@ -253,6 +346,24 @@ public sealed class ConferenciaDaListaDoResultadoTests
         DocumentoDoResultado documento = await PedidoAsync();
         Concluir(documento).Should().BeTrue();
         return documento;
+    }
+
+    private ArquivoAssinadoDoAto[] Assinar(DocumentoDoResultado documento)
+    {
+        FakeTimeProvider relogio = new(NaPublicacao);
+        DocumentoAPublicar[] assinados = [.. _gravados.Where(static arquivo => arquivo.Formato == FormatoDeDocumento.Pdf)
+            .Select(arquivo => AssinarArquivo(arquivo, relogio))];
+        _arquivos.ListarAssinadosDosArquivosAsync(Arg.Any<Guid>(), Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns(assinados);
+        return [.. documento.Arquivos.Where(static arquivo => arquivo.Formato == FormatoDeDocumento.Pdf)
+            .Select(arquivo => new ArquivoAssinadoDoAto(arquivo.Id, assinados.Single(assinado => assinado.ArquivoGeradoId == arquivo.DocumentoAPublicarId).Id))];
+    }
+
+    private static DocumentoAPublicar AssinarArquivo(DocumentoAPublicar gerado, FakeTimeProvider relogio)
+    {
+        DocumentoAPublicar assinado = DocumentoAPublicar.IniciarAssinado(gerado, relogio, TimeSpan.FromMinutes(15));
+        assinado.EnviarParaVerificacao("\"ficticio\"").IsSuccess.Should().BeTrue();
+        assinado.RegistrarVerificado(2048, new string('e', 64), relogio.GetUtcNow(), assinado.ChaveDefinitivaPrevista, true).Should().BeTrue();
+        return assinado;
     }
 
     private bool Concluir(DocumentoDoResultado documento) => documento.Concluir(
