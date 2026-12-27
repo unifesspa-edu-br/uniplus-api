@@ -74,7 +74,7 @@ internal sealed class HabilitacaoDoRecurso : IRegistroCodecsEnvelope
     {
         _comOCandidato = comOCandidato;
         _nomeIdentificador = nomeIdentificador;
-        _edital = new(coleta => ComGrupoFamiliar(coleta, comOCandidato, nomeIdentificador), Acrescentar);
+        _edital = new(coleta => ComGrupoFamiliar(coleta, comOCandidato, nomeIdentificador), ExigenciasDaHabilitacao);
         _encaminhada = encaminhada && !semEnvio;
         _semEnvio = semEnvio;
         _retificada = retificada;
@@ -93,6 +93,11 @@ internal sealed class HabilitacaoDoRecurso : IRegistroCodecsEnvelope
     internal Guid ConvocacaoId { get; } = Guid.CreateVersion7();
 
     internal Guid MotivoId => _motivo.Id;
+
+    internal bool DoisDocumentosNaMesmaComprovacao { get; set; }
+
+    internal void RecusarDoisDocumentosDaMesmaComprovacao() => ItensDoParecer
+        .ListarAsync(_parecerId, Arg.Any<CancellationToken>()).Returns([NaoAceito(Identidade), NaoAceito(Residencia)]);
 
     internal static IReadOnlyList<(string GrupoCodigo, string MembroId)> Familia { get; } = [(Grupo, PrimeiraPessoa), (Grupo, SegundaPessoa)];
 
@@ -286,6 +291,20 @@ internal sealed class HabilitacaoDoRecurso : IRegistroCodecsEnvelope
             .Returns(new ConteudoDoParecer(parecer.Id, Deferida: false, null, null));
 
         return parecer.Id;
+    }
+
+    private ExigenciasDeclaradas ExigenciasDaHabilitacao(ExigenciasDeclaradas doEdital)
+    {
+        ExigenciasDeclaradas exigencias = Acrescentar(doEdital);
+        if (!DoisDocumentosNaMesmaComprovacao)
+        {
+            return exigencias;
+        }
+
+        RegraDeComprovacao[] regras = [.. exigencias.RegrasDeComprovacao.Where(r => r.DocumentoExigidoId == Identidade || r.DocumentoExigidoId == Residencia)];
+        RegraDeComprovacao grupo = RegraDeComprovacao.ReidratarGrupo(
+            Guid.CreateVersion7(), 200, new(FormaDeComprovacao.QuantidadeMinimaDeItens, 2, null), [], regras, null);
+        return new(exigencias.DocumentosExigidos, [.. exigencias.RegrasDeComprovacao.Except(regras), grupo]);
     }
 
     private static ExigenciasDeclaradas Acrescentar(ExigenciasDeclaradas doEdital)
