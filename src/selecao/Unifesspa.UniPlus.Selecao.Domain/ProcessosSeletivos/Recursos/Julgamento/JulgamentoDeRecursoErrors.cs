@@ -30,10 +30,10 @@ public static class JulgamentoDeRecursoErrors
     public static DomainError JulgamentoConcluido() => new(JulgamentoDeRecursoErrorCodes.JulgamentoConcluido, "Este julgamento já tem decisão.");
     public static DomainError VotacaoEmCurso() => new(JulgamentoDeRecursoErrorCodes.VotacaoEmCurso, "A decisão só pode ser registrada depois do encerramento da votação.");
     public static DomainError DeferimentoSemMelhora() => new(JulgamentoDeRecursoErrorCodes.DeferimentoSemMelhora,
-        "O recurso seria deferido, mas o sistema ainda não registra a melhora do resultado. A decisão não foi gravada, e o recurso "
-        + "continua aberto. Para dar razão ao recurso, deixe o julgamento aberto: quando o sistema passar a aceitar a correção, "
-        + "devolva a proposta e registre outra, com a correção. Para indeferir: na banca que vota, devolva a proposta, registre "
-        + "outra e vote de novo; na banca em que uma só pessoa decide, escolha um motivo desfavorável.");
+        "O recurso seria deferido, mas a proposta registrada não melhora o resultado. A decisão não foi gravada. "
+        + "Para dar razão ao recurso, devolva a proposta e registre outra, com a correção que melhora o resultado; se essa correção não puder "
+        + "ser informada na proposta, deixe o julgamento aberto. Para indeferir: na banca que vota, devolva a proposta, registre outra e vote "
+        + "de novo; na banca em que uma só pessoa decide, escolha um motivo desfavorável.");
     public static DomainError MotivoNaoInformado() => new(JulgamentoDeRecursoErrorCodes.MotivoNaoInformado, "Informe o motivo da decisão.");
     public static DomainError MotivoNaoAceito() => new(JulgamentoDeRecursoErrorCodes.MotivoNaoAceito, "O motivo não está na lista do edital para esta decisão.");
     public static DomainError MotivoDeFaltaDeEnvioIndisponivel() => new(JulgamentoDeRecursoErrorCodes.MotivoDeFaltaDeEnvioIndisponivel,

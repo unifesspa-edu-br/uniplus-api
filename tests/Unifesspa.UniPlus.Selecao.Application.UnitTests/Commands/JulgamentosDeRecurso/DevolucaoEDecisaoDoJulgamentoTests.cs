@@ -304,10 +304,10 @@ public sealed class DevolucaoEDecisaoDoJulgamentoTests
     }
 
     private const string DetalheSemMelhora =
-        "O recurso seria deferido, mas o sistema ainda não registra a melhora do resultado. A decisão não foi gravada, e o recurso "
-        + "continua aberto. Para dar razão ao recurso, deixe o julgamento aberto: quando o sistema passar a aceitar a correção, "
-        + "devolva a proposta e registre outra, com a correção. Para indeferir: na banca que vota, devolva a proposta, registre "
-        + "outra e vote de novo; na banca em que uma só pessoa decide, escolha um motivo desfavorável.";
+        "O recurso seria deferido, mas a proposta registrada não melhora o resultado. A decisão não foi gravada. "
+        + "Para dar razão ao recurso, devolva a proposta e registre outra, com a correção que melhora o resultado; "
+        + "se essa correção não puder ser informada na proposta, deixe o julgamento aberto. Para indeferir: na banca que vota, "
+        + "devolva a proposta, registre outra e vote de novo; na banca em que uma só pessoa decide, escolha um motivo desfavorável.";
 
     private static IEnumerable<(string? Campo, string Codigo)> Recusas(IReadOnlyList<FieldError> recusas) =>
         recusas.Select(static recusa => (recusa.Field, recusa.Error.Code));
