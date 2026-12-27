@@ -16160,13 +16160,14 @@
       "codigo": "uniplus.selecao.banca.criterio_de_atribuicao_do_recurso_nao_se_aplica",
       "requisitos": [],
       "oQueAconteceu": [
-        "A banca não julga recurso, mas declara um critério de atribuição ligado a quem avaliou."
+        "A banca declara um critério de atribuição ligado a quem avaliou, mas não julga recurso de primeira instância por uma só pessoa. Ela não julga recurso, julga por votação ou julga somente em segunda instância."
       ],
       "comoResolver": [
-        "Retire o critério ou declare sem preferência."
+        "Retire o critério ou declare `SEM_PREFERENCIA`. Os critérios `QUEM_AVALIOU` e `SOMENTE_OUTRO_AVALIADOR` só se aplicam à banca que julga recurso de primeira instância por uma só pessoa."
       ],
       "ondeAparece": [
-        "Publicação e retificação do processo seletivo"
+        "Publicação e retificação do processo seletivo",
+        "Painel de conformidade"
       ]
     },
     {
@@ -17065,13 +17066,14 @@
       "codigo": "uniplus.selecao.banca.redesignacao_de_recurso_nao_se_aplica",
       "requisitos": [],
       "oQueAconteceu": [
-        "A banca não julga recurso, mas permite à presidência redesigná-lo."
+        "A banca permite à presidência redesignar recurso, mas não o julga em primeira instância por uma só pessoa. Ela não julga recurso, julga por votação ou julga somente em segunda instância."
       ],
       "comoResolver": [
-        "Retire a permissão de redesignar recurso nessa banca."
+        "Retire a permissão de redesignar recurso ou informe que a presidência não pode redesigná-lo. A permissão só se aplica à banca que julga recurso de primeira instância por uma só pessoa."
       ],
       "ondeAparece": [
-        "Publicação e retificação do processo seletivo"
+        "Publicação e retificação do processo seletivo",
+        "Painel de conformidade"
       ]
     },
     {
