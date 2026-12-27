@@ -19590,6 +19590,101 @@
         ]
       }
     },
+    "/api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/manifestacao-de-interesse": {
+      "get": {
+        "tags": [
+          "ManifestacaoDeInteresseDaFase"
+        ],
+        "operationId": "ObterManifestacaoDeInteresseDaFase",
+        "parameters": [
+          {
+            "name": "processoSeletivoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "faseId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/vnd.uniplus.manifestacao-de-interesse-da-fase.v1\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManifestacaoDeInteresseDaFaseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "Not Acceptable",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
     "/api/selecao/processos-seletivos/{id}/inscricao/manifestacao-de-interesse": {
       "get": {
         "tags": [
@@ -54237,6 +54332,24 @@
           }
         }
       },
+      "ManifestacaoDeInteresseDaFaseDto": {
+        "required": [
+          "manifestacaoDeInteresse"
+        ],
+        "type": "object",
+        "properties": {
+          "manifestacaoDeInteresse": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ManifestacaoDeInteresse"
+              }
+            ]
+          }
+        }
+      },
       "ManifestacaoDeInteresseDoCandidatoDto": {
         "required": [
           "situacaoSemChamada",
@@ -65898,6 +66011,9 @@
     },
     {
       "name": "ListaDeConferenciaDaAnalise"
+    },
+    {
+      "name": "ManifestacaoDeInteresseDaFase"
     },
     {
       "name": "ManifestacaoDeInteresseDoCandidato"
