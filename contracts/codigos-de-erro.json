@@ -6717,6 +6717,21 @@
       "titulo": "O arquivo excede o tamanho máximo da exigência"
     },
     {
+      "codigo": "uniplus.selecao.documento_do_resultado.arquivo_apagado",
+      "status": 422,
+      "titulo": "Arquivo não disponível"
+    },
+    {
+      "codigo": "uniplus.selecao.documento_do_resultado.arquivo_assinado_substituido",
+      "status": 422,
+      "titulo": "Arquivo assinado substituído"
+    },
+    {
+      "codigo": "uniplus.selecao.documento_do_resultado.arquivo_informado_invalido",
+      "status": 422,
+      "titulo": "Arquivo informado inválido"
+    },
+    {
       "codigo": "uniplus.selecao.documento_do_resultado.assinante_definido_na_geracao",
       "status": 422,
       "titulo": "Quem assina vem do documento do resultado"
@@ -6745,6 +6760,11 @@
       "codigo": "uniplus.selecao.documento_do_resultado.resultado_ja_publicado",
       "status": 409,
       "titulo": "Resultado já publicado"
+    },
+    {
+      "codigo": "uniplus.selecao.documento_do_resultado.sem_arquivo_assinado",
+      "status": 422,
+      "titulo": "Faltam arquivos assinados"
     },
     {
       "codigo": "uniplus.selecao.documento_exigido.aplicabilidade_obrigatoria",

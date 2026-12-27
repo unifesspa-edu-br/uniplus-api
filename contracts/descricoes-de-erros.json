@@ -22235,6 +22235,45 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.documento_do_resultado.arquivo_apagado",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O arquivo não está mais disponível. O PDF gerado deixa de estar disponível quando o documento é publicado."
+      ],
+      "comoResolver": [
+        "Consulte o ato publicado."
+      ],
+      "ondeAparece": [
+        "Abertura de um arquivo do documento do resultado"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.documento_do_resultado.arquivo_assinado_substituido",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O arquivo assinado informado não é o último confirmado da parte."
+      ],
+      "comoResolver": [
+        "Consulte os arquivos do documento e informe o último assinado confirmado da parte."
+      ],
+      "ondeAparece": [
+        "Publicação do resultado"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.documento_do_resultado.arquivo_informado_invalido",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O arquivo informado não é uma parte em PDF do documento ou foi informado mais de uma vez."
+      ],
+      "comoResolver": [
+        "Informe cada parte em PDF do documento uma única vez."
+      ],
+      "ondeAparece": [
+        "Publicação do resultado"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.documento_do_resultado.assinante_definido_na_geracao",
       "requisitos": [],
       "oQueAconteceu": [
@@ -22316,6 +22355,20 @@
       ],
       "ondeAparece": [
         "Geração do documento do resultado"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.documento_do_resultado.sem_arquivo_assinado",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "Faltam arquivos assinados de partes do documento."
+      ],
+      "comoResolver": [
+        "Envie e informe um arquivo assinado para cada parte em PDF."
+      ],
+      "ondeAparece": [
+        "Publicação do resultado",
+        "Consulta do que impede publicar o resultado"
       ]
     },
     {
