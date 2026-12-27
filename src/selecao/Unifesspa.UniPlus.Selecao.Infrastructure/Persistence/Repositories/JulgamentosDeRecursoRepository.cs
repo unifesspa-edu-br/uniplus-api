@@ -203,13 +203,13 @@ internal sealed class JulgamentosDeRecursoRepository(
         IQueryable<JulgamentoDeRecurso> julgamentos, SituacaoDoJulgamento? situacao, DateTimeOffset instante)
     {
         IQueryable<Guid> comPrazoEmCurso = ComPrazoEmCurso(instante);
+        IQueryable<JulgamentoDeRecurso> aindaNaoDecididos = julgamentos
+            .Where(julgamento => julgamento.Decisao == null || julgamento.Decisao.DecididaEm > instante);
         return situacao switch
         {
-            SituacaoDoJulgamento.Decidido => julgamentos.Where(static julgamento => julgamento.Decisao != null),
-            SituacaoDoJulgamento.AguardandoFimDoPrazo => julgamentos.Where(julgamento =>
-                julgamento.Decisao == null && comPrazoEmCurso.Contains(julgamento.Id)),
-            SituacaoDoJulgamento.ProntoParaJulgar => julgamentos.Where(julgamento =>
-                julgamento.Decisao == null && !comPrazoEmCurso.Contains(julgamento.Id)),
+            SituacaoDoJulgamento.Decidido => julgamentos.Where(julgamento => julgamento.Decisao != null && julgamento.Decisao.DecididaEm <= instante),
+            SituacaoDoJulgamento.AguardandoFimDoPrazo => aindaNaoDecididos.Where(julgamento => comPrazoEmCurso.Contains(julgamento.Id)),
+            SituacaoDoJulgamento.ProntoParaJulgar => aindaNaoDecididos.Where(julgamento => !comPrazoEmCurso.Contains(julgamento.Id)),
             SituacaoDoJulgamento.AguardandoReexame => julgamentos.Where(static julgamento => false),
             _ => julgamentos,
         };

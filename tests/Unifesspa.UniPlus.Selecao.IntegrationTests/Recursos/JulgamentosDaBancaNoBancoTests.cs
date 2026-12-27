@@ -9,6 +9,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Kernel.Pagination;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
 
@@ -69,14 +70,48 @@ public sealed class JulgamentosDaBancaNoBancoTests(ProcessoSeletivoDbFixture fix
         volta.Itens.Select(static julgamento => julgamento.Id).Should().Equal(primeiro.Id, segundo.Id);
     }
 
+    [Fact(DisplayName = "A decisão entre páginas não retira o julgamento da lista de prontos")]
+    public async Task DecisaoEntrePaginas_ContinuaProntoNoInstanteDaLista()
+    {
+        await using CenarioDeDesignacaoParaAutorizacao cenario = await CenarioDeDesignacaoParaAutorizacao.CriarAsync(fixture);
+        Guid banca = cenario.Banca.BancaId;
+        await RecursoEncaminhadoNoBanco.GravarAsync(cenario, banca);
+        JulgamentoDeRecurso segundo = await RecursoEncaminhadoNoBanco.GravarAsync(cenario, banca);
+        PaginaDeJulgamentos primeira = await ListarAsync(cenario.ProcessoId, banca, limite: 1, situacao: SituacaoDoJulgamento.ProntoParaJulgar);
+        await RecursoEncaminhadoNoBanco.DecidirAsync(cenario.Contexto, segundo);
+
+        PaginaDeJulgamentos seguinte = await ListarAsync(cenario.ProcessoId, banca, limite: 1,
+            continuacao: primeira.Proximo, situacao: SituacaoDoJulgamento.ProntoParaJulgar);
+
+        seguinte.Itens.Should().ContainSingle().Which.Id.Should().Be(segundo.Id);
+    }
+
+    [Fact(DisplayName = "A decisão entre páginas não acrescenta o julgamento à lista de decididos")]
+    public async Task DecisaoEntrePaginas_NaoApareceComoDecidido()
+    {
+        await using CenarioDeDesignacaoParaAutorizacao cenario = await CenarioDeDesignacaoParaAutorizacao.CriarAsync(fixture);
+        Guid banca = cenario.Banca.BancaId;
+        JulgamentoDeRecurso primeiro = await RecursoEncaminhadoNoBanco.GravarAsync(cenario, banca);
+        JulgamentoDeRecurso segundo = await RecursoEncaminhadoNoBanco.GravarAsync(cenario, banca);
+        JulgamentoDeRecurso terceiro = await RecursoEncaminhadoNoBanco.GravarAsync(cenario, banca);
+        await RecursoEncaminhadoNoBanco.DecidirAsync(cenario.Contexto, primeiro);
+        await RecursoEncaminhadoNoBanco.DecidirAsync(cenario.Contexto, segundo);
+        PaginaDeJulgamentos pagina = await ListarAsync(cenario.ProcessoId, banca, limite: 1, situacao: SituacaoDoJulgamento.Decidido);
+        await RecursoEncaminhadoNoBanco.DecidirAsync(cenario.Contexto, terceiro);
+
+        PaginaDeJulgamentos seguinte = await ListarAsync(cenario.ProcessoId, banca, limite: 1, continuacao: pagina.Proximo, situacao: SituacaoDoJulgamento.Decidido);
+        seguinte.Itens.Should().ContainSingle().Which.Id.Should().Be(segundo.Id);
+        seguinte.Proximo.Should().BeNull();
+    }
+
     /// <summary>Lê em um contexto próprio e exige que nada seja decifrado nem fique rastreado.</summary>
     private async Task<PaginaDeJulgamentos> ListarAsync(Guid processoId, Guid bancaId, int limite = 10, (string SortKey, Guid Id)? continuacao = null,
-        PaginationDirection direcao = PaginationDirection.Next)
+        PaginationDirection direcao = PaginationDirection.Next, SituacaoDoJulgamento? situacao = null)
     {
         await using UniPlusDbContext contexto = fixture.CreateDbContext();
         IUniPlusEncryptionService cifra = Substitute.For<IUniPlusEncryptionService>();
         PaginaDeJulgamentos pagina = await new JulgamentosDeRecursoRepository(contexto, cifra, Substitute.For<IUniPlusBlindIndexService>())
-            .ListarDaBancaAsync(processoId, bancaId, new(Situacao: null, DateTimeOffset.UtcNow),
+            .ListarDaBancaAsync(processoId, bancaId, new(situacao, DateTimeOffset.UtcNow),
                 new(continuacao?.SortKey, continuacao?.Id, limite, direcao, IncluirTotal: false));
 
         cifra.ReceivedCalls().Should().BeEmpty();

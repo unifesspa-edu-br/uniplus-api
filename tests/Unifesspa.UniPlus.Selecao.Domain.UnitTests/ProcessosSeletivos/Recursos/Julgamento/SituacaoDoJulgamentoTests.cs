@@ -37,6 +37,18 @@ public sealed class SituacaoDoJulgamentoTests
         julgamento.Julgamento.SituacaoEm(ComReexame, BancaDeTeste.Dia(2)).Should().Be(SituacaoDoJulgamento.Decidido);
     }
 
+    [Theory(DisplayName = "A decisão só altera a situação a partir do instante em que foi tomada")]
+    [InlineData(-1, SituacaoDoJulgamento.ProntoParaJulgar)]
+    [InlineData(0, SituacaoDoJulgamento.Decidido)]
+    [InlineData(1, SituacaoDoJulgamento.Decidido)]
+    public void DecisaoPosteriorAoInstante_NaoAlteraSituacao(int ticks, SituacaoDoJulgamento esperada)
+    {
+        JulgamentoDeTeste julgamento = new();
+        DateTimeOffset decididaEm = julgamento.Concluir().DecididaEm;
+
+        julgamento.Julgamento.SituacaoEm(SemReexame, decididaEm.AddTicks(ticks)).Should().Be(esperada);
+    }
+
     [Theory(DisplayName = "Com vários recursos, o prazo do julgamento é o que termina por último, em qualquer ordem de chegada")]
     [InlineData(1, 3)]
     [InlineData(3, 1)]
@@ -72,5 +84,5 @@ public sealed class SituacaoDoJulgamentoTests
         return recorrida.Id;
     }
 
-    private static PrazoDaDecisaoRecorrida Prazo(int diaDoFim) => new(BancaDeTeste.Dia(diaDoFim), Guid.CreateVersion7());
+    private static PrazoDaDecisaoRecorrida Prazo(int diaDoFim) => new(BancaDeTeste.Dia(diaDoFim), BancaDeTeste.Dia(diaDoFim), Guid.CreateVersion7());
 }

@@ -93,7 +93,7 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
     public SituacaoDoJulgamento SituacaoEm(InicioDoJulgamento inicio, DateTimeOffset instante)
     {
         ArgumentNullException.ThrowIfNull(inicio);
-        if (Decisao is not null) { return SituacaoDoJulgamento.Decidido; }
+        if (Decisao is { } decisao && decisao.DecididaEm <= instante) { return SituacaoDoJulgamento.Decidido; }
         if (instante < inicio.FimDoPrazo) { return SituacaoDoJulgamento.AguardandoFimDoPrazo; }
         return inicio.DocumentosPorConcluir > 0 ? SituacaoDoJulgamento.AguardandoReexame : SituacaoDoJulgamento.ProntoParaJulgar;
     }

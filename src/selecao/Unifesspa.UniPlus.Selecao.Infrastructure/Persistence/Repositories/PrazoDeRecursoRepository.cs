@@ -47,5 +47,5 @@ internal sealed class PrazoDeRecursoRepository(UniPlusDbContext context) : IPraz
         join recurso in context.RecursosApresentados on decisao.RecursoId equals recurso.Id
         join prazo in context.PrazosDeRecurso on recurso.PrazoDeRecursoId equals prazo.Id
         where ids.Contains(decisao.Id)
-        select new KeyValuePair<Guid, PrazoDaDecisaoRecorrida>(decisao.Id, new(prazo.FimExclusivo, prazo.VersaoConfiguracaoId));
+        select new KeyValuePair<Guid, PrazoDaDecisaoRecorrida>(decisao.Id, new(prazo.InicioDaAdmissao, prazo.FimExclusivo, prazo.VersaoConfiguracaoId));
 }

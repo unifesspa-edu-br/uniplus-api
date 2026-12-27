@@ -132,7 +132,7 @@ public sealed class ListarJulgamentosDeRecursoDaBancaQueryHandlerTests
         _cenario = CenarioDaBancaQueJulga.DeUmaSoPessoa();
         foreach (RecursoDoJulgamento recurso in _cenario.Julgamento.Recursos)
         {
-            _prazoDasDecisoes[recurso.DecisaoRecorridaId] = new(Fim, _cenario.VersaoRegente.Id);
+            _prazoDasDecisoes[recurso.DecisaoRecorridaId] = new(Fim, Fim, _cenario.VersaoRegente.Id);
         }
 
         NaBanca(_cenario.Julgamento);
@@ -162,7 +162,7 @@ public sealed class ListarJulgamentosDeRecursoDaBancaQueryHandlerTests
         _cenario = CenarioDaBancaQueJulga.DeUmaChamada();
         JulgamentoDeRecurso deOutraPessoa = ComRecursos(JulgamentoDeRecurso.Abrir(
             _cenario.Julgamento.ProcessoSeletivoId, Guid.CreateVersion7(), _cenario.Julgamento.Contestada, BancaDeTeste.Dia(0)), Fim);
-        _prazoDasDecisoes[_cenario.Julgamento.Recursos[0].DecisaoRecorridaId] = new(Fim, _cenario.VersaoRegente.Id);
+        _prazoDasDecisoes[_cenario.Julgamento.Recursos[0].DecisaoRecorridaId] = new(Fim, Fim, _cenario.VersaoRegente.Id);
         Encaminhados(_cenario.Julgamento, deOutraPessoa);
         _cenario.AnalisesDaChamada((_cenario.Julgamento.InscricaoId, [_cenario.Vice.Pessoa]), (deOutraPessoa.InscricaoId, [new("emissor", "de-fora")]));
         NaBanca(new PaginaDeJulgamentos([], null, null, 1, _relogio.GetUtcNow()));
@@ -241,7 +241,7 @@ public sealed class ListarJulgamentosDeRecursoDaBancaQueryHandlerTests
         _cenario = CenarioDaBancaQueJulga.DeUmaChamada(umaSoPessoa: true);
         foreach (RecursoDoJulgamento recurso in _cenario.Julgamento.Recursos)
         {
-            _prazoDasDecisoes[recurso.DecisaoRecorridaId] = new(Fim, _cenario.VersaoRegente.Id);
+            _prazoDasDecisoes[recurso.DecisaoRecorridaId] = new(Fim, Fim, _cenario.VersaoRegente.Id);
         }
 
         _julgamentos.ListarEncaminhadosABancaAsync(_cenario.Julgamento.ProcessoSeletivoId, CenarioDaBancaQueJulga.BancaId, Arg.Any<CancellationToken>())
@@ -276,7 +276,7 @@ public sealed class ListarJulgamentosDeRecursoDaBancaQueryHandlerTests
         foreach (DateTimeOffset fim in fins)
         {
             DecisaoContestadaNoRecurso recorrida = DecisaoRecorridaDeTeste.Do(julgamento);
-            _prazoDasDecisoes[recorrida.Id] = new(fim, Guid.CreateVersion7());
+            _prazoDasDecisoes[recorrida.Id] = new(fim, fim, Guid.CreateVersion7());
             julgamento.Receber(recorrida);
         }
 

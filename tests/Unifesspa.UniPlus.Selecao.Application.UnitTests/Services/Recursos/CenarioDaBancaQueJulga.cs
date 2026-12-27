@@ -266,7 +266,7 @@ internal sealed class CenarioDaBancaQueJulga
     {
         JulgamentoDeRecurso destino = julgamento ?? Julgamento;
         DecisaoContestadaNoRecurso recorrida = DecisaoRecorridaDeTeste.Do(destino);
-        _prazoDasDecisoes[recorrida.Id] = new(fimDoPrazo, VersaoRegente.Id);
+        _prazoDasDecisoes[recorrida.Id] = new(fimDoPrazo, fimDoPrazo, VersaoRegente.Id);
         destino.Receber(recorrida);
     }
 

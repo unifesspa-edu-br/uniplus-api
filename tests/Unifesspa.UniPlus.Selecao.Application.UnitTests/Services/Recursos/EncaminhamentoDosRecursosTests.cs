@@ -132,6 +132,21 @@ public sealed class EncaminhamentoDosRecursosTests
         julgamento.EncaminhamentoAtual?.VersaoRegenteId.Should().Be(nova);
     }
 
+    [Fact(DisplayName = "O período aberto depois rege mesmo quando termina antes")]
+    public async Task PeriodoPosteriorQueTerminaAntes_RegeOJulgamento()
+    {
+        Guid anterior = Guid.CreateVersion7(Fim);
+        Guid posterior = Guid.CreateVersion7(Fim.AddDays(1));
+        JulgamentoDeRecurso julgamento = _cenario.Aberto();
+        _cenario.Recorrer(julgamento, Fim, Fim.AddDays(10), anterior);
+        _cenario.Recorrer(julgamento, Fim.AddDays(1), Fim.AddDays(5), posterior);
+        _cenario.Vigora(julgamento, Psr);
+
+        await _cenario.EncaminharAsync(julgamento);
+
+        julgamento.EncaminhamentoAtual?.VersaoRegenteId.Should().Be(posterior);
+    }
+
     [Theory(DisplayName = "Sem banca, ou com duas, o julgamento aguarda sem erro, e o aviso traz só o processo, o julgamento e o motivo")]
     [InlineData(0, "nenhuma banca apta")]
     [InlineData(2, "mais de uma banca apta")]

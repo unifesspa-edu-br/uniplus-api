@@ -139,10 +139,10 @@ public sealed partial class EncaminhamentoDosRecursos(
     }
 
     // Fora de chamada, a versão que rege os motivos e a deliberação é a do último prazo em que se recorreu, e não a que indicou a
-    // banca. O identificador da versão cresce com o tempo e desempata prazos com o mesmo fim.
+    // banca. O identificador da versão desempata períodos abertos no mesmo instante.
     private static Guid VersaoDoUltimoPrazo(JulgamentoDeRecurso julgamento, IReadOnlyDictionary<Guid, PrazoDaDecisaoRecorrida> prazoDasDecisoes) =>
         julgamento.Recursos.Select(recurso => prazoDasDecisoes[recurso.DecisaoRecorridaId])
-            .OrderBy(static prazo => prazo.FimExclusivo).ThenBy(static prazo => prazo.VersaoConfiguracaoId)
+            .OrderBy(static prazo => prazo.InicioDaAdmissao).ThenBy(static prazo => prazo.VersaoConfiguracaoId)
             .Last().VersaoConfiguracaoId;
 
     // Sem versão vigente nenhuma banca é apta. A versão que existe e não se deixa ler é defeito: a mensagem repete e fica na fila de erro.
