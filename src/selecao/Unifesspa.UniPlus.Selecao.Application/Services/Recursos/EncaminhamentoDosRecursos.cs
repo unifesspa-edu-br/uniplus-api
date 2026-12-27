@@ -12,16 +12,20 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// Encaminha à banca os julgamentos em curso, sem confirmar a transação. O que já tem banca continua com ela, mesmo que o edital
-/// passe a indicar outra; o que não tem vai à única banca que a configuração vigente permite, ou aguarda. Chame com o processo
+/// passe a indicar outra; o que não tem vai à única banca que pode julgá-lo, ou aguarda. Fora de chamada, quem diz a banca é a
+/// configuração vigente; contra o resultado de uma chamada, a da versão em que a pessoa foi convocada. Chame com o processo
 /// travado e depois de reunir os recursos: a configuração e os prazos são os lidos agora.
 /// </summary>
 public sealed partial class EncaminhamentoDosRecursos(
     IJulgamentosDeRecurso julgamentos,
     IPrazoDeRecursoRepository prazos,
     ConfiguracaoVigenteDoProcesso vigentes,
+    BancasDoRecursoDaChamada bancasDaChamada,
     TimeProvider relogio,
     ILogger<EncaminhamentoDosRecursos> logger)
 {
+    private sealed record Destino(Guid BancaId, Guid VersaoRegenteId);
+
     public async Task EncaminharAsync(
         Guid processoSeletivoId, IReadOnlyList<JulgamentoDeRecurso> emCurso, CancellationToken cancellationToken)
     {
@@ -30,13 +34,14 @@ public sealed partial class EncaminhamentoDosRecursos(
 
         DateTimeOffset instante = relogio.GetUtcNow();
         IReadOnlyDictionary<Guid, PrazoDaDecisaoRecorrida> prazoDasDecisoes = await LerPrazosAsync(emCurso, cancellationToken).ConfigureAwait(false);
-        bool algumSemBanca = emCurso.Any(static julgamento => julgamento.EncaminhamentoAtual is null);
-        ConfiguracaoPublicada? vigente = algumSemBanca ? await LerVigenteAsync(processoSeletivoId, instante, cancellationToken).ConfigureAwait(false) : null;
+        bool precisaDaVigente = emCurso.Any(static julgamento => julgamento is { EncaminhamentoAtual: null, ChamadaId: null });
+        ConfiguracaoPublicada? vigente = precisaDaVigente ? await LerVigenteAsync(processoSeletivoId, instante, cancellationToken).ConfigureAwait(false) : null;
         foreach (JulgamentoDeRecurso julgamento in emCurso)
         {
-            if (BancaPara(julgamento, vigente) is not { } banca) { continue; }
-            Encaminhar(julgamento, banca, VersaoDoUltimoPrazo(julgamento, prazoDasDecisoes), instante);
-            await julgamentos.PrepararGravacaoAsync(julgamento, cancellationToken).ConfigureAwait(false);
+            Destino? destino = julgamento.ChamadaId is null
+                ? DestinoForaDeChamada(julgamento, vigente, prazoDasDecisoes)
+                : await DestinoNaChamadaAsync(julgamento, cancellationToken).ConfigureAwait(false);
+            if (destino is not null) { await EncaminharAoDestinoAsync(julgamento, destino, instante, cancellationToken).ConfigureAwait(false); }
         }
     }
 
@@ -44,10 +49,15 @@ public sealed partial class EncaminhamentoDosRecursos(
         IReadOnlyList<JulgamentoDeRecurso> emCurso, CancellationToken cancellationToken) => prazos.ObterPrazosDasDecisoesAsync(
             [.. emCurso.SelectMany(static julgamento => julgamento.Recursos).Select(static recurso => recurso.DecisaoRecorridaId)], cancellationToken);
 
-    private Guid? BancaPara(JulgamentoDeRecurso julgamento, ConfiguracaoPublicada? vigente)
-    {
-        if (julgamento.EncaminhamentoAtual is { } atual) { return atual.BancaId; }
+    private Destino? DestinoForaDeChamada(
+        JulgamentoDeRecurso julgamento, ConfiguracaoPublicada? vigente,
+        IReadOnlyDictionary<Guid, PrazoDaDecisaoRecorrida> prazoDasDecisoes) =>
+        (julgamento.EncaminhamentoAtual?.BancaId ?? UnicaBancaPossivel(julgamento, vigente)) is { } banca
+            ? new(banca, VersaoDoUltimoPrazo(julgamento, prazoDasDecisoes))
+            : null;
 
+    private Guid? UnicaBancaPossivel(JulgamentoDeRecurso julgamento, ConfiguracaoPublicada? vigente)
+    {
         IReadOnlyList<Guid> possiveis = vigente is null
             ? []
             : EscolhaDaBancaDoRecurso.BancasPossiveis(
@@ -58,17 +68,44 @@ public sealed partial class EncaminhamentoDosRecursos(
         return null;
     }
 
-    private static void Encaminhar(JulgamentoDeRecurso julgamento, Guid banca, Guid versaoRegente, DateTimeOffset instante)
+    // A banca escolhida e a versão da chamada não mudam. Sem banca ainda, a única que atende a pessoa só a recebe quando isso não
+    // depende de saber quem a avaliou nem o que ela comprova.
+    private async Task<Destino?> DestinoNaChamadaAsync(JulgamentoDeRecurso julgamento, CancellationToken cancellationToken)
     {
-        Result<EncaminhamentoDoRecurso> encaminhamento = julgamento.Encaminhar(banca, versaoRegente, instante);
+        if (julgamento.EncaminhamentoAtual is { } atual) { return new(atual.BancaId, atual.VersaoRegenteId); }
+
+        BancasDoRecurso? bancas = await bancasDaChamada.LerAsync(julgamento, cancellationToken).ConfigureAwait(false);
+        if (bancas is { QueAtendem: [{ ImpedeQuemAvaliouDeJulgarORecurso: not true, CandidatosAtendidos.Count: 0 } unica] })
+        {
+            return new(unica.Id, bancas.VersaoConfiguracaoId);
+        }
+
+        LogSemEncaminhamento(logger, julgamento.ProcessoSeletivoId, julgamento.Id, PorQueAguarda(bancas));
+        return null;
+    }
+
+    private static string PorQueAguarda(BancasDoRecurso? bancas) => bancas?.QueAtendem switch
+    {
+        null => "convocação não encontrada",
+        [] or [{ CandidatosAtendidos.Count: > 0 }] => "nenhuma banca apta",
+        [_] => "falta saber quem avaliou a pessoa",
+        _ => "mais de uma banca apta",
+    };
+
+    private async Task EncaminharAoDestinoAsync(
+        JulgamentoDeRecurso julgamento, Destino destino, DateTimeOffset instante, CancellationToken cancellationToken)
+    {
+        Result<EncaminhamentoDoRecurso> encaminhamento = julgamento.Encaminhar(destino.BancaId, destino.VersaoRegenteId, instante);
         if (encaminhamento.IsFailure)
         {
             throw new InvalidOperationException($"O julgamento {julgamento.Id} não pôde ser encaminhado ({encaminhamento.Error?.Code}).");
         }
+
+        await julgamentos.PrepararGravacaoAsync(julgamento, cancellationToken).ConfigureAwait(false);
     }
 
-    // A versão que rege os motivos e a deliberação é a do último prazo em que se recorreu, e não a que indicou a banca. O
-    // identificador da versão cresce com o tempo e desempata prazos com o mesmo fim.
+    // Fora de chamada, a versão que rege os motivos e a deliberação é a do último prazo em que se recorreu, e não a que indicou a
+    // banca. O identificador da versão cresce com o tempo e desempata prazos com o mesmo fim.
     private static Guid VersaoDoUltimoPrazo(JulgamentoDeRecurso julgamento, IReadOnlyDictionary<Guid, PrazoDaDecisaoRecorrida> prazoDasDecisoes) =>
         julgamento.Recursos.Select(recurso => prazoDasDecisoes[recurso.DecisaoRecorridaId])
             .OrderBy(static prazo => prazo.FimExclusivo).ThenBy(static prazo => prazo.VersaoConfiguracaoId)

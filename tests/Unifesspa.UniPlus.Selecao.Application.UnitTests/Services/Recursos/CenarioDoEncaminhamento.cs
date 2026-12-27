@@ -5,6 +5,7 @@ using Microsoft.Extensions.Time.Testing;
 using NSubstitute;
 
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
+using Unifesspa.UniPlus.Ingresso.Contracts;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Events.Recursos;
 using Unifesspa.UniPlus.Selecao.Application.Services;
@@ -18,7 +19,10 @@ using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Recursos.Jul
 using Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
-/// <summary>Os recursos contra a classificação de um processo, com o edital que o teste põe em vigor e o prazo de cada recurso.</summary>
+/// <summary>
+/// Os recursos de um processo, com o edital que o teste põe em vigor, o prazo de cada recurso e, nos recursos contra o resultado de
+/// uma chamada, a convocação e a versão dela.
+/// </summary>
 internal sealed class CenarioDoEncaminhamento
 {
     private readonly Dictionary<Guid, PrazoDaDecisaoRecorrida> _prazoDasDecisoes = [];
@@ -28,7 +32,9 @@ internal sealed class CenarioDoEncaminhamento
     internal CenarioDoEncaminhamento()
     {
         _prazos.ObterPrazosDasDecisoesAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns(_prazoDasDecisoes);
-        _encaminhamento = new(Julgamentos, _prazos, new ConfiguracaoVigenteDoProcesso(Processos, new EnvelopeCodec()), Relogio, Logger);
+        _encaminhamento = new(
+            Julgamentos, _prazos, new ConfiguracaoVigenteDoProcesso(Processos, new EnvelopeCodec()),
+            new BancasDoRecursoDaChamada(Convocacoes, new ConfiguracaoVigenteDoProcesso(Processos, LeitorDaChamada)), Relogio, Logger);
     }
 
     internal FakeTimeProvider Relogio { get; } = new(RecursoContraAClassificacaoDoPsr.Fim);
@@ -36,6 +42,11 @@ internal sealed class CenarioDoEncaminhamento
     internal IJulgamentosDeRecurso Julgamentos { get; } = Substitute.For<IJulgamentosDeRecurso>();
 
     internal IProcessoSeletivoRepository Processos { get; } = Substitute.For<IProcessoSeletivoRepository>();
+
+    internal IConvocacaoReader Convocacoes { get; } = Substitute.For<IConvocacaoReader>();
+
+    /// <summary>Lê as versões das convocações, que o teste monta.</summary>
+    internal IRegistroCodecsEnvelope LeitorDaChamada { get; } = Substitute.For<IRegistroCodecsEnvelope>();
 
     internal IUnitOfWork UnidadeDeTrabalho { get; } = Substitute.For<IUnitOfWork>();
 
@@ -73,8 +84,8 @@ internal sealed class CenarioDoEncaminhamento
         return versao;
     }
 
-    internal Task EncaminharAsync(JulgamentoDeRecurso julgamento) =>
-        _encaminhamento.EncaminharAsync(julgamento.ProcessoSeletivoId, [julgamento], CancellationToken.None);
+    internal Task EncaminharAsync(params JulgamentoDeRecurso[] julgamentos) =>
+        _encaminhamento.EncaminharAsync(julgamentos[0].ProcessoSeletivoId, julgamentos, CancellationToken.None);
 
     /// <summary>Entrega ao consumidor a mensagem do recurso que contesta as decisões informadas.</summary>
     internal Task ConsumirAsync(Guid processoId, params DecisaoContestadaNoRecurso[] semJulgamento)

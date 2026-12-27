@@ -19,7 +19,7 @@ using Xunit;
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.FasesEEtapas.CenarioDeProcesso;
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.FasesEEtapas.RecursosParaQuemJulga;
 
-/// <summary>A que bancas o recurso pode ir pelo que o edital declara. Só com exatamente uma ele é encaminhado sozinho.</summary>
+/// <summary>A que bancas o recurso pode ir pelo que o edital declara. Fora de chamada, só com exatamente uma ele é encaminhado sozinho.</summary>
 public sealed class EscolhaDaBancaDoRecursoTests
 {
     private const string Codigo = "HABILITACAO";
@@ -28,6 +28,8 @@ public sealed class EscolhaDaBancaDoRecursoTests
     private static readonly ProcedimentoDeRecursoDeclarado[] DaHeteroidentificacao = [Procedimento(Heteroidentificacao)];
 
     private static readonly string[] Ofertadas = ["AC", "LB_PPI"];
+
+    private const string ModalidadeDaPessoa = "LB_PPI";
 
     private readonly BancaRequerida _dedicada = DaFase(TipoDeBanca.AnaliseDeRecursos, "recursos_1");
     private readonly BancaRequerida _outraDedicada = DaFase(TipoDeBanca.AnaliseDeRecursos, "recursos_2");
@@ -125,14 +127,62 @@ public sealed class EscolhaDaBancaDoRecursoTests
         PossiveisSoComAmplaConcorrenciaNa(_dedicada, fase).Should().BeEquivalentTo([_dedicada.Id, _outraDedicada.Id]);
     }
 
-    [Fact(DisplayName = "A decisão tomada em uma chamada aguarda, porque segue a versão da chamada")]
-    public void DecisaoDeUmaChamada_NaoTemBanca()
+    [Fact(DisplayName = "A banca da decisão tomada em uma chamada não se escolhe sem a pessoa")]
+    public void BancasPossiveis_ComDecisaoDeUmaChamada_Recusa()
     {
         FaseCronograma fase = FaseComRecurso(Codigo, DaHeteroidentificacao, false, _dedicada).Criar();
-        DecisaoContestada daChamada = DecisaoContestada.Criar(
-            LugarDaDecisao.DaFase(fase.TipoFaseOrigemId), Heteroidentificacao, alvo: null, chamadaId: Guid.CreateVersion7());
 
-        Possiveis(fase, daChamada).Should().BeEmpty();
+        Action escolher = () => Possiveis(fase, DaChamada(LugarDaDecisao.DaFase(fase.TipoFaseOrigemId)));
+
+        escolher.Should().Throw<ArgumentException>();
+    }
+
+    [Fact(DisplayName = "Na chamada, contra a decisão da etapa, vai à banca de recursos da etapa antes da banca da fase")]
+    public void DecisaoDeUmaChamada_ComBancaNaEtapaENaFase_VaiADaEtapa()
+    {
+        BancaDaEtapa daEtapa = BancasDeTeste.DeRecursosDaEtapa();
+        EtapaProcesso etapa = EtapaComRecurso("Entrevista", Codigo, DaHeteroidentificacao, false, daEtapa).Criar();
+        FaseCronograma fase = new ModeloDeFase(Codigo, 1) { Bancas = [_dedicada] }.Criar();
+
+        QueAtendem(fase, DaChamada(LugarDaDecisao.DaEtapa(etapa.Id)), [], etapa).Should().Equal(daEtapa.Id);
+    }
+
+    [Fact(DisplayName = "Na chamada, sem banca de recursos na etapa, a decisão dela vai à banca de recursos da fase")]
+    public void DecisaoDeUmaChamada_SemBancaNaEtapa_VaiADaFase()
+    {
+        EtapaProcesso etapa = EtapaComRecurso("Entrevista", Codigo, DaHeteroidentificacao, false).Criar();
+        FaseCronograma fase = new ModeloDeFase(Codigo, 1) { Bancas = [_dedicada] }.Criar();
+
+        QueAtendem(fase, DaChamada(LugarDaDecisao.DaEtapa(etapa.Id)), [], etapa).Should().Equal(_dedicada.Id);
+    }
+
+    [Fact(DisplayName = "Na chamada, de duas bancas que atendem modalidades diferentes, fica só a da modalidade da pessoa")]
+    public void DecisaoDeUmaChamada_BancasDeModalidadesDiferentes_FicaADaPessoa() =>
+        QueAtendemNaFase([Atende(_dedicada.Chave, "AC"), Atende(_outraDedicada.Chave, ModalidadeDaPessoa)], _dedicada, _outraDedicada)
+            .Should().Equal(_outraDedicada.Id);
+
+    [Fact(DisplayName = "Na chamada, duas bancas que atendem a modalidade da pessoa voltam as duas")]
+    public void DecisaoDeUmaChamada_DuasBancasDaMesmaModalidade_VoltamAsDuas() =>
+        QueAtendemNaFase(
+                [Atende(_dedicada.Chave, ModalidadeDaPessoa), Atende(_outraDedicada.Chave, ModalidadeDaPessoa)], _dedicada, _outraDedicada)
+            .Should().BeEquivalentTo([_dedicada.Id, _outraDedicada.Id]);
+
+    [Fact(DisplayName = "Na chamada, a banca que impede quem avaliou de julgar continua na lista")]
+    public void DecisaoDeUmaChamada_BancaComImpedimento_ContinuaNaLista()
+    {
+        _dedicada.DeclararImpedimentoDeQuemAvaliou(true);
+
+        QueAtendemNaFase([], _dedicada).Should().Equal(_dedicada.Id);
+    }
+
+    [Fact(DisplayName = "Na chamada, a banca da etapa que não atende a modalidade da pessoa não passa o recurso à banca da fase")]
+    public void DecisaoDeUmaChamada_EtapaQueNaoAtende_NaoVaiAFase()
+    {
+        BancaDaEtapa daEtapa = BancasDeTeste.DeRecursosDaEtapa();
+        EtapaProcesso etapa = EtapaComRecurso("Entrevista", Codigo, DaHeteroidentificacao, false, daEtapa).Criar();
+        FaseCronograma fase = new ModeloDeFase(Codigo, 1) { Bancas = [_dedicada] }.Criar();
+
+        QueAtendem(fase, DaChamada(LugarDaDecisao.DaEtapa(etapa.Id)), [Atende(daEtapa.Chave, "AC")], etapa).Should().BeEmpty();
     }
 
     [Fact(DisplayName = "A banca que só atende algumas categorias de candidato não é possível")]
@@ -158,9 +208,7 @@ public sealed class EscolhaDaBancaDoRecursoTests
 
     private static IReadOnlyList<Guid> PossiveisComFiltroNa(BancaRequerida banca, FaseCronograma fase, params string[] atendidas)
     {
-        ConferenciasDasBancasPorChave comFiltro = new(
-            [new ConferenciaDaBancaDeclarada(
-                banca.Chave, [.. atendidas.Select(static codigo => ModalidadeDaConvocacaoCopiada.Criar(codigo, Guid.CreateVersion7()))], [])]);
+        ConferenciasDasBancasPorChave comFiltro = new([Atende(banca.Chave, atendidas)]);
         return EscolhaDaBancaDoRecurso.BancasPossiveis(
             new(ConfiguracaoPublicadaDeTeste.Localidade, null, [fase], comFiltro), new([], [], null), Ofertadas,
             Contestada(LugarDaDecisao.DaFase(fase.TipoFaseOrigemId)));
@@ -183,6 +231,25 @@ public sealed class EscolhaDaBancaDoRecursoTests
     private static IReadOnlyList<Guid> Possiveis(FaseCronograma fase, DecisaoContestada contestada, params EtapaProcesso[] etapas) =>
         EscolhaDaBancaDoRecurso.BancasPossiveis(
             new(ConfiguracaoPublicadaDeTeste.Localidade, null, [fase]), new(etapas, [], null), Ofertadas, contestada);
+
+    private static IReadOnlyList<Guid> QueAtendemNaFase(ConferenciaDaBancaDeclarada[] conferencias, params BancaRequerida[] bancas)
+    {
+        FaseCronograma fase = FaseComRecurso(Codigo, DaHeteroidentificacao, false, bancas).Criar();
+        return QueAtendem(fase, DaChamada(LugarDaDecisao.DaFase(fase.TipoFaseOrigemId)), conferencias);
+    }
+
+    private static IReadOnlyList<Guid> QueAtendem(
+        FaseCronograma fase, DecisaoContestada contestada, ConferenciaDaBancaDeclarada[] conferencias, params EtapaProcesso[] etapas) =>
+        [.. EscolhaDaBancaDoRecurso.QueAtendemAPessoa(
+                new(ConfiguracaoPublicadaDeTeste.Localidade, null, [fase], new(conferencias)), new(etapas, [], null),
+                ModalidadeDaPessoa, contestada)
+            .Select(static banca => banca.Id)];
+
+    private static ConferenciaDaBancaDeclarada Atende(ChaveLocal chave, params string[] modalidades) =>
+        new(chave, [.. modalidades.Select(static codigo => ModalidadeDaConvocacaoCopiada.Criar(codigo, Guid.CreateVersion7()))], []);
+
+    private static DecisaoContestada DaChamada(LugarDaDecisao lugar) =>
+        DecisaoContestada.Criar(lugar, Heteroidentificacao, alvo: null, chamadaId: Guid.CreateVersion7());
 
     private static DecisaoContestada Da(EtapaProcesso etapa) => Contestada(LugarDaDecisao.DaEtapa(etapa.Id));
 
