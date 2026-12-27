@@ -16,6 +16,8 @@ public static class JulgamentoDeRecursoErrorCodes
     public const string DeferimentoSemMelhora = "uniplus.selecao.recurso.deferimento_sem_melhora";
     public const string MotivoNaoInformado = "uniplus.selecao.recurso.motivo_nao_informado";
     public const string MotivoNaoAceito = "uniplus.selecao.recurso.motivo_nao_aceito";
+    public const string MotivoDeFaltaDeEnvioIndisponivel = "uniplus.selecao.recurso.motivo_de_falta_de_envio_indisponivel";
+    public const string SentidoDivergeDoMotivo = "uniplus.selecao.recurso.sentido_diverge_do_motivo";
     public const string MotivoIncoerente = "uniplus.selecao.recurso.motivo_incoerente";
     public const string JustificativaInvalida = "uniplus.selecao.recurso.justificativa_invalida";
     public const string NaoEstaComVoce = "uniplus.selecao.recurso.nao_esta_com_voce";

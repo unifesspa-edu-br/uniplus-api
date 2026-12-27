@@ -58,6 +58,7 @@ internal sealed class CenarioDaBancaQueJulga
     internal CenarioDaBancaQueJulga(byte[]? edital = null, IRegistroCodecsEnvelope? leituraDoEdital = null,
         TipoMotivoDeDecisao tipo = TipoMotivoDeDecisao.Classificacao, DecisaoContestada? contestada = null)
     {
+        Origem.ContestaFaltaDeEnvioAsync(default!, default).ReturnsForAnyArgs(Result<bool>.Success(false));
         Julgamento = AbrirContra(contestada ?? ForaDeChamada(tipo));
         Presidencia = Banca.Titular("presidencia", FuncaoNaBanca.Presidencia);
         Vice = Banca.Titular("vice", FuncaoNaBanca.VicePresidencia);
@@ -133,6 +134,8 @@ internal sealed class CenarioDaBancaQueJulga
     internal IUnitOfWork UnidadeDeTrabalho { get; } = Substitute.For<IUnitOfWork>();
     internal IUserContext Usuario { get; } = Substitute.For<IUserContext>();
     internal ICifradorDeTextoSensivel Cifrador { get; } = Substitute.For<ICifradorDeTextoSensivel>();
+    // A leitura tem testes próprios: aqui o resultado contestado é o comum, salvo quando o teste diz outra coisa.
+    internal IOrigemDoResultadoContestado Origem { get; } = Substitute.For<IOrigemDoResultadoContestado>();
     internal IDesignacoesDeQuemAvaliaRepository Designacoes { get; } = Substitute.For<IDesignacoesDeQuemAvaliaRepository>();
     internal IInscricaoDoSujeitoNoProcesso Inscricoes { get; } = Substitute.For<IInscricaoDoSujeitoNoProcesso>();
     internal IAvaliacoesDaConvocacaoRepository Avaliacoes { get; } = Substitute.For<IAvaliacoesDaConvocacaoRepository>();
@@ -375,7 +378,8 @@ internal sealed class CenarioDaBancaQueJulga
         Guid? motivoId, string? justificativa = Justificativa, Guid? propostaId = null, IReadOnlyList<string>? itens = null) =>
         DecidirJulgamentoDeRecursoCommandHandler.Handle(
             new(Alvo(julgamentoId: null), new(propostaId ?? Julgamento.PropostaAtual?.Id ?? Guid.CreateVersion7(), motivoId, justificativa, itens)),
-            SobTrava(), Montagem, Cifrador, Gravacao(), CancellationToken.None);
+            SobTrava(), Montagem, Cifrador, Gravacao(), Origem, CancellationToken.None);
+
 
     internal AlvoDoAtoNoJulgamento Alvo(Guid? julgamentoId) => new(Julgamento.ProcessoSeletivoId, Ato, julgamentoId ?? Julgamento.Id);
 

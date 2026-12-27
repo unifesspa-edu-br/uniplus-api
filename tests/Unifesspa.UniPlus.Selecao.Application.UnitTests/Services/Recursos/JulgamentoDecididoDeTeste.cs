@@ -32,7 +32,7 @@ internal static class JulgamentoDecididoDeTeste
             contestada.TipoDeDecisao.Codigo(), "MOTIVO_DE_TESTE", "Motivo fictício", null, SentidoDoMotivo.Desfavoravel)).ValorEsperado();
         MotivoDeDecisaoDoProcesso escolhido = MotivoDeDecisaoDoProcesso.Copiar(
             julgamento.ProcessoSeletivoId, contestada.Lugar, motivo, versaoDeEntrada: 1, justificativa: null);
-        julgamento.Decidir(presidencia, new(proposta, motivo.Id, Justificativa), [escolhido], TextoSensivelCifrado.Reidratar([1]))
+        julgamento.Decidir(presidencia, new(proposta, motivo.Id, Justificativa), new([escolhido], false), TextoSensivelCifrado.Reidratar([1]))
             .IsSuccess.Should().BeTrue();
         return julgamento;
     }

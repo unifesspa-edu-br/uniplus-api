@@ -33002,6 +33002,19 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.recurso.motivo_de_falta_de_envio_indisponivel",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O edital desta chamada não traz um único motivo de falta de envio; o recurso não pode ser negado. Nada foi registrado."
+      ],
+      "comoResolver": [
+        "Procure a unidade responsável pelo edital."
+      ],
+      "ondeAparece": [
+        "Decisão do recurso (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/decisao`)"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.recurso.motivo_incoerente",
       "requisitos": [
         "UNI-REQ-0285"
@@ -33330,6 +33343,19 @@
       "ondeAparece": [
         "Apresentação do recurso (`POST /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}`)",
         "Alteração do recurso (`PUT /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}`)"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.sentido_diverge_do_motivo",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O sentido informado é diferente do sentido do motivo escolhido. Nada foi registrado."
+      ],
+      "comoResolver": [
+        "Confira o sentido e escolha um motivo correspondente."
+      ],
+      "ondeAparece": [
+        "Decisão do recurso (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/decisao`)"
       ]
     },
     {

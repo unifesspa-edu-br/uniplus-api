@@ -27,6 +27,10 @@ public static class JulgamentoDeRecursoErrors
         + "outra e vote de novo; na banca em que uma só pessoa decide, escolha um motivo desfavorável.");
     public static DomainError MotivoNaoInformado() => new(JulgamentoDeRecursoErrorCodes.MotivoNaoInformado, "Informe o motivo da decisão.");
     public static DomainError MotivoNaoAceito() => new(JulgamentoDeRecursoErrorCodes.MotivoNaoAceito, "O motivo não está na lista do edital para esta decisão.");
+    public static DomainError MotivoDeFaltaDeEnvioIndisponivel() => new(JulgamentoDeRecursoErrorCodes.MotivoDeFaltaDeEnvioIndisponivel,
+        "O edital desta chamada não traz um único motivo de falta de envio; o recurso não pode ser negado.");
+    public static DomainError SentidoDivergeDoMotivo() => new(JulgamentoDeRecursoErrorCodes.SentidoDivergeDoMotivo,
+        "O sentido informado não corresponde ao motivo escolhido.");
     public static DomainError MotivoIncoerente() => new(JulgamentoDeRecursoErrorCodes.MotivoIncoerente, "O motivo não corresponde ao resultado da votação.");
     public static DomainError JustificativaInvalida() => new(JulgamentoDeRecursoErrorCodes.JustificativaInvalida,
         "A justificativa é obrigatória e deve ter no máximo 2.000 caracteres.");
