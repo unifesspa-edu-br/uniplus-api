@@ -33,7 +33,8 @@ internal sealed record ParecerVigenteLido(ParecerVigenteDto Parecer)
 
 /// <summary>O que a banca já fez no cadastro: o parecer que vale ou, sem ele, a última devolução; os dois nulos quando não há nenhum.</summary>
 /// <param name="MarcacoesDaAtribuicaoAtual">
-/// As marcações do último parecer de quem está com o cadastro; vazias quando ele é de outra atribuição ou quem lê não pode vê-las.
+/// As marcações do último parecer de quem está com o cadastro ou da pré-análise concluída; vazias quando o parecer é de outra atribuição
+/// ou quem lê não pode vê-las.
 /// </param>
 internal sealed record AnaliseLida(ParecerVigenteLido? Parecer, UltimaDevolucaoDto? UltimaDevolucao,
     IReadOnlyList<MarcacaoDoParecerDto> MarcacoesDaAtribuicaoAtual)
@@ -60,19 +61,37 @@ internal sealed record CadastroAbertoParaLer(
 
 /// <summary>
 /// Lê o parecer que vale sobre o cadastro ou, quando nenhum vale, a última devolução, com os textos decifrados. Do parecer devolvido só
-/// saem as marcações, e só para quem está com o cadastro. Quem pode abrir o cadastro já foi conferido.
+/// saem as marcações, e só para quem está com o cadastro; da pré-análise concluída, as marcações dela. Quem pode abrir o cadastro já foi
+/// conferido.
 /// </summary>
 public sealed class LeituraDaAnaliseDoCadastro(IAvaliacoesDaConvocacaoRepository avaliacoes, ICifradorDoParecer cifrador,
     IDesignacoesDeQuemAvaliaRepository designacoes, ItensDeConferenciaDoCadastro itens)
 {
     internal async Task<Result<AnaliseLida>> LerAsync(CadastroAbertoParaLer aberto, CancellationToken cancellationToken) =>
-        aberto.Avaliacao.ParecerVigenteId is { } vigente
-            ? await LerComParecerAsync(aberto, vigente, cancellationToken).ConfigureAwait(false)
-            : await LerSemParecerAsync(aberto, cancellationToken).ConfigureAwait(false);
+        aberto.Avaliacao switch
+        {
+            { ParecerVigenteId: { } vigente } => await LerComParecerAsync(aberto, vigente, cancellationToken).ConfigureAwait(false),
+            { SituacaoDaPreAnalise: SituacaoDaPreAnalise.Concluida } =>
+                await LerPreAnaliseConcluidaAsync(aberto, cancellationToken).ConfigureAwait(false),
+            _ => await LerSemParecerAsync(aberto, cancellationToken).ConfigureAwait(false),
+        };
 
     // Quem recebeu o cadastro por redistribuição marca do começo: a resposta de outra atribuição não preenche o item.
     private static bool EhDaAtribuicaoAtual(ParecerDaBanca parecer, AvaliacaoDaConvocacao avaliacao) =>
         parecer.AtribuicaoId is { } atribuicao && atribuicao == avaliacao.AtribuicaoVigenteId;
+
+    // A conclusão apaga o rascunho: as respostas passam a ser as que ela registrou, também para quem só conduz a banca.
+    private async Task<Result<AnaliseLida>> LerPreAnaliseConcluidaAsync(CadastroAbertoParaLer aberto, CancellationToken cancellationToken)
+    {
+        ConclusaoDaPreAnalise conclusao = await avaliacoes.ObterUltimaConclusaoAsync(aberto.Avaliacao.Id, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException($"A pré-análise {aberto.Avaliacao.Id} está concluída e não tem conclusão registrada.");
+        ConteudoDasMarcacoes dadas = await cifrador
+            .DecifrarMarcacoesAsync(conclusao.Id, conclusao.Marcacoes, cancellationToken).ConfigureAwait(false);
+        Result<IReadOnlyList<MarcacaoDoParecerDto>> marcacoes = await ComTextoAsync(aberto, dadas, cancellationToken).ConfigureAwait(false);
+        return marcacoes.IsFailure
+            ? Result<AnaliseLida>.Failure(marcacoes.Error!)
+            : Result<AnaliseLida>.Success(new(Parecer: null, UltimaDevolucao: null, marcacoes.Value!));
+    }
 
     private async Task<Result<AnaliseLida>> LerSemParecerAsync(CadastroAbertoParaLer aberto, CancellationToken cancellationToken)
     {
