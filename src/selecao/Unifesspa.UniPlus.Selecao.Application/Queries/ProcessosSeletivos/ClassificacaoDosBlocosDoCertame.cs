@@ -86,6 +86,7 @@ public static class ClassificacaoDosBlocosDoCertame
         "algoritmoContagemPrazo",
         "versaoDasRegrasDeCalculo",
         "tiposDeAto",
+        "tipoDeAtoDeReferenciaDaAnalise",
         "dadosCalculados",
     };
 
