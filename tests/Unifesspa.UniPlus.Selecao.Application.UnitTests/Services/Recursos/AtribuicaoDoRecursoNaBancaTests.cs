@@ -87,7 +87,8 @@ public sealed class AtribuicaoDoRecursoNaBancaTests
     public async Task Atribuir_QuemAvaliouSaiuSemSubstituicao_RespeitaDeclaracao(bool redesignar)
     {
         CenarioDaBancaQueJulga cenario = Criar("QUEM_AVALIOU", redesignar);
-        Parecer(cenario, Guid.NewGuid());
+        Parecer(cenario, cenario.Vice.Id);
+        cenario.Vice.Revogar(cenario.Integrante.Pessoa, cenario.Relogio.GetUtcNow()).IsSuccess.Should().BeTrue();
         (await cenario.ListarPessoasAsync()).ValorEsperado().Any(p => p.DesignacaoId == cenario.Integrante.Id).Should().Be(redesignar);
         (await AtribuirAsync(cenario, cenario.Integrante.Id)).IsSuccess.Should().Be(redesignar);
     }

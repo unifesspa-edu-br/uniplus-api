@@ -40,7 +40,7 @@ using Chamada = Unifesspa.UniPlus.Ingresso.Domain.Entities.Chamada;
 /// Um recurso encaminhado à banca de recurso do edital, que decide com dois votos de três titulares, e os pedidos que a banca faz
 /// pela API. Todos os integrantes recebem as permissões de julgar e de presidir, para que só a designação os distinga.
 /// </summary>
-internal sealed class CenarioDaVotacaoPelaApi : IAsyncDisposable
+internal sealed partial class CenarioDaVotacaoPelaApi : IAsyncDisposable
 {
     internal const string Justificativa = "Justificativa fictícia da banca.";
 
@@ -101,7 +101,7 @@ internal sealed class CenarioDaVotacaoPelaApi : IAsyncDisposable
         (string? FormaDeAtribuicao, bool DaChamada, bool ImpedeQuemAvaliou) edital = default)
     {
         CenarioDeDesignacaoParaAutorizacao processo = await CenarioDeDesignacaoParaAutorizacao.CriarAsync(
-            () => CenarioDeDesignacaoParaAutorizacao.CriarContexto(fixture.ConnectionString), 3650, regraDosRecursos: regra,
+            () => CenarioDeDesignacaoParaAutorizacao.CriarContexto(fixture.ConnectionString), 3650, regrasDaFase: (regra, null),
             declararNoProcesso: declarado => DeclararNosRecursos(declarado, regra, edital.FormaDeAtribuicao, edital.ImpedeQuemAvaliou));
         VinculosDaBanca banca = await processo.BancaDeRecursoAsync();
         JulgamentoDeRecurso julgamento = await JulgamentoComRecursoNoBanco.GravarContraAsync(

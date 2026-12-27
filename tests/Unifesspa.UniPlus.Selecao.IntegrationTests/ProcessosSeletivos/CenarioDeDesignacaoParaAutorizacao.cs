@@ -74,10 +74,10 @@ internal sealed class CenarioDeDesignacaoParaAutorizacao(UniPlusDbContext contex
     /// </summary>
     internal static async Task<CenarioDeDesignacaoParaAutorizacao> CriarAsync(Func<UniPlusDbContext> criarContexto, int diasDeVigencia = 10,
         bool comSegundaBancaDeEtapa = false, Action<BancaDaEtapa>? declararNaBancaDaEtapa = null, Action<ProcessoSeletivo>? declararNoProcesso = null,
-        RegraDeDeliberacao? regraDaVotacao = null, RegraDeDeliberacao? regraDosRecursos = null)
+        RegraDeDeliberacao? regraDaVotacao = null, (RegraDeDeliberacao? Recursos, RegraDeDeliberacao? Homologacao) regrasDaFase = default)
     {
         ProcessoSeletivo processo = ProcessoSeletivoPublicacaoSeeder.NovoProcessoConforme(
-            "Designações", fase: ProcessoSeletivoPublicacaoSeeder.FaseDeResultadoFinal(regraDosRecursos: regraDosRecursos));
+            "Designações", fase: ProcessoSeletivoPublicacaoSeeder.FaseDeResultadoFinal(regraDosRecursos: regrasDaFase.Recursos, regraDaHomologacao: regrasDaFase.Homologacao));
         DeclararModalidadesDaBancaDaFase(processo);
         DeclararBancasDaEtapa(processo, regraDaVotacao, comSegundaBancaDeEtapa, declararNaBancaDaEtapa);
         declararNoProcesso?.Invoke(processo);
