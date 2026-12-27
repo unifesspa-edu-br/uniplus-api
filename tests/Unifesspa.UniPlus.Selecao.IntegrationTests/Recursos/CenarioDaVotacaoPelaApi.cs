@@ -80,11 +80,17 @@ internal sealed class CenarioDaVotacaoPelaApi : IAsyncDisposable
     private static DecisaoContestada DecisaoDaMateria(TipoMotivoDeDecisao materia) =>
         DecisaoContestada.Criar(LugarDaDecisao.DaFase(Guid.CreateVersion7()), materia, alvo: null, chamadaId: null);
 
-    internal async Task<DesignacaoNaBanca> DesignarAsync(FuncaoNaBanca funcao, TitularidadeNaBanca titularidade = TitularidadeNaBanca.Titular)
+    internal Task<DesignacaoNaBanca> DesignarAsync(FuncaoNaBanca funcao, TitularidadeNaBanca titularidade = TitularidadeNaBanca.Titular) =>
+        DesignarComAsync(funcao, titularidade, PermissaoSelecao.RecursosJulgar.Codigo, PermissaoSelecao.RecursosPresidirJulgamento.Codigo);
+
+    /// <summary>Um integrante com a permissão de julgar e sem a de presidir o julgamento.</summary>
+    internal Task<DesignacaoNaBanca> DesignarSoParaJulgarAsync(TitularidadeNaBanca titularidade = TitularidadeNaBanca.Titular) =>
+        DesignarComAsync(FuncaoNaBanca.Integrante, titularidade, PermissaoSelecao.RecursosJulgar.Codigo);
+
+    private async Task<DesignacaoNaBanca> DesignarComAsync(FuncaoNaBanca funcao, TitularidadeNaBanca titularidade, params string[] permissoes)
     {
         string conta = $"votacao.{Guid.NewGuid():N}";
-        await ConcessoesDeTeste.ConcederPermissoesNaUnidadeAsync(_fixture.Factory.Services, conta, UnidadesDeTeste.Ceps.OrigemId,
-            PermissaoSelecao.RecursosJulgar.Codigo, PermissaoSelecao.RecursosPresidirJulgamento.Codigo);
+        await ConcessoesDeTeste.ConcederPermissoesNaUnidadeAsync(_fixture.Factory.Services, conta, UnidadesDeTeste.Ceps.OrigemId, permissoes);
         return await Processo.DesignarAsync(Banca, new PessoaDaBanca(TestAuthHandler.DefaultIssuer, conta), funcao, titularidade);
     }
 

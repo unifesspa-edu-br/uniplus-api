@@ -204,7 +204,8 @@ public sealed class VotacaoDoJulgamentoEndpointTests(CascadingFixture fixture)
         using JsonDocument documento = JsonDocument.Parse(corpo);
         JsonElement consulta = documento.RootElement;
         Campos(consulta).Should().BeEquivalentTo(
-            "id", "decisao", "encaminhadoEm", "fimDoPrazoDeRecurso", "situacao", "proposta", "minhaParticipacao", "votos", "motivosAceitos");
+            "id", "decisao", "encaminhadoEm", "fimDoPrazoDeRecurso", "situacao", "proposta", "minhaParticipacao", "votos", "decididoPorUmaPessoa",
+            "motivosAceitos");
         Campos(consulta.GetProperty("proposta")).Should().BeEquivalentTo("id", "numero", "registradaEm", "melhora", "sentidoApurado");
         Campos(consulta.GetProperty("minhaParticipacao")).Should().BeEquivalentTo("funcao", "voto", "podeVotar", "conduz");
         Campos(consulta.GetProperty("votos")[0]).Should().BeEquivalentTo("funcao", "registrados", "faltam");

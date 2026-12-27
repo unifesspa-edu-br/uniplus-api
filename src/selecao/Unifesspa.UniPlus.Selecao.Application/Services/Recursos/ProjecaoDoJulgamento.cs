@@ -20,6 +20,7 @@ internal static class ProjecaoDoJulgamento
         julgamento.PropostaAtual is { } proposta ? Proposta(proposta) : null,
         Participacao(condicoes.Atuacao is { } pessoa ? julgamento.ParticipacaoDe(pessoa) : null, conduz),
         condicoes.Atuacao is { } atuacao ? [.. julgamento.VotosPorFuncao(atuacao).Select(Votos)] : [],
+        condicoes.Atuacao is { UmaSoPessoaDecide: true },
         [.. julgamento.MotivosAceitos(motivosDaVersao).OrderBy(static motivo => motivo.Sentido)
             .ThenBy(static motivo => motivo.Descricao, StringComparer.Ordinal).Select(Motivo)]);
 

@@ -7,6 +7,8 @@ public static class JulgamentoDeRecursoErrors
     public static DomainError JulgamentoNaoEncontrado() => new(JulgamentoDeRecursoErrorCodes.JulgamentoNaoEncontrado, "Este julgamento não foi encontrado nesta banca.");
     public static DomainError DeliberacaoNaoSuportada() => new(JulgamentoDeRecursoErrorCodes.DeliberacaoNaoSuportada,
         "A regra de decisão desta banca ainda não pode ser aplicada pelo sistema.");
+    public static DomainError BancaSemVotacao() => new(JulgamentoDeRecursoErrorCodes.BancaSemVotacao,
+        "Nesta banca uma só pessoa decide o recurso: não há voto a dar nem votação a encerrar. Registre a decisão.");
     public static DomainError PrazoEmCurso() => new(JulgamentoDeRecursoErrorCodes.PrazoEmCurso, "O julgamento só começa depois do fim do prazo de recurso.");
     public static DomainError VotoSemProposta() => new(JulgamentoDeRecursoErrorCodes.VotoSemProposta, "Ainda não há proposta para votar neste julgamento.");
     public static DomainError PropostaMudou() => new(JulgamentoDeRecursoErrorCodes.PropostaMudou, "A proposta informada não é mais a atual. Consulte o julgamento e repita a operação.");
@@ -17,11 +19,10 @@ public static class JulgamentoDeRecursoErrors
     public static DomainError JulgamentoConcluido() => new(JulgamentoDeRecursoErrorCodes.JulgamentoConcluido, "Este julgamento já tem decisão.");
     public static DomainError VotacaoEmCurso() => new(JulgamentoDeRecursoErrorCodes.VotacaoEmCurso, "A decisão só pode ser registrada depois do encerramento da votação.");
     public static DomainError DeferimentoSemMelhora() => new(JulgamentoDeRecursoErrorCodes.DeferimentoSemMelhora,
-        "A votação foi favorável, mas o sistema ainda não registra a melhora do resultado. A decisão não foi gravada: o recurso continua "
-        + "aberto e a votação continua registrada. Para dar razão ao recurso, deixe o julgamento aberto: quando o sistema "
-        + "passar a aceitar a correção, devolva a proposta, registre outra, com a correção, e vote de novo. "
-        + "Se a banca mudou de entendimento e quer indeferir, "
-        + "devolva a proposta, registre outra e vote de novo.");
+        "O recurso seria deferido, mas o sistema ainda não registra a melhora do resultado. A decisão não foi gravada, e o recurso "
+        + "continua aberto. Para dar razão ao recurso, deixe o julgamento aberto: quando o sistema passar a aceitar a correção, "
+        + "devolva a proposta e registre outra, com a correção. Para indeferir: na banca que vota, devolva a proposta, registre "
+        + "outra e vote de novo; na banca em que uma só pessoa decide, escolha um motivo desfavorável.");
     public static DomainError MotivoNaoInformado() => new(JulgamentoDeRecursoErrorCodes.MotivoNaoInformado, "Informe o motivo da decisão.");
     public static DomainError MotivoNaoAceito() => new(JulgamentoDeRecursoErrorCodes.MotivoNaoAceito, "O motivo não está na lista do edital para esta decisão.");
     public static DomainError MotivoIncoerente() => new(JulgamentoDeRecursoErrorCodes.MotivoIncoerente, "O motivo não corresponde ao resultado da votação.");

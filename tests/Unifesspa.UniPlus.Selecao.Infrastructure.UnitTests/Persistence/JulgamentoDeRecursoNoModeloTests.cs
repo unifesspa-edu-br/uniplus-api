@@ -111,6 +111,10 @@ public sealed class JulgamentoDeRecursoNoModeloTests
         ModeloDaSelecao.PropriedadeDaColuna(tabela, "resultado_hmac").IsNullable.Should().Be(opcional);
     }
 
+    [Fact]
+    public void VotacaoDaDecisao_EOpcional() =>
+        ModeloDaSelecao.PropriedadeDaColuna("decisoes_de_recurso", "votacao_id").IsNullable.Should().BeTrue();
+
     private static ClassificacaoDeProtecao? Protecao(string tabela, string coluna) =>
         ClassificacaoDeProtecaoNoModelo.Resolver(ModeloDaSelecao.PropriedadeDaColuna(tabela, coluna));
 

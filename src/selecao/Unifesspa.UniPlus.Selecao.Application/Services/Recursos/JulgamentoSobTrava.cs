@@ -45,6 +45,24 @@ public sealed class JulgamentoSobTrava(
             : Result<AtoNoJulgamento>.Failure(AtoAutorizadoDaBanca.DesignacaoMudou);
     }
 
+    /// <summary>
+    /// Para propor, devolver e decidir. A permissão segue a forma de decidir: a da versão vigente na porta e nas travas e, quando a
+    /// versão que rege o julgamento decide de outra forma, também a dela, depois de o julgamento ser lido.
+    /// </summary>
+    internal async Task<Result<AtoNoJulgamento>> ObterParaConduzirAsync(AlvoDoAtoNoJulgamento alvo, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(alvo);
+        PermissaoSelecao doAto = PermissaoDeConduzirOJulgamento.DoAto(alvo.Ato);
+        Result<AtoNoJulgamento> obtido = await ObterAsync(alvo, doAto, cancellationToken).ConfigureAwait(false);
+        if (obtido.Value is not { } ato) { return obtido; }
+
+        PermissaoSelecao daRegente = PermissaoDeConduzirOJulgamento.DaAtuacao(ato.Atuacao);
+        return daRegente == doAto || await DesignacaoSobTrava
+            .ConferirAsync(verificador, alvo.Ato, alvo.ProcessoSeletivoId, daRegente.Requisito, cancellationToken).ConfigureAwait(false)
+            ? obtido
+            : Result<AtoNoJulgamento>.Failure(AtoAutorizadoDaBanca.DesignacaoMudou);
+    }
+
     private async Task<Result<AtoNoJulgamento>> LerAsync(AlvoDoAtoNoJulgamento alvo, DateTimeOffset instante, CancellationToken cancellationToken)
     {
         JulgamentoDeRecurso? julgamento = await julgamentos

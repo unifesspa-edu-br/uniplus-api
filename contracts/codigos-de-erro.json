@@ -9817,6 +9817,11 @@
       "titulo": "Sem permissão para configurar processos na unidade informada"
     },
     {
+      "codigo": "uniplus.selecao.recurso.banca_sem_votacao",
+      "status": 422,
+      "titulo": "Banca sem votação"
+    },
+    {
       "codigo": "uniplus.selecao.recurso.calendario_sem_cobertura",
       "status": 422,
       "titulo": "O calendário não cobre o prazo de recurso"

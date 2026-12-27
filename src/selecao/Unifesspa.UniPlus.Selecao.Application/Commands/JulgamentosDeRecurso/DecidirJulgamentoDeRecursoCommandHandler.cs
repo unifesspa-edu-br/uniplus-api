@@ -2,7 +2,6 @@ namespace Unifesspa.UniPlus.Selecao.Application.Commands.JulgamentosDeRecurso;
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
-using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Services.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -20,7 +19,7 @@ public static class DecidirJulgamentoDeRecursoCommandHandler
         ArgumentNullException.ThrowIfNull(montagem);
         ArgumentNullException.ThrowIfNull(cifrador);
         ArgumentNullException.ThrowIfNull(gravacao);
-        Result<AtoNoJulgamento> obtido = await sobTrava.ObterAsync(command.Alvo, PermissaoSelecao.RecursosPresidirJulgamento, cancellationToken).ConfigureAwait(false);
+        Result<AtoNoJulgamento> obtido = await sobTrava.ObterParaConduzirAsync(command.Alvo, cancellationToken).ConfigureAwait(false);
         if (obtido.Value is not { } ato) { return Result<ReciboDaDecisaoDoRecursoDto>.Failure(obtido.Error!); }
 
         IReadOnlyList<MotivoDeDecisaoDoProcesso> motivos = await montagem

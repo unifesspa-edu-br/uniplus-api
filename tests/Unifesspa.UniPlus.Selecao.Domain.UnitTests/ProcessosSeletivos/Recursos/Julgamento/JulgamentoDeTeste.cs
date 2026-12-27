@@ -39,6 +39,15 @@ internal sealed class JulgamentoDeTeste
     internal static readonly RegraDeDeliberacao EmpateExigeNovaVotacao =
         Regra(2, EncerramentoDaVotacao.PresidenciaNoQuorum, DesempateDaVotacao.NovaVotacao);
 
+    /// <summary>Ato individual sem votação: uma só pessoa decide o recurso.</summary>
+    internal static readonly RegraDeDeliberacao UmaSoPessoaDecide = RegrasEVotosDeTeste.Criar(
+        ModoDeDeliberacao.AtoIndividual, 3, new(null, null, null, null, null), temVicePresidente: true);
+
+    /// <summary>A mesma forma em uma banca sem número fixo de titulares.</summary>
+    internal static readonly RegraDeDeliberacao UmaSoPessoaDecideComFaixa = RegraDeDeliberacao.Criar(new(
+        ModoDeDeliberacao.AtoIndividual.Codigo(), Integrantes: null, Suplentes: 1, new(null, null, null, null, null), new(2, 3),
+        TemVicePresidente: true)).Value!;
+
     private readonly RegraDeDeliberacao _regra;
 
     internal JulgamentoDeTeste(RegraDeDeliberacao? regra = null, TipoMotivoDeDecisao tipo = TipoMotivoDeDecisao.AnaliseDocumental)
@@ -93,8 +102,10 @@ internal sealed class JulgamentoDeTeste
     internal PedidoDeDecisao Pedido(MotivoDeDecisaoDoProcesso? motivo, string? justificativa = Justificativa) =>
         new(Julgamento.PropostaAtual?.Id ?? Guid.CreateVersion7(), motivo?.MotivoDeDecisaoOrigemId, justificativa);
 
-    internal Result<DecisaoDeRecurso> Decidir(PedidoDeDecisao pedido, IReadOnlyList<MotivoDeDecisaoDoProcesso> motivos, int dia = 2) =>
-        Julgamento.Decidir(Atuacao(Presidencia, dia), pedido, motivos, JustificativaCifrada);
+    /// <summary>Sem a pessoa informada, quem decide é a presidência.</summary>
+    internal Result<DecisaoDeRecurso> Decidir(
+        PedidoDeDecisao pedido, IReadOnlyList<MotivoDeDecisaoDoProcesso> motivos, int dia = 2, DesignacaoNaBanca? quem = null) =>
+        Julgamento.Decidir(Atuacao(quem ?? Presidencia, dia), pedido, motivos, JustificativaCifrada);
 
     internal Result<DevolucaoDaProposta> Devolver(string? justificativa = Justificativa, int dia = 2, Guid? propostaId = null) =>
         Julgamento.Devolver(Atuacao(Presidencia, dia), propostaId ?? Julgamento.PropostaAtual?.Id ?? Guid.CreateVersion7(),

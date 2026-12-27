@@ -10,8 +10,10 @@ using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.AcessoPelaBanca.ConfiguracaoComConsultaAoInepDeTeste;
@@ -50,6 +52,21 @@ public sealed class ResolvedorDoAtoDaBancaDeRecursoTests
 
     private Task<AtoAutorizadoDaBanca?> ResolverAsync(Guid faseId, Guid bancaId) =>
         Resolvedor().ResolverAsync(_processoId, faseId, bancaId, CancellationToken.None);
+
+    [Theory(DisplayName = "o ato do recurso diz se uma só pessoa decide, pela forma que a versão dá à banca")]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Ato_DizSeUmaSoPessoaDecide(bool umaSoPessoa)
+    {
+        CenarioDaBancaQueJulga cenario = new(
+            umaSoPessoa ? CenarioDaBancaQueJulga.EditalDeUmaSoPessoa() : CenarioDaBancaQueJulga.EditalComABanca());
+        Result<ConfiguracaoVigente> vigente = await new ConfiguracaoVigenteDoProcesso(cenario.Processos, new EnvelopeCodec())
+            .LerDaVersaoAsync(cenario.Julgamento.ProcessoSeletivoId, cenario.VersaoRegente.Id, CancellationToken.None);
+
+        AtoAutorizadoDaBanca.ContextosDoRecurso(vigente.ValorEsperado(), new HashSet<Guid> { CenarioDaBancaQueJulga.BancaId })
+            .Single(static ato => ato.Vinculos.BancaId == CenarioDaBancaQueJulga.BancaId)
+            .UmaSoPessoaDecide.Should().Be(umaSoPessoa);
+    }
 
     [Fact(DisplayName = "o ato se resolve só para a banca que julga recurso, na fase dela")]
     public async Task Resolver_SoABancaDeRecursoNaFaseDela()

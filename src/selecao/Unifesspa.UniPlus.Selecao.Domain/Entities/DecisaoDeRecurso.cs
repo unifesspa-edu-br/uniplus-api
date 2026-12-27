@@ -4,7 +4,10 @@ using Unifesspa.UniPlus.Kernel.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
-/// <summary>A decisão que conclui o julgamento, no sentido apurado na votação.</summary>
+/// <summary>
+/// A decisão que conclui o julgamento: no sentido apurado na votação ou, onde uma só pessoa decide, no do motivo que ela
+/// escolheu.
+/// </summary>
 /// <remarks>A banca e a versão que o regeram são as do encaminhamento da proposta decidida.</remarks>
 public sealed class DecisaoDeRecurso : IForensicEntity
 {
@@ -14,8 +17,8 @@ public sealed class DecisaoDeRecurso : IForensicEntity
     public Guid JulgamentoId { get; private init; }
     public Guid PropostaId { get; private init; }
 
-    /// <summary>A votação que apurou o sentido.</summary>
-    public Guid VotacaoId { get; private init; }
+    /// <summary>A votação que apurou o sentido; nula quando uma só pessoa decide.</summary>
+    public Guid? VotacaoId { get; private init; }
 
     /// <summary>O sentido, o motivo e o ato, cifrados; nulo na decisão nova, até o repositório os cifrar.</summary>
     public byte[]? ResultadoCifrado { get; private set; }
@@ -51,19 +54,36 @@ public sealed class DecisaoDeRecurso : IForensicEntity
         ArgumentNullException.ThrowIfNull(justificativa);
         ArgumentNullException.ThrowIfNull(decididaPor);
         if (atoQueAtendeuId == Guid.Empty) { throw new ArgumentOutOfRangeException(nameof(atoQueAtendeuId)); }
-        return new(votacao, decididaPor)
+        return new(votacao.PropostaId, decididaPor)
         {
             JulgamentoId = julgamentoId,
+            VotacaoId = votacao.Id,
             _resultado = (votacao.SentidoApurado, motivoId, atoQueAtendeuId),
             Justificativa = justificativa,
             DecididaEm = JanelaDeTempo.EmUtc(instante)!.Value,
         };
     }
 
-    private DecisaoDeRecurso(VotacaoDoJulgamento votacao, PessoaDaBanca decididaPor)
+    /// <summary>A decisão de uma só pessoa sobre a proposta, sem votação: o sentido é o do motivo escolhido.</summary>
+    public static DecisaoDeRecurso CriarSemVotacao(PropostaDoJulgamento proposta, MotivoDeDecisaoDoProcesso motivo,
+        TextoSensivelCifrado justificativa, PessoaDaBanca decididaPor, DateTimeOffset instante)
     {
-        PropostaId = votacao.PropostaId;
-        VotacaoId = votacao.Id;
+        ArgumentNullException.ThrowIfNull(proposta);
+        ArgumentNullException.ThrowIfNull(motivo);
+        ArgumentNullException.ThrowIfNull(justificativa);
+        ArgumentNullException.ThrowIfNull(decididaPor);
+        return new(proposta.Id, decididaPor)
+        {
+            JulgamentoId = proposta.JulgamentoId,
+            _resultado = (motivo.Sentido, motivo.MotivoDeDecisaoOrigemId, AtoQueAtendeuId: null),
+            Justificativa = justificativa,
+            DecididaEm = JanelaDeTempo.EmUtc(instante)!.Value,
+        };
+    }
+
+    private DecisaoDeRecurso(Guid propostaId, PessoaDaBanca decididaPor)
+    {
+        PropostaId = propostaId;
         DecididaPorEmissor = decididaPor.Emissor;
         DecididaPorContaId = decididaPor.ContaId;
     }

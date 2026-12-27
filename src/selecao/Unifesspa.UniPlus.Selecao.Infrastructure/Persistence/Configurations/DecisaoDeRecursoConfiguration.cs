@@ -37,7 +37,7 @@ internal sealed class DecisaoDeRecursoConfiguration : IEntityTypeConfiguration<D
         builder.Property(decisao => decisao.Id).ValueGeneratedNever().HasComment("Identificador da decisão.");
         builder.Property(decisao => decisao.JulgamentoId).HasComment("Julgamento que a decisão conclui.");
         builder.Property(decisao => decisao.PropostaId).HasComment("Proposta decidida.");
-        builder.Property(decisao => decisao.VotacaoId).HasComment("Votação que apurou o sentido.");
+        builder.Property(decisao => decisao.VotacaoId).HasComment("Votação que apurou o sentido; nula quando uma só pessoa decide.");
         builder.Property(decisao => decisao.Justificativa).HasColumnName("justificativa_cifrada")
             .HasConversion(texto => texto.ParaBytes(), bytes => TextoSensivelCifrado.Reidratar(bytes))
             .HasColumnType("bytea").IsRequired().ClassificaComo(ClassificacaoDeProtecao.Sensivel)

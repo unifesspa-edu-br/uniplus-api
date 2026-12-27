@@ -35,11 +35,22 @@ public static class ObterJulgamentoDeRecursoDaBancaQueryHandler
         CondicoesDoJulgamento condicoes = await montagem.MontarAsync(julgamento, query.AtoAutorizado.Vinculos.BancaId, agora, cancellationToken).ConfigureAwait(false);
         IReadOnlyList<MotivoDeDecisaoDoProcesso> daVersao = await montagem
             .ListarMotivosAsync(julgamento, condicoes.NumeroDaVersaoRegente, cancellationToken).ConfigureAwait(false);
-        bool conduz = await ConduzAsync(verificador, query, cancellationToken).ConfigureAwait(false);
+        bool conduz = await ConduzAsync(verificador, query, condicoes, cancellationToken).ConfigureAwait(false);
         return Result<JulgamentoDeRecursoParaABancaDto>.Success(ProjecaoDoJulgamento.ParaABanca(julgamento, condicoes, daVersao, conduz, agora));
     }
 
-    private static async Task<bool> ConduzAsync(IVerificadorDeAcesso verificador, ObterJulgamentoDeRecursoDaBancaQuery query, CancellationToken cancellationToken) =>
-        await CapacidadesNosAtosDoInep.PodeNoContextoAsync(verificador, query.ProcessoSeletivoId, query.AtoAutorizado,
-            PermissaoSelecao.RecursosPresidirJulgamento, cancellationToken).ConfigureAwait(false) is ResultadoDoAcesso.Permitido;
+    // A mesma conferência de quem propõe e decide: a forma da versão vigente e, quando a que rege decide de outra, também a dela.
+    private static async Task<bool> ConduzAsync(IVerificadorDeAcesso verificador, ObterJulgamentoDeRecursoDaBancaQuery query,
+        CondicoesDoJulgamento condicoes, CancellationToken cancellationToken)
+    {
+        PermissaoSelecao doAto = PermissaoDeConduzirOJulgamento.DoAto(query.AtoAutorizado);
+        PermissaoSelecao daRegente = condicoes.Atuacao is { } atuacao ? PermissaoDeConduzirOJulgamento.DaAtuacao(atuacao) : doAto;
+        return await PodeAsync(verificador, query, doAto, cancellationToken).ConfigureAwait(false)
+            && (daRegente == doAto || await PodeAsync(verificador, query, daRegente, cancellationToken).ConfigureAwait(false));
+    }
+
+    private static async Task<bool> PodeAsync(IVerificadorDeAcesso verificador, ObterJulgamentoDeRecursoDaBancaQuery query,
+        PermissaoSelecao permissao, CancellationToken cancellationToken) =>
+        await CapacidadesNosAtosDoInep.PodeNoContextoAsync(verificador, query.ProcessoSeletivoId, query.AtoAutorizado, permissao,
+            cancellationToken).ConfigureAwait(false) is ResultadoDoAcesso.Permitido;
 }
