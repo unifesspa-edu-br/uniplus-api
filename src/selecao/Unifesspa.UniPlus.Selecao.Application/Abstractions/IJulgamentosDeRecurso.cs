@@ -11,6 +11,12 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </summary>
 public interface IJulgamentosDeRecurso
 {
+    /// <summary>Julgamentos de chamada sem banca e sem decisão, em ordem de identificador, sem rastrear nem decifrar.</summary>
+    Task<IReadOnlyList<RecursoSemBanca>> ListarSemBancaAsync(Guid? depoisDe, int limite, CancellationToken cancellationToken = default);
+
+    /// <summary>Tenta obter a exclusividade da conferência de recursos sem banca até o fim da transação.</summary>
+    Task<bool> TentarExclusividadeDosRecursosSemBancaAsync(CancellationToken cancellationToken);
+
     /// <summary>A chave que impede dois primeiros julgamentos da mesma decisão contestada.</summary>
     public const string ChaveDaDecisaoContestada = "ux_julgamentos_de_recurso_decisao";
 

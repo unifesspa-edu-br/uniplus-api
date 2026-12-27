@@ -18,6 +18,7 @@ using Unifesspa.UniPlus.Selecao.Application.Commands.DocumentosDoResultado;
 using Unifesspa.UniPlus.Selecao.Application.Commands.NotasDoEnem;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.Commands.Rascunhos;
+using Unifesspa.UniPlus.Selecao.Application.Commands.Recursos;
 using Unifesspa.UniPlus.Selecao.Application.Services.DocumentosDoResultado;
 using Unifesspa.UniPlus.Selecao.Domain.Events;
 using Unifesspa.UniPlus.Verificador.Contratos;
@@ -178,6 +179,7 @@ public static partial class SelecaoMessagingRegistration
     private static void ConfigurarFilaDoEncaminhamentoAsBancas(WolverineOptions opts)
     {
         opts.PublishMessage<EncaminharConvocacaoAsBancas>().ToPostgresqlQueue(FilaDoEncaminhamentoAsBancas);
+        opts.PublishMessage<EncaminharRecursoSemBanca>().ToPostgresqlQueue(FilaDoEncaminhamentoAsBancas);
         opts.ListenToPostgresqlQueue(FilaDoEncaminhamentoAsBancas).MaximumParallelMessages(1);
         opts.Policies.Add<TransacaoDoEncaminhamentoAsBancas>();
         opts.Policies.Add<ReentregaDoEncaminhamentoAsBancas>();

@@ -19,6 +19,18 @@ internal sealed class JulgamentosDeRecursoRepository(
 {
     private readonly ResultadoGuardadoDoJulgamento _resultado = new(encryption, blindIndex);
 
+    public async Task<IReadOnlyList<RecursoSemBanca>> ListarSemBancaAsync(Guid? depoisDe, int limite, CancellationToken cancellationToken = default) =>
+        await context.JulgamentosDeRecurso.AsNoTracking()
+            .Where(julgamento => julgamento.ChamadaId != null && julgamento.Decisao == null && !julgamento.Encaminhamentos.Any())
+            .Where(julgamento => depoisDe == null || julgamento.Id.CompareTo(depoisDe.Value) > 0)
+            .OrderBy(static julgamento => julgamento.Id).Take(limite)
+            .Select(static julgamento => new RecursoSemBanca(julgamento.ProcessoSeletivoId, julgamento.Id))
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
+    public Task<bool> TentarExclusividadeDosRecursosSemBancaAsync(CancellationToken cancellationToken) => context.Database
+        .SqlQueryRaw<bool>("SELECT pg_try_advisory_xact_lock(hashtext('selecao.recursos_sem_banca')) AS \"Value\"")
+        .SingleAsync(cancellationToken);
+
     public Task<EnderecoDoJulgamento?> ObterEnderecoAsync(Guid processoSeletivoId, Guid julgamentoId, CancellationToken cancellationToken = default) =>
         context.JulgamentosDeRecurso.AsNoTracking()
             .Where(julgamento => julgamento.ProcessoSeletivoId == processoSeletivoId && julgamento.Id == julgamentoId)

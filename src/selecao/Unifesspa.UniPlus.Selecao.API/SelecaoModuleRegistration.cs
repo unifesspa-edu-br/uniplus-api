@@ -153,6 +153,7 @@ public static class SelecaoModuleRegistration
                 $"{EncaminhamentoAsBancasOptions.SectionName} aceita Intervalo de pelo menos {EncaminhamentoAsBancasOptions.IntervaloMinimo} e TamanhoDaPagina positivo.")
             .ValidateOnStart();
         services.AddHostedService<EncaminhamentosPendentesHostedService>();
+        services.AddHostedService<RecursosSemBancaHostedService>();
     }
 
     private static void RegistrarRotinas(IServiceCollection services, IConfiguration configuration)

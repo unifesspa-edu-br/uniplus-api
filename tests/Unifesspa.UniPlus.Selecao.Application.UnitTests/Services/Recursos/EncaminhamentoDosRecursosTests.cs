@@ -298,6 +298,16 @@ public sealed class EncaminhamentoDosRecursosTests
         _cenario.Logger.Registros.Should().BeEmpty();
     }
 
+    [Fact]
+    public async Task Mensagem_SemBanca_RegistraAEspera()
+    {
+        JulgamentoDeRecurso julgamento = _cenario.AbertoNoBanco();
+        await _cenario.ConsumirAsync(julgamento.ProcessoSeletivoId, _cenario.NoPrazo(julgamento, Fim, VersaoDoPrazo));
+        ExigirAviso(julgamento, "nenhuma banca apta");
+        _cenario.Logger.Registros[0].Mensagem.Should().Be(
+            $"Recurso sem encaminhamento no processo {julgamento.ProcessoSeletivoId}: o julgamento {julgamento.Id} aguarda banca, nenhuma banca apta");
+    }
+
     private void ChamadasEmOrdem(Guid processo)
     {
         _ = _cenario.Processos.TravarParaLeituraAsync(processo, Arg.Any<CancellationToken>());
