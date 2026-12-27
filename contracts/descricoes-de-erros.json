@@ -32613,6 +32613,21 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.recurso.arquivo_em_verificacao",
+      "requisitos": [
+        "UNI-REQ-0633"
+      ],
+      "oQueAconteceu": [
+        "O arquivo que a pessoa reenviou no recurso ainda está em verificação de segurança."
+      ],
+      "comoResolver": [
+        "Espere a verificação terminar e conclua o documento depois. Os demais documentos podem ser concluídos agora."
+      ],
+      "ondeAparece": [
+        "Conclusão do reexame do documento reenviado (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/etapas/{etapaId}/bancas/{bancaId}/reexames-de-recurso/{recursoId}/conclusao`)"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.recurso.atribuicao_mudou",
       "requisitos": [
         "UNI-REQ-0275"
@@ -33177,6 +33192,36 @@
         "Encerramento da votação (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas/{propostaId}/encerramento`)",
         "Devolução da proposta (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas/{propostaId}/devolucao`)",
         "Decisão do recurso (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/decisao`)"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.reexame_ja_concluido",
+      "requisitos": [
+        "UNI-REQ-0633"
+      ],
+      "oQueAconteceu": [
+        "O reexame deste documento já foi concluído, por você ou por outra pessoa da banca."
+      ],
+      "comoResolver": [
+        "Abra o recurso de novo para ver o que ainda está pendente."
+      ],
+      "ondeAparece": [
+        "Conclusão do reexame do documento reenviado (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/etapas/{etapaId}/bancas/{bancaId}/reexames-de-recurso/{recursoId}/conclusao`)"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.reexame_nao_encontrado",
+      "requisitos": [
+        "UNI-REQ-0633"
+      ],
+      "oQueAconteceu": [
+        "Não há reexame deste recurso para a sua banca, ou o prazo do recurso ainda não terminou."
+      ],
+      "comoResolver": [
+        "Confira a lista de reexames da banca depois do fim do prazo do recurso."
+      ],
+      "ondeAparece": [
+        "Conclusão do reexame do documento reenviado (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/etapas/{etapaId}/bancas/{bancaId}/reexames-de-recurso/{recursoId}/conclusao`)"
       ]
     },
     {

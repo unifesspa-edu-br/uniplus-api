@@ -131,9 +131,12 @@ internal sealed class CenarioDoRecursoGravado
         await CenarioDasPublicacoesComContexto.ExecutarAsync(conexao, sql);
     }
 
+    // Em transação que nunca é confirmada: se a proteção falhar, o comando não altera nem esvazia o banco dos outros casos.
     internal async Task<PostgresException> RecusaAsync(string sql)
     {
-        Func<Task> executar = () => ExecutarAsync(sql);
+        await using NpgsqlConnection conexao = await AbrirAsync(_fixture);
+        await using NpgsqlTransaction transacao = await conexao.BeginTransactionAsync();
+        Func<Task> executar = () => CenarioDasPublicacoesComContexto.ExecutarAsync(conexao, sql);
         return (await executar.Should().ThrowAsync<PostgresException>()).Which;
     }
 

@@ -8,6 +8,9 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 /// <remarks>É dado pessoal sensível: não vai para log nem para evento.</remarks>
 public sealed record DocumentoAReenviarNoRecurso
 {
+    /// <summary>O item do parecer que não aceitou o documento.</summary>
+    public required Guid ItemDoParecerId { get; init; }
+
     public required Guid ExigenciaId { get; init; }
 
     /// <summary>A referência da pessoa da família no formulário; nula quando a exigência é da própria pessoa candidata.</summary>

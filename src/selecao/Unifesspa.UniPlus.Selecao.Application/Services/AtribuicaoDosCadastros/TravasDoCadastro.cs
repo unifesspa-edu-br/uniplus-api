@@ -23,9 +23,15 @@ public sealed class TravasDoCadastro(IProcessoSeletivoRepository processos, ICom
     {
         ArgumentNullException.ThrowIfNull(ato);
         Guid bancaId = ato.Vinculos.BancaId;
+        await TomarDaPessoaAsync(processoSeletivoId, bancaId, pessoa, cancellationToken).ConfigureAwait(false);
+        await avaliacoes.TravarAsync(avaliacaoId, bancaId, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Os bloqueios de quem faz o pedido na banca, antes de se saber sobre qual cadastro ele decide.</summary>
+    public async Task TomarDaPessoaAsync(Guid processoSeletivoId, Guid bancaId, PessoaDaBanca pessoa, CancellationToken cancellationToken)
+    {
         await TravarProcessoEBancaAsync(processoSeletivoId, bancaId, cancellationToken).ConfigureAwait(false);
         await designacoes.TravarDaPessoaAsync(bancaId, pessoa, cancellationToken).ConfigureAwait(false);
-        await avaliacoes.TravarAsync(avaliacaoId, bancaId, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>O destino ausente e a lista vazia, que o pedido já recusa, não têm o que bloquear.</summary>

@@ -27,12 +27,13 @@ public sealed class DocumentoReenviadoNoRecurso : IForensicEntity
 
     private DocumentoReenviadoNoRecurso() { }
 
+    /// <summary>Se o arquivo reenvia este documento: a mesma exigência da mesma pessoa.</summary>
+    public bool EDoDocumento(Guid exigenciaId, string? ocorrenciaId) => ExigenciaId == exigenciaId && OcorrenciaId == ocorrenciaId;
+
     public static DocumentoReenviadoNoRecurso De(Guid versaoDoRecursoId, DocumentoNoRecurso documento, Guid itemDoParecerId, Guid bancaId)
     {
         ArgumentNullException.ThrowIfNull(documento);
-        ArgumentOutOfRangeException.ThrowIfEqual(versaoDoRecursoId, Guid.Empty);
-        ArgumentOutOfRangeException.ThrowIfEqual(itemDoParecerId, Guid.Empty);
-        ArgumentOutOfRangeException.ThrowIfEqual(bancaId, Guid.Empty);
+        ExigirOrigem(versaoDoRecursoId, itemDoParecerId, bancaId);
 
         return new()
         {
@@ -44,5 +45,12 @@ public sealed class DocumentoReenviadoNoRecurso : IForensicEntity
             ExigenciaId = documento.ExigenciaId,
             OcorrenciaId = documento.OcorrenciaId,
         };
+    }
+
+    private static void ExigirOrigem(Guid versaoDoRecursoId, Guid itemDoParecerId, Guid bancaId)
+    {
+        ArgumentOutOfRangeException.ThrowIfEqual(versaoDoRecursoId, Guid.Empty);
+        ArgumentOutOfRangeException.ThrowIfEqual(itemDoParecerId, Guid.Empty);
+        ArgumentOutOfRangeException.ThrowIfEqual(bancaId, Guid.Empty);
     }
 }

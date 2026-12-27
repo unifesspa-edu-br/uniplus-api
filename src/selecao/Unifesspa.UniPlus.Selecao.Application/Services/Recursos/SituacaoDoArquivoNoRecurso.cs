@@ -23,7 +23,7 @@ internal static class SituacaoDoArquivoNoRecurso
         DocumentoDaInscricaoErrorCodes.ArquivoNaoVerificado, "Este arquivo não foi recebido, e não há o que abrir.");
 
     /// <summary>A situação para exibir. O nome padrão do arquivo não recebido pede novo envio, que o fim do prazo não aceita.</summary>
-    internal static CodigoComRotulo<SituacaoDoArquivoDoCandidato> De(ArquivoDaApresentacao arquivo) => ResultadoDaVerificacao(arquivo) switch
+    internal static CodigoComRotulo<SituacaoDoArquivoDoCandidato> De(ArquivoDaApresentacao arquivo) => arquivo.ResultadoDaVerificacao() switch
     {
         SituacaoDoArquivoDoCandidato.ReenvioNecessario => CodigoComRotulo<SituacaoDoArquivoDoCandidato>.De(
             SituacaoDoArquivoDoCandidato.ReenvioNecessario, "Não recebido"),
@@ -37,7 +37,7 @@ internal static class SituacaoDoArquivoNoRecurso
     internal static string? Mensagem(ArquivoDaApresentacao arquivo, PrazoDeRecurso prazo, DateTimeOffset agora) =>
         prazo.Periodo.Admite(agora) && arquivo.Situacao != SituacaoDoArquivoDoCandidato.Retirado
             ? arquivo.MensagemAoCandidato
-            : ResultadoDaVerificacao(arquivo) switch
+            : arquivo.ResultadoDaVerificacao() switch
             {
                 SituacaoDoArquivoDoCandidato.EmVerificacao => MensagensDaVerificacaoDoArquivo.EmVerificacao,
                 SituacaoDoArquivoDoCandidato.Recusado => $"{MotivoDaRecusa(arquivo)} {RecursoContinuaValendo}",
@@ -46,20 +46,11 @@ internal static class SituacaoDoArquivoNoRecurso
             };
 
     /// <summary>Por que o arquivo sem conteúdo guardado não abre. Só vale a pena esperar pelo que ainda está em verificação.</summary>
-    internal static DomainError RecusaDaAbertura(ArquivoDaApresentacao arquivo) => ResultadoDaVerificacao(arquivo) switch
+    internal static DomainError RecusaDaAbertura(ArquivoDaApresentacao arquivo) => arquivo.ResultadoDaVerificacao() switch
     {
         SituacaoDoArquivoDoCandidato.Recusado => Recusado,
         SituacaoDoArquivoDoCandidato.ReenvioNecessario => NaoRecebido,
         _ => ArquivoDaApresentacao.NaoVerificado,
-    };
-
-    // O retirado perde a situação que tinha, mas o registro dele conserva a chave definitiva do verificado e o motivo do recusado.
-    private static SituacaoDoArquivoDoCandidato ResultadoDaVerificacao(ArquivoDaApresentacao arquivo) => arquivo switch
-    {
-        { Situacao: not SituacaoDoArquivoDoCandidato.Retirado } => arquivo.Situacao,
-        { ChaveDefinitiva: not null } => SituacaoDoArquivoDoCandidato.Verificado,
-        { MotivoDaRecusa: not null } => SituacaoDoArquivoDoCandidato.Recusado,
-        _ => SituacaoDoArquivoDoCandidato.ReenvioNecessario,
     };
 
     private static string MotivoDaRecusa(ArquivoDaApresentacao arquivo) =>

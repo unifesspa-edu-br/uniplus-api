@@ -63,6 +63,8 @@ public sealed class PrazoDeRecursoTests
         prazo.Periodo.TerminouEm(prazo.FimExclusivo.AddMicroseconds(microssegundosDepoisDoFim)).Should().Be(terminou);
     }
 
+    internal static PrazoDeRecurso PrazoAberto() => PrazoDeRecurso.Abrir(Ato(), Guid.CreateVersion7(), Periodo(PublicadoEm));
+
     private static PeriodoDoPrazoDeRecurso Periodo(DateTimeOffset admissao) => new(admissao, PublicadoEm.AddHours(10), PublicadoEm.AddHours(58));
 
     private static AtoDoProcesso Ato(Guid? corrige = null, DateTimeOffset? publicadoEm = null) => AtoDoProcesso.Registrar(

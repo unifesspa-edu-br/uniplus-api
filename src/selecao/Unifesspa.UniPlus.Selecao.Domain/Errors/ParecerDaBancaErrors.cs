@@ -38,7 +38,7 @@ public static class ParecerDaBancaErrors
     public static DomainError CaractereNaoAceito() =>
         new(CodigosDeValidacao.Formato, "O texto tem um caractere invisível que não é aceito. Apague o trecho e digite de novo.");
 
-    public static DomainError ItemDesconhecido() => new(ParecerDaBancaErrorCodes.ItemDesconhecido, "Este documento não faz parte do cadastro.");
+    public static DomainError ItemDesconhecido() => new(ParecerDaBancaErrorCodes.ItemDesconhecido, "Este documento não está entre os que devem ser decididos.");
 
     public static DomainError ItemRepetido() => new(ParecerDaBancaErrorCodes.ItemRepetido, "Informe uma só decisão para cada documento.");
 
@@ -69,7 +69,7 @@ public static class ParecerDaBancaErrors
 
     public static DomainError DataNaoExigida() => new(ParecerDaBancaErrorCodes.DataNaoExigida, "O edital não pede esta data para o documento. Retire a data.");
 
-    public static DomainError ItemSemDecisao() => new(ParecerDaBancaErrorCodes.ItemSemDecisao, "Decida todos os documentos antes de registrar o parecer.");
+    public static DomainError ItemSemDecisao() => new(ParecerDaBancaErrorCodes.ItemSemDecisao, "Decida todos os documentos antes de registrar.");
 
     public static DomainError ItemSemAcesso() =>
         new(ParecerDaBancaErrorCodes.ItemSemAcesso, "Quem não pode abrir o documento não pode decidir sobre ele.");

@@ -35,8 +35,10 @@ internal sealed record ConteudoDoCadastro(
     internal required IReadOnlyList<DadosCalculadosDaPessoaDto> DadosCalculados { get; init; }
 
     /// <summary>Os mesmos motivos, como a conferência do parecer os compara.</summary>
-    internal IReadOnlyList<MotivoDoParecer> MotivosDoParecer() =>
-        [.. Motivos.Select(static motivo => new MotivoDoParecer(motivo.MotivoDeDecisaoId, Sentido(motivo)))];
+    internal IReadOnlyList<MotivoDoParecer> MotivosDoParecer() => ComoMotivosDoParecer(Motivos);
+
+    internal static IReadOnlyList<MotivoDoParecer> ComoMotivosDoParecer(IReadOnlyList<MotivoParaDecidirDto> motivos) =>
+        [.. motivos.Select(static motivo => new MotivoDoParecer(motivo.MotivoDeDecisaoId, Sentido(motivo)))];
 
     internal IReadOnlyList<string> ChavesDeConferencia() => [.. ItensDeConferencia.Select(static item => item.Chave)];
 
@@ -82,6 +84,9 @@ public sealed class ConteudoLidoPelaBanca(
     private async Task<IReadOnlyList<MotivoDeDecisaoDoProcesso>> MotivosAsync(CadastroNaVersao cadastro, CancellationToken cancellationToken) =>
         await motivos.ListarDaVersaoPublicadaAsync(
             cadastro.Encaminhamento.ProcessoSeletivoId, cadastro.Versao.NumeroDaVersao, cancellationToken).ConfigureAwait(false) ?? [];
+
+    internal async Task<IReadOnlyList<MotivoParaDecidirDto>> MotivosParaDecidirAsync(CadastroNaVersao cadastro, CancellationToken cancellationToken) =>
+        ParaDecidir(cadastro.Banca, await MotivosAsync(cadastro, cancellationToken).ConfigureAwait(false));
 
     /// <summary>
     /// Os motivos que o edital deu à etapa, só dos tipos de decisão que a banca avalia. O de falta de envio dos documentos não vai à banca:

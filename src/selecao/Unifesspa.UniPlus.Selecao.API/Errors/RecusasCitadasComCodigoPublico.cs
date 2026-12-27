@@ -156,5 +156,15 @@ public static class RecusasCitadasComCodigoPublico
         };
     }
 
+    public static ReexameAbertoDto ComCodigosPublicos(this ReexameAbertoDto reexame, IDomainErrorMapper mapper)
+    {
+        ArgumentNullException.ThrowIfNull(reexame);
+        return reexame with
+        {
+            Impedimentos = [.. reexame.Impedimentos.Select(impedimento =>
+                impedimento with { Codigo = Publico(impedimento.Codigo, mapper) })],
+        };
+    }
+
     private static string Publico(string codigo, IDomainErrorMapper mapper) => DomainErrorProblemDetailsFactory.CodigoPublicoDe(codigo, mapper);
 }

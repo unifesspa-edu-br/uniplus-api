@@ -64,6 +64,18 @@ public sealed class ArquivoDaApresentacao : EntityBase
 
     public MotivoDeRecusaDoArquivo? MotivoDaRecusa { get; private set; }
 
+    /// <summary>
+    /// O que a verificação de segurança concluiu. O retirado perde a situação que tinha, mas conserva a chave definitiva do verificado
+    /// e o motivo do recusado.
+    /// </summary>
+    public SituacaoDoArquivoDoCandidato ResultadoDaVerificacao() => this switch
+    {
+        { Situacao: not SituacaoDoArquivoDoCandidato.Retirado } => Situacao,
+        { ChaveDefinitiva: not null } => SituacaoDoArquivoDoCandidato.Verificado,
+        { MotivoDaRecusa: not null } => SituacaoDoArquivoDoCandidato.Recusado,
+        _ => SituacaoDoArquivoDoCandidato.ReenvioNecessario,
+    };
+
     public string ChaveDefinitivaPrevista => ChaveDefinitivaDe(Id);
 
     public static string ChaveDefinitivaDe(Guid id) => $"{PrefixoDasChaves}/{id:D}/definitivo";

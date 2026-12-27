@@ -148,15 +148,18 @@ public sealed class DocumentosAReenviarDaPessoa(
     {
         RegrasDeComprovacaoDaVersao regras = ExigenciasDoRecurso.RegrasDe(declaradas);
         Dictionary<Guid, DocumentoExigido> exigencias = declaradas.DocumentosExigidos.ToDictionary(static documento => documento.Id);
-        ILookup<(Guid, string?), OrigemDaRecusa> origens = itens
-            .Where(static par => par.Item.Conteudo.Resultado is ResultadoDoItemDoParecer.NaoAceito)
-            .ToLookup(static par => (par.Item.ExigenciaId, par.Item.OcorrenciaId), static par => new OrigemDaRecusa(par.Item.Conteudo.ItemDoParecerId, par.BancaId));
+        Dictionary<Guid, Guid> bancaDoItem = itens.ToDictionary(static par => par.Item.Conteudo.ItemDoParecerId, static par => par.BancaId);
 
         return [.. DocumentosAReenviarNoRecurso.Listar(declaradas.DocumentosExigidos, [.. itens.Select(static par => par.Item)])
-            .DistinctBy(static documento => (documento.ExigenciaId, documento.OcorrenciaId))
-            .Select(documento => new DocumentoRecusadoDaPessoa(
-                documento, exigencias[documento.ExigenciaId], GrupoDe(regras, documento), [.. origens[(documento.ExigenciaId, documento.OcorrenciaId)]]))];
+            .GroupBy(static documento => (documento.ExigenciaId, documento.OcorrenciaId))
+            .Select(doDocumento => Recusado([.. doDocumento], exigencias, regras, bancaDoItem))];
     }
+
+    private static DocumentoRecusadoDaPessoa Recusado(
+        DocumentoAReenviarNoRecurso[] recusas, Dictionary<Guid, DocumentoExigido> exigencias, RegrasDeComprovacaoDaVersao regras,
+        Dictionary<Guid, Guid> bancaDoItem) =>
+        new(recusas[0], exigencias[recusas[0].ExigenciaId], GrupoDe(regras, recusas[0]),
+            [.. recusas.Select(recusa => new OrigemDaRecusa(recusa.ItemDoParecerId, bancaDoItem[recusa.ItemDoParecerId]))]);
 
     private static string? GrupoDe(RegrasDeComprovacaoDaVersao regras, DocumentoAReenviarNoRecurso documento) =>
         documento.OcorrenciaId is null

@@ -86,7 +86,12 @@ public sealed class AcessoAoCadastro(QuemLeOsCadastros quemLe, ICadastrosDaBanca
     /// </summary>
     internal Task<DomainError?> RecusaDoAcessoAInscricaoAsync(AtoAutorizadoDaBanca ato, EncaminhamentoDaConvocacao encaminhamento,
         PermissionRequirement permissao, CancellationToken cancellationToken) =>
-        RecusaAsync(permissao, Recurso(ato, encaminhamento), AvaliacaoDaConvocacaoErrors.NaoEncontrada(), cancellationToken);
+        RecusaDoAcessoAInscricaoAsync(ato, encaminhamento, permissao, AvaliacaoDaConvocacaoErrors.NaoEncontrada(), cancellationToken);
+
+    /// <summary>Como <see cref="RecusaDoAcessoAInscricaoAsync(AtoAutorizadoDaBanca, EncaminhamentoDaConvocacao, PermissionRequirement, CancellationToken)"/>, para o que se pede sobre o cadastro e tem a sua própria recusa de inexistente.</summary>
+    internal Task<DomainError?> RecusaDoAcessoAInscricaoAsync(AtoAutorizadoDaBanca ato, EncaminhamentoDaConvocacao encaminhamento,
+        PermissionRequirement permissao, DomainError naoEncontrado, CancellationToken cancellationToken) =>
+        RecusaAsync(permissao, Recurso(ato, encaminhamento), naoEncontrado, cancellationToken);
 
     /// <summary>
     /// Decide e registra a permissão de revelar o CPF da pessoa candidata, sobre a mesma avaliação da inscrição em que a consulta se decide.

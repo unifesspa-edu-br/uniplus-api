@@ -20,7 +20,7 @@ public sealed class ProtecaoDoRecursoGravadoTests(InscricaoDbFixture fixture) : 
     [InlineData("decisoes_recorridas", "TRUNCATE selecao.decisoes_recorridas CASCADE")]
     [InlineData("versoes_do_recurso", "UPDATE selecao.versoes_do_recurso SET numero = 9")]
     [InlineData("versoes_do_recurso", "DELETE FROM selecao.versoes_do_recurso")]
-    [InlineData("versoes_do_recurso", "TRUNCATE selecao.versoes_do_recurso")]
+    [InlineData("versoes_do_recurso", "TRUNCATE selecao.versoes_do_recurso CASCADE")]
     public async Task Gravado_NaoMuda(string tabela, string comando)
     {
         CenarioDoRecursoGravado cenario = await CenarioDoRecursoGravado.CriarAsync(fixture);

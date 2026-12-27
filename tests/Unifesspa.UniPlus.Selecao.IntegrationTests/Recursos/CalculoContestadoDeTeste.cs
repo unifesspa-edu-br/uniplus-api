@@ -79,7 +79,7 @@ internal static class CalculoContestadoDeTeste
         CalculoDaClassificacao calculo, (Guid InscricaoId, Guid MotivoId) dado)
     {
         ConteudoDoParecerDaClassificacao conteudo = new(
-            dado.MotivoId, ItensDoEditalDescumpridos.Criar([ItemDescumprido]).Value!, await CifrarAsync(servicos, Justificativa));
+            dado.MotivoId, ItensDoEditalDescumpridos.Criar([ItemDescumprido], "itensDescumpridos").Value!, await CifrarAsync(servicos, Justificativa));
         ParecerDaClassificacao parecer = ParecerDaClassificacao.Registrar(
             calculo, SituacaoDaPessoaNoCalculo.DasPessoas(calculo, [dado.InscricaoId]).Single(), (await processo.BancaDaEtapaAsync()).BancaId,
             conteudo, new("conta-ficticia", "Avaliadora de Teste", DateTimeOffset.UtcNow.AddDays(-3)), substituiId: null);

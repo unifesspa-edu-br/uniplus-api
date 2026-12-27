@@ -31,6 +31,7 @@ public sealed class TitulosDosDocumentosRecusadosTests
         return new(new DocumentoAReenviarNoRecurso
         {
             ExigenciaId = exigencia.Id,
+            ItemDoParecerId = Guid.CreateVersion7(),
             OcorrenciaId = "pessoa-1",
             NomeDoDocumento = "Documento",
             Resultado = ResultadoDoItemDoParecer.NaoAceito,

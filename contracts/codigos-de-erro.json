@@ -9817,6 +9817,11 @@
       "titulo": "Sem permissão para configurar processos na unidade informada"
     },
     {
+      "codigo": "uniplus.selecao.recurso.arquivo_em_verificacao",
+      "status": 409,
+      "titulo": "O arquivo ainda está em verificação"
+    },
+    {
       "codigo": "uniplus.selecao.recurso.atribuicao_mudou",
       "status": 409,
       "titulo": "A atribuição mudou"
@@ -9985,6 +9990,16 @@
       "codigo": "uniplus.selecao.recurso.proposta_mudou",
       "status": 409,
       "titulo": "A proposta mudou"
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.reexame_ja_concluido",
+      "status": 409,
+      "titulo": "Reexame já concluído"
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.reexame_nao_encontrado",
+      "status": 404,
+      "titulo": "Reexame não encontrado"
     },
     {
       "codigo": "uniplus.selecao.recurso.resultado_ainda_nao_disponivel",
