@@ -11,6 +11,17 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 
 internal sealed class ReexamesDosRecursosRepository(UniPlusDbContext context) : IReexamesDosRecursos
 {
+    public async Task<ReexamesDasVersoes> ListarDasVersoesAsync(
+        IReadOnlyCollection<Guid> versaoDoRecursoIds, CancellationToken cancellationToken = default)
+    {
+        ILookup<Guid, ArquivoReenviado> arquivos = await ArquivosAsync(
+            context.DocumentosReenviadosNoRecurso, versaoDoRecursoIds, cancellationToken).ConfigureAwait(false);
+        ILookup<Guid, ReexameDeDocumento> conclusoes = await ConclusoesAsync(
+            context.ReexamesDeDocumento, versaoDoRecursoIds, cancellationToken).ConfigureAwait(false);
+
+        return new([.. arquivos.SelectMany(static grupo => grupo)], [.. conclusoes.SelectMany(static grupo => grupo)]);
+    }
+
     public async Task<ReexameDoRecurso?> ObterAsync(
         Guid bancaId, Guid recursoId, DateTimeOffset agora, CancellationToken cancellationToken = default)
     {
