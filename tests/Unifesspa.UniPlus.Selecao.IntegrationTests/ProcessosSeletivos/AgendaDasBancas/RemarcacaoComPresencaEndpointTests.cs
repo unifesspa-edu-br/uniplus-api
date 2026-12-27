@@ -52,7 +52,7 @@ public sealed class RemarcacaoComPresencaEndpointTests(CascadingFixture fixture,
     // A unidade marca, a sessão termina, a presidência registra a presença e a unidade volta a fazer os pedidos.
     private static async Task<Marcada> ComPresencaAsync(AgendaPelaRotaDeTeste agenda)
     {
-        await agenda.ConcederAsync(PermissaoSelecao.SessoesDaBancaAgendar);
+        await agenda.ConcederAsync(PermissaoSelecao.SessoesDaBancaAgendar, PermissaoSelecao.BancasIndicar);
         Guid convocacao = (await agenda.NovaConvocacaoAsync()).Id;
         Guid sessao = await agenda.AgendarAsync(convocacao);
         Guid participacao = await agenda.Cenario.Contexto.ParticipantesDaSessao.AsNoTracking()
@@ -85,17 +85,21 @@ public sealed class RemarcacaoComPresencaEndpointTests(CascadingFixture fixture,
                 new { inicio, termino = inicio.AddHours(1), local = Local, motivoDaRemarcacao = motivo }, "\"2\""),
             "participantes" => agenda.GravarAsync($"{Sessoes}/{destino}/participantes",
                 new { participantes, motivoDaRemarcacao = motivo }, "\"1\""),
-            _ => agenda.GravarAsync(Sessoes, new
-            {
-                chamadaId = agenda.ChamadaId,
-                inicio,
-                termino = inicio.AddHours(1),
-                local = Local,
-                participantes,
-                motivoDaRemarcacao = motivo,
-            }),
+            _ => MarcarNovaSessaoAsync(agenda, inicio, participantes, motivo),
         };
     }
+
+    private static Task<HttpResponseMessage> MarcarNovaSessaoAsync(
+        AgendaPelaRotaDeTeste agenda, DateTimeOffset inicio, object[] participantes, string? motivo) =>
+        agenda.GravarAsync(Sessoes, new
+        {
+            chamadaId = agenda.ChamadaId,
+            inicio,
+            termino = inicio.AddHours(1),
+            local = Local,
+            participantes,
+            motivoDaRemarcacao = motivo,
+        });
 
     private static async Task ConferirSemMotivoAsync(AgendaPelaRotaDeTeste agenda, string pedido, Guid destino, Marcada marcada)
     {
