@@ -81,3 +81,24 @@ Bibliotecas complementares de mercado:
 - ADR-0003, ADR-0004, ADR-0005 detalham o backbone CQRS.
 - ADR-0007 define PostgreSQL como banco primário.
 - **Origem:** revisão da ADR interna Uni+ ADR-005 (não publicada).
+
+## Emenda (2026-12-26) — geração de PDF pelo Gotenberg
+
+**Contexto.** Esta ADR previa o QuestPDF para a «geração de PDFs (resultados, comprovantes)». A biblioteca não chegou a ser usada no código. O resultado da classificação é publicado em tabelas longas, geradas a partir do cálculo, e o PDF precisa ser acessível (WCAG 2.1 AA e e-MAG 3.1). O Gotenberg converte uma página HTML em PDF e funciona como serviço interno. A instalação do serviço é tratada na [infra#849](https://github.com/unifesspa-edu-br/uniplus-infra/issues/849).
+
+**Decisão.** O Gotenberg substitui o QuestPDF como gerador de PDF do Uni+. A linha do QuestPDF na tabela de bibliotecas deixa de valer.
+
+- A API monta a página e pede a conversão. O serviço não decide o conteúdo, não guarda o documento depois da conversão e não consulta dado do Uni+.
+- Só a API acessa o serviço. Ele não tem saída de rede, não executa JavaScript e não busca endereço externo.
+- O conteúdo do documento não vai para registro técnico, métrica nem mensagem de erro.
+- A falha de conversão termina com motivo próprio e nunca produz documento incompleto.
+- O número de linhas de cada arquivo é um limite definido por medição.
+- A versão do serviço é fixa. Trocá-la exige repetir as provas de acessibilidade, de falha e de capacidade.
+
+**Provas existentes.** Feitas com a versão 9.16.0-chromium, em máquina de teste e com dados fictícios:
+
+- o PDF com rodapé numerado atende ao padrão de acessibilidade PDF/UA-1, conferido com o veraPDF 1.30.1;
+- serviço fora do ar, tempo esgotado e documento grande demais terminam com motivo próprio, e a conversão seguinte funciona;
+- o Anexo I com 2.000 linhas e o Anexo II com até 5.000 linhas convertem com folga.
+
+**Consequências.** O Uni+ passa a depender de mais um serviço, que precisa ser instalado, atualizado e acompanhado. Se ele parar, a geração de PDF falha e pode ser pedida de novo; a API continua funcionando. O conferidor automático não substitui a pessoa com leitor de tela.

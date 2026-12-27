@@ -98,3 +98,9 @@ Os enums de formato e situação gravados por cada módulo continuam no próprio
 Com a retirada do envio de modelo por processo, seu último usuário, saíram a conferência da estrutura dos pacotes, a recusa de macro por regra própria e as peças compartilhadas de leitura limitada, reivindicação e confirmação. A interface de repositório compartilhada permanece para a limpeza. Os prazos e a limpeza de pendentes vencidos continuam em `Application.Abstractions`; a confirmação do envio é tratada pelos módulos.
 
 O Verificador confere o tamanho e a assinatura do formato, usa o antivírus e calcula o resumo. Para PDF, usa a assinatura compartilhada e verifica se é exigida senha para abrir. Ele não confere a estrutura dos pacotes nem recusa macro por regra própria. A aplicação de envio não confere a assinatura do PDF.
+
+## Emenda 2 (2026-12-26) — planilha ODS gerada pelo sistema
+
+Esta ADR determina que «XLSX e ODS não entram no enum da Seleção». O ODS passa a entrar, só para as listas de resultado que o próprio sistema gera ([api#3932](https://github.com/unifesspa-edu-br/uniplus-api/issues/3932)). O envio de arquivo por pessoa não muda: a Seleção continua sem aceitar ODS enviado. O XLSX continua fora.
+
+A restrição do banco e o contrato da Seleção mudam para incluir o valor novo. No acervo público, o arquivo usa a extensão `.ods`, que se soma às previstas na Emenda 1 da ADR-0132, item 1.4.
