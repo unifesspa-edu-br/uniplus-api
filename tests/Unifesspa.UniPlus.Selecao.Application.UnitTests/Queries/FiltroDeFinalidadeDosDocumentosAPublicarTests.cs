@@ -28,13 +28,14 @@ public sealed class FiltroDeFinalidadeDosDocumentosAPublicarTests
         resultado.Value.Should().Be(FinalidadeDoDocumento.AnexoDoEdital);
     }
 
-    [Theory(DisplayName = "Código que o vocabulário não conhece é recusado sem repetir o valor recebido")]
+    [Theory(DisplayName = "Código que o vocabulário não conhece ou que é só do sistema é recusado sem repetir o valor recebido")]
     [InlineData("AnexoDoEdital")]
     [InlineData("   ")]
     [InlineData(" ANEXO_DO_EDITAL ")]
     [InlineData("anexo_do_edital")]
     [InlineData("inexistente")]
-    public void Ler_CodigoDesconhecido_Recusa(string finalidade)
+    [InlineData("ANEXO_DO_RESULTADO")]
+    public void Ler_CodigoDesconhecidoOuDoSistema_Recusa(string finalidade)
     {
         Result<FinalidadeDoDocumento?> resultado = FiltroDeFinalidadeDosDocumentosAPublicar.Ler(finalidade);
 

@@ -62,7 +62,7 @@ internal static class LeituraDoEnvelope
 
     private static BlocosDaConfiguracao LerConfiguracao(LeitorEnvelope leitor, JsonObject payload)
     {
-        LeituraDoEdital.LerNome(leitor, payload);
+        string nome = LeituraDoEdital.LerNome(leitor, payload);
         LeituraDoEdital.LerTipoProcesso(leitor, payload);
 
         DadosEdital? dados = LeituraDoEdital.LerDadosEdital(leitor, payload, out string hashDocumento);
@@ -72,7 +72,7 @@ internal static class LeituraDoEnvelope
                 .Concat(configuracao.CronogramaFases.SelectMany(static fase => fase.BancasRequeridas.Select(static banca => banca.Chave))),
             "$.bancas");
         LeituraDoEdital.LerIdentidadesUnidade(leitor, payload);
-        return configuracao;
+        return configuracao with { Nome = nome };
     }
 
     private static BlocosDaConfiguracao LerConfiguracaoDoProcesso(
@@ -137,11 +137,12 @@ internal static class LeituraDoEnvelope
 
     private static BlocosDaPublicacao LerPublicacao(LeitorEnvelope leitor, JsonObject payload, BlocosDaConfiguracao configuracao)
     {
-        (ConfiguracaoDivulgacao? divulgacao, ConfiguracaoTaxaInscricao? taxa) = LerDivulgacaoETaxa(leitor, payload);
+        (ConfiguracaoDivulgacao? divulgacao, string? regraDoNomeAbreviado, ConfiguracaoTaxaInscricao? taxa) = LerDivulgacaoETaxa(leitor, payload);
         (LocalidadeRegente? localidade, string? fusoHorario) = LeituraDoCalendario.LerLocalidade(leitor, payload);
         return new BlocosDaPublicacao
         {
             Divulgacao = divulgacao,
+            RegraDoNomeAbreviado = regraDoNomeAbreviado,
             TaxaInscricao = taxa,
             Localidade = localidade,
             FusoHorario = fusoHorario,
@@ -153,8 +154,12 @@ internal static class LeituraDoEnvelope
         };
     }
 
-    private static (ConfiguracaoDivulgacao?, ConfiguracaoTaxaInscricao?) LerDivulgacaoETaxa(LeitorEnvelope leitor, JsonObject payload) =>
-        (LeituraDaDivulgacaoETaxa.LerDivulgacao(leitor, payload), LeituraDaDivulgacaoETaxa.LerTaxaInscricao(leitor, payload));
+    private static (ConfiguracaoDivulgacao? Divulgacao, string? RegraDoNomeAbreviado, ConfiguracaoTaxaInscricao? Taxa) LerDivulgacaoETaxa(
+        LeitorEnvelope leitor, JsonObject payload)
+    {
+        (ConfiguracaoDivulgacao? divulgacao, string? regraDoNomeAbreviado) = LeituraDaDivulgacaoETaxa.LerDivulgacao(leitor, payload);
+        return (divulgacao, regraDoNomeAbreviado, LeituraDaDivulgacaoETaxa.LerTaxaInscricao(leitor, payload));
+    }
 
     private static BlocosDeColeta LerColeta(
         LeitorEnvelope leitor, JsonObject payload, BlocosDaConfiguracao configuracao, FormulariosDoDocumento formularios)

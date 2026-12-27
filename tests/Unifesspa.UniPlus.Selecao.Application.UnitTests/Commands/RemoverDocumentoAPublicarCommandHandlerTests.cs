@@ -67,6 +67,18 @@ public sealed class RemoverDocumentoAPublicarCommandHandlerTests
         await _cenario.Atos.DidNotReceiveWithAnyArgs().ListarDocumentosJaUsadosAsync(default, default!, default);
     }
 
+    [Fact(DisplayName = "O anexo do resultado gerado pelo sistema não se remove por aqui, com a recusa de documento inexistente")]
+    public async Task Handle_GeradoPeloSistema_RecusaComoInexistente()
+    {
+        DocumentoAPublicar gerado = _cenario.GeradoPeloSistema();
+        (Result inexistente, _) = await Remover(Guid.NewGuid());
+        (Result resposta, IEnumerable<object> mensagens) = await Remover(gerado.Id);
+        resposta.Error.Should().BeEquivalentTo(inexistente.Error);
+        mensagens.Should().BeEmpty();
+        _cenario.Documentos.DidNotReceiveWithAnyArgs().Remover(default!);
+        await _cenario.UnitOfWork.DidNotReceiveWithAnyArgs().SalvarAlteracoesAsync(default);
+    }
+
     [Fact]
     public async Task Handle_CitadoPorAto_RecusaSemAlterar()
     {

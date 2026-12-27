@@ -116,7 +116,10 @@ public static class SelecaoInfrastructureRegistration
     {
         services.AddScoped<RespostasCifradasLidas>();
         services.AddScoped<ValorGravadoDaResposta>();
+        services.AddScoped<INomesDasInscricoes, NomesDasInscricoes>();
         services.AddGravacaoDoEnvio();
+        services.AddScoped<IDocumentosDoResultadoRepository, DocumentosDoResultadoRepository>();
+        services.AddScoped<IGravacaoDoFimDaGeracao, GravacaoDoFimDaGeracao>();
     }
 
     // O que o envio de um formulário grava junto com as respostas.
@@ -170,6 +173,7 @@ public static class SelecaoInfrastructureRegistration
         services.AddScoped<ILeitorDoUltimoCalculoDaClassificacao, LeitorDoUltimoCalculoDaClassificacao>();
         services.AddScoped<ILeitorDosCalculosDaClassificacao, LeitorDosCalculosDaClassificacao>();
         services.AddScoped<ILeitorDoCalculoDasInscricoes, LeitorDoCalculoDasInscricoes>();
+        services.AddScoped<ILeitorDoCalculoInteiro, LeitorDoCalculoInteiro>();
         services.AddScoped<ILeitorDasPessoasDoCurso, LeitorDasPessoasDoCurso>();
         services.AddScoped<ILeitorDasVagasDoCalculo, LeitorDasVagasDoCalculo>();
         services.AddScoped<IPublicacoesDoCalculoRepository, PublicacoesDoCalculoRepository>();
@@ -283,6 +287,7 @@ public static class SelecaoInfrastructureRegistration
     {
         services.AddGeoClient();
         services.AddApiAcademicaClient();
+        GeradorDePdf.GeradorDePdfRegistration.AddGeradorDePdf(services);
         services.AddScoped<IGovBrAuthService, GovBrAuthService>();
 
         // Acervo público (ADR-0132): a escrita, pela materialização da divulgação, e o endereço que

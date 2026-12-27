@@ -9,7 +9,7 @@ using Unifesspa.UniPlus.Selecao.Contracts;
 /// <param name="Assinante">Quem assina o ato, até 200 caracteres.</param>
 /// <param name="DocumentoPrincipalId">O PDF do ato, já enviado e confirmado como documento de ato do processo.</param>
 /// <param name="Numero">Número que o documento declara, quando tem, até 60 caracteres.</param>
-/// <param name="Anexos">Os anexos, na ordem em que o ato os apresenta, até 20. Ausente ou vazio quando não há.</param>
+/// <param name="Anexos">Os anexos, na ordem em que o ato os apresenta, até 22. Ausente ou vazio quando não há.</param>
 public sealed record AtoDaChamadaRequest(
     [property: ObrigatorioNoContrato] DateOnly? DataDoAto,
     [property: ObrigatorioNoContrato] string? Assinante,

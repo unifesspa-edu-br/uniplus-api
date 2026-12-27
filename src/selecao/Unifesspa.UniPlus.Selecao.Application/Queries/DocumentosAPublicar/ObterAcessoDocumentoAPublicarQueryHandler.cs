@@ -85,7 +85,8 @@ public static class ObterAcessoDocumentoAPublicarQueryHandler
             : Result<DocumentoAPublicar>.Success(documento);
     }
 
-    private static async Task<Result<AcessoDocumentoAPublicarDto>> AssinarLeituraAsync(
+    /// <summary>Emite o endereço temporário do arquivo, que já tem de estar confirmado. Não autoriza nem registra a leitura.</summary>
+    internal static async Task<Result<AcessoDocumentoAPublicarDto>> AssinarLeituraAsync(
         DocumentoAPublicar confirmado,
         IArmazenamentoDosArquivosVerificados storage,
         TimeProvider clock,

@@ -21,7 +21,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </summary>
 internal static class LeituraDoEdital
 {
-    internal static void LerNome(LeitorEnvelope leitor, JsonObject payload) =>
+    internal static string LerNome(LeitorEnvelope leitor, JsonObject payload) =>
         leitor.TextoNaoVazio(payload, "nome", "$", LimitesDoEnvelope.NomeDoProcesso);
 
     internal static string? LerTipoDeAtoDeReferenciaDaAnalise(LeitorEnvelope leitor, JsonObject payload) =>

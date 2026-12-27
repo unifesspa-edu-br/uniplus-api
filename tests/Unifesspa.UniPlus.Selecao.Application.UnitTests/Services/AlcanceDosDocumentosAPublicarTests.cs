@@ -64,6 +64,16 @@ public sealed class AlcanceDosDocumentosAPublicarTests
         alcance.Alcanca(DaFase(_faseId)).Should().BeFalse();
     }
 
+    [Fact(DisplayName = "A rota da unidade dona não alcança o anexo do resultado gerado pelo sistema, mesmo sem fase e do processo")]
+    public async Task RotaDaDona_AnexoDoResultado_FicaFora()
+    {
+        AlcanceDaRota alcance = await DaRotaAsync(faseDaRota: null);
+        DocumentoAPublicar gerado = CenarioDoDocumentoAPublicar.AnexoDoResultado(_cenario.ProcessoId);
+
+        alcance.Alcanca(gerado).Should().BeFalse();
+        alcance.Conferir(gerado).Error.Should().Be(alcance.Conferir(null).Error);
+    }
+
     [Fact(DisplayName = "O documento de outro processo e o ausente têm a mesma recusa do inexistente")]
     public async Task Conferir_AlheioOuAusente_RecusaComoInexistente()
     {

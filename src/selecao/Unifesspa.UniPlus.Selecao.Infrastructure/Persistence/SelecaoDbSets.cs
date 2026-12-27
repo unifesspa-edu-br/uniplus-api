@@ -192,6 +192,11 @@ public static class SelecaoDbSets
 
         public DbSet<ParticipanteDaSessao> ParticipantesDaSessao => contexto.Set<ParticipanteDaSessao>();
 
+        public DbSet<DocumentoDoResultado> DocumentosDoResultado => contexto.Set<DocumentoDoResultado>();
+
+        public DbSet<ArquivoDoResultado> ArquivosDoResultado => contexto.Set<ArquivoDoResultado>();
+        public DbSet<AssinanteDoResultado> AssinantesDoResultado => contexto.Set<AssinanteDoResultado>();
+
         public DbSet<PrazoDaManifestacaoDeInteresse> PrazosDaManifestacaoDeInteresse => contexto.Set<PrazoDaManifestacaoDeInteresse>();
 
         public DbSet<ManifestacaoDeInteresseRecebida> ManifestacoesDeInteresse => contexto.Set<ManifestacaoDeInteresseRecebida>();

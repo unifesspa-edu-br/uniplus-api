@@ -110,15 +110,32 @@ internal sealed class CenarioDoDocumentoAPublicar
         return documento;
     }
 
+    /// <summary>Um anexo do resultado do processo do cenário, gerado e confirmado pelo sistema.</summary>
+    public DocumentoAPublicar GeradoPeloSistema()
+    {
+        DocumentoAPublicar documento = AnexoDoResultado(ProcessoId);
+        Documentos.ObterParaMutacaoAsync(documento.Id, Arg.Any<CancellationToken>()).Returns(documento);
+        return documento;
+    }
+
+    public static DocumentoAPublicar AnexoDoResultado(Guid processoId)
+    {
+        DateTimeOffset geradoEm = new(2027, 1, 22, 14, 30, 0, TimeSpan.Zero);
+        DocumentoAPublicar documento = DocumentoAPublicar.IniciarGerado(processoId, "Resultado preliminar – Anexo I", FormatoDeDocumento.Pdf, geradoEm.AddMinutes(10));
+        documento.RegistrarGerado(2048, new string('a', 64), geradoEm);
+        return documento;
+    }
+
     /// <summary>O documento pendente já gravado, com o objeto enviado ao armazenamento.</summary>
     public async Task<Result<DocumentoAPublicarDto>> ConfirmarAsync(Guid documentoId) =>
         (await ConfirmarEnvioDoDocumentoAPublicarCommandHandler.Handle(
             new ConfirmarEnvioDoDocumentoAPublicarCommand(ProcessoId, documentoId, "etag", FaseId: null),
             Bloqueio, Alcances, Documentos, UnitOfWork, CancellationToken.None)).Resposta;
 
-    public Task<Result<IniciarEnvioDoDocumentoAPublicarDto>> IniciarAsync(string tipoDeMidia = TiposDeMidiaDeArquivo.Pdf) =>
+    public Task<Result<IniciarEnvioDoDocumentoAPublicarDto>> IniciarAsync(
+        string tipoDeMidia = TiposDeMidiaDeArquivo.Pdf, FinalidadeDoDocumento finalidade = FinalidadeDoDocumento.AnexoDoEdital) =>
         IniciarEnvioDoDocumentoAPublicarCommandHandler.Handle(
-            new IniciarEnvioDoDocumentoAPublicarCommand(ProcessoId, FinalidadeDoDocumento.AnexoDoEdital.Codigo(), "Anexo I", tipoDeMidia, FaseId: null),
+            new IniciarEnvioDoDocumentoAPublicarCommand(ProcessoId, finalidade.Codigo(), "Anexo I", tipoDeMidia, FaseId: null),
             Donos, Documentos, Verificados, UnitOfWork, TimeProvider.System, CancellationToken.None);
 
 }

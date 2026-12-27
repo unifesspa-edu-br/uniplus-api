@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Infrastructure.Core.Storage;
 
 using System.Globalization;
+using System.Runtime.InteropServices;
 using System.Text;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -60,6 +61,28 @@ public sealed class MinioStorageService : IStorageService
             // ausente — a mesma semântica de ObterMetadadosAsync.
         }
     }
+
+    public async Task GravarAsync(
+        string bucket, string nomeArquivo, ReadOnlyMemory<byte> conteudo, string contentType, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(contentType);
+
+        using MemoryStream fluxo = FluxoDeLeitura(conteudo);
+        PutObjectArgs args = new PutObjectArgs()
+            .WithBucket(bucket)
+            .WithObject(nomeArquivo)
+            .WithStreamData(fluxo)
+            .WithObjectSize(fluxo.Length)
+            .WithContentType(contentType);
+
+        await _minioClient.PutObjectAsync(args, cancellationToken).ConfigureAwait(false);
+    }
+
+    // Lê direto do array de origem quando há um, para não duplicar o arquivo em memória.
+    private static MemoryStream FluxoDeLeitura(ReadOnlyMemory<byte> conteudo) =>
+        MemoryMarshal.TryGetArray(conteudo, out ArraySegment<byte> origem)
+            ? new MemoryStream(origem.Array!, origem.Offset, origem.Count, writable: false)
+            : new MemoryStream(conteudo.ToArray(), writable: false);
 
     public async Task<string> GerarUrlTemporariaComDisposicaoAsync(
         string bucket, string nomeArquivo, TimeSpan expiracao, string contentDisposition, CancellationToken cancellationToken = default)

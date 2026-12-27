@@ -48,6 +48,7 @@ public sealed class ImportacaoDaVersaoPublicadaNaBaseDaRetificacaoTests
     private static BlocosDaPublicacao Publicacao() => new()
     {
         Divulgacao = null,
+        RegraDoNomeAbreviado = null,
         TaxaInscricao = null,
         Localidade = LocalidadeRegente.Criar("1504208", "Marabá", "PA").Value!,
         FusoHorario = "America/Belem",

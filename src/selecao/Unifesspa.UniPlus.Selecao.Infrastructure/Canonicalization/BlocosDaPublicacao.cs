@@ -13,6 +13,8 @@ internal sealed record BlocosDaPublicacao
 {
     public required ConfiguracaoDivulgacao? Divulgacao { get; init; }
 
+    public required string? RegraDoNomeAbreviado { get; init; }
+
     public required ConfiguracaoTaxaInscricao? TaxaInscricao { get; init; }
 
     public required LocalidadeRegente? Localidade { get; init; }

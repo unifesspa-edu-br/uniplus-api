@@ -27,7 +27,7 @@ internal sealed record DocumentoDoPedido(Guid Id, int? PosicaoDoAnexo, string? N
 /// </param>
 internal sealed record PedidoDosDocumentosDoAto(IReadOnlyList<FieldError> Recusas, IReadOnlyList<DocumentoDoPedido> ALer)
 {
-    public const int QuantidadeMaximaDeAnexos = 20;
+    public const int QuantidadeMaximaDeAnexos = 22;
 
     public const string CampoDosAnexos = "anexos";
 

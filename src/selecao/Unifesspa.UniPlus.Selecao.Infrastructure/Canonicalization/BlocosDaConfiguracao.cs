@@ -17,6 +17,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </summary>
 internal sealed record BlocosDaConfiguracao
 {
+    public string? Nome { get; init; }
+
     public required DadosEdital? Dados { get; init; }
 
     public required string HashDocumento { get; init; }

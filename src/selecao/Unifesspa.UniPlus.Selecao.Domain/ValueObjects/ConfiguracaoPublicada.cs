@@ -35,6 +35,12 @@ public sealed class ConfiguracaoPublicada
         IdentificadorLegivel = identificadorLegivel;
     }
 
+    /// <summary>O nome do processo na versão, que pode não ser o atual. Toda versão publicada o tem.</summary>
+    public string? Nome { get; init; }
+
+    /// <summary>A regra de abreviação do nome que a versão gravou; nula quando ela não publica o nome abreviado.</summary>
+    public string? RegraDoNomeAbreviado { get; init; }
+
     public IReadOnlyList<ProcessosSeletivos.Dados.DatasDeReferenciaDosDados.DataDoDado> DatasDeReferenciaDosDados { get; init; } = [];
 
     /// <summary>O formulário dono de cada dado calculado no envio, escolhido na publicação.</summary>

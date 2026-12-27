@@ -13,7 +13,7 @@ using Unifesspa.UniPlus.Selecao.Application.Commands.AtosDoProcesso;
 /// <param name="DataDoAto">Data que o documento declara; não conta para prazo, vigência nem escolha do tipo de ato.</param>
 /// <param name="Assinante">Quem assina o ato. Obrigatório: ausente ou nulo é recusado (422).</param>
 /// <param name="DocumentoPrincipalId">O documento a publicar confirmado que é o principal, sempre PDF.</param>
-/// <param name="Anexos">Os anexos, na ordem em que o ato os apresenta, até 20. Ausente ou vazio quando não há.</param>
+/// <param name="Anexos">Os anexos, na ordem em que o ato os apresenta, até 22. Ausente ou vazio quando não há.</param>
 /// <param name="PoliticaDeDivulgacaoConfirmada">
 /// Confirma que o PDF segue a política de divulgação do certame que a versão atual do processo congelou
 /// (<c>politicaDeDivulgacao</c> da consulta dos itens). Obrigatória quando o tipo do item é resultado, na

@@ -41,6 +41,15 @@ public sealed class ArquivoDaApresentacaoTests
         ArquivoDaApresentacao.IniciarPendente(
             DocumentoDoArquivo.DoPreenchimento(Guid.CreateVersion7()), Guid.CreateVersion7(), exigencia, tipoDeMidia, tamanhoBytes, TimeProvider.System, TimeSpan.FromMinutes(15));
 
+    [Fact(DisplayName = "O envio do candidato só produz chave no caminho dos documentos da inscrição")]
+    public void IniciarPendente_ArquivoAceito_UsaOCaminhoDosDocumentosDaInscricao()
+    {
+        ArquivoDaApresentacao arquivo = Iniciar(Exigencia(), "application/pdf", 1024).Value!;
+
+        new[] { arquivo.ObjectKey, arquivo.ChaveDefinitivaPrevista }.Should()
+            .OnlyContain(static chave => chave.StartsWith("selecao/documentos-da-inscricao/", StringComparison.Ordinal));
+    }
+
     [Fact]
     public void IniciarPendente_DocumentoDaCorrecao_VinculaSomenteACorrecao()
     {

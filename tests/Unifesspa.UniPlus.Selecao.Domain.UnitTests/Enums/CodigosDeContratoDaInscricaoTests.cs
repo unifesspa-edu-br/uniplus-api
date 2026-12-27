@@ -100,7 +100,8 @@ public sealed class CodigosDeContratoDaInscricaoTests
             .Should().Equal(
                 (FinalidadeDoDocumento.DocumentoDoEdital, "DOCUMENTO_DO_EDITAL"),
                 (FinalidadeDoDocumento.AnexoDoEdital, "ANEXO_DO_EDITAL"),
-                (FinalidadeDoDocumento.DocumentoDeAto, "DOCUMENTO_DE_ATO"));
+                (FinalidadeDoDocumento.DocumentoDeAto, "DOCUMENTO_DE_ATO"),
+                (FinalidadeDoDocumento.AnexoDoResultado, "ANEXO_DO_RESULTADO"));
 
     [Fact]
     public void FormatoDeDocumento_Valores_TemCodigoDeclarado() =>
@@ -108,7 +109,8 @@ public sealed class CodigosDeContratoDaInscricaoTests
             .Should().Equal(
                 (FormatoDeDocumento.Docx, "DOCX"),
                 (FormatoDeDocumento.Odt, "ODT"),
-                (FormatoDeDocumento.Pdf, "PDF"));
+                (FormatoDeDocumento.Pdf, "PDF"),
+                (FormatoDeDocumento.Ods, "ODS"));
 
     [Fact]
     public void SituacaoDoDocumento_Valores_TemCodigoDeclarado() =>

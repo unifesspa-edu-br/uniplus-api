@@ -32,5 +32,5 @@ internal static class FaseDoResultadoDeTeste
         OrigensDoTipoDeFaseDeTeste.Da(TipoId, "RESULTADO", OrigemDataFase.NoEdital, agrupaEtapas: false,
             permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: false),
         new DecisoesDeCronogramaDaFase(99, Inicio, Inicio.AddDays(1), UnidadesDeTeste.Cga),
-        new PublicacoesDaFase([Resultado, Definitivo], null, ["CLASSIFICACAO"], null), bancas, null);
+        new PublicacoesDaFase([Resultado, Definitivo], null, ["CLASSIFICACAO"], null), bancas, AssinantesDoResultadoDeTeste.Lista);
 }

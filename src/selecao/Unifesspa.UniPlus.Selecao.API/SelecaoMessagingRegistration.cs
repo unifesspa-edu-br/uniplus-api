@@ -14,9 +14,11 @@ using Unifesspa.UniPlus.Infrastructure.Core.Messaging.SchemaRegistry;
 using Unifesspa.UniPlus.Selecao.Application.Commands.Convocacoes;
 using Unifesspa.UniPlus.Selecao.Application.Commands.DocumentosAPublicar;
 using Unifesspa.UniPlus.Selecao.Application.Commands.DocumentosDaInscricao;
+using Unifesspa.UniPlus.Selecao.Application.Commands.DocumentosDoResultado;
 using Unifesspa.UniPlus.Selecao.Application.Commands.NotasDoEnem;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.Commands.Rascunhos;
+using Unifesspa.UniPlus.Selecao.Application.Services.DocumentosDoResultado;
 using Unifesspa.UniPlus.Selecao.Domain.Events;
 using Unifesspa.UniPlus.Verificador.Contratos;
 
@@ -49,6 +51,9 @@ public static partial class SelecaoMessagingRegistration
 
     /// <summary>Fila do encaminhamento dos convocados às bancas.</summary>
     public const string FilaDoEncaminhamentoAsBancas = "selecao-encaminhamento-as-bancas";
+
+    /// <summary>Fila da geração dos documentos do resultado.</summary>
+    public const string FilaDoDocumentoDoResultado = "selecao-documento-do-resultado";
 
     /// <summary>
     /// Registra o Schema Registry do módulo (cliente + schema Avro
@@ -107,6 +112,7 @@ public static partial class SelecaoMessagingRegistration
         ConfigurarFilaDaRemocaoDosDocumentosRemovidos(opts);
         ConfigurarFilaDoEncaminhamentoAsBancas(opts);
         ConfigurarFilaDoCalculoDaClassificacao(opts);
+        ConfigurarFilaDoDocumentoDoResultado(opts, configuration);
         ConfigurarVerificacaoDosArquivos(opts, configuration);
         ConfigurarPublicacaoAvroNoKafka(opts, configuration, srClient);
     }
@@ -166,6 +172,21 @@ public static partial class SelecaoMessagingRegistration
         opts.ListenToPostgresqlQueue(FilaDoEncaminhamentoAsBancas).MaximumParallelMessages(1);
         opts.Policies.Add<TransacaoDoEncaminhamentoAsBancas>();
         opts.Policies.Add<ReentregaDoEncaminhamentoAsBancas>();
+    }
+
+    /// <summary>
+    /// A geração dura minutos e precisa sobreviver a um reinício, por isso a fila é PostgreSQL, e não local. Cada instância da API gera um
+    /// documento por vez. O tempo de execução acompanha o prazo configurado, porque o padrão do Wolverine é de um minuto.
+    /// </summary>
+    private static void ConfigurarFilaDoDocumentoDoResultado(WolverineOptions opts, IConfiguration configuration)
+    {
+        GeracaoDoDocumentoDoResultadoOptions geracao = configuration
+            .GetSection(GeracaoDoDocumentoDoResultadoOptions.SectionName)
+            .Get<GeracaoDoDocumentoDoResultadoOptions>() ?? new();
+        opts.PublishMessage<GerarDocumentoDoResultado>().ToPostgresqlQueue(FilaDoDocumentoDoResultado);
+        opts.ListenToPostgresqlQueue(FilaDoDocumentoDoResultado).UseDurableInbox().MaximumParallelMessages(1);
+        opts.Policies.Add(new ReentregaDaGeracaoDoDocumentoDoResultado(geracao.PrazoMaximo));
+        opts.Policies.Add<TransacaoDoPedidoDoDocumentoDoResultado>();
     }
 
     /// <summary>

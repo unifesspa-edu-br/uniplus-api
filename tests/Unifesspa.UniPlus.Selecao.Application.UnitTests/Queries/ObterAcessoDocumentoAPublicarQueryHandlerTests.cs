@@ -12,6 +12,7 @@ using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Queries.DocumentosAPublicar;
 using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -89,6 +90,21 @@ public sealed class ObterAcessoDocumentoAPublicarQueryHandlerTests
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be("DocumentoAPublicar.NaoEncontrado");
+        await NaoDeveTerAssinadoAsync();
+    }
+
+    [Fact(DisplayName = "O anexo do resultado gerado pelo sistema recusa como inexistente, sem assinar, mesmo confirmado e do processo")]
+    public async Task AnexoDoResultado_RecusaComoInexistente()
+    {
+        Guid processoId = Guid.CreateVersion7();
+        DocumentoAPublicar gerado = CenarioDoDocumentoAPublicar.AnexoDoResultado(processoId);
+        ProcessoComDono(processoId);
+        _documentos.ObterPorIdAsync(gerado.Id, Arg.Any<CancellationToken>()).Returns(gerado);
+
+        Result<AcessoDocumentoAPublicarDto> inexistente = await AcessarAsync(processoId, Guid.CreateVersion7());
+        Result<AcessoDocumentoAPublicarDto> resultado = await AcessarAsync(processoId, gerado.Id);
+
+        resultado.Error.Should().BeEquivalentTo(inexistente.Error);
         await NaoDeveTerAssinadoAsync();
     }
 

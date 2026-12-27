@@ -72,7 +72,7 @@ public sealed class PedidoDoAtoDoProcessoTests
     [Fact(DisplayName = "A correção recusada vem depois dos documentos e acumula com a quantidade de anexos acima do limite")]
     public void CorrecaoRecusada_VemDepoisDosDocumentosEAcumulaComAQuantidade()
     {
-        AnexoSolicitadoDoAto[] anexos = [.. Enumerable.Range(0, 21).Select(static _ => new AnexoSolicitadoDoAto(Guid.CreateVersion7(), "Quadro"))];
+        AnexoSolicitadoDoAto[] anexos = [.. Enumerable.Range(0, 23).Select(static _ => new AnexoSolicitadoDoAto(Guid.CreateVersion7(), "Quadro"))];
 
         PedidoDoAtoDoProcesso pedido = PedidoDoAtoDoProcesso.De(Comando(anexos, atoCorrigidoId: Guid.CreateVersion7()), []);
 
@@ -90,10 +90,10 @@ public sealed class PedidoDoAtoDoProcessoTests
         pedido.Recusas.Select(r => r.Field).Should().Equal("dataDoAto", "documentoPrincipalId", "atoCorrigidoId");
     }
 
-    [Fact(DisplayName = "Mais de 20 anexos é recusado no campo dos anexos e nenhum documento é lido")]
+    [Fact(DisplayName = "Mais de 22 anexos é recusado no campo dos anexos e nenhum documento é lido")]
     public void AnexosAlemDoLimite_NaoLeDocumento()
     {
-        AnexoSolicitadoDoAto[] anexos = [.. Enumerable.Range(0, 21).Select(i => new AnexoSolicitadoDoAto(Guid.CreateVersion7(), $"anexo {i}"))];
+        AnexoSolicitadoDoAto[] anexos = [.. Enumerable.Range(0, 23).Select(i => new AnexoSolicitadoDoAto(Guid.CreateVersion7(), $"anexo {i}"))];
 
         PedidoDosDocumentosDoAto documentos = PedidoDosDocumentosDoAto.De(Guid.CreateVersion7(), anexos);
 
@@ -103,15 +103,15 @@ public sealed class PedidoDoAtoDoProcessoTests
         documentos.PodeLer.Should().BeFalse();
     }
 
-    [Fact(DisplayName = "Vinte anexos é o limite aceito")]
-    public void VinteAnexos_SaoAceitos()
+    [Fact(DisplayName = "Vinte e dois anexos é o limite aceito")]
+    public void VinteEDoisAnexos_SaoAceitos()
     {
-        AnexoSolicitadoDoAto[] anexos = [.. Enumerable.Range(0, 20).Select(i => new AnexoSolicitadoDoAto(Guid.CreateVersion7(), $"anexo {i}"))];
+        AnexoSolicitadoDoAto[] anexos = [.. Enumerable.Range(0, 22).Select(i => new AnexoSolicitadoDoAto(Guid.CreateVersion7(), $"anexo {i}"))];
 
         PedidoDosDocumentosDoAto documentos = PedidoDosDocumentosDoAto.De(Guid.CreateVersion7(), anexos);
 
         documentos.Recusas.Should().BeEmpty();
-        documentos.ALer.Should().HaveCount(21);
+        documentos.ALer.Should().HaveCount(23);
     }
 
     [Fact(DisplayName = "O documento repetido tem uma causa por ocorrência repetida, no campo dela, e só a primeira ocorrência é lida")]

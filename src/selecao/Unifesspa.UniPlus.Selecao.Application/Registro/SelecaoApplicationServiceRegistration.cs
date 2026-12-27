@@ -331,6 +331,7 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<GravacaoDoCalculoDaClassificacao>();
         services.AddScoped<CalculoDaClassificacaoDoItem>();
         services.AddScoped<CalculoDaClassificacaoAposAConfirmacao>();
+        services.AddDocumentosDoResultado();
     }
 
     private static void AddPessoasDoCalculo(IServiceCollection services)

@@ -49,7 +49,7 @@ public sealed class DocumentoAPublicarRepository : IDocumentoAPublicarRepository
     {
         return await _context.DocumentosAPublicar
             .AsNoTracking()
-            .Where(d => d.ProcessoSeletivoId == processoSeletivoId)
+            .Where(d => d.ProcessoSeletivoId == processoSeletivoId && d.Finalidade != FinalidadeDoDocumento.AnexoDoResultado)
             .Where(d => finalidade == null || d.Finalidade == finalidade)
             .Where(d => faseId == null || d.FaseId == faseId)
             .OrderByDescending(d => d.CreatedAt)

@@ -13611,6 +13611,130 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ArquivoDoResultado", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasComment("Identificador do arquivo do resultado.");
+
+                    b.Property<string>("Anexo")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("anexo")
+                        .HasComment("Anexo do resultado a que o arquivo pertence. Códigos: CLASSIFICACAO, LISTA_DE_ESPERA, RESULTADO_DA_HABILITACAO.");
+
+                    b.Property<Guid>("DocumentoAPublicarId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("documento_a_publicar_id")
+                        .HasComment("Registro do arquivo no armazenamento.");
+
+                    b.Property<Guid>("DocumentoDoResultadoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("documento_do_resultado_id")
+                        .HasComment("Documento do resultado a que o arquivo pertence.");
+
+                    b.Property<string>("Formato")
+                        .IsRequired()
+                        .HasMaxLength(4)
+                        .HasColumnType("character varying(4)")
+                        .HasColumnName("formato")
+                        .HasComment("Formato do arquivo. Códigos: DOCX, ODT, PDF, ODS.");
+
+                    b.PrimitiveCollection<Guid[]>("InscricaoIds")
+                        .IsRequired()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("inscricao_ids")
+                        .HasComment("Inscrições que aparecem no arquivo; lista vazia quando nenhuma aparece.");
+
+                    b.Property<int>("Parte")
+                        .HasColumnType("integer")
+                        .HasColumnName("parte")
+                        .HasComment("Posição do arquivo entre os do mesmo anexo e formato, a partir de 1.");
+
+                    b.Property<int>("TotalDePartes")
+                        .HasColumnType("integer")
+                        .HasColumnName("total_de_partes")
+                        .HasComment("Quantidade de arquivos do anexo nesse formato.");
+
+                    b.HasKey("Id")
+                        .HasName("pk_arquivos_do_resultado");
+
+                    b.HasIndex("DocumentoAPublicarId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_arquivos_do_resultado_documento_a_publicar");
+
+                    b.HasIndex("DocumentoDoResultadoId", "Anexo", "Formato", "Parte")
+                        .IsUnique()
+                        .HasDatabaseName("ux_arquivos_do_resultado_documento_anexo_formato_parte");
+
+                    b.ToTable("arquivos_do_resultado", "selecao", t =>
+                        {
+                            t.HasComment("Arquivos de cada documento do resultado. Só recebe linhas.");
+
+                            t.HasCheckConstraint("ck_arquivos_do_resultado_anexo", "anexo IN ('CLASSIFICACAO', 'LISTA_DE_ESPERA', 'RESULTADO_DA_HABILITACAO')");
+
+                            t.HasCheckConstraint("ck_arquivos_do_resultado_formato", "formato IN ('ODS', 'PDF')");
+
+                            t.HasCheckConstraint("ck_arquivos_do_resultado_parte", "parte BETWEEN 1 AND total_de_partes");
+                        });
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.AssinanteDoResultado", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasComment("Identificador do registro.");
+
+                    b.Property<string>("Causa")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("causa")
+                        .HasComment("Por que a pessoa ficou de fora do documento; vazia quando ela assina. Códigos: REPETIDO, NAO_CADASTRADO, INATIVO, SEM_ACEITE_VIGENTE, SEM_AUTORIDADE.");
+
+                    b.Property<string>("CodigoDaConta")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("codigo_da_conta")
+                        .HasComment("Conta de quem assina; vazia quando a pessoa ficou de fora.");
+
+                    b.Property<Guid>("DocumentoDoResultadoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("documento_do_resultado_id")
+                        .HasComment("Documento do resultado a que a lista pertence.");
+
+                    b.Property<string>("Nome")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("nome")
+                        .HasComment("Nome de quem assina, no momento do pedido; vazio quando a pessoa ficou de fora.");
+
+                    b.Property<int>("Posicao")
+                        .HasColumnType("integer")
+                        .HasColumnName("posicao")
+                        .HasComment("Posição na lista de assinantes da fase, a partir de 1.");
+
+                    b.HasKey("Id")
+                        .HasName("pk_assinantes_do_resultado");
+
+                    b.HasIndex("DocumentoDoResultadoId", "Posicao")
+                        .IsUnique()
+                        .HasDatabaseName("ux_assinantes_do_resultado_documento_posicao");
+
+                    b.ToTable("assinantes_do_resultado", "selecao", t =>
+                        {
+                            t.HasComment("Lista de assinantes da fase como valeu no pedido de cada documento do resultado: quem assina ou por que ficou de fora. Só recebe linhas.");
+
+                            t.HasCheckConstraint("ck_assinantes_do_resultado_causa", "causa IN ('REPETIDO', 'NAO_CADASTRADO', 'INATIVO', 'SEM_ACEITE_VIGENTE', 'SEM_AUTORIDADE')");
+
+                            t.HasCheckConstraint("ck_assinantes_do_resultado_pessoa_ou_causa", "(codigo_da_conta IS NOT NULL) = (causa IS NULL) AND (nome IS NOT NULL) = (causa IS NULL)");
+
+                            t.HasCheckConstraint("ck_assinantes_do_resultado_posicao", "posicao >= 1");
+                        });
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.AtendimentoEspecializado", b =>
                 {
                     b.Property<Guid>("Id")
@@ -16796,14 +16920,14 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasMaxLength(19)
                         .HasColumnType("character varying(19)")
                         .HasColumnName("finalidade")
-                        .HasComment("Finalidade do documento. Códigos: DOCUMENTO_DO_EDITAL, ANEXO_DO_EDITAL, DOCUMENTO_DE_ATO.");
+                        .HasComment("Finalidade do documento. Códigos: DOCUMENTO_DO_EDITAL, ANEXO_DO_EDITAL, DOCUMENTO_DE_ATO, ANEXO_DO_RESULTADO.");
 
                     b.Property<string>("Formato")
                         .IsRequired()
                         .HasMaxLength(4)
                         .HasColumnType("character varying(4)")
                         .HasColumnName("formato")
-                        .HasComment("Formato do documento. Códigos: DOCX, ODT, PDF.");
+                        .HasComment("Formato do documento. Códigos: DOCX, ODT, PDF, ODS.");
 
                     b.Property<string>("HashSha256")
                         .HasMaxLength(64)
@@ -16875,11 +16999,161 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_documentos_a_publicar_fase", "fase_id IS NULL OR finalidade = 'DOCUMENTO_DE_ATO'");
 
-                            t.HasCheckConstraint("ck_documentos_a_publicar_finalidade", "finalidade IN ('DOCUMENTO_DO_EDITAL', 'ANEXO_DO_EDITAL', 'DOCUMENTO_DE_ATO')");
+                            t.HasCheckConstraint("ck_documentos_a_publicar_finalidade", "finalidade IN ('DOCUMENTO_DO_EDITAL', 'ANEXO_DO_EDITAL', 'DOCUMENTO_DE_ATO', 'ANEXO_DO_RESULTADO')");
 
-                            t.HasCheckConstraint("ck_documentos_a_publicar_formato", "formato IN ('DOCX', 'ODT', 'PDF')");
+                            t.HasCheckConstraint("ck_documentos_a_publicar_formato", "formato IN ('DOCX', 'ODT', 'PDF', 'ODS')");
+
+                            t.HasCheckConstraint("ck_documentos_a_publicar_planilha_gerada", "formato <> 'ODS' OR finalidade = 'ANEXO_DO_RESULTADO'");
 
                             t.HasCheckConstraint("ck_documentos_a_publicar_situacao", "situacao IN ('PENDENTE', 'CONFIRMADO', 'EM_VERIFICACAO', 'RECUSADO', 'REENVIO_NECESSARIO')");
+                        });
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.DocumentoDoResultado", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasComment("Identificador do documento do resultado.");
+
+                    b.Property<Guid?>("CalculoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("calculo_id")
+                        .HasComment("Cálculo da classificação que o documento mostra; vazio no documento que sai de uma chamada.");
+
+                    b.Property<Guid?>("ChamadaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("chamada_id")
+                        .HasComment("Chamada cujo resultado o documento mostra, por valor; vazia no documento que sai de um cálculo.");
+
+                    b.Property<int>("CicloDoItem")
+                        .HasColumnType("integer")
+                        .HasColumnName("ciclo_do_item")
+                        .HasComment("Ciclo de divulgação do item do edital, a partir de 1.");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasComment("Data e hora de criação do registro.");
+
+                    b.Property<string>("Falha")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("falha")
+                        .HasComment("Por que a geração falhou; vazia nas outras situações. Códigos: SERVICO_INDISPONIVEL, TEMPO_ESGOTADO, ARQUIVO_NAO_GERADO.");
+
+                    b.Property<DateTimeOffset?>("GeradoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("gerado_em")
+                        .HasComment("Instante em que o documento ficou pronto; vazio nas outras situações.");
+
+                    b.Property<string>("ItemDoEdital")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("item_do_edital")
+                        .HasComment("Chave do item do edital que publicará o resultado, a mesma da origem.");
+
+                    b.Property<DateTimeOffset>("PedidoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("pedido_em")
+                        .HasComment("Instante do pedido.");
+
+                    b.Property<string>("PedidoPorConta")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("pedido_por_conta")
+                        .HasComment("Conta de quem pediu o documento.");
+
+                    b.Property<string>("PedidoPorNome")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("pedido_por_nome")
+                        .HasComment("Nome de quem pediu o documento, no momento do pedido.");
+
+                    b.Property<DateTimeOffset>("PrazoAte")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("prazo_ate")
+                        .HasComment("Instante a partir do qual a geração que não terminou é considerada falha.");
+
+                    b.Property<Guid>("ProcessoSeletivoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("processo_seletivo_id")
+                        .HasComment("Processo seletivo do resultado.");
+
+                    b.Property<string>("ResumoDosDados")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("resumo_dos_dados")
+                        .HasComment("SHA-256, em hexadecimal, dos dados de que o documento depende; quando eles mudam, é preciso gerar outro.");
+
+                    b.Property<string>("Situacao")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("situacao")
+                        .HasComment("Em que pé está a geração, sem considerar o prazo. Códigos: EM_GERACAO, PRONTO, FALHOU, DESCARTADO, SUBSTITUIDO.");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasComment("Data e hora da última alteração, quando houver.");
+
+                    b.Property<Guid>("VersaoConfiguracaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("versao_configuracao_id")
+                        .HasComment("Versão publicada da configuração de onde saiu a lista de assinantes.");
+
+                    b.Property<int>("VersaoDoModelo")
+                        .HasColumnType("integer")
+                        .HasColumnName("versao_do_modelo")
+                        .HasComment("Versão do que o documento mostra, a da origem no momento do pedido.");
+
+                    b.HasKey("Id")
+                        .HasName("pk_documentos_do_resultado");
+
+                    b.HasIndex("VersaoConfiguracaoId", "ProcessoSeletivoId")
+                        .HasDatabaseName("ix_documentos_do_resultado_versao");
+
+                    b.HasIndex(new[] { "CalculoId", "ProcessoSeletivoId", "ItemDoEdital", "CicloDoItem" }, "ix_documentos_do_resultado_calculo")
+                        .HasDatabaseName("ix_documentos_do_resultado_calculo");
+
+                    b.HasIndex(new[] { "ProcessoSeletivoId", "ItemDoEdital", "CicloDoItem" }, "ix_documentos_do_resultado_item")
+                        .HasDatabaseName("ix_documentos_do_resultado_item");
+
+                    b.HasIndex(new[] { "ProcessoSeletivoId", "ItemDoEdital", "CicloDoItem" }, "ux_documentos_do_resultado_calculo_vigente")
+                        .IsUnique()
+                        .HasDatabaseName("ux_documentos_do_resultado_calculo_vigente")
+                        .HasFilter("calculo_id IS NOT NULL AND situacao IN ('EM_GERACAO', 'PRONTO')");
+
+                    b.HasIndex(new[] { "ChamadaId", "ItemDoEdital", "CicloDoItem" }, "ux_documentos_do_resultado_chamada_vigente")
+                        .IsUnique()
+                        .HasDatabaseName("ux_documentos_do_resultado_chamada_vigente")
+                        .HasFilter("chamada_id IS NOT NULL AND situacao IN ('EM_GERACAO', 'PRONTO')");
+
+                    b.ToTable("documentos_do_resultado", "selecao", t =>
+                        {
+                            t.HasComment("Documentos do resultado de um item do edital, pedidos por uma pessoa e gerados pelo sistema. A situação muda ao terminar a geração e, no documento pronto, quando é substituído por outra emissão.");
+
+                            t.HasCheckConstraint("ck_documentos_do_resultado_ciclo", "ciclo_do_item >= 1");
+
+                            t.HasCheckConstraint("ck_documentos_do_resultado_falha", "falha IN ('SERVICO_INDISPONIVEL', 'TEMPO_ESGOTADO', 'ARQUIVO_NAO_GERADO')");
+
+                            t.HasCheckConstraint("ck_documentos_do_resultado_falha_da_situacao", "(falha IS NOT NULL) = (situacao = 'FALHOU')");
+
+                            t.HasCheckConstraint("ck_documentos_do_resultado_gerado_em", "(gerado_em IS NOT NULL) = (situacao IN ('PRONTO', 'SUBSTITUIDO'))");
+
+                            t.HasCheckConstraint("ck_documentos_do_resultado_origem", "num_nonnulls(calculo_id, chamada_id) = 1");
+
+                            t.HasCheckConstraint("ck_documentos_do_resultado_prazo", "prazo_ate > pedido_em");
+
+                            t.HasCheckConstraint("ck_documentos_do_resultado_resumo", "resumo_dos_dados ~ '^[0-9a-f]{64}$'");
+
+                            t.HasCheckConstraint("ck_documentos_do_resultado_situacao", "situacao IN ('EM_GERACAO', 'PRONTO', 'FALHOU', 'DESCARTADO', 'SUBSTITUIDO')");
+
+                            t.HasCheckConstraint("ck_documentos_do_resultado_versao_do_modelo", "versao_do_modelo >= 1");
                         });
                 });
 
@@ -28302,6 +28576,33 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasConstraintName("fk_arquivos_da_apresentacao_inscricao_record_inscricao_id");
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ArquivoDoResultado", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.DocumentoAPublicar", null)
+                        .WithMany()
+                        .HasForeignKey("DocumentoAPublicarId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_arquivos_do_resultado_documento_a_publicar");
+
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.DocumentoDoResultado", null)
+                        .WithMany("Arquivos")
+                        .HasForeignKey("DocumentoDoResultadoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_arquivos_do_resultado_documento");
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.AssinanteDoResultado", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.DocumentoDoResultado", null)
+                        .WithMany("Assinantes")
+                        .HasForeignKey("DocumentoDoResultadoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_assinantes_do_resultado_documento");
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.AtendimentoEspecializado", b =>
                 {
                     b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.ProcessoSeletivo", null)
@@ -30109,6 +30410,31 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         });
 
                     b.Navigation("ApresentacaoNoEdital");
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.DocumentoDoResultado", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.ProcessoSeletivo", null)
+                        .WithMany()
+                        .HasForeignKey("ProcessoSeletivoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_documentos_do_resultado_processo");
+
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.VersaoConfiguracao", null)
+                        .WithMany()
+                        .HasForeignKey("VersaoConfiguracaoId", "ProcessoSeletivoId")
+                        .HasPrincipalKey("Id", "ProcessoSeletivoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_documentos_do_resultado_versao");
+
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.CalculoDaClassificacao", null)
+                        .WithMany()
+                        .HasForeignKey("CalculoId", "ProcessoSeletivoId", "ItemDoEdital", "CicloDoItem")
+                        .HasPrincipalKey("Id", "ProcessoSeletivoId", "ItemDoEdital", "CicloDoItem")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_documentos_do_resultado_calculo");
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.DocumentoExigido", b =>
@@ -33575,6 +33901,13 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.DadoColetado", b =>
                 {
                     b.Navigation("Precondicoes");
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.DocumentoDoResultado", b =>
+                {
+                    b.Navigation("Arquivos");
+
+                    b.Navigation("Assinantes");
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.DocumentoExigido", b =>

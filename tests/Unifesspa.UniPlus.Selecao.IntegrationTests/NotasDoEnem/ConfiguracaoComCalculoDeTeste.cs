@@ -21,6 +21,7 @@ internal static class ConfiguracaoComCalculoDeTeste
         publicada.Exigencias, publicada.Coleta, publicada.DivulgacaoETaxa, publicada.IdentificadorLegivel)
     {
         DatasDeReferenciaDosDados = publicada.DatasDeReferenciaDosDados,
+        Nome = publicada.Nome,
     };
 
     /// <summary>A mesma configuração, já atendida pelo cálculo, que elimina quem fica abaixo de 400 na redação.</summary>
@@ -36,6 +37,7 @@ internal static class ConfiguracaoComCalculoDeTeste
         ComUmaOpcao(publicada.Vagas), publicada.Exigencias, publicada.Coleta, publicada.DivulgacaoETaxa, publicada.IdentificadorLegivel)
     {
         DatasDeReferenciaDosDados = publicada.DatasDeReferenciaDosDados,
+        Nome = publicada.Nome,
     };
 
     private static VagasDeclaradas ComUmaOpcao(VagasDeclaradas vagas) => new(vagas.DistribuicaoVagas, new(1, false),

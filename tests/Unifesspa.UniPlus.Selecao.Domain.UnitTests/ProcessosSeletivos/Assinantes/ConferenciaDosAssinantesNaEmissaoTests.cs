@@ -80,6 +80,25 @@ public sealed class ConferenciaDosAssinantesNaEmissaoTests
             new AssinanteApto(2, "betina", "Betina Fictícia"));
     }
 
+    [Theory(DisplayName = "Os nomes de quem assina, juntos, cabem no campo do ato até 200 caracteres")]
+    [InlineData(98, true)]
+    [InlineData(99, false)]
+    public void NomesJuntos_ConferemOLimiteDoAto(int caracteresDoSegundo, bool aceita)
+    {
+        // Dois nomes e os dois caracteres que os separam: 100 + 2 + 98 = 200.
+        Result<AssinantesDaEmissao> resultado = Conferir(["betina", "breno"], Estrutura(),
+            Pessoa("betina", new string('a', 100), Cga), Pessoa("breno", new string('b', caracteresDoSegundo), CoordenadoriaDeEnsino));
+
+        resultado.IsSuccess.Should().Be(aceita);
+        if (!aceita)
+            resultado.Error!.Code.Should().Be(AssinantesErrorCodes.NomesAcimaDoLimiteDoAto);
+    }
+
+    [Fact(DisplayName = "No ato, os nomes vão na ordem da lista, separados por ponto e vírgula")]
+    public void NomesNoAto_SaemNaOrdemDaLista() =>
+        AssinantesDaEmissao.NomesNoAto(Conferir(["breno", "betina"], Estrutura(), Betina, Breno).Value!.Aptos)
+            .Should().Be("Breno Fictício; Betina Fictícia");
+
     [Fact(DisplayName = "A cópia da emissão não muda quando o cadastro muda depois")]
     public void CopiaDaEmissao_NaoMudaComOCadastro()
     {

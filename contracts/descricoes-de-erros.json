@@ -56,7 +56,7 @@
       ],
       "oQueAconteceu": [
         "O servidor de identidade institucional não respondeu, e por isso as contas dos assinantes não puderam ser conferidas. Este aviso é temporário e não aponta erro no documento enviado nem no cadastro de assinantes: a conferência não chegou a um resultado.",
-        "A resposta não traz o endereço do servidor de identidade. Nenhuma alteração foi gravada: o rascunho não foi criado nem substituído, e a análise, a publicação e o painel de conformidade não foram concluídos."
+        "A resposta não traz o endereço do servidor de identidade. Nenhuma alteração foi gravada: o rascunho não foi criado nem substituído, e a análise, a publicação, o painel de conformidade e o pedido do documento do resultado não foram concluídos."
       ],
       "comoResolver": [
         "Aguarde alguns instantes e repita a operação com o mesmo documento. Quando o servidor de identidade voltar a responder, os assinantes das fases são conferidos como de costume. Se o aviso durar mais que alguns minutos, avise a equipe de suporte do Uni+, informando o horário da tentativa."
@@ -66,7 +66,8 @@
         "Substituição do documento do rascunho (`PUT /api/selecao/rascunhos-de-processos-seletivos/{id}`)",
         "Análise da retificação (`POST /api/selecao/processos-seletivos/{id}/retificacoes/analise`)",
         "Publicação do processo seletivo e painel de conformidade",
-        "Lista de assinantes elegíveis de uma fase do rascunho"
+        "Lista de assinantes elegíveis de uma fase do rascunho",
+        "Geração do documento do resultado"
       ]
     },
     {
@@ -2004,7 +2005,8 @@
       "ondeAparece": [
         "Revelação do CPF da inscrição",
         "Abertura de documento da inscrição",
-        "Consultas do Gestor de proteção de dados (pedidos, concessões, revisões, versões dos perfis, período de migração, proteção do catálogo e anexos)"
+        "Consultas do Gestor de proteção de dados (pedidos, concessões, revisões, versões dos perfis, período de migração, proteção do catálogo e anexos)",
+        "Abertura de um arquivo do documento do resultado"
       ]
     },
     {
@@ -2728,7 +2730,8 @@
         "Registro do parecer da banca sobre as inscrições na homologação",
         "Registro do parecer da banca sobre a classificação das inscrições",
         "Seleção, escolha da linha do retorno do INEP por curso - `POST /api/selecao/processos-seletivos/{processoSeletivoId}/etapas/{etapaId}/edicoes-do-enem/{edicao}/conflitos/{ocorrenciaId}/cursos/{ofertaCursoId}/decisoes`",
-        "Apontamento de erro da banca sobre a classificação"
+        "Apontamento de erro da banca sobre a classificação",
+        "Geração do documento do resultado"
       ]
     },
     {
@@ -2736,7 +2739,7 @@
       "requisitos": [],
       "oQueAconteceu": [
         "Algumas operações sobre o mesmo processo seletivo não podem acontecer ao mesmo tempo. A requisição chegou enquanto outra operação que a impede ainda não havia terminado, esperou pelo tempo máximo previsto e a outra não terminou. Por isso o Uni+ a recusou, **sem gravar nada**.",
-        "Enquanto a classificação do processo é calculada, o Uni+ recusa, com este erro, a retificação e a publicação do processo, a importação das notas do ENEM, outro cálculo da classificação e o envio, a correção e o cancelamento de inscrição.",
+        "Enquanto a classificação do processo é calculada, o Uni+ recusa, com este erro, a retificação e a publicação do processo, a importação das notas do ENEM, outro cálculo da classificação, o pedido do documento do resultado e o envio, a correção e o cancelamento de inscrição.",
         "A recusa vale apenas para operações que alteram o processo. Consultas não esperam a outra operação e não recebem este erro.",
         "Esta resposta **não traz prazo de nova tentativa** e **não deve ser repetida automaticamente**. Enquanto esperava, a outra operação pode ter mudado o processo, e reenviar a mesma requisição sem olhar o novo estado poderia produzir um efeito diferente do que a pessoa pretendia. Por isso a orientação é sempre reler o estado antes de enviar de novo.",
         "A mensagem da resposta não informa qual operação ocupava o processo nem quem a executava."
@@ -2759,7 +2762,8 @@
         "Importação de notas do ENEM e geração do envio ao INEP",
         "Cálculo da classificação",
         "Envio, correção e cancelamento da inscrição",
-        "Definição do modo de distribuição das pessoas entre as bancas"
+        "Definição do modo de distribuição das pessoas entre as bancas",
+        "Geração do documento do resultado"
       ]
     },
     {
@@ -14701,6 +14705,21 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.assinantes.emissao_sem_assinantes",
+      "requisitos": [
+        "UNI-REQ-0238"
+      ],
+      "oQueAconteceu": [
+        "A fase não tem lista de assinantes ou ninguém da lista pode assinar agora."
+      ],
+      "comoResolver": [
+        "Confira, no cadastro de assinantes, se ao menos uma pessoa da lista está ativa, tem o aceite em vigor e está vinculada à unidade responsável pela fase ou a uma unidade acima dela. Se a fase não tem lista, ou se é preciso trocar as pessoas, altere os assinantes da fase por retificação."
+      ],
+      "ondeAparece": [
+        "Geração do documento do resultado"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.assinantes.hierarquia_com_ciclo",
       "requisitos": [
         "UNI-REQ-0238"
@@ -14712,7 +14731,8 @@
         "Peça à equipe responsável pelas unidades que corrija a relação entre elas e confira a fase novamente."
       ],
       "ondeAparece": [
-        "Conferência, publicação e rascunho do processo seletivo, na fase"
+        "Conferência, publicação e rascunho do processo seletivo, na fase",
+        "Geração do documento do resultado"
       ]
     },
     {
@@ -14743,6 +14763,21 @@
       ],
       "ondeAparece": [
         "Conferência, publicação e rascunho do processo seletivo, na fase"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.assinantes.nomes_acima_do_limite_do_ato",
+      "requisitos": [
+        "UNI-REQ-0238"
+      ],
+      "oQueAconteceu": [
+        "Os nomes de quem assina, somados, não cabem no campo «assinante» do ato que publica o documento, e nome cortado não se publica. A mensagem informa o tamanho dos nomes e o limite. Nada foi gerado."
+      ],
+      "comoResolver": [
+        "Reduza a lista de assinantes da fase por retificação e peça o documento de novo."
+      ],
+      "ondeAparece": [
+        "Geração do documento do resultado"
       ]
     },
     {
@@ -14926,7 +14961,8 @@
         "Agendamento de sessão da banca",
         "Alteração de sessão da banca",
         "Inclusão de pessoas em sessão da banca",
-        "Informação dos links das salas de uma sessão da banca"
+        "Informação dos links das salas de uma sessão da banca",
+        "Geração do documento do resultado"
       ]
     },
     {
@@ -15477,12 +15513,12 @@
         "UNI-REQ-0155"
       ],
       "oQueAconteceu": [
-        "O pedido traz mais de 20 anexos, sem contar o documento principal.",
+        "O pedido traz mais de 22 anexos, sem contar o documento principal.",
         "A recusa aponta o campo `anexos`. Com anexos demais, os documentos do pedido não são lidos,\ne as causas que dependem dessa leitura não aparecem na resposta.",
         "Na publicação de uma chamada, os dados do ato de convocação ficam em `ato`, e o campo da recusa começa por ele, como em `ato.anexos`."
       ],
       "comoResolver": [
-        "Reduza a lista para até 20 anexos. Se há mais documentos a publicar, reúna-os em um só\narquivo ou publique-os em outro ato."
+        "Reduza a lista para até 22 anexos. Se há mais documentos a publicar, reúna-os em um só\narquivo ou publique-os em outro ato."
       ],
       "ondeAparece": [
         "Publicação de documento avulso do processo",
@@ -18014,13 +18050,14 @@
       "codigo": "uniplus.selecao.classificacao.calculo_ausente",
       "requisitos": [],
       "oQueAconteceu": [
-        "O resultado publicado é o do cálculo da classificação, e o item do edital ainda não tem cálculo no ciclo atual."
+        "O resultado publicado, e o documento dele, saem do cálculo da classificação, e o item do edital ainda não tem cálculo no ciclo atual."
       ],
       "comoResolver": [
         "Calcule a classificação do item e repita o pedido."
       ],
       "ondeAparece": [
-        "Publicação de item do edital"
+        "Publicação de item do edital",
+        "Geração do documento do resultado"
       ]
     },
     {
@@ -18033,7 +18070,8 @@
         "Resolva as pendências informadas, calcule a classificação de novo e repita o pedido."
       ],
       "ondeAparece": [
-        "Publicação de item do edital"
+        "Publicação de item do edital",
+        "Geração do documento do resultado"
       ]
     },
     {
@@ -18062,21 +18100,23 @@
       "ondeAparece": [
         "Pendências do cálculo da classificação",
         "Cálculo da classificação",
-        "Confirmação da importação das notas"
+        "Confirmação da importação das notas",
+        "Geração do documento do resultado"
       ]
     },
     {
       "codigo": "uniplus.selecao.classificacao.calculo_nao_chegou_ao_fim",
       "requisitos": [],
       "oQueAconteceu": [
-        "O último cálculo da classificação parou num empate sem decisão na última vaga de um curso. Só um cálculo que chegou ao fim é publicado ou recebe parecer. Nada do pedido foi registrado."
+        "O último cálculo da classificação parou num empate sem decisão na última vaga de um curso. Só um cálculo que chegou ao fim é publicado, gera o documento do resultado ou recebe parecer. Nada do pedido foi registrado."
       ],
       "comoResolver": [
         "Confira o empate na consulta do cálculo, resolva a causa, calcule a classificação de novo e repita o pedido."
       ],
       "ondeAparece": [
         "Publicação de item do edital",
-        "Registro do parecer da banca sobre a classificação das inscrições"
+        "Registro do parecer da banca sobre a classificação das inscrições",
+        "Geração do documento do resultado"
       ]
     },
     {
@@ -18145,7 +18185,8 @@
       ],
       "ondeAparece": [
         "Pendências do cálculo da classificação",
-        "Cálculo da classificação"
+        "Cálculo da classificação",
+        "Geração do documento do resultado"
       ]
     },
     {
@@ -18173,7 +18214,8 @@
       ],
       "ondeAparece": [
         "Pendências do cálculo da classificação",
-        "Cálculo da classificação"
+        "Cálculo da classificação",
+        "Geração do documento do resultado"
       ]
     },
     {
@@ -18214,7 +18256,8 @@
       "ondeAparece": [
         "Pendências do cálculo da classificação",
         "Cálculo da classificação",
-        "Confirmação da importação das notas"
+        "Confirmação da importação das notas",
+        "Geração do documento do resultado"
       ]
     },
     {
@@ -18228,7 +18271,8 @@
       ],
       "ondeAparece": [
         "Pendências do cálculo da classificação",
-        "Cálculo da classificação"
+        "Cálculo da classificação",
+        "Geração do documento do resultado"
       ]
     },
     {
@@ -18242,7 +18286,8 @@
         "Se a mensagem disser que há inscrições não atendidas por nenhuma banca, corrija por retificação as modalidades que as bancas atendem, para que alguma banca possa dar o parecer."
       ],
       "ondeAparece": [
-        "Publicação de item do edital"
+        "Publicação de item do edital",
+        "Geração do documento do resultado"
       ]
     },
     {
@@ -18259,7 +18304,8 @@
       "ondeAparece": [
         "Pendências do cálculo da classificação",
         "Cálculo da classificação",
-        "Confirmação da importação das notas"
+        "Confirmação da importação das notas",
+        "Geração do documento do resultado"
       ]
     },
     {
@@ -18273,7 +18319,8 @@
       ],
       "ondeAparece": [
         "Pendências do cálculo da classificação",
-        "Cálculo da classificação"
+        "Cálculo da classificação",
+        "Geração do documento do resultado"
       ]
     },
     {
@@ -18287,7 +18334,8 @@
       ],
       "ondeAparece": [
         "Pendências do cálculo da classificação",
-        "Cálculo da classificação"
+        "Cálculo da classificação",
+        "Geração do documento do resultado"
       ]
     },
     {
@@ -18315,7 +18363,8 @@
       "ondeAparece": [
         "Pendências do cálculo da classificação",
         "Cálculo da classificação",
-        "Confirmação da importação das notas"
+        "Confirmação da importação das notas",
+        "Geração do documento do resultado"
       ]
     },
     {
@@ -21516,10 +21565,10 @@
       "codigo": "uniplus.selecao.documento_a_publicar.filtro_de_finalidade_invalido",
       "requisitos": [],
       "oQueAconteceu": [
-        "A lista de documentos a publicar foi pedida com a finalidade num valor que o sistema não conhece. Os valores aceitos são `DOCUMENTO_DO_EDITAL`, `ANEXO_DO_EDITAL` e `DOCUMENTO_DE_ATO`. O filtro é aplicado no servidor, e o valor desconhecido é recusado em vez de devolver uma lista vazia. Nenhum documento foi listado."
+        "A lista de documentos a publicar foi pedida com a finalidade num valor que a lista não aceita. Os valores aceitos são `DOCUMENTO_DO_EDITAL`, `ANEXO_DO_EDITAL` e `DOCUMENTO_DE_ATO`. O filtro é aplicado no servidor, e qualquer outro valor é recusado em vez de devolver uma lista vazia. Nenhum documento foi listado."
       ],
       "comoResolver": [
-        "Envie `finalidade` com um dos três valores, exatamente como escritos (maiúsculas e minúsculas contam), ou omita o parâmetro para listar os documentos de todas as finalidades."
+        "Envie `finalidade` com um dos três valores, exatamente como escritos (maiúsculas e minúsculas contam), ou omita o parâmetro para listar os documentos das três finalidades."
       ],
       "ondeAparece": [
         "Lista de documentos a publicar de um processo seletivo (`GET /api/selecao/processos-seletivos/{processoSeletivoId}/documentos-a-publicar`)"
@@ -22023,6 +22072,45 @@
       ],
       "ondeAparece": [
         "Início do envio de documento da inscrição"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.documento_do_resultado.documento_com_anexos_demais",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O documento do resultado teria mais arquivos do que um ato aceita como anexos. A mensagem informa as quantidades. Nada foi gerado."
+      ],
+      "comoResolver": [
+        "Procure a equipe responsável pelo sistema com a mensagem recebida. Não há o que corrigir na classificação, e repetir o pedido não resolve."
+      ],
+      "ondeAparece": [
+        "Geração do documento do resultado"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.documento_do_resultado.documento_nao_gerado",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "Não há arquivo para abrir porque o documento do resultado não está pronto: a geração está em andamento, falhou ou foi descartada porque os dados mudaram, ou o documento foi substituído por uma emissão mais recente."
+      ],
+      "comoResolver": [
+        "Consulte a situação do documento. Se a geração está em andamento, espere que ela termine. Nos demais casos, peça o documento de novo, com outra `Idempotency-Key`, e abra o arquivo do documento devolvido."
+      ],
+      "ondeAparece": [
+        "Abertura de um arquivo do documento do resultado"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.documento_do_resultado.resultado_ja_publicado",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O resultado do item já foi publicado neste ciclo, a partir de um cálculo da classificação. Nenhum documento novo foi gerado."
+      ],
+      "comoResolver": [
+        "Para corrigir o texto do ato, publique uma errata ou retificação. Um novo resultado só existe num novo ciclo, aberto por retificação do edital."
+      ],
+      "ondeAparece": [
+        "Geração do documento do resultado"
       ]
     },
     {
@@ -27451,7 +27539,8 @@
       "ondeAparece": [
         "Pendências do cálculo da classificação",
         "Cálculo da classificação",
-        "Confirmação da importação das notas"
+        "Confirmação da importação das notas",
+        "Geração do documento do resultado"
       ]
     },
     {
@@ -27485,7 +27574,8 @@
       "ondeAparece": [
         "Pendências do cálculo da classificação",
         "Cálculo da classificação",
-        "Confirmação da importação das notas"
+        "Confirmação da importação das notas",
+        "Geração do documento do resultado"
       ]
     },
     {
@@ -27653,7 +27743,8 @@
         "Importação do arquivo de retorno do INEP",
         "Pendências do cálculo da classificação",
         "Cálculo da classificação",
-        "Confirmação da importação das notas"
+        "Confirmação da importação das notas",
+        "Geração do documento do resultado"
       ]
     },
     {
@@ -27728,7 +27819,8 @@
       ],
       "ondeAparece": [
         "Pendências do cálculo da classificação",
-        "Cálculo da classificação"
+        "Cálculo da classificação",
+        "Geração do documento do resultado"
       ]
     },
     {
@@ -29325,7 +29417,8 @@
         "Declare o preenchimento das vagas: a ordem de ocupação e o quadro de remanejamento."
       ],
       "ondeAparece": [
-        "Configuração do preenchimento das vagas do processo seletivo."
+        "Configuração do preenchimento das vagas do processo seletivo.",
+        "Geração do documento do resultado"
       ]
     },
     {
@@ -29429,7 +29522,8 @@
         "Revise o preenchimento das vagas e corrija os dados indicados."
       ],
       "ondeAparece": [
-        "Configuração do preenchimento das vagas do processo seletivo."
+        "Configuração do preenchimento das vagas do processo seletivo.",
+        "Geração do documento do resultado"
       ]
     },
     {

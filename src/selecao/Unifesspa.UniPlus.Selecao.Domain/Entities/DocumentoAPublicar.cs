@@ -19,10 +19,11 @@ using ValueObjects;
 /// <summary>
 /// Documento que o administrador envia para o processo publicar — o PDF do edital, o anexo do
 /// edital, o documento de um ato avulso ou de um resultado. Fica no armazenamento privado por envio
-/// direto do cliente (URL pré-assinada de PUT); a API nunca recebe os bytes. Ligado à identidade do
+/// direto do cliente (URL pré-assinada de PUT); a API nunca recebe os bytes. A exceção é o anexo do resultado,
+/// que o próprio sistema gera e grava (<see cref="IniciarGerado"/>). Ligado à identidade do
 /// processo por <see cref="ProcessoSeletivoId"/>, mas não é filho do agregado: tem ciclo de vida e
 /// repositório próprios. Nasce <see cref="StatusArquivoEnviado.Pendente"/> (URL gerada) e só vira
-/// dado de negócio ao ser <see cref="StatusArquivoEnviado.Confirmado"/> pelo verificador. O confirmado é imutável: um novo envio cria outro registro, com outra
+/// dado de negócio ao ser <see cref="StatusArquivoEnviado.Confirmado"/>. O confirmado é imutável: um novo envio cria outro registro, com outra
 /// chave, e nunca sobrescreve.
 /// </summary>
 /// <remarks>
@@ -86,8 +87,10 @@ public sealed class DocumentoAPublicar : EntityBase, IArquivoEnviado
     /// <summary>Chave definitiva gravada após a aprovação pelo verificador.</summary>
     public string? ObjectKeyConfirmado { get; private set; }
 
-    /// <summary>Chave definitiva prevista para o arquivo.</summary>
-    public string ChaveDefinitivaPrevista => $"selecao/documentos-a-publicar/{ProcessoSeletivoId:D}/{Id:D}/confirmado.{Extensao}";
+    /// <summary>Chave definitiva prevista para o arquivo. O arquivo gerado pelo sistema tem um caminho só dele, que nenhum envio alcança.</summary>
+    public string ChaveDefinitivaPrevista => Finalidade == FinalidadeDoDocumento.AnexoDoResultado
+        ? $"{CaminhoDosAnexosDoResultado.Prefixo}{ProcessoSeletivoId:D}/{Id:D}/confirmado.{Extensao}"
+        : $"selecao/documentos-a-publicar/{ProcessoSeletivoId:D}/{Id:D}/confirmado.{Extensao}";
 
     public string? ChaveDefinitivaARemover => ObjectKeyConfirmado ?? (ETag is null ? null : ChaveDefinitivaPrevista);
 
@@ -174,7 +177,7 @@ public sealed class DocumentoAPublicar : EntityBase, IArquivoEnviado
 
     private static FieldError? RecusaDaFinalidade(FinalidadeDoDocumento? finalidade, FormatoDeDocumento? formato)
     {
-        if (finalidade is not { } declarada || !FinalidadesDeDocumento.Conhecida(declarada))
+        if (finalidade is not { } declarada || !FinalidadesDeDocumento.EnviadaPorPessoa(declarada))
             return new FieldError("finalidade", new DomainError(DocumentoAPublicarErrorCodes.FinalidadeInvalida,
                 "A finalidade do documento é obrigatória: edital, anexo do edital ou documento de ato."));
         return formato is { } formatoDeclarado && !FinalidadesDeDocumento.AceitaFormato(declarada, formatoDeclarado)
@@ -204,6 +207,35 @@ public sealed class DocumentoAPublicar : EntityBase, IArquivoEnviado
         return documento;
     }
 
+    /// <summary>
+    /// Cria o registro de um arquivo do resultado que o próprio sistema gera, em PDF ou em planilha ODS. Como não há envio, a
+    /// <see cref="ObjectKey"/> já é a chave definitiva, e o arquivo não passa pelo verificador.
+    /// </summary>
+    /// <param name="prazoAte">Até quando o arquivo pode ser gravado.</param>
+    /// <exception cref="ArgumentException">Falta o processo, o formato não é gerado pelo sistema ou o nome não serve como nome de arquivo.</exception>
+    public static DocumentoAPublicar IniciarGerado(Guid processoSeletivoId, string nomeArquivo, FormatoDeDocumento formato, DateTimeOffset prazoAte)
+    {
+        ArgumentOutOfRangeException.ThrowIfEqual(processoSeletivoId, Guid.Empty);
+        if (formato is not (FormatoDeDocumento.Pdf or FormatoDeDocumento.Ods))
+            throw new ArgumentOutOfRangeException(nameof(formato), formato, "O sistema só gera PDF e planilha ODS.");
+        string nome = NormalizarNome(nomeArquivo, formato)
+            ?? throw new ArgumentException("O nome não serve como nome de arquivo.", nameof(nomeArquivo));
+        DocumentoAPublicar documento = Pendente(
+            processoSeletivoId, FinalidadeDoDocumento.AnexoDoResultado, nome, formato, prazoAte.TruncadoEmMicrossegundos());
+        documento.ObjectKey = documento.ChaveDefinitivaPrevista;
+        return documento;
+    }
+
+    /// <summary>Confirma o arquivo do resultado depois de gravado no armazenamento, com o tamanho e o SHA-256 calculados pelo sistema.</summary>
+    /// <exception cref="InvalidOperationException">O documento foi enviado por uma pessoa ou já está confirmado.</exception>
+    public void RegistrarGerado(long tamanhoBytes, string hashSha256, DateTimeOffset geradoEm)
+    {
+        if (Finalidade != FinalidadeDoDocumento.AnexoDoResultado || Situacao != StatusArquivoEnviado.Pendente)
+            throw new InvalidOperationException("Só o anexo do resultado ainda pendente é confirmado sem verificação.");
+        DadosDoArquivoVerificado.ConferirTamanhoEHash(tamanhoBytes, TamanhoMaximoBytes, hashSha256);
+        Confirmar(tamanhoBytes, hashSha256, geradoEm, ChaveDefinitivaPrevista);
+    }
+
     public Result EnviarParaVerificacao(string? etag)
     {
         string? normalizado = ETagDoArmazenamento.Normalizar(etag);
@@ -220,12 +252,17 @@ public sealed class DocumentoAPublicar : EntityBase, IArquivoEnviado
     {
         if (Situacao != StatusArquivoEnviado.EmVerificacao) return false;
         DadosDoArquivoVerificado.Conferir(tamanhoBytes, TamanhoMaximoBytes, hashSha256, chaveDefinitiva, ChaveDefinitivaPrevista);
+        Confirmar(tamanhoBytes, hashSha256, confirmadoEm, chaveDefinitiva);
+        return true;
+    }
+
+    private void Confirmar(long tamanhoBytes, string hashSha256, DateTimeOffset confirmadoEm, string chaveDefinitiva)
+    {
         TamanhoBytes = tamanhoBytes;
         HashSha256 = hashSha256;
         ConfirmadoEm = confirmadoEm.TruncadoEmMicrossegundos();
         ObjectKeyConfirmado = chaveDefinitiva;
         Situacao = StatusArquivoEnviado.Confirmado;
-        return true;
     }
 
     public bool RegistrarRecusa(MotivoDeRecusaDoArquivo motivo)

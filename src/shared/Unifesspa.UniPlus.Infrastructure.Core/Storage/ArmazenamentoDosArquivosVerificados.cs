@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Infrastructure.Core.Storage;
 using Microsoft.Extensions.Options;
 
 using Unifesspa.UniPlus.Application.Abstractions.Storage;
+using Unifesspa.UniPlus.ArquivosEnviados;
 
 public sealed class ArmazenamentoDosArquivosVerificados : IArmazenamentoDosArquivosVerificados
 {
@@ -29,4 +30,10 @@ public sealed class ArmazenamentoDosArquivosVerificados : IArmazenamentoDosArqui
 
     public Task RemoverAsync(string chaveDefinitiva, CancellationToken cancellationToken = default) =>
         _storage.RemoverAsync(_opcoes.BucketDefinitivo, chaveDefinitiva, cancellationToken);
+
+    public Task GravarAsync(string chave, ReadOnlyMemory<byte> conteudo, string tipoDeMidia, CancellationToken cancellationToken = default)
+    {
+        CaminhoDosAnexosDoResultado.Conferir(chave);
+        return _storage.GravarAsync(_opcoes.BucketDefinitivo, chave, conteudo, tipoDeMidia, cancellationToken);
+    }
 }

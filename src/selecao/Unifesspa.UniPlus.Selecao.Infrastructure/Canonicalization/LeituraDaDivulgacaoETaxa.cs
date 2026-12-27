@@ -35,18 +35,20 @@ internal static class LeituraDaDivulgacaoETaxa
     /// default minimizado reidrata como <see langword="null"/> — a reidratação não fabrica
     /// entidade para um processo que nunca configurou divulgação.
     /// </remarks>
-    internal static ConfiguracaoDivulgacao? LerDivulgacao(LeitorEnvelope leitor, JsonObject payload)
+    /// <returns>A divulgação e a regra de abreviação do nome gravada no bloco, nula quando o nome não é abreviado.</returns>
+    internal static (ConfiguracaoDivulgacao? Divulgacao, string? RegraDoNomeAbreviado) LerDivulgacao(LeitorEnvelope leitor, JsonObject payload)
     {
         JsonObject bloco = leitor.Objeto(payload, "divulgacao", "$");
         if (leitor.Falhou)
         {
-            return null;
+            return (null, null);
         }
 
         return LerConfiguracaoDeDivulgacao(leitor, bloco);
     }
 
-    private static ConfiguracaoDivulgacao? LerConfiguracaoDeDivulgacao(LeitorEnvelope leitor, JsonObject bloco)
+    private static (ConfiguracaoDivulgacao? Divulgacao, string? RegraDoNomeAbreviado) LerConfiguracaoDeDivulgacao(
+        LeitorEnvelope leitor, JsonObject bloco)
     {
         leitor.ExigirChaves(bloco, "divulgacao", "camposPublicos", "regraNomeAbreviado", "justificativa");
 
@@ -55,10 +57,10 @@ internal static class LeituraDaDivulgacaoETaxa
         string? justificativa = leitor.TextoOpcional(bloco, "justificativa", "divulgacao", LimitesDoEnvelope.Justificativa);
         if (leitor.Falhou)
         {
-            return null;
+            return (null, null);
         }
 
-        return ReidratarDivulgacao(leitor, camposPublicos, regraNomeAbreviado, justificativa);
+        return (ReidratarDivulgacao(leitor, camposPublicos, regraNomeAbreviado, justificativa), regraNomeAbreviado);
     }
 
     private static ConfiguracaoDivulgacao? ReidratarDivulgacao(

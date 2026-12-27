@@ -13610,6 +13610,389 @@
         "x-uniplus-idempotent": true
       }
     },
+    "/api/selecao/processos-seletivos/{processoSeletivoId}/produtos-previstos/{produtoId}/documentos-do-resultado": {
+      "post": {
+        "tags": [
+          "DocumentosDoResultado"
+        ],
+        "operationId": "PedirGeracaoDoDocumentoDoResultado",
+        "parameters": [
+          {
+            "name": "processoSeletivoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "produtoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Chave opaca (1-255 ASCII printable, sem \u0027,\u0027 ou \u0027;\u0027) para retry seguro do comando. Replay com mesma key \u002B mesmo body retorna response cacheada (ADR-0027).",
+            "required": true,
+            "schema": {
+              "maxLength": 255,
+              "minLength": 1,
+              "pattern": "^[\\x21-\\x2B\\x2D-\\x3A\\x3C-\\x7E]\u002B$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/vnd.uniplus.documento-do-resultado.v1\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentoDoResultadoDto"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Accepted",
+            "headers": {
+              "Location": {
+                "description": "Endere\u00E7o para consultar o documento em gera\u00E7\u00E3o.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/vnd.uniplus.documento-do-resultado.v1\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentoDoResultadoDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "Not Acceptable",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "O resultado j\u00E1 foi publicado com c\u00E1lculo neste ciclo (uniplus.selecao.documento_do_resultado.resultado_ja_publicado), os dados mudaram durante o pedido ou outra requisi\u00E7\u00E3o com a mesma Idempotency-Key ainda est\u00E1 em processamento.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Outra opera\u00E7\u00E3o ret\u00E9m o processo al\u00E9m do limite de espera (uniplus.concorrencia.espera_esgotada): nada foi gravado, mas a recusa fica guardada pela Idempotency-Key, e \u00E9 preciso reler o estado do processo e enviar com uma nova chave. O status tamb\u00E9m sai quando o servidor de identidade n\u00E3o respondeu ou o acesso n\u00E3o p\u00F4de ser registrado.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-uniplus-idempotent": true
+      }
+    },
+    "/api/selecao/processos-seletivos/{processoSeletivoId}/produtos-previstos/{produtoId}/documentos-do-resultado/{documentoId}": {
+      "get": {
+        "tags": [
+          "DocumentosDoResultado"
+        ],
+        "operationId": "ObterDocumentoDoResultado",
+        "parameters": [
+          {
+            "name": "processoSeletivoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "produtoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "documentoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/vnd.uniplus.documento-do-resultado.v1\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentoDoResultadoDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "Not Acceptable",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "O acesso n\u00E3o p\u00F4de ser registrado (uniplus.autorizacao.registro_de_acesso.falha_ao_gravar).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/selecao/processos-seletivos/{processoSeletivoId}/produtos-previstos/{produtoId}/documentos-do-resultado/{documentoId}/arquivos/{arquivoId}/acesso": {
+      "get": {
+        "tags": [
+          "DocumentosDoResultado"
+        ],
+        "operationId": "ObterAcessoAoArquivoDoDocumentoDoResultado",
+        "parameters": [
+          {
+            "name": "processoSeletivoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "produtoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "documentoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "arquivoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/vnd.uniplus.acesso-documento-a-publicar.v1\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcessoDocumentoAPublicarDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "Not Acceptable",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "O acesso ou a leitura n\u00E3o p\u00F4de ser registrado (uniplus.autorizacao.registro_de_acesso.falha_ao_gravar), e o endere\u00E7o n\u00E3o foi entregue.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
     "/api/selecao/processos-seletivos/{processoSeletivoId}/etapas/{etapaId}/edicoes-do-enem": {
       "get": {
         "tags": [
@@ -33304,6 +33687,30 @@
           }
         }
       },
+      "AnexoDoResultado": {
+        "required": [
+          "codigo",
+          "rotulo"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "$ref": "#/components/schemas/AnexoDoResultadoCodigo"
+          },
+          "rotulo": {
+            "type": "string"
+          }
+        }
+      },
+      "AnexoDoResultadoCodigo": {
+        "enum": [
+          "CLASSIFICACAO",
+          "LISTA_DE_ESPERA",
+          "RESULTADO_DA_HABILITACAO"
+        ],
+        "type": "string",
+        "description": "- \u0060CLASSIFICACAO\u0060: Anexo I \u2013 Classifica\u00E7\u00E3o\n- \u0060LISTA_DE_ESPERA\u0060: Anexo II \u2013 Lista de espera\n- \u0060RESULTADO_DA_HABILITACAO\u0060: Resultado da habilita\u00E7\u00E3o"
+      },
       "Aplicabilidade": {
         "required": [
           "codigo",
@@ -33858,6 +34265,45 @@
           }
         }
       },
+      "ArquivoDoDocumentoDoResultadoDto": {
+        "required": [
+          "id",
+          "nome",
+          "anexo",
+          "formato",
+          "parte",
+          "totalDePartes",
+          "tamanhoEmBytes"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "anexo": {
+            "$ref": "#/components/schemas/AnexoDoResultado"
+          },
+          "formato": {
+            "$ref": "#/components/schemas/FormatoDeDocumento"
+          },
+          "parte": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalDePartes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "tamanhoEmBytes": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
       "ArquivoDoItemDto": {
         "required": [
           "arquivoId",
@@ -33901,6 +34347,22 @@
           "urlDownload": {
             "type": "string",
             "format": "uri"
+          }
+        }
+      },
+      "AssinanteDoDocumentoDoResultadoDto": {
+        "required": [
+          "posicao",
+          "nome"
+        ],
+        "type": "object",
+        "properties": {
+          "posicao": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "nome": {
+            "type": "string"
           }
         }
       },
@@ -45949,6 +46411,77 @@
           }
         }
       },
+      "DocumentoDoResultadoDto": {
+        "required": [
+          "id",
+          "calculoId",
+          "situacao",
+          "falha",
+          "pedidoEm",
+          "geradoEm",
+          "contaPodeAbrirArquivos",
+          "arquivos",
+          "assinantes"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "calculoId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "situacao": {
+            "description": "Em que p\u00E9 est\u00E1 a gera\u00E7\u00E3o. PRONTO n\u00E3o diz que o documento ainda corresponde aos dados atuais.",
+            "$ref": "#/components/schemas/SituacaoDoDocumentoDoResultado"
+          },
+          "falha": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Por que a gera\u00E7\u00E3o falhou. S\u00F3 vem em FALHOU, e nunca traz conte\u00FAdo do documento.",
+                "$ref": "#/components/schemas/FalhaNaGeracaoDoDocumento"
+              }
+            ]
+          },
+          "pedidoEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "geradoEm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "contaPodeAbrirArquivos": {
+            "type": "boolean",
+            "description": "Se a conta pode abrir os arquivos: exige consultar os dados identificadores e os sens\u00EDveis na unidade da fase."
+          },
+          "arquivos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ArquivoDoDocumentoDoResultadoDto"
+            },
+            "description": "Os arquivos, na ordem de publica\u00E7\u00E3o. S\u00F3 vem preenchida em PRONTO."
+          },
+          "assinantes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssinanteDoDocumentoDoResultadoDto"
+            },
+            "description": "Quem assina o documento, na ordem da lista de assinantes da fase, como estava no momento do pedido. Quem n\u00E3o podia assinar n\u00E3o aparece."
+          }
+        }
+      },
       "DocumentoEditalCertameDto": {
         "required": [
           "documentoEditalId",
@@ -47301,6 +47834,30 @@
           }
         }
       },
+      "FalhaNaGeracaoDoDocumento": {
+        "required": [
+          "codigo",
+          "rotulo"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "$ref": "#/components/schemas/FalhaNaGeracaoDoDocumentoCodigo"
+          },
+          "rotulo": {
+            "type": "string"
+          }
+        }
+      },
+      "FalhaNaGeracaoDoDocumentoCodigo": {
+        "enum": [
+          "SERVICO_INDISPONIVEL",
+          "TEMPO_ESGOTADO",
+          "ARQUIVO_NAO_GERADO"
+        ],
+        "type": "string",
+        "description": "- \u0060SERVICO_INDISPONIVEL\u0060: Um servi\u00E7o necess\u00E1rio para gerar ou guardar o arquivo est\u00E1 indispon\u00EDvel\n- \u0060TEMPO_ESGOTADO\u0060: A gera\u00E7\u00E3o passou do prazo m\u00E1ximo\n- \u0060ARQUIVO_NAO_GERADO\u0060: O arquivo n\u00E3o p\u00F4de ser montado"
+      },
       "FaseComProdutosPrevistosDto": {
         "required": [
           "id",
@@ -47668,10 +48225,11 @@
         "enum": [
           "DOCUMENTO_DO_EDITAL",
           "ANEXO_DO_EDITAL",
-          "DOCUMENTO_DE_ATO"
+          "DOCUMENTO_DE_ATO",
+          "ANEXO_DO_RESULTADO"
         ],
         "type": "string",
-        "description": "- \u0060DOCUMENTO_DO_EDITAL\u0060: Documento do edital \u2014 Documento principal do edital.\n- \u0060ANEXO_DO_EDITAL\u0060: Anexo do edital \u2014 Documento que acompanha o edital.\n- \u0060DOCUMENTO_DE_ATO\u0060: Documento de ato \u2014 Documento de um ato do processo."
+        "description": "- \u0060DOCUMENTO_DO_EDITAL\u0060: Documento do edital \u2014 Documento principal do edital.\n- \u0060ANEXO_DO_EDITAL\u0060: Anexo do edital \u2014 Documento que acompanha o edital.\n- \u0060DOCUMENTO_DE_ATO\u0060: Documento de ato \u2014 Documento de um ato do processo.\n- \u0060ANEXO_DO_RESULTADO\u0060: Anexo do resultado \u2014 Documento gerado e usado s\u00F3 pelo sistema; n\u00E3o \u00E9 aceito no envio nem no filtro."
       },
       "FormaDaEvidenciaDoInep": {
         "required": [
@@ -47977,10 +48535,11 @@
         "enum": [
           "DOCX",
           "ODT",
-          "PDF"
+          "PDF",
+          "ODS"
         ],
         "type": "string",
-        "description": "- \u0060DOCX\u0060: DOCX \u2014 Documento de texto em formato DOCX.\n- \u0060ODT\u0060: ODT \u2014 Documento de texto em formato ODT.\n- \u0060PDF\u0060: PDF \u2014 Documento em formato PDF."
+        "description": "- \u0060DOCX\u0060: DOCX \u2014 Documento de texto em formato DOCX.\n- \u0060ODT\u0060: ODT \u2014 Documento de texto em formato ODT.\n- \u0060PDF\u0060: PDF \u2014 Documento em formato PDF.\n- \u0060ODS\u0060: ODS \u2014 Planilha em formato ODS, gerada pelo sistema."
       },
       "FormatoDoArquivoDoModelo": {
         "required": [
@@ -60230,6 +60789,32 @@
         "type": "string",
         "description": "- \u0060NAO_EXIGIDO\u0060: N\u00E3o exigido \u2014 A exig\u00EAncia n\u00E3o se aplica.\n- \u0060PENDENTE\u0060: Pendente \u2014 A exig\u00EAncia ainda n\u00E3o foi atendida.\n- \u0060PODE_SER_EXIGIDO\u0060: Pode ser exigido \u2014 Falta um dado para saber se o documento \u00E9 exigido.\n- \u0060DEPENDE_DE_FASE_POSTERIOR\u0060: Depende de fase posterior \u2014 A exig\u00EAncia depende de uma fase posterior.\n- \u0060SATISFEITA\u0060: Satisfeita \u2014 A exig\u00EAncia foi atendida."
       },
+      "SituacaoDoDocumentoDoResultado": {
+        "required": [
+          "codigo",
+          "rotulo"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "$ref": "#/components/schemas/SituacaoDoDocumentoDoResultadoCodigo"
+          },
+          "rotulo": {
+            "type": "string"
+          }
+        }
+      },
+      "SituacaoDoDocumentoDoResultadoCodigo": {
+        "enum": [
+          "EM_GERACAO",
+          "PRONTO",
+          "FALHOU",
+          "DESCARTADO",
+          "SUBSTITUIDO"
+        ],
+        "type": "string",
+        "description": "- \u0060EM_GERACAO\u0060: Em gera\u00E7\u00E3o\n- \u0060PRONTO\u0060: Pronto\n- \u0060FALHOU\u0060: N\u00E3o foi poss\u00EDvel gerar\n- \u0060DESCARTADO\u0060: Os dados mudaram durante a gera\u00E7\u00E3o \u2014 Esta situa\u00E7\u00E3o n\u00E3o volta a mudar.\n- \u0060SUBSTITUIDO\u0060: Substitu\u00EDdo por emiss\u00E3o mais recente \u2014 Esta situa\u00E7\u00E3o n\u00E3o volta a mudar."
+      },
       "SituacaoDoFuncionamentoDaBanca": {
         "required": [
           "codigo",
@@ -62537,6 +63122,9 @@
     },
     {
       "name": "DocumentosDaInscricao"
+    },
+    {
+      "name": "DocumentosDoResultado"
     },
     {
       "name": "EdicoesDoEnem"
