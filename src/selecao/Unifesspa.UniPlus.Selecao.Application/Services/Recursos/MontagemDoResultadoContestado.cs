@@ -62,7 +62,7 @@ public sealed class MontagemDoResultadoContestado(
             aberto.Julgamento.ProcessoSeletivoId, versao.NumeroDaVersao, cancellationToken).ConfigureAwait(false) ?? [];
         Publicacao publicacao = new(versao, daVersao, aberto.Julgamento.TipoDeDecisao, lugar);
         EvidenciaDaDecisao evidencia = await cadastros
-            .LerEvidenciaAsync(aberto.Julgamento.InscricaoId, parecer, versao, cancellationToken).ConfigureAwait(false);
+            .LerEvidenciaAsync(aberto.Julgamento.InscricaoId, parecer, cancellationToken).ConfigureAwait(false);
 
         return Result<ResultadoContestadoParaABancaDto>.Success(Montar(publicacao, decisoes,
             DocumentosDaDecisaoContestada.De(parecer, decisoes, cadastro.Value!.Cadastro, evidencia)));
@@ -103,7 +103,6 @@ public sealed class MontagemDoResultadoContestado(
             documento.Decisao is { } decisao ? CodigoComRotulo<ResultadoDoItemDoParecer>.De(decisao.Resultado) : null,
             Motivo(documento.Decisao?.MotivoId),
             documento.Decisao?.Texto,
-            documento.Mudou,
             [.. documento.Arquivos.Select(static arquivo => new ArquivoDoItemDto(
                 arquivo.Id, arquivo.Rotulo, CodigoComRotulo<FormatoPermitido>.De(arquivo.Formato), arquivo.TamanhoBytes))]);
 

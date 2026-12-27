@@ -67,19 +67,6 @@ internal sealed class DocumentosEntreguesDeTeste
         return Entregar(preenchimentoId, exigencia, membro: null).Single();
     }
 
-    /// <summary>Apresenta o documento com um arquivo de mesmo conteúdo que outro já entregue.</summary>
-    internal ArquivoDaApresentacao EntregarCopia(Guid preenchimentoId, DocumentoExigido exigencia, ArquivoDaApresentacao original)
-    {
-        ApresentacaoDeDocumento documento = ApresentacaoDeDocumento.Criar(
-            _inscricaoId, preenchimentoId, exigencia, grupoCodigo: null, membroId: null).Value!;
-        _documentos.Add(documento);
-        ArquivoDaApresentacao copia = Arquivo(DocumentoDoArquivo.DoPreenchimento(documento.Id), exigencia,
-            SituacaoDoArquivoDoCandidato.Verificado, posicao: 0, original.HashSha256);
-        _arquivos.Add(copia);
-
-        return copia;
-    }
-
     /// <summary>Um arquivo verificado que a pessoa acrescentou depois do envio e ainda não enviou.</summary>
     internal ArquivoDaApresentacao AcrescentarSemEnviar(DocumentoExigido exigencia)
     {
@@ -112,14 +99,13 @@ internal sealed class DocumentosEntreguesDeTeste
             .Select(arquivo => DoComprovante(_documentos.Single(documento => documento.Id == arquivo.ApresentacaoId), arquivo.HashSha256!))]);
     }
 
-    private ArquivoDaApresentacao Arquivo(DocumentoDoArquivo documento, DocumentoExigido exigencia, SituacaoDoArquivoDoCandidato situacao,
-        int posicao, string? resumo = null)
+    private ArquivoDaApresentacao Arquivo(DocumentoDoArquivo documento, DocumentoExigido exigencia, SituacaoDoArquivoDoCandidato situacao, int posicao)
     {
         RelogioFixo relogio = new(Instante.AddMinutes(posicao));
         ArquivoDaApresentacao arquivo = ArquivoDaApresentacao.IniciarPendente(
             documento, _inscricaoId, exigencia, "application/pdf", 2048, relogio, TimeSpan.FromMinutes(5)).Value!;
         arquivo.Confirmar("\"etag\"", relogio).IsSuccess.Should().BeTrue();
-        if (situacao == SituacaoDoArquivoDoCandidato.Verificado) arquivo.RegistrarVerificado(2048, resumo ?? Resumo(_numerados++), FormatoPermitido.Pdf);
+        if (situacao == SituacaoDoArquivoDoCandidato.Verificado) arquivo.RegistrarVerificado(2048, Resumo(_numerados++), FormatoPermitido.Pdf);
         if (situacao == SituacaoDoArquivoDoCandidato.Recusado) arquivo.RegistrarRecusa(Enum.GetValues<MotivoDeRecusaDoArquivo>()[^1]);
         arquivo.Situacao.Should().Be(situacao);
         return arquivo;

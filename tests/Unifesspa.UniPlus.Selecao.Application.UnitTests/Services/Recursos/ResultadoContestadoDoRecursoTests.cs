@@ -38,68 +38,29 @@ public sealed class ResultadoContestadoDoRecursoTests
             .Should().Be(("PARECER", "INDEFERIDA", CenarioDoResultadoContestado.MotivoDescrito));
         resultado.ItensDoEdital.Should().Equal("9.14");
         resultado.Documentos.Select(static documento => (documento.Exigencia.Id, documento.Resultado!.Codigo, documento.Justificativa,
-                documento.MudouDepoisDaDecisao, documento.Arquivos.Count))
+                documento.Arquivos.Count))
             .Should().Equal(
-                (caso.Primeiro, "NAO_ACEITO", "Não é possível ler a data.", false, 1),
-                (caso.Segundo, "ACEITO", null, false, 1));
+                (caso.Primeiro, "NAO_ACEITO", "Não é possível ler a data.", 1),
+                (caso.Segundo, "ACEITO", null, 1));
     }
 
-    [Fact(DisplayName = "Enviar o formulário de novo com os mesmos arquivos não é trocar o documento")]
-    public async Task Reenvio_DosMesmosArquivos_NaoMudou()
-    {
-        Caso caso = await Caso.ComDoisDocumentosAsync();
-        await caso.Cenario.PublicarParecerAsync(caso.Cadastro);
-        caso.Cenario.Cadastros.EnviarHabilitacao(caso.Cadastro);
-
-        ResultadoContestadoParaABancaDto resultado = await caso.MontarAsync();
-
-        resultado.Documentos.Should().OnlyContain(static documento => !documento.MudouDepoisDaDecisao && documento.Arquivos.Count == 1);
-    }
-
-    [Fact(DisplayName = "Do documento trocado depois da decisão, a banca lê os arquivos que a decisão avaliou, e não os novos")]
-    public async Task DocumentoTrocado_MostraOsAvaliados()
-    {
-        Caso caso = await Caso.ComDoisDocumentosAsync();
-        await caso.Cenario.PublicarParecerAsync(caso.Cadastro);
-        Guid[] avaliados = Arquivos(await caso.MontarAsync());
-        caso.TrocarOSegundo(preservaOAnterior: true);
-
-        ResultadoContestadoParaABancaDto resultado = await caso.MontarAsync();
-
-        resultado.Documentos.Select(static documento => documento.MudouDepoisDaDecisao).Should().Equal(false, true);
-        Arquivos(resultado).Should().Equal(avaliados);
-    }
-
-    [Fact(DisplayName = "Quando o arquivo avaliado já não é guardado, o documento consta como mudado e nenhum outro o substitui")]
-    public async Task DocumentoTrocado_SemOArquivoGuardado()
-    {
-        Caso caso = await Caso.ComDoisDocumentosAsync();
-        await caso.Cenario.PublicarParecerAsync(caso.Cadastro);
-        caso.TrocarOSegundo(preservaOAnterior: false);
-
-        ResultadoContestadoParaABancaDto resultado = await caso.MontarAsync();
-
-        resultado.Documentos.Select(static documento => (documento.Exigencia.Id, documento.MudouDepoisDaDecisao, documento.Arquivos.Count))
-            .Should().Equal((caso.Primeiro, false, 1), (caso.Segundo, true, 0));
-    }
-
-    [Theory(DisplayName = "Na votação, vale o que registrou o comprovante que a banca conferiu: reenviar não muda, trocar muda")]
+    [Theory(DisplayName = "Trocado o arquivo, a banca do recurso não recebe nem o novo nem o anterior, no ato individual e na votação")]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task Votacao_PeloComprovante(bool trocou)
+    public async Task ArquivoDiferenteDoAvaliado_NaoEEntregue(bool votacao)
     {
         Caso caso = await Caso.ComDoisDocumentosAsync();
-        await caso.Cenario.PublicarVotacaoAsync(caso.Cadastro, caso.Envio.ComprovanteId);
+        if (votacao) await caso.Cenario.PublicarVotacaoAsync(caso.Cadastro, caso.Envio.ComprovanteId);
+        else await caso.Cenario.PublicarParecerAsync(caso.Cadastro, naoAceitos: [caso.Segundo]);
         Guid[] avaliados = Arquivos(await caso.MontarAsync());
-        if (trocou) caso.TrocarOSegundo(preservaOAnterior: true);
-        else caso.Cenario.Cadastros.EnviarHabilitacao(caso.Cadastro);
+        caso.TrocarOSegundo();
 
         ResultadoContestadoParaABancaDto resultado = await caso.MontarAsync();
 
         resultado.ItensDoEdital.Should().Equal("9.14");
-        resultado.Documentos.Should().OnlyContain(static documento => documento.Resultado == null);
-        resultado.Documentos.Select(static documento => documento.MudouDepoisDaDecisao).Should().Equal(false, trocou);
-        Arquivos(resultado).Should().HaveCount(2).And.Equal(avaliados);
+        resultado.Documentos.Select(static documento => documento.Resultado is null).Should().Equal(votacao, votacao);
+        resultado.Documentos.Select(static documento => documento.Arquivos.Count).Should().Equal(1, 0);
+        Arquivos(resultado).Should().Equal(avaliados[0]);
     }
 
     [Fact(DisplayName = "Na votação, o envio de convocação mais novo sem o arquivo não dá lugar a um anterior")]
@@ -113,8 +74,7 @@ public sealed class ResultadoContestadoDoRecursoTests
 
         ResultadoContestadoParaABancaDto resultado = await caso.MontarAsync();
 
-        resultado.Documentos.Select(static documento => (documento.MudouDepoisDaDecisao, documento.Arquivos.Count))
-            .Should().Equal((false, 1), (true, 0));
+        resultado.Documentos.Select(static documento => documento.Arquivos.Count).Should().Equal(1, 0);
     }
 
     [Fact(DisplayName = "Na votação, o documento entregue só na inscrição vale, ainda que a convocação o liste sem arquivo")]
@@ -127,8 +87,7 @@ public sealed class ResultadoContestadoDoRecursoTests
 
         ResultadoContestadoParaABancaDto resultado = await caso.MontarAsync();
 
-        resultado.Documentos.Select(static documento => (documento.MudouDepoisDaDecisao, documento.Arquivos.Count))
-            .Should().Equal((false, 1));
+        resultado.Documentos.Should().ContainSingle().Which.Arquivos.Should().ContainSingle();
     }
 
     [Fact(DisplayName = "Na votação, o arquivo enviado na convocação vale sobre o da inscrição")]
@@ -142,23 +101,7 @@ public sealed class ResultadoContestadoDoRecursoTests
 
         ResultadoContestadoParaABancaDto resultado = await caso.MontarAsync();
 
-        resultado.Documentos.Should().ContainSingle().Which.MudouDepoisDaDecisao.Should().BeFalse();
         Arquivos(resultado).Should().Equal(enviado);
-    }
-
-    [Fact(DisplayName = "O arquivo preservado de outra exigência não faz as vezes do avaliado, ainda que o conteúdo seja o mesmo")]
-    public async Task MesmoConteudoEmDuasExigencias_CadaUmaComOSeu()
-    {
-        Caso caso = await Caso.ComDoisDocumentosAsync(mesmoConteudo: true);
-        await caso.Cenario.PublicarParecerAsync(caso.Cadastro);
-        Guid doPrimeiro = Arquivos(await caso.MontarAsync())[0];
-        caso.Cenario.Cadastros.Trocar(caso.Envio, caso.Regras[0], preservaOAnterior: true);
-        caso.TrocarOSegundo(preservaOAnterior: false);
-
-        ResultadoContestadoParaABancaDto resultado = await caso.MontarAsync();
-
-        resultado.Documentos.Select(static documento => documento.Arquivos.Count).Should().Equal(1, 0);
-        Arquivos(resultado).Should().Equal(doPrimeiro);
     }
 
     [Fact(DisplayName = "Vale o parecer que o ato publicou, e não um que a banca registre depois")]
@@ -288,7 +231,7 @@ public sealed class ResultadoContestadoDoRecursoTests
         internal Guid Segundo => Regras[1].DocumentoExigido!.Id;
 
         /// <summary>Duas exigências da etapa, entregues no envio da habilitação da convocação.</summary>
-        internal static async Task<Caso> ComDoisDocumentosAsync(bool mesmoConteudo = false)
+        internal static async Task<Caso> ComDoisDocumentosAsync()
         {
             CenarioDoResultadoContestado cenario = new();
             CenarioDosDocumentosDoCadastro cadastros = cenario.Cadastros;
@@ -296,9 +239,7 @@ public sealed class ResultadoContestadoDoRecursoTests
                 [Exigir(cadastros.Etapa.Id, ClassificacaoDeProtecao.Pessoal), Exigir(cadastros.Etapa.Id, ClassificacaoDeProtecao.Pessoal)];
             CadastroALer cadastro = await cadastros.ConvocarAsync(cadastros.Processo.Publicar([cadastros.Etapa], regras));
             CenarioDosDocumentosDoCadastro.Envio envio = cadastros.EnviarHabilitacao(cadastro);
-            ArquivoDaApresentacao primeiro = cadastros.Entregar(envio, regras[0]).Single();
-            if (mesmoConteudo) cadastros.EntregarCopia(envio, regras[1], primeiro);
-            else cadastros.Entregar(envio, regras[1]);
+            foreach (RegraDeComprovacao regra in regras) cadastros.Entregar(envio, regra);
 
             return new(cenario, cadastro, envio, regras);
         }
@@ -318,9 +259,9 @@ public sealed class ResultadoContestadoDoRecursoTests
         internal Task<ResultadoContestadoParaABancaDto> MontarAsync() => Cenario.MontarAsync(Cadastro);
 
         /// <summary>A pessoa troca o segundo documento e envia o formulário de novo.</summary>
-        internal void TrocarOSegundo(bool preservaOAnterior)
+        internal void TrocarOSegundo()
         {
-            Cenario.Cadastros.Trocar(Envio, Regras[1], preservaOAnterior);
+            Cenario.Cadastros.Trocar(Envio, Regras[1], preservaOAnterior: true);
             Cenario.Cadastros.EnviarHabilitacao(Cadastro);
         }
     }

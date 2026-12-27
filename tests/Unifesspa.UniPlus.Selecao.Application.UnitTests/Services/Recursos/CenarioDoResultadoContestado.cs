@@ -72,7 +72,7 @@ internal sealed class CenarioDoResultadoContestado
         new LeituraDaPessoaNasBancas(Encaminhamentos, Resultados, Avaliacoes, Cifrador, Substitute.For<IConvocacaoReader>()),
         Avaliacoes, Cifrador,
         new LeituraDoCadastroContestado(
-            Encaminhamentos, Cadastros.Processo.Configuracoes, Cadastros.ItensAbertos(), Comprovantes, Cadastros.Arquivos),
+            Encaminhamentos, Cadastros.Processo.Configuracoes, Cadastros.ItensAbertos(), Comprovantes),
         Motivos);
 
     /// <summary>O resultado contestado como a consulta do recurso o monta.</summary>

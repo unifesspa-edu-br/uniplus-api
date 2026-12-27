@@ -67,7 +67,7 @@ public sealed class ConteudoDoRecursoDaBancaTests
         consulta.ResultadoContestado.Cursos.Should().BeNull();
     }
 
-    [Theory(DisplayName = "O arquivo que a decisão avaliou abre com registro, ainda que trocado; o que entrou depois não é encontrado")]
+    [Theory(DisplayName = "O arquivo que a decisão avaliou abre com registro; trocado o documento, nem ele nem o novo é encontrado")]
     [InlineData(false, false)]
     [InlineData(true, false)]
     [InlineData(true, true)]
@@ -80,8 +80,8 @@ public sealed class ConteudoDoRecursoDaBancaTests
 
         Result<AcessoArquivoDoCandidatoDto> aberto = await AbrirAsync(cenario, banca, pedido, contestado);
 
-        aberto.IsSuccess.Should().Be(!pedeONovo);
-        await banca.Acesso.Received(pedeONovo ? 0 : 1).RegistrarParaCadaAsync(Arg.Any<DecisaoPermitida>(),
+        aberto.IsSuccess.Should().Be(!trocou);
+        await banca.Acesso.Received(trocou ? 0 : 1).RegistrarParaCadaAsync(Arg.Any<DecisaoPermitida>(),
             ResourceTiposSelecao.DocumentoDaInscricao, Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Single() == pedido),
             resourceEhInscricao: false, Arg.Any<CancellationToken>());
     }
@@ -177,6 +177,21 @@ public sealed class ConteudoDoRecursoDaBancaTests
         contestado.Resultados.ReceivedCalls().Should().BeEmpty();
         (await abertura.AbrirAsync(aberto, cenario.Documentos.Arquivos[0].Id, FormaDeEntregaDoArquivo.ParaBaixar, CancellationToken.None))
             .IsSuccess.Should().BeTrue();
+    }
+
+    [Fact(DisplayName = "No mesmo recurso, a banca abre o arquivo que a decisão avaliou e os que a pessoa anexou ao recorrer")]
+    public async Task Arquivo_DaDecisaoEDoRecurso_AbremOsDois()
+    {
+        (CenarioDosDocumentosDoRecurso cenario, HabilitacaoDoRecurso habilitacao) = await RecursoDaChamadaAsync();
+        (CenarioDoResultadoContestado contestado, Guid avaliado, _) = await AvaliadoAsync(cenario, habilitacao.BancaId, trocou: false);
+        CenarioDaBancaQueJulga banca = new();
+        Guid[] anexados = [.. cenario.Documentos.Arquivos.Select(static arquivo => arquivo.Id)];
+
+        anexados.Should().HaveCount(4).And.NotContain(avaliado);
+        foreach (Guid arquivo in anexados.Append(avaliado))
+        {
+            (await AbrirAsync(cenario, banca, arquivo, contestado)).IsSuccess.Should().BeTrue();
+        }
     }
 
     [Fact(DisplayName = "O arquivo da última versão abre com o rótulo, e a abertura fica registrada antes de o endereço sair")]

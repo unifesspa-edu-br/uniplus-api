@@ -1,0 +1,213 @@
+namespace Unifesspa.UniPlus.Selecao.IntegrationTests.Recursos;
+
+using System.Net;
+using System.Text.Json;
+
+using AwesomeAssertions;
+
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
+
+using Unifesspa.UniPlus.Authorization.Contracts;
+using Unifesspa.UniPlus.Host;
+using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.AnaliseDosDocumentos;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Cryptography;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.AtribuicaoDosCadastros;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
+using Unifesspa.UniPlus.Testes.Compartilhado;
+using Unifesspa.UniPlus.Verificador.Contratos;
+
+using Wolverine;
+
+/// <summary>
+/// A convocação com o laudo não aceito pela análise documental, o resultado dela publicado e o prazo de recurso já encerrado no
+/// relógio real. A pessoa candidata recorre em um servidor cujo relógio ainda está dentro do prazo.
+/// </summary>
+internal sealed class ResultadoIndeferidoNaAnaliseDeTeste : IAsyncDisposable
+{
+    // O arquivo anexado no recurso tem o mesmo conteúdo do que a banca avaliou.
+    private static readonly string ResumoDoConteudo = new('a', 64);
+
+    private readonly CascadingFixture _fixture;
+    private readonly ArquivosDoCadastroDeTeste _cadastros;
+    private readonly FakeTimeProvider _dentroDoPrazo = new(DateTimeOffset.UtcNow.AddHours(-2));
+    private CadastroComArquivos _cadastro = null!;
+    private Guid _prazoId;
+    private string _julgamento = string.Empty;
+    private string _leitor = string.Empty;
+
+    private ResultadoIndeferidoNaAnaliseDeTeste(CascadingFixture fixture, ArquivosDoCadastroDeTeste cadastros) =>
+        (_fixture, _cadastros) = (fixture, cadastros);
+
+    internal Guid ArquivoAvaliado => _cadastro.Arquivos.Single().Id;
+
+    private CenarioDeDesignacaoParaAutorizacao Designacoes => _cadastros.Leitura.Cenario.Designacoes;
+
+    private string Recursos => $"/api/selecao/processos-seletivos/{Designacoes.ProcessoId}/inscricao/recursos";
+
+    internal static async Task<ResultadoIndeferidoNaAnaliseDeTeste> CriarAsync(CascadingFixture fixture)
+    {
+        ArquivosDoCadastroDeTeste cadastros = await ArquivosDoCadastroDeTeste.CriarNaAnaliseDocumentalDaHabilitacaoAsync(
+            fixture,
+            static processo => PassosDaChamadaContestadaDeTeste.DeclararORecursoDaEtapa(processo, TipoMotivoDeDecisao.AnaliseDocumental));
+        ResultadoIndeferidoNaAnaliseDeTeste cenario = new(fixture, cadastros);
+        await cenario.IndeferirAsync();
+        await cenario.PublicarAsync();
+        return cenario;
+    }
+
+    /// <summary>
+    /// A pessoa candidata consulta o que pode contestar, anexa o laudo de novo e apresenta o recurso, tudo pelas rotas. Depois
+    /// entra na banca de recurso quem vai consultá-lo.
+    /// </summary>
+    /// <returns>O arquivo anexado no recurso.</returns>
+    internal async Task<Guid> RecorrerComOLaudoAnexadoAsync()
+    {
+        await using WebApplicationFactory<HostAssemblyMarker> servidor = _fixture.Factory.WithWebHostBuilder(
+            builder => builder.ConfigureTestServices(services =>
+                services.TrocarServicoDeTeste(ServiceDescriptor.Singleton<TimeProvider>(_dentroDoPrazo))));
+        using HttpClient cliente = servidor.CreateClient();
+        JsonElement decisao = await DecisaoContestavelAsync(cliente);
+        Guid arquivo = await AnexarAsync(cliente);
+        await VerificarAsync(servidor.Services, arquivo);
+        await ApresentarAsync(cliente, decisao);
+        // O servidor só é encerrado depois que o recurso chega à banca, porque é ele quem o encaminha.
+        await EntrarNaBancaQueRecebeuAsync();
+        return arquivo;
+    }
+
+    /// <summary>A consulta, por quem integra a banca de recurso, do que há no julgamento no caminho informado.</summary>
+    internal async Task<JsonElement> ConsultarComoBancaAsync(string caminho)
+    {
+        using HttpClient cliente = _fixture.Factory.CreateClient();
+        using HttpRequestMessage pedido = PassosDaChamadaContestadaDeTeste.Pedido(HttpMethod.Get, $"{_julgamento}/{caminho}", _leitor);
+        using HttpResponseMessage resposta = await cliente.SendAsync(pedido);
+        return await CenarioDoRecursoPeloEndpoint.LerAsync(resposta, HttpStatusCode.OK);
+    }
+
+    public ValueTask DisposeAsync() => _cadastros.DisposeAsync();
+
+    private async Task IndeferirAsync()
+    {
+        DesignacaoNaBanca avaliador = await _cadastros.Leitura.HabilitarAsync();
+        _cadastro = await _cadastros.NovoAsync(avaliador, SituacaoDoArquivoDoCandidato.Verificado);
+        await _cadastros.IdentificarAsync(_cadastro);
+        await EntregarAInscricaoACandidataAsync();
+        MotivoDeDecisao motivo = await PassosDaChamadaContestadaDeTeste.OferecerMotivoAsync(
+            _cadastros, TipoMotivoDeDecisao.AnaliseDocumental);
+        await PassosDaChamadaContestadaDeTeste.RegistrarParecerAsync(
+            _fixture, _cadastros, _cadastro.CadastroId, [LaudoNaoAceito(motivo.Id)]);
+    }
+
+    private object LaudoNaoAceito(Guid motivoId) => new
+    {
+        itemId = ItemDaAnalise.IdentificadorDe(_cadastro.CadastroId, _cadastros.ExigenciaDoLaudo, null),
+        resultado = "NAO_ACEITO",
+        motivoId,
+        texto = "O laudo fictício não traz a assinatura.",
+    };
+
+    // As rotas da pessoa candidata acham a inscrição pela conta e pelo CPF de quem chama.
+    private async Task EntregarAInscricaoACandidataAsync()
+    {
+        await using AsyncServiceScope escopo = _fixture.Factory.Services.CreateAsyncScope();
+        byte[] indice = await escopo.ServiceProvider.GetRequiredService<CalculadorDoIndiceCegoDoCpf>()
+            .ComputarAsync(PersonasDeTeste.FernandaDrumond.Valor);
+        int alteradas = await Designacoes.Contexto.Inscricoes.Where(inscricao => inscricao.Id == _cadastro.InscricaoId)
+            .ExecuteUpdateAsync(alteracao => alteracao
+                .SetProperty(static inscricao => inscricao.CpfIndice, indice)
+                .SetProperty(static inscricao => inscricao.ContaId, InscricaoPelaBordaDeTeste.Dono)
+                .SetProperty(static inscricao => inscricao.EmissorToken, TestAuthHandler.DefaultIssuer));
+        alteradas.Should().Be(1);
+    }
+
+    private async Task PublicarAsync()
+    {
+        Guid chamada = await Designacoes.Contexto.EncaminhamentosDaConvocacao.AsNoTracking()
+            .Where(item => item.InscricaoId == _cadastro.InscricaoId).Select(static item => item.ChamadaId).SingleAsync();
+        (_, IdentidadeDoItemDoEdital item) = await PassosDaChamadaContestadaDeTeste.ItemComRecursoAsync(Designacoes);
+        PrazoDeRecurso prazo = await JulgamentoComRecursoNoBanco.AbrirPrazoDaChamadaAsync(
+            _fixture.Factory.Services, Designacoes, (item, chamada), _dentroDoPrazo.GetUtcNow().AddHours(1));
+        _prazoId = prazo.Id;
+        await PassosDaChamadaContestadaDeTeste.LigarOParecerAoAtoAsync(Designacoes, _cadastro.CadastroId, prazo.AtoId);
+    }
+
+    private async Task<JsonElement> DecisaoContestavelAsync(HttpClient cliente)
+    {
+        JsonElement lista = await PedirAsync(cliente, HttpMethod.Get, Recursos, "recursos-da-inscricao", null, HttpStatusCode.OK);
+        JsonElement prazo = lista.EnumerateArray().Should().ContainSingle().Subject;
+        prazo.GetProperty("podeApresentar").GetBoolean().Should().BeTrue(prazo.GetRawText());
+        return prazo.GetProperty("decisoesContestaveis").EnumerateArray().Should().ContainSingle().Subject.GetProperty("decisao");
+    }
+
+    private async Task<Guid> AnexarAsync(HttpClient cliente)
+    {
+        const string Acesso = "acesso-arquivo-do-candidato";
+        string envios = $"{Recursos}/{_prazoId}/documentos/envios";
+        JsonElement inicio = await PedirAsync(cliente, HttpMethod.Post, envios, Acesso,
+            new { exigenciaId = _cadastros.ExigenciaDoLaudo, tipoDeMidia = "application/pdf", tamanhoBytes = 1024 },
+            HttpStatusCode.Created);
+        Guid arquivo = inicio.GetProperty("arquivoId").GetGuid();
+        await PedirAsync(cliente, HttpMethod.Post, $"{envios}/{arquivo}/confirmacao", Acesso, new { etag = "\"etag\"" }, HttpStatusCode.OK);
+        return arquivo;
+    }
+
+    private static async Task VerificarAsync(IServiceProvider servicos, Guid arquivo)
+    {
+        await using AsyncServiceScope escopo = servicos.CreateAsyncScope();
+        await escopo.ServiceProvider.GetRequiredService<IMessageBus>().EndpointFor(FilasDaVerificacao.Resultados).SendAsync(
+            new ResultadoDaVerificacaoDeArquivo(
+                arquivo, VeredictoDaVerificacao.Verificado, MotivoDaRecusa.NaoSeAplica, ResumoDoConteudo, 1024, FormatoDoArquivo.Pdf));
+        UniPlusDbContext banco = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
+        await EsperaPorCondicao.AguardarAsync(
+            prazo => banco.ArquivosDaApresentacao.AsNoTracking()
+                .AnyAsync(item => item.Id == arquivo && item.Situacao == SituacaoDoArquivoDoCandidato.Verificado, prazo),
+            TimeSpan.FromSeconds(30),
+            static () => Task.FromResult("o arquivo anexado no recurso não foi verificado"));
+    }
+
+    private Task<JsonElement> ApresentarAsync(HttpClient cliente, JsonElement decisao) => PedirAsync(
+        cliente, HttpMethod.Post, $"{Recursos}/{_prazoId}", "recibo-do-recurso",
+        new { decisoes = new[] { decisao }, aceites = Array.Empty<object>() }, HttpStatusCode.Created);
+
+    private async Task EntrarNaBancaQueRecebeuAsync()
+    {
+        JulgamentoDeRecurso julgamento = await JulgamentoEncaminhadoAsync();
+        VinculosDaBanca banca = await Designacoes.BancaDeRecursoAsync();
+        julgamento.EncaminhamentoAtual!.BancaId.Should().Be(banca.BancaId);
+        _leitor = await PassosDaChamadaContestadaDeTeste.IncluirNaBancaDeRecursoAsync(_fixture, Designacoes, banca);
+        _julgamento = PassosDaChamadaContestadaDeTeste.RotaDoJulgamento(Designacoes.ProcessoId, banca, julgamento.Id);
+    }
+
+    private async Task<JulgamentoDeRecurso> JulgamentoEncaminhadoAsync()
+    {
+        IQueryable<JulgamentoDeRecurso> daPessoa = Designacoes.Contexto.JulgamentosDeRecurso.AsNoTracking()
+            .Where(julgamento => julgamento.InscricaoId == _cadastro.InscricaoId);
+        await EsperaPorCondicao.AguardarAsync(
+            prazo => daPessoa.AnyAsync(static julgamento => julgamento.Encaminhamentos.Count > 0, prazo),
+            TimeSpan.FromSeconds(30),
+            static () => Task.FromResult("o recurso não foi encaminhado à banca"));
+        return await daPessoa.Include(static julgamento => julgamento.Encaminhamentos).SingleAsync();
+    }
+
+    private static async Task<JsonElement> PedirAsync(
+        HttpClient cliente, HttpMethod metodo, string rota, string recurso, object? corpo, HttpStatusCode esperado)
+    {
+        using HttpResponseMessage resposta = await InscricaoPelaBordaDeTeste.EnviarAsync(cliente, metodo, rota, recurso, corpo, null, null);
+        return await CenarioDoRecursoPeloEndpoint.LerAsync(resposta, esperado);
+    }
+}
