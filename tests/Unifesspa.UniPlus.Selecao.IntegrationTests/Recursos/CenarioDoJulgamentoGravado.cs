@@ -15,7 +15,7 @@ internal sealed class CenarioDoJulgamentoGravado
     private static readonly string[] CriadosNoCenario =
     [
         "banca", "designacao", "julgamento", "encaminhamento", "propostaDevolvida", "proposta", "votacao",
-        "seguinte", "encaminhamentoDoSeguinte", "propostaDoSeguinte", "votacaoDoSeguinte",
+        "seguinte", "encaminhamentoDoSeguinte", "propostaDoSeguinte", "votacaoDoSeguinte", "atribuicao", "sucessora",
     ];
 
     private readonly CenarioDoRecursoGravado _recurso;

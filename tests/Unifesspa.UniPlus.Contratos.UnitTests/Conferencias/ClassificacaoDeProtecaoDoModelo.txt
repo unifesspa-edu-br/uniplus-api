@@ -1429,6 +1429,14 @@ selecao.atribuicoes_da_avaliacao.avaliacao_id: Interno
 selecao.atribuicoes_da_avaliacao.designacao_id: Pessoal
 selecao.atribuicoes_da_avaliacao.id: Interno
 selecao.atribuicoes_da_avaliacao.justificativa_cifrada: Identificador
+selecao.atribuicoes_do_julgamento.atribuicao_anterior_id: Interno
+selecao.atribuicoes_do_julgamento.atribuida_em: Pessoal
+selecao.atribuicoes_do_julgamento.atribuida_por_conta_id: Pessoal
+selecao.atribuicoes_do_julgamento.atribuida_por_emissor: Pessoal
+selecao.atribuicoes_do_julgamento.designacao_id: Pessoal
+selecao.atribuicoes_do_julgamento.id: Interno
+selecao.atribuicoes_do_julgamento.julgamento_id: Interno
+selecao.atribuicoes_do_julgamento.justificativa_cifrada: Identificador
 selecao.avaliacoes_da_convocacao.atribuicao_vigente_id: Interno
 selecao.avaliacoes_da_convocacao.designacao_id: Pessoal
 selecao.avaliacoes_da_convocacao.encaminhamento_id: Interno

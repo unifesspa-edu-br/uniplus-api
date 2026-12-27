@@ -17,4 +17,9 @@ public static class JulgamentoDeRecursoErrorCodes
     public const string MotivoNaoAceito = "uniplus.selecao.recurso.motivo_nao_aceito";
     public const string MotivoIncoerente = "uniplus.selecao.recurso.motivo_incoerente";
     public const string JustificativaInvalida = "uniplus.selecao.recurso.justificativa_invalida";
+    public const string NaoEstaComVoce = "uniplus.selecao.recurso.nao_esta_com_voce";
+    public const string NaoPermiteAssumir = "uniplus.selecao.recurso.nao_permite_assumir";
+    public const string JaAtribuido = "uniplus.selecao.recurso.ja_atribuido";
+    public const string AtribuicaoMudou = "uniplus.selecao.recurso.atribuicao_mudou";
+    public const string BancaComVotacao = "uniplus.selecao.recurso.banca_com_votacao";
 }

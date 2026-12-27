@@ -14963,7 +14963,8 @@
         "Inclusão de pessoas em sessão da banca",
         "Informação dos links das salas de uma sessão da banca",
         "Geração do documento do resultado",
-        "Voto, encerramento da votação, devolução da proposta e decisão no julgamento de recurso"
+        "Voto, encerramento da votação, devolução da proposta e decisão no julgamento de recurso",
+        "Assunção e atribuição de um recurso onde uma só pessoa decide"
       ]
     },
     {
@@ -14988,7 +14989,8 @@
         "Alteração de sessão da banca",
         "Inclusão de pessoas em sessão da banca",
         "Informação dos links das salas de uma sessão da banca",
-        "Voto, encerramento da votação, devolução da proposta e decisão no julgamento de recurso"
+        "Voto, encerramento da votação, devolução da proposta e decisão no julgamento de recurso",
+        "Assunção e atribuição de um recurso onde uma só pessoa decide"
       ]
     },
     {
@@ -15616,13 +15618,14 @@
         "UNI-REQ-0647"
       ],
       "oQueAconteceu": [
-        "A pessoa escolhida para receber os cadastros não está em exercício nesta banca: a designação não é da banca, ainda não começou, terminou, foi revogada ou está substituída por outra pessoa."
+        "A pessoa escolhida para receber os cadastros ou o recurso não está em exercício nesta banca: a designação não é da banca, ainda não começou, terminou, foi revogada ou está substituída por outra pessoa."
       ],
       "comoResolver": [
         "Escolha uma pessoa que esteja em exercício na banca."
       ],
       "ondeAparece": [
-        "Atribuição e redistribuição de cadastros da banca por quem a conduz"
+        "Atribuição e redistribuição de cadastros da banca por quem a conduz",
+        "Atribuição do recurso por quem conduz a banca (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/atribuicoes`)"
       ]
     },
     {
@@ -15705,7 +15708,8 @@
       ],
       "ondeAparece": [
         "Atribuição e redistribuição de cadastros da banca por quem a conduz",
-        "Devolução de um cadastro para nova análise"
+        "Devolução de um cadastro para nova análise",
+        "Atribuição do recurso por quem conduz a banca (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/atribuicoes`)"
       ]
     },
     {
@@ -16612,7 +16616,7 @@
       "codigo": "uniplus.selecao.banca.impedida_por_inscricao_no_processo",
       "requisitos": [],
       "oQueAconteceu": [
-        "A pessoa tem uma inscrição enviada no processo seletivo e não pode ser incluída na banca desse processo nem receber cadastros dela."
+        "A pessoa tem uma inscrição enviada no processo seletivo e não pode ser incluída na banca desse processo nem receber cadastros ou recursos dela."
       ],
       "comoResolver": [
         "Escolha outra pessoa."
@@ -16621,7 +16625,8 @@
         "Ao incluir uma pessoa na composição da banca",
         "Ao confirmar a composição da banca",
         "Ao registrar a substituição na banca",
-        "Atribuição e redistribuição de cadastros da banca por quem a conduz"
+        "Atribuição e redistribuição de cadastros da banca por quem a conduz",
+        "Atribuição do recurso por quem conduz a banca (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/atribuicoes`)"
       ]
     },
     {
@@ -32605,6 +32610,37 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.recurso.atribuicao_mudou",
+      "requisitos": [
+        "UNI-REQ-0275"
+      ],
+      "oQueAconteceu": [
+        "A pessoa com quem o recurso está mudou depois que ele foi consultado: alguém o assumiu ou o recebeu. Nada foi registrado."
+      ],
+      "comoResolver": [
+        "Consulte o julgamento, confira com quem o recurso está e, se a atribuição ainda for necessária, repita a operação informando a atribuição que a consulta mostra."
+      ],
+      "ondeAparece": [
+        "Atribuição do recurso por quem conduz a banca (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/atribuicoes`)"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.banca_com_votacao",
+      "requisitos": [
+        "UNI-REQ-0275"
+      ],
+      "oQueAconteceu": [
+        "Nesta banca o recurso é decidido por votação, e não há o que assumir nem atribuir a uma só pessoa. Nada foi registrado."
+      ],
+      "comoResolver": [
+        "Registre a proposta e conduza a votação da banca."
+      ],
+      "ondeAparece": [
+        "Assunção do recurso por quem julga (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/assuncao`)",
+        "Atribuição do recurso por quem conduz a banca (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/atribuicoes`)"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.recurso.banca_sem_votacao",
       "requisitos": [
         "UNI-REQ-0275"
@@ -32757,7 +32793,9 @@
         "Voto na proposta (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas/{propostaId}/votos`)",
         "Encerramento da votação (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas/{propostaId}/encerramento`)",
         "Devolução da proposta (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas/{propostaId}/devolucao`)",
-        "Decisão do recurso (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/decisao`)"
+        "Decisão do recurso (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/decisao`)",
+        "Assunção do recurso por quem julga (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/assuncao`)",
+        "Atribuição do recurso por quem conduz a banca (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/atribuicoes`)"
       ]
     },
     {
@@ -32844,6 +32882,22 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.recurso.ja_atribuido",
+      "requisitos": [
+        "UNI-REQ-0275"
+      ],
+      "oQueAconteceu": [
+        "O recurso já está com uma pessoa da banca: na assunção, com qualquer pessoa, inclusive quem faz o pedido; na atribuição, com a própria pessoa escolhida. Nada foi registrado."
+      ],
+      "comoResolver": [
+        "Consulte o julgamento. Para passar o recurso a outra pessoa, quem conduz a banca faz a atribuição, com justificativa."
+      ],
+      "ondeAparece": [
+        "Assunção do recurso por quem julga (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/assuncao`)",
+        "Atribuição do recurso por quem conduz a banca (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/atribuicoes`)"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.recurso.julgamento_concluido",
       "requisitos": [],
       "oQueAconteceu": [
@@ -32857,7 +32911,9 @@
         "Voto na proposta (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas/{propostaId}/votos`)",
         "Encerramento da votação (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas/{propostaId}/encerramento`)",
         "Devolução da proposta (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas/{propostaId}/devolucao`)",
-        "Decisão do recurso (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/decisao`)"
+        "Decisão do recurso (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/decisao`)",
+        "Assunção do recurso por quem julga (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/assuncao`)",
+        "Atribuição do recurso por quem conduz a banca (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/atribuicoes`)"
       ]
     },
     {
@@ -32875,7 +32931,9 @@
         "Voto na proposta (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas/{propostaId}/votos`)",
         "Encerramento da votação (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas/{propostaId}/encerramento`)",
         "Devolução da proposta (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas/{propostaId}/devolucao`)",
-        "Decisão do recurso (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/decisao`)"
+        "Decisão do recurso (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/decisao`)",
+        "Assunção do recurso por quem julga (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/assuncao`)",
+        "Atribuição do recurso por quem conduz a banca (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/atribuicoes`)"
       ]
     },
     {
@@ -32954,6 +33012,23 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.recurso.nao_esta_com_voce",
+      "requisitos": [
+        "UNI-REQ-0275"
+      ],
+      "oQueAconteceu": [
+        "Onde uma só pessoa decide o recurso, só quem está com ele registra a proposta, devolve a proposta e decide. O recurso está livre ou com outra pessoa. Nada foi registrado."
+      ],
+      "comoResolver": [
+        "Assuma o recurso, se o edital deixa o avaliador escolher, ou peça à presidência da banca que o atribua a você."
+      ],
+      "ondeAparece": [
+        "Registro da proposta (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas`)",
+        "Devolução da proposta (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas/{propostaId}/devolucao`)",
+        "Decisão do recurso (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/decisao`)"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.recurso.nao_participou_do_resultado",
       "requisitos": [
         "UNI-REQ-0270"
@@ -32969,6 +33044,21 @@
         "Alteração do recurso (`PUT /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}`)",
         "Consulta do formulário do recurso",
         "Início do envio de documento do recurso (`POST /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}/documentos/envios`)"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.nao_permite_assumir",
+      "requisitos": [
+        "UNI-REQ-0275"
+      ],
+      "oQueAconteceu": [
+        "O edital não declara, para esta banca, que o avaliador escolhe o que vai julgar: quem atribui o recurso é quem conduz a banca. Nada foi registrado."
+      ],
+      "comoResolver": [
+        "Peça à presidência da banca que atribua o recurso."
+      ],
+      "ondeAparece": [
+        "Assunção do recurso por quem julga (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/assuncao`)"
       ]
     },
     {
@@ -35799,7 +35889,8 @@
         "PUT /api/selecao/processos-seletivos/`{id}`/cronograma-fases",
         "Outras operações com validação da mesma categoria",
         "Atribuição e redistribuição de cadastros da banca por quem a conduz",
-        "Registro do voto em um cadastro da banca que decide por votação"
+        "Registro do voto em um cadastro da banca que decide por votação",
+        "Atribuição de um recurso a uma pessoa da banca"
       ]
     },
     {

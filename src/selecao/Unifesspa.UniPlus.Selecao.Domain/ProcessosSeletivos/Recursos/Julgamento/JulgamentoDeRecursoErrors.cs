@@ -28,4 +28,16 @@ public static class JulgamentoDeRecursoErrors
     public static DomainError MotivoIncoerente() => new(JulgamentoDeRecursoErrorCodes.MotivoIncoerente, "O motivo não corresponde ao resultado da votação.");
     public static DomainError JustificativaInvalida() => new(JulgamentoDeRecursoErrorCodes.JustificativaInvalida,
         "A justificativa é obrigatória e deve ter no máximo 2.000 caracteres.");
+    public static DomainError NaoEstaComVoce() => new(JulgamentoDeRecursoErrorCodes.NaoEstaComVoce,
+        "O recurso não está com você. Assuma o recurso, se a banca permitir, ou peça a atribuição à presidência.");
+    public static DomainError NaoPermiteAssumir() => new(JulgamentoDeRecursoErrorCodes.NaoPermiteAssumir,
+        "Nesta banca quem julga não escolhe os recursos. Peça a atribuição à presidência.");
+    public static DomainError JaAtribuido() => new(JulgamentoDeRecursoErrorCodes.JaAtribuido,
+        "Este recurso já está com uma pessoa da banca. Consulte o julgamento.");
+    public static DomainError JaComAPessoaEscolhida() => new(JulgamentoDeRecursoErrorCodes.JaAtribuido,
+        "Este recurso já está com a pessoa escolhida.");
+    public static DomainError AtribuicaoMudou() => new(JulgamentoDeRecursoErrorCodes.AtribuicaoMudou,
+        "A pessoa com quem o recurso está mudou. Consulte o julgamento e repita a operação.");
+    public static DomainError BancaComVotacao() => new(JulgamentoDeRecursoErrorCodes.BancaComVotacao,
+        "Nesta banca o recurso é decidido por votação e não é entregue a uma só pessoa: não há o que assumir nem atribuir.");
 }

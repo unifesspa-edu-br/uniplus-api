@@ -18,11 +18,21 @@ internal static class ProjecaoDoJulgamento
         condicoes.FimDoPrazo,
         CodigoComRotulo<SituacaoDoJulgamento>.De(julgamento.SituacaoEm(condicoes.FimDoPrazo, agora)),
         julgamento.PropostaAtual is { } proposta ? Proposta(proposta) : null,
-        Participacao(condicoes.Atuacao is { } pessoa ? julgamento.ParticipacaoDe(pessoa) : null, conduz),
+        Participacao(condicoes.Atuacao is { } pessoa ? julgamento.ParticipacaoDe(pessoa) : null,
+            // Onde uma só pessoa decide, a permissão não basta: o recurso precisa estar com quem consulta.
+            conduz && (condicoes.Atuacao is not { UmaSoPessoaDecide: true } sozinha || julgamento.EstaCom(sozinha))),
         condicoes.Atuacao is { } atuacao ? [.. julgamento.VotosPorFuncao(atuacao).Select(Votos)] : [],
         condicoes.Atuacao is { UmaSoPessoaDecide: true },
         [.. julgamento.MotivosAceitos(motivosDaVersao).OrderBy(static motivo => motivo.Sentido)
-            .ThenBy(static motivo => motivo.Descricao, StringComparer.Ordinal).Select(Motivo)]);
+            .ThenBy(static motivo => motivo.Descricao, StringComparer.Ordinal).Select(Motivo)],
+        condicoes.Atuacao is { UmaSoPessoaDecide: true } quemConsulta ? Atribuicao(julgamento, quemConsulta) : null);
+
+    private static AtribuicaoNoJulgamentoDto Atribuicao(JulgamentoDeRecurso julgamento, AtuacaoNoJulgamento atuacao) =>
+        new(julgamento.AtribuicaoVigente?.Id,
+            CodigoComRotulo<SituacaoDaAtribuicaoDoRecurso>.De(julgamento.AtribuicaoVigente is null
+                ? SituacaoDaAtribuicaoDoRecurso.Livre
+                : julgamento.EstaCom(atuacao) ? SituacaoDaAtribuicaoDoRecurso.ComQuemConsulta : SituacaoDaAtribuicaoDoRecurso.ComOutraPessoa),
+            julgamento.PodeAssumir(atuacao));
 
     private static PropostaDoJulgamentoDto Proposta(PropostaDoJulgamento proposta) =>
         new(proposta.Id, proposta.Numero, proposta.RegistradaEm, proposta.ItemMelhora, Codigo(proposta.Votacao?.SentidoApurado));

@@ -168,6 +168,7 @@ internal sealed class JulgamentosDeRecursoRepository(
         .Include(static julgamento => julgamento.Propostas).ThenInclude(static proposta => proposta.Votos)
         .Include(static julgamento => julgamento.Propostas).ThenInclude(static proposta => proposta.Votacao)
         .Include(static julgamento => julgamento.Propostas).ThenInclude(static proposta => proposta.Devolucao)
+        .Include(static julgamento => julgamento.Atribuicoes)
         .Include(static julgamento => julgamento.Decisao)
         .AsSingleQuery();
 }

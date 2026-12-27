@@ -8,6 +8,7 @@ using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.Votacao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos.Julgamento;
@@ -19,7 +20,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// <summary>
 /// Um julgamento encaminhado a uma banca de três integrantes, com a presidência, a vice-presidência, um integrante e um
 /// suplente. O prazo de recurso termina no dia 1. Sem tipo informado, a decisão contestada é a da análise documental, em que a
-/// proposta melhora o resultado; na da classificação ela não melhora.
+/// proposta melhora o resultado; na da classificação ela não melhora. Onde uma só pessoa decide, o edital declara que o
+/// avaliador escolhe o que julga, e o recurso nasce livre.
 /// </summary>
 internal sealed class JulgamentoDeTeste
 {
@@ -27,6 +29,8 @@ internal sealed class JulgamentoDeTeste
     internal const string Justificativa = "Justificativa de teste.";
 
     internal static readonly TextoSensivelCifrado JustificativaCifrada = TextoSensivelCifrado.Reidratar([1]);
+
+    internal static readonly DistribuicaoDosCadastrosDaBanca EscolhaDoAvaliador = Distribuicao("ESCOLHA_DO_AVALIADOR");
 
     /// <summary>Quórum 2, maioria simples, e a presidência encerra e desempata.</summary>
     internal static readonly RegraDeDeliberacao PresidenciaEncerra = Regra(2, EncerramentoDaVotacao.PresidenciaNoQuorum);
@@ -38,6 +42,10 @@ internal sealed class JulgamentoDeTeste
     /// <summary>Quórum 2, maioria simples, a presidência encerra e o empate manda votar de novo.</summary>
     internal static readonly RegraDeDeliberacao EmpateExigeNovaVotacao =
         Regra(2, EncerramentoDaVotacao.PresidenciaNoQuorum, DesempateDaVotacao.NovaVotacao);
+
+    /// <summary>Os três votam: quórum 3, e o empate, que três votos não formam, mandaria votar de novo.</summary>
+    internal static readonly RegraDeDeliberacao QuorumDeTresComNovaVotacao =
+        Regra(3, EncerramentoDaVotacao.PresidenciaNoQuorum, DesempateDaVotacao.NovaVotacao);
 
     /// <summary>Ato individual sem votação: uma só pessoa decide o recurso.</summary>
     internal static readonly RegraDeDeliberacao UmaSoPessoaDecide = RegrasEVotosDeTeste.Criar(
@@ -72,10 +80,24 @@ internal sealed class JulgamentoDeTeste
         Guid.CreateVersion7(), Guid.CreateVersion7(), DecisaoContestada.Criar(LugarDaDecisao.DaFase(Guid.CreateVersion7()), tipo, null, null),
         BancaDeTeste.Dia(0));
 
-    internal PropostaDoJulgamento Propor() => RegistrarProposta().Value!;
+    internal static DistribuicaoDosCadastrosDaBanca Distribuicao(string? forma) =>
+        DistribuicaoDosCadastrosDaBanca.Criar(null, forma, "banca").Value!;
 
-    /// <summary>A presidência registra a proposta; sem dia informado, no instante em que o prazo de recurso termina.</summary>
-    internal Result<PropostaDoJulgamento> RegistrarProposta(int dia = FimDoPrazo) => Julgamento.Propor(Atuacao(Presidencia, dia));
+    internal PropostaDoJulgamento Propor(DesignacaoNaBanca? quem = null) => RegistrarProposta(quem: quem).Value!;
+
+    /// <summary>
+    /// Sem a pessoa informada, quem registra é a presidência; sem dia informado, no instante em que o prazo de recurso termina.
+    /// </summary>
+    internal Result<PropostaDoJulgamento> RegistrarProposta(int dia = FimDoPrazo, DesignacaoNaBanca? quem = null) =>
+        Julgamento.Propor(Atuacao(quem ?? Presidencia, dia));
+
+    internal Result<AtribuicaoDoJulgamento> Assumir(DesignacaoNaBanca quem, DistribuicaoDosCadastrosDaBanca? distribuicao = null) =>
+        Julgamento.Assumir(Atuacao(quem) with { Distribuicao = distribuicao ?? EscolhaDoAvaliador });
+
+    /// <summary>A presidência passa o recurso, informando a atribuição que viu; sem informá-la, a que vale.</summary>
+    internal Result<AtribuicaoDoJulgamento> Atribuir(DesignacaoNaBanca destino, Guid? vistaId = null, bool viuLivre = false) =>
+        Julgamento.Atribuir(Atuacao(Presidencia), destino, viuLivre ? null : vistaId ?? Julgamento.AtribuicaoVigente?.Id,
+            JustificativaCifrada);
 
     /// <summary>A presidência e o integrante votam no mesmo sentido, e a presidência encerra.</summary>
     internal void EncerrarVotacao(SentidoDoMotivo sentido)
@@ -107,8 +129,9 @@ internal sealed class JulgamentoDeTeste
         PedidoDeDecisao pedido, IReadOnlyList<MotivoDeDecisaoDoProcesso> motivos, int dia = 2, DesignacaoNaBanca? quem = null) =>
         Julgamento.Decidir(Atuacao(quem ?? Presidencia, dia), pedido, motivos, JustificativaCifrada);
 
-    internal Result<DevolucaoDaProposta> Devolver(string? justificativa = Justificativa, int dia = 2, Guid? propostaId = null) =>
-        Julgamento.Devolver(Atuacao(Presidencia, dia), propostaId ?? Julgamento.PropostaAtual?.Id ?? Guid.CreateVersion7(),
+    internal Result<DevolucaoDaProposta> Devolver(
+        string? justificativa = Justificativa, int dia = 2, Guid? propostaId = null, DesignacaoNaBanca? quem = null) =>
+        Julgamento.Devolver(Atuacao(quem ?? Presidencia, dia), propostaId ?? Julgamento.PropostaAtual?.Id ?? Guid.CreateVersion7(),
             justificativa, JustificativaCifrada);
 
     internal Result<VotoDoJulgamento> Votar(DesignacaoNaBanca quem, SentidoDoMotivo? sentido, int dia = 2, Guid? propostaId = null) =>
@@ -128,7 +151,11 @@ internal sealed class JulgamentoDeTeste
         VotosDaVotacao.QueContam(Julgamento.PropostaAtual!.Votos).Select(voto => (voto.LugarId, voto.RegistradoPorContaId, voto.Sentido));
 
     internal AtuacaoNoJulgamento Atuacao(DesignacaoNaBanca quem, int dia = FimDoPrazo) =>
-        new(new(quem.Pessoa, Banca.LugaresNoDia(dia), _regra, BancaDeTeste.Dia(dia)), BancaDeTeste.Dia(FimDoPrazo));
+        new(new(quem.Pessoa, Banca.LugaresNoDia(dia), _regra, BancaDeTeste.Dia(dia)), BancaDeTeste.Dia(FimDoPrazo))
+        {
+            DesignacaoDeQuemAtuaId = quem.Id,
+            Distribuicao = EscolhaDoAvaliador,
+        };
 
     private static RegraDeDeliberacao Regra(
         int quorum, EncerramentoDaVotacao encerramento, DesempateDaVotacao desempate = DesempateDaVotacao.VotoDaPresidencia) => RegrasEVotosDeTeste.Criar(

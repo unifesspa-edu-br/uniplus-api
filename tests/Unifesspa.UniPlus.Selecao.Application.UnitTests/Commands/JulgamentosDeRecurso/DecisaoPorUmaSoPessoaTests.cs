@@ -17,12 +17,12 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos.Julgamento;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>
-/// Onde uma só pessoa decide, propor, devolver e decidir pedem a permissão de julgar, a de quem está designado em exercício na
-/// banca, e a decisão se grava sem votação.
+/// Onde uma só pessoa decide, propor, devolver e decidir pedem a permissão de julgar e o recurso com quem faz o pedido, e a
+/// decisão se grava sem votação.
 /// </summary>
 public sealed class DecisaoPorUmaSoPessoaTests
 {
-    [Fact(DisplayName = "O titular comum propõe e decide, com a permissão de julgar, e a decisão se grava sem votação")]
+    [Fact(DisplayName = "O titular comum com o recurso propõe e decide, com a permissão de julgar, e a decisão se grava sem votação")]
     public async Task TitularComum_ProponeEDecide()
     {
         CenarioDaBancaQueJulga cenario = CenarioDaBancaQueJulga.DeUmaSoPessoa();
@@ -31,6 +31,7 @@ public sealed class DecisaoPorUmaSoPessoaTests
         cenario.Atua(cenario.Integrante);
         cenario.Negar(PermissaoSelecao.RecursosPresidirJulgamento);
 
+        cenario.Entregar(cenario.Integrante);
         (await cenario.RegistrarPropostaAsync()).IsSuccess.Should().BeTrue();
         (await cenario.DevolverAsync()).IsSuccess.Should().BeTrue();
         (await cenario.RegistrarPropostaAsync()).IsSuccess.Should().BeTrue();
@@ -72,6 +73,7 @@ public sealed class DecisaoPorUmaSoPessoaTests
         CenarioDaBancaQueJulga cenario = CenarioDaBancaQueJulga.DeUmaSoPessoa(TipoMotivoDeDecisao.Classificacao);
         MotivoDeDecisaoDoProcesso motivo = cenario.Motivo(SentidoDoMotivo.Favoravel);
         cenario.Escolher(motivo);
+        cenario.Entregar(cenario.Presidencia);
         cenario.Propor();
 
         (await cenario.DecidirAsync(motivo.MotivoDeDecisaoOrigemId)).Errors.Should().ContainSingle()

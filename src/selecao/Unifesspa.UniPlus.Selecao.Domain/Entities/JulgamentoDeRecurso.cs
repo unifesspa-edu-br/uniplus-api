@@ -12,14 +12,15 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// O julgamento, por uma banca, dos recursos de uma inscrição contra a mesma decisão (UNI-REQ-0273 a UNI-REQ-0278). Na banca
-/// que vota, cada proposta tem a própria votação; onde uma só pessoa decide, a decisão segue a proposta, sem voto. A situação do
-/// julgamento se calcula do que já foi registrado, e nada se altera depois.
+/// que vota, cada proposta tem a própria votação; onde uma só pessoa decide, age quem está com o recurso, e a decisão segue a
+/// proposta, sem voto. A situação do julgamento se calcula do que já foi registrado, e nada se altera depois.
 /// </summary>
 public sealed class JulgamentoDeRecurso : IForensicEntity
 {
     private readonly List<RecursoDoJulgamento> _recursos = [];
     private readonly List<EncaminhamentoDoRecurso> _encaminhamentos = [];
     private readonly List<PropostaDoJulgamento> _propostas = [];
+    private readonly List<AtribuicaoDoJulgamento> _atribuicoes = [];
 
     public Guid Id { get; private init; } = Guid.CreateVersion7();
     public Guid ProcessoSeletivoId { get; private init; }
@@ -45,6 +46,11 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
     public IReadOnlyList<RecursoDoJulgamento> Recursos => _recursos.AsReadOnly();
     public IReadOnlyList<EncaminhamentoDoRecurso> Encaminhamentos => _encaminhamentos.AsReadOnly();
     public IReadOnlyList<PropostaDoJulgamento> Propostas => _propostas.AsReadOnly();
+    public IReadOnlyList<AtribuicaoDoJulgamento> Atribuicoes => _atribuicoes.AsReadOnly();
+
+    /// <summary>A atribuição que nenhuma outra sucedeu; nula enquanto o recurso está livre.</summary>
+    public AtribuicaoDoJulgamento? AtribuicaoVigente =>
+        _atribuicoes.Find(atribuicao => !_atribuicoes.Exists(outra => outra.AtribuicaoAnteriorId == atribuicao.Id));
 
     public EncaminhamentoDoRecurso? EncaminhamentoAtual => _encaminhamentos.MaxBy(static encaminhamento => encaminhamento.Numero);
 
@@ -142,6 +148,58 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
         return Result<EncaminhamentoDoRecurso>.Success(novo);
     }
 
+    /// <summary>Se o recurso está com quem faz o pedido.</summary>
+    internal bool EstaCom(AtuacaoNoJulgamento atuacao) => RecusasDaAtribuicaoDoRecurso.EstaCom(AtribuicaoVigente, atuacao);
+
+    /// <summary>
+    /// Onde uma só pessoa decide, quem está designado em exercício na banca toma para si o recurso livre, se o edital deixa o
+    /// avaliador escolher.
+    /// </summary>
+    public Result<AtribuicaoDoJulgamento> Assumir(AtuacaoNoJulgamento atuacao)
+    {
+        ArgumentNullException.ThrowIfNull(atuacao);
+        List<FieldError> recusas = RecusasDeQuemAssume(atuacao);
+        if (recusas.Count > 0) { return Result<AtribuicaoDoJulgamento>.ValidationFailure(recusas); }
+        Guid designacaoId = atuacao.DesignacaoDeQuemAtuaId
+            ?? throw new InvalidOperationException("Quem assume o recurso precisa estar designado em exercício na banca.");
+        return Incluir(AtribuicaoDoJulgamento.DeQuemAssume(this, designacaoId, atuacao.NaVotacao.Pessoa, atuacao.NaVotacao.Instante));
+    }
+
+    /// <summary>Se quem faz o pedido, designado em exercício na banca, pode assumir o recurso agora.</summary>
+    internal bool PodeAssumir(AtuacaoNoJulgamento atuacao)
+    {
+        ArgumentNullException.ThrowIfNull(atuacao);
+        return atuacao.DesignacaoDeQuemAtuaId is not null && RecusasDeQuemAssume(atuacao).Count == 0;
+    }
+
+    /// <summary>Se quem conduz a banca pode passar o recurso, como está agora, à designação informada.</summary>
+    /// <remarks>Quem chama confere antes que a designação é desta banca, está em exercício e pode receber o recurso.</remarks>
+    internal bool PodeSerAtribuidoA(AtuacaoNoJulgamento atuacao, DesignacaoNaBanca destino)
+    {
+        ArgumentNullException.ThrowIfNull(destino);
+        return ConferirAtribuicao(atuacao, AtribuicaoVigente?.Id, destino).Count == 0;
+    }
+
+    /// <summary>As recusas de atribuir que dependem do julgamento, para que só se cifre a justificativa de um pedido válido.</summary>
+    internal IReadOnlyList<FieldError> ConferirAtribuicao(AtuacaoNoJulgamento atuacao, Guid? vistaId, DesignacaoNaBanca? destino)
+    {
+        ArgumentNullException.ThrowIfNull(atuacao);
+        return RecusasNaAtribuicao(atuacao, () =>
+            [.. RecusasDaConclusao(), .. RecusasDaAtribuicaoDoRecurso.DeAtribuir(AtribuicaoVigente, vistaId, destino)]);
+    }
+
+    /// <summary>Quem conduz a banca passa o recurso, livre ou de outra pessoa, à designação escolhida.</summary>
+    /// <remarks>Quem chama confere antes que a designação de destino é desta banca, está em exercício e pode receber o recurso.</remarks>
+    public Result<AtribuicaoDoJulgamento> Atribuir(
+        AtuacaoNoJulgamento atuacao, DesignacaoNaBanca destino, Guid? vistaId, TextoSensivelCifrado cifrada)
+    {
+        ArgumentNullException.ThrowIfNull(destino);
+        IReadOnlyList<FieldError> recusas = ConferirAtribuicao(atuacao, vistaId, destino);
+        return recusas.Count > 0
+            ? Result<AtribuicaoDoJulgamento>.ValidationFailure(recusas)
+            : Incluir(AtribuicaoDoJulgamento.DeQuemConduz(this, destino, atuacao.NaVotacao.Pessoa, cifrada, atuacao.NaVotacao.Instante));
+    }
+
     /// <summary>
     /// Registra a proposta que a banca vai votar. A nova substitui a anterior, cujos votos não valem para ela. A banca incompleta
     /// já propõe: a composição se cobra de quem vota e de quem encerra a votação. A proposta ainda não leva correção de notas:
@@ -152,7 +210,7 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
     {
         ArgumentNullException.ThrowIfNull(atuacao);
         List<FieldError> recusas = RecusasNaBanca(atuacao.NaVotacao.Lugares.BancaId, () =>
-            [.. atuacao.RecusasDoPrazo(), .. RecusasDaConclusao(), .. RecusasDaPropostaNova()]);
+            [.. atuacao.RecusasDoPrazo(), .. RecusasDeQuemNaoEstaCom(atuacao), .. RecusasDaConclusao(), .. RecusasDaPropostaNova()]);
         if (recusas.Count > 0) { return Result<PropostaDoJulgamento>.ValidationFailure(recusas); }
         PropostaDoJulgamento proposta = PropostaDoJulgamento.Criar(Id, EncaminhamentoAtual!.Id, _propostas.Count + 1,
             MelhoraPelaSituacao.Basta(TipoDeDecisao),
@@ -228,6 +286,7 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
         return RecusasNaBanca(atuacao.NaVotacao.Lugares.BancaId, () =>
         [
             .. atuacao.RecusasDoPrazo(),
+            .. RecusasDeQuemNaoEstaCom(atuacao),
             .. RecusasDaConclusao(),
             .. RecusasDaProposta(propostaId),
             .. PropostaInformada(propostaId) is { FavoravelSemMelhora: true } ? [] : RecusasDaVotacaoEncerrada(propostaId),
@@ -257,6 +316,7 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
         return RecusasNaBanca(atuacao.NaVotacao.Lugares.BancaId, () =>
         [
             .. atuacao.RecusasDoPrazo(),
+            .. RecusasDeQuemNaoEstaCom(atuacao),
             .. RecusasDaConclusao(),
             .. RecusasDaProposta(pedido.PropostaId),
             .. RecusasDoResultado(atuacao, pedido, motivos),
@@ -283,6 +343,15 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
                 PropostaAtual!, MotivoAceito(pedido, motivos)!, cifrada, atuacao.NaVotacao.Pessoa, atuacao.NaVotacao.Instante)
             : DecisaoDeRecurso.Criar(
                 Id, PropostaAtual!.Votacao!, pedido.MotivoId!.Value, cifrada, atuacao.NaVotacao.Pessoa, atuacao.NaVotacao.Instante);
+
+    private IEnumerable<FieldError> RecusasDeQuemNaoEstaCom(AtuacaoNoJulgamento atuacao) =>
+        RecusasDaAtribuicaoDoRecurso.DeQuemNaoEstaCom(AtribuicaoVigente, atuacao);
+
+    private Result<AtribuicaoDoJulgamento> Incluir(AtribuicaoDoJulgamento atribuicao)
+    {
+        _atribuicoes.Add(atribuicao);
+        return Result<AtribuicaoDoJulgamento>.Success(atribuicao);
+    }
 
     private bool TemProposta(EncaminhamentoDoRecurso encaminhamento) =>
         _propostas.Exists(proposta => proposta.EncaminhamentoId == encaminhamento.Id);
@@ -316,6 +385,15 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
         RecusasNaBanca(atuacao.NaVotacao.Lugares.BancaId, () => atuacao.UmaSoPessoaDecide
             ? [new(null, JulgamentoDeRecursoErrors.BancaSemVotacao())]
             : demais());
+
+    private List<FieldError> RecusasDeQuemAssume(AtuacaoNoJulgamento atuacao) => RecusasNaAtribuicao(atuacao, () =>
+        [.. RecusasDaConclusao(), .. RecusasDaAtribuicaoDoRecurso.DeAssumir(AtribuicaoVigente, atuacao)]);
+
+    // Só onde uma só pessoa decide o recurso é entregue a alguém; na banca que vota, essa recusa vem sozinha.
+    private List<FieldError> RecusasNaAtribuicao(AtuacaoNoJulgamento atuacao, Func<IEnumerable<FieldError>> demais) =>
+        RecusasNaBanca(atuacao.NaVotacao.Lugares.BancaId, () => atuacao.UmaSoPessoaDecide
+            ? demais()
+            : [new(null, JulgamentoDeRecursoErrors.BancaComVotacao())]);
 
     private List<FieldError> RecusasDoVoto(AtuacaoNoJulgamento atuacao, Guid propostaId, SentidoDoMotivo? sentido) =>
         RecusasNaVotacao(atuacao, () =>

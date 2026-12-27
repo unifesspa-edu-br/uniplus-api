@@ -47,6 +47,7 @@ internal sealed class JulgamentoDeRecursoConfiguration : IEntityTypeConfiguratio
             .HasComment("Julgamento já decidido da mesma decisão contestada, ao qual este se segue; nulo no primeiro.");
         builder.Ignore(julgamento => julgamento.EncaminhamentoAtual);
         builder.Ignore(julgamento => julgamento.PropostaAtual);
+        builder.Ignore(julgamento => julgamento.AtribuicaoVigente);
     }
 
     private static void ConfigurarDecisaoContestada(EntityTypeBuilder<JulgamentoDeRecurso> builder)
@@ -75,6 +76,8 @@ internal sealed class JulgamentoDeRecursoConfiguration : IEntityTypeConfiguratio
             .HasConstraintName("fk_encaminhamentos_do_recurso_julgamento").OnDelete(DeleteBehavior.Restrict);
         builder.HasMany(julgamento => julgamento.Propostas).WithOne().HasForeignKey(proposta => proposta.JulgamentoId)
             .HasConstraintName("fk_propostas_do_julgamento_julgamento").OnDelete(DeleteBehavior.Restrict);
+        builder.HasMany(julgamento => julgamento.Atribuicoes).WithOne().HasForeignKey(atribuicao => atribuicao.JulgamentoId)
+            .HasConstraintName("fk_atribuicoes_do_julgamento_julgamento").OnDelete(DeleteBehavior.Restrict);
         builder.HasOne(julgamento => julgamento.Decisao).WithOne().HasForeignKey<DecisaoDeRecurso>(decisao => decisao.JulgamentoId)
             .HasConstraintName("fk_decisoes_de_recurso_julgamento").OnDelete(DeleteBehavior.Restrict);
     }

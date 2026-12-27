@@ -94,12 +94,11 @@ public sealed class ComposicaoDaBanca
     internal IReadOnlyList<IntegranteEmExercicio> IntegrantesEmExercicio(IReadOnlyList<DesignacaoNaBanca> emExercicio, DateTimeOffset instante) =>
     [
         .. emExercicio
-            .Select(designacao => (designacao.Id, Integrante: new IntegranteEmExercicio(designacao.Pessoa.Nome, FuncaoExercida(designacao, instante))))
-            .OrderBy(static item => item.Integrante.Funcao)
-            .ThenBy(static item => item.Integrante.Nome is null)
-            .ThenBy(static item => OrdemAlfabetica.Chave(item.Integrante.Nome ?? string.Empty), StringComparer.Ordinal)
-            .ThenBy(static item => item.Id)
-            .Select(static item => item.Integrante),
+            .Select(designacao => new IntegranteEmExercicio(designacao.Id, designacao.Pessoa.Nome, FuncaoExercida(designacao, instante)))
+            .OrderBy(static integrante => integrante.Funcao)
+            .ThenBy(static integrante => integrante.Nome is null)
+            .ThenBy(static integrante => OrdemAlfabetica.Chave(integrante.Nome ?? string.Empty), StringComparer.Ordinal)
+            .ThenBy(static integrante => integrante.DesignacaoId),
     ];
 
     // Quem substitui exerce a função de quem é substituído.
