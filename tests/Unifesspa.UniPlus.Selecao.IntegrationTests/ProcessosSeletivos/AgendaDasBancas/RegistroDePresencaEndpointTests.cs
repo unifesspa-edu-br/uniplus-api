@@ -152,8 +152,7 @@ public sealed class RegistroDePresencaEndpointTests(CascadingFixture fixture, Ap
         agenda.VoltarA(daUnidade);
         await ConferirRemarcacaoImpedidaAsync(agenda, sessao);
         agenda.VoltarA(daBanca);
-        using HttpResponseMessage corrigida = await CorrigirAsync(agenda, sessao, "\"2\"", Registro(participacao, Presente));
-        await ConferirGravadaAsync(corrigida, sessao, versao: 3);
+        await CorrigirFaltaParaPresencaAsync(agenda, sessao, participacao);
         agenda.VoltarA(daUnidade);
         using HttpResponseMessage remarcada = await RemarcarAsync(agenda, sessao, "\"3\"", "Motivo fictício.");
         await ConferirGravadaAsync(remarcada, sessao, versao: 4);
@@ -200,7 +199,7 @@ public sealed class RegistroDePresencaEndpointTests(CascadingFixture fixture, Ap
         await using MotivosDaFaltaDeTeste motivos = new(agenda.Cenario, agenda.Banca);
         Guid desfavoravel = await motivos.IncluirAsync();
         await motivos.IncluirAsync(SentidoDoMotivo.Favoravel);
-        await agenda.ConcederAsync(PermissaoSelecao.SessoesDaBancaAgendar);
+        await agenda.ConcederAsync(PermissaoSelecao.SessoesDaBancaAgendar, PermissaoSelecao.BancasIndicar);
         await agenda.NovaConvocacaoAsync();
 
         JsonElement chamada = (await agenda.CorpoAsync(Resumo, "resumo-das-sessoes-da-banca")).GetProperty("chamadas")[0];
@@ -213,7 +212,7 @@ public sealed class RegistroDePresencaEndpointTests(CascadingFixture fixture, Ap
     /// <summary>A unidade marca a sessão, com uma pessoa, e continua a ser quem faz os pedidos.</summary>
     private static async Task<(Guid Sessao, Guid Participacao)> SessaoMarcadaAsync(AgendaPelaRotaDeTeste agenda)
     {
-        await agenda.ConcederAsync(PermissaoSelecao.SessoesDaBancaAgendar);
+        await agenda.ConcederAsync(PermissaoSelecao.SessoesDaBancaAgendar, PermissaoSelecao.BancasIndicar);
         Guid sessao = await agenda.AgendarAsync((await agenda.NovaConvocacaoAsync()).Id);
         Guid participacao = await agenda.Cenario.Contexto.ParticipantesDaSessao.AsNoTracking()
             .Where(participante => participante.SessaoId == sessao).Select(participante => participante.Id).SingleAsync();
@@ -263,6 +262,12 @@ public sealed class RegistroDePresencaEndpointTests(CascadingFixture fixture, Ap
 
         using HttpResponseMessage corrigida = await CorrigirAsync(agenda, sessao, "\"2\"", Registro(participacao, Falta, motivo));
 
+        await ConferirGravadaAsync(corrigida, sessao, versao: 3);
+    }
+
+    private static async Task CorrigirFaltaParaPresencaAsync(AgendaPelaRotaDeTeste agenda, Guid sessao, Guid participacao)
+    {
+        using HttpResponseMessage corrigida = await CorrigirAsync(agenda, sessao, "\"2\"", Registro(participacao, Presente));
         await ConferirGravadaAsync(corrigida, sessao, versao: 3);
     }
 
