@@ -137,7 +137,7 @@ public sealed class ConteudoDoComprovanteTests
         ComprovanteDaInscricaoDto dto = Montar(inscricao, comprovante, Envelope());
 
         dto.Formulario.Documentos.Select(static d => d.Situacao).Should().Equal(
-            "Atendido", "Pendente", "Dispensado", "Pode ser exigido, conforme uma fase posterior do processo",
+            "Enviado", "Pendente", "Dispensado", "Pode ser exigido, conforme uma fase posterior do processo",
             "Pode ser exigido, conforme as respostas", "A confirmar");
         dto.Formulario.Documentos[0].Arquivos.Should().Equal(new ArquivoDoComprovanteDto(new string('a', 64), 2048, "PDF"));
         dto.Formulario.Documentos[0].ConsequenciaDoDescumprimento.Should().Be("Sem o documento, a vantagem não é concedida.");
