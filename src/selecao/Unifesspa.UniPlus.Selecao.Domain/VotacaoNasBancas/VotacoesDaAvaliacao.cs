@@ -70,7 +70,7 @@ public sealed class VotacoesDaAvaliacao
     public int Faltam(RegraDeDeliberacao regra)
     {
         ArgumentNullException.ThrowIfNull(regra);
-        return Math.Max(0, regra.Quorum!.Value - VotosRegistrados);
+        return VotosDaVotacao.Faltam(regra.Quorum!.Value, VotosRegistrados);
     }
 
     /// <param name="temParecerVigente">Se o cadastro tem parecer que vale.</param>
@@ -98,7 +98,7 @@ public sealed class VotacoesDaAvaliacao
         ExigirRegraQueSeConta(atuacao);
         if (!EstaAberta(numeroDaVotacao)) { return [new(null, VotacaoDaBancaErrors.NumeroEncerrado())]; }
         List<VotoDaAvaliacao> votos = DaVotacaoAtual();
-        if (VotosDaVotacao.LugarDe(votos, atuacao) is not { } lugar) { return [new(null, VotacaoDaBancaErrors.SemLugar())]; }
+        if (VotosDaVotacao.LugarDe(votos, atuacao) is not { } lugar) { return [VotosDaVotacao.RecusaSemLugar()]; }
         return [.. VotosDaVotacao.RecusasDoConflito(VotosDaVotacao.ConflitoEm(votos, lugar, atuacao.Pessoa, sentido: null))];
     }
 

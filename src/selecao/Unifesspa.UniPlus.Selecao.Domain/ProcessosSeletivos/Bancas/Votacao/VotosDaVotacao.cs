@@ -40,6 +40,12 @@ internal static class VotosDaVotacao
         return atual.Sentido == sentido ? ConflitoNoLugar.MesmoSentidoDoAnterior : ConflitoNoLugar.Nenhum;
     }
 
+    /// <summary>Quantos votos faltam para o necessário; zero quando já foi atingido.</summary>
+    internal static int Faltam(int necessarios, int registrados) => Math.Max(0, necessarios - registrados);
+
+    /// <summary>A recusa de quem não tem lugar por onde votar.</summary>
+    internal static FieldError RecusaSemLugar() => new(null, VotacaoDaBancaErrors.SemLugar());
+
     /// <summary>A recusa que o conflito no lugar dá; vazio quando não há conflito.</summary>
     internal static IEnumerable<FieldError> RecusasDoConflito(ConflitoNoLugar conflito) => conflito switch
     {

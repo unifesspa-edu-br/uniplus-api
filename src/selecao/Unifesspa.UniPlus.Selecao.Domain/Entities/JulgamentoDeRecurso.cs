@@ -475,7 +475,7 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
 
     private static IEnumerable<FieldError> RecusasSemLugar(LugarDeVoto? lugar)
     {
-        if (lugar is null) { yield return new(null, VotacaoDaBancaErrors.SemLugar()); }
+        if (lugar is null) { yield return VotosDaVotacao.RecusaSemLugar(); }
     }
 
     private IEnumerable<FieldError> RecusasDaConclusao()
