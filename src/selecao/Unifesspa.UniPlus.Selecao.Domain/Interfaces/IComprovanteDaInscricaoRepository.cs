@@ -59,6 +59,13 @@ public interface IComprovanteDaInscricaoRepository
     /// <summary>O identificador do último comprovante emitido, sem ler nem decifrar as respostas; nulo quando a inscrição não foi enviada.</summary>
     Task<Guid?> ObterIdDoMaisRecenteAsync(Guid inscricaoId, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Os documentos que cada comprovante informado registrou, lidos por projeção, sem carregar nem decifrar as respostas. Ao
+    /// contrário das leituras da inscrição, esta enxerga o comprovante de convocação. O comprovante de outra inscrição não vem.
+    /// </summary>
+    Task<IReadOnlyList<DocumentosDoComprovanteEmitido>> ListarDocumentosAsync(
+        Guid inscricaoId, IReadOnlyCollection<Guid> comprovanteIds, CancellationToken cancellationToken = default);
+
     /// <summary>O comprovante da inscrição pelo identificador, com as respostas decifradas; nulo quando não é dela.</summary>
     Task<ComprovanteInscricao?> ObterPorIdAsync(Guid inscricaoId, Guid comprovanteId, CancellationToken cancellationToken = default);
 

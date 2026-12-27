@@ -73,6 +73,15 @@ internal sealed class ArquivosDoCadastroDeTeste : IAsyncDisposable
     internal static Task<ArquivosDoCadastroDeTeste> CriarComLaudoNaConvocacaoAsync(CascadingFixture fixture) => CriarAsync(fixture, TipoDeBanca.Entrevista,
         static processo => ExigirNaEtapa(processo, processo.Etapas.Single(), condicao: null, PapelDoFormularioDeTeste.Habilitacao));
 
+    /// <summary>O mesmo laudo da habilitação em um processo que o teste ainda completa antes de publicar.</summary>
+    internal static Task<ArquivosDoCadastroDeTeste> CriarComLaudoNaConvocacaoAsync(
+        CascadingFixture fixture, Action<ProcessoSeletivo, DocumentoExigido> completar) => CriarAsync(fixture, TipoDeBanca.Entrevista, processo =>
+        {
+            DocumentoExigido laudo = ExigirNaEtapa(processo, processo.Etapas.Single(), condicao: null, PapelDoFormularioDeTeste.Habilitacao);
+            completar(processo, laudo);
+            return laudo;
+        });
+
     /// <summary>
     /// A análise documental, a heteroidentificação e a avaliação biopsicossocial ligadas à mesma pré-análise, com o laudo exigido na
     /// avaliação biopsicossocial e o cadastro na banca informada.
@@ -155,6 +164,19 @@ internal sealed class ArquivosDoCadastroDeTeste : IAsyncDisposable
         return new(await EncaminharAsync(chamada, convocacao, inscricao.Id, com), inscricao.Id, arquivos);
     }
 
+    /// <summary>Grava um arquivo verificado de outro documento, no envio do formulário que o pede.</summary>
+    internal async Task AnexarAsync(CadastroComArquivos cadastro, DocumentoExigido exigencia)
+    {
+        Guid envio = await Designacoes.Contexto.PreenchimentosDoFormulario
+            .Where(item => item.InscricaoId == cadastro.InscricaoId && item.FormularioCodigo == exigencia.FormularioCodigo.Valor)
+            .Select(static item => item.Id).SingleAsync();
+        ApresentacaoDeDocumento documento = ApresentacaoDeDocumento.Criar(cadastro.InscricaoId, envio, exigencia, null, null).Value!;
+        Designacoes.Contexto.ApresentacoesDeDocumento.Add(documento);
+        await Designacoes.Contexto.SaveChangesAsync();
+        Designacoes.Contexto.ArquivosDaApresentacao.Add(Arquivo(documento, exigencia, SituacaoDoArquivoDoCandidato.Verificado, posicao: 1));
+        await Designacoes.Contexto.SaveChangesAsync();
+    }
+
     /// <summary>Grava, no envio da inscrição, a opção que a pessoa respondeu.</summary>
     internal async Task ResponderAsync(CadastroComArquivos cadastro, string dado, string opcao)
     {
@@ -178,7 +200,9 @@ internal sealed class ArquivosDoCadastroDeTeste : IAsyncDisposable
     }
 
     private Task<Guid> EnvioDaInscricaoAsync(CadastroComArquivos cadastro) => Designacoes.Contexto.PreenchimentosDoFormulario
-        .Where(preenchimento => preenchimento.InscricaoId == cadastro.InscricaoId).Select(static preenchimento => preenchimento.Id).SingleAsync();
+        .Where(preenchimento => preenchimento.InscricaoId == cadastro.InscricaoId
+            && preenchimento.FormularioCodigo == FormulariosDoProcessoDeTeste.Inscricao)
+        .Select(static preenchimento => preenchimento.Id).SingleAsync();
 
     private static RespostaDaInscricaoRecord Texto(Guid inscricao, Guid envio, string dado, string valor)
     {
@@ -230,7 +254,7 @@ internal sealed class ArquivosDoCadastroDeTeste : IAsyncDisposable
         PreenchimentoDoFormularioRecord envio = naInscricao ? daInscricao : EnvioDaConvocacao(inscricao, convocacao);
         contexto.PreenchimentosDoFormulario.AddRange(naInscricao ? [daInscricao] : [daInscricao, envio]);
         ApresentacaoDeDocumento documento = ApresentacaoDeDocumento.Criar(inscricao.Id, envio.Id, _exigencia, null, null).Value!;
-        ArquivoDaApresentacao[] arquivos = [.. situacoes.Select((situacao, posicao) => Arquivo(documento, situacao, posicao))];
+        ArquivoDaApresentacao[] arquivos = [.. situacoes.Select((situacao, posicao) => Arquivo(documento, _exigencia, situacao, posicao))];
         contexto.ApresentacoesDeDocumento.Add(documento);
         await contexto.SaveChangesAsync();
         contexto.ArquivosDaApresentacao.AddRange(arquivos);
@@ -283,11 +307,12 @@ internal sealed class ArquivosDoCadastroDeTeste : IAsyncDisposable
         CreatedAt = CenarioDeDesignacaoParaAutorizacao.Inicio,
     };
 
-    private ArquivoDaApresentacao Arquivo(ApresentacaoDeDocumento documento, SituacaoDoArquivoDoCandidato situacao, int posicao)
+    private static ArquivoDaApresentacao Arquivo(
+        ApresentacaoDeDocumento documento, DocumentoExigido exigencia, SituacaoDoArquivoDoCandidato situacao, int posicao)
     {
         RelogioFixo relogio = new(CenarioDeDesignacaoParaAutorizacao.Inicio.AddMinutes(posicao));
         ArquivoDaApresentacao arquivo = ArquivoDaApresentacao.IniciarPendente(DocumentoDoArquivo.DoPreenchimento(documento.Id), documento.InscricaoId,
-            _exigencia, "application/pdf", 1024, relogio, TimeSpan.FromMinutes(15)).Value!;
+            exigencia, "application/pdf", 1024, relogio, TimeSpan.FromMinutes(15)).Value!;
         arquivo.Confirmar("\"etag\"", relogio).IsSuccess.Should().BeTrue();
         if (situacao == SituacaoDoArquivoDoCandidato.Verificado)
         {

@@ -7,8 +7,8 @@ using Unifesspa.UniPlus.Selecao.Application.Services.Recursos;
 using Wolverine.Attributes;
 
 /// <summary>
-/// O conteúdo do recurso, para a banca que o julga, depois do fim do prazo. O acesso ao ato já foi decidido na borda; a
-/// inscrição é registrada antes de se decifrar o que a pessoa escreveu (ADR-0153).
+/// O conteúdo do recurso e o resultado contestado, para a banca que o julga, depois do fim do prazo. O acesso ao ato já foi
+/// decidido na borda; a inscrição é registrada antes de se decifrar o que a pessoa escreveu (ADR-0153).
 /// </summary>
 public static class ObterConteudoDoRecursoDaBancaQueryHandler
 {

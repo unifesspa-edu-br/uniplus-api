@@ -90,6 +90,8 @@ internal sealed class HabilitacaoDoRecurso : IRegistroCodecsEnvelope
 
     internal Guid ChamadaId { get; } = Guid.CreateVersion7();
 
+    internal Guid BancaId => _banca.Id;
+
     internal Guid ConvocacaoId { get; } = Guid.CreateVersion7();
 
     internal Guid MotivoId => _motivo.Id;

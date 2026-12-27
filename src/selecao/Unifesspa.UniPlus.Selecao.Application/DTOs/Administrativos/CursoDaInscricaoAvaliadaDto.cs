@@ -61,8 +61,8 @@ public sealed record CursoDaInscricaoAvaliadaDto
     public required IReadOnlyList<EliminacaoNaEdicaoDto> Causas { get; init; }
 
     /// <summary>
-    /// Uma por edição do ENEM que a pessoa indicou, em ordem de edição, com as notas por área. Só vem na consulta de uma inscrição, não na
-    /// lista.
+    /// Uma por edição do ENEM que a pessoa indicou, em ordem de edição, com as notas por área. Vem na consulta de uma inscrição e no
+    /// recurso contra a classificação, não na lista.
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyList<EdicaoDaPessoaNoCalculoDto>? Edicoes { get; init; }

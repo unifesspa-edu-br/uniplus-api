@@ -17,16 +17,21 @@ using Unifesspa.UniPlus.Selecao.Application.Queries.CadastrosDaBanca;
 using Unifesspa.UniPlus.Selecao.Application.Queries.Recursos;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 
-/// <summary>O que a banca lê do recurso que julga: o texto, as respostas, os documentos e o arquivo de cada um.</summary>
+/// <summary>
+/// O que a banca lê do recurso que julga: quem recorreu, o texto, as respostas, os documentos, o resultado contestado e os arquivos.
+/// </summary>
 [ApiController]
 [Authorize]
 [Route("processos-seletivos/{processoSeletivoId:guid}/fases/{faseId:guid}/bancas/{bancaId:guid}/julgamentos-de-recurso/{julgamentoId:guid}")]
 public sealed class ConteudoDoRecursoDaBancaController(IQueryBus queryBus, IDomainErrorMapper mapper) : ControllerBase
 {
     /// <summary>
-    /// Consulta o texto, as respostas e os documentos dos recursos do julgamento, cada um na última versão enviada no prazo. Só
-    /// abre depois do fim do prazo de recurso. Na banca que vota, abre para toda pessoa designada; onde uma só pessoa decide,
-    /// para quem está com o recurso e para quem conduz a banca. A inscrição fica registrada.
+    /// Consulta quem recorreu e o texto, as respostas e os documentos dos recursos do julgamento, cada um na última versão enviada
+    /// no prazo. No recurso contra o resultado de uma chamada, traz também o resultado contestado, como o ato que abriu o prazo o
+    /// publicou, sem quem avaliou nem como votou, com os documentos que a decisão avaliou. No recurso contra a classificação, o
+    /// resultado contestado traz os cursos da pessoa que recorreu, como o cálculo publicado por esse ato a deixou em cada um, e o
+    /// parecer sobre o cálculo. Só abre depois do fim do prazo de recurso. Na banca que vota, abre para toda pessoa designada; onde
+    /// uma só pessoa decide, para quem está com o recurso e para quem conduz a banca. A inscrição fica registrada.
     /// </summary>
     /// <param name="processoSeletivoId">O processo seletivo.</param>
     /// <param name="faseId">A fase da banca.</param>
@@ -56,9 +61,10 @@ public sealed class ConteudoDoRecursoDaBancaController(IQueryBus queryBus, IDoma
     }
 
     /// <summary>
-    /// Emite o endereço temporário para abrir um arquivo enviado no recurso, para quem pode abrir o recurso. Só abre os arquivos
-    /// que o conteúdo mostra. O arquivo que não existe, o de versão anterior, o de outra inscrição e o que a pessoa não pode abrir
-    /// respondem o mesmo 404. O endereço vale por 300 segundos: peça um novo a cada abertura e não o guarde. Cada abertura fica
+    /// Emite o endereço temporário para abrir um arquivo enviado no recurso ou avaliado pela decisão contestada, para quem pode
+    /// abrir o recurso. Só abre os arquivos que o conteúdo mostra: do documento trocado depois da decisão, os que a decisão avaliou.
+    /// O arquivo que não existe, o de versão anterior, o que entrou depois da decisão, o de outra inscrição e o que a pessoa não pode
+    /// abrir respondem o mesmo 404. O endereço vale por 300 segundos: peça um novo a cada abertura e não o guarde. Cada abertura fica
     /// no registro de acessos. Com <c>forma=PARA_VER</c>, o navegador exibe PDF, JPEG e PNG e baixa os demais; sem o parâmetro,
     /// baixa.
     /// </summary>

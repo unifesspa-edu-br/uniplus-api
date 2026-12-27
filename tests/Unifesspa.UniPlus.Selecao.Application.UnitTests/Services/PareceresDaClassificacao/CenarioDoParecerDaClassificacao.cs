@@ -196,7 +196,7 @@ internal sealed class CenarioDoParecerDaClassificacao
     internal LeituraDaOcorrenciaDoItem Ocorrencias() => new(
         new LeituraDosCiclosDosItens(_produtos.Atos, new DeclaracoesDeCicloNovoDasVersoes(_produtos.Processos, _produtos.Codecs)));
 
-    internal void Publicar(string item) => _produtos.Publicar("RESULTADO_CLASSIFICACAO", null, publicacao:
+    internal AtoDoProcesso Publicar(string item) => _produtos.Publicar("RESULTADO_CLASSIFICACAO", null, publicacao:
         PublicacaoDoItemDoEdital.Original(IdentidadeDoItemDoEdital.DaChaveGravada(item), 1, null));
 
     /// <summary>Acrescenta às versões do processo uma que não se decodifica, sem mudar a versão que o ato da banca confere.</summary>

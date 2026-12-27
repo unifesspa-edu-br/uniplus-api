@@ -40,10 +40,12 @@ internal sealed class CenarioDosDocumentosDoCadastro
     private readonly BancaDaEtapa _banca;
     private readonly DecisoesDeAcessoDeTeste _acesso = new("avaliadora", PermissaoSelecao.AvaliacoesAvaliar);
 
-    internal CenarioDosDocumentosDoCadastro(PredicadoDnf? publico = null, TipoDeBanca tipo = TipoDeBanca.AnaliseDocumental)
+    /// <param name="deOutroCenario">A inscrição e a banca que outro cenário já criou, para as duas leituras falarem da mesma pessoa.</param>
+    internal CenarioDosDocumentosDoCadastro(PredicadoDnf? publico = null, TipoDeBanca tipo = TipoDeBanca.AnaliseDocumental,
+        (Guid ProcessoId, Guid InscricaoId, Guid BancaId)? deOutroCenario = null)
     {
-        _banca = tipo == TipoDeBanca.PreAnaliseDocumental
-            ? BancaQueAvaliaCadastrosDeTeste.QueConfereEPedeReenvio() : BancaQueAvaliaCadastrosDeTeste.Criar(tipo: tipo);
+        Processo = new(deOutroCenario?.ProcessoId, deOutroCenario?.InscricaoId) { ComHabilitacao = true };
+        _banca = deOutroCenario is { BancaId: var bancaId } ? BancaQueAvaliaCadastrosDeTeste.ComId(bancaId, tipo) : BancaDoTipo(tipo);
         Etapa = BancasDaChamadaDeTeste.Etapa(1, publico, _banca);
         _acesso.DesignadaA(_banca.Id);
         _documentos = new(Processo.InscricaoId);
@@ -56,7 +58,7 @@ internal sealed class CenarioDosDocumentosDoCadastro
             chamada.Arg<IReadOnlyCollection<RespostasDeEnvios>>(), chamada.Arg<RespostasPedidas>()));
     }
 
-    internal CenarioDosDadosAnalisados Processo { get; } = new() { ComHabilitacao = true };
+    internal CenarioDosDadosAnalisados Processo { get; }
     internal EtapaProcesso Etapa { get; }
 
     /// <summary>O instante dos próximos envios; sem ele, cada envio é uma hora depois do anterior.</summary>
@@ -94,6 +96,15 @@ internal sealed class CenarioDosDocumentosDoCadastro
     /// <summary>Um novo comprovante do envio da inscrição, como o da correção.</summary>
     internal Envio CorrigirInscricao() => Registrar(null, "INSCRICAO");
 
+    internal ArquivoDaApresentacao Trocar(Envio envio, RegraDeComprovacao regra, bool preservaOAnterior) =>
+        _documentos.Trocar(envio.PreenchimentoId, regra.DocumentoExigido!, preservaOAnterior);
+
+    internal ArquivoDaApresentacao EntregarCopia(Envio envio, RegraDeComprovacao regra, ArquivoDaApresentacao original) =>
+        _documentos.EntregarCopia(envio.PreenchimentoId, regra.DocumentoExigido!, original);
+
+    private static BancaDaEtapa BancaDoTipo(TipoDeBanca tipo) => tipo == TipoDeBanca.PreAnaliseDocumental
+        ? BancaQueAvaliaCadastrosDeTeste.QueConfereEPedeReenvio() : BancaQueAvaliaCadastrosDeTeste.Criar(tipo: tipo);
+
     private Envio Registrar(Guid? convocacaoId, string formulario, VinculoVerificado? vinculo = null)
     {
         FormularioEnviado? enviado = _formularios.Find(f => f.ConvocacaoId == convocacaoId && f.FormularioCodigo == formulario);
@@ -122,8 +133,13 @@ internal sealed class CenarioDosDocumentosDoCadastro
     internal Task<Result<IReadOnlyDictionary<Guid, DocumentosEDadosDoCadastro>>> TentarObterAsync(params CadastroALer[] cadastros) =>
         Documentacao().ObterAsync(cadastros, Decisao(), CancellationToken.None);
 
+    /// <summary>O repositório dos arquivos entregues.</summary>
+    internal IDocumentoDaInscricaoRepository Arquivos => _documentos.Repositorio;
+
+    internal ItensDoCadastroAberto ItensAbertos() => new(Documentacao());
+
     /// <summary>Os itens como a resposta do cadastro aberto os leva.</summary>
-    internal async Task<ItensDoCadastro> ListarItensAsync(CadastroALer cadastro) => (await new ItensDoCadastroAberto(Documentacao())
+    internal async Task<ItensDoCadastro> ListarItensAsync(CadastroALer cadastro) => (await ItensAbertos()
         .ListarAsync(cadastro.AvaliacaoId, cadastro.Cadastro, Decisao(), CancellationToken.None)).Value!;
 
     /// <summary>O que a pessoa declarou, como a resposta do cadastro aberto o leva.</summary>

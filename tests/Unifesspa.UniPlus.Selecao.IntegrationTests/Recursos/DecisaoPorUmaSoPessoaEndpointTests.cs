@@ -9,7 +9,6 @@ using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
-using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos.Julgamento;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
@@ -212,7 +211,7 @@ public sealed class DecisaoPorUmaSoPessoaEndpointTests(CascadingFixture fixture)
 
         // A presidência da banca de homologação do mesmo processo: designação real, de outra banca.
         await ExigirRecusaAsync(cenario.AtribuirAsync(cenario.Presidencia, cenario.Processo.Presidencia.Id),
-            HttpStatusCode.UnprocessableEntity, AvaliacaoDaConvocacaoErrorCodes.DestinoIndisponivel);
+            HttpStatusCode.UnprocessableEntity, "uniplus.selecao.avaliacao.destino_indisponivel");
 
         (await cenario.JulgamentoGravadoAsync()).Atribuicoes.Should().BeEmpty();
     }
@@ -262,6 +261,6 @@ public sealed class DecisaoPorUmaSoPessoaEndpointTests(CascadingFixture fixture)
         consulta.GetProperty("decididoPorUmaPessoa").GetBoolean().Should().BeTrue();
         consulta.GetProperty("minhaParticipacao").GetProperty("conduz").GetBoolean().Should().BeTrue();
         consulta.GetProperty("atribuicao").GetProperty("situacao").GetProperty("codigo").GetString().Should().Be("COM_VOCE");
-        consulta.GetProperty("votos").GetArrayLength().Should().Be(0);
+        consulta.GetProperty("votacao").ValueKind.Should().Be(JsonValueKind.Null);
     }
 }

@@ -45,7 +45,8 @@ internal sealed record DocumentosApurados(DocumentosDaEtapa Etapa, IReadOnlyDict
 /// </summary>
 internal sealed class DocumentosNaVersaoDaChamada
 {
-    private const string PessoaCandidata = "Pessoa candidata";
+    /// <summary>Como a banca vê a ocorrência da própria pessoa candidata num grupo.</summary>
+    internal const string PessoaCandidata = "Pessoa candidata";
 
     private readonly ContextoDaVersaoFixada _contexto;
     private readonly DadosQueAEtapaAnalisa _daEtapa;

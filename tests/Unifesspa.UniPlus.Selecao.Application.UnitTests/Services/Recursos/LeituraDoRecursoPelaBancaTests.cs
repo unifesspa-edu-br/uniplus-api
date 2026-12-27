@@ -9,6 +9,7 @@ using NSubstitute.ExceptionExtensions;
 
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
+using Unifesspa.UniPlus.Authorization.Projecao;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
@@ -34,9 +35,13 @@ public sealed class LeituraDoRecursoPelaBancaTests
     private static readonly PessoaDaBanca DeFora = new("emissor", "de-fora");
     private static readonly DateTimeOffset AntesDoFim = CenarioDaBancaQueJulga.FimDoPrazo.AddTicks(-1);
 
+    private readonly CenarioDoResultadoContestado _contestado = new();
     private readonly IRecursosApresentados _recursos = Substitute.For<IRecursosApresentados>();
     private readonly IDocumentosDoRecurso _documentos = Substitute.For<IDocumentosDoRecurso>();
     private readonly IComprovanteDaInscricaoRepository _comprovantes = Substitute.For<IComprovanteDaInscricaoRepository>();
+    private readonly IPublicacoesDoCalculoRepository _publicacoes = Substitute.For<IPublicacoesDoCalculoRepository>();
+    private readonly ILeitorDoCalculoDasInscricoes _calculos = Substitute.For<ILeitorDoCalculoDasInscricoes>();
+    private readonly ICifradorDeTextoSensivel _cifradorDeTexto = Substitute.For<ICifradorDeTextoSensivel>();
 
     [Fact(DisplayName = "Na banca que vota, toda pessoa designada abre o recurso, e a inscrição fica registrada")]
     public async Task Votacao_PessoaDesignada_Abre()
@@ -171,14 +176,23 @@ public sealed class LeituraDoRecursoPelaBancaTests
         _recursos.ReceivedCalls().Should().BeEmpty();
         _documentos.ReceivedCalls().Should().BeEmpty();
         _comprovantes.ReceivedCalls().Should().BeEmpty();
+        _publicacoes.ReceivedCalls().Should().BeEmpty();
+        _calculos.ReceivedCalls().Should().BeEmpty();
+        _cifradorDeTexto.ReceivedCalls().Should().BeEmpty();
+        _contestado.Resultados.ReceivedCalls().Should().BeEmpty();
+        _contestado.Cifrador.ReceivedCalls().Should().BeEmpty();
     }
 
     private Task<Result<ConteudoDoRecursoParaABancaDto>> ConsultarAsync(CenarioDaBancaQueJulga cenario, DateTimeOffset? instante = null)
     {
         CenarioDoRecurso recurso = new();
+        MontagemDoResultadoContestadoDaClassificacao daClassificacao = new(
+            _publicacoes, _calculos, new(recurso.Processos, Substitute.For<IRegistroCodecsEnvelope>()),
+            Substitute.For<IPareceresDaClassificacaoRepository>(), Substitute.For<IMotivoDeDecisaoDoProcessoRepository>(),
+            _cifradorDeTexto, Substitute.For<IDecisoesDaRequisicao>());
         MontagemDoConteudoDoRecursoDaBanca montagem = new(
             new RecursosReunidosNoJulgamento(_recursos, recurso.Resultados, _documentos), recurso.DocumentosAReenviar,
-            new PessoasDosDocumentosDoRecurso(_comprovantes, recurso.DocumentosAReenviar, recurso.Integrantes()));
+            new PessoasDosDocumentosDoRecurso(_comprovantes, recurso.DocumentosAReenviar, recurso.Integrantes()), _contestado.Montagem, daClassificacao);
 
         return ObterConteudoDoRecursoDaBancaQueryHandler.Handle(
             new(cenario.Julgamento.ProcessoSeletivoId, cenario.Ato, cenario.Julgamento.Id), cenario.AcessoAoJulgamento, montagem,

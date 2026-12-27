@@ -26,6 +26,10 @@ internal static class BancaQueAvaliaCadastrosDeTeste
             ? banca : throw new InvalidOperationException("A distribuição de teste é inválida.");
     }
 
+    /// <summary>A banca de um ato individual com o identificador que outro cenário já usa.</summary>
+    internal static BancaDaEtapa ComId(Guid id, TipoDeBanca tipo) =>
+        BancaDaEtapa.ReconstruirDosDadosSalvos(Chave("banca_da_etapa"), id, TiposDeBancaCopiadosDeTeste.De(tipo), AtoIndividual());
+
     internal static BancaDaEtapa QueConfereEPedeReenvio() => BancaDaEtapa.Criar(Chave("banca_da_etapa"),
         TiposDeBancaCopiadosDeTeste.Com(TipoDeBanca.PreAnaliseDocumental, PapelDaBanca.ConfereEPedeReenvio), AtoIndividual());
 

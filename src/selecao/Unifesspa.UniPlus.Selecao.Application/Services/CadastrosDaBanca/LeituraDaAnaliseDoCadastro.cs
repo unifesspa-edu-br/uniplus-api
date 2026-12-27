@@ -10,21 +10,33 @@ using DTOs.CadastrosDaBanca;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
 
+/// <summary>
+/// O que se vê de um parecer por quem não abre todos os documentos dele. Do documento que a pessoa não pode abrir, ou que a leitura
+/// já não traz, sai só o resultado; e o texto que fala dos documentos em conjunto só sai para quem abre todos.
+/// </summary>
+internal sealed class DocumentosQueQuemLeAbre(IEnumerable<Guid> itensAbriveis)
+{
+    private readonly HashSet<Guid> _abriveis = [.. itensAbriveis];
+
+    internal bool Abre(Guid itemId) => _abriveis.Contains(itemId);
+
+    internal string? TextoSobreOConjunto(string? texto, IEnumerable<Guid> itens) => itens.All(Abre) ? texto : null;
+}
+
 /// <summary>O parecer vigente como quem abre o cadastro o vê.</summary>
 internal sealed record ParecerVigenteLido(ParecerVigenteDto Parecer)
 {
     /// <summary>
-    /// O parecer sem o que quem lê não pode ver. Do documento que a pessoa não pode abrir, ou que a leitura já não traz, sai só o
-    /// resultado; havendo algum, a justificativa do aceite, que fala dos documentos em conjunto, também não sai. As marcações já vêm só
-    /// dos itens que quem lê pode ver.
+    /// O parecer sem o que quem lê não pode ver, pela regra de <see cref="DocumentosQueQuemLeAbre"/>, em que a justificativa do
+    /// aceite é o texto sobre o conjunto. As marcações já vêm só dos itens que quem lê pode ver.
     /// </summary>
     internal ParecerVigenteDto ParaQuemLe(ConteudoDoCadastro conteudo)
     {
-        HashSet<Guid> abriveis = [.. conteudo.Documentos.ItensAbriveis()];
+        DocumentosQueQuemLeAbre leitura = new(conteudo.Documentos.ItensAbriveis());
         return Parecer with
         {
-            TextoDoAceite = Parecer.Itens.All(item => abriveis.Contains(item.ItemId)) ? Parecer.TextoDoAceite : null,
-            Itens = [.. Parecer.Itens.Select(item => abriveis.Contains(item.ItemId) ? item : item.SoComOResultado())],
+            TextoDoAceite = leitura.TextoSobreOConjunto(Parecer.TextoDoAceite, Parecer.Itens.Select(static item => item.ItemId)),
+            Itens = [.. Parecer.Itens.Select(item => leitura.Abre(item.ItemId) ? item : item.SoComOResultado())],
         };
     }
 

@@ -29,7 +29,7 @@ internal sealed record IdentificacaoNoCadastro(string? NomeCivil, string? NomeSo
     internal static IdentificacaoNoCadastro De(DadosQueAEtapaAnalisa daEtapa, PreenchimentoDoCandidato lido)
     {
         (string? nomeCivil, string? nomeSocial) = Nomes(lido.Respostas);
-        string? cpf = daEtapa.MostraCpfEFamilia ? CpfNoCadastro.NoCampo(Texto(lido.Respostas, ConjuntoBasicoDaInscricao.Cpf)) : null;
+        string? cpf = daEtapa.MostraCpfEFamilia ? DigitosDoCpfDaPessoaCandidata(lido.Respostas) : null;
         return new(nomeCivil, nomeSocial, cpf, DosFamiliares(daEtapa, lido.Grupos, new(nomeSocial ?? nomeCivil, cpf)));
     }
 
@@ -37,6 +37,10 @@ internal sealed record IdentificacaoNoCadastro(string? NomeCivil, string? NomeSo
     internal static (string? Civil, string? Social) Nomes(IReadOnlyDictionary<string, JsonElement> respostas) => (
         FormaDoItem.TextoOpcional(PreferenciaDoNome.NomeCivil(respostas)),
         PreferenciaDoNome.DesejaNomeSocial(respostas) ? FormaDoItem.TextoOpcional(PreferenciaDoNome.NomeSocial(respostas)) : null);
+
+    /// <summary>O CPF que a pessoa candidata informou, só os dígitos; nulo quando não foi informado ou não é um CPF válido.</summary>
+    internal static string? DigitosDoCpfDaPessoaCandidata(IReadOnlyDictionary<string, JsonElement> respostas) =>
+        CpfNoCadastro.NoCampo(Texto(respostas, ConjuntoBasicoDaInscricao.Cpf));
 
     /// <summary>O CPF que a pessoa candidata informou, como «999.999.999-99»; nulo quando não foi informado ou não é um CPF válido.</summary>
     internal static string? CpfDaPessoaCandidata(IReadOnlyDictionary<string, JsonElement> respostas) =>

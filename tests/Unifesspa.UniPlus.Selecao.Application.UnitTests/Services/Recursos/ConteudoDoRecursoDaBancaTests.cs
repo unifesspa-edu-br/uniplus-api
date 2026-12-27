@@ -9,6 +9,7 @@ using NSubstitute;
 using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
+using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
@@ -17,10 +18,13 @@ using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Recursos;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Application.Services.CadastrosDaBanca;
 using Unifesspa.UniPlus.Selecao.Application.Services.Recursos;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.CadastrosDaBanca;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -47,6 +51,39 @@ public sealed class ConteudoDoRecursoDaBancaTests
             .Should().Be((arquivo.Id, DocumentosNoRecursoDoPsr.Laudo, "Laudo", "Arquivo 1", true));
         documento.Pessoa.Should().BeEquivalentTo(new PessoaDoDocumentoNoRecursoDto(PersonasDeTeste.NomeFernandaDrumond, null, null));
         JsonSerializer.Serialize(recurso, JsonSerializerOptions.Web).Should().NotContain(PersonasDeTeste.FernandaDrumond.Valor);
+    }
+
+    [Fact(DisplayName = "No recurso contra a classificação não vai o CPF de quem recorreu, e o ato sem cálculo responde sem curso")]
+    public async Task Consulta_Classificacao_SemCpfESemCalculo()
+    {
+        CenarioDosDocumentosDoRecurso cenario = new();
+        ComNomeSocial(cenario.Recurso);
+        await ApresentarAsync(cenario.Recurso, CenarioDoRecurso.Pedido());
+
+        ConteudoDoRecursoParaABancaDto consulta = await ConsultarAsync(cenario.Recurso);
+
+        (consulta.Pessoa.Nome, consulta.Pessoa.Cpf).Should().Be((PersonasDeTeste.NomeSocialFernandaDrumond, null));
+        consulta.ResultadoContestado!.Situacao.Codigo.Should().Be("SEM_CALCULO");
+        consulta.ResultadoContestado.Cursos.Should().BeNull();
+    }
+
+    [Theory(DisplayName = "O arquivo que a decisão avaliou abre com registro, ainda que trocado; o que entrou depois não é encontrado")]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task Arquivo_AvaliadoPeloResultadoContestado(bool trocou, bool pedeONovo)
+    {
+        (CenarioDosDocumentosDoRecurso cenario, HabilitacaoDoRecurso habilitacao) = await RecursoDaChamadaAsync();
+        (CenarioDoResultadoContestado contestado, Guid avaliado, Guid? novo) = await AvaliadoAsync(cenario, habilitacao.BancaId, trocou);
+        CenarioDaBancaQueJulga banca = new();
+        Guid pedido = pedeONovo ? novo!.Value : avaliado;
+
+        Result<AcessoArquivoDoCandidatoDto> aberto = await AbrirAsync(cenario, banca, pedido, contestado);
+
+        aberto.IsSuccess.Should().Be(!pedeONovo);
+        await banca.Acesso.Received(pedeONovo ? 0 : 1).RegistrarParaCadaAsync(Arg.Any<DecisaoPermitida>(),
+            ResourceTiposSelecao.DocumentoDaInscricao, Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Single() == pedido),
+            resourceEhInscricao: false, Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "A resposta que é identificador sai mascarada para a banca")]
@@ -84,11 +121,7 @@ public sealed class ConteudoDoRecursoDaBancaTests
     [Fact(DisplayName = "No recurso de uma chamada, vêm os nomes civil e social, e o integrante da família sem nome")]
     public async Task Consulta_RecursoDaChamada_NomesDasPessoas()
     {
-        HabilitacaoDoRecurso habilitacao = new(comOCandidato: true);
-        CenarioDosDocumentosDoRecurso cenario = new(habilitacao: habilitacao);
-        ComNomeSocial(cenario.Recurso);
-        await EnviarOsDaCandidataEDaFamiliaAsync(cenario);
-        await ApresentarAsync(cenario.Recurso, CenarioDoRecurso.Pedido(decisoes: habilitacao.DecisaoDaAnalise));
+        (CenarioDosDocumentosDoRecurso cenario, _) = await RecursoDaChamadaAsync();
 
         IReadOnlyList<DocumentoDoRecursoParaABancaDto> documentos = (await ConsultarAsync(cenario.Recurso)).Recursos.Single().Documentos;
 
@@ -97,6 +130,53 @@ public sealed class ConteudoDoRecursoDaBancaTests
         documentos.Select(static documento => documento.Pessoa).Should().BeEquivalentTo(
             [candidata, candidata, candidata, new PessoaDoDocumentoNoRecursoDto("Integrante 1", null, null)],
             static opcoes => opcoes.WithStrictOrdering());
+    }
+
+    [Fact(DisplayName = "No recurso contra a análise documental, vão os nomes e o CPF de quem recorreu, com o resultado contestado")]
+    public async Task Consulta_RecursoDaChamada_QuemRecorreu()
+    {
+        (CenarioDosDocumentosDoRecurso cenario, _) = await RecursoDaChamadaAsync();
+
+        ConteudoDoRecursoParaABancaDto consulta = await ConsultarAsync(cenario.Recurso);
+
+        consulta.Pessoa.Should().Be(new PessoaQueRecorreuDto(PersonasDeTeste.NomeSocialFernandaDrumond,
+            PersonasDeTeste.NomeFernandaDrumond, PersonasDeTeste.NomeSocialFernandaDrumond, PersonasDeTeste.FernandaDrumond.Valor));
+        consulta.ResultadoContestado!.Situacao.Codigo.Should().Be("SEM_ENVIO");
+    }
+
+    [Fact(DisplayName = "No recurso contra a classificação ligado a uma chamada, o nome civil de quem prefere o social não sai")]
+    public async Task Consulta_ClassificacaoNaChamada_SemNomeCivil()
+    {
+        (CenarioDosDocumentosDoRecurso cenario, HabilitacaoDoRecurso habilitacao) = await RecursoDaChamadaAsync();
+        (RecursoAbertoPelaBanca aberto, RecursosEmMemoria recursos) =
+            await ClassificacaoNaChamadaAsync(cenario.Recurso, habilitacao.ChamadaId);
+
+        ConteudoDoRecursoParaABancaDto consulta =
+            (await Montagem(cenario.Recurso, recursos).MontarAsync(aberto, CancellationToken.None)).ValorEsperado();
+
+        consulta.Pessoa.Should().Be(new PessoaQueRecorreuDto(PersonasDeTeste.NomeSocialFernandaDrumond, null, null, null));
+        consulta.Recursos.Single().Documentos[0].Pessoa.Should().Be(
+            new PessoaDoDocumentoNoRecursoDto(PersonasDeTeste.NomeSocialFernandaDrumond, null, null));
+        JsonSerializer.Serialize(consulta, JsonSerializerOptions.Web).Should().NotContain(PersonasDeTeste.NomeFernandaDrumond);
+        consulta.ResultadoContestado!.Situacao.Codigo.Should().Be("SEM_CALCULO");
+    }
+
+    [Fact(DisplayName = "No recurso contra a classificação ligado a uma chamada, o arquivo de fora do recurso não lê o cadastro")]
+    public async Task Arquivo_ClassificacaoNaChamada_NaoLeOCadastro()
+    {
+        (CenarioDosDocumentosDoRecurso cenario, HabilitacaoDoRecurso habilitacao) = await RecursoDaChamadaAsync();
+        (RecursoAbertoPelaBanca aberto, RecursosEmMemoria recursos) =
+            await ClassificacaoNaChamadaAsync(cenario.Recurso, habilitacao.ChamadaId);
+        CenarioDoResultadoContestado contestado = SemEnvioPublicado();
+        AberturaDoArquivoDoRecursoDaBanca abertura = Abertura(cenario, new(), contestado, recursos);
+
+        Result<AcessoArquivoDoCandidatoDto> desconhecido =
+            await abertura.AbrirAsync(aberto, Guid.CreateVersion7(), FormaDeEntregaDoArquivo.ParaBaixar, CancellationToken.None);
+
+        desconhecido.Error!.Code.Should().Be(DocumentoDaInscricaoErrorCodes.ArquivoNaoEncontrado);
+        contestado.Resultados.ReceivedCalls().Should().BeEmpty();
+        (await abertura.AbrirAsync(aberto, cenario.Documentos.Arquivos[0].Id, FormaDeEntregaDoArquivo.ParaBaixar, CancellationToken.None))
+            .IsSuccess.Should().BeTrue();
     }
 
     [Fact(DisplayName = "O arquivo da última versão abre com o rótulo, e a abertura fica registrada antes de o endereço sair")]
@@ -148,11 +228,40 @@ public sealed class ConteudoDoRecursoDaBancaTests
         banca.Acesso.ReceivedCalls().Should().BeEmpty();
     }
 
+    // O recurso contra a análise documental de uma chamada, com nome social e com os documentos da candidata e da família.
+    private static async Task<(CenarioDosDocumentosDoRecurso Cenario, HabilitacaoDoRecurso Habilitacao)> RecursoDaChamadaAsync()
+    {
+        HabilitacaoDoRecurso habilitacao = new(comOCandidato: true);
+        CenarioDosDocumentosDoRecurso cenario = new(habilitacao: habilitacao);
+        ComNomeSocial(cenario.Recurso);
+        await EnviarOsDaCandidataEDaFamiliaAsync(cenario);
+        await ApresentarAsync(cenario.Recurso, CenarioDoRecurso.Pedido(decisoes: habilitacao.DecisaoDaAnalise));
+
+        return (cenario, habilitacao);
+    }
+
+    // O parecer publicado sobre um documento da mesma inscrição, com o arquivo que ele avaliou e o que a pessoa pôs no lugar depois.
+    private static async Task<(CenarioDoResultadoContestado Contestado, Guid Avaliado, Guid? Novo)> AvaliadoAsync(
+        CenarioDosDocumentosDoRecurso cenario, Guid banca, bool trocou)
+    {
+        CenarioDosDocumentosDoCadastro cadastros = new(
+            deOutroCenario: (CenarioDoRecurso.ProcessoId, cenario.Recurso.Inscricao.Id, banca));
+        CenarioDoResultadoContestado contestado = new(cadastros);
+        RegraDeComprovacao regra = ExigenciaDaEtapaDeTeste.Exigir(cadastros.Etapa.Id, ClassificacaoDeProtecao.Pessoal);
+        CadastroALer cadastro = await cadastros.ConvocarAsync(cadastros.Processo.Publicar([cadastros.Etapa], regra));
+        CenarioDosDocumentosDoCadastro.Envio envio = cadastros.EnviarHabilitacao(cadastro);
+        Guid arquivo = cadastros.Entregar(envio, regra).Single().Id;
+        await contestado.PublicarParecerAsync(cadastro);
+        Guid? novo = trocou ? cadastros.Trocar(envio, regra, preservaOAnterior: true).Id : null;
+
+        return (contestado, arquivo, novo);
+    }
+
     private static void ComNomeSocial(CenarioDoRecurso recurso) =>
         recurso.ComprovantesDaInscricao.ObterPorIdAsync(recurso.Inscricao.Id, Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(ComprovanteDeTeste.Emitir(recurso.Inscricao, ComprovanteDeTeste.Respostas(
                 ("NOME", PersonasDeTeste.NomeFernandaDrumond), ("NOME_SOCIAL", PersonasDeTeste.NomeSocialFernandaDrumond),
-                ("DESEJA_NOME_SOCIAL", true))));
+                ("DESEJA_NOME_SOCIAL", true), ("CPF", PersonasDeTeste.FernandaDrumond.Valor))));
 
     private static async Task EnviarOsDaCandidataEDaFamiliaAsync(CenarioDosDocumentosDoRecurso cenario)
     {
@@ -198,9 +307,24 @@ public sealed class ConteudoDoRecursoDaBancaTests
     private static async Task ApresentarAsync(CenarioDoRecurso recurso, RecursoRequest pedido) =>
         (await recurso.Apresentar(pedido)).Errors.Should().BeEmpty();
 
-    private static async Task<RecursoAbertoPelaBanca> AbertoAsync(CenarioDoRecurso recurso)
+    // O recurso contra a classificação publicada numa chamada, com o mesmo texto e documentos do que já foi apresentado no prazo.
+    private static async Task<(RecursoAbertoPelaBanca Aberto, RecursosEmMemoria Recursos)> ClassificacaoNaChamadaAsync(
+        CenarioDoRecurso recurso, Guid chamada)
     {
-        RecursoApresentado apresentado = (await recurso.Recursos.ListarDaInscricaoAsync(recurso.Inscricao.Id)).Single();
+        RecursoApresentado outro = (await recurso.Recursos.ListarDaInscricaoAsync(recurso.Inscricao.Id)).Single();
+        DecisaoContestada decisao = DecisaoContestada.Criar(
+            RecursoContraAClassificacaoDoPsr.DecisaoDaClassificacao.Lugar, TipoMotivoDeDecisao.Classificacao, alvo: null, chamada);
+        RecursosEmMemoria recursos = new();
+        await recursos.AdicionarAsync(RecursoApresentado.Criar(recurso.Prazo,
+            new(recurso.Inscricao.Id, "000123", outro.ComprovanteInscricaoId), new([decisao], outro.VersaoAtual.Conteudo),
+            recurso.Relogio.GetUtcNow()));
+
+        return (await AbertoAsync(recurso, recursos), recursos);
+    }
+
+    private static async Task<RecursoAbertoPelaBanca> AbertoAsync(CenarioDoRecurso recurso, RecursosEmMemoria? recursos = null)
+    {
+        RecursoApresentado apresentado = (await (recursos ?? recurso.Recursos).ListarDaInscricaoAsync(recurso.Inscricao.Id)).Single();
         JulgamentoDeRecurso julgamento = JulgamentoDeRecurso.Abrir(
             CenarioDoRecurso.ProcessoId, recurso.Inscricao.Id, apresentado.Decisoes[0].Decisao, recurso.Relogio.GetUtcNow());
         julgamento.Receber(apresentado.Decisoes[0]);
@@ -208,23 +332,35 @@ public sealed class ConteudoDoRecursoDaBancaTests
         return new(julgamento, DecisaoDeAcessoDeTeste.Permitida(PermissaoSelecao.RecursosJulgar.Requisito));
     }
 
-    private static RecursosReunidosNoJulgamento Reunidos(CenarioDoRecurso recurso) =>
-        new(recurso.Recursos, recurso.Resultados, recurso.Documentos);
+    private static RecursosReunidosNoJulgamento Reunidos(CenarioDoRecurso recurso, RecursosEmMemoria? recursos = null) =>
+        new(recursos ?? recurso.Recursos, recurso.Resultados, recurso.Documentos);
 
-    private static MontagemDoConteudoDoRecursoDaBanca Montagem(CenarioDoRecurso recurso) => new(
-        Reunidos(recurso), recurso.DocumentosAReenviar,
-        new PessoasDosDocumentosDoRecurso(recurso.ComprovantesDaInscricao, recurso.DocumentosAReenviar, recurso.Integrantes()));
+    private static MontagemDoConteudoDoRecursoDaBanca Montagem(CenarioDoRecurso recurso, RecursosEmMemoria? recursos = null) => new(
+        Reunidos(recurso, recursos), recurso.DocumentosAReenviar,
+        new PessoasDosDocumentosDoRecurso(recurso.ComprovantesDaInscricao, recurso.DocumentosAReenviar, recurso.Integrantes()),
+        SemEnvioPublicado().Montagem, CenarioDaClassificacaoContestada.SemCalculoPublicado(recurso.Processos));
+
+    // O resultado contestado tem teste próprio; aqui o ato publica a falta de envio, que não abre cadastro nenhum.
+    private static CenarioDoResultadoContestado SemEnvioPublicado()
+    {
+        CenarioDoResultadoContestado contestado = new();
+        contestado.PublicarSemEnvio();
+
+        return contestado;
+    }
 
     private static async Task<ConteudoDoRecursoParaABancaDto> ConsultarAsync(CenarioDoRecurso recurso) =>
         (await Montagem(recurso).MontarAsync(await AbertoAsync(recurso), CancellationToken.None)).ValorEsperado();
 
     private static async Task<Result<AcessoArquivoDoCandidatoDto>> AbrirAsync(
-        CenarioDosDocumentosDoRecurso cenario, CenarioDaBancaQueJulga banca, Guid arquivo)
+        CenarioDosDocumentosDoRecurso cenario, CenarioDaBancaQueJulga banca, Guid arquivo, CenarioDoResultadoContestado? contestado = null)
     {
-        AberturaDoArquivoDoRecursoDaBanca abertura = new(
-            banca.AcessoAoJulgamento, Reunidos(cenario.Recurso), cenario.Recurso.DocumentosAReenviar, cenario.Emissao());
-
-        return await abertura.AbrirAsync(
+        return await Abertura(cenario, banca, contestado ?? SemEnvioPublicado()).AbrirAsync(
             await AbertoAsync(cenario.Recurso), arquivo, FormaDeEntregaDoArquivo.ParaBaixar, CancellationToken.None);
     }
+
+    private static AberturaDoArquivoDoRecursoDaBanca Abertura(CenarioDosDocumentosDoRecurso cenario, CenarioDaBancaQueJulga banca,
+        CenarioDoResultadoContestado contestado, RecursosEmMemoria? recursos = null) => new(
+            banca.AcessoAoJulgamento, Reunidos(cenario.Recurso, recursos), cenario.Recurso.DocumentosAReenviar,
+            contestado.Montagem, contestado.Cadastros.Arquivos, cenario.Emissao());
 }

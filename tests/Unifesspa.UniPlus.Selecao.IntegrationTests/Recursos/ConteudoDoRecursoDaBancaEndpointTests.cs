@@ -45,6 +45,10 @@ public sealed class ConteudoDoRecursoDaBancaEndpointTests(CascadingFixture fixtu
         JsonElement recurso = consulta.RootElement.GetProperty("recursos").EnumerateArray().Should().ContainSingle().Subject;
         recurso.GetProperty("versao").GetInt32().Should().Be(1);
         recurso.GetProperty("documentos").GetArrayLength().Should().Be(0);
+        consulta.RootElement.GetProperty("pessoa").TryGetProperty("cpf", out _).Should().BeFalse();
+        JsonElement contestado = consulta.RootElement.GetProperty("resultadoContestado");
+        contestado.GetProperty("situacao").GetProperty("codigo").GetString().Should().Be("SEM_CALCULO");
+        contestado.TryGetProperty("cursos", out _).Should().BeFalse();
         corpo.Should().NotContain(PersonasDeTeste.KevinCarvalho.Valor);
         Registros(cenario.Integrante).Should().ContainSingle().Which.InscricaoId.Should().Be(julgamento.InscricaoId);
     }
