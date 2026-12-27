@@ -18,11 +18,18 @@ internal sealed record ComprovanteLido(
         : Comprovante.RespostasDaUnidade();
 
     public IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> Grupos { get; } =
-        Visao == VisaoDoComprovante.Titular ? Comprovante.GruposComNumerosDeDocumento() : Comprovante.Grupos;
+        GruposPara(Comprovante, Visao);
 
     /// <summary>Como essa visão lê o dado identificador: completo, para o dono; mascarado, para a unidade.</summary>
     public FormaDoIdentificador FormaDosIdentificadores { get; } =
-        Visao == VisaoDoComprovante.Titular ? FormaDoIdentificador.Completo : FormaDoIdentificador.Mascarado;
+        FormaPara(Visao);
+
+    internal static IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> GruposPara(
+        ComprovanteInscricao comprovante, VisaoDoComprovante visao) =>
+        visao == VisaoDoComprovante.Titular ? comprovante.GruposComNumerosDeDocumento() : comprovante.Grupos;
+
+    internal static FormaDoIdentificador FormaPara(VisaoDoComprovante visao) =>
+        visao == VisaoDoComprovante.Titular ? FormaDoIdentificador.Completo : FormaDoIdentificador.Mascarado;
 
     /// <summary>Os números de documento das ocorrências que essa visão recebe: nenhum, para a unidade.</summary>
     public IReadOnlyDictionary<CodigoDoDadoNaOcorrencia, JsonElement> NumerosDasOcorrencias { get; } =
