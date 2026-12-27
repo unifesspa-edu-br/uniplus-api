@@ -490,3 +490,16 @@ O sistema continua a guardar quem deu cada voto, com a proteção da Emenda 7.
 **Decisão.** Na banca em que uma só pessoa decide o recurso, quem conduz a banca (presidência, vice ou quem os substitui) vê, em cada recurso dela, o nome de quem deu o último parecer e o de quem o substitui em exercício. Exige a permissão de conduzir o julgamento, na unidade e na banca, e designação em exercício, conferidas antes da leitura. O nome recebe a proteção e a cifra aplicáveis à avaliação, e cada consulta fica registrada. Ele não vai à pessoa candidata, à unidade que indica a banca, a mensagem de erro nem a registro técnico. Nada muda para os demais integrantes, que continuam vendo com quem está cada pessoa, nem no sigilo dos votos.
 
 **Consequências.** Na banca que declara o impedimento de quem avaliou, nada muda: a recusa continua sem dizer quem avaliou.
+
+## Emenda (2026-12-26) — dados das pessoas na agenda das bancas
+
+**Contexto.** A agenda reúne as sessões de cada banca e as pessoas convocadas que ainda não têm sessão. Quem marca e quem conduz as sessões precisa reconhecer cada pessoa. Quem marca precisa também saber o curso, o local, a modalidade e a deficiência (decisão do líder técnico de 26/12/2026).
+
+**Decisão.**
+
+1. A agenda mostra, de cada pessoa encaminhada à banca, o número da inscrição e o nome. Quando a pessoa preferiu o nome social, é ele que aparece.
+2. Quem marca as sessões vê também o Gmail que recebe o convite, o curso, o local de oferta, a modalidade e o tipo de deficiência declarado pela pessoa, sem laudo nem documento. Esses dados servem para escolher data, lugar e o apoio de que a pessoa precisa. O tipo de deficiência é dado pessoal sensível, e a permissão de dado sensível é conferida antes de lê-lo. A modalidade, ao lado do nome, revela a cota, e só é mostrada a quem tem a mesma permissão. Isso vale para quem marca pela unidade; à presidência, à vice ou a quem as substitui em exercício basta conduzir a banca, e só na agenda dela. Cada consulta fica registrada.
+3. Na unidade que cuida das bancas, quem tem a permissão de agendar vê a agenda de todas as bancas dela e as pessoas que ainda não têm sessão.
+4. A presidência e a vice, ou quem as substitui, veem o mesmo, só da própria banca. Os demais integrantes veem as sessões da própria banca.
+
+**Consequências.** A permissão de agendar, sozinha, não mostra esses dados em outra consulta. A permissão de dado sensível continua a valer, como já dispõe esta ADR, em toda consulta que a pessoa alcança por outras permissões.
