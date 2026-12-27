@@ -30,29 +30,32 @@ using static Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem.ApoioDoCalcu
 
 internal static class ApoioDaCorrecaoNoCalculo
 {
-    internal static async Task PublicarPreliminarAsync(CascadingFixture fixture, WebApplicationFactory<HostAssemblyMarker> host, Cenario cenario)
+    internal static async Task<Guid> PublicarPreliminarAsync(CascadingFixture fixture, WebApplicationFactory<HostAssemblyMarker> host, Cenario cenario)
     {
         await CorpoAsync(await PedirAsync(host, cenario), HttpStatusCode.Created);
         using HttpClient cliente = host.CreateClient();
         Guid documento = await PublicarAtoAvulsoEndpointTests.SemearDocumentoAsync(fixture.Factory, cenario.Processo.ProcessoId,
             TiposDeMidiaDeArquivo.Pdf, "lista-ficticia.pdf");
-        await CorpoAsync(await PublicarProdutoDoEditalEndpointTests.PublicarAsync(cliente, cenario.Processo.ProcessoId,
+        JsonElement publicacao = await CorpoAsync(await PublicarProdutoDoEditalEndpointTests.PublicarAsync(cliente, cenario.Processo.ProcessoId,
             HostComCalculoDeTeste.Resultado.Id, documento), HttpStatusCode.Created);
+        return publicacao.GetProperty("atoId").GetGuid();
     }
 
     internal static async Task<DecisaoDeRecursoSobreNotaEvent> CriarDecisaoAsync(
-        CascadingFixture fixture, WebApplicationFactory<HostAssemblyMarker> host, Cenario cenario, SentidoDoMotivo sentido)
+        CascadingFixture fixture, WebApplicationFactory<HostAssemblyMarker> host, Cenario cenario, SentidoDoMotivo sentido,
+        IReadOnlyList<NotaInformadaNaProposta>? notas = null)
     {
-        JulgamentoDeRecurso julgamento = await MontarDecisaoAsync(fixture, host, cenario, sentido);
+        JulgamentoDeRecurso julgamento = await MontarDecisaoAsync(fixture, host, cenario, sentido, notas);
         await using AsyncServiceScope escopo = host.Services.CreateAsyncScope();
         return await DecisaoDeRecursoSobreNotaDeTeste.GravarAsync(escopo.ServiceProvider, julgamento);
     }
 
     internal static Task<JulgamentoDeRecurso> MontarDecisaoAsync(
-        CascadingFixture fixture, WebApplicationFactory<HostAssemblyMarker> host, Cenario cenario, SentidoDoMotivo sentido)
+        CascadingFixture fixture, WebApplicationFactory<HostAssemblyMarker> host, Cenario cenario, SentidoDoMotivo sentido,
+        IReadOnlyList<NotaInformadaNaProposta>? notas = null)
     {
         Guid inscricao = cenario.Inscricoes[1];
-        NotaInformadaNaProposta[] notas = [.. AreaDoEnem.Todas.Select(area => new NotaInformadaNaProposta(ProcessoDoEnemPublicadoDeTeste.Edicao, area, 900m, SituacaoDaProvaNoEnem.Presente))];
+        notas ??= [.. AreaDoEnem.Todas.Select(area => new NotaInformadaNaProposta(ProcessoDoEnemPublicadoDeTeste.Edicao, area, 900m, SituacaoDaProvaNoEnem.Presente))];
         return DecisaoDeRecursoSobreNotaDeTeste.MontarAsync(fixture, host, cenario, inscricao, notas, sentido);
     }
 

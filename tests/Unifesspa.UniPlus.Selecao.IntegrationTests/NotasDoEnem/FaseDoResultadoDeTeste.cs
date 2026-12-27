@@ -28,9 +28,11 @@ internal static class FaseDoResultadoDeTeste
         ChaveLocal.Criar("classificacao").Value!, bancaId, TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.AvaliadoraDaClassificacao), [],
         BancasDeTeste.Regra())]);
 
-    private static FaseCronograma Criar(BancaRequerida[] bancas) => FaseCronograma.Reidratar(ChaveLocal.Criar("resultado").Value!, FaseId,
-        OrigensDoTipoDeFaseDeTeste.Da(TipoId, "RESULTADO", OrigemDataFase.NoEdital, agrupaEtapas: false,
+    internal static FaseCronograma ComRecurso(string chave, string codigo, RegraRecursoFase recurso) => Criar([], chave, codigo, recurso);
+
+    private static FaseCronograma Criar(BancaRequerida[] bancas, string chave = "resultado", string codigo = "RESULTADO", RegraRecursoFase? recurso = null) => FaseCronograma.Reidratar(ChaveLocal.Criar(chave).Value!, FaseId,
+        OrigensDoTipoDeFaseDeTeste.Da(TipoId, codigo, OrigemDataFase.NoEdital, agrupaEtapas: false,
             permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: false),
         new DecisoesDeCronogramaDaFase(99, Inicio, Inicio.AddDays(1), UnidadesDeTeste.Cga),
-        new PublicacoesDaFase([Resultado, Definitivo], null, ["CLASSIFICACAO"], null), bancas, AssinantesDoResultadoDeTeste.Lista);
+        new PublicacoesDaFase([Resultado, Definitivo], recurso, ["CLASSIFICACAO"], null), bancas, AssinantesDoResultadoDeTeste.Lista);
 }
