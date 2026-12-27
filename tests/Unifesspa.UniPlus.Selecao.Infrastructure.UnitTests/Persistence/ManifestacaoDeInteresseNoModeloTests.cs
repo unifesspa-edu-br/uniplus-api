@@ -35,6 +35,11 @@ public sealed class ManifestacaoDeInteresseNoModeloTests
         ModeloDaSelecao.SqlDaRestricao(typeof(ProcessoSeletivo), "ck_processos_seletivos_manifestacao_de_interesse")
             .Should().Be("manifestacao_de_interesse IS NULL OR manifestacao_de_interesse IN ('UMA_VEZ', 'CONFIRMA_A_CADA_CHAMADA')");
 
+    [Fact(DisplayName = "O prazo guarda a fase da chamada em coluna obrigatória")]
+    public void Prazo_FaseDaChamada_ColunaObrigatoria() =>
+        ModeloDaSelecao.Colunas("prazos_manifestacao_interesse").Single(static c => c.Nome == "fase_chave")
+            .Anulavel.Should().BeFalse();
+
     [Fact(DisplayName = "Não existem colunas separadas para manifestação prevista e confirmação a cada chamada")]
     public void Colunas_SemDeclaracoesSeparadas() =>
         ModeloDaSelecao.Colunas(Tabela).Select(static c => c.Nome)

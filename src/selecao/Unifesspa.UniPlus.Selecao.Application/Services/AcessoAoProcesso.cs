@@ -249,6 +249,62 @@ public static class AcessoAoProcesso
     }
 
     /// <summary>
+    /// Decide a ação interna de uma fase por qualquer uma das permissões, na unidade que conduz a fase na versão publicada
+    /// vigente. A fase que não se resolve é negada sem consultar o ponto de decisão.
+    /// </summary>
+    public static async Task<ResultadoDoAcesso> ExigirAlgumaNaFaseAsync(
+        IVerificadorDeAcesso verificador,
+        IUnidadeDaFaseNaVersaoVigente fases,
+        Guid processoId,
+        Guid faseId,
+        IReadOnlyList<PermissaoSelecao> permissoes,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(fases);
+
+        UnidadeDaFase? fase = await fases.DaFaseAsync(processoId, faseId, cancellationToken).ConfigureAwait(false);
+        return fase is null
+            ? ResultadoDoAcesso.Negado
+            : await ExigirAlgumaAsync(verificador, permissoes, ResourceDaFase(fase, processoId), cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Decide a ação sobre o resource por qualquer uma das permissões, avaliadas na ordem dada, e registra um só desfecho:
+    /// a negativa de uma não fica como recusa quando outra permite. O impedimento e a identidade incompleta não passam à
+    /// permissão seguinte.
+    /// </summary>
+    public static async Task<ResultadoDoAcesso> ExigirAlgumaAsync(
+        IVerificadorDeAcesso verificador,
+        IReadOnlyList<PermissaoSelecao> permissoes,
+        ResourceContext resource,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(verificador);
+        ArgumentNullException.ThrowIfNull(permissoes);
+
+        List<DecisaoDeAcesso> decisoes = await AvaliarAteDecidirAsync(verificador, permissoes, resource, cancellationToken).ConfigureAwait(false);
+        await verificador.RegistrarDesfechoAsync(decisoes, IntencaoDoRegistro.Pedido, cancellationToken).ConfigureAwait(false);
+        return DesfechoCombinadoDoAcesso.De(decisoes);
+    }
+
+    private static async Task<List<DecisaoDeAcesso>> AvaliarAteDecidirAsync(
+        IVerificadorDeAcesso verificador, IReadOnlyList<PermissaoSelecao> permissoes, ResourceContext resource,
+        CancellationToken cancellationToken)
+    {
+        List<DecisaoDeAcesso> decisoes = [];
+        foreach (PermissaoSelecao permissao in permissoes)
+        {
+            decisoes.Add(await verificador.AvaliarAsync(permissao.Requisito, resource, cancellationToken).ConfigureAwait(false));
+            if (DesfechoCombinadoDoAcesso.De(decisoes) is not (ResultadoDoAcesso.Negado or ResultadoDoAcesso.AceiteDoTermoDeConfidencialidadePendente))
+            {
+                break;
+            }
+        }
+
+        return decisoes;
+    }
+
+    /// <summary>
     /// Decide o acesso à banca na unidade que cuida dela na versão publicada vigente: as ações de compor a banca seguem a unidade
     /// que a etapa declara e, sem ela, a da fase. Preserva a recusa do recurso solicitado. A fase ou a etapa que não se resolve é negada sem consultar o ponto de decisão.
     /// </summary>

@@ -8,6 +8,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.Email;
 using Unifesspa.UniPlus.Ingresso.Application.Queries.Chamadas;
 using Unifesspa.UniPlus.Ingresso.Application.Services.Chamadas;
 using Unifesspa.UniPlus.Selecao.Application.Commands.Convocacoes;
+using Unifesspa.UniPlus.Selecao.Application.Queries.ManifestacoesDeInteresse;
 using Unifesspa.UniPlus.Selecao.Contracts;
 
 using Wolverine.Attributes;
@@ -52,6 +53,15 @@ public sealed class OperacoesSemTransacaoTests
             .Should().NotDependOnAnyTypesThat().HaveFullName(usado.FullName!)
             .Because("quem espera o sistema acadêmico não pode ter transação aberta, e outro uso precisa ser conferido antes de entrar aqui");
 
+        regra.Check(ArquiteturaDasTravas.Produto);
+    }
+
+    [Fact]
+    public void ConsultaDosVinculosDasManifestacoes_NaoAbreTransacao()
+    {
+        IArchRule regra = MethodMembers().That().AreDeclaredIn(typeof(ListarVinculosDasManifestacoesDaChamadaQueryHandler))
+            .And().HaveNameStartingWith("Handle(")
+            .Should().HaveAnyAttributes(typeof(NonTransactionalAttribute));
         regra.Check(ArquiteturaDasTravas.Produto);
     }
 }

@@ -89,6 +89,7 @@
     <Compile Include="../Shared/ResultadosDaClassificacaoDeTeste.cs" Link="ResultadosDaClassificacaoDeTeste.cs" />
     <Compile Include="../Shared/BancasDeTeste.cs" Link="BancasDeTeste.cs" />
     <Compile Include="../Shared/DecisaoDeAcessoDeTeste.cs" Link="DecisaoDeAcessoDeTeste.cs" />
+    <Compile Include="../Shared/Ingresso/Cenarios/*.cs" Link="Cenarios/Ingresso/%(Filename).cs" />
     <Compile Include="../Shared/TiposDeBancaCopiadosDeTeste.cs" Link="TiposDeBancaCopiadosDeTeste.cs" />
     <Compile Include="../Shared/HomologacaoDasInscricoesDeTeste.cs" Link="HomologacaoDasInscricoesDeTeste.cs" />
     <Compile Include="../Shared/ParametrosDoRecursoDeTeste.cs" Link="ParametrosDoRecursoDeTeste.cs" />

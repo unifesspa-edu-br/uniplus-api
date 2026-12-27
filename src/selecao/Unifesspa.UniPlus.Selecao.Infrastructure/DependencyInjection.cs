@@ -87,15 +87,21 @@ public static class SelecaoInfrastructureRegistration
         services.AddCalculoDaClassificacao();
         services.AddScoped<IDecisoesDoConflitoDoInepRepository, DecisoesDoConflitoDoInepRepository>();
         services.AddScoped<IMotivoDeDecisaoRepository, MotivoDeDecisaoRepository>().AddScoped<IMotivoDeDecisaoDoProcessoRepository, MotivoDeDecisaoDoProcessoRepository>();
-        services.AddScoped<IDocumentoAPublicarRepository, DocumentoAPublicarRepository>();
-        services.AddScoped<IAtoDoProcessoRepository, AtoDoProcessoRepository>();
-        services.AddScoped<IPrazoDeRecursoRepository, PrazoDeRecursoRepository>();
+        services.AddPublicacaoDosAtos();
         services.AddScoped<IFormaDeEncaminhamentoRepository, FormaDeEncaminhamentoRepository>();
         services.AddScoped<IDocumentoDaInscricaoRepository, DocumentoDaInscricaoRepository>();
         services.AddScoped<ICorrecaoPendenteRepository, CorrecaoPendenteRepository>();
         services.AddScoped<IRascunhoDeProcessoSeletivoRepository, RascunhoDeProcessoSeletivoRepository>();
         services.AddInscricoesEPrazos();
         services.AddCadastrosDasBancas();
+        services.AddManifestacaoDeInteresse();
+    }
+
+    private static void AddPublicacaoDosAtos(this IServiceCollection services)
+    {
+        services.AddScoped<IDocumentoAPublicarRepository, DocumentoAPublicarRepository>();
+        services.AddScoped<IAtoDoProcessoRepository, AtoDoProcessoRepository>();
+        services.AddScoped<IPrazoDeRecursoRepository, PrazoDeRecursoRepository>();
     }
 
     private static void AddPareceresDaClassificacao(this IServiceCollection services)
@@ -175,6 +181,12 @@ public static class SelecaoInfrastructureRegistration
     {
         services.AddScoped<IPreenchimentoDaConvocacaoRepository, PreenchimentoDaConvocacaoRepository>();
         services.AddScoped<IConsultasDeVinculoRepository, ConsultasDeVinculoRepository>();
+    }
+
+    private static void AddManifestacaoDeInteresse(this IServiceCollection services)
+    {
+        services.AddScoped<IPrazosDaManifestacaoDeInteresseRepository, PrazosDaManifestacaoDeInteresseRepository>();
+        services.AddScoped<IManifestacoesDeInteresseRepository, ManifestacoesDeInteresseRepository>();
     }
 
     private static void AddPortasELeitoresDoModulo(this IServiceCollection services)

@@ -19,6 +19,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Manifestacao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
@@ -48,6 +49,9 @@ internal sealed class CenarioDosProdutosPrevistos
     internal Dictionary<Guid, IdentidadeDoItemDoEdital> ItensDoCronograma = [];
     internal Guid VersaoPublicadaId { get; private set; }
     internal readonly CenarioDoAcessoAsPublicacoes Acesso;
+
+    /// <summary>O que a configuração publicada declara sobre a manifestação de interesse; nulo quando não a prevê.</summary>
+    internal ManifestacaoDeInteresse? Manifestacao { get; set; }
 
     public CenarioDosProdutosPrevistos()
     {
@@ -103,7 +107,8 @@ internal sealed class CenarioDosProdutosPrevistos
             new ExigenciasDeclaradas([.. processo.DocumentosExigidos], []),
             new ColetaDeclarada([], [], [], [],
                 [], [], null),
-            new DivulgacaoETaxaDeclaradas(divulgacao, null), null),
+            new DivulgacaoETaxaDeclaradas(divulgacao, null), null)
+        { ManifestacaoDeInteresse = Manifestacao },
             DadosEdital.Criar("001/2027", Agora, Agora.AddDays(30), Guid.CreateVersion7()).Value!,
             new string('a', 64), "America/Sao_Paulo", retificacao: null, conformidade: null, dadosDeCatalogo: new DadosDeCatalogoDaConfiguracaoPublicada(TiposDeAtoCongelados: CopiasDosTiposDeclarados(fases, etapas)));
 
