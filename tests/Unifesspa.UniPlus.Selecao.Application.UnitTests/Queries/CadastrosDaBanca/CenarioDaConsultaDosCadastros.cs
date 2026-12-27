@@ -425,7 +425,9 @@ internal sealed partial class CenarioDaConsultaDosCadastros
                     .ToDictionary(static _ => CenarioDosDadosAnalisados.RendaDeclarada, static resposta => resposta.Value, StringComparer.Ordinal))));
     }
 
-    private ProjecaoDosCadastros Projecao() => new(Designacoes, Numeros, Identificacao, new(Reader, Designacoes), _relogio);
+    internal TimeProvider Relogio => _relogio;
 
-    private QuemLeOsCadastros QuemLe() => new(Verificador, Designacoes, new AutoriaDoAto(_usuario, _relogio));
+    internal ProjecaoDosCadastros Projecao() => new(Designacoes, Numeros, Identificacao, new(Reader, Designacoes), _relogio);
+
+    internal QuemLeOsCadastros QuemLe() => new(Verificador, Designacoes, new AutoriaDoAto(_usuario, _relogio));
 }

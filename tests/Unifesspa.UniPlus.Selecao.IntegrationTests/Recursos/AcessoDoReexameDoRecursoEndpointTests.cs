@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.Recursos;
 
 using System.Net;
+using System.Text.Json;
 
 using AwesomeAssertions;
 
@@ -40,9 +41,26 @@ public sealed class AcessoDoReexameDoRecursoEndpointTests(CascadingFixture fixtu
         IReadOnlyList<RegistroDecisaoAcesso> daConsulta = await RegistradosPorAsync(parecer, Aberto(recurso));
         IReadOnlyList<RegistroDecisaoAcesso> doArquivo = await RegistradosPorAsync(parecer, Arquivo(recurso));
 
+        await ConferirRespostasQueDispensaramIguaisAoCadastroAsync(parecer, cadastro, recurso);
+
         daConsulta.Should().Contain(registro => registro.InscricaoId == cadastro.InscricaoId && registro.Permissao == avaliar);
         doArquivo.Should().Contain(registro => registro.ResourceId == recurso.ArquivoId
             && registro.ResourceTipo == ResourceTiposSelecao.DocumentoDaInscricao);
+    }
+
+    private static async Task ConferirRespostasQueDispensaramIguaisAoCadastroAsync(
+        ParecerPelaRotaDeTeste parecer, CadastroParaParecer cadastro, RecursoComReenvio recurso)
+    {
+        using HttpResponseMessage reexame = await parecer.Leitura.ObterAsync(Aberto(recurso));
+        using HttpResponseMessage aberto = await parecer.Leitura.ObterAsync(LeituraPelaRotaDeTeste.Cadastro(cadastro.AvaliacaoId));
+        reexame.StatusCode.Should().Be(HttpStatusCode.OK);
+        aberto.StatusCode.Should().Be(HttpStatusCode.OK);
+        using JsonDocument corpoDoReexame = JsonDocument.Parse(await reexame.Content.ReadAsStringAsync());
+        using JsonDocument corpoDoCadastro = JsonDocument.Parse(await aberto.Content.ReadAsStringAsync());
+        bool presenteNoReexame = corpoDoReexame.RootElement.TryGetProperty("respostasQueDispensaram", out JsonElement respostasDoReexame);
+        bool presenteNoCadastro = corpoDoCadastro.RootElement.TryGetProperty("respostasQueDispensaram", out JsonElement respostasDoCadastro);
+        presenteNoReexame.Should().Be(presenteNoCadastro);
+        if (presenteNoReexame) JsonElement.DeepEquals(respostasDoReexame, respostasDoCadastro).Should().BeTrue();
     }
 
     // Cada rota falha só no registro do que ela entrega: a lista e a consulta no da inscrição, a abertura no do arquivo.

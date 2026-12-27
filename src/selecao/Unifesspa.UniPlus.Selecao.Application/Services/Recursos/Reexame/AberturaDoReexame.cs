@@ -32,6 +32,7 @@ public sealed class AberturaDoReexame(
         {
             ConcluidoEm = DocumentoDoReexame.ConcluidoEm(lido.Documentos, lido.Conclusoes),
             Itens = await itens.MontarAsync(lido, cancellationToken).ConfigureAwait(false),
+            RespostasQueDispensaram = lido.Cadastro.RespostasQueDispensaram,
             Motivos = lido.Motivos,
             Impedimentos = ImpedimentosDoReexame.De(lido),
         };
