@@ -22,9 +22,11 @@ internal static class ErrosDoJulgamentoDeRecurso
         new(JulgamentoDeRecursoErrorCodes.VotacaoEncerrada, new DomainErrorMapping(StatusCodes.Status409Conflict, JulgamentoDeRecursoErrorCodes.VotacaoEncerrada, "Votação encerrada")),
         new(JulgamentoDeRecursoErrorCodes.VotacaoSemMaioria, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, JulgamentoDeRecursoErrorCodes.VotacaoSemMaioria, "Votação sem resultado")),
         .. DaDecisao(),
-        .. DaAtribuicao(),
+        .. DeQuemJulga(),
         .. DasNotas(),
     ];
+
+    private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> DeQuemJulga() => [.. DoEncaminhamento(), .. DaAtribuicao()];
 
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> DaConsulta() =>
     [
@@ -40,6 +42,17 @@ internal static class ErrosDoJulgamentoDeRecurso
             JulgamentoDeRecursoErrorCodes.NotaRepetida, JulgamentoDeRecursoErrorCodes.AvaliacaoSemCincoAreas,
             JulgamentoDeRecursoErrorCodes.LinhasEliminadasNoCurso, JulgamentoDeRecursoErrorCodes.ConflitoDoInep }
             .Select(codigo => new KeyValuePair<string, DomainErrorMapping>(codigo, new(StatusCodes.Status422UnprocessableEntity, codigo, "Proposta inválida"))),
+    ];
+
+    private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> DoEncaminhamento() =>
+    [
+        new(JulgamentoDeRecursoErrorCodes.JaEncaminhado, new DomainErrorMapping(StatusCodes.Status409Conflict, JulgamentoDeRecursoErrorCodes.JaEncaminhado, "O recurso já tem banca")),
+        new(JulgamentoDeRecursoErrorCodes.AnaliseManual, new DomainErrorMapping(StatusCodes.Status409Conflict, JulgamentoDeRecursoErrorCodes.AnaliseManual, "A unidade indica a banca nesta análise")),
+        new(JulgamentoDeRecursoErrorCodes.AnaliseAutomatica, new DomainErrorMapping(StatusCodes.Status409Conflict, JulgamentoDeRecursoErrorCodes.AnaliseAutomatica, "O sistema escolhe a banca nesta análise")),
+        new(JulgamentoDeRecursoErrorCodes.BancaEncerrada, new DomainErrorMapping(StatusCodes.Status409Conflict, JulgamentoDeRecursoErrorCodes.BancaEncerrada, "A banca indicada foi encerrada")),
+        new(JulgamentoDeRecursoErrorCodes.SemBancaApta, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, JulgamentoDeRecursoErrorCodes.SemBancaApta, "Nenhuma banca pode julgar o recurso")),
+        new(JulgamentoDeRecursoErrorCodes.DestinoNaoDefinido, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, JulgamentoDeRecursoErrorCodes.DestinoNaoDefinido, "O recurso ainda não tem banca definida")),
+        new(JulgamentoDeRecursoErrorCodes.BancaNaoApta, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, JulgamentoDeRecursoErrorCodes.BancaNaoApta, "A banca indicada não pode julgar o recurso")),
     ];
 
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> DaDecisao() =>
