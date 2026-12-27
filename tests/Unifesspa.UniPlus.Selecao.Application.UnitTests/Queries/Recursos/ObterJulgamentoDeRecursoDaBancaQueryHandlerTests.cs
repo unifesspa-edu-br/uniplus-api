@@ -7,6 +7,7 @@ using AwesomeAssertions;
 
 using NSubstitute;
 
+using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
@@ -32,6 +33,26 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 public sealed class ObterJulgamentoDeRecursoDaBancaQueryHandlerTests
 {
     private readonly CenarioDaBancaQueJulga _cenario = new();
+
+    [Theory(DisplayName = "A consulta mostra o desempate declarado para a votação do recurso")]
+    [InlineData("VOTO_DA_PRESIDENCIA", "MAIORIA_SIMPLES", null, "Voto da presidência")]
+    [InlineData("NOVA_VOTACAO", "MAIORIA_SIMPLES", null, "Nova votação")]
+    [InlineData(null, "UNANIMIDADE", "DESFAVORAVEL", null)]
+    public async Task Votacao_DesempateDoEdital(string? desempate, string criterio, string? semUnanimidade, string? rotulo)
+    {
+        JsonObject edital = JsonNode.Parse(CenarioDaBancaQueJulga.EditalComABanca())!.AsObject();
+        JsonNode regra = edital["cronogramaFases"]!["fases"]!.AsArray().SelectMany(static fase => fase!["bancasRequeridas"]?.AsArray() ?? [])
+            .Single(static banca => banca!["id"]!.GetValue<string>() == CenarioDaBancaQueJulga.BancaId.ToString())!["regraDeDeliberacao"]!;
+        regra["desempate"] = desempate;
+        regra["criterio"] = criterio;
+        regra["semUnanimidade"] = semUnanimidade;
+        CenarioDaBancaQueJulga cenario = new(PerfilCanonicoV1.Instancia.Serializar(edital));
+        cenario.Propor();
+
+        CodigoComRotulo<DesempateDaVotacao>? resultado = (await cenario.ConsultarAsync()).ValorEsperado().Votacao!.Desempate;
+
+        (resultado?.Codigo, resultado?.Rotulo).Should().Be((desempate, rotulo));
+    }
 
     [Fact(DisplayName = "Antes da proposta, traz a decisão contestada e o prazo, sem votação, e a pessoa ainda não pode votar")]
     public async Task SemProposta()
@@ -61,7 +82,7 @@ public sealed class ObterJulgamentoDeRecursoDaBancaQueryHandlerTests
         (consulta.Proposta!.Id, consulta.Proposta.Numero, consulta.Proposta.Melhora).Should().Be((proposta.Id, 1, true));
         (consulta.MinhaParticipacao.Funcao!.Codigo, consulta.MinhaParticipacao.Voto!.Codigo, consulta.MinhaParticipacao.PodeVotar)
             .Should().Be(("PRESIDENCIA", "FAVORAVEL", true));
-        consulta.Votacao.Should().Be(new VotacaoNoJulgamentoDto(2, 2, 0, EncerraSozinha: false, Placar: null));
+        consulta.Votacao.Should().BeEquivalentTo(new { VotosNecessarios = 2, VotosRegistrados = 2, Faltam = 0, EncerraSozinha = false, Placar = (PlacarDoJulgamentoDto?)null });
         consulta.MinhaParticipacao.PodeEncerrar.Should().BeTrue();
         Impedimentos(consulta).Should().BeEmpty();
         JsonSerializer.Serialize(consulta).Should().NotContain("DESFAVORAVEL");
@@ -418,7 +439,7 @@ public sealed class ObterJulgamentoDeRecursoDaBancaQueryHandlerTests
         Campos(resposta["MinhaParticipacao"]).Should().BeEquivalentTo(
             "Funcao", "Voto", "PodeVotar", "Conduz", "PodeEncerrar", "ImpedimentosDoEncerramento");
         Campos(resposta["Votacao"]).Should().BeEquivalentTo(
-            "VotosNecessarios", "VotosRegistrados", "Faltam", "EncerraSozinha", "Placar");
+            "VotosNecessarios", "VotosRegistrados", "Faltam", "EncerraSozinha", "Placar", "Desempate");
         resposta.ToJsonString().Should().NotContain(_cenario.Julgamento.InscricaoId.ToString()).And.NotContain("conta-de-teste");
     }
 

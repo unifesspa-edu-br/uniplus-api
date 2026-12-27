@@ -63,6 +63,7 @@ internal static class ProjecaoDoJulgamento
         atuacao is not null && julgamento.AndamentoPara(atuacao) is { } andamento
             ? new(andamento.VotosNecessarios, andamento.VotosRegistrados, andamento.Faltam, andamento.EncerraSozinha,
                 andamento.Encerrada is { } encerrada ? Placar(encerrada) : null)
+            { Desempate = Codigo(atuacao.NaVotacao.Regra.Desempate) }
             : null;
 
     private static PlacarDoJulgamentoDto Placar(VotacaoDoJulgamento votacao) => new(

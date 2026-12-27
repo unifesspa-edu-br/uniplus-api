@@ -72602,6 +72602,17 @@
                 "$ref": "#/components/schemas/PlacarDoJulgamentoDto"
               }
             ]
+          },
+          "desempate": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Como a banca resolve o empate; nulo quando o edital n\u00E3o declara desempate.",
+                "$ref": "#/components/schemas/DesempateDaVotacao"
+              }
+            ]
           }
         }
       },

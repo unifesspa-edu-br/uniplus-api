@@ -5,12 +5,15 @@ using System.Text.Json;
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.Votacao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos.Julgamento;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
+using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.Recursos.CenarioDaVotacaoPelaApi;
 
@@ -21,6 +24,23 @@ public sealed class VotacaoDoJulgamentoEndpointTests(CascadingFixture fixture)
 {
     private const string Favoravel = "FAVORAVEL";
     private const string Desfavoravel = "DESFAVORAVEL";
+
+    [Theory(DisplayName = "A consulta mostra o desempate declarado no edital")]
+    [InlineData(DesempateDaVotacao.VotoDaPresidencia, "VOTO_DA_PRESIDENCIA", "Voto da presidência")]
+    [InlineData(DesempateDaVotacao.NovaVotacao, "NOVA_VOTACAO", "Nova votação")]
+    public async Task Consulta_DesempateDoEdital(DesempateDaVotacao desempate, string codigo, string rotulo)
+    {
+        RegraDeDeliberacao regra = RegraDeDeliberacao.Criar(new(
+            ModoDeDeliberacao.ColegiadaComVotacao.Codigo(), 3, 0,
+            new(2, CriterioDeVotacao.MaioriaSimples.Codigo(), desempate.Codigo(), EncerramentoDaVotacao.PresidenciaNoQuorum.Codigo(), null),
+            TemVicePresidente: true)).ValorEsperado();
+        await using CenarioDaVotacaoPelaApi cenario = await CriarAsync(fixture, regra);
+        await cenario.ProporAsync();
+
+        JsonElement campo = (await LerAsync(cenario.ConsultarAsync(cenario.Integrante), HttpStatusCode.OK)).GetProperty("votacao").GetProperty("desempate");
+
+        (campo.GetProperty("codigo").GetString(), campo.GetProperty("rotulo").GetString()).Should().Be((codigo, rotulo));
+    }
 
     [Fact(DisplayName = "Dois integrantes votam, o vice encerra, e a consulta passa a trazer o placar")]
     public async Task VotarEEncerrar()
@@ -230,7 +250,7 @@ public sealed class VotacaoDoJulgamentoEndpointTests(CascadingFixture fixture)
         Campos(consulta.GetProperty("minhaParticipacao")).Should().BeEquivalentTo(
             "funcao", "voto", "podeVotar", "conduz", "podeEncerrar", "impedimentosDoEncerramento");
         Campos(consulta.GetProperty("votacao")).Should().BeEquivalentTo(
-            "votosNecessarios", "votosRegistrados", "faltam", "encerraSozinha", "placar");
+            "votosNecessarios", "votosRegistrados", "faltam", "encerraSozinha", "placar", "desempate");
         consulta.GetProperty("votacao").GetProperty("placar").ValueKind.Should().Be(JsonValueKind.Null);
         consulta.GetProperty("minhaParticipacao").GetProperty("voto").ValueKind.Should().Be(JsonValueKind.Null);
     }
