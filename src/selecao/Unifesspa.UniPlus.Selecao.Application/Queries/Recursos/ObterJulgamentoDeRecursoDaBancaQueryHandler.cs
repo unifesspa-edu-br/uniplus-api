@@ -6,6 +6,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
+using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Application.Services.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -32,16 +33,30 @@ public static class ObterJulgamentoDeRecursoDaBancaQueryHandler
         ArgumentNullException.ThrowIfNull(cifrador);
         JulgamentoDeRecurso? julgamento = await julgamentos
             .ObterAsync(query.ProcessoSeletivoId, query.AtoAutorizado.Vinculos.BancaId, query.JulgamentoId, cancellationToken).ConfigureAwait(false);
-        if (julgamento is null) { return Result<JulgamentoDeRecursoParaABancaDto>.Failure(JulgamentoDeRecursoErrors.JulgamentoNaoEncontrado()); }
-        return Result<JulgamentoDeRecursoParaABancaDto>.Success(await MontarRespostaAsync(
-            query, julgamento, montagem, verificador, relogio.GetUtcNow(), cifrador, cancellationToken).ConfigureAwait(false));
+        return julgamento is null
+            ? Result<JulgamentoDeRecursoParaABancaDto>.Failure(JulgamentoDeRecursoErrors.JulgamentoNaoEncontrado())
+            : await ResponderAsync(query, julgamento, montagem, verificador, relogio.GetUtcNow(), cifrador, cancellationToken)
+                .ConfigureAwait(false);
     }
 
-    private static async Task<JulgamentoDeRecursoParaABancaDto> MontarRespostaAsync(ObterJulgamentoDeRecursoDaBancaQuery query,
+    // A banca que não pode julgar o recurso recebe a resposta de quem não tem permissão, e nada do julgamento vai na resposta.
+    private static async Task<Result<JulgamentoDeRecursoParaABancaDto>> ResponderAsync(ObterJulgamentoDeRecursoDaBancaQuery query,
         JulgamentoDeRecurso julgamento, MontagemDaAtuacaoNoJulgamento montagem, IVerificadorDeAcesso verificador, DateTimeOffset agora,
         ICifradorDeTextoSensivel cifrador, CancellationToken cancellationToken)
     {
-        CondicoesDoJulgamento condicoes = await montagem.MontarAsync(julgamento, query.AtoAutorizado.Vinculos.BancaId, agora, cancellationToken).ConfigureAwait(false);
+        CondicoesDoJulgamento condicoes = await montagem
+            .MontarAsync(julgamento, query.AtoAutorizado.Vinculos.BancaId, agora, cancellationToken).ConfigureAwait(false);
+        return condicoes.BancaImpedida
+            ? Result<JulgamentoDeRecursoParaABancaDto>.Failure(AcessoAoProcesso.NaoEncontrado())
+            : Result<JulgamentoDeRecursoParaABancaDto>.Success(await MontarRespostaAsync(
+                query, julgamento, (montagem, condicoes), verificador, agora, cifrador, cancellationToken).ConfigureAwait(false));
+    }
+
+    private static async Task<JulgamentoDeRecursoParaABancaDto> MontarRespostaAsync(ObterJulgamentoDeRecursoDaBancaQuery query,
+        JulgamentoDeRecurso julgamento, (MontagemDaAtuacaoNoJulgamento Montagem, CondicoesDoJulgamento Condicoes) montado,
+        IVerificadorDeAcesso verificador, DateTimeOffset agora, ICifradorDeTextoSensivel cifrador, CancellationToken cancellationToken)
+    {
+        (MontagemDaAtuacaoNoJulgamento montagem, CondicoesDoJulgamento condicoes) = montado;
         IReadOnlyList<MotivoDeDecisaoDoProcesso> daVersao = await montagem
             .ListarMotivosAsync(julgamento, condicoes.NumeroDaVersaoRegente, cancellationToken).ConfigureAwait(false);
         bool conduz = await ConduzAsync(verificador, query, condicoes, cancellationToken).ConfigureAwait(false);

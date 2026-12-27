@@ -13,8 +13,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
 using Wolverine.Attributes;
 
 /// <summary>
-/// A lista de julgamentos da banca. O acesso ao ato já foi decidido na borda. Nada é decifrado e nenhum dado da pessoa que
-/// recorreu é lido.
+/// A lista de julgamentos da banca. O acesso ao ato já foi decidido na borda. Os julgamentos que a banca não pode julgar ficam
+/// de fora. Nada é decifrado, e da pessoa que recorreu só a inscrição é usada, para essa conferência.
 /// </summary>
 public static class ListarJulgamentosDeRecursoDaBancaQueryHandler
 {
@@ -29,16 +29,29 @@ public static class ListarJulgamentosDeRecursoDaBancaQueryHandler
         ArgumentNullException.ThrowIfNull(montagem);
         ArgumentNullException.ThrowIfNull(relogio);
         DateTimeOffset agora = relogio.GetUtcNow().TruncadoEmMicrossegundos();
+        IReadOnlyList<JulgamentoDeRecurso> daBanca = await julgamentos
+            .ListarEncaminhadosABancaAsync(query.ProcessoSeletivoId, query.BancaId, cancellationToken).ConfigureAwait(false);
+        IReadOnlyDictionary<Guid, ImpedimentoDaBanca> impedimentos = await montagem
+            .ConferirImpedimentoAsync(query.BancaId, daBanca, agora, cancellationToken).ConfigureAwait(false);
         PaginaDeJulgamentos pagina = await julgamentos.ListarDaBancaAsync(query.ProcessoSeletivoId, query.BancaId,
-            new(query.Situacao, agora), query.Pagina, cancellationToken).ConfigureAwait(false);
+            Filtro(query, daBanca, impedimentos, agora), query.Pagina, cancellationToken).ConfigureAwait(false);
         IReadOnlyList<JulgamentoDeRecursoDaBancaDto> itens = await ItensAsync(
-            query, pagina, prazos, montagem, agora, cancellationToken).ConfigureAwait(false);
+            query, pagina, impedimentos, prazos, montagem, agora, cancellationToken).ConfigureAwait(false);
         return new(itens, pagina.Anterior, pagina.Proximo, pagina.Total);
     }
 
+    private static FiltroDaListaDeJulgamentos Filtro(ListarJulgamentosDeRecursoDaBancaQuery query,
+        IReadOnlyList<JulgamentoDeRecurso> daBanca, IReadOnlyDictionary<Guid, ImpedimentoDaBanca> impedimentos, DateTimeOffset agora) =>
+        new(query.Situacao, agora)
+        {
+            SoEstes = [.. daBanca.Select(static julgamento => julgamento.Id)
+                .Where(id => impedimentos.GetValueOrDefault(id) != ImpedimentoDaBanca.Impedida)],
+        };
+
     // A situação vale no instante da primeira página; com quem está o recurso, como está agora.
     private static async Task<IReadOnlyList<JulgamentoDeRecursoDaBancaDto>> ItensAsync(
-        ListarJulgamentosDeRecursoDaBancaQuery query, PaginaDeJulgamentos pagina, IPrazoDeRecursoRepository prazos,
+        ListarJulgamentosDeRecursoDaBancaQuery query, PaginaDeJulgamentos pagina,
+        IReadOnlyDictionary<Guid, ImpedimentoDaBanca> impedimentos, IPrazoDeRecursoRepository prazos,
         MontagemDaAtuacaoNoJulgamento montagem, DateTimeOffset agora, CancellationToken cancellationToken)
     {
         IReadOnlyDictionary<Guid, PrazoDaDecisaoRecorrida> prazoDasDecisoes = await prazos.ObterPrazosDasDecisoesAsync(
@@ -52,7 +65,8 @@ public static class ListarJulgamentosDeRecursoDaBancaQueryHandler
         return
         [
             .. pagina.Itens.Select(julgamento => ComAtribuicao(Item(julgamento, prazoDasDecisoes, pagina.Instante,
-                deUmaSoPessoa.Contains(Encaminhamento(julgamento).VersaoRegenteId)), julgamento, designacaoId)),
+                impedimentos.GetValueOrDefault(julgamento.Id) == ImpedimentoDaBanca.Nenhum
+                    && deUmaSoPessoa.Contains(Encaminhamento(julgamento).VersaoRegenteId)), julgamento, designacaoId)),
         ];
     }
 

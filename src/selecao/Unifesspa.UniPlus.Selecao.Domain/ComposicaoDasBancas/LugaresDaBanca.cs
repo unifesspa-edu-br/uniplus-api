@@ -131,6 +131,16 @@ public sealed class LugaresDaBanca
     }
 
     /// <summary>
+    /// Se alguma das pessoas atua na banca no instante, como titular que não está substituído ou como quem substitui.
+    /// </summary>
+    internal bool TemEmExercicioAlgumaDe(IReadOnlyCollection<PessoaDaBanca> pessoas) =>
+        _vigentes.Where(EstaEmExercicio).Any(designacao => pessoas.Any(designacao.Pessoa.EhAMesmaPessoaQue));
+
+    private bool EstaEmExercicio(DesignacaoNaBanca designacao) =>
+        (EhTitular(designacao) && SubstituicaoDe(designacao) is null)
+        || _substituicoesEmCurso.Exists(substituicao => substituicao.DesignacaoSubstitutaId == designacao.Id);
+
+    /// <summary>
     /// O lugar por onde vota quem exerce a presidência: o da titular ou, enquanto ela é substituída, o do vice; nulo quando
     /// ninguém a exerce.
     /// </summary>

@@ -20,22 +20,42 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </summary>
 public sealed class MontagemDaAtuacaoNoJulgamento(ConfiguracaoVigenteDoProcesso versoes, IPrazoDeRecursoRepository prazos,
     IComposicaoDaBancaRepository composicoes, IDesignacoesDeQuemAvaliaRepository designacoes,
-    IMotivoDeDecisaoDoProcessoRepository motivos, IUserContext usuario)
+    IMotivoDeDecisaoDoProcessoRepository motivos, IUserContext usuario, QuemAvaliouAPessoa quemAvaliou)
 {
+    // A versão publicada não muda, e um pedido a consulta mais de uma vez.
+    private readonly Dictionary<Guid, ConfiguracaoVigente> _regentes = [];
+
     // Os lugares são os da banca de quem age, conferida no acesso, para o julgamento recusar a que não é a do
     // encaminhamento; a regra de deliberação é a da banca do encaminhamento.
     internal async Task<CondicoesDoJulgamento> MontarAsync(
         JulgamentoDeRecurso julgamento, Guid bancaId, DateTimeOffset instante, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(julgamento);
-        EncaminhamentoDoRecurso encaminhamento = julgamento.EncaminhamentoAtual
-            ?? throw new InvalidOperationException($"O julgamento {julgamento.Id} não foi encaminhado a uma banca.");
+        EncaminhamentoDoRecurso encaminhamento = EncaminhamentoDe(julgamento);
         ConfiguracaoVigente regente = await LerRegenteAsync(julgamento.ProcessoSeletivoId, encaminhamento.VersaoRegenteId, cancellationToken).ConfigureAwait(false);
         DateTimeOffset fimDoPrazo = await LerFimDoPrazoAsync(julgamento, cancellationToken).ConfigureAwait(false);
-        AtuacaoNoJulgamento? atuacao = BancaQueJulga(regente.Configuracao, encaminhamento.BancaId) is { Regra: { } regra } banca
-            ? await MontarAtuacaoAsync(bancaId, regra, banca.Distribuicao, fimDoPrazo, instante, cancellationToken).ConfigureAwait(false)
+        ImpedimentoDaBanca impedimento = (await ConferirImpedimentoAsync(bancaId, [julgamento], instante, cancellationToken)
+            .ConfigureAwait(false)).GetValueOrDefault(julgamento.Id);
+        AtuacaoNoJulgamento? atuacao = impedimento == ImpedimentoDaBanca.Nenhum && BancaQueJulga(regente.Configuracao, encaminhamento.BancaId) is { } banca
+            ? await MontarAtuacaoAsync(bancaId, banca, fimDoPrazo, instante, cancellationToken).ConfigureAwait(false)
             : null;
-        return new(regente.NumeroDaVersao, fimDoPrazo, atuacao);
+        return new(regente.NumeroDaVersao, fimDoPrazo, atuacao) { BancaImpedida = impedimento == ImpedimentoDaBanca.Impedida };
+    }
+
+    /// <summary>
+    /// Para cada julgamento em que a banca declara o impedimento de quem avaliou, se ela pode julgá-lo; os demais ficam fora do
+    /// resultado. Os julgamentos precisam vir com os encaminhamentos.
+    /// </summary>
+    internal async Task<IReadOnlyDictionary<Guid, ImpedimentoDaBanca>> ConferirImpedimentoAsync(
+        Guid bancaId, IReadOnlyList<JulgamentoDeRecurso> julgamentos, DateTimeOffset instante, CancellationToken cancellationToken)
+    {
+        List<DecisaoAConferir> queDeclaram = await ComImpedimentoDeclaradoAsync(julgamentos, cancellationToken).ConfigureAwait(false);
+        if (queDeclaram.Count == 0) { return new Dictionary<Guid, ImpedimentoDaBanca>(); }
+
+        IReadOnlyDictionary<Guid, QuemAvaliou> quem = await quemAvaliou.ObterAsync(queDeclaram, cancellationToken).ConfigureAwait(false);
+        LugaresDaBanca lugares = await LerLugaresAsync(bancaId, instante, cancellationToken).ConfigureAwait(false);
+        return queDeclaram.ToDictionary(
+            static decisao => decisao.Julgamento.Id, decisao => Impedimento(quem[decisao.Julgamento.Id], lugares));
     }
 
     /// <summary>
@@ -69,24 +89,55 @@ public sealed class MontagemDaAtuacaoNoJulgamento(ConfiguracaoVigenteDoProcesso 
 
     private PessoaDaBanca QuemAtua() => GravacaoDaComposicao.Autor(usuario, usuario.NomeCompleto);
 
+    private static EncaminhamentoDoRecurso EncaminhamentoDe(JulgamentoDeRecurso julgamento) =>
+        julgamento.EncaminhamentoAtual
+            ?? throw new InvalidOperationException($"O julgamento {julgamento.Id} não foi encaminhado a uma banca.");
+
     // A versão que rege o julgamento é publicada e não muda. Se não se deixa ler, é defeito.
     private async Task<ConfiguracaoVigente> LerRegenteAsync(Guid processoSeletivoId, Guid versaoRegenteId, CancellationToken cancellationToken)
     {
+        if (_regentes.TryGetValue(versaoRegenteId, out ConfiguracaoVigente? jaLida)) { return jaLida; }
+
         Result<ConfiguracaoVigente> lida = await versoes.LerDaVersaoAsync(processoSeletivoId, versaoRegenteId, cancellationToken).ConfigureAwait(false);
-        return lida.Value
+        return _regentes[versaoRegenteId] = lida.Value
             ?? throw new InvalidOperationException($"A versão {versaoRegenteId}, que rege o julgamento, não pôde ser lida ({lida.Error?.Code}).");
     }
+
+    private async Task<List<DecisaoAConferir>> ComImpedimentoDeclaradoAsync(
+        IReadOnlyList<JulgamentoDeRecurso> julgamentos, CancellationToken cancellationToken)
+    {
+        List<DecisaoAConferir> declaram = [];
+        foreach (JulgamentoDeRecurso julgamento in julgamentos)
+        {
+            EncaminhamentoDoRecurso encaminhamento = EncaminhamentoDe(julgamento);
+            ConfiguracaoVigente regente = await LerRegenteAsync(
+                julgamento.ProcessoSeletivoId, encaminhamento.VersaoRegenteId, cancellationToken).ConfigureAwait(false);
+            if (Declarada(regente.Configuracao, encaminhamento.BancaId) is { ImpedeQuemAvaliouDeJulgarORecurso: true })
+            {
+                declaram.Add(new(julgamento, encaminhamento.VersaoRegenteId, regente.Configuracao));
+            }
+        }
+
+        return declaram;
+    }
+
+    private static ImpedimentoDaBanca Impedimento(QuemAvaliou quem, LugaresDaBanca lugares) => quem switch
+    {
+        _ when quem.IntegraABanca(lugares) => ImpedimentoDaBanca.Impedida,
+        { EhConhecido: false } => ImpedimentoDaBanca.SemSaberQuemAvaliou,
+        _ => ImpedimentoDaBanca.Nenhum,
+    };
 
     private async Task<DateTimeOffset> LerFimDoPrazoAsync(JulgamentoDeRecurso julgamento, CancellationToken cancellationToken) =>
         julgamento.FimDoPrazo(await prazos.ObterPrazosDasDecisoesAsync(
             [.. julgamento.Recursos.Select(static recurso => recurso.DecisaoRecorridaId)], cancellationToken).ConfigureAwait(false));
 
-    private async Task<AtuacaoNoJulgamento> MontarAtuacaoAsync(Guid bancaId, RegraDeDeliberacao regra,
-        DistribuicaoDosCadastrosDaBanca distribuicao, DateTimeOffset fimDoPrazo, DateTimeOffset instante, CancellationToken cancellationToken)
+    private async Task<AtuacaoNoJulgamento> MontarAtuacaoAsync(
+        Guid bancaId, BancaDeclarada banca, DateTimeOffset fimDoPrazo, DateTimeOffset instante, CancellationToken cancellationToken)
     {
         PessoaDaBanca pessoa = QuemAtua();
         LugaresDaBanca lugares = await LerLugaresAsync(bancaId, instante, cancellationToken).ConfigureAwait(false);
-        AtuacaoNoJulgamento atuacao = new(new(pessoa, lugares, regra, instante), fimDoPrazo) { Distribuicao = distribuicao };
+        AtuacaoNoJulgamento atuacao = new(new(pessoa, lugares, banca.Regra!, instante), fimDoPrazo) { Distribuicao = banca.Distribuicao };
         return atuacao.UmaSoPessoaDecide
             ? atuacao with
             {
@@ -98,14 +149,13 @@ public sealed class MontagemDaAtuacaoNoJulgamento(ConfiguracaoVigenteDoProcesso 
     private async Task<LugaresDaBanca> LerLugaresAsync(Guid bancaId, DateTimeOffset instante, CancellationToken cancellationToken) =>
         LugaresDaBanca.Em(await composicoes.ObterDaBancaAsync(bancaId, cancellationToken).ConfigureAwait(false), instante);
 
-    /// <summary>
-    /// A regra com que a banca delibera, quando o sistema sabe aplicá-la. Fica de fora a banca que a versão regente não tem e a
-    /// que impede quem avaliou de julgar o recurso, porque ainda não se sabe quem avaliou.
-    /// </summary>
+    /// <summary>A banca com a regra de deliberação que o sistema sabe aplicar; fica de fora a que a versão regente não tem.</summary>
     private static BancaDeclarada? BancaQueJulga(ConfiguracaoPublicada configuracao, Guid bancaId)
     {
-        BancaDeclarada? banca = BancasDeclaradasNaConfiguracao.Das(configuracao).FirstOrDefault(declarada => declarada.Id == bancaId);
-        return banca is { Regra: { } regra, ImpedeQuemAvaliouDeJulgarORecurso: not true }
-            && (regra.AtoIndividualSemVotacao || ContagemDosVotos.Atende(regra)) ? banca : null;
+        BancaDeclarada? banca = Declarada(configuracao, bancaId);
+        return banca is { Regra: { } regra } && (regra.AtoIndividualSemVotacao || ContagemDosVotos.Atende(regra)) ? banca : null;
     }
+
+    private static BancaDeclarada? Declarada(ConfiguracaoPublicada configuracao, Guid bancaId) =>
+        BancasDeclaradasNaConfiguracao.Das(configuracao).FirstOrDefault(declarada => declarada.Id == bancaId);
 }

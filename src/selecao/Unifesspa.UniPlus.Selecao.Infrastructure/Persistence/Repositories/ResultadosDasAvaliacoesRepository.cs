@@ -16,6 +16,12 @@ internal sealed class ResultadosDasAvaliacoesRepository(UniPlusDbContext context
         contexto.ResultadosDasAvaliacoes.AddRange(resultados);
     }
 
+    public Task<bool> NaoConcluiuOEnvioAsync(Guid inscricaoId, Guid convocacaoId, CancellationToken cancellationToken) =>
+        contexto.ResultadosDasAvaliacoes.AnyAsync(
+            resultado => resultado.InscricaoId == inscricaoId && resultado.ConvocacaoId == convocacaoId
+                && resultado.Origem == OrigemDoResultadoDaAvaliacao.SemEnvio,
+            cancellationToken);
+
     public async Task<IReadOnlyList<ResultadoPublicadoDaAvaliacao>> ListarDoAtoAsync(
         Guid processoSeletivoId, Guid atoId, IReadOnlyCollection<Guid> inscricaoIds, CancellationToken cancellationToken)
     {

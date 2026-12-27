@@ -4,6 +4,7 @@ using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
+using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.AtribuicaoDosCadastros;
 using Unifesspa.UniPlus.Selecao.Application.Services.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
@@ -36,18 +37,28 @@ public static class ListarPessoasQuePodemReceberORecursoQueryHandler
             .ObterAsync(query.ProcessoSeletivoId, query.AtoAutorizado.Vinculos.BancaId, query.JulgamentoId, cancellationToken).ConfigureAwait(false);
         return julgamento is null
             ? Result<IReadOnlyList<PessoaQuePodeReceberORecursoDto>>.Failure(JulgamentoDeRecursoErrors.JulgamentoNaoEncontrado())
-            : Result<IReadOnlyList<PessoaQuePodeReceberORecursoDto>>.Success(await ListarAsync(
-                julgamento, query.AtoAutorizado.Vinculos.BancaId, montagem, doDestino, composicoes, relogio.GetUtcNow(), cancellationToken)
-                .ConfigureAwait(false));
+            : await ResponderAsync(julgamento, query.AtoAutorizado.Vinculos.BancaId, montagem, doDestino, composicoes, relogio.GetUtcNow(),
+                cancellationToken).ConfigureAwait(false);
     }
 
-    private static async Task<IReadOnlyList<PessoaQuePodeReceberORecursoDto>> ListarAsync(JulgamentoDeRecurso julgamento, Guid bancaId,
-        MontagemDaAtuacaoNoJulgamento montagem, ConferenciaDoDestino doDestino, IComposicaoDaBancaRepository composicoes,
+    // A banca que não pode julgar o recurso recebe a resposta de quem não tem permissão.
+    private static async Task<Result<IReadOnlyList<PessoaQuePodeReceberORecursoDto>>> ResponderAsync(JulgamentoDeRecurso julgamento,
+        Guid bancaId, MontagemDaAtuacaoNoJulgamento montagem, ConferenciaDoDestino doDestino, IComposicaoDaBancaRepository composicoes,
         DateTimeOffset agora, CancellationToken cancellationToken)
     {
         CondicoesDoJulgamento condicoes = await montagem.MontarAsync(julgamento, bancaId, agora, cancellationToken).ConfigureAwait(false);
-        if (condicoes.Atuacao is not { } atuacao) { return []; }
+        if (condicoes.BancaImpedida) { return Result<IReadOnlyList<PessoaQuePodeReceberORecursoDto>>.Failure(AcessoAoProcesso.NaoEncontrado()); }
 
+        return Result<IReadOnlyList<PessoaQuePodeReceberORecursoDto>>.Success(condicoes.Atuacao is { } atuacao
+            ? await DestinosAsync((julgamento, atuacao), bancaId, doDestino, composicoes, agora, cancellationToken).ConfigureAwait(false)
+            : []);
+    }
+
+    private static async Task<IReadOnlyList<PessoaQuePodeReceberORecursoDto>> DestinosAsync(
+        (JulgamentoDeRecurso Julgamento, AtuacaoNoJulgamento Atuacao) montado, Guid bancaId, ConferenciaDoDestino doDestino,
+        IComposicaoDaBancaRepository composicoes, DateTimeOffset agora, CancellationToken cancellationToken)
+    {
+        (JulgamentoDeRecurso julgamento, AtuacaoNoJulgamento atuacao) = montado;
         IReadOnlyList<DesignacaoNaBanca> semInscricao = await doDestino
             .ListarSemInscricaoAsync(julgamento.ProcessoSeletivoId, bancaId, agora, cancellationToken).ConfigureAwait(false);
         ComposicaoDaBanca composicao = await composicoes.ObterDaBancaAsync(bancaId, cancellationToken).ConfigureAwait(false);

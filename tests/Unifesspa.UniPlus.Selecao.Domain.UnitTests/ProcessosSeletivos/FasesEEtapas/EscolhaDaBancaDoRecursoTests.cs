@@ -5,6 +5,7 @@ using AwesomeAssertions;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
@@ -61,6 +62,40 @@ public sealed class EscolhaDaBancaDoRecursoTests
         EtapaProcesso etapa = decide.Criar();
 
         Possiveis(FaseComRecurso(Codigo, DaHeteroidentificacao, false, _dedicada).Criar(), Da(etapa), etapa).Should().Equal(daEtapa.Id);
+    }
+
+    [Fact(DisplayName = "As avaliadoras da decisão são as bancas que avaliaram o item, sem a banca de recursos que o julga")]
+    public void Avaliadoras_DaDecisaoDaFase()
+    {
+        FaseCronograma fase = FaseComRecurso(Codigo, DaHeteroidentificacao, false, _avaliadora, _outraAvaliadora, _dedicada).Criar();
+
+        AvaliadorasDe(fase, Contestada(LugarDaDecisao.DaFase(fase.TipoFaseOrigemId)))
+            .Should().BeEquivalentTo([_avaliadora.Id, _outraAvaliadora.Id]);
+    }
+
+    [Fact(DisplayName = "A homologação das inscrições é avaliada pela banca de homologação da fase, mesmo com banca de recursos")]
+    public void Avaliadoras_DaHomologacao()
+    {
+        BancaRequerida daHomologacao = BancasDeTeste.DaHomologacaoDasInscricoesDaFase();
+        FaseCronograma fase = FaseCronograma.Criar(
+            Chave("fase"),
+            OrigensDoTipoDeFaseDeTeste.Da(Guid.CreateVersion7(), "RESULTADO_FINAL", OrigemDataFase.NoEdital, agrupaEtapas: true,
+                permitePedidoDeReenvio: false, coletaInscricao: true, coletaSolicitacaoIsencao: false),
+            new DecisoesDeCronogramaDaFase(1, DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch.AddDays(30), UnidadesDeTeste.Ceps),
+            HomologacaoDasInscricoesDeTeste.PublicacoesDaFaseQueHomologaComRecurso(),
+            bancasRequeridas: [daHomologacao, BancasDeTeste.DeRecursosDaFase()]).Value!;
+
+        AvaliadorasDe(fase, DecisaoContestada.Criar(LugarDaDecisao.DaFase(fase.TipoFaseOrigemId),
+                TipoMotivoDeDecisao.HomologacaoDasInscricoes, alvo: null, chamadaId: Guid.CreateVersion7()))
+            .Should().Equal(daHomologacao.Id);
+    }
+
+    [Fact(DisplayName = "Decisão que nenhum item tomou não tem avaliadora")]
+    public void Avaliadoras_DecisaoQueNaoCorresponde()
+    {
+        FaseCronograma fase = FaseComRecurso(Codigo, DaHeteroidentificacao, false, _avaliadora, _dedicada).Criar();
+
+        AvaliadorasDe(fase, Contestada(LugarDaDecisao.DaFase(Guid.CreateVersion7()))).Should().BeEmpty();
     }
 
     [Fact(DisplayName = "Sem item com a mesma fase, o mesmo tipo e o mesmo alvo, nenhuma banca é possível")]
@@ -227,6 +262,10 @@ public sealed class EscolhaDaBancaDoRecursoTests
         FaseCronograma fase = FaseComRecurso(Codigo, DaHeteroidentificacao, false, bancas).Criar();
         return Possiveis(fase, Contestada(LugarDaDecisao.DaFase(fase.TipoFaseOrigemId)));
     }
+
+    private static IReadOnlySet<Guid> AvaliadorasDe(FaseCronograma fase, DecisaoContestada contestada) =>
+        EscolhaDaBancaDoRecurso.AvaliadorasDaDecisao(
+            new(ConfiguracaoPublicadaDeTeste.Localidade, null, [fase]), new([], [], null), contestada);
 
     private static IReadOnlyList<Guid> Possiveis(FaseCronograma fase, DecisaoContestada contestada, params EtapaProcesso[] etapas) =>
         EscolhaDaBancaDoRecurso.BancasPossiveis(

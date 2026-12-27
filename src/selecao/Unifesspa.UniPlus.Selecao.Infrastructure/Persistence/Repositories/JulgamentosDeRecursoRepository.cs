@@ -94,6 +94,13 @@ internal sealed class JulgamentosDeRecursoRepository(
             .ToHashSetAsync(cancellationToken).ConfigureAwait(false);
     }
 
+    public async Task<IReadOnlyList<JulgamentoDeRecurso>> ListarEncaminhadosABancaAsync(
+        Guid processoSeletivoId, Guid bancaId, CancellationToken cancellationToken = default) =>
+        await EncaminhadosABanca(processoSeletivoId, bancaId).AsNoTracking()
+            .Include(static julgamento => julgamento.Encaminhamentos)
+            .AsSingleQuery()
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
     public async Task<PaginaDeJulgamentos> ListarDaBancaAsync(Guid processoSeletivoId, Guid bancaId, FiltroDaListaDeJulgamentos filtro,
         PaginaPedida pagina, CancellationToken cancellationToken = default)
     {
@@ -101,7 +108,8 @@ internal sealed class JulgamentosDeRecursoRepository(
         ArgumentNullException.ThrowIfNull(pagina);
         DateTimeOffset instante = (ChaveDeContinuacao.InstanteCongelado(pagina.AfterSortKey, colunas: 0)
             ?? filtro.InstanteSeForAPrimeiraPagina).ToUniversalTime();
-        IQueryable<JulgamentoDeRecurso> filtrados = NaSituacao(DaBanca(processoSeletivoId, bancaId), filtro.Situacao, instante);
+        IQueryable<JulgamentoDeRecurso> filtrados = NaSituacao(
+            SoOsJulgamentos(DaBanca(processoSeletivoId, bancaId), filtro.SoEstes), filtro.Situacao, instante);
         OrderedKeysetPage<JulgamentoDeRecurso> lida = await CursorKeyset.ApplyAsync(filtrados, CondicoesDe(filtro.Situacao, instante),
             pagina.AfterSortKey, pagina.AfterId, pagina.Limit, pagina.Direction, cancellationToken).ConfigureAwait(false);
         int? total = pagina.IncluirTotal ? await filtrados.CountAsync(cancellationToken).ConfigureAwait(false) : null;
@@ -152,6 +160,10 @@ internal sealed class JulgamentosDeRecursoRepository(
 
     private static CondicoesDoFiltro CondicoesDe(SituacaoDoJulgamento? situacao, DateTimeOffset instante) =>
         CondicoesDoFiltro.De(ParteDoFiltro.De(situacao?.Codigo())).CongeladasEm(instante);
+
+    private static IQueryable<JulgamentoDeRecurso> SoOsJulgamentos(
+        IQueryable<JulgamentoDeRecurso> julgamentos, IReadOnlyCollection<Guid>? soEstes) =>
+        soEstes is null ? julgamentos : julgamentos.Where(julgamento => soEstes.Contains(julgamento.Id));
 
     // As mesmas três situações que o julgamento calcula, escritas como condição da consulta.
     private IQueryable<JulgamentoDeRecurso> NaSituacao(

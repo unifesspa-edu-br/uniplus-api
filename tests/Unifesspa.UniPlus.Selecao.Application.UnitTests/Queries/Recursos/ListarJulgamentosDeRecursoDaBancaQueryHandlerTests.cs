@@ -99,7 +99,9 @@ public sealed class ListarJulgamentosDeRecursoDaBancaQueryHandlerTests
 
         (resultado.Items.Count, resultado.Anterior, resultado.Proximo, resultado.Total).Should().Be((0, anterior, proximo, 7));
         await _julgamentos.Received(1).ListarDaBancaAsync(_cenario.Julgamento.ProcessoSeletivoId, CenarioDaBancaQueJulga.BancaId,
-            new FiltroDaListaDeJulgamentos(SituacaoDoJulgamento.Decidido, _relogio.GetUtcNow()), Pedida, Arg.Any<CancellationToken>());
+            Arg.Is<FiltroDaListaDeJulgamentos>(filtro => filtro.Situacao == SituacaoDoJulgamento.Decidido
+                && filtro.InstanteSeForAPrimeiraPagina == _relogio.GetUtcNow() && filtro.SoEstes!.Count == 0),
+            Pedida, Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "A situação de cada item é a do instante da primeira página, mesmo com o prazo já encerrado no relógio")]
@@ -150,6 +152,43 @@ public sealed class ListarJulgamentosDeRecursoDaBancaQueryHandlerTests
 
         await _cenario.Processos.Received(1).ObterVersaoDoProcessoAsync(
             _cenario.Julgamento.ProcessoSeletivoId, _cenario.VersaoRegente.Id, Arg.Any<CancellationToken>());
+    }
+
+    [Fact(DisplayName = "O julgamento de quem um integrante avaliou fica fora das páginas e do total, e o dos demais permanece")]
+    public async Task Impedido_ForaDaConsulta()
+    {
+        _cenario = CenarioDaBancaQueJulga.DeUmaChamada();
+        JulgamentoDeRecurso deOutraPessoa = JulgamentoDeRecurso.Abrir(
+            _cenario.Julgamento.ProcessoSeletivoId, Guid.CreateVersion7(), _cenario.Julgamento.Contestada, BancaDeTeste.Dia(0));
+        deOutraPessoa.Encaminhar(CenarioDaBancaQueJulga.BancaId, _cenario.VersaoRegente.Id, BancaDeTeste.Dia(0));
+        _julgamentos.ListarEncaminhadosABancaAsync(_cenario.Julgamento.ProcessoSeletivoId, CenarioDaBancaQueJulga.BancaId, Arg.Any<CancellationToken>())
+            .Returns([_cenario.Julgamento, deOutraPessoa]);
+        _cenario.AnalisesDaChamada((_cenario.Julgamento.InscricaoId, [_cenario.Vice.Pessoa]), (deOutraPessoa.InscricaoId, [new("emissor", "de-fora")]));
+        NaBanca(new PaginaDeJulgamentos([], null, null, 1, _relogio.GetUtcNow()));
+
+        await ListarAsync();
+
+        await _julgamentos.Received(1).ListarDaBancaAsync(_cenario.Julgamento.ProcessoSeletivoId, CenarioDaBancaQueJulga.BancaId,
+            Arg.Is<FiltroDaListaDeJulgamentos>(filtro => filtro.SoEstes!.SequenceEqual(new[] { deOutraPessoa.Id })),
+            Pedida, Arg.Any<CancellationToken>());
+    }
+
+    [Fact(DisplayName = "Sem o registro de quem avaliou, o item permanece na lista sem indicar quem decide nem atribuição")]
+    public async Task SemRegistroDeQuemAvaliou_SemAtribuicao()
+    {
+        _cenario = CenarioDaBancaQueJulga.DeUmaChamada(umaSoPessoa: true);
+        foreach (RecursoDoJulgamento recurso in _cenario.Julgamento.Recursos)
+        {
+            _prazoDasDecisoes[recurso.DecisaoRecorridaId] = new(Fim, _cenario.VersaoRegente.Id);
+        }
+
+        _julgamentos.ListarEncaminhadosABancaAsync(_cenario.Julgamento.ProcessoSeletivoId, CenarioDaBancaQueJulga.BancaId, Arg.Any<CancellationToken>())
+            .Returns([_cenario.Julgamento]);
+        NaBanca(_cenario.Julgamento);
+
+        JulgamentoDeRecursoDaBancaDto item = (await ListarAsync()).Items.Should().ContainSingle().Subject;
+
+        (item.DecididoPorUmaPessoa, item.Atribuicao).Should().Be((false, null));
     }
 
     private async Task ConferirAtribuicaoAsync(string situacao)

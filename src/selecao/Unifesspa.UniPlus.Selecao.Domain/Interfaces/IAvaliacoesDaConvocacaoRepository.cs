@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>As avaliações que cada banca faz das convocações que recebeu e o histórico de quem ficou com cada uma.</summary>
 public interface IAvaliacoesDaConvocacaoRepository
@@ -45,6 +46,17 @@ public interface IAvaliacoesDaConvocacaoRepository
     /// <summary>As avaliações das inscrições informadas na chamada, em todas as bancas, sem as carregar para alterar.</summary>
     Task<IReadOnlyList<AvaliacaoNaAnalise>> ListarDasInscricoesAsync(
         ChamadaAvaliada chamada, IReadOnlyCollection<Guid> inscricaoIds, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// As pessoas que avaliaram cada uma das avaliações informadas: quem assinou parecer, mesmo substituído depois, e quem
+    /// integrou a banca em alguma votação encerrada, tenha ou não votado. A avaliação sem nenhum desses registros não consta.
+    /// Nada é decifrado.
+    /// </summary>
+    /// <remarks>
+    /// O vínculo entre a pessoa e a avaliação é dado pessoal protegido: não vai a resposta, mensagem, evento nem log.
+    /// </remarks>
+    Task<ILookup<Guid, PessoaDaBanca>> ListarQuemAvaliouAsync(
+        IReadOnlyCollection<Guid> avaliacaoIds, CancellationToken cancellationToken);
 
     /// <summary>Os pareceres informados com os documentos, numa leitura só, sem os carregar para alterar.</summary>
     Task<IReadOnlyList<ParecerDaBanca>> ListarPareceresAsync(IReadOnlyCollection<Guid> parecerIds, CancellationToken cancellationToken);

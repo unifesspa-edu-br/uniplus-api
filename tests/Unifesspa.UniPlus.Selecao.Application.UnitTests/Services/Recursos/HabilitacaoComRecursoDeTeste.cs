@@ -30,9 +30,13 @@ internal sealed class HabilitacaoComRecursoDeTeste
     internal Guid Fase { get; private set; }
 
     /// <summary>Uma configuração nova, com a banca de recursos da fase como o teste pedir.</summary>
-    internal ConfiguracaoPublicada Publicar(bool impede = false, string modalidadeAtendida = "LB_PPI")
+    /// <param name="idDaBanca">O identificador da banca de recursos da fase; nulo gera um.</param>
+    /// <param name="regra">A regra de deliberação dela; nula é a de três integrantes com votação.</param>
+    internal ConfiguracaoPublicada Publicar(
+        bool impede = false, string modalidadeAtendida = "LB_PPI", Guid? idDaBanca = null, RegraDeDeliberacao? regra = null)
     {
-        BancaRequerida daFase = BancaRequerida.Criar(Chave("recursos_da_fase"), TiposDeBancaCopiadosDeTeste.DeRecursos(), [], BancasDeTeste.Regra());
+        BancaRequerida daFase = BancaRequerida.ReconstruirDosDadosSalvos(Chave("recursos_da_fase"), idDaBanca ?? Guid.CreateVersion7(),
+            TiposDeBancaCopiadosDeTeste.DeRecursos(), [], regra ?? BancasDeTeste.Regra());
         daFase.DeclararImpedimentoDeQuemAvaliou(impede);
         EtapaProcesso[] etapas =
         [

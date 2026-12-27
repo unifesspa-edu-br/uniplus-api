@@ -13,7 +13,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos.Julgamento;
 /// <summary>
 /// Entrega à banca o julgamento em que ela vai atuar. Trava o processo e a banca, lê o instante do ato e só então confere, uma
 /// condição de cada vez, porque cada uma depende da anterior: a versão que autorizou o ato ainda vigora, a pessoa ainda está
-/// autorizada, o julgamento é desta banca e o sistema sabe aplicar a regra dela. Nada é decifrado antes das duas primeiras.
+/// autorizada, o julgamento é desta banca, a banca pode julgar o recurso daquela pessoa e o sistema sabe aplicar a regra dela.
+/// Nada é decifrado antes das duas primeiras.
 /// </summary>
 /// <remarks>
 /// A trava do processo é a exclusiva porque a compartilhada deixaria o ato correr junto com a chegada de outro recurso, que muda
@@ -70,6 +71,8 @@ public sealed class JulgamentoSobTrava(
         if (julgamento is null) { return Result<AtoNoJulgamento>.Failure(JulgamentoDeRecursoErrors.JulgamentoNaoEncontrado()); }
 
         CondicoesDoJulgamento condicoes = await montagem.MontarAsync(julgamento, alvo.BancaId, instante, cancellationToken).ConfigureAwait(false);
+        if (condicoes.BancaImpedida) { return Result<AtoNoJulgamento>.Failure(AcessoAoProcesso.NaoEncontrado()); }
+
         return condicoes.Atuacao is { } atuacao
             ? Result<AtoNoJulgamento>.Success(new(julgamento, atuacao, condicoes.NumeroDaVersaoRegente))
             : Result<AtoNoJulgamento>.Failure(JulgamentoDeRecursoErrors.DeliberacaoNaoSuportada());

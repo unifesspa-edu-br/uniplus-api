@@ -32783,7 +32783,7 @@
       ],
       "oQueAconteceu": [
         "O edital declara, para esta banca, uma forma de decidir que o sistema ainda não sabe aplicar. Nada foi registrado.",
-        "Isso também acontece quando a banca impede quem avaliou de julgar o recurso, ou quando ela não consta da versão do edital que rege o julgamento."
+        "Isso também acontece quando a banca impede quem avaliou de julgar o recurso e o sistema não tem o registro de quem avaliou, ou quando ela não consta da versão do edital que rege o julgamento."
       ],
       "comoResolver": [
         "Avise a equipe técnica do Uni+, informando o processo seletivo e a banca. Repetir a operação não resolve."

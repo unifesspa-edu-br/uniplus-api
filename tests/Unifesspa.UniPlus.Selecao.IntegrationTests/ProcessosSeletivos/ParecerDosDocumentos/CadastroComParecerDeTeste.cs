@@ -26,8 +26,12 @@ internal sealed class CadastroComParecerDeTeste
     private const string Familia = "FAMILIA";
     private const string Membro = "membro-1";
 
-    private CadastroComParecerDeTeste(CenarioDeDesignacaoParaAutorizacao designacoes, AvaliacaoDaConvocacao avaliacao, Guid comprovante)
+    private readonly DesignacaoNaBanca _quemAvalia;
+
+    private CadastroComParecerDeTeste(
+        CenarioDeDesignacaoParaAutorizacao designacoes, AvaliacaoDaConvocacao avaliacao, Guid comprovante, DesignacaoNaBanca quemAvalia)
     {
+        _quemAvalia = quemAvalia;
         Designacoes = designacoes;
         Avaliacao = avaliacao;
         ComprovanteId = comprovante;
@@ -43,20 +47,24 @@ internal sealed class CadastroComParecerDeTeste
     /// <summary>O comprovante dos documentos e o de outro envio lido, que não tem documento a decidir.</summary>
     internal IReadOnlyList<Guid> ComprovantesLidos { get; }
 
-    internal static async Task<CadastroComParecerDeTeste> IncluirAsync(CenarioDeDesignacaoParaAutorizacao designacoes)
+    internal static async Task<CadastroComParecerDeTeste> IncluirAsync(CenarioDeDesignacaoParaAutorizacao designacoes) =>
+        await IncluirNaAsync(designacoes, await EncaminhamentosDeTeste.GravarUmAsync(designacoes), designacoes.Presidencia);
+
+    /// <summary>O cadastro sobre uma avaliação já gravada, com o parecer de quem é informado, que é da banca do encaminhamento.</summary>
+    internal static async Task<CadastroComParecerDeTeste> IncluirNaAsync(
+        CenarioDeDesignacaoParaAutorizacao designacoes, AvaliacaoDaConvocacao avaliacao, DesignacaoNaBanca quemAvalia)
     {
-        AvaliacaoDaConvocacao avaliacao = await EncaminhamentosDeTeste.GravarUmAsync(designacoes);
         Guid comprovante = await IncluirComprovanteAsync(designacoes, avaliacao);
-        designacoes.Contexto.Add(avaliacao.Assumir(designacoes.Presidencia, Instante).Value!);
+        designacoes.Contexto.Add(avaliacao.Assumir(quemAvalia, Instante).Value!);
         await designacoes.Contexto.SaveChangesAsync();
-        return new(designacoes, avaliacao, comprovante);
+        return new(designacoes, avaliacao, comprovante, quemAvalia);
     }
 
     /// <summary>O parecer da presidência sobre a avaliação informada, ainda sem gravar.</summary>
     internal ParecerDaBanca Concluir(AvaliacaoDaConvocacao avaliacao, ParecerDaBanca? ultimoParecer)
     {
         ParecerConferido conferido = Conferir(avaliacao.Id, Chaves);
-        return avaliacao.Concluir(Designacoes.Presidencia, conferido, Cifrar(conferido), ComprovantesLidos, ultimoParecer, Instante).Value!;
+        return avaliacao.Concluir(_quemAvalia, conferido, Cifrar(conferido), ComprovantesLidos, ultimoParecer, Instante).Value!;
     }
 
     internal Task<ParecerDaBanca> ConcluirEGravarAsync(ParecerDaBanca? ultimoParecer = null) =>
@@ -70,7 +78,7 @@ internal sealed class CadastroComParecerDeTeste
         ConteudoCifradoDasMarcacoes marcacoes = await cifrador.CifrarAsync(
             new ConteudoDasMarcacoes(cifrado.Id, EscolhaDaListaId: null, conferido.Marcacoes), CancellationToken.None);
         return await GravarAsync(Avaliacao.Concluir(
-            Designacoes.Presidencia, conferido, cifrado with { Marcacoes = marcacoes }, ComprovantesLidos, null, Instante).Value!);
+            _quemAvalia, conferido, cifrado with { Marcacoes = marcacoes }, ComprovantesLidos, null, Instante).Value!);
     }
 
     /// <summary>Grava o primeiro parecer com a decisão de cada documento cifrada pelo cifrador.</summary>
@@ -88,7 +96,7 @@ internal sealed class CadastroComParecerDeTeste
         }
 
         return await GravarAsync(Avaliacao.Concluir(
-            Designacoes.Presidencia, conferido, cifrado with { Itens = itens }, ComprovantesLidos, null, Instante).Value!);
+            _quemAvalia, conferido, cifrado with { Itens = itens }, ComprovantesLidos, null, Instante).Value!);
     }
 
     /// <summary>Os serviços com a cifra local, a mesma que o ambiente de desenvolvimento usa.</summary>
@@ -123,11 +131,17 @@ internal sealed class CadastroComParecerDeTeste
     private static async Task<Guid> IncluirComprovanteAsync(CenarioDeDesignacaoParaAutorizacao designacoes, AvaliacaoDaConvocacao avaliacao)
     {
         Guid inscricao = designacoes.Contexto.EncaminhamentosDaConvocacao.Local.Single(e => e.Id == avaliacao.EncaminhamentoId).InscricaoId;
+        List<Guid> jaEmitidos = await ComprovantesDaAsync(designacoes, inscricao);
+        if (jaEmitidos.Count > 0) { return jaEmitidos[0]; }
+
         await ComprovanteDeTeste.InserirAsync(designacoes.Contexto, [inscricao]);
-        return await designacoes.Contexto.Database
-            .SqlQuery<Guid>($"SELECT id AS \"Value\" FROM selecao.comprovantes_inscricao WHERE inscricao_id = {inscricao}")
-            .SingleAsync();
+        return (await ComprovantesDaAsync(designacoes, inscricao)).Single();
     }
+
+    private static Task<List<Guid>> ComprovantesDaAsync(CenarioDeDesignacaoParaAutorizacao designacoes, Guid inscricao) =>
+        designacoes.Contexto.Database
+            .SqlQuery<Guid>($"SELECT id AS \"Value\" FROM selecao.comprovantes_inscricao WHERE inscricao_id = {inscricao}")
+            .ToListAsync();
 
     // Um documento da própria pessoa candidata e outro de uma pessoa da família, para gravar a referência vazia e a preenchida.
     private static ParecerConferido Conferir(Guid avaliacaoId, IReadOnlyList<string> chaves)

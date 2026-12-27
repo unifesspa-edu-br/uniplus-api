@@ -4,6 +4,7 @@ using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
@@ -40,8 +41,25 @@ public sealed class AvaliacoesDaChamadaTests(ProcessoSeletivoDbFixture fixture) 
         Guid[] pedidas = [encaminhamento.InscricaoId, Encaminhamento(cenario, deOutraChamada).InscricaoId];
 
         (await Repositorio(cenario).ListarDasInscricoesAsync(Chamada(cenario, cadastro), pedidas, CancellationToken.None))
-            .Should().Equal(new AvaliacaoNaAnalise(encaminhamento.ConvocacaoId, encaminhamento.PrimeiraBancaDaAnaliseId, parecer.AvaliacaoId, parecer.Id));
+            .Should().Equal(new AvaliacaoNaAnalise(
+                encaminhamento.ConvocacaoId, encaminhamento.PrimeiraBancaDaAnaliseId, parecer.AvaliacaoId, parecer.Id, encaminhamento.InscricaoId));
         (await Repositorio(cenario).ListarDasInscricoesAsync(Chamada(cenario, cadastro), [], CancellationToken.None)).Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "Quem assinou parecer consta como quem avaliou, e a avaliação sem parecer nem votação não consta")]
+    public async Task ListarQuemAvaliou_DoParecer()
+    {
+        await using CenarioDeDesignacaoParaAutorizacao cenario = await CenarioDeDesignacaoParaAutorizacao.CriarAsync(fixture);
+        CadastroComParecerDeTeste comParecer = await CadastroComParecerDeTeste.IncluirAsync(cenario);
+        CadastroComParecerDeTeste semParecer = await CadastroComParecerDeTeste.IncluirAsync(cenario);
+        await comParecer.ConcluirEGravarAsync();
+
+        ILookup<Guid, PessoaDaBanca> quem = await Repositorio(cenario)
+            .ListarQuemAvaliouAsync([comParecer.Avaliacao.Id, semParecer.Avaliacao.Id], CancellationToken.None);
+
+        quem[comParecer.Avaliacao.Id].Select(static pessoa => (pessoa.Emissor, pessoa.ContaId))
+            .Should().Equal((CenarioDeDesignacaoParaAutorizacao.Presidente.Emissor, CenarioDeDesignacaoParaAutorizacao.Presidente.ContaId));
+        quem.Contains(semParecer.Avaliacao.Id).Should().BeFalse();
     }
 
     [Fact(DisplayName = "Os pareceres pedidos vêm com todos os documentos, sem ficar no contexto para alteração")]
