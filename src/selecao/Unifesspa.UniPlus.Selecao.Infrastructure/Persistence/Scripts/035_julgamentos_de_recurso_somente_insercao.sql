@@ -14,6 +14,10 @@ SELECT plataforma.garantir_gatilho('selecao.propostas_do_julgamento', 'trg_propo
     $definicao$CREATE TRIGGER trg_propostas_do_julgamento_somente_insercao BEFORE DELETE OR UPDATE ON selecao.propostas_do_julgamento FOR EACH ROW EXECUTE FUNCTION selecao.fn_proteger_historico_da_inscricao()$definicao$);
 SELECT plataforma.garantir_gatilho('selecao.propostas_do_julgamento', 'trg_propostas_do_julgamento_bloqueia_truncate',
     $definicao$CREATE TRIGGER trg_propostas_do_julgamento_bloqueia_truncate BEFORE TRUNCATE ON selecao.propostas_do_julgamento FOR EACH STATEMENT EXECUTE FUNCTION selecao.fn_proteger_historico_da_inscricao()$definicao$);
+SELECT plataforma.garantir_gatilho('selecao.notas_da_proposta', 'trg_notas_da_proposta_somente_insercao',
+    $definicao$CREATE TRIGGER trg_notas_da_proposta_somente_insercao BEFORE DELETE OR UPDATE ON selecao.notas_da_proposta FOR EACH ROW EXECUTE FUNCTION selecao.fn_proteger_historico_da_inscricao()$definicao$);
+SELECT plataforma.garantir_gatilho('selecao.notas_da_proposta', 'trg_notas_da_proposta_bloqueia_truncate',
+    $definicao$CREATE TRIGGER trg_notas_da_proposta_bloqueia_truncate BEFORE TRUNCATE ON selecao.notas_da_proposta FOR EACH STATEMENT EXECUTE FUNCTION selecao.fn_proteger_historico_da_inscricao()$definicao$);
 SELECT plataforma.garantir_gatilho('selecao.votos_do_julgamento', 'trg_votos_do_julgamento_somente_insercao',
     $definicao$CREATE TRIGGER trg_votos_do_julgamento_somente_insercao BEFORE DELETE OR UPDATE ON selecao.votos_do_julgamento FOR EACH ROW EXECUTE FUNCTION selecao.fn_proteger_historico_da_inscricao()$definicao$);
 SELECT plataforma.garantir_gatilho('selecao.votos_do_julgamento', 'trg_votos_do_julgamento_bloqueia_truncate',

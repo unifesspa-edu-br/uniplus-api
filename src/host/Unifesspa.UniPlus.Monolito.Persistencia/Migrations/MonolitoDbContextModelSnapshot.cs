@@ -14184,10 +14184,26 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnName("id")
                         .HasComment("Identificador da avaliação da inscrição na etapa.");
 
+                    b.Property<string>("AreasDaReapuracao")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("areas_da_reapuracao")
+                        .HasComment("Notas e situações das cinco áreas apuradas por recurso. Não vão para log.");
+
+                    b.Property<Guid?>("DecisaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("decisao_id")
+                        .HasComment("Identificador da decisão de recurso que originou a avaliação.");
+
+                    b.Property<string>("EdicaoCodigo")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("edicao_codigo")
+                        .HasComment("Código da edição do ENEM reapurada por recurso.");
+
                     b.Property<Guid>("EtapaProcessoId")
                         .HasColumnType("uuid")
                         .HasColumnName("etapa_processo_id")
-                        .HasComment("A etapa do lote, repetida para ler a avaliação sem o lote; a chave estrangeira composta com o lote impede que divirja.");
+                        .HasComment("A etapa avaliada; a chave estrangeira composta garante que seja a mesma da importação, quando houver.");
 
                     b.Property<string>("GrupoAreaEnemCodigo")
                         .IsRequired()
@@ -14201,7 +14217,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnName("inscricao_id")
                         .HasComment("A inscrição avaliada, guardada por valor: quem não tem linha no arquivo do lote também tem avaliação, sem nota.");
 
-                    b.Property<Guid>("LoteId")
+                    b.Property<Guid?>("LoteId")
                         .HasColumnType("uuid")
                         .HasColumnName("importacao_id")
                         .HasComment("Identificador da importação que originou a avaliação.");
@@ -14215,6 +14231,14 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("oferta_curso_id")
                         .HasComment("A oferta de curso concorrida (origem da oferta no edital divulgado), guardada por valor e sem chave estrangeira: pertence à configuração do processo.");
+
+                    b.Property<long>("OrdemDeRegistro")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("ordem_de_registro")
+                        .HasComment("Ordem atribuída pelo banco ao registro da avaliação.");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("OrdemDeRegistro"));
 
                     b.Property<string>("Situacao")
                         .IsRequired()
@@ -14236,6 +14260,10 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.HasKey("Id")
                         .HasName("pk_avaliacoes_da_etapa");
 
+                    b.HasIndex("OrdemDeRegistro")
+                        .IsUnique()
+                        .HasDatabaseName("ux_avaliacoes_da_etapa_ordem_de_registro");
+
                     b.HasIndex("InscricaoId", "EtapaProcessoId")
                         .HasDatabaseName("ix_avaliacoes_da_etapa_inscricao_etapa");
 
@@ -14246,11 +14274,17 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .IsUnique()
                         .HasDatabaseName("ux_avaliacoes_da_etapa_importacao_inscricao_oferta");
 
+                    b.HasIndex("DecisaoId", "InscricaoId", "OfertaCursoId", "EdicaoCodigo")
+                        .IsUnique()
+                        .HasDatabaseName("ux_avaliacoes_da_etapa_decisao_inscricao_oferta_edicao");
+
                     b.ToTable("avaliacoes_da_etapa", "selecao", t =>
                         {
-                            t.HasComment("A nota da etapa de uma inscrição numa oferta de curso concorrida (1ª ou 2ª opção), apurada pelos pesos do grupo de área do curso quando o lote foi importado. Os registros não são alterados ou excluídos; a avaliação vale com o lote. A nota por área está nos lançamentos do mesmo lote. Guarda também a soma ponderada e a soma dos pesos das cinco áreas, com as quais a nota foi calculada; a nota é a divisão das duas, sem arredondar.");
+                            t.HasComment("A nota da etapa de uma inscrição numa oferta de curso, apurada pelos pesos do grupo de área. A origem é a importação ou uma decisão de recurso. Os registros não são alterados ou excluídos. As áreas da importação ficam nos lançamentos; as reapuradas ficam na avaliação. A nota é a soma ponderada dividida pela soma dos pesos, sem arredondar.");
 
                             t.HasCheckConstraint("ck_avaliacoes_da_etapa_nota", "(situacao = 'APURADA') = (nota IS NOT NULL) AND (nota IS NULL OR nota BETWEEN 0 AND 1000)");
+
+                            t.HasCheckConstraint("ck_avaliacoes_da_etapa_origem", "(importacao_id IS NOT NULL AND decisao_id IS NULL AND edicao_codigo IS NULL AND areas_da_reapuracao IS NULL) OR (importacao_id IS NULL AND decisao_id IS NOT NULL AND edicao_codigo IS NOT NULL AND edicao_codigo <> '' AND areas_da_reapuracao IS NOT NULL AND situacao = 'APURADA')");
 
                             t.HasCheckConstraint("ck_avaliacoes_da_etapa_situacao", "situacao IN ('APURADA', 'INSCRITO_SEM_LINHA', 'EM_CONFLITO')");
 
@@ -16300,6 +16334,22 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             t.HasCheckConstraint("ck_dados_dos_formularios_origem_valores", "origem_valores IN ('CATALOGO', 'OPCOES_DO_PROCESSO', 'MUNICIPIOS_DO_FADA', 'UNIDADES_FEDERATIVAS', 'MUNICIPIOS_DA_PROVA_PRESENCIAL')");
 
                             t.HasCheckConstraint("ck_dados_dos_formularios_pagina_codigo_formato", "pagina_codigo ~ '^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$'");
+                        });
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.DecisaoComNotaProcessada", b =>
+                {
+                    b.Property<Guid>("DecisaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("decisao_id")
+                        .HasComment("Identificador da decisão de recurso processada.");
+
+                    b.HasKey("DecisaoId")
+                        .HasName("pk_decisoes_com_nota_processadas");
+
+                    b.ToTable("decisoes_com_nota_processadas", "selecao", t =>
+                        {
+                            t.HasComment("Decisões de recurso com nota já processadas, favoráveis ou desfavoráveis.");
                         });
                 });
 
@@ -19926,10 +19976,10 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasComment("Área do ENEM.");
 
                     b.Property<decimal>("Nota")
-                        .HasPrecision(7, 3)
-                        .HasColumnType("numeric(7,3)")
+                        .HasPrecision(8, 4)
+                        .HasColumnType("numeric(8,4)")
                         .HasColumnName("nota")
-                        .HasComment("Nota da área do ENEM, de zero a mil, com até três casas decimais.");
+                        .HasComment("Nota da área do ENEM, de zero a mil, com até quatro casas decimais.");
 
                     b.Property<string>("Situacao")
                         .IsRequired()
@@ -19943,7 +19993,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)")
                         .HasColumnName("tipo_de_origem")
-                        .HasComment("Tipo de origem do lançamento. Código: IMPORTACAO.");
+                        .HasComment("Tipo de origem do lançamento. Códigos: IMPORTACAO, DECISAO_DE_RECURSO.");
 
                     b.HasKey("Id")
                         .HasName("pk_lancamentos_de_nota");
@@ -19956,13 +20006,13 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                     b.ToTable("lancamentos_de_nota", "selecao", t =>
                         {
-                            t.HasComment("Uma nota de uma inscrição em uma área do ENEM, com sua situação. Os registros não são alterados ou excluídos; a correção exige importar outro lote.");
+                            t.HasComment("Uma nota de uma inscrição em uma área do ENEM, com sua situação. Os registros não são alterados ou excluídos.");
 
                             t.HasCheckConstraint("ck_lancamentos_de_nota_nota", "nota BETWEEN 0 AND 1000");
 
                             t.HasCheckConstraint("ck_lancamentos_de_nota_situacao", "situacao IN ('PRESENTE', 'AUSENTE')");
 
-                            t.HasCheckConstraint("ck_lancamentos_de_nota_tipo_de_origem", "tipo_de_origem IN ('IMPORTACAO')");
+                            t.HasCheckConstraint("ck_lancamentos_de_nota_tipo_de_origem", "tipo_de_origem IN ('IMPORTACAO', 'DECISAO_DE_RECURSO')");
                         });
                 });
 
@@ -20723,8 +20773,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasComment("Linha em conflito à qual a nota pertence.");
 
                     b.Property<decimal>("Nota")
-                        .HasPrecision(7, 3)
-                        .HasColumnType("numeric(7,3)")
+                        .HasPrecision(8, 4)
+                        .HasColumnType("numeric(8,4)")
                         .HasColumnName("nota")
                         .HasComment("Nota da área do ENEM, de 0 a 1000 pontos, que vem zerada quando o candidato faltou à prova.");
 
@@ -20749,6 +20799,68 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             t.HasCheckConstraint("ck_notas_da_linha_do_conflito_nota", "nota BETWEEN 0 AND 1000");
 
                             t.HasCheckConstraint("ck_notas_da_linha_do_conflito_situacao", "situacao IN ('PRESENTE', 'AUSENTE')");
+                        });
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.NotaDaProposta", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasComment("Identificador da nota.");
+
+                    b.Property<string>("AreaCodigo")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("area_codigo")
+                        .HasComment("Área de avaliação do ENEM.");
+
+                    b.Property<string>("EdicaoCodigo")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("edicao_codigo")
+                        .HasComment("Edição do ENEM.");
+
+                    b.Property<decimal>("Nota")
+                        .HasPrecision(8, 4)
+                        .HasColumnType("numeric(8,4)")
+                        .HasColumnName("nota")
+                        .HasComment("Nota da área.");
+
+                    b.Property<Guid>("PropostaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("proposta_id")
+                        .HasComment("Proposta que informa a nota.");
+
+                    b.Property<string>("Situacao")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .HasColumnName("situacao")
+                        .HasComment("Situação da prova. Códigos: PRESENTE, AUSENTE.");
+
+                    b.HasKey("Id")
+                        .HasName("pk_notas_da_proposta");
+
+                    b.HasIndex("PropostaId", "EdicaoCodigo", "AreaCodigo")
+                        .IsUnique()
+                        .HasDatabaseName("ux_notas_da_proposta_edicao_area");
+
+                    b.ToTable("notas_da_proposta", "selecao", t =>
+                        {
+                            t.HasComment("Nota do ENEM informada na proposta, por edição e área.");
+
+                            t.HasCheckConstraint("ck_notas_da_proposta_area", "area_codigo IN ('REDACAO', 'CIENCIAS_DA_NATUREZA', 'CIENCIAS_HUMANAS', 'LINGUAGENS', 'MATEMATICA')");
+
+                            t.HasCheckConstraint("ck_notas_da_proposta_ausente", "situacao <> 'AUSENTE' OR nota = 0");
+
+                            t.HasCheckConstraint("ck_notas_da_proposta_edicao", "edicao_codigo <> ''");
+
+                            t.HasCheckConstraint("ck_notas_da_proposta_nota", "nota BETWEEN 0 AND 1000");
+
+                            t.HasCheckConstraint("ck_notas_da_proposta_situacao", "situacao IN ('PRESENTE', 'AUSENTE')");
                         });
                 });
 
@@ -21094,6 +21206,70 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.OrigemDeDecisaoDeRecursoDaNota", b =>
+                {
+                    b.Property<Guid>("LancamentoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("lancamento_id")
+                        .HasComment("Identificador do lançamento da nota.");
+
+                    b.Property<Guid>("DecisaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("decisao_id")
+                        .HasComment("Identificador da decisão de recurso.");
+
+                    b.Property<string>("EdicaoCodigo")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("edicao_codigo")
+                        .HasComment("Edição do ENEM.");
+
+                    b.Property<Guid>("EtapaProcessoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("etapa_processo_id")
+                        .HasComment("Identificador da etapa.");
+
+                    b.Property<Guid>("InscricaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("inscricao_id")
+                        .HasComment("Identificador da inscrição.");
+
+                    b.Property<string>("ItemCodigo")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("item_codigo")
+                        .HasComment("Área do ENEM.");
+
+                    b.Property<string>("TipoDeOrigem")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("tipo_de_origem")
+                        .HasComment("Tipo de origem do lançamento. Códigos: IMPORTACAO, DECISAO_DE_RECURSO.");
+
+                    b.HasKey("LancamentoId")
+                        .HasName("pk_origens_decisao_nota");
+
+                    b.HasIndex("DecisaoId", "EdicaoCodigo", "ItemCodigo")
+                        .IsUnique()
+                        .HasDatabaseName("ux_origens_decisao_nota_decisao_edicao_item");
+
+                    b.HasIndex("LancamentoId", "TipoDeOrigem", "InscricaoId", "EtapaProcessoId", "ItemCodigo")
+                        .IsUnique()
+                        .HasDatabaseName("ux_origens_decisao_nota_lancamento");
+
+                    b.ToTable("origens_decisao_nota", "selecao", t =>
+                        {
+                            t.HasComment("Origem dos lançamentos de nota feitos por decisão de recurso.");
+
+                            t.HasCheckConstraint("ck_origens_decisao_nota_edicao", "edicao_codigo <> ''");
+
+                            t.HasCheckConstraint("ck_origens_decisao_nota_tipo", "tipo_de_origem = 'DECISAO_DE_RECURSO'");
+                        });
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.OrigemDeImportacaoDaNota", b =>
                 {
                     b.Property<Guid>("LancamentoId")
@@ -21128,7 +21304,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)")
                         .HasColumnName("tipo_de_origem")
-                        .HasComment("Tipo de origem do lançamento. Código: IMPORTACAO.");
+                        .HasComment("Tipo de origem do lançamento. Códigos: IMPORTACAO, DECISAO_DE_RECURSO.");
 
                     b.HasKey("LancamentoId")
                         .HasName("pk_origens_importacao_nota");
@@ -30291,12 +30467,17 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.AvaliacaoDaEtapa", b =>
                 {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.DecisaoDeRecurso", null)
+                        .WithMany()
+                        .HasForeignKey("DecisaoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_avaliacoes_da_etapa_decisao");
+
                     b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.LoteDeNotasDoEnem", null)
                         .WithMany("Avaliacoes")
                         .HasForeignKey("LoteId", "EtapaProcessoId")
                         .HasPrincipalKey("Id", "EtapaProcessoId")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
                         .HasConstraintName("fk_avaliacoes_da_etapa_importacao_de_notas_do_enem");
                 });
 
@@ -31612,6 +31793,16 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_dados_dos_formularios_processo_seletivo_processo_seletivo_id");
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.DecisaoComNotaProcessada", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.DecisaoDeRecurso", null)
+                        .WithOne()
+                        .HasForeignKey("Unifesspa.UniPlus.Selecao.Domain.Entities.DecisaoComNotaProcessada", "DecisaoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_decisoes_com_nota_processadas_decisao");
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.DecisaoContestadaNoRecurso", b =>
@@ -33467,6 +33658,16 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasConstraintName("fk_notas_da_linha_do_conflito_linha");
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.NotaDaProposta", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.PropostaDoJulgamento", null)
+                        .WithMany("Notas")
+                        .HasForeignKey("PropostaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_notas_da_proposta_proposta");
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ObrigatoriedadeLegalHistorico", b =>
                 {
                     b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.ObrigatoriedadeLegal", null)
@@ -33511,6 +33712,24 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_opcoes_declaradas_do_dado_processo_seletivo");
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.OrigemDeDecisaoDeRecursoDaNota", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.DecisaoDeRecurso", null)
+                        .WithMany()
+                        .HasForeignKey("DecisaoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_origens_decisao_nota_decisao");
+
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.LancamentoDeNota", null)
+                        .WithOne("OrigemDeDecisao")
+                        .HasForeignKey("Unifesspa.UniPlus.Selecao.Domain.Entities.OrigemDeDecisaoDeRecursoDaNota", "LancamentoId", "TipoDeOrigem", "InscricaoId", "EtapaProcessoId", "ItemCodigo")
+                        .HasPrincipalKey("Unifesspa.UniPlus.Selecao.Domain.Entities.LancamentoDeNota", "Id", "TipoDeOrigem", "InscricaoId", "EtapaProcessoId", "ItemCodigo")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_origens_decisao_nota_lancamento");
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.OrigemDeImportacaoDaNota", b =>
@@ -35741,8 +35960,9 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.LancamentoDeNota", b =>
                 {
-                    b.Navigation("OrigemDeImportacao")
-                        .IsRequired();
+                    b.Navigation("OrigemDeDecisao");
+
+                    b.Navigation("OrigemDeImportacao");
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.LinhaDeRemanejamento", b =>
@@ -35867,6 +36087,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.PropostaDoJulgamento", b =>
                 {
                     b.Navigation("Devolucao");
+
+                    b.Navigation("Notas");
 
                     b.Navigation("Votacao");
 
