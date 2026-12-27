@@ -66,18 +66,19 @@ internal sealed class JulgamentoSemBanco : IDisposable
         VotacaoDoJulgamento.Criar(
             Proposta.Id, new(sentido, favoraveis, desfavoraveis), ausentes: 0, Pessoa, Instante));
 
-    internal DecisaoDeRecurso Decidir(Guid motivoId, Guid? atoQueAtendeuId = null) => Incluir(DecisaoDeRecurso.Criar(
-        Julgamento.Id, Proposta.Votacao!, motivoId, TextoSensivelCifrado.Reidratar([1]), Pessoa, Instante, atoQueAtendeuId));
+    internal DecisaoDeRecurso Decidir(Guid motivoId, Guid? atoQueAtendeuId = null, IReadOnlyList<string>? itens = null) =>
+        Incluir(DecisaoDeRecurso.Criar(Julgamento.Id, Proposta.Votacao!, Conteudo(motivoId, itens), Pessoa, Instante, atoQueAtendeuId));
 
     /// <summary>Um julgamento com voto, votação e decisão, já com a forma de gravação.</summary>
     internal static async Task<JulgamentoSemBanco> DecididoAsync(
-        TipoMotivoDeDecisao tipo, SentidoDoMotivo sentido = SentidoDoMotivo.Favoravel, Guid? motivoId = null, Guid? atoQueAtendeuId = null)
+        TipoMotivoDeDecisao tipo, SentidoDoMotivo sentido = SentidoDoMotivo.Favoravel, Guid? motivoId = null, Guid? atoQueAtendeuId = null,
+        IReadOnlyList<string>? itens = null)
     {
         JulgamentoSemBanco teste = new(tipo);
         await teste.Repositorio.AdicionarAsync(teste.Julgamento);
         teste.Votar(sentido);
         teste.Encerrar(sentido, 2, 1);
-        teste.Decidir(motivoId ?? Guid.CreateVersion7(), atoQueAtendeuId);
+        teste.Decidir(motivoId ?? Guid.CreateVersion7(), atoQueAtendeuId, itens);
         await teste.Repositorio.PrepararGravacaoAsync(teste.Julgamento);
         return teste;
     }
@@ -85,12 +86,14 @@ internal sealed class JulgamentoSemBanco : IDisposable
     /// <summary>
     /// O julgamento só com o que as colunas guardam, como o EF o monta ao ler: nada do que está apenas na memória vem junto.
     /// </summary>
-    internal JulgamentoDeRecurso Reler(UniPlusDbContext outroContexto, Action<PropertyValues>? mudarVoto = null)
+    internal JulgamentoDeRecurso Reler(
+        UniPlusDbContext outroContexto, Action<PropertyValues>? mudarVoto = null, Action<PropertyValues>? mudarDecisao = null)
     {
         foreach (EntityEntry linha in Contexto.ChangeTracker.Entries().ToArray())
         {
             PropertyValues colunas = linha.CurrentValues.Clone();
             if (linha.Entity is VotoDoJulgamento) { mudarVoto?.Invoke(colunas); }
+            if (linha.Entity is DecisaoDeRecurso) { mudarDecisao?.Invoke(colunas); }
             outroContexto.Entry(colunas.ToObject()).State = EntityState.Unchanged;
         }
 
@@ -101,6 +104,9 @@ internal sealed class JulgamentoSemBanco : IDisposable
         ModoDeDeliberacao.ColegiadaComVotacao.Codigo(), Integrantes: 3, Suplentes: 0,
         new(2, CriterioDeVotacao.MaioriaSimples.Codigo(), DesempateDaVotacao.VotoDaPresidencia.Codigo(), EncerramentoDaVotacao.PresidenciaNoQuorum.Codigo(), null),
         TemVicePresidente: true)).Value!;
+
+    private static ConteudoDaDecisaoDeRecurso Conteudo(Guid motivoId, IReadOnlyList<string>? itens) =>
+        new(motivoId, TextoSensivelCifrado.Reidratar([1]), ItensDoEditalDescumpridos.Criar(itens, "itensDoEdital").Value!);
 
     private TRegistro Incluir<TRegistro>(TRegistro registro)
         where TRegistro : class

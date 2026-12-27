@@ -79,7 +79,8 @@ public sealed class DadosProtegidosDoJulgamento(
             CodigoComRotulo<SentidoDoMotivo>.De(decisao.Sentido),
             new(motivo.MotivoDeDecisaoOrigemId, motivo.Descricao),
             (await cifrador.DecifrarAsync(decisao.Justificativa, cancellationToken).ConfigureAwait(false)).ParaTexto(),
-            decisao.DecididaEm);
+            decisao.DecididaEm,
+            decisao.ItensDoEdital.Count > 0 ? decisao.ItensDoEdital : null);
     }
 
     private async Task<DevolucaoDaPropostaNoJulgamentoDto?> DevolucaoAsync(

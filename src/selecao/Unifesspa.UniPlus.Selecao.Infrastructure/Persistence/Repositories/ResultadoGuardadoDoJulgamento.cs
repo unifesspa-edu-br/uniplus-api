@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 
 using System.Buffers.Binary;
 using System.Diagnostics;
+using System.Text;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
 using Unifesspa.UniPlus.Kernel.Domain.Interfaces;
@@ -14,15 +15,18 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Cryptography;
 /// É o único lugar que o faz.
 /// </summary>
 /// <remarks>
-/// O valor cifrado tem o comprimento do conteúdo mais um acréscimo fixo. Por isso o conteúdo tem tamanho fixo em cada tabela:
-/// pelo comprimento, favorável e desfavorável seriam distinguíveis. A disposição dos bytes e os números de
-/// <see cref="SentidoDoMotivo"/> fazem parte do que já está gravado e não mudam.
+/// Nas propostas, nos votos e nas votações o conteúdo tem tamanho fixo em cada tabela. Na decisão ele tem a forma de
+/// <see cref="ConteudoCompletadoEmBlocos"/>, com blocos de 1.024 bytes: o cabeçalho traz o sentido, o motivo e o ato, e o texto
+/// traz os itens do edital, um por linha. A disposição dos bytes e os números de <see cref="SentidoDoMotivo"/> fazem parte do
+/// que já está gravado e não mudam.
 /// </remarks>
 internal sealed class ResultadoGuardadoDoJulgamento(IUniPlusEncryptionService encryption, IUniPlusBlindIndexService blindIndex)
 {
     private const int TamanhoDoSentido = sizeof(byte);
     private const int TamanhoDaVotacao = TamanhoDoSentido + sizeof(int) + sizeof(int);
     private const int TamanhoDoIdentificador = 16;
+    private const int TamanhoDoBlocoDaDecisao = 1024;
+    private const char SeparadorDosItens = '\n';
 
     private readonly CifraPresaAoRegistro _propostas = new(encryption, blindIndex, "proposta_do_julgamento");
     private readonly CifraPresaAoRegistro _votos = new(encryption, blindIndex, "voto_do_julgamento");
@@ -105,13 +109,18 @@ internal sealed class ResultadoGuardadoDoJulgamento(IUniPlusEncryptionService en
         return conteudo;
     }
 
-    // Toda decisão tem o mesmo tamanho: sem ato, os bytes dele vão zerados.
-    private static byte[] Conteudo(DecisaoDeRecurso decisao) =>
-    [
-        (byte)decisao.Sentido,
-        .. decisao.MotivoId.ToByteArray(bigEndian: true),
-        .. (decisao.AtoQueAtendeuId ?? Guid.Empty).ToByteArray(bigEndian: true),
-    ];
+    // Sem ato, os bytes dele vão zerados.
+    private static byte[] Conteudo(DecisaoDeRecurso decisao)
+    {
+        byte[] cabecalho =
+        [
+            (byte)decisao.Sentido,
+            .. decisao.MotivoId.ToByteArray(bigEndian: true),
+            .. (decisao.AtoQueAtendeuId ?? Guid.Empty).ToByteArray(bigEndian: true),
+        ];
+        byte[] itens = Encoding.UTF8.GetBytes(string.Join(SeparadorDosItens, decisao.ItensDoEdital));
+        return new ConteudoCompletadoEmBlocos(cabecalho, itens).ParaBytes(TamanhoDoBlocoDaDecisao);
+    }
 
     private static void Restaurar(PropostaDoJulgamento proposta, byte[] conteudo) => proposta.Restaurar(conteudo[0] == 1);
 
@@ -122,8 +131,11 @@ internal sealed class ResultadoGuardadoDoJulgamento(IUniPlusEncryptionService en
 
     private static void Restaurar(DecisaoDeRecurso decisao, byte[] conteudo)
     {
-        Guid atoId = Identificador(conteudo, TamanhoDoSentido + TamanhoDoIdentificador);
-        decisao.Restaurar(Sentido(conteudo), Identificador(conteudo, TamanhoDoSentido), atoId == Guid.Empty ? null : atoId);
+        ConteudoCompletadoEmBlocos gravado = ConteudoCompletadoEmBlocos.DeBytes(conteudo);
+        byte[] cabecalho = gravado.Cabecalho;
+        Guid atoId = Identificador(cabecalho, TamanhoDoSentido + TamanhoDoIdentificador);
+        decisao.Restaurar(Sentido(cabecalho), Identificador(cabecalho, TamanhoDoSentido), atoId == Guid.Empty ? null : atoId,
+            Encoding.UTF8.GetString(gravado.Texto).Split(SeparadorDosItens, StringSplitOptions.RemoveEmptyEntries));
     }
 
     private static Guid Identificador(byte[] conteudo, int inicio) =>

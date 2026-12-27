@@ -50,6 +50,9 @@ internal sealed class CenarioDoJulgamentoEmCurso
     internal MotivoDeDecisao Motivo { get; }
     internal RecursoApresentado Apresentado => _apresentado;
 
+    /// <summary>Os itens do edital que a decisão cita; só a desfavorável os admite.</summary>
+    internal IReadOnlyList<string> ItensDoEdital { get; set; } = [];
+
     private DateTimeOffset FimDoPrazo => _recurso.Prazo.FimExclusivo;
 
     /// <summary>
@@ -149,7 +152,7 @@ internal sealed class CenarioDoJulgamentoEmCurso
         Aceito(julgamento.Devolver(Atuacao(Presidencia), julgamento.PropostaAtual!.Id, Justificativa, JustificativaCifrada));
 
     internal void Decidir(JulgamentoDeRecurso julgamento) => Aceito(julgamento.Decidir(
-        Atuacao(Presidencia), new(julgamento.PropostaAtual!.Id, Motivo.Id, Justificativa),
+        Atuacao(Presidencia), new(julgamento.PropostaAtual!.Id, Motivo.Id, Justificativa, ItensDoEdital),
         [MotivoFicticioDeTeste.EscolhidoPara(julgamento, Motivo)], JustificativaCifrada));
 
     private static Result<T> Aceito<T>(Result<T> resultado)

@@ -49,8 +49,9 @@ internal sealed class DecisaoDeRecursoConfiguration : IEntityTypeConfiguration<D
         builder.Ignore(decisao => decisao.Sentido);
         builder.Ignore(decisao => decisao.MotivoId);
         builder.Ignore(decisao => decisao.AtoQueAtendeuId);
+        builder.Ignore(decisao => decisao.ItensDoEdital);
         ResultadoCifradoNoModelo.Configurar(builder, decisao => decisao.ResultadoCifrado, decisao => decisao.ResultadoHmac,
-            "Sentido e motivo da decisão e, se houver, o ato que já atendeu o pedido, guardados cifrados.");
+            "Sentido e motivo da decisão, os itens do edital e, se houver, o ato que já atendeu o pedido, guardados cifrados.");
     }
 
     private static void ConfigurarAutoria(EntityTypeBuilder<DecisaoDeRecurso> builder)

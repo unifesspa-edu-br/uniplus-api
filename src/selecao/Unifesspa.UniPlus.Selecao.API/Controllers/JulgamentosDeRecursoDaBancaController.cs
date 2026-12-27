@@ -283,13 +283,14 @@ public sealed class JulgamentosDeRecursoDaBancaController(ICommandBus commandBus
     /// <summary>
     /// Decide o recurso com um dos motivos do edital e a justificativa, e conclui o julgamento. Na banca que vota, o sentido é o
     /// apurado na votação, e decide quem conduz o julgamento; onde uma só pessoa decide, o sentido é o do motivo, e decide quem
-    /// está com o recurso. A decisão não muda depois de registrada.
+    /// está com o recurso. Na decisão desfavorável, podem ser citados os itens do edital descumpridos. A decisão não muda depois de
+    /// registrada.
     /// </summary>
     /// <param name="processoSeletivoId">O processo seletivo.</param>
     /// <param name="faseId">A fase da banca.</param>
     /// <param name="bancaId">A banca que julga o recurso.</param>
     /// <param name="julgamentoId">O julgamento.</param>
-    /// <param name="request">A proposta, o motivo e a justificativa.</param>
+    /// <param name="request">A proposta, o motivo, a justificativa e os itens do edital.</param>
     /// <param name="cancellationToken">Token de cancelamento.</param>
     [HttpPost("julgamentos-de-recurso/{julgamentoId:guid}/decisao")]
     [EndpointName("DecidirJulgamentoDeRecurso")]
@@ -312,7 +313,8 @@ public sealed class JulgamentosDeRecursoDaBancaController(ICommandBus commandBus
         ArgumentNullException.ThrowIfNull(request);
         Result<ReciboDaDecisaoDoRecursoDto> resultado = await commandBus.Send(new DecidirJulgamentoDeRecursoCommand(
             new(processoSeletivoId, AtoDaBancaNaRequisicao.Ato(HttpContext), julgamentoId),
-            new(request.PropostaId.GetValueOrDefault(), request.MotivoId, request.Justificativa)), cancellationToken).ConfigureAwait(false);
+            new(request.PropostaId.GetValueOrDefault(), request.MotivoId, request.Justificativa, request.ItensDoEdital)),
+            cancellationToken).ConfigureAwait(false);
         return resultado.IsSuccess
             ? CreatedAtAction(nameof(Obter), new { processoSeletivoId, faseId, bancaId, julgamentoId }, resultado.Value)
             : resultado.ToActionResult(mapper);

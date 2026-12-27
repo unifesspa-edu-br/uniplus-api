@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
 
 using System.ComponentModel;
+using System.Text.Json.Serialization;
 
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -10,11 +11,13 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 /// <param name="Motivo">O motivo do edital com que ele foi decidido.</param>
 /// <param name="Justificativa">A justificativa de quem decidiu.</param>
 /// <param name="DecididaEm">Quando a decisão foi registrada.</param>
+/// <param name="ItensDoEdital">Os itens do edital descumpridos; ausente quando a decisão não cita nenhum.</param>
 public sealed record DecisaoDoRecursoDto(
     CodigoComRotulo<SentidoDoMotivo> Sentido,
     MotivoDaDecisaoDoRecursoDto Motivo,
     string Justificativa,
-    DateTimeOffset DecididaEm)
+    DateTimeOffset DecididaEm,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<string>? ItensDoEdital)
 {
     public override string ToString() => nameof(DecisaoDoRecursoDto);
 }

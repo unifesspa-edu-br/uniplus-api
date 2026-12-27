@@ -6,6 +6,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos.Julgamento;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ComposicaoDasBancas;
@@ -153,6 +154,74 @@ public sealed class DecisaoDeRecursoTests
     }
 
     [Fact]
+    public void Decidir_Desfavoravel_GuardaOsItensDoEditalNaOrdemInformada()
+    {
+        VotarEEncerrar(_teste, Desfavoravel);
+        MotivoDeDecisaoDoProcesso motivo = _teste.Motivo(Desfavoravel);
+
+        DecisaoDeRecurso decisao = _teste.Decidir(_teste.Pedido(motivo) with { ItensDoEdital = [" 9.2.1 ", "3.8"] }, [motivo]).Value!;
+
+        decisao.ItensDoEdital.Should().Equal("9.2.1", "3.8");
+    }
+
+    [Theory]
+    [InlineData(Favoravel)]
+    [InlineData(Desfavoravel)]
+    public void Decidir_ComListaDeItensVazia_Aceita(SentidoDoMotivo sentido)
+    {
+        VotarEEncerrar(_teste, sentido);
+        MotivoDeDecisaoDoProcesso motivo = _teste.Motivo(sentido);
+
+        DecisaoDeRecurso decisao = _teste.Decidir(_teste.Pedido(motivo) with { ItensDoEdital = [] }, [motivo]).Value!;
+
+        decisao.ItensDoEdital.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Decidir_FavoravelComItens_RecusaNoCampoDosItensENaoConclui()
+    {
+        VotarEEncerrar(_teste, Favoravel);
+        MotivoDeDecisaoDoProcesso motivo = _teste.Motivo(Favoravel);
+
+        Result<DecisaoDeRecurso> resultado = _teste.Decidir(_teste.Pedido(motivo) with { ItensDoEdital = ["3.8"] }, [motivo]);
+
+        resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code))
+            .Should().Equal(("itensDoEdital", ParecerDaBancaErrorCodes.ItensDoEditalNaoAdmitidos));
+        _teste.Julgamento.Decisao.Should().BeNull();
+    }
+
+    [Fact]
+    public void Decidir_ComItens_AsRecusasSaemEntreAsDoMotivoEAsDaJustificativa()
+    {
+        JulgamentoDeTeste teste = DaClassificacao();
+        VotarEEncerrar(teste, Favoravel);
+        MotivoDeDecisaoDoProcesso motivo = teste.Motivo(Desfavoravel);
+        PedidoDeDecisao pedido = teste.Pedido(motivo, justificativa: null) with { ItensDoEdital = ["3.8", " "] };
+
+        Result<DecisaoDeRecurso> resultado = teste.Decidir(pedido, [motivo], DentroDoPrazo);
+
+        resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(
+            (null, Codigos.PrazoEmCurso),
+            (null, Codigos.DeferimentoSemMelhora),
+            ("motivoId", Codigos.MotivoIncoerente),
+            ("itensDoEdital[1]", CodigosDeValidacao.Obrigatorio),
+            ("itensDoEdital", ParecerDaBancaErrorCodes.ItensDoEditalNaoAdmitidos),
+            ("justificativa", Codigos.JustificativaInvalida));
+    }
+
+    [Fact]
+    public void Decidir_VotacaoEmCursoComItens_NaoDizSeOResultadoOsAdmite()
+    {
+        _teste.Propor();
+        _teste.Votar(_teste.Presidencia, Favoravel);
+        _teste.Votar(_teste.Integrante, Favoravel);
+        MotivoDeDecisaoDoProcesso motivo = _teste.Motivo(Favoravel);
+
+        CodigosDe(_teste.Decidir(_teste.Pedido(motivo) with { ItensDoEdital = ["3.8"] }, [motivo]))
+            .Should().Equal(Codigos.VotacaoEmCurso);
+    }
+
+    [Fact]
     public void JulgamentoConcluido_NaoSeEncaminhaNemRecebeProposta()
     {
         _teste.Concluir();
@@ -200,5 +269,13 @@ public sealed class DecisaoDeRecursoTests
         PedidoDeDecisao pedido = new(Guid.CreateVersion7(), motivoId, "Justificativa fictícia do pedido.");
 
         pedido.ToString().Should().NotContain(motivoId.ToString()).And.NotContain("Justificativa fictícia").And.Contain(pedido.PropostaId.ToString());
+    }
+
+    [Fact(DisplayName = "O texto do pedido de decisão não mostra os itens do edital")]
+    public void Pedido_EmTexto_NaoMostraOsItens()
+    {
+        PedidoDeDecisao pedido = new(Guid.CreateVersion7(), Guid.CreateVersion7(), "Justificativa fictícia.", ["item fictício"]);
+
+        pedido.ToString().Should().NotContain("item fictício");
     }
 }
