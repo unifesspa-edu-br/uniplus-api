@@ -107,16 +107,23 @@ internal sealed class JulgamentosDeRecursoRepository(
     {
         ArgumentNullException.ThrowIfNull(contestada);
         IQueryable<JulgamentoDeRecurso> julgamentos = context.JulgamentosDeRecurso;
-        return DaDecisaoContestada(contestada)
+        return ComDadosParaEncaminhar(DaDecisaoContestada(contestada))
             .Where(julgamento => julgamento.ProcessoSeletivoId == processoSeletivoId && julgamento.InscricaoId == inscricaoId)
             .Where(julgamento => !julgamentos.Any(seguinte => seguinte.AnteriorId == julgamento.Id))
-            .Include(static julgamento => julgamento.Recursos)
+            .SingleOrDefaultAsync(cancellationToken);
+    }
+
+    public Task<JulgamentoDeRecurso?> ObterParaEncaminharAsync(
+        Guid processoSeletivoId, Guid julgamentoId, CancellationToken cancellationToken = default) =>
+        ComDadosParaEncaminhar(context.JulgamentosDeRecurso.AsTracking())
+            .SingleOrDefaultAsync(julgamento => julgamento.ProcessoSeletivoId == processoSeletivoId && julgamento.Id == julgamentoId, cancellationToken);
+
+    private static IQueryable<JulgamentoDeRecurso> ComDadosParaEncaminhar(IQueryable<JulgamentoDeRecurso> julgamentos) =>
+        julgamentos.Include(static julgamento => julgamento.Recursos)
             .Include(static julgamento => julgamento.Encaminhamentos)
             .Include(static julgamento => julgamento.Propostas)
             .Include(static julgamento => julgamento.Decisao)
-            .AsSingleQuery()
-            .SingleOrDefaultAsync(cancellationToken);
-    }
+            .AsSingleQuery();
 
     public Task<int> ContarSemDecisaoNaBancaAsync(
         Guid processoSeletivoId, Guid bancaId, CancellationToken cancellationToken = default) =>
