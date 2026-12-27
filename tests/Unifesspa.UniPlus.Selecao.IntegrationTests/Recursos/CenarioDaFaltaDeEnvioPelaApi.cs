@@ -36,7 +36,7 @@ internal sealed class CenarioDaFaltaDeEnvioPelaApi(CascadingFixture fixture, Cen
     {
         CenarioDeDesignacaoParaAutorizacao processo = await CenarioDeDesignacaoParaAutorizacao.CriarAsync(
             () => CenarioDeDesignacaoParaAutorizacao.CriarContexto(fixture.ConnectionString), 3650,
-            declararNoProcesso: DeclararRecurso, regraDosRecursos: DecisaoPorUmaSoPessoaEndpointTests.UmaSoPessoaDecide());
+            declararNoProcesso: DeclararRecurso, regrasDaFase: (DecisaoPorUmaSoPessoaEndpointTests.UmaSoPessoaDecide(), null));
         CenarioDaFaltaDeEnvioPelaApi cenario = new(fixture, processo);
         await cenario.PrepararAsync();
         return cenario;

@@ -118,7 +118,10 @@ internal static class ProcessoSeletivoPublicacaoSeeder
 
     /// <param name="inicioDaFase">O início da fase, que dura trinta dias; sem ele, janeiro de 2026.</param>
     /// <param name="regraDosRecursos">A regra com que a banca de recursos delibera; sem ela, a de <see cref="BancasDeTeste.Regra()"/>.</param>
-    internal static FaseCronograma FaseDeResultadoFinal(DateTimeOffset? inicioDaFase = null, RegraDeDeliberacao? regraDosRecursos = null) => FaseCronograma.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
+    /// <param name="regraDaHomologacao">
+    /// A regra da banca de homologação quando ela própria julga o recurso: a fase fica sem banca de recursos.
+    /// </param>
+    internal static FaseCronograma FaseDeResultadoFinal(DateTimeOffset? inicioDaFase = null, RegraDeDeliberacao? regraDosRecursos = null, RegraDeDeliberacao? regraDaHomologacao = null) => FaseCronograma.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
         OrigensDoTipoDeFaseDeTeste.Da(
             origemId: Guid.CreateVersion7(), codigo: "RESULTADO_FINAL", origemData: OrigemDataFase.NoEdital, agrupaEtapas: true, permitePedidoDeReenvio: false, coletaInscricao: true,
             coletaSolicitacaoIsencao: false),
@@ -126,7 +129,15 @@ internal static class ProcessoSeletivoPublicacaoSeeder
             Ordem: 1, Inicio: inicioDaFase ?? new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), Fim: inicioDaFase?.AddDays(30) ?? new DateTimeOffset(2026, 1, 31, 0, 0, 0, TimeSpan.Zero),
             UnidadeResponsavel: UnidadesDeTeste.Ceps),
         HomologacaoDasInscricoesDeTeste.PublicacoesDaFaseQueHomologaComRecurso(formularioCodigo: HomologacaoDasInscricoesDeTeste.FormularioDoRecurso),
-        bancasRequeridas: [BancasDeTeste.DaHomologacaoDasInscricoesDaFase(), BancasDeTeste.DeRecursosDaFase(regraDosRecursos)]).Value!;
+        bancasRequeridas: BancasDaFaseDeResultado(regraDosRecursos, regraDaHomologacao)).Value!;
+
+    private static BancaRequerida[] BancasDaFaseDeResultado(RegraDeDeliberacao? regraDosRecursos, RegraDeDeliberacao? regraDaHomologacao)
+    {
+        BancaRequerida homologacao = BancasDeTeste.DaHomologacaoDasInscricoesDaFase();
+        return regraDaHomologacao is null
+            ? [homologacao, BancasDeTeste.DeRecursosDaFase(regraDosRecursos)]
+            : [BancaRequerida.Criar(homologacao.Chave, homologacao.Tipo, [], regraDaHomologacao)];
+    }
 
     private static EtapaProcesso ProvaObjetivaDoResultadoFinal() => EtapaProcesso.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("etapa").Value!,
         new IdentificacaoDaEtapa(Nome: "Prova Objetiva", Carater: CaraterEtapa.Classificatoria, TipoEtapa: TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), "PROVA_OBJETIVA", "Prova Objetiva", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false, exigeCorrecaoIndependente: false).Value!, Ordem: 1, FaseCodigo: "RESULTADO_FINAL"),
