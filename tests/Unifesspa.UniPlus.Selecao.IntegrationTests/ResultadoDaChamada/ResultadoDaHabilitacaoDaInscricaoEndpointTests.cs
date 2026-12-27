@@ -61,6 +61,25 @@ public sealed class ResultadoDaHabilitacaoDaInscricaoEndpointTests(CascadingFixt
         texto.Should().NotContainAny(PareceresDaChamadaDeTeste.ContaDaAvaliadora, NomeDaAvaliadora, "voto", "numeroDoParecer");
     }
 
+    [Fact(DisplayName = "A pessoa recebe o texto do parecer final da votação, sem votos nem integrantes")]
+    public async Task Listar_ParecerDeVotacao_MostraTextoFinalSemVotosNemIntegrantes()
+    {
+        (Guid ChamadaId, string CodigoDoMotivo, string[] Designacoes) cenario = await PrepararVotacaoAsync();
+        Result<AtoPublicadoDto> publicacao = await _publicacao.PublicarAsync(cenario.ChamadaId);
+        publicacao.IsSuccess.Should().BeTrue(publicacao.Error?.Message);
+        using HttpResponseMessage resposta = await ListarAsync();
+        string texto = await resposta.Content.ReadAsStringAsync();
+        resposta.StatusCode.Should().Be(HttpStatusCode.OK, texto);
+        ConferirParecerDaVotacao(texto, cenario.CodigoDoMotivo);
+        texto.Should().NotContainAny(cenario.Designacoes);
+        texto.Should().NotContainAny(PareceresDaChamadaDeTeste.TextoDoPrimeiroVoto, PareceresDaChamadaDeTeste.TextoDoSegundoVoto,
+            PareceresDaChamadaDeTeste.ContaDaAvaliadora, NomeDaAvaliadora, PareceresDaChamadaDeTeste.ContaDaPresidencia,
+            PareceresDaChamadaDeTeste.NomeDaPresidencia, "voto", "placar", "numeroDoParecer");
+        texto.Should().NotContainAny(JsonEncodedText.Encode(PareceresDaChamadaDeTeste.TextoDoPrimeiroVoto).ToString(),
+            JsonEncodedText.Encode(PareceresDaChamadaDeTeste.TextoDoSegundoVoto).ToString(),
+            JsonEncodedText.Encode(PareceresDaChamadaDeTeste.NomeDaPresidencia).ToString());
+    }
+
     [Fact(DisplayName = "Quem não enviou vê a análise documental indeferida pela falta de envio")]
     public async Task Listar_SemEnvio_MostraAnaliseIndeferida()
     {
@@ -100,6 +119,34 @@ public sealed class ResultadoDaHabilitacaoDaInscricaoEndpointTests(CascadingFixt
         ConvocadosDaChamadaDeTeste convocados = await _publicacao.ConvocarComQuemNaoEnviouAsync(1, inscricao);
         Result<AtoPublicadoDto> resultado = await _publicacao.PublicarAsync(convocados.Chamada.Id);
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
+    }
+
+    private async Task<(Guid ChamadaId, string CodigoDoMotivo, string[] Designacoes)> PrepararVotacaoAsync()
+    {
+        Guid inscricao = await _host.InscreverAsync(InscricaoPelaBordaDeTeste.Dono, PersonasDeTeste.FernandaDrumond);
+        return await _host.NoBancoComCifraAsync(async (db, cifrador) =>
+        {
+            BancaRequerida banca = _host.Fase.BancasRequeridas.Single(b => b.Tipo.Codigo == TipoDeBanca.AnaliseDocumental);
+            ConvocadosDaChamadaDeTeste convocados = await ConvocadosDaChamadaDeTeste.ConvocarAsync(db, _host.Processo, 1, 0, jaInscrita: inscricao);
+            PareceresDaChamadaDeTeste pareceres = await PareceresDaChamadaDeTeste.CriarAsync(db, cifrador, convocados, banca, _host.Fase.TipoFaseOrigemId, NomeDaAvaliadora);
+            ConvocadoDeTeste pessoa = convocados.Pessoas.Single();
+            await convocados.EnviarAsync(pessoa);
+            string[] designacoes = await pareceres.IndeferirPorVotacaoAsync(pessoa, ItemDoEdital);
+            MotivoDeDecisao motivo = await db.Set<MotivoDeDecisao>().SingleAsync(m => m.Id == pareceres.MotivoId);
+            return (convocados.Chamada.Id, motivo.Codigo.Valor, designacoes);
+        });
+    }
+
+    private static void ConferirParecerDaVotacao(string texto, string codigoDoMotivo)
+    {
+        JsonElement analise = JsonElement.Parse(texto).EnumerateArray().Single().GetProperty("habilitacao")
+            .GetProperty("analises").EnumerateArray().Single();
+        analise.GetProperty("situacao").GetProperty("codigo").GetString().Should().Be("INDEFERIDA");
+        JsonElement motivo = analise.GetProperty("motivos").EnumerateArray().Single();
+        motivo.GetProperty("codigo").GetString().Should().Be(codigoDoMotivo);
+        motivo.GetProperty("descricao").GetString().Should().Be(PareceresDaChamadaDeTeste.DescricaoDoMotivo);
+        motivo.GetProperty("texto").GetString().Should().Be(PareceresDaChamadaDeTeste.TextoFinalDaVotacao);
+        motivo.GetProperty("documento").ValueKind.Should().Be(JsonValueKind.Null);
     }
 
     private async Task<(Guid ChamadaId, string CodigoDoMotivo, string NomeDoDocumento)> PrepararConvocacaoAsync(bool comParecer)
