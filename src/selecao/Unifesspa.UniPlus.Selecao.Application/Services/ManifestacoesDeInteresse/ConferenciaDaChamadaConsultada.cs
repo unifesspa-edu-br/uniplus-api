@@ -30,33 +30,44 @@ public sealed class ConferenciaDaChamadaConsultada(
         Guid processoSeletivoId, Guid faseId, int numeroDaChamada, IReadOnlyList<PermissaoSelecao> permissoes,
         CancellationToken cancellationToken)
     {
+        Result<(ConfiguracaoVigente Vigente, FaseCronograma Fase)> lida = await ConferirFaseAsync(
+            processoSeletivoId, faseId, permissoes, cancellationToken).ConfigureAwait(false);
+        if (lida.IsFailure)
+        {
+            return Result<ChamadaConsultada>.ValidationFailure(lida.Errors);
+        }
+
+        FaseCronograma fase = lida.Value.Fase;
+        Result<NumeroDaChamada> numero = ConferenciaDoPrazoDaManifestacao.ConferirConsulta(fase.OrganizadaEmChamadas, numeroDaChamada);
+        return numero.IsFailure
+            ? Result<ChamadaConsultada>.ValidationFailure(numero.Errors)
+            : Result<ChamadaConsultada>.Success(new(numero.Value!, fase.Chave, fase.UnidadeResponsavel!.OrigemId));
+    }
+
+    internal async Task<Result<(ConfiguracaoVigente Vigente, FaseCronograma Fase)>> ConferirFaseAsync(
+        Guid processoSeletivoId, Guid faseId, IReadOnlyList<PermissaoSelecao> permissoes, CancellationToken cancellationToken)
+    {
         Result<(ConfiguracaoVigente Vigente, FaseCronograma Fase)> lida = await configuracoes
             .LerFaseAsync(processoSeletivoId, faseId, relogio.GetUtcNow(), cancellationToken).ConfigureAwait(false);
         if (lida.IsFailure)
         {
-            return Result<ChamadaConsultada>.Failure(lida.Error!);
+            return lida;
         }
 
         FaseCronograma fase = lida.Value.Fase;
         return fase.UnidadeResponsavel is { } unidade
-            ? await ConferirNaUnidadeAsync(processoSeletivoId, fase, unidade.OrigemId, numeroDaChamada, permissoes, cancellationToken).ConfigureAwait(false)
-            : Result<ChamadaConsultada>.Failure(AcessoAoProcesso.NaoEncontrado());
+            ? await ConferirNaUnidadeAsync(processoSeletivoId, lida.Value, unidade.OrigemId, permissoes, cancellationToken).ConfigureAwait(false)
+            : Result<(ConfiguracaoVigente, FaseCronograma)>.Failure(AcessoAoProcesso.NaoEncontrado());
     }
 
-    private async Task<Result<ChamadaConsultada>> ConferirNaUnidadeAsync(
-        Guid processoSeletivoId, FaseCronograma fase, Guid unidadeId, int numeroDaChamada, IReadOnlyList<PermissaoSelecao> permissoes,
+    private async Task<Result<(ConfiguracaoVigente Vigente, FaseCronograma Fase)>> ConferirNaUnidadeAsync(
+        Guid processoSeletivoId, (ConfiguracaoVigente Vigente, FaseCronograma Fase) lida, Guid unidadeId, IReadOnlyList<PermissaoSelecao> permissoes,
         CancellationToken cancellationToken)
     {
         ResultadoDoAcesso acesso = await AcessoAoProcesso.ExigirAlgumaAsync(verificador, permissoes,
-            AcessoAoProcesso.ResourceDaFase(new UnidadeDaFase(fase.Id, unidadeId), processoSeletivoId), cancellationToken).ConfigureAwait(false);
-        if (acesso != ResultadoDoAcesso.Permitido)
-        {
-            return Result<ChamadaConsultada>.Failure(AcessoAoProcesso.RecusaOuNaoEncontrado(acesso, AcessoAoProcesso.NaoEncontrado()));
-        }
-
-        Result<NumeroDaChamada> numero = ConferenciaDoPrazoDaManifestacao.ConferirConsulta(fase.OrganizadaEmChamadas, numeroDaChamada);
-        return numero.IsFailure
-            ? Result<ChamadaConsultada>.ValidationFailure(numero.Errors)
-            : Result<ChamadaConsultada>.Success(new(numero.Value!, fase.Chave, unidadeId));
+            AcessoAoProcesso.ResourceDaFase(new UnidadeDaFase(lida.Fase.Id, unidadeId), processoSeletivoId), cancellationToken).ConfigureAwait(false);
+        return acesso == ResultadoDoAcesso.Permitido
+            ? Result<(ConfiguracaoVigente, FaseCronograma)>.Success(lida)
+            : Result<(ConfiguracaoVigente, FaseCronograma)>.Failure(AcessoAoProcesso.RecusaOuNaoEncontrado(acesso, AcessoAoProcesso.NaoEncontrado()));
     }
 }
