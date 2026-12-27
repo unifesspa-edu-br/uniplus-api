@@ -66,21 +66,21 @@ internal static class DocumentosDaConvocacaoPelaBordaDeTeste
     }
 
     // O verificador de arquivos não roda neste cenário: o resultado dele se grava direto no banco.
-    internal static Task<int> VerificarAsync(CandidataInscritaDeTeste candidata, Guid arquivoId) => candidata.ConsultarAsync(async db =>
+    internal static Task<int> VerificarAsync(CandidataInscritaDeTeste candidata, Guid arquivoId, char conteudo = 'a') => candidata.ConsultarAsync(async db =>
     {
         ArquivoDaApresentacao arquivo = await db.Set<ArquivoDaApresentacao>().SingleAsync(a => a.Id == arquivoId);
-        arquivo.RegistrarVerificado(2048, new string('a', 64), FormatoPermitido.Pdf).Should().BeTrue();
+        arquivo.RegistrarVerificado(2048, new string(conteudo, 64), FormatoPermitido.Pdf).Should().BeTrue();
         return await db.SaveChangesAsync();
     });
 
     /// <summary>Envia, confirma e verifica um arquivo do documento, para ele contar no envio do formulário.</summary>
     internal static async Task<(Guid Arquivo, Guid Apresentacao)> AnexarVerificadoAsync(
-        CandidataInscritaDeTeste candidata, Guid convocacao, string documento, string? pessoa = null)
+        CandidataInscritaDeTeste candidata, Guid convocacao, string documento, string? pessoa = null, char conteudo = 'a')
     {
         Guid exigencia = await ExigenciaAsync(candidata, convocacao, documento, pessoa);
         (Guid Arquivo, Guid Apresentacao) iniciado = await IniciarAsync(candidata, convocacao, Pedido(exigencia, pessoa));
         await ConfirmarAsync(candidata, convocacao, iniciado.Arquivo);
-        await VerificarAsync(candidata, iniciado.Arquivo);
+        await VerificarAsync(candidata, iniciado.Arquivo, conteudo);
         return iniciado;
     }
 
