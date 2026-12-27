@@ -7,6 +7,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
 using Unifesspa.UniPlus.Selecao.Application.Services.Recursos;
+using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
@@ -73,11 +74,13 @@ public static class ListarJulgamentosDeRecursoDaBancaQueryHandler
             .LerQuemRecorreuAsync(query.ProcessoSeletivoId, pagina.Itens, cancellationToken).ConfigureAwait(false);
         (IReadOnlySet<Guid> deUmaSoPessoa, Guid? designacaoId) = await UmaSoPessoaAsync(
             query, pagina, montagem, agora, cancellationToken).ConfigureAwait(false);
+        LugaresDaBanca? lugares = deUmaSoPessoa.Count == 0 ? null : await montagem
+            .LerLugaresAsync(query.AtoAutorizado.Vinculos.BancaId, agora, cancellationToken).ConfigureAwait(false);
         return
         [
             .. pagina.Itens.Select(julgamento => ComAtribuicao(Item(julgamento, quem[julgamento.Id], daBanca.Inicios[julgamento.Id],
                 pagina.Instante, daBanca.Impedimentos.GetValueOrDefault(julgamento.Id) == ImpedimentoDaBanca.Nenhum
-                    && deUmaSoPessoa.Contains(Encaminhamento(julgamento).VersaoRegenteId)), julgamento, designacaoId)),
+                    && deUmaSoPessoa.Contains(Encaminhamento(julgamento).VersaoRegenteId)), julgamento, designacaoId, lugares)),
         ];
     }
 
@@ -107,11 +110,11 @@ public static class ListarJulgamentosDeRecursoDaBancaQueryHandler
             umaSoPessoaDecide);
 
     private static JulgamentoDeRecursoDaBancaDto ComAtribuicao(
-        JulgamentoDeRecursoDaBancaDto item, JulgamentoDeRecurso julgamento, Guid? designacaoId) =>
+        JulgamentoDeRecursoDaBancaDto item, JulgamentoDeRecurso julgamento, Guid? designacaoId, LugaresDaBanca? lugares) =>
         item.DecididoPorUmaPessoa
             ? item with
             {
-                Atribuicao = new(CodigoComRotulo<SituacaoDaAtribuicaoDoRecurso>.De(julgamento.SituacaoDaAtribuicaoPara(designacaoId))),
+                Atribuicao = new(CodigoComRotulo<SituacaoDaAtribuicaoDoRecurso>.De(julgamento.SituacaoDaAtribuicaoPara(designacaoId, lugares!))),
             }
             : item;
 

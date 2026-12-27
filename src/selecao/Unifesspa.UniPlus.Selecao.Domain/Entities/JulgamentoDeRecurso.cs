@@ -166,9 +166,13 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
     }
 
     /// <summary>Com quem está o recurso, visto por quem tem a designação informada; nula quando não está em exercício.</summary>
-    internal SituacaoDaAtribuicaoDoRecurso SituacaoDaAtribuicaoPara(Guid? designacaoId)
+    internal SituacaoDaAtribuicaoDoRecurso SituacaoDaAtribuicaoPara(Guid? designacaoId, LugaresDaBanca lugares)
     {
         if (AtribuicaoVigente is not { } vigente) { return SituacaoDaAtribuicaoDoRecurso.Livre; }
+        if (Decisao is null && lugares.DesignacaoQueRespondePor(vigente.DesignacaoId)?.Id != vigente.DesignacaoId)
+        {
+            return SituacaoDaAtribuicaoDoRecurso.AguardaNovaAtribuicao;
+        }
         return vigente.DesignacaoId == designacaoId
             ? SituacaoDaAtribuicaoDoRecurso.ComQuemConsulta
             : SituacaoDaAtribuicaoDoRecurso.ComOutraPessoa;
@@ -360,11 +364,17 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
             .. RecusasDeQuemNaoEstaCom(atuacao),
             .. RecusasDaConclusao(),
             .. RecusasDaProposta(pedido.PropostaId),
+            .. RecusasDoPedido(atuacao, pedido, motivo),
+        ]);
+    }
+
+    private IEnumerable<FieldError> RecusasDoPedido(
+        AtuacaoNoJulgamento atuacao, PedidoDeDecisao pedido, MotivoDaDecisaoDoRecurso motivo) =>
+        [
             .. RecusasDoResultado(atuacao, pedido, motivo.Sentido),
             .. motivo.Recusas(),
             .. pedido.RecusasDosDados(motivo.Sentido),
-        ]);
-    }
+        ];
 
     /// <summary>
     /// Decide o recurso e conclui o julgamento, no sentido apurado na votação ou, onde uma só pessoa decide, no do motivo.

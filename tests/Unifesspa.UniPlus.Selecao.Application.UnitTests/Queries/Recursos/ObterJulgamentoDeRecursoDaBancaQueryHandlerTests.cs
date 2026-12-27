@@ -223,6 +223,17 @@ public sealed class ObterJulgamentoDeRecursoDaBancaQueryHandlerTests
         await ConferirAtribuicaoAsync(cenario, atribuicao.Id, "COM_VOCE", conduz: true);
     }
 
+    [Fact]
+    public async Task Atribuicao_PessoaSubstituida_AguardaNovaAtribuicao()
+    {
+        CenarioDaBancaQueJulga cenario = CenarioDaBancaQueJulga.DeUmaSoPessoa();
+        AtribuicaoDoJulgamento atribuicao = cenario.Entregar(cenario.Integrante);
+        DesignacaoNaBanca suplente = cenario.Banca.Suplente("suplente");
+        cenario.Banca.Substituir(cenario.Integrante, suplente, 1, 3);
+
+        await ConferirAtribuicaoAsync(cenario, atribuicao.Id, "AGUARDA_NOVA_ATRIBUICAO", conduz: false);
+    }
+
     [Theory(DisplayName = "A consulta diz que se pode assumir o recurso livre só quando o edital deixa o avaliador escolher")]
     [InlineData("ESCOLHA_DO_AVALIADOR", true)]
     [InlineData("MANUAL", false)]
