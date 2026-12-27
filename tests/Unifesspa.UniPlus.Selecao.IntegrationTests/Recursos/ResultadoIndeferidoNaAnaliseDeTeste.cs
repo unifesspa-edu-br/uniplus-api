@@ -177,6 +177,16 @@ internal sealed class ResultadoIndeferidoNaAnaliseDeTeste : IAsyncDisposable
         await PassosDaChamadaContestadaDeTeste.RegistrarParecerAsync(
             _fixture, _cadastros, _cadastro.CadastroId, ItensNaoAceitos(motivo.Id));
         _motivoId = motivo.Id;
+        await DefinirModoAutomaticoAsync();
+    }
+
+    // Sem o modo automático na análise contestada, o recurso esperaria a unidade indicar a banca.
+    private async Task DefinirModoAutomaticoAsync()
+    {
+        Designacoes.Contexto.FormasDeEncaminhamento.Add(DefinicaoDaFormaDeEncaminhamento.Registrar(
+            Designacoes.ProcessoId, _cadastros.Leitura.Cenario.Banca.BancaId, FormaEmVigor.SemDefinicao, FormaDeEncaminhamento.Automatica,
+            ApoioDasFormasDeEncaminhamento.Autora, ApoioDasFormasDeEncaminhamento.Instante));
+        await Designacoes.Contexto.SaveChangesAsync();
     }
 
     private object LaudoNaoAceito(Guid motivoId) => new

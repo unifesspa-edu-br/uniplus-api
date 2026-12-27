@@ -8,8 +8,11 @@ using Unifesspa.UniPlus.Ingresso.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
+using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Application.Services.Recursos;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -34,8 +37,112 @@ public sealed class EncaminhamentoDoRecursoDeUmaChamadaTests
     private readonly List<ConvocacaoView> _convocacoes = [];
     private readonly HabilitacaoComRecursoDeTeste _habilitacao = new();
 
-    public EncaminhamentoDoRecursoDeUmaChamadaTests() =>
+    public EncaminhamentoDoRecursoDeUmaChamadaTests()
+    {
+        _cenario.ModoAutomatico();
         _cenario.Convocacoes.DaInscricaoAsync(_inscricao, Arg.Any<CancellationToken>()).Returns(_convocacoes);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ModoManualOuSemDefinicao_Aguarda(bool definido)
+    {
+        _cenario.Modo(definido ? new FormaEmVigor(FormaDeEncaminhamento.Manual, 1) : FormaEmVigor.SemDefinicao);
+        Convocar(_chamada, _habilitacao.Publicar());
+        JulgamentoDeRecurso julgamento = ComRecurso(_habilitacao.Documental, TipoMotivoDeDecisao.AnaliseDocumental);
+
+        await _cenario.EncaminharAsync(julgamento);
+
+        julgamento.Encaminhamentos.Should().BeEmpty();
+        Motivos().Should().Equal("modo manual ou não definido");
+    }
+
+    [Fact]
+    public async Task BancasQueAtendem_SeguemAOrdemDeclarada()
+    {
+        ConfiguracaoPublicada configuracao = _habilitacao.Publicar();
+        Convocar(_chamada, configuracao);
+        JulgamentoDeRecurso julgamento = ComRecurso(_habilitacao.Heteroidentificacao, TipoMotivoDeDecisao.Heteroidentificacao);
+        Guid[] esperadas = [.. configuracao.Avaliacao.Etapas.Single(etapa => etapa.Id == _habilitacao.Heteroidentificacao)
+            .Bancas.Where(static banca => banca.Tipo.JulgaAPrimeiraInstancia).Select(static banca => banca.Id)];
+        BancasDoRecursoDaChamada leitura = new(_cenario.Convocacoes, new ConfiguracaoVigenteDoProcesso(_cenario.Processos, _cenario.LeitorDaChamada));
+
+        BancasDoRecurso? resultado = await leitura.LerAsync(julgamento, CancellationToken.None);
+
+        resultado!.QueAtendem.Select(static banca => banca.Id).Should().Equal(esperadas);
+    }
+
+    [Fact]
+    public async Task UmaAnaliseContestada_EIdentificadaMesmoQuandoNaoDeclaraAModalidadeDaPessoa()
+    {
+        BancaDaEtapa avaliadora = BancasDaChamadaDeTeste.Banca("avaliadora_unica", TipoDeBanca.AnaliseDocumental);
+        EtapaProcesso etapa = BancasDaChamadaDeTeste.Etapa(1, null, avaliadora);
+        Convocar(_chamada, _habilitacao.PublicarCom(etapa, new Dictionary<string, string[]?> { ["avaliadora_unica"] = ["AC"] }));
+        JulgamentoDeRecurso julgamento = ComRecurso(etapa.Id, TipoMotivoDeDecisao.AnaliseDocumental);
+        BancasDoRecursoDaChamada leitura = new(_cenario.Convocacoes, new ConfiguracaoVigenteDoProcesso(_cenario.Processos, _cenario.LeitorDaChamada));
+
+        BancasDoRecurso? resultado = await leitura.LerAsync(julgamento, CancellationToken.None);
+
+        resultado!.PrimeiraBancaDaAnalise.Should().Be(avaliadora.Id);
+    }
+
+    [Fact]
+    public async Task PrimeiraBancaDaAnalise_EntraNasDeclaradasMesmoSemAvaliarADecisao()
+    {
+        BancaDaEtapa primeira = BancaDaEtapa.Criar(BancasDaChamadaDeTeste.Chave("primeira"),
+            TiposDeBancaCopiadosDeTeste.Com(TipoDeBanca.AnaliseDocumental, PapelDaBanca.AvaliaOMerito,
+                tiposDeDecisaoJulgados: [TipoMotivoDeDecisao.Heteroidentificacao]), BancasDeTeste.Regra());
+        BancaDaEtapa avaliadora = BancasDaChamadaDeTeste.Banca("avaliadora", TipoDeBanca.AnaliseDocumental);
+        EtapaProcesso etapa = BancasDaChamadaDeTeste.Etapa(1, null, primeira, avaliadora);
+        Convocar(_chamada, _habilitacao.PublicarCom(etapa, new Dictionary<string, string[]?> { ["primeira"] = ["LB_PPI"], ["avaliadora"] = ["LB_PPI"] }));
+        JulgamentoDeRecurso julgamento = ComRecurso(etapa.Id, TipoMotivoDeDecisao.AnaliseDocumental);
+        BancasDoRecursoDaChamada leitura = new(_cenario.Convocacoes, new ConfiguracaoVigenteDoProcesso(_cenario.Processos, _cenario.LeitorDaChamada));
+
+        BancasDoRecurso? resultado = await leitura.LerAsync(julgamento, CancellationToken.None);
+        resultado!.PrimeiraBancaDaAnalise.Should().Be(primeira.Id);
+        resultado.Declaradas.Should().Contain(primeira.Id).And.Contain(avaliadora.Id);
+        await _cenario.EncaminharAsync(julgamento);
+        await _cenario.Composicoes.Received().TravarParaEncaminharAsync(_processo, Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(primeira.Id)), Arg.Any<CancellationToken>());
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task VariasAnalisesContestadas_UsamAMesmaRegraDeModalidade(bool outraAtendeTodas)
+    {
+        BancaDaEtapa primeira = BancasDaChamadaDeTeste.Banca("avaliadora_primeira", TipoDeBanca.AnaliseDocumental);
+        BancaDaEtapa outra = BancasDaChamadaDeTeste.Banca("avaliadora_outra", TipoDeBanca.AnaliseDocumental);
+        EtapaProcesso etapa = BancasDaChamadaDeTeste.Etapa(1, null, primeira, outra);
+        Convocar(_chamada, _habilitacao.PublicarCom(etapa, new Dictionary<string, string[]?>
+        {
+            ["avaliadora_primeira"] = ["LB_PPI"],
+            ["avaliadora_outra"] = outraAtendeTodas ? null : ["AC"],
+        }));
+        JulgamentoDeRecurso julgamento = ComRecurso(etapa.Id, TipoMotivoDeDecisao.AnaliseDocumental);
+        BancasDoRecursoDaChamada leitura = new(_cenario.Convocacoes, new ConfiguracaoVigenteDoProcesso(_cenario.Processos, _cenario.LeitorDaChamada));
+
+        BancasDoRecurso? resultado = await leitura.LerAsync(julgamento, CancellationToken.None);
+
+        resultado!.PrimeiraBancaDaAnalise.Should().Be(outraAtendeTodas ? null : primeira.Id);
+    }
+
+    [Fact]
+    public async Task ChamadaSemBanca_TravaAUniaoAntesDeLerOModo()
+    {
+        Convocar(_chamada, _habilitacao.Publicar());
+        JulgamentoDeRecurso julgamento = ComRecurso(_habilitacao.Documental, TipoMotivoDeDecisao.AnaliseDocumental);
+
+        await _cenario.EncaminharAsync(julgamento);
+
+        Received.InOrder(() =>
+        {
+            _ = _cenario.Composicoes.TravarParaEncaminharAsync(_processo,
+                Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.SequenceEqual(ids.Order())), Arg.Any<CancellationToken>());
+            _ = _cenario.Formas.TravarAsync(_processo, Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+            _ = _cenario.Formas.ObterEmVigorAsync(_processo, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>());
+        });
+    }
 
     [Fact(DisplayName = "Na habilitação, o recurso contra a análise documental vai à banca de recursos da fase, e os das outras duas análises aguardam")]
     public async Task Habilitacao_SoOContraAAnaliseDocumentalVai()

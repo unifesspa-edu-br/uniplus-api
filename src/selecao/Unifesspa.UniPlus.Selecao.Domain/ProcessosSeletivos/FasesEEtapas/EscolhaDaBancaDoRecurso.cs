@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
@@ -60,11 +61,16 @@ internal static class EscolhaDaBancaDoRecurso
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(modalidadeDeOrigem);
         ConferenciasDasBancasPorChave conferencias = Conferencias(cronograma, avaliacao);
-        return [.. declaradas.Where(banca => Atende(banca, conferencias, [modalidadeDeOrigem]))];
+        return [.. declaradas.Where(banca => Atende(banca, conferencias, [modalidadeDeOrigem]))
+            .OrderBy(static banca => banca.Tipo.Codigo.Codigo(), StringComparer.Ordinal).ThenBy(static banca => banca.PosicaoNoTipo)];
     }
 
     /// <summary>As bancas que avaliaram o item da decisão contestada, julguem ou não o recurso dela.</summary>
     internal static IReadOnlySet<Guid> AvaliadorasDaDecisao(
+        CronogramaDeclarado cronograma, AvaliacaoDeclarada avaliacao, DecisaoContestada contestada) =>
+        DeclaracoesDasAvaliadoras(cronograma, avaliacao, contestada).Select(static banca => banca.Id).ToHashSet();
+
+    internal static IReadOnlySet<BancaDeclarada> DeclaracoesDasAvaliadoras(
         CronogramaDeclarado cronograma, AvaliacaoDeclarada avaliacao, DecisaoContestada contestada)
     {
         ArgumentNullException.ThrowIfNull(cronograma);
@@ -73,7 +79,6 @@ internal static class EscolhaDaBancaDoRecurso
 
         return ItensDaDecisao(cronograma, avaliacao, contestada)
             .SelectMany(static item => item.Avaliadoras)
-            .Select(static banca => banca.Id)
             .ToHashSet();
     }
 

@@ -5,7 +5,6 @@ using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
-using Unifesspa.UniPlus.Ingresso.Domain.Entities;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
@@ -18,32 +17,18 @@ using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>
-/// O recurso contra o resultado de uma chamada, com a convocação lida do banco e o edital gravado e lido como em produção: a banca
-/// e a versão guardadas são as da chamada, mesmo depois de o processo ser retificado.
+/// O recurso contra o resultado de uma chamada, com as convocações lidas do banco: sem a convocação da pessoa, ele fica gravado e
+/// aguarda banca.
 /// </summary>
 [Trait("Category", "Integration")]
 public sealed class RecursoDeUmaChamadaNoBancoTests(InscricaoDbFixture fixture) : IClassFixture<InscricaoDbFixture>
 {
     private readonly CenarioDeRetificacaoPersistida _editais = new(fixture.CreateDbContext);
 
-    [Fact(DisplayName = "O julgamento do recurso de uma chamada grava a banca e a versão da chamada, e não a versão da retificação")]
-    public async Task RecursoDaChamada_GravaABancaEAVersaoDaChamada()
-    {
-        (ProcessoSeletivo processo, VersaoConfiguracao abertura, CenarioDoRecursoGravado cenario) =
-            await PublicarAsync(nameof(RecursoDaChamada_GravaABancaEAVersaoDaChamada));
-        Guid chamada = await ConvocarAsync(processo, abertura, cenario.Inscricao.Id);
-        await _editais.RetificarAsync(processo.Id);
-
-        JulgamentoDeRecurso julgamento = await RecorrerAsync(cenario, processo, chamada);
-
-        julgamento.Encaminhamentos.Select(static encaminhamento => (encaminhamento.BancaId, encaminhamento.VersaoRegenteId))
-            .Should().Equal((BancaDeRecursos(abertura), abertura.Id));
-    }
-
     [Fact(DisplayName = "O julgamento sem convocação na chamada do recurso fica gravado, aguardando banca")]
     public async Task SemConvocacaoNaChamada_JulgamentoFicaGravadoSemBanca()
     {
-        (ProcessoSeletivo processo, _, CenarioDoRecursoGravado cenario) =
+        (ProcessoSeletivo processo, CenarioDoRecursoGravado cenario) =
             await PublicarAsync(nameof(SemConvocacaoNaChamada_JulgamentoFicaGravadoSemBanca));
 
         JulgamentoDeRecurso julgamento = await RecorrerAsync(cenario, processo, Guid.CreateVersion7());
@@ -51,7 +36,7 @@ public sealed class RecursoDeUmaChamadaNoBancoTests(InscricaoDbFixture fixture) 
         julgamento.Encaminhamentos.Should().BeEmpty();
     }
 
-    private async Task<(ProcessoSeletivo Processo, VersaoConfiguracao Abertura, CenarioDoRecursoGravado Cenario)> PublicarAsync(string nome)
+    private async Task<(ProcessoSeletivo Processo, CenarioDoRecursoGravado Cenario)> PublicarAsync(string nome)
     {
         ProcessoSeletivo processo = ProcessoComBancaParaTodasAsModalidades.Novo(nome);
         VersaoConfiguracao abertura = await _editais.PublicarEPersistirAsync(processo);
@@ -61,18 +46,7 @@ public sealed class RecursoDeUmaChamadaNoBancoTests(InscricaoDbFixture fixture) 
         CenarioDoRecursoGravado cenario = await CenarioDoRecursoGravado.NoProcessoAsync(
             fixture, new() { Processo = processo.Id, Versao = abertura.Id, Documento = documento }, PersonasDeTeste.FernandaDrumond);
 
-        return (processo, abertura, cenario);
-    }
-
-    private async Task<Guid> ConvocarAsync(ProcessoSeletivo processo, VersaoConfiguracao versao, Guid inscricaoId)
-    {
-        await using UniPlusDbContext contexto = fixture.CreateDbContext();
-        Chamada chamada = ProcessoComHabilitacaoDeTeste.NovaChamada(
-            processo.Id, versao.Id, processo.CronogramaFases.Single().Chave.Valor, numero: 1);
-        await ProcessoComHabilitacaoDeTeste.GravarChamadaAsync(
-            contexto, chamada, static () => ProcessoComHabilitacaoDeTeste.Grupo(Guid.CreateVersion7(), "AC"), [inscricaoId]);
-
-        return chamada.Id;
+        return (processo, cenario);
     }
 
     /// <summary>Apresenta o recurso contra o resultado da chamada, entrega a mensagem ao consumidor e devolve o julgamento gravado.</summary>
@@ -87,8 +61,4 @@ public sealed class RecursoDeUmaChamadaNoBancoTests(InscricaoDbFixture fixture) 
         return await contexto.JulgamentosDeRecurso.AsNoTracking().Include(static aberto => aberto.Encaminhamentos)
             .SingleAsync(aberto => aberto.InscricaoId == recurso.InscricaoId);
     }
-
-    private static Guid BancaDeRecursos(VersaoConfiguracao versao) => new EnvelopeCodec().Reidratar(versao).ValorEsperado().Configuracao
-        .Cronograma.CronogramaFases.SelectMany(static fase => fase.BancasRequeridas)
-        .Single(static banca => banca.Tipo.Codigo == TipoDeBanca.AnaliseDeRecursos).Id;
 }

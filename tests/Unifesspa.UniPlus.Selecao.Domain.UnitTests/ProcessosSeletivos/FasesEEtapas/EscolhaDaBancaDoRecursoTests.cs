@@ -202,6 +202,18 @@ public sealed class EscolhaDaBancaDoRecursoTests
                 [Atende(_dedicada.Chave, ModalidadeDaPessoa), Atende(_outraDedicada.Chave, ModalidadeDaPessoa)], _dedicada, _outraDedicada)
             .Should().BeEquivalentTo([_dedicada.Id, _outraDedicada.Id]);
 
+    [Fact]
+    public void QueAtendemAPessoa_ComDoisTipos_OrdenaPeloCodigoEDepoisPelaPosicaoNoTipo()
+    {
+        BancaDeclarada segunda = new(0, 2, TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.AnaliseDocumental), null);
+        BancaDeclarada outroTipo = new(0, 1, TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.Heteroidentificacao), null);
+        BancaDeclarada primeira = new(1, 1, TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.AnaliseDocumental), null);
+
+        EscolhaDaBancaDoRecurso.QueAtendemAPessoa(
+            new(ConfiguracaoPublicadaDeTeste.Localidade, null, []), new([], [], null), ModalidadeDaPessoa,
+            new HashSet<BancaDeclarada> { outroTipo, segunda, primeira }).Should().Equal(primeira, segunda, outroTipo);
+    }
+
     [Fact(DisplayName = "Na chamada, a banca que impede quem avaliou de julgar continua na lista")]
     public void DecisaoDeUmaChamada_BancaComImpedimento_ContinuaNaLista()
     {

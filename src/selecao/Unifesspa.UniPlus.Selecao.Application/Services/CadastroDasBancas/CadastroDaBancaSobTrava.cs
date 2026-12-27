@@ -53,6 +53,15 @@ public sealed class CadastroDaBancaSobTrava(
         return await cadastros.ListarEncerradasAsync(processoId, naOrdem, cancellationToken).ConfigureAwait(false);
     }
 
+    internal async Task<IReadOnlySet<Guid>> TravarExclusivamenteELerEncerradasAsync(
+        Guid processoId, IEnumerable<Guid> bancas, CancellationToken cancellationToken)
+    {
+        Guid[] naOrdem = [.. bancas.Distinct().Order()];
+        if (naOrdem.Length == 0) { return FrozenSet<Guid>.Empty; }
+        await composicoes.TravarParaEncaminharAsync(processoId, naOrdem, cancellationToken).ConfigureAwait(false);
+        return await cadastros.ListarEncerradasAsync(processoId, naOrdem, cancellationToken).ConfigureAwait(false);
+    }
+
     private async Task<Result<CadastroNaRevisao>> LerAsync(BancaNoLugar banca, CancellationToken cancellationToken)
     {
         if (await cadastros.ObterAsync(banca.ProcessoId, banca.BancaId, cancellationToken).ConfigureAwait(false) is { } cadastro)
