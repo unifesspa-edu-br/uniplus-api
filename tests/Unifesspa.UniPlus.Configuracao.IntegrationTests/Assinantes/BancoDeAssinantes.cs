@@ -132,7 +132,7 @@ internal sealed class BancoDeAssinantes(ConfiguracaoDbFixture fixture)
         unidades.ObterPorIdSemCacheAsync(Origem.Id, Arg.Any<CancellationToken>()).Returns(Origem);
         unidades.ObterPorIdSemCacheAsync(Destino.Id, Arg.Any<CancellationToken>()).Returns(Destino);
         CatalogoDeFinalidadesDeEmail catalogo = new([new FinalidadesDoConviteDeTeste()]);
-        RegistroDePedidosDeEmail registro = new(contexto, fixture.Cifra, TimeProvider.System, catalogo);
+        RegistroDePedidosDeEmail registro = new(contexto, fixture.Cifra, TimeProvider.System, catalogo, Options.Create(new EmailSmtpOptions()));
         return new(unidades, registro, Options.Create(new OpcoesDoConviteDeAssinante { BaseUrl = "https://uniplus.exemplo.test/assinantes/aceite" }));
     }
 

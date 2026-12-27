@@ -22,6 +22,12 @@ public static class EnvioDeEmailServiceCollectionExtensions
     /// </summary>
     public const string FilaDeEnvio = "email-envio";
 
+    /// <summary>
+    /// A fila das finalidades de prazo curto. É declarada sempre, para a tabela nascer na aplicação das
+    /// migrations mesmo sem nenhuma finalidade em uso.
+    /// </summary>
+    public const string FilaDePrazoCurto = "email-codigo";
+
     /// <summary>A connection string do banco do outbox, onde a fila e as mortas são lidas.</summary>
     public const string ConexaoDoOutbox = "UniPlusDb";
 
@@ -53,6 +59,7 @@ public static class EnvioDeEmailServiceCollectionExtensions
             .ValidateOnStart();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<EmailSmtpOptions>, EmailSmtpOptionsValidator>());
         services.TryAddSingleton<ITransporteDeEmail, SmtpTransporteDeEmail>();
+        services.TryAddSingleton<ControleDeEnviosDeEmail>();
     }
 
     private static void AddRegistroDePedidosDeEmail(IServiceCollection services, IConfiguration configuration)
@@ -97,7 +104,10 @@ public static class EnvioDeEmailServiceCollectionExtensions
         opts.Discovery.IncludeType<EntregaDeEmail>();
         opts.Discovery.IncludeType<ConversaoDoPedidoAntigoDeEmail>();
         opts.PublishMessage<EntregarEmail>().ToPostgresqlQueue(FilaDeEnvio);
-        opts.ListenToPostgresqlQueue(FilaDeEnvio).MaximumParallelMessages(EnviosSimultaneos(configuration));
+        int total = EnviosSimultaneos(configuration);
+        int reservados = total > EmailSmtpOptions.EnviosDePrazoCurto ? EmailSmtpOptions.EnviosDePrazoCurto : 0;
+        opts.ListenToPostgresqlQueue(FilaDeEnvio).MaximumParallelMessages(total - reservados);
+        opts.ListenToPostgresqlQueue(FilaDePrazoCurto).MaximumParallelMessages(Math.Max(1, reservados));
         opts.Policies.Add<TransacaoDaConversaoDoPedidoAntigo>();
     }
 

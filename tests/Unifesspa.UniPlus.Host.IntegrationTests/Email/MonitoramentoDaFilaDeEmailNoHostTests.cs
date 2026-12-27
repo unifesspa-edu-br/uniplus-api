@@ -45,11 +45,13 @@ public sealed class MonitoramentoDaFilaDeEmailNoHostTests : IAsyncLifetime
 
     private string EsquemaDoTeste { get; } = $"amostra_{Guid.NewGuid():N}";
 
-    private TabelasDoEnvioDeEmail Copias => new($"\"{EsquemaDoTeste}\".\"fila\"", $"\"{EsquemaDoTeste}\".\"mortas\"");
+    private TabelasDoEnvioDeEmail Copias => new(
+        $"\"{EsquemaDoTeste}\".\"fila\"", $"\"{EsquemaDoTeste}\".\"fila_curta\"", $"\"{EsquemaDoTeste}\".\"mortas\"");
 
     public Task InitializeAsync() => ExecutarAsync(
         $"CREATE SCHEMA \"{EsquemaDoTeste}\"; "
         + $"CREATE TABLE {Copias.Fila} (LIKE {Tabelas.Fila} INCLUDING ALL); "
+        + $"CREATE TABLE {Copias.FilaDePrazoCurto} (LIKE {Tabelas.FilaDePrazoCurto} INCLUDING ALL); "
         + $"CREATE TABLE {Copias.Mortas} (LIKE {Tabelas.Mortas} INCLUDING ALL)");
 
     public Task DisposeAsync() => ExecutarAsync($"DROP SCHEMA \"{EsquemaDoTeste}\" CASCADE");
@@ -60,8 +62,10 @@ public sealed class MonitoramentoDaFilaDeEmailNoHostTests : IAsyncLifetime
         TabelasDoEnvioDeEmail tabelas = Tabelas;
 
         tabelas.Fila.Should().Be("\"wolverine_queues\".\"wolverine_queue_email_envio\"");
+        tabelas.FilaDePrazoCurto.Should().Be("\"wolverine_queues\".\"wolverine_queue_email_codigo\"");
         tabelas.Mortas.Should().Be("\"wolverine\".\"wolverine_dead_letters\"");
         (await ColunasAsync("wolverine_queues", "wolverine_queue_email_envio")).Should().Contain("timestamp");
+        (await ColunasAsync("wolverine_queues", "wolverine_queue_email_codigo")).Should().Contain("timestamp");
         (await ColunasAsync("wolverine", "wolverine_dead_letters")).Should().Contain("message_type");
     }
 
@@ -76,6 +80,19 @@ public sealed class MonitoramentoDaFilaDeEmailNoHostTests : IAsyncLifetime
 
         amostra.Prontas.Should().Be(3);
         amostra.Atrasadas.Should().Be(2, "só as inseridas há mais de 5 minutos");
+        amostra.IdadeDaMaisAntiga.Should().BeCloseTo(TimeSpan.FromMinutes(30), TimeSpan.FromMinutes(1));
+    }
+
+    [Fact(DisplayName = "A amostra soma a fila comum e a de prazo curto, com a idade da mais antiga das duas")]
+    public async Task Amostra_SomaAsDuasFilas()
+    {
+        await InserirNaFilaAsync(minutosAtras: 1);
+        await InserirNaFilaAsync(minutosAtras: 30, Copias.FilaDePrazoCurto);
+
+        AmostraDaFilaDeEmail amostra = await Leitura().LerAsync(CancellationToken.None);
+
+        amostra.Prontas.Should().Be(2);
+        amostra.Atrasadas.Should().Be(1);
         amostra.IdadeDaMaisAntiga.Should().BeCloseTo(TimeSpan.FromMinutes(30), TimeSpan.FromMinutes(1));
     }
 
@@ -145,8 +162,8 @@ public sealed class MonitoramentoDaFilaDeEmailNoHostTests : IAsyncLifetime
         return colunas;
     }
 
-    private Task InserirNaFilaAsync(int minutosAtras) => ExecutarAsync(
-        $"INSERT INTO {Copias.Fila} (id, body, message_type, \"timestamp\") VALUES (gen_random_uuid(), '\\x00', 'teste', now()::timestamp - interval '{minutosAtras} minutes')");
+    private Task InserirNaFilaAsync(int minutosAtras, string? fila = null) => ExecutarAsync(
+        $"INSERT INTO {fila ?? Copias.Fila} (id, body, message_type, \"timestamp\") VALUES (gen_random_uuid(), '\\x00', 'teste', now()::timestamp - interval '{minutosAtras} minutes')");
 
     private Task InserirMortaAsync(string tipo) => ExecutarAsync(
         $"INSERT INTO {Copias.Mortas} (id, execution_time, body, message_type, received_at, source, exception_type, exception_message, sent_at, replayable) "

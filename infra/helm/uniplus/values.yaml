@@ -136,7 +136,8 @@ limiteDeConsultasDeConta:
 # seguranca: Nenhuma | StartTls | TlsImplicito. Usuario e senha, quando o relay exige autenticacao,
 # vao em secrets.emailSmtpUsuario / emailSmtpSenha (informados juntos). Viram Email__Smtp__Host /
 # __Porta / __Seguranca / __Remetente / __NomeRemetente. Os prazos (TimeSpan, maior que zero e de no maximo 5 min) e o teto de
-# envios simultaneos (de 1 a 20) viram __TempoLimiteDeConexao / __TempoLimiteDeEnvio / __EnviosSimultaneos
+# envios simultaneos (de 1 a 20; a partir de 3, 2 ficam reservados aos e-mails de prazo curto)
+# viram __TempoLimiteDeConexao / __TempoLimiteDeEnvio / __EnviosSimultaneos
 # (issue #2403): prazo vencido devolve a mensagem a fila para nova tentativa.
 email:
   smtp:

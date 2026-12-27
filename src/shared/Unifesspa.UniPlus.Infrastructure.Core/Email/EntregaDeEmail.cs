@@ -33,24 +33,34 @@ public sealed partial class EntregaDeEmail(
     }
 
     [NonTransactional]
-    public async Task<IReadOnlyList<DeliveryMessage<EntregarEmail>>> Handle(EntregarEmail mensagem, Envelope envelope, CatalogoDeFinalidadesDeEmail catalogo, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<object>> Handle(EntregarEmail mensagem, Envelope envelope, CatalogoDeFinalidadesDeEmail catalogo, IOptions<EmailSmtpOptions> smtp, ControleDeEnviosDeEmail controle, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(mensagem);
         ArgumentNullException.ThrowIfNull(envelope);
         ArgumentNullException.ThrowIfNull(catalogo);
+        ArgumentNullException.ThrowIfNull(smtp);
+        ArgumentNullException.ThrowIfNull(controle);
         ValidarReferencia(mensagem, catalogo);
-        (int? reserva, IReadOnlyList<DeliveryMessage<EntregarEmail>> saida) = await PrepararEntregaAsync(mensagem, envelope.Attempts, cancellationToken).ConfigureAwait(false);
-        if (reserva is null) return saida;
-        return await EntregarReservadoAsync(new Execucao(mensagem, envelope.Attempts, reserva.Value), envelope, cancellationToken).ConfigureAwait(false);
+        RegraDeEntrega regra = RegraDeEntrega.Da(catalogo, mensagem.Finalidade, opcoes.Value.PrazoMaximoPendente, smtp.Value.EnviosSimultaneos);
+        await controle.AguardarAsync(cancellationToken).ConfigureAwait(false);
+        try { return await EntregarAsync(mensagem, envelope, regra, cancellationToken).ConfigureAwait(false); }
+        finally { controle.Liberar(); }
     }
 
-    private async Task<(int? Reserva, IReadOnlyList<DeliveryMessage<EntregarEmail>> Saida)> PrepararEntregaAsync(EntregarEmail mensagem, int tentativa, CancellationToken ct)
+    private async Task<IReadOnlyList<object>> EntregarAsync(EntregarEmail mensagem, Envelope envelope, RegraDeEntrega regra, CancellationToken cancellationToken)
+    {
+        (int? reserva, IReadOnlyList<object> saida) = await PrepararEntregaAsync(mensagem, regra, envelope.Attempts, cancellationToken).ConfigureAwait(false);
+        if (reserva is null) return saida;
+        return await EntregarReservadoAsync(new Execucao(mensagem, regra, envelope.Attempts, reserva.Value), envelope, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<(int? Reserva, IReadOnlyList<object> Saida)> PrepararEntregaAsync(EntregarEmail mensagem, RegraDeEntrega regra, int tentativa, CancellationToken ct)
     {
         MetadadosDoPedidoDeEmail dados = await MetadadosAsync(mensagem, ct).ConfigureAwait(false);
         try
         {
-            int? reserva = await PrepararAsync(mensagem, dados, ct).ConfigureAwait(false);
-            return reserva is null ? (null, await ReagendarAsync(mensagem, ct).ConfigureAwait(false)) : (reserva, []);
+            int? reserva = await PrepararAsync(mensagem, regra, dados, ct).ConfigureAwait(false);
+            return reserva is null ? (null, await ReagendarAsync(mensagem, regra, ct).ConfigureAwait(false)) : (reserva, []);
         }
         catch (Exception ex) when (ex is not (OperationCanceledException or EnvioDeEmailRecusadoException) && Esgotou(tentativa))
         {
@@ -59,18 +69,18 @@ public sealed partial class EntregaDeEmail(
         }
     }
 
-    private async Task<IReadOnlyList<DeliveryMessage<EntregarEmail>>> ReagendarAsync(EntregarEmail mensagem, CancellationToken ct)
+    private async Task<IReadOnlyList<object>> ReagendarAsync(EntregarEmail mensagem, RegraDeEntrega regra, CancellationToken ct)
     {
         MetadadosDoPedidoDeEmail dados = await MetadadosAsync(mensagem, ct).ConfigureAwait(false);
         if (dados.Situacao != SituacaoDoPedidoDeEmail.Pendente) return [];
-        DateTimeOffset limite = LimitesDoPedidoDeEmail.LimiteDeExpiracaoDoPedido(relogio.GetUtcNow(), opcoes.Value.PrazoMaximoPendente);
+        DateTimeOffset limite = LimitesDoPedidoDeEmail.LimiteDeExpiracaoDoPedido(relogio.GetUtcNow(), regra.Prazo);
         if (await repositorio.MarcarFalhoSeVencidoAsync(mensagem.Referencia, limite, ct).ConfigureAwait(false)) return [];
         DateTimeOffset quando = dados.ReservadoAte ?? relogio.GetUtcNow();
         if (quando < relogio.GetUtcNow()) quando = relogio.GetUtcNow();
-        return [mensagem.ScheduledAt(quando.AddSeconds(5))];
+        return [regra.Agendar(mensagem, quando.AddSeconds(5))];
     }
 
-    private async Task<IReadOnlyList<DeliveryMessage<EntregarEmail>>> EntregarReservadoAsync(Execucao execucao, Envelope envelope, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<object>> EntregarReservadoAsync(Execucao execucao, Envelope envelope, CancellationToken cancellationToken)
     {
         try
         {
@@ -85,27 +95,27 @@ public sealed partial class EntregaDeEmail(
         return [];
     }
 
-    private async Task<IReadOnlyList<DeliveryMessage<EntregarEmail>>> TratarPossePerdidaAsync(Execucao execucao, Envelope envelope, CancellationToken ct)
+    private async Task<IReadOnlyList<object>> TratarPossePerdidaAsync(Execucao execucao, Envelope envelope, CancellationToken ct)
     {
-        if (!execucao.Iniciou) return await AgendarRetomadaSeNaoCanceladoAsync(execucao.Mensagem, ct).ConfigureAwait(false);
+        if (!execucao.Iniciou) return await AgendarRetomadaSeNaoCanceladoAsync(execucao, ct).ConfigureAwait(false);
         LogFalha(logger, execucao.Mensagem.Finalidade, execucao.Mensagem.Referencia, envelope.Attempts, "posse perdida");
         return [];
     }
 
-    private async Task<IReadOnlyList<DeliveryMessage<EntregarEmail>>> AgendarRetomadaSeNaoCanceladoAsync(EntregarEmail mensagem, CancellationToken ct)
+    private async Task<IReadOnlyList<object>> AgendarRetomadaSeNaoCanceladoAsync(Execucao execucao, CancellationToken ct)
     {
-        MetadadosDoPedidoDeEmail? dados = await repositorio.LerMetadadosAsync(mensagem.Referencia, ct).ConfigureAwait(false);
-        return dados?.Situacao == SituacaoDoPedidoDeEmail.Cancelado ? [] : AgendarRetomada(mensagem);
+        MetadadosDoPedidoDeEmail? dados = await repositorio.LerMetadadosAsync(execucao.Mensagem.Referencia, ct).ConfigureAwait(false);
+        return dados?.Situacao == SituacaoDoPedidoDeEmail.Cancelado ? [] : AgendarRetomada(execucao);
     }
 
-    private async Task<IReadOnlyList<DeliveryMessage<EntregarEmail>>> RetomarAposCancelamentoAsync(Execucao execucao)
+    private async Task<IReadOnlyList<object>> RetomarAposCancelamentoAsync(Execucao execucao)
     {
         await repositorio.LiberarReservaAsync(execucao.Mensagem.Referencia, execucao.Mensagem.Finalidade, execucao.Reserva, CancellationToken.None).ConfigureAwait(false);
-        return AgendarRetomada(execucao.Mensagem);
+        return AgendarRetomada(execucao);
     }
 
-    private IReadOnlyList<DeliveryMessage<EntregarEmail>> AgendarRetomada(EntregarEmail mensagem) =>
-        [mensagem.ScheduledAt(relogio.GetUtcNow().AddSeconds(5))];
+    private IReadOnlyList<object> AgendarRetomada(Execucao execucao) =>
+        [execucao.Regra.Agendar(execucao.Mensagem, relogio.GetUtcNow().AddSeconds(5))];
 
     private static void ValidarReferencia(EntregarEmail mensagem, CatalogoDeFinalidadesDeEmail catalogo)
     {
@@ -124,14 +134,14 @@ public sealed partial class EntregaDeEmail(
         return dados;
     }
 
-    private async Task<int?> PrepararAsync(EntregarEmail mensagem, MetadadosDoPedidoDeEmail dados, CancellationToken ct)
+    private async Task<int?> PrepararAsync(EntregarEmail mensagem, RegraDeEntrega regra, MetadadosDoPedidoDeEmail dados, CancellationToken ct)
     {
         if (dados.Situacao != SituacaoDoPedidoDeEmail.Pendente) return null;
         if (dados.ReservaVencida(relogio.GetUtcNow()) && dados.Tentativas > 0)
         {
             await repositorio.MarcarIncertoSeReservaVencidaAsync(mensagem.Referencia, ct).ConfigureAwait(false);
         }
-        return await repositorio.ReservarAsync(mensagem.Referencia, mensagem.Finalidade, opcoes.Value.PrazoMaximoPendente, ct).ConfigureAwait(false);
+        return await repositorio.ReservarAsync(mensagem.Referencia, mensagem.Finalidade, regra.Prazo, ct).ConfigureAwait(false);
     }
 
     private async Task<EnviarEmail> LerAsync(Execucao execucao, CancellationToken ct)
@@ -200,10 +210,10 @@ public sealed partial class EntregaDeEmail(
 
     private async Task IniciarAsync(Execucao execucao, CancellationToken ct)
     {
-        bool iniciou = await repositorio.RegistrarInicioDoEnvioAsync(execucao.Mensagem.Referencia, execucao.Mensagem.Finalidade, execucao.Reserva, opcoes.Value.PrazoMaximoPendente, ct).ConfigureAwait(false);
+        bool iniciou = await repositorio.RegistrarInicioDoEnvioAsync(execucao.Mensagem.Referencia, execucao.Mensagem.Finalidade, execucao.Reserva, execucao.Regra.Prazo, ct).ConfigureAwait(false);
         if (!iniciou)
         {
-            DateTimeOffset limite = LimitesDoPedidoDeEmail.LimiteDeExpiracaoDoPedido(relogio.GetUtcNow(), opcoes.Value.PrazoMaximoPendente);
+            DateTimeOffset limite = LimitesDoPedidoDeEmail.LimiteDeExpiracaoDoPedido(relogio.GetUtcNow(), execucao.Regra.Prazo);
             if (await repositorio.MarcarFalhoSeVencidoAsync(execucao.Mensagem.Referencia, limite, ct).ConfigureAwait(false)) throw new PrazoVencidoException();
             throw new PossePerdidaException();
         }
@@ -301,9 +311,10 @@ public sealed partial class EntregaDeEmail(
     private sealed class PossePerdidaException : Exception;
     private sealed class PrazoVencidoException : Exception;
 
-    private sealed class Execucao(EntregarEmail mensagem, int tentativaEntrega, int reserva)
+    private sealed class Execucao(EntregarEmail mensagem, RegraDeEntrega regra, int tentativaEntrega, int reserva)
     {
         public EntregarEmail Mensagem { get; } = mensagem;
+        public RegraDeEntrega Regra { get; } = regra;
         public int TentativaEntrega { get; } = tentativaEntrega;
         public int Reserva { get; } = reserva;
         public bool Iniciou { get; set; }

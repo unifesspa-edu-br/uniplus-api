@@ -2,6 +2,9 @@ namespace Unifesspa.UniPlus.Infrastructure.Core.UnitTests.Email;
 
 using AwesomeAssertions;
 
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+
 using Unifesspa.UniPlus.Application.Abstractions.Email;
 using Unifesspa.UniPlus.Infrastructure.Core.Email;
 
@@ -52,7 +55,7 @@ public sealed class CatalogoDeFinalidadesDeEmailTests
     public async Task StartAsync_ModuloEsperadoAusente_FalhaInformandoSomenteONome(bool registradoSemFinalidades)
     {
         IFinalidadesDeEmailDoModulo[] modulos = registradoSemFinalidades ? [new ModuloA(["a"]), new ModuloB([])] : [new ModuloA(["a"])];
-        ConferenciaDasFinalidadesDeEmailNaSubida conferencia = new(new(modulos), modulos, new(["ModuloA", "ModuloB"]));
+        ConferenciaDasFinalidadesDeEmailNaSubida conferencia = new(new(modulos), modulos, Options.Create(new EmailEntregaOptions()), Options.Create(new EmailSmtpOptions()), NullLogger<ConferenciaDasFinalidadesDeEmailNaSubida>.Instance, new(["ModuloA", "ModuloB"]));
 
         Func<Task> iniciar = () => conferencia.StartAsync(CancellationToken.None);
         (await iniciar.Should().ThrowAsync<InvalidOperationException>()).Which.Message
@@ -63,7 +66,7 @@ public sealed class CatalogoDeFinalidadesDeEmailTests
     public async Task StartAsync_TodosOsModulosEsperadosPresentes_Conclui()
     {
         IFinalidadesDeEmailDoModulo[] modulos = [new ModuloA(["a"]), new ModuloB(["b"])];
-        ConferenciaDasFinalidadesDeEmailNaSubida conferencia = new(new(modulos), modulos, new(["ModuloA", "ModuloB"]));
+        ConferenciaDasFinalidadesDeEmailNaSubida conferencia = new(new(modulos), modulos, Options.Create(new EmailEntregaOptions()), Options.Create(new EmailSmtpOptions()), NullLogger<ConferenciaDasFinalidadesDeEmailNaSubida>.Instance, new(["ModuloA", "ModuloB"]));
 
         await conferencia.StartAsync(CancellationToken.None);
     }
@@ -72,7 +75,7 @@ public sealed class CatalogoDeFinalidadesDeEmailTests
     public async Task StartAsync_SemListaDeModulosEsperados_Conclui()
     {
         IFinalidadesDeEmailDoModulo[] modulos = [new ModuloA(["a"])];
-        ConferenciaDasFinalidadesDeEmailNaSubida conferencia = new(new(modulos), modulos);
+        ConferenciaDasFinalidadesDeEmailNaSubida conferencia = new(new(modulos), modulos, Options.Create(new EmailEntregaOptions()), Options.Create(new EmailSmtpOptions()), NullLogger<ConferenciaDasFinalidadesDeEmailNaSubida>.Instance);
 
         await conferencia.StartAsync(CancellationToken.None);
     }

@@ -5,12 +5,15 @@ using System.Data.Common;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 using Unifesspa.UniPlus.Application.Abstractions.Email;
 using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 
-public sealed class RegistroDePedidosDeEmail(UniPlusDbContext contexto, IUniPlusEncryptionService cifra, TimeProvider relogio, CatalogoDeFinalidadesDeEmail catalogo, ILogger<RegistroDePedidosDeEmail>? logger = null) : IRegistroDePedidosDeEmail, IRegistroDeAceiteIncertoDeEmail
+using Wolverine;
+
+public sealed class RegistroDePedidosDeEmail(UniPlusDbContext contexto, IUniPlusEncryptionService cifra, TimeProvider relogio, CatalogoDeFinalidadesDeEmail catalogo, IOptions<EmailSmtpOptions> smtp, ILogger<RegistroDePedidosDeEmail>? logger = null) : IRegistroDePedidosDeEmail, IRegistroDeAceiteIncertoDeEmail
 {
     private const string Comando = """
         INSERT INTO plataforma.pedidos_de_email (id, finalidade, situacao, criado_em, atualizado_em, tentativas, conteudo_cifrado, incerto_em)
@@ -27,6 +30,16 @@ public sealed class RegistroDePedidosDeEmail(UniPlusDbContext contexto, IUniPlus
     public async Task<IReadOnlyList<EntregarEmail>> RegistrarAsync(IReadOnlyList<EnviarEmail> emails, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(emails);
+        if (emails.Any(email => catalogo.PrazoCurtoDe(email.Finalidade) is not null))
+        {
+            throw new InvalidOperationException("E-mail de prazo curto sai por ConverterAsync, que escolhe a fila dele.");
+        }
+
+        return await RegistrarPedidosAsync(emails, ct).ConfigureAwait(false);
+    }
+
+    private async Task<IReadOnlyList<EntregarEmail>> RegistrarPedidosAsync(IReadOnlyList<EnviarEmail> emails, CancellationToken ct)
+    {
         IDbContextTransaction transacao = ExigirTransacao();
         ValidarFinalidades(emails);
         List<PedidoDeEmail> pedidos = [];
@@ -72,9 +85,14 @@ public sealed class RegistroDePedidosDeEmail(UniPlusDbContext contexto, IUniPlus
     {
         ArgumentNullException.ThrowIfNull(mensagens);
         List<object> entrada = mensagens.ToList();
-        IReadOnlyList<EntregarEmail> registrados = await RegistrarAsync(entrada.OfType<EnviarEmail>().ToList(), ct).ConfigureAwait(false);
-        return ReunirMensagens(entrada, registrados);
+        IReadOnlyList<EntregarEmail> registrados = await RegistrarPedidosAsync(entrada.OfType<EnviarEmail>().ToList(), ct).ConfigureAwait(false);
+        return ReunirMensagens(entrada, registrados).ConvertAll(Destinar);
     }
+
+    private object Destinar(object mensagem) =>
+        mensagem is EntregarEmail email && RegraDeEntrega.FilaPropriaDe(catalogo, email.Finalidade, smtp.Value.EnviosSimultaneos) is { } fila
+            ? email.ToEndpoint(fila)
+            : mensagem;
 
     private IDbContextTransaction ExigirTransacao() =>
         contexto.Database.CurrentTransaction
