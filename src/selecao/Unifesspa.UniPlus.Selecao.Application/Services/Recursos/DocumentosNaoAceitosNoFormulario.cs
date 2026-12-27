@@ -4,6 +4,7 @@ using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Recursos;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Resultados;
+using Unifesspa.UniPlus.Selecao.Application.Services.Comprovantes;
 using Unifesspa.UniPlus.Selecao.Application.Services.ParecerDaBanca;
 using Unifesspa.UniPlus.Selecao.Application.Services.Resultados;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -38,7 +39,7 @@ public sealed class DocumentosNaoAceitosNoFormulario(
         IReadOnlyList<MotivoDeDecisaoDoProcesso> daVersao = await motivos.ListarDaVersaoPublicadaAsync(
             resultado.Ato.ProcessoSeletivoId, versao.NumeroDaVersao, cancellationToken).ConfigureAwait(false) ?? [];
         IReadOnlyDictionary<(string Grupo, string OcorrenciaId), string> titulos = await integrantes
-            .TitulosDosAsync(resultado, inscricaoId, recusados, cancellationToken).ConfigureAwait(false);
+            .TitulosDosAsync(resultado, inscricaoId, recusados, VisaoDoComprovante.Titular, cancellationToken).ConfigureAwait(false);
 
         // Há documento recusado, logo o resultado tem análise documental.
         LugarDaDecisao lugar = LugarDaDecisaoDasBancas
