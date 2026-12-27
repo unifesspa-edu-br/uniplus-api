@@ -9,29 +9,29 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.Votacao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
 
 /// <summary>Confere o motivo e determina o sentido e o motivo a gravar.</summary>
-internal sealed class MotivoDaDecisaoDoRecurso(
-    DecisaoContestada contestada, PedidoDeDecisao pedido, MotivosDaDecisao motivos, bool individual, SentidoDoMotivo? votado)
+internal sealed record MotivoDaDecisaoDoRecurso(
+    DecisaoContestada Contestada, PedidoDeDecisao Pedido, MotivosDaDecisao Motivos, bool Individual, SentidoDoMotivo? Votado)
 {
-    private MotivoDeDecisaoDoProcesso? Escolhido => Aceitos(motivos.DaVersao, contestada)
-        .FirstOrDefault(motivo => motivo.MotivoDeDecisaoOrigemId == pedido.MotivoId);
+    private MotivoDeDecisaoDoProcesso? Escolhido => Aceitos(Motivos.DaVersao, Contestada)
+        .FirstOrDefault(motivo => motivo.MotivoDeDecisaoOrigemId == Pedido.MotivoId);
 
-    internal SentidoDoMotivo? Sentido => individual
-        ? Escolhido?.Sentido ?? (motivos.ContestaFaltaDeEnvio && pedido.MotivoId is null ? pedido.Sentido : null)
-        : votado;
+    internal SentidoDoMotivo? Sentido => Individual
+        ? Escolhido?.Sentido ?? (Motivos.ContestaFaltaDeEnvio && Pedido.MotivoId is null ? Pedido.Sentido : null)
+        : Votado;
 
     internal Guid? MotivoId => Escolhido?.MotivoDeDecisaoOrigemId ?? (NegativaAutomatica ? DaFalta().SingleOrDefault()?.MotivoDeDecisaoOrigemId : null);
 
-    private bool NegativaAutomatica => motivos.ContestaFaltaDeEnvio && (pedido.MotivoId is null || pedido.MotivoId == Guid.Empty)
-        && Sentido == SentidoDoMotivo.Desfavoravel && pedido.Sentido == SentidoDoMotivo.Desfavoravel;
+    private bool NegativaAutomatica => Motivos.ContestaFaltaDeEnvio && (Pedido.MotivoId is null || Pedido.MotivoId == Guid.Empty)
+        && Sentido == SentidoDoMotivo.Desfavoravel && Pedido.Sentido == SentidoDoMotivo.Desfavoravel;
 
     internal static IEnumerable<MotivoDeDecisaoDoProcesso> Aceitos(IReadOnlyList<MotivoDeDecisaoDoProcesso> motivos, DecisaoContestada contestada) =>
         motivos.Where(motivo => motivo.Tipo == contestada.TipoDeDecisao && motivo.Lugar == contestada.Lugar && !motivo.EhDaFaltaDeEnvio);
 
     internal IEnumerable<FieldError> Recusas()
     {
-        if (pedido.Sentido is { } sentido && !Enum.IsDefined(sentido))
+        if (Pedido.Sentido is { } sentido && !Enum.IsDefined(sentido))
         { yield return new("sentido", VotacaoDaBancaErrors.SentidoInvalido()); }
-        if (pedido.MotivoId is null || pedido.MotivoId == Guid.Empty)
+        if (Pedido.MotivoId is null || Pedido.MotivoId == Guid.Empty)
         {
             if (!NegativaAutomatica) { yield return new("motivoId", JulgamentoDeRecursoErrors.MotivoNaoInformado()); }
             else if (DaFalta().Count != 1) { yield return new("motivoId", JulgamentoDeRecursoErrors.MotivoDeFaltaDeEnvioIndisponivel()); }
@@ -42,17 +42,17 @@ internal sealed class MotivoDaDecisaoDoRecurso(
 
     private FieldError? RecusaDoEscolhido(MotivoDeDecisaoDoProcesso escolhido)
     {
-        if (motivos.ContestaFaltaDeEnvio && escolhido.Sentido == SentidoDoMotivo.Desfavoravel)
+        if (Motivos.ContestaFaltaDeEnvio && escolhido.Sentido == SentidoDoMotivo.Desfavoravel)
         { return new("motivoId", JulgamentoDeRecursoErrors.MotivoNaoAceito()); }
-        if (pedido.Sentido is { } informado && Enum.IsDefined(informado) && informado != escolhido.Sentido)
+        if (Pedido.Sentido is { } informado && Enum.IsDefined(informado) && informado != escolhido.Sentido)
         { return new("sentido", JulgamentoDeRecursoErrors.SentidoDivergeDoMotivo()); }
-        return !individual && votado is { } apurado && apurado != escolhido.Sentido
+        return !Individual && Votado is { } apurado && apurado != escolhido.Sentido
             ? new("motivoId", JulgamentoDeRecursoErrors.MotivoIncoerente()) : null;
     }
 
-    private FieldError RecusaDoMotivo() => new("motivoId", motivos.DaVersao.Any(motivo =>
-        motivo.MotivoDeDecisaoOrigemId == pedido.MotivoId && motivo.EhDaFaltaDeEnvio)
+    private FieldError RecusaDoMotivo() => new("motivoId", Motivos.DaVersao.Any(motivo =>
+        motivo.MotivoDeDecisaoOrigemId == Pedido.MotivoId && motivo.EhDaFaltaDeEnvio)
             ? ParecerDaBancaErrors.MotivoInvalido() : JulgamentoDeRecursoErrors.MotivoNaoAceito());
 
-    private IReadOnlyList<MotivoDeQuemNaoEnviou> DaFalta() => ResultadoDeQuemNaoEnviou.Motivos(motivos.DaVersao, [contestada.Lugar]);
+    private IReadOnlyList<MotivoDeQuemNaoEnviou> DaFalta() => ResultadoDeQuemNaoEnviou.Motivos(Motivos.DaVersao, [Contestada.Lugar]);
 }
