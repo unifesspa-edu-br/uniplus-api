@@ -13,10 +13,12 @@ using Unifesspa.UniPlus.Selecao.Application.Services.CadastroDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Services.Recursos;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Events;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Recursos.Julgamento;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -36,11 +38,19 @@ internal sealed class CenarioDoEncaminhamento
         Encerradas();
         _encaminhamento = new(
             Julgamentos, _prazos, new ConfiguracaoVigenteDoProcesso(Processos, new EnvelopeCodec()),
-            new BancasDoRecursoDaChamada(Convocacoes, new ConfiguracaoVigenteDoProcesso(Processos, LeitorDaChamada)),
+            new DistribuicaoDoRecursoDeChamada(new BancasDoRecursoDaChamada(Convocacoes, new ConfiguracaoVigenteDoProcesso(Processos, LeitorDaChamada)), Formas),
             new CadastroDaBancaSobTrava(null!, Composicoes, Cadastros), Relogio, Logger);
     }
 
     internal IComposicaoDaBancaRepository Composicoes { get; } = Substitute.For<IComposicaoDaBancaRepository>();
+
+    internal IFormaDeEncaminhamentoRepository Formas { get; } = Substitute.For<IFormaDeEncaminhamentoRepository>();
+
+    internal void Modo(FormaEmVigor modo) =>
+        Formas.ObterEmVigorAsync(Arg.Any<Guid>(), Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(chamada => chamada.ArgAt<IReadOnlyCollection<Guid>>(1).ToDictionary(static id => id, _ => modo));
+
+    internal void ModoAutomatico() => Modo(new(FormaDeEncaminhamento.Automatica, 1));
 
     internal ICadastroDaBancaRepository Cadastros { get; } = Substitute.For<ICadastroDaBancaRepository>();
 

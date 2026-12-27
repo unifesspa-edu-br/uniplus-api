@@ -22,7 +22,7 @@ public sealed partial class EncaminhamentoDosRecursos(
     IJulgamentosDeRecurso julgamentos,
     IPrazoDeRecursoRepository prazos,
     ConfiguracaoVigenteDoProcesso vigentes,
-    BancasDoRecursoDaChamada bancasDaChamada,
+    DistribuicaoDoRecursoDeChamada distribuicao,
     CadastroDaBancaSobTrava bancasSobTrava,
     TimeProvider relogio,
     ILogger<EncaminhamentoDosRecursos> logger)
@@ -39,36 +39,44 @@ public sealed partial class EncaminhamentoDosRecursos(
         IReadOnlyDictionary<Guid, PrazoDaDecisaoRecorrida> prazosLidos = await LerPrazosAsync(emCurso, cancellationToken).ConfigureAwait(false);
         bool precisaDaVigente = emCurso.Any(static julgamento => julgamento is { EncaminhamentoAtual: null, ChamadaId: null });
         ConfiguracaoPublicada? vigente = precisaDaVigente ? await LerVigenteAsync(processoSeletivoId, instante, cancellationToken).ConfigureAwait(false) : null;
-        Dictionary<JulgamentoDeRecurso, IReadOnlyList<Guid>> possiveis = [];
-        Dictionary<JulgamentoDeRecurso, BancasDoRecurso?> daChamada = [];
-        await ReunirBancasAsync(emCurso, vigente, possiveis, daChamada, cancellationToken).ConfigureAwait(false);
-        IReadOnlySet<Guid> encerradas = await bancasSobTrava.TravarELerEncerradasAsync(
-            processoSeletivoId, possiveis.Values.SelectMany(static ids => ids), cancellationToken).ConfigureAwait(false);
-        List<(JulgamentoDeRecurso Julgamento, Destino Destino)> escolhidos = EscolherDestinos(emCurso, possiveis, daChamada, prazosLidos);
+        Dictionary<JulgamentoDeRecurso, BancasDoRecurso?> daChamada = await distribuicao.ReunirAsync(emCurso, cancellationToken).ConfigureAwait(false);
+        Dictionary<JulgamentoDeRecurso, IReadOnlyList<Guid>> possiveis = ReunirBancas(emCurso, vigente, daChamada);
+        IReadOnlySet<Guid> encerradas = await TravarAsync(processoSeletivoId, possiveis, daChamada, cancellationToken).ConfigureAwait(false);
+        Dictionary<JulgamentoDeRecurso, DecisaoDoEncaminhamentoDaChamada> decisoes =
+            await distribuicao.DecidirAsync(processoSeletivoId, daChamada, cancellationToken).ConfigureAwait(false);
+        List<(JulgamentoDeRecurso Julgamento, Destino Destino)> escolhidos = EscolherDestinos(emCurso, possiveis, decisoes, prazosLidos);
         await EncaminharAsBancasAbertasAsync(escolhidos, encerradas, instante, cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task ReunirBancasAsync(
-        IReadOnlyList<JulgamentoDeRecurso> emCurso, ConfiguracaoPublicada? vigente,
-        Dictionary<JulgamentoDeRecurso, IReadOnlyList<Guid>> possiveis, Dictionary<JulgamentoDeRecurso, BancasDoRecurso?> daChamada,
-        CancellationToken cancellationToken)
+    private Task<IReadOnlySet<Guid>> TravarAsync(Guid processoId, Dictionary<JulgamentoDeRecurso, IReadOnlyList<Guid>> possiveis,
+        Dictionary<JulgamentoDeRecurso, BancasDoRecurso?> daChamada, CancellationToken cancellationToken)
     {
+        IEnumerable<Guid> todas = possiveis.Values.SelectMany(static ids => ids);
+        return daChamada.Count > 0 ? bancasSobTrava.TravarExclusivamenteELerEncerradasAsync(processoId, todas, cancellationToken)
+            : bancasSobTrava.TravarELerEncerradasAsync(processoId, todas, cancellationToken);
+    }
+
+    private static Dictionary<JulgamentoDeRecurso, IReadOnlyList<Guid>> ReunirBancas(
+        IReadOnlyList<JulgamentoDeRecurso> emCurso, ConfiguracaoPublicada? vigente,
+        Dictionary<JulgamentoDeRecurso, BancasDoRecurso?> daChamada)
+    {
+        Dictionary<JulgamentoDeRecurso, IReadOnlyList<Guid>> possiveis = [];
         foreach (JulgamentoDeRecurso julgamento in emCurso)
         {
             if (julgamento.EncaminhamentoAtual is { } atual) { possiveis[julgamento] = [atual.BancaId]; }
             else if (julgamento.ChamadaId is null) { possiveis[julgamento] = BancasPossiveis(julgamento, vigente); }
             else
             {
-                BancasDoRecurso? bancas = await bancasDaChamada.LerAsync(julgamento, cancellationToken).ConfigureAwait(false);
-                daChamada[julgamento] = bancas;
+                BancasDoRecurso? bancas = daChamada[julgamento];
                 possiveis[julgamento] = bancas is null ? [] : [.. bancas.Declaradas];
             }
         }
+        return possiveis;
     }
 
     private List<(JulgamentoDeRecurso, Destino)> EscolherDestinos(
         IReadOnlyList<JulgamentoDeRecurso> emCurso, Dictionary<JulgamentoDeRecurso, IReadOnlyList<Guid>> possiveis,
-        Dictionary<JulgamentoDeRecurso, BancasDoRecurso?> daChamada, IReadOnlyDictionary<Guid, PrazoDaDecisaoRecorrida> prazoDasDecisoes)
+        Dictionary<JulgamentoDeRecurso, DecisaoDoEncaminhamentoDaChamada> daChamada, IReadOnlyDictionary<Guid, PrazoDaDecisaoRecorrida> prazoDasDecisoes)
     {
         List<(JulgamentoDeRecurso, Destino)> escolhidos = [];
         foreach (JulgamentoDeRecurso julgamento in emCurso)
@@ -125,26 +133,18 @@ public sealed partial class EncaminhamentoDosRecursos(
 
     // A banca escolhida e a versão da chamada não mudam. Sem banca ainda, a única que atende a pessoa só a recebe quando isso não
     // depende de saber quem a avaliou nem o que ela comprova.
-    private Destino? DestinoNaChamada(JulgamentoDeRecurso julgamento, BancasDoRecurso? bancas)
+    private Destino? DestinoNaChamada(JulgamentoDeRecurso julgamento, DecisaoDoEncaminhamentoDaChamada? decisao)
     {
         if (julgamento.EncaminhamentoAtual is { } atual) { return new(atual.BancaId, atual.VersaoRegenteId); }
 
-        if (bancas is { QueAtendem: [{ ImpedeQuemAvaliouDeJulgarORecurso: not true, CandidatosAtendidos.Count: 0 } unica] })
+        if (decisao is { Banca: { } banca, Versao: { } versao })
         {
-            return new(unica.Id, bancas.VersaoConfiguracaoId);
+            return new(banca, versao);
         }
 
-        LogSemEncaminhamento(logger, julgamento.ProcessoSeletivoId, julgamento.Id, PorQueAguarda(bancas));
+        LogSemEncaminhamento(logger, julgamento.ProcessoSeletivoId, julgamento.Id, decisao!.Motivo!);
         return null;
     }
-
-    private static string PorQueAguarda(BancasDoRecurso? bancas) => bancas?.QueAtendem switch
-    {
-        null => "convocação não encontrada",
-        [] or [{ CandidatosAtendidos.Count: > 0 }] => "nenhuma banca apta",
-        [_] => "falta saber quem avaliou a pessoa",
-        _ => "mais de uma banca apta",
-    };
 
     private async Task EncaminharAoDestinoAsync(
         JulgamentoDeRecurso julgamento, Destino destino, DateTimeOffset instante, CancellationToken cancellationToken)

@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.Services.Recursos;
 
 using Unifesspa.UniPlus.Ingresso.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Application.Services.Convocacoes;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
@@ -27,8 +28,25 @@ public sealed class BancasDoRecursoDaChamada(IConvocacaoReader convocacoes, Conf
             julgamento.ProcessoSeletivoId, convocacao.VersaoConfiguracaoId, cancellationToken).ConfigureAwait(false);
         (IReadOnlySet<BancaDeclarada> julgadoras, IReadOnlySet<Guid> declaradas) = EscolhaDaBancaDoRecurso.BancasDaAnalise(
             configuracao.Cronograma, configuracao.Avaliacao, julgamento.Contestada);
+        Guid? primeira = PrimeiraBancaDaAnalise(configuracao, convocacao, julgamento);
+        HashSet<Guid> paraTravar = [.. declaradas];
+        if (primeira is { } bancaId) { paraTravar.Add(bancaId); }
         return new(convocacao.VersaoConfiguracaoId, EscolhaDaBancaDoRecurso.QueAtendemAPessoa(
-            configuracao.Cronograma, configuracao.Avaliacao, convocacao.GrupoDeVagasDeOrigem.ModalidadeCodigo, julgadoras), declaradas);
+            configuracao.Cronograma, configuracao.Avaliacao, convocacao.GrupoDeVagasDeOrigem.ModalidadeCodigo, julgadoras), paraTravar, primeira);
+    }
+
+    private static Guid? PrimeiraBancaDaAnalise(ConfiguracaoPublicada configuracao, ConvocacaoView convocacao, JulgamentoDeRecurso julgamento)
+    {
+        IReadOnlySet<BancaDeclarada> avaliadoras = EscolhaDaBancaDoRecurso.DeclaracoesDasAvaliadoras(configuracao.Cronograma, configuracao.Avaliacao, julgamento.Contestada);
+        AnaliseComBancas[] analises = [.. AnaliseComBancas.Da(FaseDaChamada.Na(configuracao, convocacao.FaseChave), configuracao)
+            .Where(analise => analise.Bancas.Any(banca => avaliadoras.Any(avaliadora => avaliadora.Id == banca.Id)))];
+        if (analises.Length > 1)
+        {
+            IReadOnlyList<BancaDeclarada> atendem = EscolhaDaBancaDoRecurso.QueAtendemAPessoa(
+                configuracao.Cronograma, configuracao.Avaliacao, convocacao.GrupoDeVagasDeOrigem.ModalidadeCodigo, avaliadoras);
+            analises = [.. analises.Where(analise => analise.Bancas.Any(banca => atendem.Any(avaliadora => avaliadora.Id == banca.Id)))];
+        }
+        return analises is [var unica] ? unica.PrimeiraBancaId : null;
     }
 
     private async Task<ConvocacaoView?> ConvocacaoDoJulgamentoAsync(JulgamentoDeRecurso julgamento, CancellationToken cancellationToken)
