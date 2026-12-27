@@ -66,7 +66,7 @@ public sealed class MontagemDaAtuacaoNoJulgamento(ConfiguracaoVigenteDoProcesso 
         IReadOnlyDictionary<Guid, QuemAvaliou> quem = await quemAvaliou.ObterAsync(queDeclaram, cancellationToken).ConfigureAwait(false);
         LugaresDaBanca lugares = await LerLugaresAsync(bancaId, instante, cancellationToken).ConfigureAwait(false);
         return (queDeclaram.ToDictionary(
-            static decisao => decisao.Julgamento.Id, decisao => Impedimento(quem[decisao.Julgamento.Id], lugares)), quem);
+            static decisao => decisao.Julgamento.Id, decisao => ConferenciaDoImpedimentoDaBanca.Calcular(quem[decisao.Julgamento.Id], lugares)), quem);
     }
 
     /// <summary>
@@ -176,13 +176,6 @@ public sealed class MontagemDaAtuacaoNoJulgamento(ConfiguracaoVigenteDoProcesso 
 
         return declaram;
     }
-
-    private static ImpedimentoDaBanca Impedimento(QuemAvaliou quem, LugaresDaBanca lugares) => quem switch
-    {
-        _ when quem.IntegraABanca(lugares) => ImpedimentoDaBanca.Impedida,
-        { EhConhecido: false } => ImpedimentoDaBanca.SemSaberQuemAvaliou,
-        _ => ImpedimentoDaBanca.Nenhum,
-    };
 
     private async Task<AtuacaoNoJulgamento> MontarAtuacaoAsync(
         Guid bancaId, BancaDeclarada banca, InicioDoJulgamento inicio, DateTimeOffset instante, DecisaoAConferir decisao,
