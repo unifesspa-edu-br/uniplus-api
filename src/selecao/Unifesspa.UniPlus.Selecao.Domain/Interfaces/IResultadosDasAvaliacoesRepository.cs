@@ -49,4 +49,8 @@ public interface IResultadosDasAvaliacoesRepository
     /// <exception cref="InvalidOperationException">O ato não é um preliminar da chamada publicado pelo processo.</exception>
     Task<IReadOnlyList<ResultadoPublicadoDaAvaliacao>> ListarDoAtoAsync(
         Guid processoSeletivoId, Guid atoId, IReadOnlyCollection<Guid> inscricaoIds, CancellationToken cancellationToken);
+
+    /// <summary>Lista os resultados publicados da inscrição nos atos do processo.</summary>
+    Task<IReadOnlyList<ResultadoPublicadoDaAvaliacao>> ListarDaInscricaoAsync(
+        Guid processoSeletivoId, Guid inscricaoId, CancellationToken cancellationToken);
 }

@@ -144,7 +144,8 @@ public sealed class DocumentosAReenviarDaPessoa(
     }
 
     // Duas bancas que recusam o mesmo documento da mesma pessoa dão um só documento a reenviar, e as duas o reexaminam.
-    private static IReadOnlyList<DocumentoRecusadoDaPessoa> Descrever(ExigenciasDeclaradas declaradas, IReadOnlyList<ItemDeBanca> itens)
+    internal static IReadOnlyList<DocumentoRecusadoDaPessoa> Descrever(
+        ExigenciasDeclaradas declaradas, IReadOnlyList<ItemDeBanca> itens)
     {
         RegrasDeComprovacaoDaVersao regras = ExigenciasDoRecurso.RegrasDe(declaradas);
         Dictionary<Guid, DocumentoExigido> exigencias = declaradas.DocumentosExigidos.ToDictionary(static documento => documento.Id);

@@ -160,6 +160,7 @@ public static class SelecaoInfrastructureRegistration
         services.AddScoped<IAgendaDasBancasRepository, AgendaDasBancasRepository>();
         services.AddScoped<IAgendaDasBancasReader, AgendaDasBancasReader>();
         services.AddScoped<ICifradorDeLinkDaSala, CifradorDeLinkDaSala>();
+        services.AddScoped<IPareceresPublicadosDaInscricao, PareceresPublicadosDaInscricao>();
     }
 
     private static void AddInscricoesEPrazos(this IServiceCollection services)

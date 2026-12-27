@@ -181,6 +181,7 @@ public static class RegistroDasInscricoesNaApplication
     {
         services.AddScoped<LeituraDasPublicacoesDaClassificacao>();
         services.AddScoped<MontagemDosDetalhesDoResultado>();
+        services.AddScoped<HabilitacaoDaInscricao>();
         services.AddScoped<ListaDosResultadosDaInscricao>();
         services.AddScoped<LeituraDosResultadosRecorriveis>();
         AddRecursoDaPessoaCandidata(services);
