@@ -42,8 +42,7 @@ public sealed class ResultadoPreliminarDaChamadaEndpointTests(CascadingFixture f
 
         string texto = await resposta.Content.ReadAsStringAsync();
         resposta.StatusCode.Should().Be(HttpStatusCode.OK, texto);
-        resposta.Headers.CacheControl!.NoStore.Should().BeTrue();
-        resposta.Content.Headers.ContentType!.MediaType.Should().Be("application/vnd.uniplus.resultado-preliminar-da-chamada.v1+json");
+        ConferirCabecalhos(resposta);
         JsonElement corpo = JsonSerializer.Deserialize<JsonElement>(texto);
         corpo.EnumerateObject().Select(static campo => campo.Name).Should().BeEquivalentTo(
             "chamadaId", "chamadaNumero", "faseNome", "ciclo", "fimDoEnvio", "produto", "politicaDeDivulgacao", "bancas", "totalDePessoas",
@@ -151,6 +150,12 @@ public sealed class ResultadoPreliminarDaChamadaEndpointTests(CascadingFixture f
         banca.GetProperty("total").GetInt32().Should().Be(1);
         banca.GetProperty("concluidas").GetInt32().Should().Be(0);
         banca.GetProperty("faltam").GetInt32().Should().Be(1);
+    }
+
+    private static void ConferirCabecalhos(HttpResponseMessage resposta)
+    {
+        resposta.Headers.CacheControl!.NoStore.Should().BeTrue();
+        resposta.Content.Headers.ContentType!.MediaType.Should().Be("application/vnd.uniplus.resultado-preliminar-da-chamada.v1+json");
     }
 
     private static void ConferirAguardam(JsonElement corpo, int esperandoBanca, int naoDeterminado) =>

@@ -18,14 +18,16 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 /// Nenhuma leitura se repete por pessoa.
 /// </summary>
 public sealed class PessoasDoResultadoPreliminar(
-    LocalizacaoDaChamada localizacao, IInscricoesPorNumeroReader leitor, IAcessoNaFaseDoProcesso acessos, ParticipacaoDosConvocados situacoes)
+    LocalizacaoDaChamada localizacao, IInscricoesPorNumeroReader leitor, IAcessoNaFaseDoProcesso acessos, ParticipacaoDosConvocados situacoes,
+    TimeProvider relogio)
 {
     public async Task<Result<PaginaDePessoasDoResultadoDto>> ListarAsync(
         ListarPessoasDoResultadoPreliminarQuery pedido, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(pedido);
         Result<ChamadaLocalizada> chamada = await localizacao
-            .LocalizarAsync(pedido.ProcessoSeletivoId, pedido.FaseId, pedido.ChamadaId, pedido.ProdutoId, cancellationToken).ConfigureAwait(false);
+            .LocalizarAsync(pedido.ProcessoSeletivoId, pedido.FaseId, pedido.ChamadaId, pedido.ProdutoId, relogio.GetUtcNow(), cancellationToken)
+            .ConfigureAwait(false);
         if (chamada.IsFailure)
         {
             return Falha(chamada.Error!);

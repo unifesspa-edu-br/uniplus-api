@@ -23,6 +23,12 @@ internal sealed record AtoAPublicar(
     /// <summary>O prazo de recurso que a publicação abre; nulo quando o ato não abre prazo.</summary>
     public PrazoAAbrir? Prazo { get; init; }
 
+    /// <summary>O que sustenta cada resultado que o ato publica; vazio quando o ato não publica o preliminar de uma chamada.</summary>
+    public IReadOnlyList<ResultadoAPublicar> Resultados { get; init; } = [];
+
+    /// <summary>As convocações de quem não concluiu o envio, cujo resultado o ato publica sem parecer.</summary>
+    public IReadOnlyList<ConvocacaoDaChamada> SemEnvio { get; init; } = [];
+
     /// <summary>
     /// A sigla do órgão em nome de quem o ato sai: a unidade administradora do processo ou, no item previsto, a unidade da
     /// fase que o publica.

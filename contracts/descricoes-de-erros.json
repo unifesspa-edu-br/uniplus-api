@@ -15433,7 +15433,8 @@
         "Para consertar o que foi publicado no mesmo ciclo, publique um novo ato que **corrige** a\npublicação existente: uma errata ou uma retificação do ato, informando a publicação corrigida e o motivo.\nA correção é um ato novo ligado ao original e não conta como segunda publicação do item. Se a\npublicação repetida era só um reenvio do mesmo documento, não há o que fazer: a publicação\noriginal continua válida."
       ],
       "ondeAparece": [
-        "Publicação de item do edital"
+        "Publicação de item do edital",
+        "Conferência do resultado preliminar de uma chamada"
       ]
     },
     {
@@ -31437,7 +31438,8 @@
         "Retificação do processo seletivo",
         "Fechamento de retificação",
         "Publicação de documento avulso e de item do edital",
-        "Na publicação de uma chamada"
+        "Na publicação de uma chamada",
+        "Conferência do resultado preliminar de uma chamada"
       ]
     },
     {
@@ -32016,10 +32018,12 @@
       ],
       "comoResolver": [
         "Confira se o calendário de dias úteis vigente declara um período que cobre todo o prazo. Se não, cadastre um calendário novo com esse período e marque-o como vigente.",
-        "Retifique o edital, para que ele copie esse calendário, e publique o resultado de novo. Trocar o calendário sem retificar o edital não basta."
+        "Retifique o edital, para que ele copie esse calendário, e publique o resultado de novo. Trocar o calendário sem retificar o edital não basta.",
+        "O resultado de uma chamada segue a versão do edital que a chamada fixou, e retificar o edital não muda essa versão. Nesse caso, procure a equipe técnica do Uni+."
       ],
       "ondeAparece": [
-        "Publicação de item do edital"
+        "Publicação de item do edital",
+        "Conferência do resultado preliminar de uma chamada"
       ]
     },
     {

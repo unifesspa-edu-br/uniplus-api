@@ -12,7 +12,7 @@ using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.AtribuicaoDo
 
 using static DisputaPelaRotaDeTeste;
 
-/// <summary>A devolução disputando o mesmo cadastro com outra devolução, um parecer, uma redistribuição, um reenvio e uma publicação.</summary>
+/// <summary>A devolução disputando o mesmo cadastro com outra devolução, um parecer, uma redistribuição, um reenvio e uma publicação, que o parecer também disputa.</summary>
 [Collection(CascadingCollection.Name)]
 public sealed class DevolucoesDaBancaConcorrentesTests(CascadingFixture fixture)
 {
@@ -128,6 +128,20 @@ public sealed class DevolucoesDaBancaConcorrentesTests(CascadingFixture fixture)
 
         await ConferirRecusaAsync(resposta, HttpStatusCode.Conflict, "uniplus.selecao.avaliacao.resultado_publicado");
         (await cenario.DevolucoesAsync(cadastro)).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Registrar_PublicacaoGravadaEnquantoEsperaATravaDoProcesso_RecusaSemGravar()
+    {
+        await using ParecerPelaRotaDeTeste cenario = await ParecerPelaRotaDeTeste.CriarAsync(fixture, FuncaoNaBanca.Presidencia);
+        CadastroParaParecer cadastro = await cenario.NovoCadastroAsync(cenario.Designacao);
+        string etag = await cenario.ETagAsync(cadastro);
+
+        using HttpResponseMessage resposta = await DuranteUmaPublicacaoAsync(fixture, cenario.Leitura.Cenario.ProcessoId,
+            () => cenario.RegistrarAsync(cadastro, cenario.CorpoIndeferido(cadastro, "Parecer enviado durante a publicação."), etag));
+
+        await ConferirRecusaAsync(resposta, HttpStatusCode.Conflict, "uniplus.selecao.avaliacao.resultado_publicado");
+        (await cenario.PareceresAsync(cadastro)).Should().Be(0);
     }
 
     private static Task<DesignacaoNaBanca> DestinoAsync(ParecerPelaRotaDeTeste cenario) =>

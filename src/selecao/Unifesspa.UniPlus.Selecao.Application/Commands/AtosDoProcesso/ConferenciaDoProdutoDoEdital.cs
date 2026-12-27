@@ -170,7 +170,7 @@ public sealed class ConferenciaDoProdutoDoEdital(
     private Result<PrazoAAbrir?> CalcularPrazo(
         CorrecaoPedida correcao, bool publicacaoRecusada, ItemDeclaradoPelaVersaoVigente item, InstanteDoComando instante) =>
         correcao.Situacao == SituacaoDaCorrecaoPedida.SemCorrecao && !publicacaoRecusada
-            ? prazos.Calcular(item.Vigente, item.Produto.Id, instante.Instante)
+            ? prazos.Calcular(item.Vigente.VersaoConfiguracaoId, item.Vigente.Lida, item.Produto.Id, instante.Instante)
             : Result<PrazoAAbrir?>.Success(null);
 
     /// <summary>O ato corrigido ser do item e o preliminar ainda estar aberto só se confere com o ato corrigido aceito.</summary>

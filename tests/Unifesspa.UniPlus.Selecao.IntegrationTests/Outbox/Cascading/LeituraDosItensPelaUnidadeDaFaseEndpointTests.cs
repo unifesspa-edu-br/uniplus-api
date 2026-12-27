@@ -157,11 +157,17 @@ public sealed class LeituraDosItensPelaUnidadeDaFaseEndpointTests : IAsyncLifeti
             processo.Client, NaFase, RotaDaPublicacao(processo.ProcessoId, Guid.CreateVersion7(), porBanca, chamada), MidiaDaPublicacao);
         using HttpResponseMessage semProcesso = await LerAsync(processo.Client, NaFase, RotaDaPublicacao(Guid.CreateVersion7(), item, porBanca), MidiaDaPublicacao);
 
+        await ConferirRecusaDoInexistenteAsync(deOutraFase, semItem, semProcesso);
+        DecisoesDe(NaFase, processo.ProcessoId).Should().HaveCount(3, "a unidade dona e a da fase no item existente, e só a dona no inexistente");
+    }
+
+    private static async Task ConferirRecusaDoInexistenteAsync(
+        HttpResponseMessage deOutraFase, HttpResponseMessage semItem, HttpResponseMessage semProcesso)
+    {
         await PublicarAtoAvulsoEndpointTests.ExigirProblemaAsync(deOutraFase, "uniplus.selecao.ato_do_processo.nao_encontrado", HttpStatusCode.NotFound);
         string recusa = await CorpoSemOQueVariaPorPedidoAsync(deOutraFase);
         (await CorpoSemOQueVariaPorPedidoAsync(semItem)).Should().Be(recusa);
         (await CorpoSemOQueVariaPorPedidoAsync(semProcesso)).Should().Be(recusa);
-        DecisoesDe(NaFase, processo.ProcessoId).Should().HaveCount(3, "a unidade dona e a da fase no item existente, e só a dona no inexistente");
     }
 
     private static IEnumerable<Guid> FasesNegadas(RegistroDecisaoAcesso[] negativas, PermissaoSelecao permissao) =>

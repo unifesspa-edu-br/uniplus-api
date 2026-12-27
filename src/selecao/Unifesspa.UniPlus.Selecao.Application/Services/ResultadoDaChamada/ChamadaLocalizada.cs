@@ -6,9 +6,11 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
 
 /// <summary>De onde a consulta partiu: o processo, a fase da versão vigente, onde o acesso se decide, e o instante dela.</summary>
+/// <param name="SiglaDaUnidade">A sigla da unidade que conduz a fase na versão vigente, em nome de quem o ato sai.</param>
 /// <param name="Versoes">As versões do edital já lidas, para o prazo de formulário que uma retificação tenha mudado.</param>
 internal sealed record OrigemDaConsulta(
-    Guid ProcessoId, UnidadeDaFase Fase, int NumeroDaVersaoVigente, VersoesDoProcessoLidas Versoes, DateTimeOffset Instante);
+    Guid ProcessoId, UnidadeDaFase Fase, string SiglaDaUnidade, int NumeroDaVersaoVigente, VersoesDoProcessoLidas Versoes,
+    DateTimeOffset Instante);
 
 /// <summary>O resultado preliminar de uma chamada, com o que é preciso para montá-lo.</summary>
 /// <param name="Versao">A versão do edital que a chamada fixou, de onde saem as regras do resultado.</param>

@@ -2,8 +2,6 @@ namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Services;
 
 using AwesomeAssertions;
 
-using Microsoft.EntityFrameworkCore;
-
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 
@@ -11,6 +9,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.ResultadoDaChamada;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
@@ -183,9 +182,7 @@ public sealed class LeituraDoResultadoPublicadoTests
                 atoId, _processoId, "RESULTADO_FINAL", "Resultado final", "1/2027", new DateOnly(2027, 1, 20), "Diretor do CEPS", "ceps", "psm-medicina-2027",
                 Guid.CreateVersion7(), [], PublicacaoDoItem: publicacao, AtoCorrigidoId: corrige, MotivoDaCorrecao: corrige is null ? null : "Erro de digitação"),
             Agora).Value!;
-        using ContextoDosAtos contexto = new();
-        contexto.Entry(ato).Property(a => a.OrdemDeRegistro).CurrentValue = _doProcesso.Count + 1;
-        _doProcesso.Add(ato);
+        _doProcesso.Add(ato.ComOrdem(_doProcesso.Count + 1));
         return ato;
     }
 
@@ -193,12 +190,4 @@ public sealed class LeituraDoResultadoPublicadoTests
         IdentidadeDoItemDoEdital.DaChaveGravada($"fase:0193d7c0-0000-7000-8000-000000000001|RESULTADO_FINAL|{papel}");
 
     private static Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao.DocumentoCongelado Documento() => new([1], "0.0.22", "canonical-json/sha256@v1", new string('a', 64));
-
-    private sealed class ContextoDosAtos : DbContext
-    {
-        protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder) => optionsBuilder.UseNpgsql("Host=localhost;Database=teste");
-
-        protected override void OnModelCreating(ModelBuilder modelBuilder) =>
-            modelBuilder.Entity<AtoDoProcesso>().Ignore(a => a.Anexos).Ignore(a => a.PublicacaoComContexto).Ignore(a => a.PreliminaresDoDefinitivo);
-    }
 }
