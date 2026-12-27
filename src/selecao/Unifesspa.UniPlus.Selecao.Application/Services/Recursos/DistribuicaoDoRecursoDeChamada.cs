@@ -24,16 +24,39 @@ public sealed class DistribuicaoDoRecursoDeChamada(
     internal async Task<Dictionary<JulgamentoDeRecurso, DecisaoDoEncaminhamentoDaChamada>> DecidirAsync(
         Guid processo, IReadOnlyDictionary<JulgamentoDeRecurso, BancasDoRecurso?> reunidas, CancellationToken cancellationToken)
     {
+        (Dictionary<JulgamentoDeRecurso, BancasDoRecurso?> relidas, IReadOnlyDictionary<Guid, FormaEmVigor> modos) =
+            await RelerComModosAsync(processo, reunidas, cancellationToken).ConfigureAwait(false);
+        Dictionary<JulgamentoDeRecurso, DecisaoDoEncaminhamentoDaChamada> decisoes = [];
+        Dictionary<JulgamentoDeRecurso, BancasDoRecurso> aEscolher = SepararParaEscolha(reunidas, relidas, modos, decisoes);
+        if (aEscolher.Count > 0) { await EscolherAsync(processo, aEscolher, decisoes, cancellationToken).ConfigureAwait(false); }
+        return decisoes;
+    }
+
+    /// <summary>A situação de um recurso para a unidade, com a aptidão das bancas lida também no modo manual. Chame com as bancas travadas.</summary>
+    internal async Task<RecursoDeChamadaParaAUnidade> LerParaAUnidadeAsync(
+        Guid processo, JulgamentoDeRecurso julgamento, BancasDoRecurso? reunida, CancellationToken cancellationToken)
+    {
+        Dictionary<JulgamentoDeRecurso, BancasDoRecurso?> reunidas = new() { [julgamento] = reunida };
+        (Dictionary<JulgamentoDeRecurso, BancasDoRecurso?> relidas, IReadOnlyDictionary<Guid, FormaEmVigor> modos) =
+            await RelerComModosAsync(processo, reunidas, cancellationToken).ConfigureAwait(false);
+        BancasDoRecurso? lidas = relidas[julgamento];
+        DecisaoDoEncaminhamentoDaChamada? espera = Espera(reunida, lidas, modos);
+        if (espera is not null && espera.Situacao != SituacaoDoEncaminhamentoDaChamada.UnidadeEscolheABanca) { return new(espera, null, null); }
+        LeituraDaAptidao leitura = await aptidao.LerAsync(processo, new Dictionary<JulgamentoDeRecurso, BancasDoRecurso> { [julgamento] = lidas! }, cancellationToken).ConfigureAwait(false);
+        AptidaoParaOJulgamento aptidaoLida = leitura.PorJulgamento[julgamento];
+        return new(espera ?? Escolher(lidas!, aptidaoLida, leitura.SemDecisao), lidas, aptidaoLida);
+    }
+
+    private async Task<(Dictionary<JulgamentoDeRecurso, BancasDoRecurso?> Relidas, IReadOnlyDictionary<Guid, FormaEmVigor> Modos)> RelerComModosAsync(
+        Guid processo, IReadOnlyDictionary<JulgamentoDeRecurso, BancasDoRecurso?> reunidas, CancellationToken cancellationToken)
+    {
         Guid[] primeiras = [.. reunidas.Values.Where(static b => b?.PrimeiraBancaDaAnalise is not null)
             .Select(static b => b!.PrimeiraBancaDaAnalise!.Value).Distinct().Order()];
         foreach (Guid primeira in primeiras) { await formas.TravarAsync(processo, primeira, cancellationToken).ConfigureAwait(false); }
         Dictionary<JulgamentoDeRecurso, BancasDoRecurso?> relidas = await bancas.RelerAsync(reunidas.Keys, cancellationToken).ConfigureAwait(false);
         IReadOnlyDictionary<Guid, FormaEmVigor> modos = primeiras.Length == 0
             ? new Dictionary<Guid, FormaEmVigor>() : await formas.ObterEmVigorAsync(processo, primeiras, cancellationToken).ConfigureAwait(false);
-        Dictionary<JulgamentoDeRecurso, DecisaoDoEncaminhamentoDaChamada> decisoes = [];
-        Dictionary<JulgamentoDeRecurso, BancasDoRecurso> aEscolher = SepararParaEscolha(reunidas, relidas, modos, decisoes);
-        if (aEscolher.Count > 0) { await EscolherAsync(processo, aEscolher, decisoes, cancellationToken).ConfigureAwait(false); }
-        return decisoes;
+        return (relidas, modos);
     }
 
     private static Dictionary<JulgamentoDeRecurso, BancasDoRecurso> SepararParaEscolha(
