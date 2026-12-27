@@ -35,6 +35,7 @@ using Unifesspa.UniPlus.OrganizacaoInstitucional.Application;
 using Unifesspa.UniPlus.Publicacoes.API;
 using Unifesspa.UniPlus.Publicacoes.Application;
 using Unifesspa.UniPlus.Selecao.API;
+using Unifesspa.UniPlus.Selecao.Application;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Messaging;
 
@@ -95,7 +96,7 @@ builder.Services.AddUniPlusStorage(builder.Configuration, builder.Environment);
 builder.Services.AddUniPlusAcervoPublico(builder.Configuration, builder.Environment);
 builder.Services.AddUniPlusCache(builder.Configuration, builder.Environment);
 builder.Services.AddSingleton(new ModulosEmissoresDeEmailEsperados(
-    [ModuloEmissorDeEmailDaAutorizacao.Nome, ModuloEmissorDeEmailDaConfiguracao.Nome]));
+    [ModuloEmissorDeEmailDaAutorizacao.Nome, ModuloEmissorDeEmailDaConfiguracao.Nome, ModuloEmissorDeEmailDaSelecao.Nome]));
 builder.Services.AddEnvioDeEmail(builder.Configuration);
 
 // Contexto único dos módulos e migration única na subida. Registrado antes dos módulos e do
