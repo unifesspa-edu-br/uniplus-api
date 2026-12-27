@@ -171,20 +171,13 @@ jobs:
             --exclude-diagnostics CA1515
 
   # ─────────────────────────────────────────────────────────────────────────
-  # Pipeline build → (test-unit ∥ test-integration) → coverage-summary
-  #
-  # Refatoração da issue #88: o job monolítico anterior ("Build, Test and
-  # Coverage") gerava status check único e pagava setup de Testcontainers
-  # mesmo quando só os unit tests rodavam. A nova divisão entrega:
-  #
-  # - Status checks separados por etapa — falhas mais informativas e
-  #   políticas de branch protection mais granulares
-  # - test-unit e test-integration paralelos — wall-time reduzido
-  # - saídas dos testes compartilhadas via artifact — sem rebuild redundante
+  # As partes executam testes em máquinas separadas usando a mesma compilação.
   # ─────────────────────────────────────────────────────────────────────────
 
   build:
     name: Build
+    outputs:
+      partes: ${{ steps.partes.outputs.lista }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -215,6 +208,15 @@ jobs:
 
       - name: Testar conferência das fontes de cobertura
         run: python3 tools/test-coverage-sources.py
+
+      - name: Testar divisão dos projetos
+        run: python3 tools/test-partes-de-teste.py
+
+      - name: Listar partes de teste
+        id: partes
+        run: |
+          lista=$(python3 tools/partes-de-teste.py listar)
+          echo "lista=$lista" >> "$GITHUB_OUTPUT"
 
       - name: Registrar checkout da compilação
         run: python3 tools/coverage-sources.py record build-coverage-source.json
@@ -275,11 +277,15 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-  test-unit:
-    name: Unit + arch tests
+  test-unit-parts:
+    name: Testes de unidade e arquitetura (${{ matrix.parte }})
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: ${{ fromJSON(needs.build.outputs.partes) }}
     permissions:
       contents: read
 
@@ -319,12 +325,13 @@ jobs:
           mkdir -p "${{ env.COVERAGE_DIR }}"
           cp build-coverage-source.json "${{ env.COVERAGE_DIR }}/source.json"
 
+      - name: Preparar solução da parte
+        run: python3 tools/partes-de-teste.py gerar "${{ matrix.parte }}"
+
       - name: Run unit + arch tests with coverage
-        # Filtra fora qualquer FullyQualifiedName contendo "IntegrationTests"
-        # — inclui Contratos.UnitTests e sua cobertura; assemblies *.IntegrationTests.dll são carregados mas dotnet test
-        # não executa nenhum método, terminando rapidamente sem custo de Docker.
+        # O filtro também impede a execução dos testes de integração incluídos em demais.
         run: |
-          dotnet test ${{ env.SOLUTION_PATH }} \
+          dotnet test UniPlus.parte.slnx \
             --configuration ${{ env.BUILD_CONFIG }} \
             --no-build \
             --no-restore \
@@ -334,11 +341,35 @@ jobs:
             --settings coverlet.runsettings \
             --results-directory ${{ env.COVERAGE_DIR }}
 
+      - name: Conferir total de testes
+        if: always()
+        env:
+          PARTE: ${{ matrix.parte }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import pathlib
+          import sys
+          import xml.etree.ElementTree as ET
+
+          arquivos = list(pathlib.Path('${{ env.COVERAGE_DIR }}').rglob('*.trx'))
+          total = sum(int(item.attrib['executed']) for arquivo in arquivos
+                      for item in ET.parse(arquivo).getroot().iter() if item.tag.endswith('}Counters'))
+          mensagem = f"Testes executados em {os.environ['PARTE']}: {total}"
+          print(mensagem)
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as resumo:
+              resumo.write(mensagem + '\n')
+          if total == 0:
+              sys.exit('Nenhum teste foi executado nesta parte.')
+          pathlib.Path(f"parte-concluida-{os.environ['PARTE']}.txt").write_text(f'{total}\n', encoding='utf-8')
+          PY
+
       - name: Upload unit coverage
         if: always()
         uses: actions/upload-artifact@v5
         with:
-          name: coverage-unit
+          name: coverage-unit-${{ matrix.parte }}
+          overwrite: true
           path: |
             ${{ env.COVERAGE_DIR }}/**/coverage.cobertura.xml
             ${{ env.COVERAGE_DIR }}/source.json
@@ -349,10 +380,60 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v5
         with:
-          name: test-results-unit
+          name: test-results-unit-${{ matrix.parte }}
+          overwrite: true
           path: ${{ env.COVERAGE_DIR }}/**/*.trx
           if-no-files-found: warn
           retention-days: 30
+
+      - name: Publicar conclusão da parte
+        uses: actions/upload-artifact@v5
+        with:
+          name: parte-concluida-${{ matrix.parte }}
+          path: parte-concluida-${{ matrix.parte }}.txt
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 1
+
+  test-unit:
+    name: Unit + arch tests
+    needs: [build, test-unit-parts]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Conferir resultados
+        env:
+          BUILD_RESULT: ${{ needs.build.result }}
+          PARTES_RESULT: ${{ needs.test-unit-parts.result }}
+        run: |
+          if [ "$BUILD_RESULT" != success ] || [ "$PARTES_RESULT" != success ]; then
+            echo "A compilação ou alguma parte dos testes não terminou com sucesso."
+            exit 1
+          fi
+
+      - name: Baixar conclusões das partes
+        uses: actions/download-artifact@v5
+        with:
+          pattern: parte-concluida-*
+          path: partes-concluidas
+          merge-multiple: true
+
+      - name: Conferir conclusões das partes
+        env:
+          PARTES: ${{ needs.build.outputs.partes }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import pathlib
+          import sys
+
+          partes = json.loads(os.environ['PARTES'])
+          ausentes = [parte for parte in partes
+                      if not pathlib.Path(f'partes-concluidas/parte-concluida-{parte}.txt').is_file()]
+          if ausentes:
+              sys.exit('Falta a conclusão das partes: ' + ', '.join(ausentes))
+          PY
 
   test-integration:
     name: Integration tests
@@ -530,9 +611,8 @@ jobs:
       - name: Download unit coverage
         uses: actions/download-artifact@v5
         with:
-          name: coverage-unit
+          pattern: coverage-unit-*
           path: ${{ env.COVERAGE_DIR }}/unit
-        continue-on-error: true
 
       - name: Download integration coverage
         uses: actions/download-artifact@v5
@@ -544,13 +624,18 @@ jobs:
       - name: Conferir e preparar fontes locais
         run: |
           set -euo pipefail
-          for group in unit integration; do
-            directory="${{ env.COVERAGE_DIR }}/$group"
-            if [ -d "$directory" ]; then
-              python3 tools/coverage-sources.py prepare "$directory/source.json" \
-                --reports "$directory" --output "coverage-prepared/$group"
-            fi
-          done
+          partes=$(python3 tools/partes-de-teste.py listar)
+          nomes=$(python3 -c 'import json, sys; print("\n".join(json.load(sys.stdin)))' <<< "$partes")
+          while IFS= read -r parte; do
+            directory="${{ env.COVERAGE_DIR }}/unit/coverage-unit-$parte"
+            python3 tools/coverage-sources.py prepare "$directory/source.json" \
+              --reports "$directory" --output "coverage-prepared/unit/$parte"
+          done <<< "$nomes"
+          directory="${{ env.COVERAGE_DIR }}/integration"
+          if [ -d "$directory" ]; then
+            python3 tools/coverage-sources.py prepare "$directory/source.json" \
+              --reports "$directory" --output "coverage-prepared/integration"
+          fi
 
       - name: Merge coverage reports
         run: |
@@ -595,6 +680,7 @@ jobs:
         uses: actions/upload-artifact@v5
         with:
           name: coverage-report
+          overwrite: true
           path: ${{ env.COVERAGE_DIR }}/report/**
           if-no-files-found: error
           retention-days: 30
