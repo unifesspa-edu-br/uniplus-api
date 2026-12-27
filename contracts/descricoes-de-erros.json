@@ -32770,7 +32770,7 @@
         "Há linhas diferentes no retorno do INEP para a inscrição, sem decisão sobre qual utilizar."
       ],
       "comoResolver": [
-        "Aguarde a decisão da banca responsável pelo conflito antes de registrar a proposta."
+        "Aguarde a decisão do avaliador designado da banca de importação das notas do INEP sobre o conflito antes de registrar a proposta."
       ],
       "ondeAparece": [
         "Registro da proposta de nota no julgamento do recurso"

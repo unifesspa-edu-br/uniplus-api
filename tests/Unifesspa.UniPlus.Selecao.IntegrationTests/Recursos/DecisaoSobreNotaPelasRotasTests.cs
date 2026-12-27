@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.Recursos;
 
 using System.Net;
+using System.Text.Json;
 
 using AwesomeAssertions;
 
@@ -33,6 +34,10 @@ public sealed class DecisaoSobreNotaPelasRotasTests(CascadingFixture fixture) : 
     {
         (CenarioDaVotacaoPelaApi preparado, _) = await PrepararAsync();
         await using CenarioDaVotacaoPelaApi cenario = preparado;
+        JsonElement consulta = await CenarioDaVotacaoPelaApi.LerAsync(cenario.ConsultarAsync(cenario.Presidencia), HttpStatusCode.OK);
+        JsonElement edicao = consulta.GetProperty("edicoesDoEnemQueAceitamNota").EnumerateArray().Single();
+        edicao.GetProperty("codigo").GetString().Should().Be(ProcessoDoEnemPublicadoDeTeste.Edicao);
+        edicao.GetProperty("exigeAsCincoAreas").GetBoolean().Should().BeFalse();
         using HttpResponseMessage resposta = await ProporNotasAsync(cenario, 900m);
         resposta.StatusCode.Should().Be(HttpStatusCode.Created, await resposta.Content.ReadAsStringAsync());
         PropostaDoJulgamento proposta = await cenario.PropostaGravadaAsync();

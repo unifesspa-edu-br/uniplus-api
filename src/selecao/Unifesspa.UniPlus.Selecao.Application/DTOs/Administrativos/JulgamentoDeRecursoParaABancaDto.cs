@@ -47,6 +47,14 @@ public sealed record JulgamentoDeRecursoParaABancaDto(
     IReadOnlyList<MotivoAceitoNoJulgamentoDto> MotivosAceitos,
     AtribuicaoNoJulgamentoDto? Atribuicao)
 {
+    /// <summary>As edições que aceitam notas nesta proposta.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<EdicaoQueAceitaNotaDto>? EdicoesDoEnemQueAceitamNota { get; init; }
+
+    /// <summary>O impedimento atual para propor notas.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ImpedimentoDoAtoDto? ImpedimentoDasNotas { get; init; }
+
     /// <summary>A decisão do recurso.</summary>
     [Description("A decisão do recurso; nula enquanto ele não é decidido.")]
     public DecisaoDoRecursoDto? DecisaoDoRecurso { get; init; }
@@ -58,6 +66,9 @@ public sealed record JulgamentoDeRecursoParaABancaDto(
     // A impressão padrão do registro levaria o número e o nome aos logs.
     public override string ToString() => nameof(JulgamentoDeRecursoParaABancaDto);
 }
+
+/// <summary>Uma edição indicada e as áreas necessárias para propor notas.</summary>
+public sealed record EdicaoQueAceitaNotaDto(string Codigo, bool ExigeAsCincoAreas);
 
 /// <summary>Com quem está o recurso, sem dizer o nome da outra pessoa.</summary>
 public sealed record AtribuicaoNoJulgamentoDto(

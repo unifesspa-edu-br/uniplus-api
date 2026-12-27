@@ -37,7 +37,7 @@ public sealed class LeituraDoContextoDasNotas(
         AvaliacoesVigentesLidas notas = await avaliacoes.ListarAsync(configuracao, pedido.ProcessoSeletivoId, pedido.EtapaProcessoId, [inscricaoId], ct).ConfigureAwait(false);
         notas = ConsiderarRetorno(notas, lidas);
         if (notas.Avaliacoes.Any(a => a.Situacao == SituacaoDaAvaliacao.EmConflito))
-            return ComImpedimento(edicoes, JulgamentoDeRecursoErrorCodes.ConflitoDoInep, "Há conflito de linhas do INEP sem decisão para esta inscrição.");
+            return ComImpedimento(edicoes, JulgamentoDeRecursoErrorCodes.ConflitoDoInep, "Há duas linhas do INEP sem decisão para esta inscrição. Quem decide é o avaliador designado da banca de importação das notas do INEP, nos conflitos da importação; depois disso a nota pode ser proposta.");
         EditalParaApuracaoDaNota edital = EditalParaApuracaoDaNota.De(configuracao);
         List<AvaliacaoParaProposta> resultado = [.. notas.Avaliacoes.Select(a => Preliminar(a, edital))];
         resultado.AddRange(notas.CursosSemLinhaConcorrente.Select(c => SemAvaliacao(c.Edicao, c.OfertaCursoOrigemId, edital, true)));
