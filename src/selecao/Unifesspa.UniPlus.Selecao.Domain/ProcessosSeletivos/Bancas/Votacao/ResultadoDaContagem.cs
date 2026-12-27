@@ -1,9 +1,19 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.Votacao;
 
+using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 
 /// <summary>O que os votos registrados permitem. Não diz se a votação está encerrada.</summary>
-internal abstract record ResultadoDaContagem;
+internal abstract record ResultadoDaContagem
+{
+    /// <summary>O que, por falta de voto, impede encerrar a pedido; vazio quando nenhum voto falta.</summary>
+    internal IEnumerable<FieldError> RecusasPorFaltaDeVoto() => this switch
+    {
+        FaltamVotos faltam => [new(null, VotacaoDaBancaErrors.FaltamVotos(faltam.Quantidade))],
+        FaltaVotoDaPresidencia => [new(null, VotacaoDaBancaErrors.PresidenteSemVoto())],
+        _ => [],
+    };
+}
 
 /// <summary>O quórum da banca ainda não foi atingido.</summary>
 /// <param name="Quantidade">Quantos votos faltam para o quórum.</param>

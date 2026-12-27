@@ -88,15 +88,20 @@ internal static class QuemJulgaORecurso
             .Select(static recurso => RecusaDaInstanciaSuperior(recurso.First())),
     ];
 
+    /// <summary>As bancas que julgam algum item. O item indeterminado não entra, porque não se sabe quem o julga.</summary>
+    internal static IReadOnlySet<BancaDeclarada> BancasQueJulgam(IEnumerable<ItemJulgado> itens)
+    {
+        ArgumentNullException.ThrowIfNull(itens);
+
+        return SemRepetir(itens.Where(static item => !item.Indeterminado).SelectMany(static item => item.Decisao.Julgadoras));
+    }
+
     /// <summary>As bancas que julgam o recurso por terem avaliado o item, sem banca dedicada no lugar, onde se sabe quem julga.</summary>
     internal static IReadOnlySet<BancaDeclarada> AvaliadorasQueJulgam(IEnumerable<ItemJulgado> itens)
     {
         ArgumentNullException.ThrowIfNull(itens);
 
-        // Por identidade: duas bancas de lugares diferentes podem ter os mesmos valores.
-        return new HashSet<BancaDeclarada>(
-            itens.Where(static item => item.JulgadoPelasAvaliadoras).SelectMany(static item => item.Avaliadoras),
-            ReferenceEqualityComparer.Instance);
+        return SemRepetir(itens.Where(static item => item.JulgadoPelasAvaliadoras).SelectMany(static item => item.Avaliadoras));
     }
 
     /// <summary>As etapas cujo recurso é julgado, com certeza, pela banca da fase dedicada à 1ª instância.</summary>
@@ -122,6 +127,9 @@ internal static class QuemJulgaORecurso
     /// <summary>As bancas entre as dadas que avaliaram o tipo de decisão, na ordem em que vieram.</summary>
     internal static IReadOnlyList<BancaDeclarada> QueAvaliaram(IEnumerable<BancaDeclarada> bancas, TipoMotivoDeDecisao tipoDeDecisao) =>
         [.. bancas.Where(banca => banca.Tipo.AvaliaODecisao(tipoDeDecisao))];
+
+    // Por identidade: duas bancas de lugares diferentes podem ter os mesmos valores.
+    private static HashSet<BancaDeclarada> SemRepetir(IEnumerable<BancaDeclarada> bancas) => new(bancas, ReferenceEqualityComparer.Instance);
 
     private static IEnumerable<ItemJulgado> ItensDasFases(CronogramaDoProcesso cronograma, EtapasDoProcesso etapas) =>
         cronograma.Fases.SelectMany((fase, posicao) => fase.Atos.Recurso is { } recurso

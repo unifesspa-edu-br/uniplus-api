@@ -1,0 +1,30 @@
+namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos.Julgamento;
+
+using Unifesspa.UniPlus.Kernel.Results;
+
+public static class JulgamentoDeRecursoErrors
+{
+    public static DomainError JulgamentoNaoEncontrado() => new(JulgamentoDeRecursoErrorCodes.JulgamentoNaoEncontrado, "Este julgamento não foi encontrado nesta banca.");
+    public static DomainError DeliberacaoNaoSuportada() => new(JulgamentoDeRecursoErrorCodes.DeliberacaoNaoSuportada,
+        "A regra de decisão desta banca ainda não pode ser aplicada pelo sistema.");
+    public static DomainError PrazoEmCurso() => new(JulgamentoDeRecursoErrorCodes.PrazoEmCurso, "O julgamento só começa depois do fim do prazo de recurso.");
+    public static DomainError VotoSemProposta() => new(JulgamentoDeRecursoErrorCodes.VotoSemProposta, "Ainda não há proposta para votar neste julgamento.");
+    public static DomainError PropostaMudou() => new(JulgamentoDeRecursoErrorCodes.PropostaMudou, "A proposta informada não é mais a atual. Consulte o julgamento e repita a operação.");
+    public static DomainError VotacaoEncerrada() => new(JulgamentoDeRecursoErrorCodes.VotacaoEncerrada, "A votação desta proposta já foi encerrada.");
+    public static DomainError VotacaoSemMaioria() => new(JulgamentoDeRecursoErrorCodes.VotacaoSemMaioria,
+        "Os votos não alcançaram a maioria ou a unanimidade que o edital exige, e a votação não foi encerrada. Os votos continuam registrados. "
+        + "Para decidir, quem já votou pode mudar o voto, ou a banca pode registrar nova proposta e votar de novo.");
+    public static DomainError JulgamentoConcluido() => new(JulgamentoDeRecursoErrorCodes.JulgamentoConcluido, "Este julgamento já tem decisão.");
+    public static DomainError VotacaoEmCurso() => new(JulgamentoDeRecursoErrorCodes.VotacaoEmCurso, "A decisão só pode ser registrada depois do encerramento da votação.");
+    public static DomainError DeferimentoSemMelhora() => new(JulgamentoDeRecursoErrorCodes.DeferimentoSemMelhora,
+        "A votação foi favorável, mas o sistema ainda não registra a melhora do resultado. A decisão não foi gravada: o recurso continua "
+        + "aberto e a votação continua registrada. Para dar razão ao recurso, deixe o julgamento aberto: quando o sistema "
+        + "passar a aceitar a correção, devolva a proposta, registre outra, com a correção, e vote de novo. "
+        + "Se a banca mudou de entendimento e quer indeferir, "
+        + "devolva a proposta, registre outra e vote de novo.");
+    public static DomainError MotivoNaoInformado() => new(JulgamentoDeRecursoErrorCodes.MotivoNaoInformado, "Informe o motivo da decisão.");
+    public static DomainError MotivoNaoAceito() => new(JulgamentoDeRecursoErrorCodes.MotivoNaoAceito, "O motivo não está na lista do edital para esta decisão.");
+    public static DomainError MotivoIncoerente() => new(JulgamentoDeRecursoErrorCodes.MotivoIncoerente, "O motivo não corresponde ao resultado da votação.");
+    public static DomainError JustificativaInvalida() => new(JulgamentoDeRecursoErrorCodes.JustificativaInvalida,
+        "A justificativa é obrigatória e deve ter no máximo 2.000 caracteres.");
+}

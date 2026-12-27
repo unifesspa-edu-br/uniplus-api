@@ -99,9 +99,7 @@ public sealed class VotacoesDaAvaliacao
         if (!EstaAberta(numeroDaVotacao)) { return [new(null, VotacaoDaBancaErrors.NumeroEncerrado())]; }
         List<VotoDaAvaliacao> votos = DaVotacaoAtual();
         if (VotosDaVotacao.LugarDe(votos, atuacao) is not { } lugar) { return [new(null, VotacaoDaBancaErrors.SemLugar())]; }
-        return VotosDaVotacao.ConflitoEm(votos, lugar, atuacao.Pessoa, sentido: null) == ConflitoNoLugar.OutraPessoaJaVotou
-            ? [new(null, VotacaoDaBancaErrors.LugarJaVotou())]
-            : [];
+        return [.. VotosDaVotacao.RecusasDoConflito(VotosDaVotacao.ConflitoEm(votos, lugar, atuacao.Pessoa, sentido: null))];
     }
 
     /// <summary>Registra o voto, ou devolve juntas todas as recusas: do conteúdo, da situação do cadastro e da votação.</summary>
@@ -133,7 +131,7 @@ public sealed class VotacoesDaAvaliacao
             .. pedido.RecusasDaSituacao,
             .. DoNumero(aberta),
             .. atuacao.RecusasDaBancaIncompleta(),
-            .. aberta ? DaContagem(Contar(atuacao)) : [],
+            .. aberta ? Contar(atuacao).RecusasPorFaltaDeVoto() : [],
         ];
     }
 
@@ -223,13 +221,6 @@ public sealed class VotacoesDaAvaliacao
 
     private static IEnumerable<FieldError> DoNumero(bool aberta) =>
         aberta ? [] : [new(null, VotacaoDaBancaErrors.NumeroEncerrado())];
-
-    private static IEnumerable<FieldError> DaContagem(ResultadoDaContagem contagem) => contagem switch
-    {
-        FaltamVotos faltam => [new(null, VotacaoDaBancaErrors.FaltamVotos(faltam.Quantidade))],
-        FaltaVotoDaPresidencia => [new(null, VotacaoDaBancaErrors.PresidenteSemVoto())],
-        _ => [],
-    };
 
     private static List<VotoDaAvaliacao> NaOrdemDaVotacao(Guid avaliacaoId, IEnumerable<VotoDaAvaliacao> votos)
     {

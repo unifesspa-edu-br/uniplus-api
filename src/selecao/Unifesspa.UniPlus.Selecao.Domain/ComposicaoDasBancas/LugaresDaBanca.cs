@@ -41,6 +41,7 @@ public sealed class LugaresDaBanca
 
     private LugaresDaBanca(ComposicaoDaBanca composicao, DateTimeOffset instante)
     {
+        BancaId = composicao.BancaId;
         _designacoes = [.. composicao.Designacoes];
         _substituicoes = [.. composicao.Substituicoes];
         _vigentes = [.. _designacoes.Where(d => d.VigenteEm(instante))];
@@ -55,6 +56,7 @@ public sealed class LugaresDaBanca
     private LugaresDaBanca(LugaresDaBanca semOsVotos, DesignacaoNaBanca? quemExerceAPresidencia, Guid? lugarDaPresidencia,
         List<(PessoaDaBanca Pessoa, LugarDeVoto Lugar)> quemVota)
     {
+        BancaId = semOsVotos.BancaId;
         _designacoes = semOsVotos._designacoes;
         _substituicoes = semOsVotos._substituicoes;
         _vigentes = semOsVotos._vigentes;
@@ -65,6 +67,9 @@ public sealed class LugaresDaBanca
         _quemVota = quemVota;
         LugarDeQuemExerceAPresidencia = lugarDaPresidencia;
     }
+
+    /// <summary>A banca a que os lugares pertencem.</summary>
+    internal Guid BancaId { get; }
 
     /// <param name="composicao">A composição da banca.</param>
     /// <param name="instante">O instante do ato em curso, e não uma data passada: vale toda substituição já carregada.</param>

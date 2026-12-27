@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.Votacao;
 
+using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -57,6 +58,14 @@ internal static class VotosDaVotacao
         if (!FoiRegistradoPor(atual, pessoa)) { return ConflitoNoLugar.OutraPessoaJaVotou; }
         return atual.Sentido == sentido ? ConflitoNoLugar.MesmoSentidoDoAnterior : ConflitoNoLugar.Nenhum;
     }
+
+    /// <summary>A recusa que o conflito no lugar dá; vazio quando não há conflito.</summary>
+    internal static IEnumerable<FieldError> RecusasDoConflito(ConflitoNoLugar conflito) => conflito switch
+    {
+        ConflitoNoLugar.OutraPessoaJaVotou => [new(null, VotacaoDaBancaErrors.LugarJaVotou())],
+        ConflitoNoLugar.MesmoSentidoDoAnterior => [new(null, VotacaoDaBancaErrors.VotoRepetido())],
+        _ => [],
+    };
 
     /// <summary>
     /// Os registros que o voto da pessoa acrescenta, na ordem em que se guardam: o que deixa livre o lugar por onde ela votava,

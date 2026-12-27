@@ -14,6 +14,12 @@ internal sealed record DecisaoRecorrida(
 {
     /// <summary>O primeiro nível que tem banca; os seguintes não entram.</summary>
     internal QuemJulgaORecurso.Nivel Nivel =>
-        DedicadasDaPrimeiraInstancia.FirstOrDefault(static nivel => nivel.Bancas.Count > 0)?.Nivel
+        PrimeiroNivelComDedicada?.Nivel
         ?? (Avaliadoras.Count > 0 ? QuemJulgaORecurso.Nivel.BancasQueAvaliaramOItem : QuemJulgaORecurso.Nivel.Ninguem);
+
+    /// <summary>As bancas que julgam o recurso: as dedicadas do primeiro nível que tem banca ou, sem elas, as que avaliaram o item.</summary>
+    internal IReadOnlyList<BancaDeclarada> Julgadoras => PrimeiroNivelComDedicada?.Bancas ?? Avaliadoras;
+
+    private QuemJulgaORecurso.BancasDoNivel? PrimeiroNivelComDedicada =>
+        DedicadasDaPrimeiraInstancia.FirstOrDefault(static nivel => nivel.Bancas.Count > 0);
 }
