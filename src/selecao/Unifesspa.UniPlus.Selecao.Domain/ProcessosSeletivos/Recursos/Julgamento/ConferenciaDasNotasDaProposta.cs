@@ -11,7 +11,7 @@ internal static class ConferenciaDasNotasDaProposta
 {
     internal static IEnumerable<FieldError> Recusas(TipoMotivoDeDecisao tipo, PedidoDeProposta pedido, ContextoDasNotasDaProposta contexto) =>
     [
-        .. tipo != TipoMotivoDeDecisao.Classificacao && pedido.Notas.Count > 0
+        .. !EdicoesQueAceitamNota.TipoAceita(tipo) && pedido.Notas.Count > 0
             ? new[] { new FieldError("notas", JulgamentoDeRecursoErrors.PropostaNaoAceitaNota()) } : [],
         .. contexto.Impedimento is { } impedimento ? new[] { new FieldError("notas", impedimento) } : [],
         .. Conferir(pedido.Notas, contexto),
@@ -19,8 +19,7 @@ internal static class ConferenciaDasNotasDaProposta
 
     private static IEnumerable<FieldError> Conferir(IReadOnlyList<NotaInformadaNaProposta> notas, ContextoDasNotasDaProposta contexto) =>
     [
-        .. DeCadaNota(notas, n => !string.IsNullOrWhiteSpace(n.EdicaoCodigo) &&
-            (contexto.Impedimento?.Code == JulgamentoDeRecursoErrorCodes.PropostaNaoAceitaNota || contexto.EdicoesIndicadas.Any(e => e.Codigo == n.EdicaoCodigo)),
+        .. DeCadaNota(notas, n => EdicoesQueAceitamNota.Indicada(contexto, n.EdicaoCodigo),
             "edicaoCodigo", JulgamentoDeRecursoErrors.NotaDeEdicaoNaoIndicada),
         .. DeCadaNota(notas, AreaValida, "areaCodigo", JulgamentoDeRecursoErrors.NotaDeAreaInvalida),
         .. DeCadaNota(notas, ValorValido, "nota", JulgamentoDeRecursoErrors.NotaInvalida),
@@ -52,12 +51,12 @@ internal static class ConferenciaDasNotasDaProposta
     }
 
     private static IEnumerable<FieldError> EdicoesSemAvaliacao(IReadOnlyList<NotaInformadaNaProposta> notas, ContextoDasNotasDaProposta contexto) =>
-        contexto.Avaliacoes.Where(a => !a.TodasAsLinhasEliminadasNoCurso && a.Vigente is null && notas.Any(n => n.EdicaoCodigo == a.Edicao.Codigo))
+        contexto.Avaliacoes.Where(a => EdicoesQueAceitamNota.ExigeCincoAreas(a) && notas.Any(n => n.EdicaoCodigo == a.Edicao.Codigo))
             .Where(a => notas.Where(n => n.EdicaoCodigo == a.Edicao.Codigo && AreaValida(n)).Select(n => n.AreaCodigo).Distinct().Count() != AreaDoEnem.Todas.Count)
             .Select(_ => new FieldError("notas", JulgamentoDeRecursoErrors.AvaliacaoSemCincoAreas()));
 
     private static IEnumerable<FieldError> EdicoesEliminadas(IReadOnlyList<NotaInformadaNaProposta> notas, ContextoDasNotasDaProposta contexto) =>
         contexto.Avaliacoes.GroupBy(a => a.Edicao.Codigo)
-            .Where(grupo => grupo.All(a => a.TodasAsLinhasEliminadasNoCurso) && notas.Any(n => n.EdicaoCodigo == grupo.Key))
+            .Where(grupo => EdicoesQueAceitamNota.Eliminada(contexto, grupo.Key) && notas.Any(n => n.EdicaoCodigo == grupo.Key))
             .Select(_ => new FieldError("notas", JulgamentoDeRecursoErrors.LinhasEliminadasNoCurso()));
 }

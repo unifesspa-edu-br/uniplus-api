@@ -27,6 +27,7 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
 public sealed class LeituraDoContextoDasNotasTests
 {
     private readonly CenarioDaBancaQueJulga _cenario = new();
+    internal CenarioDaBancaQueJulga Cenario => _cenario;
     private readonly IInscritosDaEdicaoDoEnem _inscritos = Substitute.For<IInscritosDaEdicaoDoEnem>();
     private readonly ILeitorDaEvidenciaDoRetornoDoInep _evidencias = Substitute.For<ILeitorDaEvidenciaDoRetornoDoInep>();
     private readonly IAvaliacoesDaEtapaReader _avaliacoes = Substitute.For<IAvaliacoesDaEtapaReader>();
@@ -55,7 +56,7 @@ public sealed class LeituraDoContextoDasNotasTests
         leitura.Value!.Impedimento!.Code.Should().Be(JulgamentoDeRecursoErrorCodes.ConflitoDoInep);
     }
 
-    private (ConfiguracaoPublicada Edital, Guid Curso) PrepararConflitoSemDecisao(FormaDaEvidenciaDoInep forma)
+    internal (ConfiguracaoPublicada Edital, Guid Curso) PrepararConflitoSemDecisao(FormaDaEvidenciaDoInep forma)
     {
         (ConflitoDoRetornoDoInep conflito, ConfiguracaoPublicada edital, Guid curso) = ConflitoDoRetornoDoInepMontadorTests.CenarioDeCursoNovo();
         PrepararConflitoComDuasLinhas(conflito, curso);
@@ -102,7 +103,7 @@ public sealed class LeituraDoContextoDasNotasTests
         _cenario.Julgamento.PropostaAtual!.ItemMelhora.Should().BeTrue();
     }
 
-    private AvaliacaoVigente PrepararNotaAnterior(Guid curso, string ano, bool veioDeRecurso)
+    internal AvaliacaoVigente PrepararNotaAnterior(Guid curso, string ano, bool veioDeRecurso)
     {
         EdicaoDoEnemDaNota edicao = EdicaoDoEnemDaNota.De(ano);
         PrepararEvidencias(EvidenciaDoRetornoDoInep.SemResultado(edicao.Ano));
@@ -375,7 +376,7 @@ public sealed class LeituraDoContextoDasNotasTests
         return CriarLeitura(edital).LerAsync(_cenario.Julgamento.ProcessoSeletivoId, _cenario.Julgamento.InscricaoId, _cenario.Relogio.GetUtcNow(), default);
     }
 
-    private LeituraDoContextoDasNotas CriarLeitura(ConfiguracaoPublicada edital, bool comEtapa = true)
+    internal LeituraDoContextoDasNotas CriarLeitura(ConfiguracaoPublicada edital, bool comEtapa = true)
     {
         ConfiguracaoPublicada configuracao = new(edital.Cronograma,
             new AvaliacaoDeclarada(comEtapa ? [ConfiguracaoComConsultaAoInepDeTeste.EtapaDaNota()] : [], [], edital.Avaliacao.Classificacao),

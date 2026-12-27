@@ -71,6 +71,8 @@ public sealed class RecusasCitadasNaRespostaTests
             ParticipacaoTraduzida().ImpedimentosDoParecer.Select(static recusa => recusa.Codigo),
         [(typeof(ParticipacaoNoJulgamentoDto).FullName!, nameof(ParticipacaoNoJulgamentoDto.ImpedimentosDoEncerramento))] = static () =>
             JulgamentoTraduzido().MinhaParticipacao.ImpedimentosDoEncerramento!.Select(static recusa => recusa.Codigo),
+        [(typeof(JulgamentoDeRecursoParaABancaDto).FullName!, nameof(JulgamentoDeRecursoParaABancaDto.ImpedimentoDasNotas))] = static () =>
+            [JulgamentoTraduzido().ImpedimentoDasNotas!.Codigo],
         [(typeof(ConferenciaDoResultadoPreliminarDto).FullName!, nameof(ConferenciaDoResultadoPreliminarDto.Impedimentos))] = static () =>
             ConferenciaTraduzida().Impedimentos.Select(static recusa => recusa.Codigo),
         [(typeof(RecursoDaInscricaoDto).FullName!, nameof(RecursoDaInscricaoDto.Impedimento))] = static () =>
@@ -193,7 +195,10 @@ public sealed class RecusasCitadasNaRespostaTests
     private static JulgamentoDeRecursoParaABancaDto JulgamentoTraduzido() => new JulgamentoDeRecursoParaABancaDto(
         Guid.Empty, null!, null, null!, null!, default, default, default!, null,
         new(null, null, false, true, false) { ImpedimentosDoEncerramento = [new(CodigoDoDominio, string.Empty)] },
-        null, false, [], null).ComCodigosPublicos(new CatalogoQueMarca());
+        null, false, [], null)
+    {
+        ImpedimentoDasNotas = new(CodigoDoDominio, string.Empty),
+    }.ComCodigosPublicos(new CatalogoQueMarca());
 
     private static RecursoDaInscricaoDto RecursoTraduzido() =>
         new RecursoDaInscricaoDto(Guid.Empty, null!, null!, [], null, false, false, new(CodigoDoDominio, string.Empty))

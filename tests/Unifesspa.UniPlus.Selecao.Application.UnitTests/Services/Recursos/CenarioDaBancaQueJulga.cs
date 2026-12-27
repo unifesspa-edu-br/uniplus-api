@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.Recursos;
 
 using System.Text.Json.Nodes;
 
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 
 using NSubstitute;
@@ -82,6 +83,8 @@ internal sealed class CenarioDaBancaQueJulga
 
     private void ResponderPelaInscricao()
     {
+        AvaliacoesDasNotas.ListarAsync(Arg.Any<Guid>(), Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(new AvaliacoesDaEtapaLidas([], []));
         Numeros.LerAsync(Arg.Any<Guid>(), Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(pedido => pedido.Arg<IReadOnlyCollection<Guid>>().ToDictionary(static id => id, NumeroDe));
         Identificacao.LerNomesAsync(Arg.Any<Guid>(), Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
@@ -121,7 +124,13 @@ internal sealed class CenarioDaBancaQueJulga
     internal MontagemDaAtuacaoNoJulgamento Montagem { get; }
     internal AcessoAoJulgamentoDaBanca AcessoAoJulgamento =>
         new(Acesso, new AcessoAsInscricoesExibidas(Acesso), Julgamentos, Montagem, Inicios);
-    internal DadosProtegidosDoJulgamento Protegidos => new(Numeros, Identificacao, Chamadas, Montagem, Cifrador);
+    internal LeituraDoContextoDasNotas? LeituraDasNotas { get; set; }
+    internal DadosProtegidosDoJulgamento Protegidos => new(Numeros, Identificacao, Chamadas, Montagem, Cifrador,
+        LeituraDasNotas ?? LeituraSemNotas(), NullLogger<DadosProtegidosDoJulgamento>.Instance);
+    private LeituraDoContextoDasNotas LeituraSemNotas() => new(new(Processos, new EnvelopeCodec()),
+        Substitute.For<IInscritosDaEdicaoDoEnem>(), Substitute.For<ILeitorDaEvidenciaDoRetornoDoInep>(),
+        new(AvaliacoesDasNotas, Substitute.For<ILeitorDosConflitosDoRetornoDoInep>()));
+    private IAvaliacoesDaEtapaReader AvaliacoesDasNotas { get; } = Substitute.For<IAvaliacoesDaEtapaReader>();
     internal INumerosDasInscricoes Numeros { get; } = Substitute.For<INumerosDasInscricoes>();
     internal IIdentificacaoDasInscricoes Identificacao { get; } = Substitute.For<IIdentificacaoDasInscricoes>();
     internal IChamadasPublicadasReader Chamadas { get; } = Substitute.For<IChamadasPublicadasReader>();
@@ -309,9 +318,7 @@ internal sealed class CenarioDaBancaQueJulga
 
     internal Task<Result<ReciboDaPropostaDoJulgamentoDto>> RegistrarPropostaAsync(AtoAutorizadoDaBanca? ato = null) =>
         RegistrarPropostaDoJulgamentoCommandHandler.Handle(new(Alvo(julgamentoId: null) with { Ato = ato ?? Ato }), SobTrava(), Gravacao(),
-            new LeituraDoContextoDasNotas(new(Processos, new EnvelopeCodec()), Substitute.For<IInscritosDaEdicaoDoEnem>(),
-                Substitute.For<ILeitorDaEvidenciaDoRetornoDoInep>(), new(Substitute.For<IAvaliacoesDaEtapaReader>(),
-                    Substitute.For<ILeitorDosConflitosDoRetornoDoInep>())), CancellationToken.None);
+            LeituraSemNotas(), CancellationToken.None);
 
     /// <summary>A proposta votada pela presidência e pelo integrante no mesmo sentido, com a votação encerrada.</summary>
     internal async Task<PropostaDoJulgamento> VotarPropostaAsync(SentidoDoMotivo sentido)

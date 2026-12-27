@@ -1,12 +1,17 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services.Recursos;
 
+using Microsoft.Extensions.Logging;
+
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 using Unifesspa.UniPlus.Ingresso.Contracts;
+using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
+using Unifesspa.UniPlus.Selecao.Application.DTOs.CadastrosDaBanca;
 using Unifesspa.UniPlus.Selecao.Contracts;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos.Julgamento;
 
 /// <summary>Quem recorreu e o que foi contestado, para a banca reconhecer o julgamento.</summary>
 internal sealed record QuemRecorreu(string NumeroInscricao, string? Nome, AnaliseContestadaDto AnaliseContestada)
@@ -20,10 +25,40 @@ internal sealed record QuemRecorreu(string NumeroInscricao, string? Nome, Analis
 /// consultado, as justificativas da decisão e da última devolução, sem autoria. Chame só depois de
 /// <see cref="AcessoAoJulgamentoDaBanca"/> ter registrado o acesso (ADR-0153).
 /// </summary>
-public sealed class DadosProtegidosDoJulgamento(
+public sealed partial class DadosProtegidosDoJulgamento(
     INumerosDasInscricoes numeros, IIdentificacaoDasInscricoes identificacao, IChamadasPublicadasReader chamadas,
-    MontagemDaAtuacaoNoJulgamento montagem, ICifradorDeTextoSensivel cifrador)
+    MontagemDaAtuacaoNoJulgamento montagem, ICifradorDeTextoSensivel cifrador,
+    LeituraDoContextoDasNotas leituraDasNotas, ILogger<DadosProtegidosDoJulgamento> logger)
 {
+    internal async Task<JulgamentoDeRecursoParaABancaDto> IncluirEdicoesDasNotasAsync(
+        JulgamentoDeRecursoParaABancaDto consulta, JulgamentoDeRecurso julgamento, DateTimeOffset instante, CancellationToken ct)
+    {
+        if (!EdicoesQueAceitamNota.TipoAceita(julgamento.TipoDeDecisao)) return consulta;
+        Result<ContextoDasNotasDaProposta> resultado = await leituraDasNotas
+            .LerAsync(julgamento.ProcessoSeletivoId, julgamento.InscricaoId, instante, ct).ConfigureAwait(false);
+        if (resultado.IsFailure)
+        {
+            RegistrarFalha(logger, julgamento.ProcessoSeletivoId, julgamento.Id, resultado.Error!.Code);
+            return consulta with { ImpedimentoDasNotas = new(resultado.Error.Code, resultado.Error.Message) };
+        }
+        return IncluirEdicoes(consulta, resultado.Value!);
+    }
+
+    private static JulgamentoDeRecursoParaABancaDto IncluirEdicoes(JulgamentoDeRecursoParaABancaDto consulta, ContextoDasNotasDaProposta contexto)
+    {
+        DomainError? impedimento = contexto.Impedimento;
+        if (impedimento?.Code == JulgamentoDeRecursoErrorCodes.PropostaNaoAceitaNota) return consulta;
+        if (contexto.EdicoesIndicadas.Count == 0) return consulta;
+        if (impedimento is not null) return consulta with { ImpedimentoDasNotas = new ImpedimentoDoAtoDto(impedimento.Code, impedimento.Message) };
+        EdicaoQueAceitaNotaDto[] edicoes = [.. contexto.EdicoesIndicadas
+            .Where(e => EdicoesQueAceitamNota.Aceita(contexto, e.Codigo))
+            .Select(e => new EdicaoQueAceitaNotaDto(e.Codigo, EdicoesQueAceitamNota.ExigeCincoAreas(contexto, e.Codigo)))];
+        return edicoes.Length == 0 ? consulta : consulta with { EdicoesDoEnemQueAceitamNota = edicoes };
+    }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Falha ao ler o contexto das notas do julgamento {JulgamentoId} do processo {ProcessoId}: {Codigo}.")]
+    private static partial void RegistrarFalha(ILogger logger, Guid processoId, Guid julgamentoId, string codigo);
+
     /// <summary>
     /// Por julgamento, o número e o nome de quem recorreu e a análise contestada. Os julgamentos precisam vir com os
     /// encaminhamentos.

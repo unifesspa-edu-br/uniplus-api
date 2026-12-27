@@ -76,6 +76,7 @@ public static class ObterJulgamentoDeRecursoDaBancaQueryHandler
         QuemRecorreu quem = (await protegidos
             .LerQuemRecorreuAsync(query.ProcessoSeletivoId, [julgamento], cancellationToken).ConfigureAwait(false))[julgamento.Id];
         JulgamentoDeRecursoParaABancaDto consulta = ProjecaoDoJulgamento.ParaABanca(julgamento, quem, condicoes, motivos.Value!, conduz, agora);
+        consulta = await protegidos.IncluirEdicoesDasNotasAsync(consulta, julgamento, agora, cancellationToken).ConfigureAwait(false);
         return Result<JulgamentoDeRecursoParaABancaDto>.Success(
             await protegidos.IncluirDecisaoEDevolucaoAsync(consulta, julgamento, motivos.Value!.DaVersao, cancellationToken).ConfigureAwait(false));
     }

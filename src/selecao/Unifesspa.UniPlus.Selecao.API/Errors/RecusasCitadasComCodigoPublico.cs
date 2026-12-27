@@ -54,6 +54,7 @@ public static class RecusasCitadasComCodigoPublico
                     ? Publicos(doEncerramento, mapper)
                     : null,
             },
+            ImpedimentoDasNotas = julgamento.ImpedimentoDasNotas is { } notas ? notas with { Codigo = Publico(notas.Codigo, mapper) } : null,
         };
     }
 
