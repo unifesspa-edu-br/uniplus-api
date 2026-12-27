@@ -18,6 +18,9 @@ internal sealed record ConfiguracaoDaVersaoDeTeste(params FaseCronograma[] Fases
     /// <summary>As modalidades que cada banca atende; a banca ausente atende todas as dos testes.</summary>
     internal ConferenciasDasBancasPorChave Conferencias { get; init; } = new([]);
 
+    /// <summary>Os itens para os quais a retificação que criou a versão declarou novo resultado.</summary>
+    internal IReadOnlyList<IdentidadeDoItemDoEdital> CiclosNovos { get; init; } = [];
+
     internal string NomeDoAto { get; init; } = CenarioDoResultadoDaChamada.NomeDoAto;
 
     internal ConfiguracaoDivulgacao? Divulgacao { get; init; }
@@ -51,11 +54,14 @@ internal sealed record ConfiguracaoDaVersaoDeTeste(params FaseCronograma[] Fases
             new ColetaDeclarada([], [], [.. Formularios], [], [], [], null),
             new DivulgacaoETaxaDeclaradas(Divulgacao, null), null),
         DadosEdital.Criar("001/2026", CenarioDoResultadoDaChamada.Publicacao, CenarioDoResultadoDaChamada.FimDoEnvio, Guid.CreateVersion7()).Value!,
-        new string('a', 64), "America/Belem", retificacao: null, conformidade: null,
+        new string('a', 64), "America/Belem", retificacao: Retificacao(), conformidade: null,
         dadosDeCatalogo: new DadosDeCatalogoDaConfiguracaoPublicada(TiposDeAtoCongelados: new Dictionary<string, TipoDeAtoCongelado>(StringComparer.Ordinal)
         {
             [CenarioDoResultadoDaChamada.Ato] = new(CenarioDoResultadoDaChamada.Ato, NomeDoAto, false, true, false),
         }, CalendarioDiasUteis: Calendario()));
+
+    private RetificacaoDoEdital? Retificacao() =>
+        CiclosNovos.Count == 0 ? null : new(Guid.CreateVersion7(), "Novo resultado da habilitação", CiclosNovos);
 
     private CalendarioDiasUteisCongelado Calendario() => CalendarioDiasUteisCongelado.Criar(
         Guid.CreateVersion7(), "2026", CoberturaDoCalendarioCongelada.Criar(new DateOnly(2026, 1, 1), FimDoCalendario).Value!,

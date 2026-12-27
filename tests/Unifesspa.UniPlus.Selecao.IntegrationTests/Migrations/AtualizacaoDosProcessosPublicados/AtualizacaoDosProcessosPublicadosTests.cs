@@ -125,6 +125,7 @@ public sealed class AtualizacaoDosProcessosPublicadosTests : IAsyncLifetime, IDi
         "AdicionaAAgendaDasBancas",
         "GuardaAConsultaDeVinculoDaChamada",
         "AdicionaDeclaracoesDeAtribuicaoNasBancas",
+        "AdicionaResultadosDasAvaliacoes",
     ];
 
     public Task DisposeAsync() => _apoio.DisposeAsync();

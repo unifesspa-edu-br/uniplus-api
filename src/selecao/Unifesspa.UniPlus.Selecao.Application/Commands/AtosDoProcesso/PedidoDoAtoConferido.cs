@@ -29,13 +29,19 @@ internal sealed record PedidoDoAtoConferido(
     ResultadoDosDocumentos Documentos,
     DomainError? FalhaDoInstante = null)
 {
+    /// <summary>
+    /// As causas que nenhuma mudança no pedido resolve, porque falta concluir algo no processo; vêm antes das outras. Vazias quando a
+    /// publicação não as tem.
+    /// </summary>
+    public IReadOnlyList<FieldError> Impedimentos { get; init; } = [];
+
     /// <summary>O pedido cujo instante não se resolveu: a forma não é conferida e nada mais é lido.</summary>
     public static PedidoDoAtoConferido SemInstante(IDadosDoAtoPublicado dados, DomainError falhaDoInstante) =>
         new(dados, PedidoDoAtoDoProcesso.Vazio, null, [], ResultadoDosDocumentos.NaoLido, falhaDoInstante);
 
     /// <summary>
-    /// Devolve a falha do instante sozinha, quando houve. Senão junta as causas na ordem única das recusas: a forma, o
-    /// estado do processo, as consultas anteriores aos documentos, os documentos e as consultas posteriores. Sem causa
+    /// Devolve a falha do instante sozinha, quando houve. Senão junta as causas na ordem única das recusas: os
+    /// impedimentos, a forma, o estado do processo, as consultas anteriores aos documentos, os documentos e as consultas posteriores. Sem causa
     /// nenhuma, monta o ato.
     /// </summary>
     public Result<AtoAPublicar> Reunir(
@@ -48,7 +54,7 @@ internal sealed record PedidoDoAtoConferido(
             return Result<AtoAPublicar>.Failure(falha);
         }
 
-        FieldError[] recusas = [.. Pedido.Recusas, .. RecusasDoEstado, .. antesDosDocumentos, .. Documentos.Recusas, .. depoisDosDocumentos];
+        FieldError[] recusas = [.. Impedimentos, .. Pedido.Recusas, .. RecusasDoEstado, .. antesDosDocumentos, .. Documentos.Recusas, .. depoisDosDocumentos];
 
         return recusas.Length == 0
             ? Result<AtoAPublicar>.Success(montar())

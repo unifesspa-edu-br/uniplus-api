@@ -14,24 +14,23 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
 /// decide; o resto sai da versão que a chamada fixou, e a retificação posterior não o muda. Não confere acesso: quem chama já autorizou.
 /// </summary>
 public sealed class LocalizacaoDaChamada(
-    ConfiguracaoVigenteDoProcesso vigentes, ChamadasDoProcesso chamadas, IConvocacaoReader convocacoes, TimeProvider relogio)
+    ConfiguracaoVigenteDoProcesso vigentes, ChamadasDoProcesso chamadas, IConvocacaoReader convocacoes)
 {
     /// <summary>
     /// Tudo o que não se encontra devolve a mesma recusa, a de quem não tem acesso. A versão que existe e não pôde ser lida é falha
     /// própria, e nunca resultado não encontrado. Os convocados só são lidos depois de o resultado ser encontrado.
     /// </summary>
     internal async Task<Result<ChamadaLocalizada>> LocalizarAsync(
-        Guid processoId, Guid faseId, Guid chamadaId, Guid produtoId, CancellationToken cancellationToken)
+        Guid processoId, Guid faseId, Guid chamadaId, Guid produtoId, DateTimeOffset instante, CancellationToken cancellationToken)
     {
-        DateTimeOffset agora = relogio.GetUtcNow();
-        Result<FaseNaVigente> fase = await FaseAsync(processoId, faseId, agora, cancellationToken).ConfigureAwait(false);
+        Result<FaseNaVigente> fase = await FaseAsync(processoId, faseId, instante, cancellationToken).ConfigureAwait(false);
         if (fase.IsFailure)
         {
             return Result<ChamadaLocalizada>.Failure(fase.Error!);
         }
 
-        ChamadasLidas lidas = await chamadas.LerAsync(processoId, agora, cancellationToken).ConfigureAwait(false);
-        OrigemDaConsulta origem = new(processoId, fase.Value!.Fase, fase.Value.NumeroDaVersao, lidas.Versoes, agora);
+        ChamadasLidas lidas = await chamadas.LerAsync(processoId, instante, cancellationToken).ConfigureAwait(false);
+        OrigemDaConsulta origem = new(processoId, fase.Value!.Fase, fase.Value.SiglaDaUnidade, fase.Value.NumeroDaVersao, lidas.Versoes, instante);
 
         return lidas.Chamadas.FirstOrDefault(lida => lida.ChamadaId == chamadaId && lida.FaseChave == fase.Value.Chave) is { } chamada
             ? await ComConvocadosAsync(chamada, origem, produtoId, cancellationToken).ConfigureAwait(false)
@@ -39,9 +38,9 @@ public sealed class LocalizacaoDaChamada(
     }
 
     private async Task<Result<FaseNaVigente>> FaseAsync(
-        Guid processoId, Guid faseId, DateTimeOffset agora, CancellationToken cancellationToken)
+        Guid processoId, Guid faseId, DateTimeOffset instante, CancellationToken cancellationToken)
     {
-        Result<ConfiguracaoVigente> vigente = await vigentes.LerAsync(processoId, agora, cancellationToken).ConfigureAwait(false);
+        Result<ConfiguracaoVigente> vigente = await vigentes.LerAsync(processoId, instante, cancellationToken).ConfigureAwait(false);
         if (vigente.IsFailure)
         {
             return ConfiguracaoVigenteDoProcesso.EhAusencia(vigente.Error!) ? NaoEncontrado<FaseNaVigente>() : Result<FaseNaVigente>.Failure(vigente.Error!);
@@ -49,7 +48,8 @@ public sealed class LocalizacaoDaChamada(
 
         return vigente.Value!.Configuracao.Cronograma.CronogramaFases.FirstOrDefault(fase => fase.Id == faseId)
             is { UnidadeResponsavel: { } unidade } daRota
-            ? Result<FaseNaVigente>.Success(new(daRota.Chave.Valor, new UnidadeDaFase(faseId, unidade.OrigemId), vigente.Value.NumeroDaVersao))
+            ? Result<FaseNaVigente>.Success(
+                new(daRota.Chave.Valor, new UnidadeDaFase(faseId, unidade.OrigemId), unidade.Sigla, vigente.Value.NumeroDaVersao))
             : NaoEncontrado<FaseNaVigente>();
     }
 
@@ -74,5 +74,5 @@ public sealed class LocalizacaoDaChamada(
 
     private static Result<T> NaoEncontrado<T>() => Result<T>.Failure(ResultadoDaChamadaErrors.NaoEncontrado());
 
-    private sealed record FaseNaVigente(string Chave, UnidadeDaFase Fase, int NumeroDaVersao);
+    private sealed record FaseNaVigente(string Chave, UnidadeDaFase Fase, string SiglaDaUnidade, int NumeroDaVersao);
 }

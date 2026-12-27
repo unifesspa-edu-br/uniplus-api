@@ -263,7 +263,7 @@ public sealed class ConferenciaDoResultadoPreliminarTests
         _cenario.Agora = FimDoEnvio;
 
         (await ObterAsync(chamada)).Impedimentos.Should().Equal(new ImpedimentoDoResultadoDto(
-            ResultadoDaChamadaErrorCodes.EnvioEmAberto, "A lista só pode ser fechada depois de 06/03/2026 às 09h00."));
+            ResultadoDaChamadaErrorCodes.EnvioEmAberto, "O resultado só pode ser publicado depois de 06/03/2026 às 09h00, quando termina o envio."));
     }
 
     [Fact(DisplayName = "Depois do envio, impedem quem enviou e não foi à banca e a avaliação sem parecer; quem não enviou não impede")]
@@ -363,6 +363,20 @@ public sealed class ConferenciaDoResultadoPreliminarTests
         _cenario.Concluir(concluida);
 
         (await ObterAsync(chamada)).Impedimentos.Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "Já publicado o resultado na chamada, o impedimento é só esse e não há prazo previsto")]
+    public async Task Obter_JaPublicadoNaChamada_SoEsseImpedimento()
+    {
+        ChamadaPublicadaView chamada = _cenario.Chamar(_cenario.Publicar(new(_habilitacao)));
+        _cenario.Convocar(chamada);
+        _cenario.PublicarResultado(_habilitacao, chamada);
+
+        ConferenciaDoResultadoPreliminarDto conferencia = await ObterAsync(chamada);
+
+        conferencia.Impedimentos.Select(static impedimento => impedimento.Codigo).Should()
+            .Equal(AtoDoProcessoErrorCodes.ProdutoJaPublicado);
+        conferencia.PrazoPrevisto.Should().BeNull();
     }
 
     [Fact(DisplayName = "O prazo previsto começa agora e conta pelo calendário da versão; sem calendário que o cubra, vem nulo")]

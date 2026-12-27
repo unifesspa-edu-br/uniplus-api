@@ -45,19 +45,31 @@ internal sealed class PareceresDaChamadaDeTeste(
     }
 
     /// <summary>A pessoa vai à banca, que indefere porque não aceita o documento dela.</summary>
-    internal async Task IndeferirAsync(ConvocadoDeTeste convocado, string itemDoEdital)
+    internal async Task IndeferirAsync(ConvocadoDeTeste convocado, string itemDoEdital) =>
+        await ConcluirIndeferindoAsync(db, cifrador, await convocados.EncaminharAsync(convocado, avaliadora.BancaId), convocado, itemDoEdital);
+
+    /// <summary>A banca indefere quem já foi encaminhado, gravando na sessão de banco informada.</summary>
+    internal async Task IndeferirEncaminhadoAsync(
+        UniPlusDbContext sessao, ICifradorDoParecer cifradorDaSessao, ConvocadoDeTeste convocado, string itemDoEdital)
     {
-        AvaliacaoDaConvocacao avaliacao = await convocados.EncaminharAsync(convocado, avaliadora.BancaId);
-        db.Add(avaliacao.Assumir(avaliadora, FimDoEnvio).Value!);
-        await db.SaveChangesAsync();
-        await ComprovanteDeTeste.InserirAsync(db, [convocado.InscricaoId]);
-        Guid comprovante = await db.Database
+        AvaliacaoDaConvocacao avaliacao = await sessao.Set<AvaliacaoDaConvocacao>().SingleAsync(candidata => sessao.Set<EncaminhamentoDaConvocacao>()
+            .Any(encaminhamento => encaminhamento.Id == candidata.EncaminhamentoId && encaminhamento.ConvocacaoId == convocado.ConvocacaoId));
+        await ConcluirIndeferindoAsync(sessao, cifradorDaSessao, avaliacao, convocado, itemDoEdital);
+    }
+
+    private async Task ConcluirIndeferindoAsync(UniPlusDbContext sessao, ICifradorDoParecer cifradorDaSessao,
+        AvaliacaoDaConvocacao avaliacao, ConvocadoDeTeste convocado, string itemDoEdital)
+    {
+        sessao.Add(avaliacao.Assumir(avaliadora, FimDoEnvio).Value!);
+        await sessao.SaveChangesAsync();
+        await ComprovanteDeTeste.InserirAsync(sessao, [convocado.InscricaoId]);
+        Guid comprovante = await sessao.Database
             .SqlQuery<Guid>($"SELECT id AS \"Value\" FROM selecao.comprovantes_inscricao WHERE inscricao_id = {convocado.InscricaoId}").SingleAsync();
         ParecerConferido conferido = NaoAceitar(avaliacao.Id, itemDoEdital);
-        ParecerCifrado cifrado = await cifrador.CifrarAsync(
+        ParecerCifrado cifrado = await cifradorDaSessao.CifrarAsync(
             ParecerEmClaro.De(conferido, [new(conferido.Itens[0].Item.ItemId, comprovante, [new string('a', 64)])], escolhaDaListaId: null), CancellationToken.None);
-        db.Add(avaliacao.Concluir(avaliadora, conferido, cifrado, [comprovante], ultimoParecer: null, FimDoEnvio).Value!);
-        await db.SaveChangesAsync();
+        sessao.Add(avaliacao.Concluir(avaliadora, conferido, cifrado, [comprovante], ultimoParecer: null, FimDoEnvio).Value!);
+        await sessao.SaveChangesAsync();
     }
 
     private ParecerConferido NaoAceitar(Guid avaliacaoId, string itemDoEdital)

@@ -14,7 +14,7 @@ public static class ResultadoDaChamadaErrors
         "Não há resultado preliminar para esta chamada, ou você não tem acesso a ele.");
 
     public static DomainError EnvioEmAberto(DateTimeOffset fimDoEnvio, TimeZoneInfo fuso) => new(ResultadoDaChamadaErrorCodes.EnvioEmAberto,
-        $"A lista só pode ser fechada depois de {FormatacaoDeInstante.Formatar(fimDoEnvio, fuso)}.");
+        $"O resultado só pode ser publicado depois de {FormatacaoDeInstante.Formatar(fimDoEnvio, fuso)}, quando termina o envio.");
 
     public static DomainError EncaminhamentoPendente(int convocados) => new(ResultadoDaChamadaErrorCodes.EncaminhamentoPendente,
         convocados == 1
@@ -25,6 +25,9 @@ public static class ResultadoDaChamadaErrors
     public static DomainError AvaliacaoPendente(int avaliacoes) => new(ResultadoDaChamadaErrorCodes.AvaliacaoPendente,
         (avaliacoes == 1 ? "Falta 1 avaliação." : string.Create(CultureInfo.InvariantCulture, $"Faltam {avaliacoes} avaliações."))
             + " Conclua os pareceres nas bancas e confira de novo.");
+
+    public static DomainError JaPublicado() => new(AtoDoProcessoErrorCodes.ProdutoJaPublicado,
+        "O resultado desta chamada já foi publicado. Erro no documento, sem mudar resultado, corrige-se por errata ou retificação do ato.");
 
     // O código é o do cálculo do prazo; o texto é outro porque a chamada segue a versão que fixou, e retificar o edital não a muda.
     public static DomainError CalendarioSemCobertura() => new(ContagemDoPrazoDeRecursoErrorCodes.CalendarioSemCobertura,

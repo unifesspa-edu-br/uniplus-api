@@ -92,5 +92,5 @@ public sealed class LocalizacaoDaChamadaTests
     }
 
     private Task<Result<ChamadaLocalizada>> LocalizarAsync(Guid faseId, Guid chamadaId, Guid produtoId) =>
-        _cenario.Localizacao().LocalizarAsync(_cenario.ProcessoId, faseId, chamadaId, produtoId, CancellationToken.None);
+        _cenario.Localizacao().LocalizarAsync(_cenario.ProcessoId, faseId, chamadaId, produtoId, _cenario.Agora, CancellationToken.None);
 }

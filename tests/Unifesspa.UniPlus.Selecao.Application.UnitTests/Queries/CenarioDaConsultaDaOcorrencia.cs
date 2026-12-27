@@ -19,6 +19,8 @@ internal sealed class CenarioDaConsultaDaOcorrencia
 {
     private readonly CenarioDosProdutosPrevistos _cenario = new();
     private readonly IChamadasPublicadasReader _chamadas = Substitute.For<IChamadasPublicadasReader>();
+    private readonly Guid _origemDaFase = Guid.CreateVersion7();
+    private readonly IdentidadeDoItemDoEdital _item;
     internal CenarioDoAcessoAsPublicacoes Acesso => _cenario.Acesso;
     internal Guid ChamadaId { get; } = Guid.NewGuid();
     internal Guid BancaId { get; } = Guid.NewGuid();
@@ -27,16 +29,21 @@ internal sealed class CenarioDaConsultaDaOcorrencia
     internal CenarioDaConsultaDaOcorrencia()
     {
         Produto = CenarioDosProdutosPrevistos.Par().Preliminar;
-        _cenario.Cronograma([CenarioDosProdutosPrevistos.Fase("INSCRICAO", 1, Produto)]);
+        _cenario.Cronograma([CenarioDosProdutosPrevistos.FaseDeOrigem(_origemDaFase, "INSCRICAO", 1, Produto)]);
+        _item = _cenario.ItensDoCronograma[Produto.Id];
         DateTimeOffset publicada = CenarioDosProdutosPrevistos.Agora.AddDays(-1);
         _chamadas.DoProcessoAsync(_cenario.ProcessoId, Arg.Any<CancellationToken>()).Returns(
             [new ChamadaPublicadaView(ChamadaId, 1, "INSCRICAO", _cenario.VersaoPublicadaId, publicada, publicada, publicada, Excluida: false)]);
     }
 
+    /// <summary>Uma versão nova do edital, vigente, em que o mesmo item tem outro identificador.</summary>
+    internal void Retificar() => _cenario.Cronograma(
+        [CenarioDosProdutosPrevistos.FaseDeOrigem(_origemDaFase, "INSCRICAO", 1, CenarioDosProdutosPrevistos.Par().Preliminar)]);
+
     internal AtoDoProcesso Publicar(Guid? banca, Guid? corrigido = null, int ciclo = 1, Guid? antecessora = null, bool comContexto = true)
     {
         PublicacaoDoItemDoEdital? publicacao = corrigido is null
-            ? PublicacaoDoItemDoEdital.Original(_cenario.ItensDoCronograma[Produto.Id], ciclo, antecessora, comContexto ? new(ChamadaId, Guid.NewGuid(), banca) : null) : null;
+            ? PublicacaoDoItemDoEdital.Original(_item, ciclo, antecessora, comContexto ? new(ChamadaId, Guid.NewGuid(), banca) : null) : null;
         return _cenario.Publicar(CenarioDosProdutosPrevistos.Materia, null, corrigido, publicacao: publicacao);
     }
 
@@ -58,7 +65,7 @@ internal sealed class CenarioDaConsultaDaOcorrencia
     }
 
     internal void ConfigurarPublicacao(Guid? banca, int ciclo, params AtoDoProcesso[] publicacao) =>
-        _cenario.Atos.ListarPublicacaoDaOcorrenciaAsync(_cenario.ProcessoId, _cenario.ItensDoCronograma[Produto.Id],
+        _cenario.Atos.ListarPublicacaoDaOcorrenciaAsync(_cenario.ProcessoId, _item,
             ChamadaId, banca, ciclo, CancellationToken.None).Returns(publicacao);
 
     internal async Task ConferirLeiturasNaoRealizadasAsync()
@@ -79,7 +86,7 @@ internal sealed class CenarioDaConsultaDaOcorrencia
     {
         Result<IReadOnlyList<AtoDoProcessoDto>> resultado = await Handler().Handle(
             new(_cenario.ProcessoId, Produto.Id, chamada ?? ChamadaId, banca, ciclo), Acesso.Servico(), CancellationToken.None);
-        await _cenario.Atos.Received().ListarPublicacaoDaOcorrenciaAsync(_cenario.ProcessoId, _cenario.ItensDoCronograma[Produto.Id],
+        await _cenario.Atos.Received().ListarPublicacaoDaOcorrenciaAsync(_cenario.ProcessoId, _item,
             chamada ?? ChamadaId, publicaPor ?? banca, ciclo, CancellationToken.None);
         return resultado;
     }

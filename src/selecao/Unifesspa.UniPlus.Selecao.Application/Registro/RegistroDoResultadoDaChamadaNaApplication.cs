@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Registro;
 
+using Commands.AtosDoProcesso;
+
 using Microsoft.Extensions.DependencyInjection;
 
 using Services;
@@ -10,20 +12,43 @@ internal static class RegistroDoResultadoDaChamadaNaApplication
 {
     internal static void AddResultadoDaChamada(this IServiceCollection services)
     {
-        services.AddScoped<AcessoEmAlgumaFase>();
+        services.AddLocalizacaoDaChamada();
+        services.AddParticipacaoDosConvocados();
+        services.AddConsultasDoResultado();
+        services.AddPublicacaoDoResultado();
+    }
+
+    private static void AddLocalizacaoDaChamada(this IServiceCollection services)
+    {
         services.AddScoped<ChamadasDoProcesso>();
         services.AddScoped<ItemDaChamada>();
         services.AddScoped<LocalizacaoDaChamada>();
-        services.AddScoped<ConsultaDosResultadosPreliminares>();
+    }
+
+    private static void AddParticipacaoDosConvocados(this IServiceCollection services)
+    {
         services.AddScoped<EnvioDosConvocados>();
         services.AddScoped<EncaminhamentoDosConvocados>();
-        services.AddScoped<PrazoPrevistoDoRecurso>();
-        services.AddScoped<ConferenciaDoResultadoPreliminar>();
         services.AddScoped<AnalisesDosConvocados>();
-        services.AddScoped<ConferenciaDoQueImpedeOResultado>();
-        services.AddScoped<ContagensDaChamada>();
         services.AddScoped<LeituraDosPareceresDosConvocados>();
         services.AddScoped<ParticipacaoDosConvocados>();
+        services.AddScoped<ContagensDaChamada>();
+        services.AddScoped<ConferenciaDoQueImpedeOResultado>();
+    }
+
+    private static void AddConsultasDoResultado(this IServiceCollection services)
+    {
+        services.AddScoped<AcessoEmAlgumaFase>();
+        services.AddScoped<ConsultaDosResultadosPreliminares>();
+        services.AddScoped<PrazoPrevistoDoRecurso>();
+        services.AddScoped<ConferenciaDoResultadoPreliminar>();
         services.AddScoped<PessoasDoResultadoPreliminar>();
+    }
+
+    private static void AddPublicacaoDoResultado(this IServiceCollection services)
+    {
+        services.AddScoped<AcessoAPublicacaoDaChamada>();
+        services.AddScoped<ConferenciaDoResultadoAPublicar>();
+        services.AddScoped<PreparacaoDaPublicacaoDoResultadoDaChamada>();
     }
 }

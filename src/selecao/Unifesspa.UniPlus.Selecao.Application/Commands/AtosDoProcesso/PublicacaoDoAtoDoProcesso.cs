@@ -15,8 +15,9 @@ using Unifesspa.UniPlus.Publicacoes.Contracts;
 
 /// <summary>
 /// Publica o documento avulso ou o item do edital já conferido: grava o registro do ato do processo, o prazo de recurso
-/// que ele abre e a entrada do ato na divulgação do certame, entrega o ato à porta de escrita do registro central e salva
-/// tudo numa gravação só, que enfileira a cópia dos documentos ao acervo na mesma transação (ADR-0170).
+/// que ele abre, o que sustenta cada resultado que ele publica e a entrada do ato na divulgação do certame, entrega o ato
+/// à porta de escrita do registro central e salva tudo numa gravação só, que enfileira a cópia dos documentos ao acervo na
+/// mesma transação (ADR-0170).
 /// </summary>
 /// <remarks>
 /// <para>
@@ -34,6 +35,7 @@ public sealed class PublicacaoDoAtoDoProcesso(
     IAtoDoProcessoRepository atoDoProcessoRepository,
     IPrazoDeRecursoRepository prazoDeRecursoRepository,
     IPublicacoesDoCalculoRepository publicacoesDoCalculo,
+    IResultadosDasAvaliacoesRepository resultadosDasAvaliacoesRepository,
     IRegistroDeAtoNormativo registroCentralDeAtos,
     IUnitOfWork unitOfWork)
 {
@@ -132,6 +134,7 @@ public sealed class PublicacaoDoAtoDoProcesso(
             await atoDoProcessoRepository.AdicionarAsync(registrado.Value!, cancellationToken).ConfigureAwait(false);
             AbrirPrazo(ato.Prazo, registrado.Value!);
             LigarAoCalculo(ato, registrado.Value!);
+            GuardarResultados(ato, registrado.Value!.Id);
         }
 
         return registrado;
@@ -155,6 +158,19 @@ public sealed class PublicacaoDoAtoDoProcesso(
         if (ato.CalculoDoAtoCorrigido is { } doAtoCorrigido)
         {
             publicacoesDoCalculo.Adicionar(PublicacaoDoCalculo.Repetir(registrado, doAtoCorrigido));
+        }
+    }
+
+    private void GuardarResultados(AtoAPublicar ato, Guid atoId)
+    {
+        ResultadoDaAvaliacao[] resultados =
+        [
+            .. ato.Resultados.Select(resultado => ResultadoDaAvaliacao.DoParecerVigente(atoId, resultado.AvaliacaoId, resultado.ParecerId)),
+            .. ato.SemEnvio.Select(convocacao => ResultadoDaAvaliacao.DeQuemNaoEnviou(atoId, convocacao)),
+        ];
+        if (resultados.Length > 0)
+        {
+            resultadosDasAvaliacoesRepository.AdicionarVarios(resultados);
         }
     }
 

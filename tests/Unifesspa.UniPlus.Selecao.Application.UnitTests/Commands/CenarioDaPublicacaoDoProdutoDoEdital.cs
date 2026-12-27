@@ -98,6 +98,7 @@ public sealed class CenarioDaPublicacaoDoProdutoDoEdital
     public ICertameDivulgadoRepository Divulgados { get; } = Substitute.For<ICertameDivulgadoRepository>();
     public IAtoDoProcessoRepository Atos { get; } = Substitute.For<IAtoDoProcessoRepository>();
     public IPrazoDeRecursoRepository Prazos { get; } = Substitute.For<IPrazoDeRecursoRepository>();
+    public IResultadosDasAvaliacoesRepository Resultados { get; } = Substitute.For<IResultadosDasAvaliacoesRepository>();
     public IDocumentoAPublicarRepository Documentos { get; } = Substitute.For<IDocumentoAPublicarRepository>();
     public IRegistroCodecsEnvelope Codecs { get; } = Substitute.For<IRegistroCodecsEnvelope>();
     public ITipoAtoPublicadoReader Tipos { get; } = Substitute.For<ITipoAtoPublicadoReader>();
@@ -166,7 +167,7 @@ public sealed class CenarioDaPublicacaoDoProdutoDoEdital
             new ConferenciaDosRecursosAntesDoDefinitivo(Recursos.RecursoDosItens()),
             PublicacoesDoCalculo);
 
-    internal PublicacaoDoAtoDoProcesso Publicacao() => new(Atos, Prazos, PublicacoesDoCalculo, Registro, UnitOfWork);
+    internal PublicacaoDoAtoDoProcesso Publicacao() => new(Atos, Prazos, PublicacoesDoCalculo, Resultados, Registro, UnitOfWork);
 
     private ConferenciaDoPedidoDoAto Pedidos(TimeProvider? relogio, IResolvedorFusoInstitucional? fuso) =>
         new(new ConferenciaDoProcessoDivulgado(Processos, Divulgados),
