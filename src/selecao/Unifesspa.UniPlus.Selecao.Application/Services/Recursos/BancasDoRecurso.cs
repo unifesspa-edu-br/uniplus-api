@@ -8,4 +8,5 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 /// </summary>
 /// <param name="VersaoConfiguracaoId">A versão da configuração da convocação.</param>
 /// <param name="QueAtendem">As bancas que julgam a decisão e atendem a modalidade em que a pessoa foi convocada.</param>
-public sealed record BancasDoRecurso(Guid VersaoConfiguracaoId, IReadOnlyList<BancaDeclarada> QueAtendem);
+/// <param name="Declaradas">As bancas avaliadoras da análise e as declaradas para julgar o recurso.</param>
+public sealed record BancasDoRecurso(Guid VersaoConfiguracaoId, IReadOnlyList<BancaDeclarada> QueAtendem, IReadOnlySet<Guid> Declaradas);

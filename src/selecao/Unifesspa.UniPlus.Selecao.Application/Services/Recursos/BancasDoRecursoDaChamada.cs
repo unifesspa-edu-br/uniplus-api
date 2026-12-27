@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.Services.Recursos;
 using Unifesspa.UniPlus.Ingresso.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -24,8 +25,10 @@ public sealed class BancasDoRecursoDaChamada(IConvocacaoReader convocacoes, Conf
 
         ConfiguracaoPublicada configuracao = await DaVersaoAsync(
             julgamento.ProcessoSeletivoId, convocacao.VersaoConfiguracaoId, cancellationToken).ConfigureAwait(false);
+        (IReadOnlySet<BancaDeclarada> julgadoras, IReadOnlySet<Guid> declaradas) = EscolhaDaBancaDoRecurso.BancasDaAnalise(
+            configuracao.Cronograma, configuracao.Avaliacao, julgamento.Contestada);
         return new(convocacao.VersaoConfiguracaoId, EscolhaDaBancaDoRecurso.QueAtendemAPessoa(
-            configuracao.Cronograma, configuracao.Avaliacao, convocacao.GrupoDeVagasDeOrigem.ModalidadeCodigo, julgamento.Contestada));
+            configuracao.Cronograma, configuracao.Avaliacao, convocacao.GrupoDeVagasDeOrigem.ModalidadeCodigo, julgadoras), declaradas);
     }
 
     private async Task<ConvocacaoView?> ConvocacaoDoJulgamentoAsync(JulgamentoDeRecurso julgamento, CancellationToken cancellationToken)
