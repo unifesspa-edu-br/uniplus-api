@@ -133,6 +133,8 @@ A banca de destino de uma convocação é dado sensível. A banca só é lida po
 
 A chamada fixa a versão do edital, mas não a lista de conferência escolhida pela unidade ([ADR-0172](0172-esquema-json-versionado-do-documento-de-configuracao.md)).
 
+*Acrescentado em 2026-12-26:* Quem tem a permissão de agendar as sessões, na unidade que cuida das bancas, também lê a banca das pessoas encaminhadas a ela.
+
 ## Emenda 6 (2026-12-24) — entrevista marcada quando a pessoa conclui o envio
 
 **Contexto.** Escolher a banca sem olhar a agenda pode mandar a pessoa a uma banca sem horário, havendo outra livre.
