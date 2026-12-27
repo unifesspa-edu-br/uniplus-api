@@ -6,4 +6,7 @@ public enum TipoDeOrigemDoLancamento
 {
     [CodigoDeContrato("IMPORTACAO", "Importação")]
     Importacao = 1,
+
+    [CodigoDeContrato("DECISAO_DE_RECURSO", "Decisão de recurso")]
+    DecisaoDeRecurso = 2,
 }

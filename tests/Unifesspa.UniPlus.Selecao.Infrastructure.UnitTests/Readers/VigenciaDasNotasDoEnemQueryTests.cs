@@ -5,6 +5,7 @@ using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Readers;
 
@@ -15,8 +16,9 @@ public sealed class VigenciaDasNotasDoEnemQueryTests
     {
         using Contexto contexto = CriarContexto();
         IQueryable<Guid> consulta = from lancamento in contexto.LancamentosDeNota
+                                    join origem in contexto.Set<OrigemDeImportacaoDaNota>() on lancamento.Id equals origem.LancamentoId
                                     join presenca in VigenciaDasNotasDoEnem.InscricoesVigentes(contexto)
-                                        on new { lancamento.OrigemDeImportacao.LoteId, lancamento.InscricaoId } equals new { presenca.LoteId, presenca.InscricaoId }
+                                        on new { origem.LoteId, lancamento.InscricaoId } equals new { presenca.LoteId, presenca.InscricaoId }
                                     select lancamento.Id;
 
         string sql = consulta.ToQueryString();

@@ -17,6 +17,42 @@ public sealed class AvaliacoesVigentesDaEtapaTestsCenarios
     private readonly Guid _etapa = Guid.NewGuid();
     private readonly Guid _processo = Guid.NewGuid();
 
+    [Fact]
+    public async Task ListarAsync_RecursoEImportacao_RetornaSomenteRecurso()
+    {
+        AvaliacaoVigente importada = Avaliacao(Guid.NewGuid(), Guid.NewGuid(), "2024");
+        AvaliacaoVigente recurso = importada with { VeioDeRecurso = true };
+        _avaliacoes.ListarAsync(Arg.Any<Guid>(), Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(new AvaliacoesDaEtapaLidas([importada, recurso], []));
+        AvaliacoesVigentesLidas resultado = await new AvaliacoesVigentesDaEtapa(_avaliacoes, _conflitos)
+            .ListarAsync(Configuracao(400), _processo, _etapa, [recurso.InscricaoId]);
+        resultado.Avaliacoes.Should().ContainSingle().Which.Should().BeSameAs(recurso);
+    }
+
+    [Fact]
+    public async Task ListarAsync_RecursoEConflito_RetornaSomenteRecurso()
+    {
+        ConflitoDoRetornoDoInep conflito = CriarConflito(100, 500, 2);
+        AvaliacaoVigente recurso = Avaliacao(conflito.Inscricao.Id, conflito.CursosAtuais[0], "2024") with { VeioDeRecurso = true };
+        _avaliacoes.ListarAsync(Arg.Any<Guid>(), Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(new AvaliacoesDaEtapaLidas([recurso], [new(conflito.Inscricao.Id, recurso.Edicao)]));
+        _conflitos.ListarAsync(_processo, _etapa, "2024", Arg.Any<CancellationToken>()).Returns([conflito]);
+        AvaliacoesVigentesLidas resultado = await new AvaliacoesVigentesDaEtapa(_avaliacoes, _conflitos)
+            .ListarAsync(Configuracao(400), _processo, _etapa, [recurso.InscricaoId]);
+        resultado.Avaliacoes.Should().ContainSingle().Which.Should().BeSameAs(recurso);
+    }
+
+    [Fact]
+    public async Task ListarAsync_RecursoSemImportacao_RetornaRecurso()
+    {
+        AvaliacaoVigente recurso = Avaliacao(Guid.NewGuid(), Guid.NewGuid(), "2024") with { VeioDeRecurso = true };
+        _avaliacoes.ListarAsync(Arg.Any<Guid>(), Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(new AvaliacoesDaEtapaLidas([recurso], []));
+        AvaliacoesVigentesLidas resultado = await new AvaliacoesVigentesDaEtapa(_avaliacoes, _conflitos)
+            .ListarAsync(Configuracao(400), _processo, _etapa, [recurso.InscricaoId]);
+        resultado.Avaliacoes.Should().ContainSingle().Which.Should().BeSameAs(recurso);
+    }
+
     [Theory]
     [InlineData(1, SituacaoDaAvaliacao.EmConflito)]
     [InlineData(2, SituacaoDaAvaliacao.Apurada)]

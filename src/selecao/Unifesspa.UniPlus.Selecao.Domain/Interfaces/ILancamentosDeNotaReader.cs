@@ -12,7 +12,8 @@ public sealed record LancamentoVigente(
     string ItemCodigo,
     decimal Nota,
     SituacaoDaProvaNoEnem Situacao,
-    Guid LoteId);
+    Guid? LoteId,
+    string EdicaoCodigo);
 
 /// <summary>
 /// O contrato de leitura das notas lançadas. Só leitura: nenhum caminho altera ou apaga um
@@ -21,10 +22,9 @@ public sealed record LancamentoVigente(
 public interface ILancamentosDeNotaReader
 {
     /// <summary>
-    /// Os lançamentos do lote mais recente que contém a inscrição, no processo, etapa e edição escolhidos.
-    /// Inscrição sem linha, em conflito ou que mudou de edição desde a importação não aparece: a
-    /// ausência de lançamento nunca é lida como nota zero. Quem faltou à prova aparece com a
-    /// situação ausente.
+    /// Os lançamentos vigentes por inscrição, área e edição, com precedência das decisões de recurso.
+    /// Para importações, considera a última presença e as edições escolhidas pela inscrição.
+    /// A ausência de lançamento nunca é lida como nota zero. Quem faltou à prova aparece com a situação ausente.
     /// </summary>
     Task<IReadOnlyList<LancamentoVigente>> ListarVigentesAsync(
         Guid etapaProcessoId, IReadOnlyCollection<Guid> inscricaoIds, CancellationToken cancellationToken = default);

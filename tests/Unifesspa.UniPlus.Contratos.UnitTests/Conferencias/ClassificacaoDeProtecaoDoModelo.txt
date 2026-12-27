@@ -1445,6 +1445,9 @@ selecao.avaliacoes_da_convocacao.id: Interno
 selecao.avaliacoes_da_convocacao.parecer_vigente_id: Interno
 selecao.avaliacoes_da_convocacao.situacao_da_pre_analise: Pessoal
 selecao.avaliacoes_da_convocacao.xmin: Pessoal
+selecao.avaliacoes_da_etapa.areas_da_reapuracao: Pessoal
+selecao.avaliacoes_da_etapa.decisao_id: Pessoal
+selecao.avaliacoes_da_etapa.edicao_codigo: Pessoal
 selecao.avaliacoes_da_etapa.etapa_processo_id: Pessoal
 selecao.avaliacoes_da_etapa.grupo_area_enem_codigo: Pessoal
 selecao.avaliacoes_da_etapa.id: Pessoal
@@ -1452,6 +1455,7 @@ selecao.avaliacoes_da_etapa.importacao_id: Pessoal
 selecao.avaliacoes_da_etapa.inscricao_id: Pessoal
 selecao.avaliacoes_da_etapa.nota: Pessoal
 selecao.avaliacoes_da_etapa.oferta_curso_id: Pessoal
+selecao.avaliacoes_da_etapa.ordem_de_registro: Pessoal
 selecao.avaliacoes_da_etapa.situacao: Pessoal
 selecao.avaliacoes_da_etapa.soma_dos_pesos: Pessoal
 selecao.avaliacoes_da_etapa.soma_ponderada: Pessoal
@@ -2580,6 +2584,13 @@ selecao.opcoes_declaradas_do_dado.ordem: Interno
 selecao.opcoes_declaradas_do_dado.processo_seletivo_id: Interno
 selecao.opcoes_declaradas_do_dado.rotulo: Interno
 selecao.opcoes_declaradas_do_dado.updated_at: Interno
+selecao.origens_decisao_nota.decisao_id: Pessoal
+selecao.origens_decisao_nota.edicao_codigo: Pessoal
+selecao.origens_decisao_nota.etapa_processo_id: Pessoal
+selecao.origens_decisao_nota.inscricao_id: Pessoal
+selecao.origens_decisao_nota.item_codigo: Pessoal
+selecao.origens_decisao_nota.lancamento_id: Pessoal
+selecao.origens_decisao_nota.tipo_de_origem: Pessoal
 selecao.origens_importacao_nota.etapa_processo_id: Pessoal
 selecao.origens_importacao_nota.importacao_id: Pessoal
 selecao.origens_importacao_nota.inscricao_id: Pessoal

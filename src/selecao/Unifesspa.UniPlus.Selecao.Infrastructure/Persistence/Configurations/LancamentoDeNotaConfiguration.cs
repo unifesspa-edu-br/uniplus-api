@@ -27,10 +27,10 @@ internal sealed class LancamentoDeNotaConfiguration : IEntityTypeConfiguration<L
 
         builder.ToTable("lancamentos_de_nota", t =>
         {
-            t.HasComment("Uma nota de uma inscrição em uma área do ENEM, com sua situação. Os registros não são alterados ou excluídos; a correção exige importar outro lote.");
+            t.HasComment("Uma nota de uma inscrição em uma área do ENEM, com sua situação. Os registros não são alterados ou excluídos.");
             t.HasCheckConstraint("ck_lancamentos_de_nota_nota", "nota BETWEEN 0 AND 1000");
             t.HasCheckConstraint("ck_lancamentos_de_nota_situacao", $"situacao IN ({SqlDosCodigosDeContrato.Lista<SituacaoDaProvaNoEnem>()})");
-            t.HasCheckConstraint("ck_lancamentos_de_nota_tipo_de_origem", "tipo_de_origem IN ('IMPORTACAO')");
+            t.HasCheckConstraint("ck_lancamentos_de_nota_tipo_de_origem", $"tipo_de_origem IN ({SqlDosCodigosDeContrato.Lista<TipoDeOrigemDoLancamento>()})");
         });
 
         builder.HasKey(l => l.Id);

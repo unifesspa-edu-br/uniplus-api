@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.Services;
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Regras.Services;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
@@ -15,6 +16,30 @@ public sealed class ReapuracaoDaNotaDoEnemTests
 
     private static AvaliacaoVigente Avaliacao(IReadOnlyList<AreaDaAvaliacao> areas) =>
         new(Guid.Empty, Guid.Empty, "GRUPO", new EdicaoDoEnemDaNota("2024", 2024), SituacaoDaAvaliacao.Apurada, new MediaPonderada(2500m, 5m), areas);
+
+    [Fact]
+    public void RegistrarPorDecisaoDeRecurso_ReapuracaoCompleta_GuardaNotaEAreas()
+    {
+        ResultadoDaReapuracaoDoEnem resultado = ReapuracaoDaNotaDoEnem.Apurar(null, null, Originais, Pesos, false);
+        Guid decisao = Guid.NewGuid(), inscricao = Guid.NewGuid(), etapa = Guid.NewGuid(), oferta = Guid.NewGuid();
+        AvaliacaoDaEtapa avaliacao = AvaliacaoDaEtapa.RegistrarPorDecisaoDeRecurso(decisao, "2024", inscricao, etapa, oferta, "GRUPO", resultado);
+        avaliacao.LoteId.Should().BeNull();
+        avaliacao.DecisaoId.Should().Be(decisao);
+        avaliacao.EdicaoCodigo.Should().Be("2024");
+        avaliacao.Nota.Should().Be(500m);
+        avaliacao.SomaPonderada.Should().Be(2500m);
+        avaliacao.SomaDosPesos.Should().Be(5m);
+        AvaliacaoDaEtapa.LerAreasDaReapuracao(avaliacao.AreasDaReapuracao!).Should().Equal(Originais);
+    }
+
+    [Fact]
+    public void RegistrarPorDecisaoDeRecurso_AreasApuradas_GravaELêFormatoEstavel()
+    {
+        ResultadoDaReapuracaoDoEnem resultado = ReapuracaoDaNotaDoEnem.Apurar(null, null, Originais, Pesos, false);
+        AvaliacaoDaEtapa avaliacao = AvaliacaoDaEtapa.RegistrarPorDecisaoDeRecurso(Guid.NewGuid(), "2024", Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "GRUPO", resultado);
+        avaliacao.AreasDaReapuracao.Should().Be("[{\"areaCodigo\":\"REDACAO\",\"nota\":500,\"situacao\":\"PRESENTE\"},{\"areaCodigo\":\"CIENCIAS_DA_NATUREZA\",\"nota\":500,\"situacao\":\"PRESENTE\"},{\"areaCodigo\":\"CIENCIAS_HUMANAS\",\"nota\":500,\"situacao\":\"PRESENTE\"},{\"areaCodigo\":\"LINGUAGENS\",\"nota\":500,\"situacao\":\"PRESENTE\"},{\"areaCodigo\":\"MATEMATICA\",\"nota\":500,\"situacao\":\"PRESENTE\"}]");
+        AvaliacaoDaEtapa.LerAreasDaReapuracao(avaliacao.AreasDaReapuracao!).Should().Equal(Originais);
+    }
 
     [Fact]
     public void Apurar_VariosRecursos_UsaMaiorNotaEConservaOutrasAreas()

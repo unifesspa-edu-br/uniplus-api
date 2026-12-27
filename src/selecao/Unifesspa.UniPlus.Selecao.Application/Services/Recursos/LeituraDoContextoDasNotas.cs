@@ -35,13 +35,28 @@ public sealed class LeituraDoContextoDasNotas(
         EdicaoDoEnemDaNota[] edicoes = [.. lidas.SelectMany(e => e.Evidencias).Where(e => e.Forma != FormaDaEvidenciaDoInep.EdicaoNaoIndicada)
             .Select(e => pedido.EdicoesCodigo.Select(EdicaoDoEnemDaNota.De).Single(c => c.Ano == e.EdicaoDoExame))];
         AvaliacoesVigentesLidas notas = await avaliacoes.ListarAsync(configuracao, pedido.ProcessoSeletivoId, pedido.EtapaProcessoId, [inscricaoId], ct).ConfigureAwait(false);
+        notas = ConsiderarRetorno(notas, lidas);
         if (notas.Avaliacoes.Any(a => a.Situacao == SituacaoDaAvaliacao.EmConflito))
             return ComImpedimento(edicoes, JulgamentoDeRecursoErrorCodes.ConflitoDoInep, "Há conflito de linhas do INEP sem decisão para esta inscrição.");
         EditalParaApuracaoDaNota edital = EditalParaApuracaoDaNota.De(configuracao);
         List<AvaliacaoParaProposta> resultado = [.. notas.Avaliacoes.Select(a => Preliminar(a, edital))];
         resultado.AddRange(notas.CursosSemLinhaConcorrente.Select(c => SemAvaliacao(c.Edicao, c.OfertaCursoOrigemId, edital, true)));
         await CompletarAsync(pedido.ProcessoSeletivoId, inscricaoId, edicoes, notas, edital, resultado, ct).ConfigureAwait(false);
-        return Result<ContextoDasNotasDaProposta>.Success(new(edicoes, resultado));
+        return Result<ContextoDasNotasDaProposta>.Success(new(edicoes, resultado) { EtapaProcessoId = pedido.EtapaProcessoId });
+    }
+
+    private static Result<ContextoDasNotasDaProposta> ComImpedimento(IReadOnlyList<EdicaoDoEnemDaNota> edicoes, string codigo, string mensagem) =>
+        Result<ContextoDasNotasDaProposta>.Success(new(edicoes, []) { Impedimento = new DomainError(codigo, mensagem) });
+
+    private static AvaliacoesVigentesLidas ConsiderarRetorno(AvaliacoesVigentesLidas notas, IReadOnlyList<EvidenciasDaInscricaoDoInep> evidencias)
+    {
+        HashSet<int> semResultado = [.. evidencias.SelectMany(e => e.Evidencias)
+            .Where(e => e.Forma == FormaDaEvidenciaDoInep.SemResultado).Select(e => e.EdicaoDoExame)];
+        return notas with
+        {
+            Avaliacoes = [.. notas.Avaliacoes.Where(a => a.VeioDeRecurso || !semResultado.Contains(a.Edicao.Ano))],
+            CursosSemLinhaConcorrente = [.. notas.CursosSemLinhaConcorrente.Where(c => !semResultado.Contains(c.Edicao.Ano))],
+        };
     }
 
     private async Task CompletarAsync(Guid processoId, Guid inscricaoId, IReadOnlyList<EdicaoDoEnemDaNota> edicoes,
@@ -57,12 +72,10 @@ public sealed class LeituraDoContextoDasNotas(
         }
     }
 
-    private static Result<ContextoDasNotasDaProposta> ComImpedimento(IReadOnlyList<EdicaoDoEnemDaNota> edicoes, string codigo, string mensagem) =>
-        Result<ContextoDasNotasDaProposta>.Success(new(edicoes, []) { Impedimento = new DomainError(codigo, mensagem) });
-
     private static AvaliacaoParaProposta Preliminar(AvaliacaoVigente avaliacao, EditalParaApuracaoDaNota edital) =>
-        new(avaliacao.Edicao, avaliacao, avaliacao, edital.Quadro[edital.GrupoPorOferta[avaliacao.OfertaCursoId]], false);
+        new(avaliacao.Edicao, avaliacao.OfertaCursoId, avaliacao.GrupoAreaEnemCodigo, avaliacao, avaliacao,
+            edital.Quadro[edital.GrupoPorOferta[avaliacao.OfertaCursoId]], false);
 
     private static AvaliacaoParaProposta SemAvaliacao(EdicaoDoEnemDaNota edicao, Guid curso, EditalParaApuracaoDaNota edital, bool eliminadas) =>
-        new(edicao, null, null, edital.Quadro[edital.GrupoPorOferta[curso]], eliminadas);
+        new(edicao, curso, edital.GrupoPorOferta[curso], null, null, edital.Quadro[edital.GrupoPorOferta[curso]], eliminadas);
 }

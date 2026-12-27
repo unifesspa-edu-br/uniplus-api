@@ -8,6 +8,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Configurations;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 
 /// <summary>
@@ -37,19 +38,21 @@ public sealed class AvaliacoesDaEtapaReader : IAvaliacoesDaEtapaReader
             .ToListAsync(cancellationToken).ConfigureAwait(false);
         List<ConflitoDaInscricao> conflitos = await ConsultarConflitosAsync(etapaProcessoId, inscricoes, edicoes, cancellationToken).ConfigureAwait(false);
         IReadOnlyList<AvaliacaoVigente> apuradas = await MontarApuradasAsync(vigentes, cancellationToken).ConfigureAwait(false);
-        return new AvaliacoesDaEtapaLidas(apuradas, conflitos);
+        List<AvaliacaoDaEtapa> recursos = await ConsultarRecursos(etapaProcessoId, inscricoes, edicoes).ToListAsync(cancellationToken).ConfigureAwait(false);
+        AvaliacaoVigente[] deRecurso = [.. recursos.GroupBy(a => (a.InscricaoId, a.OfertaCursoId, a.EdicaoCodigo)).Select(g => MontarRecurso(g.First()))];
+        return new AvaliacoesDaEtapaLidas([.. apuradas, .. deRecurso], conflitos);
     }
 
     private async Task<IReadOnlyList<AvaliacaoVigente>> MontarApuradasAsync(
         List<AvaliacaoComEdicao> vigentes, CancellationToken cancellationToken)
     {
-        Guid[] lotes = [.. vigentes.Select(a => a.Avaliacao.LoteId).Distinct()];
+        Guid[] lotes = [.. vigentes.Select(a => a.Avaliacao.LoteId!.Value).Distinct()];
         Guid[] inscricoes = [.. vigentes.Select(a => a.Avaliacao.InscricaoId).Distinct()];
         List<LancamentoDeNota> lancamentos = await _context.LancamentosDeNota.AsNoTracking()
             .Include(l => l.OrigemDeImportacao)
-            .Where(l => lotes.Contains(l.OrigemDeImportacao.LoteId) && inscricoes.Contains(l.InscricaoId)).ToListAsync(cancellationToken).ConfigureAwait(false);
-        ILookup<(Guid LoteId, Guid InscricaoId), LancamentoDeNota> porInscricao = lancamentos.ToLookup(l => (l.OrigemDeImportacao.LoteId, l.InscricaoId));
-        return [.. vigentes.Select(a => Montar(a, porInscricao[(a.Avaliacao.LoteId, a.Avaliacao.InscricaoId)]))
+            .Where(l => l.OrigemDeImportacao != null && lotes.Contains(l.OrigemDeImportacao.LoteId) && inscricoes.Contains(l.InscricaoId)).ToListAsync(cancellationToken).ConfigureAwait(false);
+        ILookup<(Guid LoteId, Guid InscricaoId), LancamentoDeNota> porInscricao = lancamentos.ToLookup(l => (l.OrigemDeImportacao?.LoteId ?? Guid.Empty, l.InscricaoId));
+        return [.. vigentes.Select(a => Montar(a, porInscricao[(a.Avaliacao.LoteId!.Value, a.Avaliacao.InscricaoId)]))
             .OrderBy(a => a.InscricaoId).ThenBy(a => a.OfertaCursoId).ThenBy(a => a.Edicao.Ano)
             .ThenBy(a => a.Edicao.Codigo, StringComparer.Ordinal)];
     }
@@ -74,7 +77,7 @@ public sealed class AvaliacoesDaEtapaReader : IAvaliacoesDaEtapaReader
         Guid etapaProcessoId, Guid[] inscricaoIds, IQueryable<RespostaDaInscricaoRecord> edicoes) =>
         from avaliacao in _context.AvaliacoesDaEtapa.AsNoTracking()
         join presenca in VigenciaDasNotasDoEnem.InscricoesVigentes(_context)
-            on new { avaliacao.LoteId, avaliacao.InscricaoId } equals new { presenca.LoteId, presenca.InscricaoId }
+            on new { avaliacao.LoteId, avaliacao.InscricaoId } equals new { LoteId = (Guid?)presenca.LoteId, presenca.InscricaoId }
         join lote in _context.LotesDeNotasDoEnem on avaliacao.LoteId equals lote.Id
         where avaliacao.Situacao == SituacaoDaAvaliacao.Apurada && lote.EtapaProcessoId == etapaProcessoId
             && inscricaoIds.Contains(presenca.InscricaoId)
@@ -83,6 +86,19 @@ public sealed class AvaliacoesDaEtapaReader : IAvaliacoesDaEtapaReader
             && _context.Set<InscricaoRecord>().Any(i => i.Id == avaliacao.InscricaoId
                 && (i.OfertaCursoId == avaliacao.OfertaCursoId || i.OfertaCursoSegundaOpcaoId == avaliacao.OfertaCursoId))
         select new AvaliacaoComEdicao(avaliacao, lote.EdicaoCodigo);
+
+    private IQueryable<AvaliacaoDaEtapa> ConsultarRecursos(Guid etapaId, Guid[] inscricoes, IQueryable<RespostaDaInscricaoRecord> edicoes) =>
+        _context.AvaliacoesDaEtapa.AsNoTracking().Where(a => a.DecisaoId != null && a.EtapaProcessoId == etapaId
+            && inscricoes.Contains(a.InscricaoId) && edicoes.Any(r => r.InscricaoId == a.InscricaoId && r.ValorCodigo == a.EdicaoCodigo)
+            && _context.Set<InscricaoRecord>().Any(i => i.Id == a.InscricaoId
+                && (i.OfertaCursoId == a.OfertaCursoId || i.OfertaCursoSegundaOpcaoId == a.OfertaCursoId)))
+            .OrderByDescending(a => EF.Property<long>(a, AvaliacaoDaEtapaConfiguration.OrdemDeRegistro));
+
+    private static AvaliacaoVigente MontarRecurso(AvaliacaoDaEtapa avaliacao) =>
+        new(avaliacao.InscricaoId, avaliacao.OfertaCursoId, avaliacao.GrupoAreaEnemCodigo,
+            EdicaoDoEnemDaNota.De(avaliacao.EdicaoCodigo!), avaliacao.Situacao,
+            new MediaPonderada(avaliacao.SomaPonderada!.Value, avaliacao.SomaDosPesos!.Value),
+            AvaliacaoDaEtapa.LerAreasDaReapuracao(avaliacao.AreasDaReapuracao!), true);
 
     private static AvaliacaoVigente Montar(AvaliacaoComEdicao item, IEnumerable<LancamentoDeNota> lancamentos)
     {

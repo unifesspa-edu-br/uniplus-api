@@ -226,7 +226,7 @@ public sealed class VotacaoDoJulgamentoEndpointTests(CascadingFixture fixture)
             "id", "numeroInscricao", "nome", "analiseContestada", "decisao", "encaminhadoEm", "fimDoPrazoDeRecurso", "situacao",
             "proposta", "minhaParticipacao", "votacao", "decididoPorUmaPessoa", "motivosAceitos", "atribuicao", "decisaoDoRecurso",
             "ultimaDevolucao");
-        Campos(consulta.GetProperty("proposta")).Should().BeEquivalentTo("id", "numero", "registradaEm", "melhora");
+        Campos(consulta.GetProperty("proposta")).Should().BeEquivalentTo("id", "numero", "registradaEm", "melhora", "notas");
         Campos(consulta.GetProperty("minhaParticipacao")).Should().BeEquivalentTo(
             "funcao", "voto", "podeVotar", "conduz", "podeEncerrar", "impedimentosDoEncerramento");
         Campos(consulta.GetProperty("votacao")).Should().BeEquivalentTo(

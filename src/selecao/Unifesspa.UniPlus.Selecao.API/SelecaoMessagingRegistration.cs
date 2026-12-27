@@ -58,6 +58,9 @@ public static partial class SelecaoMessagingRegistration
     /// <summary>Fila dos recursos recebidos, que abrem o julgamento.</summary>
     public const string FilaDosRecursosApresentados = "selecao-recursos-apresentados";
 
+    /// <summary>Fila das decisões de recurso sobre notas.</summary>
+    public const string FilaDasDecisoesDeRecursoSobreNota = "selecao-decisoes-recurso-nota";
+
     /// <summary>
     /// Registra o Schema Registry do módulo (cliente + schema Avro
     /// <c>processo_seletivo_events-value</c>) e devolve o configurador de routing
@@ -117,6 +120,7 @@ public static partial class SelecaoMessagingRegistration
         ConfigurarFilaDoCalculoDaClassificacao(opts);
         ConfigurarFilaDoDocumentoDoResultado(opts, configuration);
         ConfigurarFilaDosRecursosApresentados(opts);
+        ConfigurarFilaDasDecisoesDeRecursoSobreNota(opts);
         ConfigurarVerificacaoDosArquivos(opts, configuration);
         ConfigurarPublicacaoAvroNoKafka(opts, configuration, srClient);
     }
@@ -202,6 +206,13 @@ public static partial class SelecaoMessagingRegistration
         opts.PublishMessage<RecursoApresentadoEvent>().ToPostgresqlQueue(FilaDosRecursosApresentados);
         opts.ListenToPostgresqlQueue(FilaDosRecursosApresentados);
         opts.Policies.Add<ReentregaDoRecursoApresentado>();
+    }
+
+    private static void ConfigurarFilaDasDecisoesDeRecursoSobreNota(WolverineOptions opts)
+    {
+        opts.PublishMessage<DecisaoDeRecursoSobreNotaEvent>().ToPostgresqlQueue(FilaDasDecisoesDeRecursoSobreNota);
+        opts.ListenToPostgresqlQueue(FilaDasDecisoesDeRecursoSobreNota);
+        opts.Policies.Add<ReentregaDaDecisaoDeRecursoSobreNota>();
     }
 
     /// <summary>
