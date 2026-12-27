@@ -69,7 +69,8 @@ public static class ConferenciaDoPrazoDaManifestacao
     private static FieldError[] RecusasDoNumero(Result<NumeroDaChamada> numero) =>
         numero.Error is { } recusa ? [new(CampoDoNumero, recusa)] : [];
 
-    private static FieldError[] RecusasDaFase(bool organizadaEmChamadas) => organizadaEmChamadas ? [] :
+    /// <summary>Recusa a fase que não é organizada em chamadas.</summary>
+    public static FieldError[] RecusasDaFase(bool organizadaEmChamadas) => organizadaEmChamadas ? [] :
         [new(null, new DomainError(
             ManifestacaoDeInteresseErrorCodes.FaseSemChamadas,
             "Esta fase não é organizada em chamadas. Defina ou consulte o prazo da manifestação de interesse na fase que faz as chamadas."))];

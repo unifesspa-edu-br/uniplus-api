@@ -60,6 +60,18 @@ internal sealed class CenarioDoPrazoDaManifestacao
     internal IProcessoSeletivoRepository Processos => _publicado.Processos;
     internal ConfiguracaoVigenteDoProcesso Configuracoes => new(_publicado.Processos, _publicado.Codecs);
 
+    internal void PublicarDeclaracao(ManifestacaoDeInteresse? declaracao)
+    {
+        _publicado.Manifestacao = declaracao;
+        _publicado.Cronograma([FaseComChamadas, FaseSemChamadas, OutraFaseComChamadas]);
+    }
+
+    internal void PublicarTrocaDaUnidade()
+    {
+        FaseComChamadas.AtualizarDe(Fase("HABILITACAO", 2, UnidadesDeTeste.Cga), []);
+        _publicado.Cronograma([FaseComChamadas, FaseSemChamadas, OutraFaseComChamadas]);
+    }
+
     /// <summary>Deixa a pessoa só com as permissões dadas, na decisão que a consulta do prazo toma.</summary>
     internal void Com(params PermissaoSelecao[] concedidas) => Decidindo(new("betina.neves", concedidas));
 
