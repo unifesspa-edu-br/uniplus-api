@@ -171,7 +171,7 @@ internal sealed class CenarioDoRecurso
     {
         ConfiguracaoPublicada configuracao = _edital.Reidratar(versao).Value!.Configuracao;
 
-        return new RecursoContraOsItensPrevistos(_prazos, new ConfiguracaoVigenteDoProcesso(_processos, _edital), _direito)
+        return new RecursoContraOsItensPrevistos(_prazos, new ConfiguracaoVigenteDoProcesso(_processos, _edital), _direito, Substitute.For<IJulgamentosDeRecurso>())
             .AvisoAntesDePublicar(configuracao, RecursoContraAClassificacaoDoPsr.ItemDoPreliminar(configuracao));
     }
 

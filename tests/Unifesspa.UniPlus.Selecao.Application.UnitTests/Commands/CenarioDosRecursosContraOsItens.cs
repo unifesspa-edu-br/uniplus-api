@@ -27,6 +27,8 @@ internal sealed class CenarioDosRecursosContraOsItens
     private readonly CenarioDaPublicacaoDoProdutoDoEdital _publicacao;
     private readonly Guid _origemDaHomologacao = Guid.CreateVersion7();
     private readonly List<PrazoDeRecurso> _prazosGravados = [];
+    private readonly Dictionary<Guid, int> _semDecisao = [];
+    private readonly IJulgamentosDeRecurso _julgamentos = Substitute.For<IJulgamentosDeRecurso>();
 
     internal const string CodigoDaHomologacao = "HOMOLOGACAO_INSCRICOES";
 
@@ -34,6 +36,7 @@ internal sealed class CenarioDosRecursosContraOsItens
     {
         _publicacao = publicacao;
         publicacao.Prazos.ListarDoProcessoAsync(publicacao.ProcessoId, Arg.Any<CancellationToken>()).Returns(_ => _prazosGravados.ToList());
+        _julgamentos.ContarRecursosSemDecisaoPorPrazoAsync(publicacao.ProcessoId, Arg.Any<CancellationToken>()).Returns(_ => _semDecisao);
         publicacao.Tipos.ListarVigentesAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<DateOnly>(), Arg.Any<CancellationToken>())
             .Returns([new TipoAtoPublicadoView(Materia, "Resultado da homologação", false, false, false, true)]);
     }
@@ -73,6 +76,9 @@ internal sealed class CenarioDosRecursosContraOsItens
         return prazo;
     }
 
+    /// <summary>Os recursos apresentados no prazo que ainda esperam julgamento.</summary>
+    internal void ComRecursosSemDecisao(PrazoDeRecurso prazo, int quantidade) => _semDecisao[prazo.Id] = quantidade;
+
     internal Task<Result<ProdutosPrevistosDoProcessoDto>> Listar()
     {
         _publicacao.Processos.ObterNomeAsync(_publicacao.ProcessoId, Arg.Any<CancellationToken>()).Returns("PSR 2027");
@@ -99,7 +105,7 @@ internal sealed class CenarioDosRecursosContraOsItens
     internal RecursoContraOsItensPrevistos RecursoDosItens() =>
         new(
             _publicacao.Prazos, new ConfiguracaoVigenteDoProcesso(_publicacao.Processos, _publicacao.Codecs),
-            new([new DecisoesDaPessoaNaClassificacao(Substitute.For<IResultadoDaPessoaNaClassificacao>(), _publicacao.Atos)]));
+            new([new DecisoesDaPessoaNaClassificacao(Substitute.For<IResultadoDaPessoaNaClassificacao>(), _publicacao.Atos)]), _julgamentos);
 
     private static FaseCronograma FaseDe(string codigo, Guid origem, RegraRecursoFase? recurso, params ProdutoDaFase[] produtos) =>
         FaseDaOrigem(origem, codigo, 1, recurso, produtos);

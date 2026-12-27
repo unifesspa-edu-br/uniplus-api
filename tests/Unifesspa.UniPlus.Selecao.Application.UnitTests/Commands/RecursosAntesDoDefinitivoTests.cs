@@ -11,7 +11,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.CenarioDaPublicacaoDoProdutoDoEdital;
 
-/// <summary>O definitivo espera o fim do prazo de recurso contra o preliminar, na publicação e na lista dos itens.</summary>
+/// <summary>O definitivo espera o fim do prazo e o julgamento dos recursos contra o preliminar, na publicação e na lista dos itens.</summary>
 public sealed class RecursosAntesDoDefinitivoTests
 {
     private const string PrazoAberto =
@@ -84,6 +84,64 @@ public sealed class RecursosAntesDoDefinitivoTests
             AtoDoProcessoErrorCodes.PrazoDeRecursoAberto, PreenchimentoDasVagasErrorCodes.PreenchimentoNaoDeclarado);
     }
 
+    [Theory(DisplayName = "Recurso sem julgamento impede o definitivo, informando só a quantidade, na publicação e na lista")]
+    [InlineData(1, "Falta julgar 1 recurso contra o resultado preliminar. O definitivo só pode ser publicado depois que ele for julgado.")]
+    [InlineData(3, "Falta julgar 3 recursos contra o resultado preliminar. O definitivo só pode ser publicado depois que todos forem julgados.")]
+    public async Task RecursoSemJulgamento_Impede(int quantidade, string mensagem)
+    {
+        (ProdutoDaFase preliminar, ProdutoDaFase definitivo) = _cenario.ParComRecurso(AnoInteiro);
+        _cenario.Recursos.ComRecursosSemDecisao(_cenario.Recursos.ComPrazo(_cenario.Publicado(Materia, preliminar.Id), Agora), quantidade);
+
+        IReadOnlyList<FieldError> recusas = await _cenario.Recusas(_cenario.Comando(definitivo.Id));
+        ProdutoPrevistoDto item = await _cenario.Recursos.ItemNaLista(definitivo.Id);
+
+        recusas.Select(static r => (r.Field, r.Error.Code, r.Error.Message)).Should().Equal(
+            (null, AtoDoProcessoErrorCodes.RecursosSemJulgamento, mensagem));
+        (item.Impedimento!.Motivo.Codigo, item.Impedimento.Mensagem).Should().Be(("RECURSOS_SEM_JULGAMENTO", mensagem));
+    }
+
+    [Fact(DisplayName = "Os recursos sem julgamento de todos os ciclos se somam, depois do prazo aberto")]
+    public async Task RecursosDeTodosOsCiclos_SomamDepoisDoPrazoAberto()
+    {
+        (ProdutoDaFase preliminar, ProdutoDaFase definitivo) = _cenario.ParComRecurso(AnoInteiro);
+        AtoDoProcesso primeiro = _cenario.Publicado(Materia, preliminar.Id);
+        _cenario.Recursos.ComRecursosSemDecisao(_cenario.Recursos.ComPrazo(primeiro, Agora), 2);
+        _cenario.Recursos.ComRecursosSemDecisao(
+            _cenario.Recursos.ComPrazo(_cenario.Publicado(Materia, preliminar.Id, 2, primeiro), Agora.AddHours(1)), 1);
+
+        IReadOnlyList<FieldError> recusas = await _cenario.Recusas(_cenario.Comando(definitivo.Id));
+
+        recusas.Select(static r => r.Error.Code).Should().Equal(
+            AtoDoProcessoErrorCodes.PrazoDeRecursoAberto, AtoDoProcessoErrorCodes.RecursosSemJulgamento);
+        recusas[^1].Error.Message.Should().StartWith("Falta julgar 3 recursos");
+    }
+
+    [Fact(DisplayName = "O recurso sem julgamento impede o definitivo da classificação")]
+    public async Task RecursoSemJulgamento_ImpedeODefinitivoDaClassificacao()
+    {
+        (ProdutoDaFase preliminar, ProdutoDaFase definitivo) = _cenario.ParComRecurso(AnoInteiro);
+        FaseCronograma comRecurso = _cenario.Recursos.FaseComRecurso(preliminar, definitivo);
+        _cenario.Cronograma(FaseDaClassificacao(comRecurso.RegraRecurso, preliminar, definitivo));
+        _cenario.Recursos.ComRecursosSemDecisao(_cenario.Recursos.ComPrazo(_cenario.Publicado(Materia, preliminar.Id), Agora), 1);
+
+        IReadOnlyList<FieldError> recusas = await _cenario.Recusas(_cenario.Comando(definitivo.Id));
+
+        recusas.Select(static r => r.Error.Code).Should().Equal(
+            AtoDoProcessoErrorCodes.RecursosSemJulgamento, PreenchimentoDasVagasErrorCodes.PreenchimentoNaoDeclarado);
+    }
+
+    [Fact(DisplayName = "A correção do definitivo publicado passa mesmo com recurso sem julgamento")]
+    public async Task CorrecaoDoDefinitivo_PassaComRecursoSemJulgamento()
+    {
+        (ProdutoDaFase preliminar, ProdutoDaFase definitivo) = _cenario.ParComRecurso(AnoInteiro);
+        _cenario.Recursos.ComRecursosSemDecisao(_cenario.Recursos.ComPrazo(_cenario.Publicado(Materia, preliminar.Id), Agora), 1);
+        AtoDoProcesso publicado = _cenario.Publicado(Materia, definitivo.Id);
+
+        (Result<AtoPublicadoDto> resposta, _) = await _cenario.Publicar(_cenario.Comando(definitivo.Id, corrige: publicado.Id));
+
+        resposta.IsSuccess.Should().BeTrue();
+    }
+
     [Fact(DisplayName = "O preliminar já publicado não recebe as recusas do definitivo")]
     public async Task Preliminar_NaoEAfetado()
     {
@@ -127,7 +185,8 @@ public sealed class RecursosAntesDoDefinitivoTests
         CiclosDosItensDoEdital ciclos = new(
             CadeiasDosProdutosPrevistos.De(_cenario.AtosDoProcesso), [new(_cenario.ItensDoCronograma[preliminar.Id], 1)]);
         RecursosContraOsPreliminares recursos = new(
-            new Dictionary<Guid, PrazoDeRecurso> { [ato.Id] = prazo }, new HashSet<Guid> { ato.Id }, Agora);
+            new Dictionary<Guid, PrazoDeRecurso> { [ato.Id] = prazo }, new HashSet<Guid> { ato.Id },
+            new Dictionary<Guid, int> { [prazo.Id] = 1 }, Agora);
 
         IReadOnlyList<ImpedimentoDoProdutoDto> impedimentos = recursos.ImpedimentosDoDefinitivo(
             ProjecaoDosProdutosPrevistos.ProdutoDeclarado(configuracao, definitivo.Id)!, configuracao, ciclos);

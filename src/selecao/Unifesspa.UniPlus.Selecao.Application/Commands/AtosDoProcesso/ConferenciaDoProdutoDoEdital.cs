@@ -79,8 +79,8 @@ internal sealed record ProdutoDoEditalConferido(
 /// A situação e o impedimento do item são os mesmos que a consulta dos itens previstos mostra, e o
 /// pareamento entre preliminar e definitivo vem de <see cref="PreliminaresDaMateria"/>: o que a tela diz
 /// que não pode sair é o que o comando recusa. O prazo de recurso que o preliminar abre é calculado aqui. Do
-/// definitivo, aqui se confere a ordem depois do preliminar; o fim do prazo de recurso é conferido por
-/// <see cref="ConferenciaDosRecursosAntesDoDefinitivo"/>, e os julgamentos o sistema ainda não confere.
+/// definitivo, aqui se confere a ordem depois do preliminar; o fim do prazo de recurso e o julgamento dos recursos são conferidos
+/// por <see cref="ConferenciaDosRecursosAntesDoDefinitivo"/>.
 /// </para>
 /// <para>
 /// O tipo vem do item, e o administrador não o escolhe. Nenhum código compara o tipo com um literal: a versão
@@ -252,6 +252,7 @@ public sealed class ConferenciaDoProdutoDoEdital(
             ImpedimentoDoProduto.TipoDeAtoNaoVigente => "ProcessoSeletivo.TipoDeAtoSemVersaoVigente",
             ImpedimentoDoProduto.PrazoDeRecursoNaoRegistrado => AtoDoProcessoErrorCodes.PrazoDeRecursoNaoRegistrado,
             ImpedimentoDoProduto.PrazoDeRecursoAberto => AtoDoProcessoErrorCodes.PrazoDeRecursoAberto,
+            ImpedimentoDoProduto.RecursosSemJulgamento => AtoDoProcessoErrorCodes.RecursosSemJulgamento,
             ImpedimentoDoProduto.ChamadaNaoIndicada => AtoDoProcessoErrorCodes.ChamadaNaoIndicada,
             ImpedimentoDoProduto.PublicadoComAChamada => AtoDoProcessoErrorCodes.PublicadoComAChamada,
             _ => throw new ArgumentOutOfRangeException(nameof(motivo), motivo, "Impedimento do item sem código de erro."),

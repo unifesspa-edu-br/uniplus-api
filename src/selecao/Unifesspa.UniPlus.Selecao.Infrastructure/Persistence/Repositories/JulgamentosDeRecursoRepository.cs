@@ -70,6 +70,28 @@ internal sealed class JulgamentosDeRecursoRepository(
             .ToListAsync(cancellationToken).ConfigureAwait(false);
     }
 
+    public async Task<IReadOnlyDictionary<Guid, int>> ContarRecursosSemDecisaoPorPrazoAsync(
+        Guid processoSeletivoId, CancellationToken cancellationToken = default)
+    {
+        IQueryable<Guid> concluidas = DecisoesComJulgamentoConcluido();
+        var porPrazo =
+            from decisao in context.DecisoesRecorridas.AsNoTracking()
+            join recurso in context.RecursosApresentados on decisao.RecursoId equals recurso.Id
+            where decisao.ProcessoSeletivoId == processoSeletivoId && !concluidas.Contains(decisao.Id)
+            group recurso.Id by recurso.PrazoDeRecursoId into doPrazo
+            select new { PrazoId = doPrazo.Key, Quantidade = doPrazo.Distinct().Count() };
+
+        return await porPrazo
+            .ToDictionaryAsync(static linha => linha.PrazoId, static linha => linha.Quantidade, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    private IQueryable<Guid> DecisoesComJulgamentoConcluido() =>
+        from reunido in context.RecursosDoJulgamento
+        join julgamento in context.JulgamentosDeRecurso on reunido.JulgamentoId equals julgamento.Id
+        where julgamento.Decisao != null
+        select reunido.DecisaoRecorridaId;
+
     // Cada julgamento tem no máximo um seguinte, então só o último não é o anterior de nenhum outro. Uma só consulta traz os
     // recursos, os encaminhamentos e as propostas do mesmo instante: em duas, outro recurso poderia gravar os seus entre uma e outra.
     public Task<JulgamentoDeRecurso?> ObterUltimoSemResultadoAsync(

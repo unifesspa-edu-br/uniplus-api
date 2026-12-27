@@ -42,6 +42,10 @@ public enum ImpedimentoDoProduto
     [CodigoDeContrato("PRAZO_DE_RECURSO_ABERTO", "Prazo de recurso aberto", Descricao = "O prazo de recurso contra o resultado preliminar ainda não terminou.")]
     PrazoDeRecursoAberto,
 
+    /// <summary>O definitivo só sai depois que todos os recursos contra o preliminar são julgados.</summary>
+    [CodigoDeContrato("RECURSOS_SEM_JULGAMENTO", "Recursos sem julgamento", Descricao = "Há recurso contra o resultado preliminar sem julgamento.")]
+    RecursosSemJulgamento,
+
     /// <summary>O resultado de uma fase organizada em chamadas é publicado para cada chamada, e o pedido não indica qual.</summary>
     [CodigoDeContrato("CHAMADA_NAO_INDICADA", "Chamada não indicada", Descricao = "O resultado é publicado para cada chamada da fase, e é preciso indicar a chamada.")]
     ChamadaNaoIndicada,

@@ -60,18 +60,24 @@ internal sealed class CenarioDoJulgamentoEmCurso
     /// sentido em que a banca vai decidir.
     /// </summary>
     internal static async Task<CenarioDoJulgamentoEmCurso> CriarAsync(
-        InscricaoDbFixture fixture, TipoMotivoDeDecisao tipo, SentidoDoMotivo sentidoDoMotivo = SentidoDoMotivo.Favoravel)
+        InscricaoDbFixture fixture, TipoMotivoDeDecisao tipo, SentidoDoMotivo? sentidoDoMotivo = null)
     {
         CenarioDoRecursoGravado recurso = await CenarioDoRecursoGravado.CriarAsync(fixture);
         DecisaoContestada contestada = DecisaoContestada.Criar(LugarDaDecisao.DaFase(Guid.CreateVersion7()), tipo, alvo: null, chamadaId: null);
         RecursoApresentado apresentado = await recurso.GravarAsync(CenarioDoRecursoGravado.Envio(CenarioDoRecursoGravado.Texto, contestada));
-        CenarioDoJulgamentoEmCurso cenario = new(fixture, recurso, apresentado, sentidoDoMotivo);
+        CenarioDoJulgamentoEmCurso cenario = new(fixture, recurso, apresentado, sentidoDoMotivo ?? SentidoQueSeDecide(tipo));
         await recurso.ExecutarAsync(cenario.InserirBanca());
         await using UniPlusDbContext contexto = recurso.CriarContexto();
         contexto.Add(cenario.Motivo);
         await contexto.SaveChangesAsync();
         return cenario;
     }
+
+    // Onde dar razão não basta para melhorar o resultado, o deferimento exige correção de nota, que o cenário não faz.
+    private static SentidoDoMotivo SentidoQueSeDecide(TipoMotivoDeDecisao tipo) =>
+        tipo is TipoMotivoDeDecisao.Classificacao or TipoMotivoDeDecisao.GabaritoDaProva or TipoMotivoDeDecisao.NotaDaEtapa
+            ? SentidoDoMotivo.Desfavoravel
+            : SentidoDoMotivo.Favoravel;
 
     internal UniPlusDbContext CriarContexto() => _recurso.CriarContexto();
 
@@ -90,13 +96,13 @@ internal sealed class CenarioDoJulgamentoEmCurso
         return julgamento.Id;
     }
 
-    /// <summary>Abre o julgamento e o leva até a decisão, com dois votos favoráveis.</summary>
+    /// <summary>Abre o julgamento e o leva até a decisão, com dois votos no sentido do motivo.</summary>
     internal async Task<Guid> AbrirEDecidirAsync()
     {
         Guid id = await AbrirAsync();
         await PraticarAsync(id, Propor);
-        await PraticarAsync(id, julgamento => Votar(julgamento, Presidencia, SentidoDoMotivo.Favoravel));
-        await PraticarAsync(id, julgamento => Votar(julgamento, Integrante, SentidoDoMotivo.Favoravel));
+        await PraticarAsync(id, julgamento => Votar(julgamento, Presidencia, Motivo.Sentido));
+        await PraticarAsync(id, julgamento => Votar(julgamento, Integrante, Motivo.Sentido));
         await PraticarAsync(id, Encerrar);
         await PraticarAsync(id, Decidir);
         return id;

@@ -32,7 +32,7 @@ public sealed class DecisoesDaPessoaNaClassificacaoTests
         RecursoContraOResultado recurso = RecursoContraOResultado.Do(configuracao, item)!;
         DecisoesDaPessoaNaClassificacao decisoes = new(Substitute.For<IResultadoDaPessoaNaClassificacao>(), Substitute.For<IAtoDoProcessoRepository>());
         DireitoDaPessoaDeRecorrer direito = new([decisoes]);
-        RecursoContraOsItensPrevistos avisos = new(Substitute.For<IPrazoDeRecursoRepository>(), null!, direito);
+        RecursoContraOsItensPrevistos avisos = new(Substitute.For<IPrazoDeRecursoRepository>(), null!, direito, Substitute.For<IJulgamentosDeRecurso>());
 
         ConferenciaDaExigenciaDoCalculo.Conferir(configuracao, item).CalculoExigido.Should().Be(exigido);
         recurso.Parametros.QuemPodeRecorrer.Should().Be(QuemPodeRecorrer.SoQuemTeveResultadoDesfavoravel);
