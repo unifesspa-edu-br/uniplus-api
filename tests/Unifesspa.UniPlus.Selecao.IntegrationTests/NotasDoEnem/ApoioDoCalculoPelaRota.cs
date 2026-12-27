@@ -40,9 +40,9 @@ internal sealed class ApoioDoCalculoPelaRota(CascadingFixture fixture)
     /// <summary>A conta que pede o cálculo.</summary>
     internal const string Marlene = "marlene.calculo";
 
-    internal async Task<Cenario> PrepararComNotasAsync(bool desempataPorIdoso = false, bool consultaTambem = false)
+    internal async Task<Cenario> PrepararComNotasAsync(bool desempataPorIdoso = false, bool consultaTambem = false, string[]? linhas = null)
     {
-        Cenario cenario = await PrepararComNotasImportadasAsync(desempataPorIdoso, consultaTambem);
+        Cenario cenario = await PrepararComNotasImportadasAsync(desempataPorIdoso, consultaTambem, linhas);
         await ConfirmarNoBancoAsync(cenario);
         return cenario;
     }
@@ -63,11 +63,11 @@ internal sealed class ApoioDoCalculoPelaRota(CascadingFixture fixture)
     }
 
     /// <summary>O processo com as notas importadas, ainda sem a confirmação do fim da importação.</summary>
-    internal async Task<Cenario> PrepararComNotasImportadasAsync(bool desempataPorIdoso = false, bool consultaTambem = false)
+    internal async Task<Cenario> PrepararComNotasImportadasAsync(bool desempataPorIdoso = false, bool consultaTambem = false, string[]? linhas = null)
     {
         Cenario cenario = await PrepararAsync(desempataPorIdoso: desempataPorIdoso);
         if (consultaTambem) await ConcederAsync(PermissaoSelecao.ClassificacaoConsultar);
-        await ImportarLinhasAsync(cenario, LinhasComAsNotas());
+        await ImportarLinhasAsync(cenario, linhas ?? LinhasComAsNotas());
         return cenario;
     }
 
