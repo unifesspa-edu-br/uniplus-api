@@ -182,17 +182,27 @@ public static class RegistroDasInscricoesNaApplication
         services.AddScoped<MontagemDosDetalhesDoResultado>();
         services.AddScoped<ListaDosResultadosDaInscricao>();
         services.AddScoped<LeituraDosResultadosRecorriveis>();
+        AddRecursoDaPessoaCandidata(services);
+        AddAberturaEEncaminhamentoDoJulgamento(services);
+    }
+
+    private static void AddRecursoDaPessoaCandidata(IServiceCollection services)
+    {
         services.AddScoped<ListaDosRecursosDaInscricao>();
         services.AddScoped<ConsultaDoRecursoApresentado>();
         services.AddScoped<FormularioParaRecorrer>();
         AddConferenciaDosDocumentosDoRecurso(services);
         services.AddScoped<ConferenciaDoRecurso>();
         services.AddScoped<RecebimentoDoRecurso>();
+        services.AddScoped<MontagemDoComprovanteDoRecurso>();
+        AddDocumentosDoRecurso(services);
+    }
+
+    private static void AddAberturaEEncaminhamentoDoJulgamento(IServiceCollection services)
+    {
         services.AddScoped<AberturaDoJulgamento>();
         services.AddScoped<BancasDoRecursoDaChamada>();
         services.AddScoped<EncaminhamentoDosRecursos>();
-        services.AddScoped<MontagemDoComprovanteDoRecurso>();
-        AddDocumentosDoRecurso(services);
     }
 
     private static void AddConferenciaDosDocumentosDoRecurso(IServiceCollection services)
@@ -216,6 +226,8 @@ public static class RegistroDasInscricoesNaApplication
         services.AddScoped<ResolvedorDoAtoDaBancaDeRecurso>();
         services.AddScoped<QuemAvaliouAPessoa>();
         services.AddScoped<MontagemDaAtuacaoNoJulgamento>();
+        services.AddScoped<AcessoAoJulgamentoDaBanca>();
+        services.AddScoped<DadosProtegidosDoJulgamento>();
         services.AddScoped<JulgamentoSobTrava>();
         services.AddScoped<GravacaoDoJulgamento>();
     }

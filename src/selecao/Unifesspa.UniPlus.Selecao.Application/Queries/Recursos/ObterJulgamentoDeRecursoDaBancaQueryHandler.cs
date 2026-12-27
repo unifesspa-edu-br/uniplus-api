@@ -1,81 +1,80 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Queries.Recursos;
 
-using Unifesspa.UniPlus.Authorization.Abstractions;
-using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
-using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Application.Services.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
-using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos.Julgamento;
 
 using Wolverine.Attributes;
 
 /// <summary>
 /// Um julgamento da banca, para quem o julga. O acesso ao ato já foi decidido na borda. Nada trava o processo: o que a pessoa
-/// pode fazer é conferido de novo em cada ato dela.
+/// pode fazer é conferido de novo em cada ato dela. A inscrição é registrada antes de se decifrar o resultado, as justificativas
+/// ou o nome (ADR-0153).
 /// </summary>
 public static class ObterJulgamentoDeRecursoDaBancaQueryHandler
 {
     [NonTransactional]
     public static async Task<Result<JulgamentoDeRecursoParaABancaDto>> Handle(
         ObterJulgamentoDeRecursoDaBancaQuery query, IJulgamentosDeRecurso julgamentos, MontagemDaAtuacaoNoJulgamento montagem,
-        IVerificadorDeAcesso verificador, TimeProvider relogio, ICifradorDeTextoSensivel cifrador, CancellationToken cancellationToken)
+        AcessoAoJulgamentoDaBanca acesso, TimeProvider relogio, DadosProtegidosDoJulgamento protegidos,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
         ArgumentNullException.ThrowIfNull(julgamentos);
         ArgumentNullException.ThrowIfNull(montagem);
+        ArgumentNullException.ThrowIfNull(acesso);
         ArgumentNullException.ThrowIfNull(relogio);
-        ArgumentNullException.ThrowIfNull(cifrador);
+        ArgumentNullException.ThrowIfNull(protegidos);
+        Result registro = await acesso.RegistrarDeUmJulgamentoAsync(query.ProcessoSeletivoId, query.AtoAutorizado, query.JulgamentoId,
+            relogio.GetUtcNow(), cancellationToken).ConfigureAwait(false);
+        return registro.IsFailure
+            ? Result<JulgamentoDeRecursoParaABancaDto>.Failure(registro.Error!)
+            : await ConsultarAsync(query, julgamentos, montagem, acesso, relogio, protegidos, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task<Result<JulgamentoDeRecursoParaABancaDto>> ConsultarAsync(ObterJulgamentoDeRecursoDaBancaQuery query,
+        IJulgamentosDeRecurso julgamentos, MontagemDaAtuacaoNoJulgamento montagem, AcessoAoJulgamentoDaBanca acesso,
+        TimeProvider relogio, DadosProtegidosDoJulgamento protegidos, CancellationToken cancellationToken)
+    {
         JulgamentoDeRecurso? julgamento = await julgamentos
             .ObterAsync(query.ProcessoSeletivoId, query.AtoAutorizado.Vinculos.BancaId, query.JulgamentoId, cancellationToken).ConfigureAwait(false);
         return julgamento is null
             ? Result<JulgamentoDeRecursoParaABancaDto>.Failure(JulgamentoDeRecursoErrors.JulgamentoNaoEncontrado())
-            : await ResponderAsync(query, julgamento, montagem, verificador, relogio.GetUtcNow(), cifrador, cancellationToken)
+            : await ResponderAsync(query, julgamento, montagem, acesso, relogio.GetUtcNow(), protegidos, cancellationToken)
                 .ConfigureAwait(false);
     }
 
-    // A banca que não pode julgar o recurso recebe a resposta de quem não tem permissão, e nada do julgamento vai na resposta.
+    // O impedimento é conferido de novo sobre o julgamento completo: a banca pode ter mudado desde a primeira conferência.
     private static async Task<Result<JulgamentoDeRecursoParaABancaDto>> ResponderAsync(ObterJulgamentoDeRecursoDaBancaQuery query,
-        JulgamentoDeRecurso julgamento, MontagemDaAtuacaoNoJulgamento montagem, IVerificadorDeAcesso verificador, DateTimeOffset agora,
-        ICifradorDeTextoSensivel cifrador, CancellationToken cancellationToken)
+        JulgamentoDeRecurso julgamento, MontagemDaAtuacaoNoJulgamento montagem, AcessoAoJulgamentoDaBanca acesso, DateTimeOffset agora,
+        DadosProtegidosDoJulgamento protegidos, CancellationToken cancellationToken)
     {
         CondicoesDoJulgamento condicoes = await montagem
             .MontarAsync(julgamento, query.AtoAutorizado.Vinculos.BancaId, agora, cancellationToken).ConfigureAwait(false);
         return condicoes.BancaImpedida
             ? Result<JulgamentoDeRecursoParaABancaDto>.Failure(AcessoAoProcesso.NaoEncontrado())
             : Result<JulgamentoDeRecursoParaABancaDto>.Success(await MontarRespostaAsync(
-                query, julgamento, (montagem, condicoes), verificador, agora, cifrador, cancellationToken).ConfigureAwait(false));
+                query, julgamento, (montagem, condicoes), acesso, agora, protegidos, cancellationToken).ConfigureAwait(false));
     }
 
     private static async Task<JulgamentoDeRecursoParaABancaDto> MontarRespostaAsync(ObterJulgamentoDeRecursoDaBancaQuery query,
         JulgamentoDeRecurso julgamento, (MontagemDaAtuacaoNoJulgamento Montagem, CondicoesDoJulgamento Condicoes) montado,
-        IVerificadorDeAcesso verificador, DateTimeOffset agora, ICifradorDeTextoSensivel cifrador, CancellationToken cancellationToken)
+        AcessoAoJulgamentoDaBanca acesso, DateTimeOffset agora, DadosProtegidosDoJulgamento protegidos,
+        CancellationToken cancellationToken)
     {
         (MontagemDaAtuacaoNoJulgamento montagem, CondicoesDoJulgamento condicoes) = montado;
         IReadOnlyList<MotivoDeDecisaoDoProcesso> daVersao = await montagem
             .ListarMotivosAsync(julgamento, condicoes.NumeroDaVersaoRegente, cancellationToken).ConfigureAwait(false);
-        bool conduz = await ConduzAsync(verificador, query, condicoes, cancellationToken).ConfigureAwait(false);
-        JulgamentoDeRecursoParaABancaDto consulta = ProjecaoDoJulgamento.ParaABanca(julgamento, condicoes, daVersao, conduz, agora);
-        return await DecisaoEDevolucaoNaConsulta.IncluirAsync(consulta, julgamento, daVersao, cifrador, cancellationToken).ConfigureAwait(false);
+        bool conduz = await acesso
+            .ConduzAsync(query.ProcessoSeletivoId, query.AtoAutorizado, condicoes, cancellationToken).ConfigureAwait(false);
+        QuemRecorreu quem = (await protegidos
+            .LerQuemRecorreuAsync(query.ProcessoSeletivoId, [julgamento], cancellationToken).ConfigureAwait(false))[julgamento.Id];
+        JulgamentoDeRecursoParaABancaDto consulta = ProjecaoDoJulgamento.ParaABanca(julgamento, quem, condicoes, daVersao, conduz, agora);
+        return await protegidos.IncluirDecisaoEDevolucaoAsync(consulta, julgamento, daVersao, cancellationToken).ConfigureAwait(false);
     }
-
-    // A mesma conferência de quem propõe e decide: a forma da versão vigente e, quando a que rege decide de outra, também a dela.
-    private static async Task<bool> ConduzAsync(IVerificadorDeAcesso verificador, ObterJulgamentoDeRecursoDaBancaQuery query,
-        CondicoesDoJulgamento condicoes, CancellationToken cancellationToken)
-    {
-        PermissaoSelecao doAto = PermissaoDeConduzirOJulgamento.DoAto(query.AtoAutorizado);
-        PermissaoSelecao daRegente = condicoes.Atuacao is { } atuacao ? PermissaoDeConduzirOJulgamento.DaAtuacao(atuacao) : doAto;
-        return await PodeAsync(verificador, query, doAto, cancellationToken).ConfigureAwait(false)
-            && (daRegente == doAto || await PodeAsync(verificador, query, daRegente, cancellationToken).ConfigureAwait(false));
-    }
-
-    private static async Task<bool> PodeAsync(IVerificadorDeAcesso verificador, ObterJulgamentoDeRecursoDaBancaQuery query,
-        PermissaoSelecao permissao, CancellationToken cancellationToken) =>
-        await CapacidadesNosAtosDoInep.PodeNoContextoAsync(verificador, query.ProcessoSeletivoId, query.AtoAutorizado, permissao,
-            cancellationToken).ConfigureAwait(false) is ResultadoDoAcesso.Permitido;
 }

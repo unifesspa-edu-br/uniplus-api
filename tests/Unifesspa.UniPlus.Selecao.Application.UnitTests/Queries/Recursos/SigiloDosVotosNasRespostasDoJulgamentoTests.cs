@@ -145,11 +145,11 @@ public sealed class SigiloDosVotosNasRespostasDoJulgamentoTests
         _cenario.Julgamentos.ListarDaBancaAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<FiltroDaListaDeJulgamentos>(),
             Arg.Any<PaginaPedida>(), Arg.Any<CancellationToken>())
             .Returns(new PaginaDeJulgamentos([_cenario.Julgamento], null, null, null, _cenario.Relogio.GetUtcNow()));
-        ListarJulgamentosDeRecursoDaBancaQuery consulta = new(_cenario.Julgamento.ProcessoSeletivoId, CenarioDaBancaQueJulga.BancaId,
+        ListarJulgamentosDeRecursoDaBancaQuery consulta = new(_cenario.Julgamento.ProcessoSeletivoId, _cenario.Ato,
             Situacao: null, new(null, null, 10, PaginationDirection.Next, IncluirTotal: false));
 
-        Guardar(await ListarJulgamentosDeRecursoDaBancaQueryHandler.Handle(
-            consulta, _cenario.Julgamentos, _cenario.Prazos, _cenario.Montagem, _cenario.Relogio, CancellationToken.None));
+        Guardar((await ListarJulgamentosDeRecursoDaBancaQueryHandler.Handle(consulta, _cenario.Julgamentos, _cenario.Montagem,
+            _cenario.AcessoAoJulgamento, _cenario.Relogio, _cenario.Protegidos, CancellationToken.None)).ValorEsperado());
     }
 
     private void Guardar<T>(T resposta) => _respostas.Add(JsonSerializer.Serialize(resposta));

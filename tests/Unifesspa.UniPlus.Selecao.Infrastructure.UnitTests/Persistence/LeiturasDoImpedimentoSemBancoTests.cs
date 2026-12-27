@@ -17,8 +17,8 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 
 /// <summary>
-/// Os comandos das leituras que dizem se a banca pode julgar um recurso, sem banco: a consulta se traduz e não pede conteúdo
-/// cifrado.
+/// Os comandos das leituras que dizem se a banca pode julgar um recurso, sem banco: a consulta se traduz, e a de quem avaliou
+/// não pede conteúdo cifrado.
 /// </summary>
 public sealed class LeiturasDoImpedimentoSemBancoTests : IAsyncDisposable
 {
@@ -67,6 +67,17 @@ public sealed class LeiturasDoImpedimentoSemBancoTests : IAsyncDisposable
         _comandos.Textos.Should().SatisfyRespectively(
             static pagina => pagina.Should().Contain("j.id = ANY (@soEstes)"),
             static todos => todos.Should().Contain("encaminhamentos_do_recurso").And.NotContain("@soEstes"));
+    }
+
+    [Fact(DisplayName = "Os julgamentos encaminhados à banca vêm com a decisão, pela qual se sabe quais já estão concluídos")]
+    public async Task EncaminhadosABanca_ComADecisao()
+    {
+        using JulgamentoSemBanco cifra = new(Regras.Enums.TipoMotivoDeDecisao.Classificacao);
+        JulgamentosDeRecursoRepository julgamentos = new(_contexto, cifra.Cifra, cifra.Indice);
+
+        await julgamentos.ListarEncaminhadosABancaAsync(Guid.CreateVersion7(), Guid.CreateVersion7());
+
+        _comandos.Textos.Should().ContainSingle().Which.Should().Contain("decisoes_de_recurso");
     }
 
     private sealed class Contexto(DbContextOptions<Contexto> opcoes) : UniPlusDbContext(opcoes)

@@ -189,7 +189,7 @@ public sealed class RecusasCitadasNaRespostaTests
     };
 
     private static JulgamentoDeRecursoParaABancaDto JulgamentoTraduzido() => new JulgamentoDeRecursoParaABancaDto(
-        Guid.Empty, null!, default, default, default!, null,
+        Guid.Empty, null!, null, null!, null!, default, default, default!, null,
         new(null, null, false, true, false) { ImpedimentosDoEncerramento = [new(CodigoDoDominio, string.Empty)] },
         null, false, [], null).ComCodigosPublicos(new CatalogoQueMarca());
 
