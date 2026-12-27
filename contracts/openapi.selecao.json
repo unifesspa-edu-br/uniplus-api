@@ -38578,6 +38578,43 @@
           }
         }
       },
+      "AnaliseNoResultadoDto": {
+        "required": [
+          "assunto",
+          "situacao",
+          "banca",
+          "motivos"
+        ],
+        "type": "object",
+        "properties": {
+          "assunto": {
+            "description": "O assunto da an\u00E1lise.",
+            "$ref": "#/components/schemas/TipoDeBanca"
+          },
+          "situacao": {
+            "description": "A decis\u00E3o da an\u00E1lise.",
+            "$ref": "#/components/schemas/SituacaoDaAnaliseDaPessoa"
+          },
+          "banca": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "A banca que analisou; nula quando n\u00E3o houve envio.",
+                "$ref": "#/components/schemas/BancaResponsavelPeloResultadoDto"
+              }
+            ]
+          },
+          "motivos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MotivoNoResultadoDto"
+            },
+            "description": "Os motivos da decis\u00E3o."
+          }
+        }
+      },
       "AnalisesComBancasDoProcessoDto": {
         "required": [
           "analises"
@@ -52656,6 +52693,26 @@
           }
         }
       },
+      "DocumentoNoResultadoDto": {
+        "required": [
+          "exigencia",
+          "pessoa"
+        ],
+        "type": "object",
+        "properties": {
+          "exigencia": {
+            "type": "string",
+            "description": "A exig\u00EAncia documental."
+          },
+          "pessoa": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "A pessoa a que o documento se refere, quando houver."
+          }
+        }
+      },
       "DocumentoNosImpedimentosDaPublicacaoDto": {
         "required": [
           "id",
@@ -55981,6 +56038,27 @@
           },
           "descricao": {
             "type": "string"
+          }
+        }
+      },
+      "HabilitacaoNoResultadoDto": {
+        "required": [
+          "chamadaNumero",
+          "analises"
+        ],
+        "type": "object",
+        "properties": {
+          "chamadaNumero": {
+            "type": "integer",
+            "description": "O n\u00FAmero da chamada.",
+            "format": "int32"
+          },
+          "analises": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnaliseNoResultadoDto"
+            },
+            "description": "As an\u00E1lises publicadas da inscri\u00E7\u00E3o."
           }
         }
       },
@@ -59951,6 +60029,51 @@
           },
           "descricao": {
             "type": "string"
+          }
+        }
+      },
+      "MotivoNoResultadoDto": {
+        "required": [
+          "codigo",
+          "descricao",
+          "itensDoEdital",
+          "texto",
+          "documento"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "string",
+            "description": "O c\u00F3digo do motivo."
+          },
+          "descricao": {
+            "type": "string",
+            "description": "A descri\u00E7\u00E3o do motivo."
+          },
+          "itensDoEdital": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Os itens do edital relacionados ao motivo."
+          },
+          "texto": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "O texto que fundamenta o motivo, quando houver."
+          },
+          "documento": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "O documento relacionado ao motivo, quando houver.",
+                "$ref": "#/components/schemas/DocumentoNoResultadoDto"
+              }
+            ]
           }
         }
       },
@@ -67941,7 +68064,8 @@
           "cursos",
           "parecer",
           "responsavel",
-          "prazoDeRecurso"
+          "prazoDeRecurso",
+          "habilitacao"
         ],
         "type": "object",
         "properties": {
@@ -67953,14 +68077,14 @@
               "null",
               "boolean"
             ],
-            "description": "Se a inscri\u00E7\u00E3o entrou no c\u00E1lculo deste resultado. Vem nulo quando o sistema n\u00E3o informa; nulo n\u00E3o quer dizer que a pessoa n\u00E3o participou nem que n\u00E3o foi classificada, e vale o documento publicado."
+            "description": "Se a inscri\u00E7\u00E3o entrou no c\u00E1lculo deste resultado. Vem nulo quando o sistema n\u00E3o informa; nulo n\u00E3o quer dizer que a pessoa n\u00E3o participou nem que n\u00E3o foi classificada, e vale o documento publicado. Nulo na habilita\u00E7\u00E3o."
           },
           "cursos": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ResultadoNoCursoDto"
             },
-            "description": "A situa\u00E7\u00E3o e a vaga em cada curso escolhido, na ordem das op\u00E7\u00F5es. Vem vazia quando a inscri\u00E7\u00E3o n\u00E3o participou e quando o sistema n\u00E3o informa."
+            "description": "A situa\u00E7\u00E3o e a vaga em cada curso escolhido, na ordem das op\u00E7\u00F5es. Vem vazia quando a inscri\u00E7\u00E3o n\u00E3o participou e quando o sistema n\u00E3o informa. Vazia na habilita\u00E7\u00E3o."
           },
           "parecer": {
             "oneOf": [
@@ -67968,7 +68092,7 @@
                 "type": "null"
               },
               {
-                "description": "O parecer sobre a inscri\u00E7\u00E3o, um s\u00F3 para todos os cursos, com o motivo da elimina\u00E7\u00E3o quando h\u00E1 elimina\u00E7\u00E3o; nulo quando n\u00E3o h\u00E1 parecer, quando a inscri\u00E7\u00E3o n\u00E3o participou e quando o sistema n\u00E3o informa.",
+                "description": "O parecer sobre a inscri\u00E7\u00E3o, um s\u00F3 para todos os cursos, com o motivo da elimina\u00E7\u00E3o quando h\u00E1 elimina\u00E7\u00E3o; nulo quando n\u00E3o h\u00E1 parecer, quando a inscri\u00E7\u00E3o n\u00E3o participou e quando o sistema n\u00E3o informa. Nulo na habilita\u00E7\u00E3o.",
                 "$ref": "#/components/schemas/ParecerDoResultadoDto"
               }
             ]
@@ -67992,6 +68116,17 @@
               {
                 "description": "O prazo de recurso que a publica\u00E7\u00E3o abriu; nulo quando ela n\u00E3o abriu prazo.",
                 "$ref": "#/components/schemas/PrazoDeRecursoDoResultadoDto"
+              }
+            ]
+          },
+          "habilitacao": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "O resultado da habilita\u00E7\u00E3o; nulo na classifica\u00E7\u00E3o.",
+                "$ref": "#/components/schemas/HabilitacaoNoResultadoDto"
               }
             ]
           }
