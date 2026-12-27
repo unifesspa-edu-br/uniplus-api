@@ -142,9 +142,21 @@ public sealed partial class EncaminhamentoDosRecursos(
             return new(banca, versao);
         }
 
-        LogSemEncaminhamento(logger, julgamento.ProcessoSeletivoId, julgamento.Id, decisao!.Motivo!);
+        LogSemEncaminhamento(logger, julgamento.ProcessoSeletivoId, julgamento.Id, MotivoDaEspera(decisao!.Situacao));
         return null;
     }
+
+    private static string MotivoDaEspera(SituacaoDoEncaminhamentoDaChamada situacao) => situacao switch
+    {
+        SituacaoDoEncaminhamentoDaChamada.BancasMudaram => "as bancas mudaram durante o encaminhamento",
+        SituacaoDoEncaminhamentoDaChamada.ConvocacaoNaoEncontrada => "convocação não encontrada",
+        SituacaoDoEncaminhamentoDaChamada.AnaliseNaoIdentificada => "análise não identificada",
+        SituacaoDoEncaminhamentoDaChamada.UnidadeEscolheABanca => "modo manual ou não definido",
+        SituacaoDoEncaminhamentoDaChamada.QuemAvaliouDesconhecido => "falta saber quem avaliou a pessoa",
+        SituacaoDoEncaminhamentoDaChamada.SemBancaApta => "nenhuma banca apta",
+        SituacaoDoEncaminhamentoDaChamada.DestinoNaoDefinido => "destino não definido",
+        _ => throw new ArgumentOutOfRangeException(nameof(situacao), situacao, "Situação sem motivo de espera."),
+    };
 
     private async Task EncaminharAoDestinoAsync(
         JulgamentoDeRecurso julgamento, Destino destino, DateTimeOffset instante, CancellationToken cancellationToken)
