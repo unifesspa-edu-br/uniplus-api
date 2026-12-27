@@ -5,6 +5,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.Votacao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos.Julgamento;
@@ -312,7 +313,7 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
 
     /// <summary>Entre os motivos que o processo escolheu, os que servem para decidir este julgamento.</summary>
     internal IEnumerable<MotivoDeDecisaoDoProcesso> MotivosAceitos(IReadOnlyList<MotivoDeDecisaoDoProcesso> motivos) =>
-        motivos.Where(motivo => motivo.Tipo == Contestada.TipoDeDecisao && motivo.Lugar == Contestada.Lugar);
+        motivos.Where(motivo => motivo.Tipo == Contestada.TipoDeDecisao && motivo.Lugar == Contestada.Lugar && !motivo.EhDaFaltaDeEnvio);
 
     /// <summary>As recusas de devolver, para que só se cifre a justificativa de um pedido válido.</summary>
     internal IReadOnlyList<FieldError> ConferirDevolucao(AtuacaoNoJulgamento atuacao, Guid propostaId, string? justificativa)
@@ -528,7 +529,8 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
         }
         else if (MotivoAceito(pedido, motivos) is not { } escolhido)
         {
-            yield return new("motivoId", JulgamentoDeRecursoErrors.MotivoNaoAceito());
+            yield return new("motivoId", motivos.Any(motivo => motivo.MotivoDeDecisaoOrigemId == motivoId && motivo.EhDaFaltaDeEnvio)
+                ? ParecerDaBancaErrors.MotivoInvalido() : JulgamentoDeRecursoErrors.MotivoNaoAceito());
         }
         else if (PropostaInformada(pedido.PropostaId)?.Votacao is { } votacao && votacao.SentidoApurado != escolhido.Sentido)
         {
