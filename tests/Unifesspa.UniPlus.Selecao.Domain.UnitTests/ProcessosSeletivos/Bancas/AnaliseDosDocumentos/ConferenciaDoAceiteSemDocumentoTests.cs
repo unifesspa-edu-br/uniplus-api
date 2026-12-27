@@ -91,8 +91,8 @@ public sealed class ConferenciaDoAceiteSemDocumentoTests
         DecisaoInformada aceito = Aceito(ItemDe(analise, naoEnviado)) with { Texto = "Documento legível." };
 
         Recusas(Conferir(analise, new(IdDesconhecido, null, [aceito, aceito with { Texto = null }], []))).Should().Equal(
-            ("itens[0]", ParecerDaBancaErrorCodes.ItemAceitoComFundamentacao),
             ("itens[1].itemId", ParecerDaBancaErrorCodes.ItemRepetido),
+            ("itens[0]", ParecerDaBancaErrorCodes.ItemAceitoComFundamentacao),
             ("itens", ParecerDaBancaErrorCodes.ItemSemDecisao),
             ("itens[0].resultado", ParecerDaBancaErrorCodes.AceiteSemDocumento),
             ("itens[1].resultado", ParecerDaBancaErrorCodes.AceiteSemDocumento),
