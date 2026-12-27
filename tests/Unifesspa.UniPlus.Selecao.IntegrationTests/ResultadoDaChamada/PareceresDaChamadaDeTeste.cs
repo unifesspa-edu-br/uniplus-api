@@ -36,6 +36,8 @@ internal sealed class PareceresDaChamadaDeTeste(
     internal const string TextoFinalDaVotacao = "A banca concluiu que o documento não atende ao edital.";
     internal const string TextoDoPrimeiroVoto = "A documentação apresentada não atende ao requisito.";
     internal const string TextoDoSegundoVoto = "O requisito do edital não foi comprovado.";
+    internal const string MarcacaoDoPrimeiroVoto = "marcacao_ficticia_primeiro_voto";
+    internal const string MarcacaoDoSegundoVoto = "marcacao_ficticia_segundo_voto";
     internal const string ContaDaPresidencia = "conta-da-presidencia-de-teste";
     internal const string NomeDaPresidencia = "Presidência de teste";
 
@@ -99,7 +101,9 @@ internal sealed class PareceresDaChamadaDeTeste(
     private async Task<VotoDaAvaliacao> CriarVotoAsync(Guid avaliacaoId, DesignacaoNaBanca designacao, int numero, string texto, Guid comprovante)
     {
         Guid id = Guid.CreateVersion7();
-        VotoEmClaro claro = new(new(id, SentidoDoMotivo.Desfavoravel, texto), new(id, null, []), [comprovante]);
+        string marcacao = numero == 1 ? MarcacaoDoPrimeiroVoto : MarcacaoDoSegundoVoto;
+        VotoEmClaro claro = new(new(id, SentidoDoMotivo.Desfavoravel, texto),
+            new(id, null, [new(marcacao, RespostaDaConferencia.NaoAtendido)]), [comprovante]);
         VotoPreparado preparado = await cifrador.CifrarAsync(claro, CancellationToken.None);
         return VotoDaAvaliacao.Criar(avaliacaoId, 1, numero,
             new(new(designacao.Id, designacao.Id, designacao.FuncaoNaBanca), 1, SentidoDoMotivo.Desfavoravel, designacao.Pessoa, FimDoEnvio), preparado);
