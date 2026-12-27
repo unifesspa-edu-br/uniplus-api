@@ -59,12 +59,12 @@ public sealed class DecisaoDaFaltaDeEnvioTests
     }
 
     [Fact]
-    public void Decidir_VotoDesfavoravelSemSentidoNoPedido_GravaOMotivoDaFalta()
+    public void Decidir_VotoDesfavoravelSemSentidoNoPedido_RecusaSemGravar()
     {
         JulgamentoDeTeste teste = Preparar(false);
-        MotivoDeDecisaoDoProcesso motivo = Falta(teste, "FALTA");
-        DecisaoDeRecurso decisao = Decidir(teste, teste.Pedido(null), [motivo]).Value!;
-        decisao.MotivoId.Should().Be(motivo.MotivoDeDecisaoOrigemId);
+        Result<DecisaoDeRecurso> resultado = Decidir(teste, teste.Pedido(null), [Falta(teste, "FALTA")]);
+        resultado.Errors.Select(erro => erro.Error.Code).Should().Contain(JulgamentoDeRecursoErrorCodes.MotivoNaoInformado);
+        teste.Julgamento.Decisao.Should().BeNull();
     }
 
     [Fact]
