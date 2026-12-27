@@ -46,9 +46,13 @@ public static class JulgamentoDeRecursoErrors
     public static DomainError NaoEstaComVoce() => new(JulgamentoDeRecursoErrorCodes.NaoEstaComVoce,
         "O recurso não está com você. Assuma o recurso, se a banca permitir, ou peça a atribuição à presidência.");
     public static DomainError NaoPermiteAssumir() => new(JulgamentoDeRecursoErrorCodes.NaoPermiteAssumir,
-        "Nesta banca quem julga não escolhe os recursos. Peça a atribuição à presidência.");
+        "Este recurso só pode ser recebido por atribuição. Peça à presidência da banca.");
     public static DomainError JaAtribuido() => new(JulgamentoDeRecursoErrorCodes.JaAtribuido,
         "Este recurso já está com uma pessoa da banca. Consulte o julgamento.");
+    public static DomainError RedesignacaoNaoPermitida() => new(JulgamentoDeRecursoErrorCodes.RedesignacaoNaoPermitida,
+        "A redesignação deste recurso não é permitida.");
+    public static DomainError ExigeOutroAvaliador() => new(JulgamentoDeRecursoErrorCodes.ExigeOutroAvaliador,
+        "O edital exige que este recurso seja julgado por quem não avaliou a pessoa.");
     public static DomainError JaComAPessoaEscolhida() => new(JulgamentoDeRecursoErrorCodes.JaAtribuido,
         "Este recurso já está com a pessoa escolhida.");
     public static DomainError AtribuicaoMudou() => new(JulgamentoDeRecursoErrorCodes.AtribuicaoMudou,

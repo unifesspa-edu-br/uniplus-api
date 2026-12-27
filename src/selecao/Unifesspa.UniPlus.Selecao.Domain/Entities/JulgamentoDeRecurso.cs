@@ -213,7 +213,7 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
     {
         ArgumentNullException.ThrowIfNull(atuacao);
         return RecusasNaAtribuicao(atuacao, () =>
-            [.. RecusasDaConclusao(), .. RecusasDaAtribuicaoDoRecurso.DeAtribuir(AtribuicaoVigente, vistaId, destino)]);
+            [.. RecusasDaConclusao(), .. RecusasDaAtribuicaoDoRecurso.DeAtribuir(AtribuicaoVigente, vistaId, destino, atuacao)]);
     }
 
     /// <summary>Quem conduz a banca passa o recurso, livre ou de outra pessoa, à designação escolhida.</summary>

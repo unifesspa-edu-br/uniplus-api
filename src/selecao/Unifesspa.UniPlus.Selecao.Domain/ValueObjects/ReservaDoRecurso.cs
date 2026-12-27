@@ -7,11 +7,12 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 /// <summary>A situação calculada da reserva de um recurso dentro da banca.</summary>
 public sealed record ReservaDoRecurso
 {
-    private ReservaDoRecurso(SituacaoDaReservaDoRecurso situacao, DesignacaoNaBanca? designacao = null) =>
-        (Situacao, Designacao) = (situacao, designacao);
+    private ReservaDoRecurso(SituacaoDaReservaDoRecurso situacao, DesignacaoNaBanca? designacao = null, bool porSubstituicao = false) =>
+        (Situacao, Designacao, PorSubstituicao) = (situacao, designacao, porSubstituicao);
 
     public SituacaoDaReservaDoRecurso Situacao { get; }
     public DesignacaoNaBanca? Designacao { get; }
+    public bool PorSubstituicao { get; }
 
     public static ReservaDoRecurso Calcular(CriterioDeAtribuicaoDoRecurso? criterio, bool resultadoDeChamada,
         Guid bancaId, ParecerDaDecisaoContestada parecer, LugaresDaBanca lugares)
@@ -23,7 +24,7 @@ public sealed record ReservaDoRecurso
         if (parecer.Situacao == SituacaoDoParecerDaDecisao.Desconhecido) { return new(SituacaoDaReservaDoRecurso.SoPorDesignacao); }
         if (parecer.Parecer is not { } conhecido || conhecido.BancaId != bancaId) { return new(SituacaoDaReservaDoRecurso.Livre); }
         DesignacaoNaBanca? designacao = lugares.DesignacaoQueRespondePor(conhecido.DesignacaoId);
-        return designacao is null ? new(SituacaoDaReservaDoRecurso.ReservadoSemPessoaApta) : new(SituacaoDaReservaDoRecurso.Reservado, designacao);
+        return designacao is null ? new(SituacaoDaReservaDoRecurso.ReservadoSemPessoaApta) : new(SituacaoDaReservaDoRecurso.Reservado, designacao, designacao.Id != conhecido.DesignacaoId);
     }
 }
 

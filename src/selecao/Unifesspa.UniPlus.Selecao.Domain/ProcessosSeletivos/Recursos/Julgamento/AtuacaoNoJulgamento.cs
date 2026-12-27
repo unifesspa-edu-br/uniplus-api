@@ -1,8 +1,10 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos.Julgamento;
 
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.Votacao;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>A pessoa que atua no julgamento, com a banca e o que a deixa começar a julgar, como estão naquele instante.</summary>
 /// <param name="NaVotacao">Quem propõe, vota, encerra a votação, devolve a proposta ou decide, com os lugares da banca, a regra que rege o julgamento e o instante do ato.</param>
@@ -19,6 +21,11 @@ public sealed record AtuacaoNoJulgamento(AtuacaoNaVotacao NaVotacao, InicioDoJul
 
     /// <summary>Como o edital entrega os recursos da banca a quem julga; sem declaração, ninguém assume.</summary>
     public DistribuicaoDosCadastrosDaBanca Distribuicao { get; init; } = DistribuicaoDosCadastrosDaBanca.NaoDeclarada;
+
+    public ReservaDoRecurso? Reserva { get; init; }
+    public CriterioDeAtribuicaoDoRecurso? Criterio { get; init; }
+    public QuemAvaliou QuemAvaliou { get; init; } = QuemAvaliou.Desconhecido;
+    public bool? PresidenciaPodeRedesignarRecurso { get; init; }
 
     internal IEnumerable<FieldError> RecusasDoInicio() => Inicio.Recusas(NaVotacao.Instante);
 }
