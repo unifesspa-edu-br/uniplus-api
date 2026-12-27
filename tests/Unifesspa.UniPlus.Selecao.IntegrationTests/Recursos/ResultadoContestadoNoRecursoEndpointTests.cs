@@ -37,6 +37,22 @@ public sealed class ResultadoContestadoNoRecursoEndpointTests(CascadingFixture f
             .And.NotContainAny(calculo.Outras.Select(static inscricao => inscricao.ToString()));
     }
 
+    [Fact(DisplayName = "O resultado contestado não traz o parecer de outra inscrição do mesmo cálculo")]
+    public async Task Conteudo_ClassificacaoComOutraInscricao_NaoTrazDadosDela()
+    {
+        await using CenarioDaVotacaoPelaApi cenario = await CriarAsync(fixture);
+        JulgamentoDeRecurso julgamento = await RecorrerDoResultadoDoItemAsync(cenario);
+        CalculoContestado calculo = await CalculoContestadoDeTeste.PublicarAsync(fixture.Factory.Services, cenario, julgamento);
+        await using WebApplicationFactory<HostAssemblyMarker> peloEnem = HostDaConsultaDosPareceresDeTeste.Criar(fixture);
+        string rota = $"{cenario.Rota[..cenario.Rota.LastIndexOf('/')]}/{julgamento.Id}/conteudo";
+
+        (string corpo, JsonElement contestado) = await LerContestadoAsync(cenario.EnviarAsync(HttpMethod.Get, rota, cenario.Integrante, api: peloEnem));
+
+        ConferirParecerDaClassificacao(contestado, calculo.Motivo);
+        corpo.Should().NotContain(CalculoContestadoDeTeste.JustificativaDeOutraInscricao)
+            .And.NotContainAny(calculo.Outras.Select(static inscricao => inscricao.ToString()));
+    }
+
     [Fact(DisplayName = "No recurso contra uma chamada, a banca recebe cada documento avaliado, com o motivo, a justificativa e os arquivos")]
     public async Task Conteudo_Chamada_TrazOsDocumentos()
     {
