@@ -15534,6 +15534,23 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.ato_do_processo.recursos_sem_julgamento",
+      "requisitos": [
+        "UNI-REQ-0161"
+      ],
+      "oQueAconteceu": [
+        "O item é um resultado **definitivo**, e há recurso contra o resultado **preliminar** da mesma\nmatéria que ainda não foi julgado. O definitivo só pode ser publicado depois que todos os recursos\nforem julgados. A resposta informa apenas quantos faltam.",
+        "Contam os recursos de todos os ciclos do preliminar, inclusive os apresentados contra o\npreliminar substituído por retificação, e também o recurso que ainda não foi distribuído a uma\nbanca.",
+        "A correção de um definitivo já publicado não passa por esta recusa."
+      ],
+      "comoResolver": [
+        "Peça às bancas que concluam o julgamento dos recursos pendentes e depois publique o definitivo."
+      ],
+      "ondeAparece": [
+        "Publicação de item do edital"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.ato_do_processo.tipo_congela_configuracao",
       "requisitos": [
         "UNI-REQ-0155"

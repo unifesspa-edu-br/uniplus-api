@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Queries.ProdutosPrevistos;
 
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -12,7 +13,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 public sealed class RecursoContraOsItensPrevistos(
     IPrazoDeRecursoRepository prazos,
     ConfiguracaoVigenteDoProcesso versoes,
-    DireitoDaPessoaDeRecorrer direito)
+    DireitoDaPessoaDeRecorrer direito,
+    IJulgamentosDeRecurso julgamentos)
 {
     /// <summary>
     /// O texto do aviso. O prazo de recurso guarda a versão do edital vigente na publicação do resultado.
@@ -25,16 +27,22 @@ public sealed class RecursoContraOsItensPrevistos(
     internal async Task<Result<RecursosContraOsPreliminares>> LerAsync(
         Guid processoSeletivoId, DateTimeOffset instante, ConfiguracaoPublicada configuracao, CiclosDosItensDoEdital ciclos, CancellationToken cancellationToken)
     {
-        IReadOnlyList<PrazoDeRecurso> abertos = await prazos.ListarDoProcessoAsync(processoSeletivoId, cancellationToken).ConfigureAwait(false);
-        Dictionary<Guid, PrazoDeRecurso> porAto = abertos.ToDictionary(static prazo => prazo.AtoId);
+        Dictionary<Guid, PrazoDeRecurso> porAto = await PrazosPorAtoAsync(processoSeletivoId, cancellationToken).ConfigureAwait(false);
         Result<IReadOnlyList<(AtoDoProcesso, ConfiguracaoPublicada)>> semPrazo = await LerNaDataDeCadaUmaAsync(
             processoSeletivoId, RecursosContraOsPreliminares.PublicacoesSemPrazoAConferir(configuracao, ciclos, porAto), cancellationToken).ConfigureAwait(false);
+
+        IReadOnlyDictionary<Guid, int> semDecisao = await julgamentos
+            .ContarRecursosSemDecisaoPorPrazoAsync(processoSeletivoId, cancellationToken).ConfigureAwait(false);
 
         return semPrazo.IsFailure
             ? Result<RecursosContraOsPreliminares>.ValidationFailure(semPrazo.Errors)
             : Result<RecursosContraOsPreliminares>.Success(new(
-                porAto, RecursosContraOsPreliminares.ComRecursoPrevisto(semPrazo.Value!), instante));
+                porAto, RecursosContraOsPreliminares.ComRecursoPrevisto(semPrazo.Value!), semDecisao, instante));
     }
+
+    private async Task<Dictionary<Guid, PrazoDeRecurso>> PrazosPorAtoAsync(Guid processoSeletivoId, CancellationToken cancellationToken) =>
+        (await prazos.ListarDoProcessoAsync(processoSeletivoId, cancellationToken).ConfigureAwait(false))
+            .ToDictionary(static prazo => prazo.AtoId);
 
     /// <summary>
     /// Cada publicação com a versão que vigorava na data dela, a única que diz se o recurso estava previsto. A versão que não se

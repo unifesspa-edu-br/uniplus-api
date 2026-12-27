@@ -66,6 +66,13 @@ public interface IJulgamentosDeRecurso
         DateTimeOffset recebidosAntesDe, int limite, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Quantos recursos do processo, em cada prazo, contestam decisão ainda sem julgamento concluído, inclusive a que nenhum
+    /// julgamento reuniu. O prazo sem recurso pendente fica de fora. Nada é decifrado.
+    /// </summary>
+    Task<IReadOnlyDictionary<Guid, int>> ContarRecursosSemDecisaoPorPrazoAsync(
+        Guid processoSeletivoId, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// O último julgamento da decisão contestada pela inscrição, só com os recursos que ele reúne, os encaminhamentos, as propostas
     /// e a decisão que o conclui, para receber outro recurso, encaminhá-lo ou abrir o julgamento seguinte. As propostas vêm sem os
     /// votos, a votação e a devolução, só para se saber qual encaminhamento já tem proposta. O resultado não é decifrado, e lê-lo

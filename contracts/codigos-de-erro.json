@@ -4782,6 +4782,11 @@
       "titulo": "O ato aceita no máximo 22 anexos"
     },
     {
+      "codigo": "uniplus.selecao.ato_do_processo.recursos_sem_julgamento",
+      "status": 422,
+      "titulo": "Há recurso contra o resultado preliminar sem julgamento"
+    },
+    {
       "codigo": "uniplus.selecao.ato_do_processo.tipo_congela_configuracao",
       "status": 422,
       "titulo": "O tipo congela configuração e não é documento avulso"

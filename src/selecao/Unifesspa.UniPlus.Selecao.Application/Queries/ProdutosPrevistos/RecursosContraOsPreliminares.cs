@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Queries.ProdutosPrevistos;
 
+using System.Globalization;
+
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -9,17 +11,19 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// O que os recursos contra os resultados preliminares impedem no definitivo (UNI-REQ-0161): o prazo de recurso previsto e não
-/// registrado e o prazo que não terminou. Valem os preliminares de todos os ciclos, também o substituído por retificação
-/// (UNI-REQ-0282). A consulta dos itens previstos e a publicação perguntam aqui.
+/// registrado, o prazo que não terminou e o recurso sem julgamento. Valem os preliminares de todos os ciclos, também o
+/// substituído por retificação (UNI-REQ-0282). A consulta dos itens previstos e a publicação perguntam aqui.
 /// </summary>
 /// <param name="PrazosPorAto">Os prazos de recurso gravados, pelo ato que abriu cada um.</param>
 /// <param name="AtosSemPrazoRegistrado">
 /// Os preliminares publicados com recurso previsto, sem prazo gravado e sem publicação posterior do item que o tenha.
 /// </param>
+/// <param name="RecursosSemDecisaoPorPrazo">Quantos recursos de cada prazo ainda esperam julgamento.</param>
 /// <param name="Instante">O instante em que se pergunta se o prazo terminou.</param>
 internal sealed record RecursosContraOsPreliminares(
     IReadOnlyDictionary<Guid, PrazoDeRecurso> PrazosPorAto,
     IReadOnlySet<Guid> AtosSemPrazoRegistrado,
+    IReadOnlyDictionary<Guid, int> RecursosSemDecisaoPorPrazo,
     DateTimeOffset Instante)
 {
     internal const string PrazoNaoRegistrado =
@@ -45,7 +49,7 @@ internal sealed record RecursosContraOsPreliminares(
         AtoDoProcesso[] preliminares = [.. PublicacoesPorPreliminar(produto, configuracao, ciclos).SelectMany(static doItem => doItem)];
         PrazoDeRecurso[] prazos = [.. preliminares.Select(ato => PrazosPorAto.GetValueOrDefault(ato.Id)).OfType<PrazoDeRecurso>()];
 
-        return [.. DoPrazoNaoRegistrado(preliminares), .. DoPrazoAberto(prazos)];
+        return [.. DoPrazoNaoRegistrado(preliminares), .. DoPrazoAberto(prazos), .. DosRecursosSemJulgamento(prazos)];
     }
 
     /// <summary>
@@ -107,4 +111,20 @@ internal sealed record RecursosContraOsPreliminares(
             yield return new(ImpedimentoDoProduto.PrazoDeRecursoAberto, PrazoAindaAberto);
         }
     }
+
+    private IEnumerable<ImpedimentoDoProdutoDto> DosRecursosSemJulgamento(IEnumerable<PrazoDeRecurso> prazos)
+    {
+        int quantidade = prazos.Sum(prazo => RecursosSemDecisaoPorPrazo.GetValueOrDefault(prazo.Id));
+        if (quantidade > 0)
+        {
+            yield return new(ImpedimentoDoProduto.RecursosSemJulgamento, FaltaJulgar(quantidade));
+        }
+    }
+
+    // Só a quantidade: a mensagem não identifica quem recorreu.
+    private static string FaltaJulgar(int quantidade) => quantidade == 1
+        ? "Falta julgar 1 recurso contra o resultado preliminar. O definitivo só pode ser publicado depois que ele for julgado."
+        : string.Create(
+            CultureInfo.InvariantCulture,
+            $"Falta julgar {quantidade} recursos contra o resultado preliminar. O definitivo só pode ser publicado depois que todos forem julgados.");
 }

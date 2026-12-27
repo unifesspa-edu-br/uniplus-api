@@ -170,7 +170,7 @@ internal sealed class CenarioDosProdutosPrevistos
 
     internal async Task<Result<ProdutosPrevistosDoProcessoDto>> Consultar() =>
         await new ListarProdutosPrevistosDoProcessoQueryHandler(
-            new ConfiguracaoVigenteDoProcesso(Processos, Codecs), new LeituraDosCiclosDosItens(Atos, new DeclaracoesDeCicloNovoDasVersoes(Processos, Codecs)), new LeituraDoQueOsAtosMostram(Documentos, Certames), PublicacoesDoCalculo, Tipos, new RecursoContraOsItensPrevistos(Prazos, new ConfiguracaoVigenteDoProcesso(Processos, Codecs), new([new DecisoesDaPessoaNaClassificacao(Substitute.For<IResultadoDaPessoaNaClassificacao>(), Atos)])), new LeituraDoInstanteDoComando(new RelogioFixo(Agora), _fuso))
+            new ConfiguracaoVigenteDoProcesso(Processos, Codecs), new LeituraDosCiclosDosItens(Atos, new DeclaracoesDeCicloNovoDasVersoes(Processos, Codecs)), new LeituraDoQueOsAtosMostram(Documentos, Certames), PublicacoesDoCalculo, Tipos, new RecursoContraOsItensPrevistos(Prazos, new ConfiguracaoVigenteDoProcesso(Processos, Codecs), new([new DecisoesDaPessoaNaClassificacao(Substitute.For<IResultadoDaPessoaNaClassificacao>(), Atos)]), Substitute.For<IJulgamentosDeRecurso>()), new LeituraDoInstanteDoComando(new RelogioFixo(Agora), _fuso))
             .Handle(new ListarProdutosPrevistosDoProcessoQuery(ProcessoId), Acesso.Servico(), Processos, CancellationToken.None);
 
     internal async Task<ProdutoPrevistoDto> ItemDaFase(Guid produtoId)
