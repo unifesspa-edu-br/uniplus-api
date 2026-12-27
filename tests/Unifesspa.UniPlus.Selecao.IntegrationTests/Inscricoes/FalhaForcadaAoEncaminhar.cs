@@ -7,15 +7,15 @@ using Npgsql;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.PublicacoesComContexto;
 
 /// <summary>
-/// Faz o banco recusar as primeiras gravações do encaminhamento de uma só convocação, até ser descartada. A contagem fica numa sequência,
-/// que conserva o número mesmo quando a transação é desfeita.
+/// Faz o banco recusar um número definido de gravações do encaminhamento de uma só convocação até ser desarmada.
+/// A contagem fica numa sequência que conserva o número mesmo quando a transação é desfeita.
 /// </summary>
 internal sealed class FalhaForcadaAoEncaminhar : IAsyncDisposable
 {
     private const string Remocao = """
-        DROP TRIGGER falha_do_encaminhamento_de_teste ON selecao.encaminhamentos_da_convocacao;
-        DROP FUNCTION selecao.falha_do_encaminhamento_de_teste();
-        DROP SEQUENCE selecao.gravacoes_do_encaminhamento_de_teste;
+        DROP TRIGGER IF EXISTS falha_do_encaminhamento_de_teste ON selecao.encaminhamentos_da_convocacao;
+        DROP FUNCTION IF EXISTS selecao.falha_do_encaminhamento_de_teste();
+        DROP SEQUENCE IF EXISTS selecao.gravacoes_do_encaminhamento_de_teste;
         """;
 
     private readonly ConvocadosParaAsBancasDeTeste _bancas;
@@ -44,7 +44,9 @@ internal sealed class FalhaForcadaAoEncaminhar : IAsyncDisposable
         .SqlQuery<int>($"SELECT coalesce(pg_sequence_last_value('selecao.gravacoes_do_encaminhamento_de_teste'::regclass), 0)::int AS \"Value\"")
         .SingleAsync());
 
-    public async ValueTask DisposeAsync() => await ExecutarAsync(_bancas, Remocao);
+    internal async Task DesarmarAsync() => await ExecutarAsync(_bancas, Remocao);
+
+    public async ValueTask DisposeAsync() => await DesarmarAsync();
 
     private static Task<bool> ExecutarAsync(ConvocadosParaAsBancasDeTeste bancas, string comando) => bancas.NoBancoAsync(async db =>
     {
