@@ -32,6 +32,12 @@ internal sealed class ExigenciasDaBanca
     /// </summary>
     internal bool MostraCpfEFamilia { get; private init; }
 
+    /// <summary>
+    /// No recurso, o CPF e o nome de quem é da família vão só à banca que julga a análise documental, a que confere esses dados
+    /// com o documento enviado, como no cadastro aberto (ADR-0153, emenda de 2026-12-24).
+    /// </summary>
+    internal static bool MostraCpfEFamiliaNoRecurso(TipoMotivoDeDecisao tipo) => tipo == TipoMotivoDeDecisao.AnaliseDocumental;
+
     internal static ExigenciasDaBanca De(ConfiguracaoPublicada configuracao, BancaDaEtapa banca)
     {
         bool analisaDocumentos = banca.Tipo.AvaliaODecisao(TipoMotivoDeDecisao.AnaliseDocumental);

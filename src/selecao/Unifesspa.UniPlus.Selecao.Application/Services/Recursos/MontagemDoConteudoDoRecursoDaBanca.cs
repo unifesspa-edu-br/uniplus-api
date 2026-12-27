@@ -41,7 +41,7 @@ public sealed class MontagemDoConteudoDoRecursoDaBanca(RecursosReunidosNoJulgame
         foreach (RecursoReunido reunido in lidos)
         {
             recursos.Add(new(reunido.Versao.Numero, reunido.Versao.ApresentadaEm, Secoes(reunido, permissoes),
-                await DocumentosAsync(reunido, permissoes, cancellationToken).ConfigureAwait(false)));
+                await DocumentosAsync(aberto.Julgamento.TipoDeDecisao, reunido, permissoes, cancellationToken).ConfigureAwait(false)));
         }
 
         return recursos;
@@ -84,10 +84,10 @@ public sealed class MontagemDoConteudoDoRecursoDaBanca(RecursosReunidosNoJulgame
     }
 
     private async Task<IReadOnlyList<DocumentoDoRecursoParaABancaDto>> DocumentosAsync(
-        RecursoReunido reunido, DecisoesDaProjecao permissoes, CancellationToken cancellationToken)
+        TipoMotivoDeDecisao tipo, RecursoReunido reunido, DecisoesDaProjecao permissoes, CancellationToken cancellationToken)
     {
         Func<DocumentoNoRecurso, PessoaDoDocumentoNoRecursoDto?> pessoaDe = await pessoas
-            .LerAsync(reunido, cancellationToken).ConfigureAwait(false);
+            .LerAsync(tipo, reunido, cancellationToken).ConfigureAwait(false);
         List<DocumentoDoRecursoParaABancaDto> documentos = [];
         foreach (DocumentoNoRecurso documento in reunido.Versao.Conteudo.Documentos)
         {

@@ -16,6 +16,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.AnaliseDosDocumentos;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
+using Unifesspa.UniPlus.Selecao.Domain.Services;
 
 /// <summary>
 /// O resultado que o recurso contra uma chamada contesta, como o ato que abriu o prazo o publicou: a linha do ato, o parecer que
@@ -109,7 +110,7 @@ public sealed class MontagemDoResultadoContestado(
 
         // O integrante da família só é identificado no recurso contra a análise documental; a pessoa candidata num grupo, sempre.
         private PessoaDoItemDto? Pessoa(PessoaDoItemDto? pessoa) => pessoa is not null
-            && (Tipo == TipoMotivoDeDecisao.AnaliseDocumental || pessoa.Rotulo == DocumentosNaVersaoDaChamada.PessoaCandidata)
+            && (ExigenciasDaBanca.MostraCpfEFamiliaNoRecurso(Tipo) || pessoa.Rotulo == DocumentosNaVersaoDaChamada.PessoaCandidata)
                 ? ComCpfMascarado(pessoa)
                 : null;
 
