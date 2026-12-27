@@ -9,6 +9,7 @@ using Unifesspa.UniPlus.Ingresso.Contracts;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Events.Recursos;
 using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Application.Services.CadastroDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Services.Recursos;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -32,10 +33,20 @@ internal sealed class CenarioDoEncaminhamento
     internal CenarioDoEncaminhamento()
     {
         _prazos.ObterPrazosDasDecisoesAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns(_prazoDasDecisoes);
+        Encerradas();
         _encaminhamento = new(
             Julgamentos, _prazos, new ConfiguracaoVigenteDoProcesso(Processos, new EnvelopeCodec()),
-            new BancasDoRecursoDaChamada(Convocacoes, new ConfiguracaoVigenteDoProcesso(Processos, LeitorDaChamada)), Relogio, Logger);
+            new BancasDoRecursoDaChamada(Convocacoes, new ConfiguracaoVigenteDoProcesso(Processos, LeitorDaChamada)),
+            new CadastroDaBancaSobTrava(null!, Composicoes, Cadastros), Relogio, Logger);
     }
+
+    internal IComposicaoDaBancaRepository Composicoes { get; } = Substitute.For<IComposicaoDaBancaRepository>();
+
+    internal ICadastroDaBancaRepository Cadastros { get; } = Substitute.For<ICadastroDaBancaRepository>();
+
+    /// <summary>As bancas que a unidade encerrou; sem nenhuma informada, todas estão abertas.</summary>
+    internal void Encerradas(params Guid[] bancas) =>
+        Cadastros.ListarEncerradasAsync(default, default!, default).ReturnsForAnyArgs(bancas.ToHashSet());
 
     internal FakeTimeProvider Relogio { get; } = new(RecursoContraAClassificacaoDoPsr.Fim);
 

@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
+using Unifesspa.UniPlus.Selecao.Application.Services.CadastroDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
@@ -12,15 +13,17 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// Encaminha à banca os julgamentos em curso, sem confirmar a transação. O que já tem banca continua com ela, mesmo que o edital
-/// passe a indicar outra; o que não tem vai à única banca que pode julgá-lo, ou aguarda. Fora de chamada, quem diz a banca é a
-/// configuração vigente; contra o resultado de uma chamada, a da versão em que a pessoa foi convocada. Chame com o processo
-/// travado e depois de reunir os recursos: a configuração e os prazos são os lidos agora.
+/// passe a indicar outra; o que não tem vai à única banca que pode julgá-lo, ou aguarda. A banca que a unidade encerrou não recebe
+/// encaminhamento novo. Fora de chamada, quem diz a banca é a configuração vigente; contra o resultado de uma chamada, a da versão em
+/// que a pessoa foi convocada. Chame com o processo travado e depois de reunir os recursos: a configuração e os prazos são os lidos
+/// agora.
 /// </summary>
 public sealed partial class EncaminhamentoDosRecursos(
     IJulgamentosDeRecurso julgamentos,
     IPrazoDeRecursoRepository prazos,
     ConfiguracaoVigenteDoProcesso vigentes,
     BancasDoRecursoDaChamada bancasDaChamada,
+    CadastroDaBancaSobTrava bancasSobTrava,
     TimeProvider relogio,
     ILogger<EncaminhamentoDosRecursos> logger)
 {
@@ -33,15 +36,46 @@ public sealed partial class EncaminhamentoDosRecursos(
         if (emCurso.Count == 0) { return; }
 
         DateTimeOffset instante = relogio.GetUtcNow();
+        List<(JulgamentoDeRecurso Julgamento, Destino Destino)> escolhidos = await EscolherDestinosAsync(
+            processoSeletivoId, emCurso, instante, cancellationToken).ConfigureAwait(false);
+        await EncaminharAsBancasAbertasAsync(processoSeletivoId, escolhidos, instante, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<List<(JulgamentoDeRecurso, Destino)>> EscolherDestinosAsync(
+        Guid processoSeletivoId, IReadOnlyList<JulgamentoDeRecurso> emCurso, DateTimeOffset instante, CancellationToken cancellationToken)
+    {
         IReadOnlyDictionary<Guid, PrazoDaDecisaoRecorrida> prazoDasDecisoes = await LerPrazosAsync(emCurso, cancellationToken).ConfigureAwait(false);
         bool precisaDaVigente = emCurso.Any(static julgamento => julgamento is { EncaminhamentoAtual: null, ChamadaId: null });
         ConfiguracaoPublicada? vigente = precisaDaVigente ? await LerVigenteAsync(processoSeletivoId, instante, cancellationToken).ConfigureAwait(false) : null;
+        List<(JulgamentoDeRecurso, Destino)> escolhidos = [];
         foreach (JulgamentoDeRecurso julgamento in emCurso)
         {
             Destino? destino = julgamento.ChamadaId is null
                 ? DestinoForaDeChamada(julgamento, vigente, prazoDasDecisoes)
                 : await DestinoNaChamadaAsync(julgamento, cancellationToken).ConfigureAwait(false);
-            if (destino is not null) { await EncaminharAoDestinoAsync(julgamento, destino, instante, cancellationToken).ConfigureAwait(false); }
+            if (destino is not null) { escolhidos.Add((julgamento, destino)); }
+        }
+
+        return escolhidos;
+    }
+
+    // A banca encerrada só se retira depois de escolhido o destino: fora da contagem, sobraria como única uma outra, que não é a do
+    // recurso.
+    private async Task EncaminharAsBancasAbertasAsync(
+        Guid processoSeletivoId, List<(JulgamentoDeRecurso Julgamento, Destino Destino)> escolhidos, DateTimeOffset instante,
+        CancellationToken cancellationToken)
+    {
+        IReadOnlySet<Guid> encerradas = await bancasSobTrava.TravarELerEncerradasAsync(
+            processoSeletivoId, escolhidos.Select(static item => item.Destino.BancaId), cancellationToken).ConfigureAwait(false);
+        foreach ((JulgamentoDeRecurso julgamento, Destino destino) in escolhidos)
+        {
+            if (encerradas.Contains(destino.BancaId))
+            {
+                LogSemEncaminhamento(logger, julgamento.ProcessoSeletivoId, julgamento.Id, "banca encerrada");
+                continue;
+            }
+
+            await EncaminharAoDestinoAsync(julgamento, destino, instante, cancellationToken).ConfigureAwait(false);
         }
     }
 

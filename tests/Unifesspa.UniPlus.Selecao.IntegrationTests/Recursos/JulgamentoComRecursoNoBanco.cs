@@ -133,6 +133,21 @@ internal static class JulgamentoComRecursoNoBanco
         return await ApresentarAsync(escopo.ServiceProvider, prazo, inscricao, julgamento.Contestada);
     }
 
+    /// <summary>
+    /// Grava o recurso de uma inscrição nova contra a decisão informada, sem julgamento: quem o abre é o consumidor do recurso
+    /// recebido.
+    /// </summary>
+    internal static async Task<RecursoApresentado> GravarSemJulgamentoAsync(
+        IServiceProvider servicos, CenarioDeDesignacaoParaAutorizacao cenario, Cpf pessoa, DateTimeOffset fimDoPrazo,
+        DecisaoContestada contestada)
+    {
+        await using AsyncServiceScope escopo = servicos.CreateAsyncScope();
+        InscricaoDoRecurso inscricao = await InscreverAsync(escopo.ServiceProvider, cenario.ProcessoId, pessoa);
+        PrazoDeRecurso prazo = await AbrirPrazoAsync(
+            escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>(), cenario, fimDoPrazo, chamadaId: contestada.ChamadaId);
+        return await ApresentarAsync(escopo.ServiceProvider, prazo, inscricao, contestada);
+    }
+
     private static async Task<InscricaoDoRecurso> InscreverAsync(IServiceProvider servicos, Guid processoId, Cpf pessoa)
     {
         Inscricao inscricao = CenarioDaInscricaoGravada.NovaInscricao(pessoa, processoId, conta: $"conta-{Guid.NewGuid():N}");
