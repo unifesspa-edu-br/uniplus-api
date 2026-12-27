@@ -8,8 +8,8 @@ using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
-/// Confere as decisões por documento: primeiro cada decisão, na posição em que foi enviada, e depois os documentos do cadastro que
-/// ficaram sem decisão ou que quem avalia não pode abrir.
+/// Confere as decisões por regra e, dentro de cada regra, pela posição em que foram enviadas. Depois confere os documentos do cadastro
+/// que ficaram sem decisão ou que quem avalia não pode abrir.
 /// </summary>
 /// <remarks>
 /// Só deixa de rodar a conferência que depende de um dado recusado: o documento desconhecido não conta como repetido nem diz que datas
@@ -26,8 +26,7 @@ internal static class ConferenciaDosItensDoParecer
         IReadOnlyCollection<MotivoDoParecer> motivos)
     {
         HashSet<Guid> decididos = [];
-        FieldError[] dasDecisoes = [.. decisoes.SelectMany(
-            (decisao, posicao) => DaDecisao(decisao, $"{Lista}[{posicao}]", decididos, itens, motivos))];
+        FieldError[] dasDecisoes = DasDecisoes(decisoes, decididos, itens, motivos);
 
         return
         [
@@ -44,26 +43,26 @@ internal static class ConferenciaDosItensDoParecer
     private static IEnumerable<FieldError> DosItens(IEnumerable<ItemDaAnalise> recusados, DomainError recusa) =>
         recusados.Select(item => new FieldError(Lista, recusa, Identificadores: Identificar(item.ItemId)));
 
-    private static IEnumerable<FieldError> DaDecisao(
-        DecisaoInformada decisao,
-        string campo,
-        HashSet<Guid> decididos,
-        IReadOnlyList<ItemDaAnalise> itens,
-        IReadOnlyCollection<MotivoDoParecer> motivos)
-    {
-        FieldError[] recusas =
-        [
-            .. DoDocumento(decisao.ItemId, $"{campo}.itemId", decididos, itens),
-            .. DoResultado(decisao, $"{campo}.resultado"),
-            .. DoMotivo(decisao, $"{campo}.motivoId", motivos),
-            .. DaFundamentacaoNoAceite(decisao, campo),
-            .. DoTexto(decisao, $"{campo}.texto"),
-            .. ItensDoEditalDescumpridos.Criar(decisao.ItensDoEdital, $"{campo}.itensDoEdital").Errors,
-            .. ConferenciaDasDatasDoItem.Conferir(decisao, itens.FirstOrDefault(item => item.ItemId == decisao.ItemId), campo),
-        ];
+    private static FieldError[] DasDecisoes(IReadOnlyList<DecisaoInformada> decisoes, HashSet<Guid> decididos,
+        IReadOnlyList<ItemDaAnalise> itens, IReadOnlyCollection<MotivoDoParecer> motivos) =>
+    [
+        .. PorRegra(decisoes, (decisao, campo) => DoDocumento(decisao.ItemId, $"{campo}.itemId", decididos, itens)),
+        .. PorRegra(decisoes, static (decisao, campo) => DoResultado(decisao, $"{campo}.resultado")),
+        .. PorRegra(decisoes, (decisao, campo) => DoMotivo(decisao, $"{campo}.motivoId", motivos)),
+        .. PorRegra(decisoes, DaFundamentacaoNoAceite),
+        .. PorRegra(decisoes, static (decisao, campo) => DoTexto(decisao, $"{campo}.texto")),
+        .. PorRegra(decisoes, static (decisao, campo) => ItensDoEditalDescumpridos.Criar(decisao.ItensDoEdital, $"{campo}.itensDoEdital").Errors),
+        .. PorRegra(decisoes, (decisao, campo) =>
+            ConferenciaDasDatasDoItem.Conferir(decisao, itens.FirstOrDefault(item => item.ItemId == decisao.ItemId), campo)),
+    ];
 
-        return decisao.ItemId is { } itemId ? recusas.Select(recusa => recusa with { Identificadores = Identificar(itemId) }) : recusas;
-    }
+    private static IEnumerable<FieldError> PorRegra(IReadOnlyList<DecisaoInformada> decisoes,
+        Func<DecisaoInformada, string, IEnumerable<FieldError>> conferir) =>
+        decisoes.SelectMany((decisao, posicao) =>
+        {
+            IEnumerable<FieldError> recusas = conferir(decisao, $"{Lista}[{posicao}]");
+            return decisao.ItemId is { } itemId ? recusas.Select(recusa => recusa with { Identificadores = Identificar(itemId) }) : recusas;
+        });
 
     private static IEnumerable<FieldError> DoDocumento(Guid? itemId, string campo, HashSet<Guid> decididos, IReadOnlyList<ItemDaAnalise> itens)
     {

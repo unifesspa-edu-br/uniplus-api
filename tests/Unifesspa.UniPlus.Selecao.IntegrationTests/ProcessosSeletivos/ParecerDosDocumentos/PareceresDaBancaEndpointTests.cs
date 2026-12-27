@@ -312,12 +312,13 @@ public sealed class PareceresDaBancaEndpointTests(CascadingFixture fixture)
     {
         resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity, await resposta.Content.ReadAsStringAsync());
         JsonElement problema = await AssuncaoPelaRotaDeTeste.CorpoAsync(resposta);
+        problema.GetProperty("code").GetString().Should().Be("uniplus.selecao.parecer_da_banca.item_desconhecido");
         problema.GetProperty("errors").EnumerateArray()
             .Select(static erro => (erro.GetProperty("field").GetString(), erro.GetProperty("code").GetString()))
             .Should().Equal(
+                ("itens[1].itemId", "uniplus.selecao.parecer_da_banca.item_desconhecido"),
                 ("itens[0].motivoId", "uniplus.selecao.parecer_da_banca.motivo_invalido"),
                 ("itens[0].texto", "uniplus.validacao.obrigatorio"),
-                ("itens[1].itemId", "uniplus.selecao.parecer_da_banca.item_desconhecido"),
                 ("motivoFavoravelId", "uniplus.selecao.parecer_da_banca.aceite_com_exigencia_nao_atendida"),
                 ("textoDoAceite", "uniplus.selecao.parecer_da_banca.aceite_com_exigencia_nao_atendida"),
                 ("marcacoes[0].chave", "uniplus.selecao.conferencia_da_banca.marcacao_nao_se_aplica"));
