@@ -229,6 +229,8 @@ public static class RegistroDasInscricoesNaApplication
         services.AddScoped<AptidaoDasBancasDoRecurso>();
         services.AddScoped<DestinoForaDeChamada>();
         services.AddScoped<EncaminhamentoDosRecursos>();
+        services.AddScoped<BancasDoRecursoSobTrava>();
+        services.AddScoped<EncaminhamentoPelaUnidade>();
     }
 
     private static void AddConferenciaDosDocumentosDoRecurso(IServiceCollection services)

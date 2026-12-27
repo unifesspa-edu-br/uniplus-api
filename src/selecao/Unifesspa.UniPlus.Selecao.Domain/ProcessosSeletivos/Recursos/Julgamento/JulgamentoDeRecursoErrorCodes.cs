@@ -12,6 +12,13 @@ public static class JulgamentoDeRecursoErrorCodes
     public const string AvaliacaoSemCincoAreas = "uniplus.selecao.recurso.avaliacao_sem_cinco_areas";
     public const string LinhasEliminadasNoCurso = "uniplus.selecao.recurso.linhas_eliminadas_no_curso";
     public const string ConflitoDoInep = "uniplus.selecao.recurso.conflito_do_inep";
+    public const string JaEncaminhado = "uniplus.selecao.recurso.ja_encaminhado";
+    public const string AnaliseManual = "uniplus.selecao.recurso.analise_manual";
+    public const string SemBancaApta = "uniplus.selecao.recurso.sem_banca_apta";
+    public const string DestinoNaoDefinido = "uniplus.selecao.recurso.destino_nao_definido";
+    public const string AnaliseAutomatica = "uniplus.selecao.recurso.analise_automatica";
+    public const string BancaNaoApta = "uniplus.selecao.recurso.banca_nao_apta";
+    public const string BancaEncerrada = "uniplus.selecao.recurso.banca_encerrada";
     public const string JulgamentoNaoEncontrado = "uniplus.selecao.recurso.julgamento_nao_encontrado";
     public const string DeliberacaoNaoSuportada = "uniplus.selecao.recurso.deliberacao_nao_suportada";
     public const string BancaSemVotacao = "uniplus.selecao.recurso.banca_sem_votacao";
