@@ -2,8 +2,11 @@ namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.Recursos;
 
 using AwesomeAssertions;
 
+using NSubstitute;
+
 using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -225,6 +228,53 @@ public sealed class DocumentosNaoAceitosNoRecursoTests
         Result<RecursoRecebidoDto> resposta = await cenario.Recurso.Apresentar(CenarioDoRecurso.Pedido(decisoes: habilitacao.DecisaoDaAnalise));
 
         resposta.Errors.Should().ContainSingle().Which.Error.Message.Should().Contain("Documento de identidade");
+    }
+
+    [Fact(DisplayName = "A apresentação grava o que reenvia documento não aceito, com o item do parecer, a banca e a pessoa, sem o do formulário")]
+    public async Task Apresentar_ComDocumentosReenviados_GravaCadaUmComABanca()
+    {
+        HabilitacaoDoRecurso habilitacao = new();
+        CenarioDosDocumentosDoRecurso cenario = new(habilitacao: habilitacao);
+        await EnviarAsync(cenario, DocumentosNoRecursoDoPsr.Laudo, null);
+        await EnviarOsNaoAceitosAsync(cenario);
+
+        (await cenario.Recurso.Apresentar(CenarioDoRecurso.Pedido(decisoes: habilitacao.DecisaoDaAnalise))).Errors.Should().BeEmpty();
+
+        cenario.Recurso.Recursos.Reenviados.Select(static d => (d.ExigenciaId, d.OcorrenciaId)).Should().BeEquivalentTo(new (Guid, string?)[]
+        {
+            (HabilitacaoDoRecurso.Identidade, null), (HabilitacaoDoRecurso.RendaDaFamilia, HabilitacaoDoRecurso.PrimeiraPessoa),
+            (HabilitacaoDoRecurso.RendaDaFamilia, HabilitacaoDoRecurso.SegundaPessoa),
+        });
+        cenario.Recurso.Recursos.Reenviados.Should().OnlyContain(static d => d.ItemDoParecerId != Guid.Empty && d.BancaId != Guid.Empty);
+        await habilitacao.ItensDoParecer.Received(1).ListarAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+    }
+
+    [Theory(DisplayName = "Recurso só contra a decisão de outra banca guarda os documentos sem deixar reexame pendente")]
+    [InlineData(TipoDeBanca.Heteroidentificacao)]
+    [InlineData(TipoDeBanca.AvaliacaoBiopsicossocial)]
+    public async Task Apresentar_SemContestarAAnalise_NaoGravaReenviado(TipoDeBanca outraBanca)
+    {
+        HabilitacaoDoRecurso habilitacao = new(outraBanca: outraBanca);
+        CenarioDosDocumentosDoRecurso cenario = new(habilitacao: habilitacao);
+        await EnviarAsync(cenario, DocumentosNoRecursoDoPsr.Laudo, null);
+        await EnviarOsNaoAceitosAsync(cenario);
+
+        (await cenario.Recurso.Apresentar(CenarioDoRecurso.Pedido(decisoes: habilitacao.DecisaoDaOutraBanca))).Errors.Should().BeEmpty();
+
+        cenario.Recurso.Recursos.Reenviados.Should().BeEmpty();
+        cenario.Recurso.Recursos.Versoes.Should().ContainSingle().Which.Conteudo.Documentos.Should().HaveCountGreaterThan(1);
+    }
+
+    [Fact(DisplayName = "Quem recorre sem documento não aceito não grava documento reenviado")]
+    public async Task Apresentar_SemEnvio_NaoGravaReenviado()
+    {
+        HabilitacaoDoRecurso habilitacao = new(semEnvio: true);
+        CenarioDosDocumentosDoRecurso cenario = new(habilitacao: habilitacao);
+        await EnviarAsync(cenario, DocumentosNoRecursoDoPsr.Laudo, null);
+
+        (await cenario.Recurso.Apresentar(CenarioDoRecurso.Pedido(decisoes: habilitacao.DecisaoDaAnalise))).Errors.Should().BeEmpty();
+
+        cenario.Recurso.Recursos.Reenviados.Should().BeEmpty();
     }
 
     [Fact(DisplayName = "No resultado publicado por banca, o formulário mostra os mesmos documentos não aceitos")]

@@ -28,7 +28,7 @@ public sealed class TitulosDosDocumentosRecusadosTests
     private static DocumentoRecusadoDaPessoa Documento(string grupo)
     {
         DocumentoExigido exigencia = DocumentoExigidoDeTeste.Novo().Reidratar(Guid.CreateVersion7());
-        DocumentoAReenviarNoRecurso documento = new()
+        return new(new DocumentoAReenviarNoRecurso
         {
             ExigenciaId = exigencia.Id,
             OcorrenciaId = "pessoa-1",
@@ -39,7 +39,6 @@ public sealed class TitulosDosDocumentosRecusadosTests
             ItensDoEdital = [],
             FormatosAceitos = [],
             TamanhoMaximoBytes = 1024,
-        };
-        return new(documento, exigencia, grupo);
+        }, exigencia, grupo, []);
     }
 }

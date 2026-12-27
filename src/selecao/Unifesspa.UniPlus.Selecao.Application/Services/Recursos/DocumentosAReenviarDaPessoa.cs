@@ -11,7 +11,12 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>Um documento que a pessoa anexa de novo, com a exigência e o grupo da pessoa da família que o envio registra.</summary>
-public sealed record DocumentoRecusadoDaPessoa(DocumentoAReenviarNoRecurso Documento, DocumentoExigido Exigencia, string? GrupoCodigo);
+/// <param name="Origens">Os itens de parecer que não aceitaram o documento, um por banca.</param>
+public sealed record DocumentoRecusadoDaPessoa(
+    DocumentoAReenviarNoRecurso Documento, DocumentoExigido Exigencia, string? GrupoCodigo, IReadOnlyList<OrigemDaRecusa> Origens);
+
+/// <summary>O item do parecer publicado que não aceitou o documento e a banca que o emitiu: é ela que o reexamina.</summary>
+public sealed record OrigemDaRecusa(Guid ItemDoParecerId, Guid BancaId);
 
 /// <summary>
 /// Os documentos que o parecer publicado da própria inscrição não aceitou. A tela do recurso e a conferência do envio leem daqui.
@@ -24,17 +29,32 @@ public sealed class DocumentosAReenviarDaPessoa(
     LeituraDaPessoaNasBancas leitura, ConfiguracaoVigenteDoProcesso configuracoes, IItensDoParecerPublicado itensDoParecer,
     IDocumentosDoRecurso doRecurso)
 {
+    // A conferência do envio e o registro do que foi reenviado leem a mesma lista no mesmo pedido: decifrar uma vez basta.
+    private readonly Dictionary<(Guid AtoId, Guid InscricaoId), DocumentosRecusados> _lidos = [];
+
     internal async Task<DocumentosRecusados> ListarAsync(
         ResultadoRecorrivel resultado, Guid inscricaoId, CancellationToken cancellationToken)
     {
-        IReadOnlyList<Guid> pareceres = await PareceresDaAnaliseAsync(resultado, inscricaoId, cancellationToken).ConfigureAwait(false);
+        if (!_lidos.TryGetValue((resultado.Ato.Id, inscricaoId), out DocumentosRecusados? lidos))
+        {
+            lidos = await LerAsync(resultado, inscricaoId, cancellationToken).ConfigureAwait(false);
+            _lidos[(resultado.Ato.Id, inscricaoId)] = lidos;
+        }
+
+        return lidos;
+    }
+
+    private async Task<DocumentosRecusados> LerAsync(
+        ResultadoRecorrivel resultado, Guid inscricaoId, CancellationToken cancellationToken)
+    {
+        IReadOnlyList<ParecerDeBanca> pareceres = await PareceresDaAnaliseAsync(resultado, inscricaoId, cancellationToken).ConfigureAwait(false);
         if (pareceres.Count == 0)
         {
             return DocumentosRecusados.Nenhum;
         }
 
         ConfiguracaoVigente versao = await VersaoDaChamadaAsync(resultado, cancellationToken).ConfigureAwait(false);
-        IReadOnlyList<ItemDoParecerPublicado> itens = await ItensAsync(pareceres, cancellationToken).ConfigureAwait(false);
+        IReadOnlyList<ItemDeBanca> itens = await ItensAsync(pareceres, cancellationToken).ConfigureAwait(false);
 
         IReadOnlyList<DocumentoRecusadoDaPessoa> recusados = Descrever(versao.Configuracao.Exigencias, itens);
 
@@ -62,7 +82,7 @@ public sealed class DocumentosAReenviarDaPessoa(
         return versao.Configuracao.Exigencias.DocumentosExigidos.Single(documento => documento.Id == exigenciaId);
     }
 
-    private async Task<IReadOnlyList<Guid>> PareceresDaAnaliseAsync(
+    private async Task<IReadOnlyList<ParecerDeBanca>> PareceresDaAnaliseAsync(
         ResultadoRecorrivel resultado, Guid inscricaoId, CancellationToken cancellationToken)
     {
         if (resultado.ChamadaId is null || LugarDaDecisaoDasBancas.Do(
@@ -77,7 +97,7 @@ public sealed class DocumentosAReenviarDaPessoa(
         return [.. linhas.Where(static linha => linha.Origem == OrigemDoResultadoDaAvaliacao.Parecer)
             .Select(static linha => linha.Avaliacao!)
             .Where(avaliacao => analise.Bancas.Contains(avaliacao.BancaId))
-            .Select(static avaliacao => avaliacao.ParecerId)];
+            .Select(static avaliacao => new ParecerDeBanca(avaliacao.ParecerId, avaliacao.BancaId))];
     }
 
     /// <summary>A versão do edital que a chamada do resultado segue: é nela que a pessoa foi avaliada.</summary>
@@ -91,13 +111,14 @@ public sealed class DocumentosAReenviarDaPessoa(
         return versao.IsSuccess ? versao.Value! : throw ConfiguracaoVigenteDoProcesso.FalhaDeLeitura(versao.Error!);
     }
 
-    private async Task<IReadOnlyList<ItemDoParecerPublicado>> ItensAsync(
-        IReadOnlyList<Guid> pareceres, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<ItemDeBanca>> ItensAsync(
+        IReadOnlyList<ParecerDeBanca> pareceres, CancellationToken cancellationToken)
     {
-        List<ItemDoParecerPublicado> itens = [];
-        foreach (Guid parecerId in pareceres)
+        List<ItemDeBanca> itens = [];
+        foreach ((Guid parecerId, Guid bancaId) in pareceres)
         {
-            itens.AddRange(await itensDoParecer.ListarAsync(parecerId, cancellationToken).ConfigureAwait(false));
+            IReadOnlyList<ItemDoParecerPublicado> doParecer = await itensDoParecer.ListarAsync(parecerId, cancellationToken).ConfigureAwait(false);
+            itens.AddRange(doParecer.Select(item => new ItemDeBanca(item, bancaId)));
         }
 
         return itens;
@@ -122,16 +143,19 @@ public sealed class DocumentosAReenviarDaPessoa(
         ];
     }
 
-    // Duas bancas que recusam o mesmo documento da mesma pessoa dão um só documento a reenviar.
-    private static IReadOnlyList<DocumentoRecusadoDaPessoa> Descrever(
-        ExigenciasDeclaradas declaradas, IReadOnlyList<ItemDoParecerPublicado> itens)
+    // Duas bancas que recusam o mesmo documento da mesma pessoa dão um só documento a reenviar, e as duas o reexaminam.
+    private static IReadOnlyList<DocumentoRecusadoDaPessoa> Descrever(ExigenciasDeclaradas declaradas, IReadOnlyList<ItemDeBanca> itens)
     {
         RegrasDeComprovacaoDaVersao regras = ExigenciasDoRecurso.RegrasDe(declaradas);
         Dictionary<Guid, DocumentoExigido> exigencias = declaradas.DocumentosExigidos.ToDictionary(static documento => documento.Id);
+        ILookup<(Guid, string?), OrigemDaRecusa> origens = itens
+            .Where(static par => par.Item.Conteudo.Resultado is ResultadoDoItemDoParecer.NaoAceito)
+            .ToLookup(static par => (par.Item.ExigenciaId, par.Item.OcorrenciaId), static par => new OrigemDaRecusa(par.Item.Conteudo.ItemDoParecerId, par.BancaId));
 
-        return [.. DocumentosAReenviarNoRecurso.Listar(declaradas.DocumentosExigidos, itens)
+        return [.. DocumentosAReenviarNoRecurso.Listar(declaradas.DocumentosExigidos, [.. itens.Select(static par => par.Item)])
             .DistinctBy(static documento => (documento.ExigenciaId, documento.OcorrenciaId))
-            .Select(documento => new DocumentoRecusadoDaPessoa(documento, exigencias[documento.ExigenciaId], GrupoDe(regras, documento)))];
+            .Select(documento => new DocumentoRecusadoDaPessoa(
+                documento, exigencias[documento.ExigenciaId], GrupoDe(regras, documento), [.. origens[(documento.ExigenciaId, documento.OcorrenciaId)]]))];
     }
 
     private static string? GrupoDe(RegrasDeComprovacaoDaVersao regras, DocumentoAReenviarNoRecurso documento) =>
@@ -141,6 +165,10 @@ public sealed class DocumentosAReenviarDaPessoa(
                 ?? throw new InvalidOperationException(
                     $"O parecer decide por pessoa a exigência {documento.ExigenciaId}, que não se repete por pessoa.");
 }
+
+internal sealed record ParecerDeBanca(Guid ParecerId, Guid BancaId);
+
+internal sealed record ItemDeBanca(ItemDoParecerPublicado Item, Guid BancaId);
 
 /// <param name="VersaoDaChamada">A versão em que a pessoa foi avaliada; nula quando não há documento recusado a ler.</param>
 /// <param name="Documentos">Os documentos a reenviar, na ordem do parecer.</param>

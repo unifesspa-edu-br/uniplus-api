@@ -24,7 +24,7 @@ internal sealed class EditalComAnaliseDocumentalDeTeste
             .. Enumerable.Range(0, bancasDaAnalise).Select(static posicao => Banca(posicao)),
             .. comHeteroidentificacao ? [Banca(bancasDaAnalise, TipoDeBanca.Heteroidentificacao)] : Array.Empty<BancaRequerida>(),
         ];
-        FaseCronograma fase = Fase(bancas, comHeteroidentificacao: comHeteroidentificacao);
+        FaseCronograma fase = Fase(bancas, outraDecisao: comHeteroidentificacao ? TipoMotivoDeDecisao.Heteroidentificacao : null);
         Envelope = ComAFase(new EnvelopeCodec().Reidratar(Versao).Value!, fase);
         Bancas = [.. bancas.Select(static banca => banca.Id)];
         Lugar = LugarDaDecisao.DaFase(fase.TipoFaseOrigemId);
@@ -50,11 +50,11 @@ internal sealed class EditalComAnaliseDocumentalDeTeste
     /// <param name="bancas">As bancas da análise documental.</param>
     /// <param name="formularioDoRecurso">O formulário que o recurso indica; nulo quando o teste não o preenche.</param>
     internal static FaseCronograma Fase(
-        IReadOnlyList<BancaRequerida> bancas, string? formularioDoRecurso = null, bool comHeteroidentificacao = false)
+        IReadOnlyList<BancaRequerida> bancas, string? formularioDoRecurso = null, TipoMotivoDeDecisao? outraDecisao = null)
     {
         ProdutoDaFase preliminar = ProdutoDaFase.Criar("RESULTADO_HABILITACAO", PapelDaPublicacaoPrevista.Preliminar);
 
-        return Fase(preliminar, bancas, RegraDeRecurso(preliminar.Id, formularioDoRecurso, comHeteroidentificacao));
+        return Fase(preliminar, bancas, RegraDeRecurso(preliminar.Id, formularioDoRecurso, outraDecisao));
     }
 
     private static FaseCronograma Fase(ProdutoDaFase preliminar, IReadOnlyList<BancaRequerida> bancas, RegraRecursoFase recurso) => FaseCronograma.Reidratar(
@@ -68,14 +68,14 @@ internal sealed class EditalComAnaliseDocumentalDeTeste
         bancas);
 
     private static RegraRecursoFase RegraDeRecurso(
-        Guid produtoPreliminarId, string? formularioDoRecurso, bool comHeteroidentificacao) => RegraRecursoFase.Criar(
+        Guid produtoPreliminarId, string? formularioDoRecurso, TipoMotivoDeDecisao? outraDecisao) => RegraRecursoFase.Criar(
         ReferenciaRegra.De(RegraDePrazoDoRecurso.ContadoDaPublicacaoDoAto.Codigo(), "v1", new string('a', 64)),
         ParametrosDoRecursoDeTeste.Declarados() with { FormularioCodigo = formularioDoRecurso },
         produtoPreliminarId,
         ProcedimentosDeRecurso.De(
             [
                 Procedimento(TipoMotivoDeDecisao.AnaliseDocumental),
-                .. comHeteroidentificacao ? [Procedimento(TipoMotivoDeDecisao.Heteroidentificacao)] : Array.Empty<ProcedimentoDeRecursoDeclarado>(),
+                .. outraDecisao is { } outra ? [Procedimento(outra)] : Array.Empty<ProcedimentoDeRecursoDeclarado>(),
             ])).Value!;
 
     private static ProcedimentoDeRecursoDeclarado Procedimento(TipoMotivoDeDecisao tipo) =>

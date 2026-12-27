@@ -16,6 +16,9 @@ public interface IRecursosApresentados
     /// <summary>Acrescenta ao recurso já gravado a versão nova e as decisões que entraram com ela.</summary>
     Task AcrescentarVersaoAsync(RecursoApresentado recurso, VersaoDoRecurso versao, CancellationToken cancellationToken = default);
 
+    /// <summary>Acrescenta os arquivos das versões que reenviam documento não aceito, na mesma gravação delas.</summary>
+    void AdicionarReenviados(IReadOnlyList<DocumentoReenviadoNoRecurso> documentos);
+
     Task<RecursoApresentado?> ObterAsync(Guid inscricaoId, Guid prazoDeRecursoId, CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<RecursoApresentado>> ListarDaInscricaoAsync(Guid inscricaoId, CancellationToken cancellationToken = default);

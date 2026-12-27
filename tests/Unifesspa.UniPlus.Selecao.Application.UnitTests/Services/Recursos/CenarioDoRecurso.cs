@@ -71,7 +71,7 @@ internal sealed class CenarioDoRecurso
         Prazo = RecursoContraAClassificacaoDoPsr.Prazo(ato, versao);
         Preparar(versao, ato);
         _resultados = new(_prazos, _atos, _processos, _edital);
-        _direito = new([habilitacao?.Decisoes(Inscricao) ?? (IDecisoesDaPessoaNoResultado)new DecisoesDaPessoaNaClassificacao(Calculo, _atos)]);
+        _direito = new(habilitacao?.Provedores(Inscricao) ?? [new DecisoesDaPessoaNaClassificacao(Calculo, _atos)]);
         DocumentosAReenviar = DocumentosDasBancas(versao);
         AvisoAntesDePublicar = habilitacao is null ? AvisoDoPreliminar(versao) : null;
         Consulta = new(new InscricaoDoDono(_inscricoes, _usuario), Trava, _resultados, Recursos);
@@ -199,7 +199,8 @@ internal sealed class CenarioDoRecurso
         Consulta, new RelogioDoEnvio(Relogio, _fuso), _direito, Documentos,
         new ConferenciaDosDocumentosNaoAceitos(DocumentosAReenviar, Integrantes()));
 
-    private RecebimentoDoRecurso Recebimento() => new(Conferencia(), Recursos, Documentos, _comprovantes);
+    private RecebimentoDoRecurso Recebimento() => new(
+        Conferencia(), Recursos, Documentos, _comprovantes, new RegistroDosDocumentosReenviados(DocumentosAReenviar, Recursos));
 
     /// <summary>Os bytes do edital como publicados em produção.</summary>
     internal static byte[] BytesDoEdital(string edital) =>

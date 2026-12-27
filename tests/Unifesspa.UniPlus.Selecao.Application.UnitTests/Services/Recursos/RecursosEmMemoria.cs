@@ -8,6 +8,12 @@ internal sealed class RecursosEmMemoria : IRecursosApresentados
 {
     private readonly List<RecursoApresentado> _recursos = [];
 
+    internal List<DocumentoReenviadoNoRecurso> Reenviados { get; } = [];
+
+    internal IEnumerable<VersaoDoRecurso> Versoes => _recursos.Select(static recurso => recurso.VersaoAtual);
+
+    public void AdicionarReenviados(IReadOnlyList<DocumentoReenviadoNoRecurso> documentos) => Reenviados.AddRange(documentos);
+
     public Task AdicionarAsync(RecursoApresentado recurso, CancellationToken cancellationToken = default)
     {
         _recursos.Add(recurso);
