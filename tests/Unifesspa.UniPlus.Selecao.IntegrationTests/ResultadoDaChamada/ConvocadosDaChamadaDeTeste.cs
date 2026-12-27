@@ -33,14 +33,7 @@ internal sealed class ConvocadosDaChamadaDeTeste(UniPlusDbContext db, Chamada ch
         UniPlusDbContext db, ProcessoSeletivo processo, int numero, int pessoas, string modalidade = Ampla, Guid? jaInscrita = null)
     {
         Guid versao = await db.VersoesConfiguracao.Where(v => v.ProcessoSeletivoId == processo.Id).Select(static v => v.Id).SingleAsync();
-        InscricaoRecord[] inscricoes = [.. Enumerable.Range(0, pessoas).Select(_ => ApoioDaUnidadeDaFaseNaVersaoVigente.InscricaoSubmetida(processo.Id, InicioDoEnvio))];
-        db.Set<InscricaoRecord>().AddRange(inscricoes);
-        await db.SaveChangesAsync();
-        if (jaInscrita is { } gravada)
-        {
-            inscricoes = [.. inscricoes, await db.Set<InscricaoRecord>().SingleAsync(inscricao => inscricao.Id == gravada)];
-        }
-
+        InscricaoRecord[] inscricoes = await GravarEReunirInscricoesAsync(db, processo.Id, pessoas, jaInscrita);
         Guid oferta = processo.DistribuicaoVagas.Single().OfertaCursoOrigemId;
         Chamada nova = NovaChamada(processo.Id, versao, FaseDaChamada, numero);
         IReadOnlyList<Guid> convocacoes = await GravarChamadaAsync(db, nova, () => Grupo(oferta, modalidade), [.. inscricoes.Select(static inscricao => inscricao.Id)]);
@@ -48,6 +41,20 @@ internal sealed class ConvocadosDaChamadaDeTeste(UniPlusDbContext db, Chamada ch
         return new(db, nova, [.. inscricoes
             .Zip(convocacoes, static (inscricao, convocacao) => new ConvocadoDeTeste(inscricao.Id, convocacao, inscricao.NumeroInscricao!))
             .OrderBy(static convocado => convocado.NumeroInscricao, StringComparer.Ordinal)], modalidade);
+    }
+
+    private static async Task<InscricaoRecord[]> GravarEReunirInscricoesAsync(
+        UniPlusDbContext db, Guid processoId, int pessoas, Guid? jaInscrita)
+    {
+        InscricaoRecord[] inscricoes = [.. Enumerable.Range(0, pessoas).Select(_ => ApoioDaUnidadeDaFaseNaVersaoVigente.InscricaoSubmetida(processoId, InicioDoEnvio))];
+        db.Set<InscricaoRecord>().AddRange(inscricoes);
+        await db.SaveChangesAsync();
+        if (jaInscrita is { } gravada)
+        {
+            inscricoes = [.. inscricoes, await db.Set<InscricaoRecord>().SingleAsync(inscricao => inscricao.Id == gravada)];
+        }
+
+        return inscricoes;
     }
 
     /// <summary>A pessoa enviou, para a convocação, o formulário que a fase exige.</summary>
