@@ -55,7 +55,8 @@ public sealed class LeituraDaPreAnalise(FormulariosDaBancaNaConvocacao formulari
         }
 
         PedidosEntreguesNaLeituraDaBanca daBanca = await montagem.ParaABancaAsync(
-            convocacao.Versao.Congelada.ProcessoSeletivoId, convocacao, entregue.Entrega, cancellationToken).ConfigureAwait(false);
+            convocacao.Versao.Congelada.ProcessoSeletivoId, convocacao,
+            PedidosNaLeituraDaBanca.QueOLeitorPodeVer(entregue.Entrega, conteudo, aberto.DadosDeclarados), cancellationToken).ConfigureAwait(false);
         return aberto with
         {
             Itens = PedidosNaLeituraDaBanca.NosDocumentos(conteudo, daBanca.PorItem),
