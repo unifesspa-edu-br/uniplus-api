@@ -206,7 +206,7 @@ public sealed class RecusasDaAgendaPelaRotaTests(CascadingFixture fixture, ApisD
     private async Task<AgendaPelaRotaDeTeste> CriarComQuemAgendaAsync()
     {
         AgendaPelaRotaDeTeste agenda = await CriarAsync(apis, fixture);
-        await agenda.ConcederAsync(PermissaoSelecao.SessoesDaBancaAgendar, PermissaoSelecao.BancasIndicar);
+        await agenda.ConcederAsync(PermissaoSelecao.SessoesDaBancaAgendar);
         return agenda;
     }
 

@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.AgendaDa
 using NSubstitute;
 
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
+using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Ingresso.Contracts;
@@ -42,17 +43,17 @@ internal sealed class ComandosDaAgendaNaTransacao
     private readonly AgendaDasBancasRepository _agenda;
     private readonly AcessoAAgendaSobTrava _acesso;
     private readonly PermissaoSelecao _permissao;
-    private readonly PermissaoSelecao _leitura;
     private readonly TravasDaAgenda _travas;
     private readonly GravacaoDaAgenda _gravacao;
     private readonly LeituraDasRegrasDaChamada _chamadas;
     private readonly LocalDaSessaoPresencial _locais;
     private readonly UniPlusDbContext _contexto;
+    private bool _podeAgendar = true;
 
     /// <param name="transacao">A transação dos comandos.</param>
     /// <param name="cenario">A banca e a chamada das sessões.</param>
     /// <param name="quemConduz">Quem entrou pela condução da banca, que o banco confere de novo; nulo para quem entrou pela unidade.</param>
-    /// <param name="quemConsulta">Quem entrou pela unidade e lê quem está na banca pela designação nela, que o banco também confere de novo.</param>
+    /// <param name="quemConsulta">Quem agenda pela unidade e também está designado à banca.</param>
     internal ComandosDaAgendaNaTransacao(TransacaoQueRetemBloqueios transacao, AgendaDasBancasNoBancoDeTeste cenario,
         PessoaDaBanca? quemConduz = null, PessoaDaBanca? quemConsulta = null)
     {
@@ -60,9 +61,13 @@ internal sealed class ComandosDaAgendaNaTransacao
         _processos = ProcessoSeletivoRepositoryDeTeste.Criar(transacao.Contexto, Espera);
         _configuracoes = new(_processos, ExemploDeProcessoSeletivo.Registro);
         _agenda = Repositorio(transacao.Contexto);
-        (_permissao, _leitura) = Permissoes(quemConduz, quemConsulta);
-        _acesso = new(AtribuicaoNaTransacaoDeTeste.Verificador(
-            new(transacao.Contexto, new LugarDaBancaNaVersao(_configuracoes)), quemConduz ?? quemConsulta ?? Autora), _processos, new CadastroDaBancaRepository(transacao.Contexto));
+        _permissao = quemConduz is null ? PermissaoSelecao.SessoesDaBancaAgendar : PermissaoSelecao.SessoesDaBancaConduzir;
+        IVerificadorDeAcesso verificador = AtribuicaoNaTransacaoDeTeste.Verificador(
+            new(transacao.Contexto, new LugarDaBancaNaVersao(_configuracoes)), quemConduz ?? quemConsulta ?? Autora);
+        verificador.AvaliarAsync(PermissaoSelecao.SessoesDaBancaAgendar.Requisito, Arg.Any<ResourceContext?>(), Arg.Any<CancellationToken>())
+            .Returns(chamada => DecisaoDeAcessoDeTeste.Tomada(_podeAgendar ? ResultadoDoAcesso.Permitido : ResultadoDoAcesso.Negado,
+                chamada.Arg<PermissionRequirement>(), chamada.Arg<ResourceContext?>()!));
+        _acesso = new(verificador, _processos, new CadastroDaBancaRepository(transacao.Contexto));
         _travas = new(_processos, ApoioDoBloqueioDaBanca.Repositorio(transacao, ApoioDoBloqueioDaBanca.EsperaMaxima), _agenda,
             new AvaliacoesDaConvocacaoRepository(transacao.Contexto, Espera));
         (_, _, _, IUnitOfWork unidade) = ApoioDoBloqueioDaBanca.Colaboradores(transacao, cenario.Vinculos);
@@ -72,18 +77,14 @@ internal sealed class ComandosDaAgendaNaTransacao
         _locais = new(new CadastroDaBancaRepository(transacao.Contexto), _configuracoes);
     }
 
-    private static (PermissaoSelecao DaEntrada, PermissaoSelecao DaLeitura) Permissoes(PessoaDaBanca? quemConduz, PessoaDaBanca? quemConsulta)
-    {
-        PermissaoSelecao entrada = quemConduz is null ? PermissaoSelecao.SessoesDaBancaAgendar : PermissaoSelecao.SessoesDaBancaConduzir;
-        return (entrada, quemConsulta is null ? entrada : PermissaoSelecao.SessoesDaBancaConsultar);
-    }
-
     /// <summary>O motivo da remarcação que agendar, alterar e incluir levam; nulo, os pedidos vão sem motivo.</summary>
     internal string? MotivoDaRemarcacao { get; init; }
 
     private static AutoriaDoAto Autoria => new(Usuario(Autora), TimeProvider.System);
 
     private static PreparoDoMotivoDaRemarcacao Preparo => new(new CifradorDeTextoSensivel(ApoioDoBloqueioDaBanca.Cifra()));
+
+    internal void RetirarPermissaoDeAgendar() => _podeAgendar = false;
 
     internal static AgendaDasBancasRepository Repositorio(UniPlusDbContext contexto) => new(contexto, Espera, ProtecaoDaAgendaDeTeste.Cifra, ProtecaoDaAgendaDeTeste.Indice);
 
@@ -123,7 +124,7 @@ internal sealed class ComandosDaAgendaNaTransacao
     private async Task<AcessoAAgendaDasBancas> AcessoAsync(PermissaoSelecao? permissao = null)
     {
         AtoAutorizadoDaBanca ato = await AtoAsync();
-        return new AcessoAAgendaDasBancas(ato, Permitida(ato, permissao ?? _permissao)) { DecisaoDaLeitura = Permitida(ato, _leitura) };
+        return new AcessoAAgendaDasBancas(ato, Permitida(ato, permissao ?? _permissao));
     }
 
     private DecisaoPermitida Permitida(AtoAutorizadoDaBanca ato, PermissaoSelecao permissao) => DecisaoDeAcessoDeTeste.Permitida(

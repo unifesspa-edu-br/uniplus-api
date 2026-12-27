@@ -46,7 +46,7 @@ public sealed class ExigeAgendaDasBancasTests
         (acesso.PelaConducao, acesso.PodeAgendar, acesso.ComoBanca).Should().Be((true, true, true));
     }
 
-    [Fact(DisplayName = "Quem agenda entra pela permissão de agendar e, designado à banca, lê quem está nela pela de consultar")]
+    [Fact(DisplayName = "Quem agenda entra pela permissão de agendar sem consultar outra permissão")]
     public async Task OnAuthorization_QuemAgenda_EntraPelaPermissaoDeAgendar()
     {
         Responder(ResultadoDoAcesso.Negado, ResultadoDoAcesso.Permitido, ResultadoDoAcesso.Permitido);
@@ -54,7 +54,7 @@ public sealed class ExigeAgendaDasBancasTests
         AuthorizationFilterContext contexto = await FiltrarAsync();
 
         contexto.Result.Should().BeNull();
-        _conferidas.Should().Equal(PermissaoSelecao.SessoesDaBancaConduzir, PermissaoSelecao.SessoesDaBancaAgendar, PermissaoSelecao.SessoesDaBancaConsultar);
+        _conferidas.Should().Equal(PermissaoSelecao.SessoesDaBancaConduzir, PermissaoSelecao.SessoesDaBancaAgendar);
         AcessoAAgendaDasBancas acesso = AcessoAAgendaNaRequisicao.Acesso(contexto.HttpContext);
         (acesso.PelaConducao, acesso.PodeAgendar, acesso.ComoBanca, acesso.Ato.Vinculos.BancaId).Should().Be((false, true, false, _banca.BancaId));
     }
@@ -130,64 +130,22 @@ public sealed class ExigeAgendaDasBancasTests
         contexto.HttpContext.Response.Headers.CacheControl.ToString().Should().Be("no-store");
     }
 
-    [Fact(DisplayName = "Quem só agenda recebe 404, e ao registro vão só as duas negativas")]
-    public async Task OnAuthorization_SoComAgendar_RecusaERegistraSoAsNegativas()
+    [Fact(DisplayName = "Quem só agenda entra e o pedido é registrado pela permissão de agendar")]
+    public async Task OnAuthorization_SoComAgendar_GuardaERegistraADecisao()
     {
-        ResponderAUnidade(consultar: ResultadoDoAcesso.Negado, indicar: ResultadoDoAcesso.Negado);
-
-        AuthorizationFilterContext contexto = await FiltrarDaUnidadeAsync();
-
-        Status(contexto).Should().Be(StatusCodes.Status404NotFound);
-        contexto.HttpContext.Items.Should().BeEmpty();
-        await _verificador.Received(1).RegistrarDesfechoAsync(Arg.Any<IReadOnlyList<DecisaoDeAcesso>>(), Arg.Any<IntencaoDoRegistro>(), Arg.Any<CancellationToken>());
-        await _verificador.Received(1).RegistrarDesfechoAsync(
-            Arg.Is<IReadOnlyList<DecisaoDeAcesso>>(decisoes => decisoes.Count == 2 && !decisoes.OfType<DecisaoPermitida>().Any()),
-            IntencaoDoRegistro.Pedido, Arg.Any<CancellationToken>());
-    }
-
-    [Theory(DisplayName = "Quem agenda e está designado ou indica a banca entra: o pedido é registrado como de agendar, e a leitura vale pela segunda")]
-    [InlineData(ResultadoDoAcesso.Permitido, PermissaoSelecao.SessoesDaBancaConsultar)]
-    [InlineData(ResultadoDoAcesso.Negado, PermissaoSelecao.BancasIndicar)]
-    public async Task OnAuthorization_ComQuemDeixaLer_GuardaADecisaoDaLeitura(ResultadoDoAcesso consultar, PermissaoSelecao quemDeixaLer)
-    {
-        ResponderAUnidade(consultar, indicar: ResultadoDoAcesso.Permitido);
+        Responder(ResultadoDoAcesso.Negado, ResultadoDoAcesso.Permitido, ResultadoDoAcesso.Negado);
 
         AuthorizationFilterContext contexto = await FiltrarDaUnidadeAsync();
 
         contexto.Result.Should().BeNull();
         AcessoAAgendaDasBancas acesso = AcessoAAgendaNaRequisicao.Acesso(contexto.HttpContext);
-        (acesso.Decisao.Requisito.Permissao, acesso.DecisaoDaLeitura.Requisito.Permissao).Should()
-            .Be((PermissaoSelecao.SessoesDaBancaAgendar.Codigo, quemDeixaLer.Codigo));
+        acesso.Decisao.Requisito.Permissao.Should().Be(PermissaoSelecao.SessoesDaBancaAgendar.Codigo);
         await _verificador.Received(1).RegistrarDesfechoAsync(Arg.Any<IReadOnlyList<DecisaoDeAcesso>>(), Arg.Any<IntencaoDoRegistro>(), Arg.Any<CancellationToken>());
         string agendar = PermissaoSelecao.SessoesDaBancaAgendar.Codigo;
         await _verificador.Received(1).RegistrarDesfechoAsync(
             Arg.Is<IReadOnlyList<DecisaoDeAcesso>>(decisoes => decisoes.OfType<DecisaoPermitida>().Single().Requisito.Permissao == agendar),
             IntencaoDoRegistro.Pedido, Arg.Any<CancellationToken>());
     }
-
-    [Fact(DisplayName = "O impedimento na segunda conferência responde 403")]
-    public async Task OnAuthorization_ImpedidoNaSegundaConferencia_Responde403()
-    {
-        ResponderAUnidade(consultar: ResultadoDoAcesso.Impedido, indicar: ResultadoDoAcesso.Permitido);
-
-        AuthorizationFilterContext contexto = await FiltrarDaUnidadeAsync();
-
-        contexto.Result.Should().BeAssignableTo<ObjectResult>();
-        Status(contexto).Should().Be(StatusCodes.Status403Forbidden);
-        contexto.HttpContext.Items.Should().BeEmpty();
-    }
-
-    // Conduzir negado e agendar permitido, como na unidade; a segunda conferência responde o que o teste disser.
-    private void ResponderAUnidade(ResultadoDoAcesso consultar, ResultadoDoAcesso indicar) =>
-        _verificador.AvaliarAsync(default!, default, default).ReturnsForAnyArgs(chamada =>
-        {
-            PermissionRequirement requisito = chamada.Arg<PermissionRequirement>();
-            ResultadoDoAcesso resultado = requisito.Permissao == PermissaoSelecao.SessoesDaBancaAgendar.Codigo ? ResultadoDoAcesso.Permitido
-                : requisito.Permissao == PermissaoSelecao.SessoesDaBancaConsultar.Codigo ? consultar
-                : requisito.Permissao == PermissaoSelecao.BancasIndicar.Codigo ? indicar
-                : ResultadoDoAcesso.Negado;
-            return DecisaoDeAcessoDeTeste.Tomada(resultado, requisito, chamada.Arg<ResourceContext?>());
-        });
 
     private async Task<AuthorizationFilterContext> FiltrarDaUnidadeAsync()
     {

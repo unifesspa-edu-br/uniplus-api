@@ -5,7 +5,6 @@ using System.Text.Json;
 
 using AwesomeAssertions;
 
-using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -32,6 +31,54 @@ public sealed class AcessoAAgendaEndpointTests(CascadingFixture fixture, ApisDaA
     private static readonly string[] CamposDoTexto = ["type", "title", "detail", "code"];
 
     public static TheoryData<string> Leituras => new() { Resumo, Sessoes, SemSessao, Links };
+
+    public static TheoryData<string> GravacoesDeOutraUnidade => new()
+    {
+        Sessoes,
+        $"{Sessoes}/{Guid.CreateVersion7()}/alteracoes",
+        $"{Sessoes}/{Guid.CreateVersion7()}/participantes",
+        $"{Sessoes}/{Guid.CreateVersion7()}/links",
+    };
+
+    [Theory]
+    [MemberData(nameof(GravacoesDeOutraUnidade))]
+    public async Task Gravar_PermissaoEmOutraUnidade_RespondeComoProcessoInexistente(string rota)
+    {
+        await using AgendaPelaRotaDeTeste agenda = await CriarAsync(apis, fixture);
+        await agenda.ConcederNaUnidadeAsync(UnidadesDeTeste.Cga.OrigemId, PermissaoSelecao.SessoesDaBancaAgendar);
+        using HttpResponseMessage resposta = await agenda.GravarAsync(rota, new { });
+        using HttpResponseMessage inexistente = await agenda.EnviarAsync(HttpMethod.Post, agenda.Rota(rota, Guid.CreateVersion7()), new { },
+            pedido => pedido.Headers.TryAddWithoutValidation("Idempotency-Key", Guid.NewGuid().ToString()));
+        resposta.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        resposta.Headers.CacheControl!.NoStore.Should().BeTrue();
+        TextoDaRecusa(await AssuncaoPelaRotaDeTeste.CorpoAsync(resposta))
+            .Should().Equal(TextoDaRecusa(await AssuncaoPelaRotaDeTeste.CorpoAsync(inexistente)));
+    }
+
+    [Theory]
+    [InlineData(Resumo)]
+    [InlineData(Sessoes)]
+    [InlineData(SemSessao)]
+    public async Task Ler_QuemSoAgendaEInscrito_Responde403(string rota)
+    {
+        await using AgendaPelaRotaDeTeste agenda = await CriarAsync(apis, fixture);
+        await agenda.ConcederAsync(PermissaoSelecao.SessoesDaBancaAgendar);
+        await InscreverAsync(agenda);
+        using HttpResponseMessage resposta = await agenda.ObterAsync(rota);
+        await ConferirImpedimentoAsync(resposta);
+    }
+
+    [Fact]
+    public async Task Links_QuemSoAgenda_NaoLeNemInforma()
+    {
+        await using AgendaPelaRotaDeTeste agenda = await CriarAsync(apis, fixture, porVideoconferencia: true);
+        await agenda.ConcederAsync(PermissaoSelecao.SessoesDaBancaAgendar);
+        Guid sessao = await agenda.AgendarAsync((await agenda.NovaConvocacaoAsync()).Id, porVideoconferencia: true);
+        await ConferirLinksRecusadosAsync(agenda, sessao);
+        using HttpResponseMessage resposta = await agenda.GravarAsync($"{Sessoes}/{sessao}/links", new { linkDaEntrevista = LinkDaEntrevista }, "\"1\"");
+        resposta.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await agenda.BancasComSessoesAsync()).Single().GetProperty("podeAbrirLinks").GetBoolean().Should().BeFalse();
+    }
 
     [Fact(DisplayName = "As consultas aceitam só as permissões que o contrato lhes dá")]
     public void Consultas_CadaAcao_DeclaraAsPermissoesAceitas()
@@ -89,7 +136,7 @@ public sealed class AcessoAAgendaEndpointTests(CascadingFixture fixture, ApisDaA
     public async Task Agendar_PermissaoNaUnidadeDeclarada_GravaEVeABanca()
     {
         await using AgendaPelaRotaDeTeste agenda = await CriarComUnidadeDasBancasAsync(UnidadesDeTeste.Cga);
-        await agenda.ConcederNaUnidadeAsync(UnidadesDeTeste.Cga.OrigemId, PermissaoSelecao.SessoesDaBancaAgendar, PermissaoSelecao.BancasIndicar);
+        await agenda.ConcederNaUnidadeAsync(UnidadesDeTeste.Cga.OrigemId, PermissaoSelecao.SessoesDaBancaAgendar);
 
         await agenda.AgendarAsync((await agenda.NovaConvocacaoAsync()).Id);
 
@@ -138,45 +185,23 @@ public sealed class AcessoAAgendaEndpointTests(CascadingFixture fixture, ApisDaA
         gravacao.Headers.CacheControl!.NoStore.Should().BeTrue();
     }
 
-    [Fact(DisplayName = "Quem só agenda pela unidade, sem estar na banca nem indicá-la, recebe 404 em todas as rotas da agenda")]
-    public async Task RotasDaAgenda_SoComAPermissaoDeAgendar_RespondemComoProcessoInexistente()
+    [Fact(DisplayName = "Quem só agenda pela unidade lê a agenda e grava uma sessão")]
+    public async Task RotasDaAgenda_SoComAPermissaoDeAgendar_LeEGrava()
     {
         await using AgendaPelaRotaDeTeste agenda = await CriarAsync(apis, fixture, porVideoconferencia: true);
-        await agenda.ConcederAsync(PermissaoSelecao.SessoesDaBancaAgendar, PermissaoSelecao.BancasIndicar);
-        Guid convocacao = (await agenda.NovaConvocacaoAsync()).Id;
-        Guid sessao = await agenda.AgendarAsync(convocacao, porVideoconferencia: true);
-        await EntrarQuemSoAgendaAsync(agenda);
-        IReadOnlyList<(HttpMethod Metodo, string Caminho)> rotas = RotasDaAgenda(agenda, sessao);
-
-        rotas.Should().HaveCountGreaterThanOrEqualTo(7);
-        foreach ((HttpMethod metodo, string caminho) in rotas)
-        {
-            await ConferirRotaRecusadaAsync(agenda, metodo, caminho, convocacao);
-        }
-
-        (await agenda.BancasComSessoesAsync()).Should().BeEmpty();
-    }
-
-    private static async Task EntrarQuemSoAgendaAsync(AgendaPelaRotaDeTeste agenda)
-    {
-        agenda.EntrarOutraPessoa();
         await agenda.ConcederAsync(PermissaoSelecao.SessoesDaBancaAgendar);
-    }
-
-    private static async Task ConferirRotaRecusadaAsync(AgendaPelaRotaDeTeste agenda, HttpMethod metodo, string caminho, Guid convocacao)
-    {
-        using HttpResponseMessage resposta = await agenda.EnviarAsync(metodo, caminho, metodo == HttpMethod.Post ? agenda.PedidoDeSessao(convocacao) : null);
-
-        resposta.StatusCode.Should().Be(HttpStatusCode.NotFound, "{0} {1}", metodo, caminho);
-        (await AssuncaoPelaRotaDeTeste.CorpoAsync(resposta)).GetProperty("code").GetString()
-            .Should().Be("uniplus.selecao.processo_seletivo.nao_encontrado", "{0} {1}", metodo, caminho);
+        Guid convocacao = (await agenda.NovaConvocacaoAsync()).Id;
+        (await agenda.CorpoAsync(SemSessao, "convocacao-sem-sessao-da-banca")).GetArrayLength().Should().Be(1);
+        await agenda.AgendarAsync(convocacao, porVideoconferencia: true);
+        (await agenda.CorpoAsync(Sessoes, "sessao-da-banca")).GetArrayLength().Should().Be(1);
+        (await agenda.BancasComSessoesAsync()).Should().ContainSingle();
     }
 
     [Fact(DisplayName = "Quem só agenda, pela unidade ou por conduzir a banca, não abre os links das salas")]
     public async Task QuemSoAgendaOuConduz_NaoAbreOsLinks()
     {
         await using AgendaPelaRotaDeTeste agenda = await CriarAsync(apis, fixture, porVideoconferencia: true);
-        await agenda.ConcederAsync(PermissaoSelecao.SessoesDaBancaAgendar, PermissaoSelecao.BancasIndicar);
+        await agenda.ConcederAsync(PermissaoSelecao.SessoesDaBancaAgendar);
         Guid sessao = await agenda.AgendarAsync((await agenda.NovaConvocacaoAsync()).Id, porVideoconferencia: true);
         await agenda.GravarLinksAsync(sessao);
 
@@ -255,25 +280,6 @@ public sealed class AcessoAAgendaEndpointTests(CascadingFixture fixture, ApisDaA
         resposta.Headers.CacheControl!.NoStore.Should().BeTrue();
         TextoDaRecusa(await AssuncaoPelaRotaDeTeste.CorpoAsync(resposta))
             .Should().Equal(TextoDaRecusa(await AssuncaoPelaRotaDeTeste.CorpoAsync(inexistente)));
-    }
-
-    // Todas as rotas dos controllers da agenda e todas as que levam o filtro dela, lidas do aplicativo.
-    private static IReadOnlyList<(HttpMethod Metodo, string Caminho)> RotasDaAgenda(AgendaPelaRotaDeTeste agenda, Guid sessao) =>
-    [
-        .. from rota in agenda.Servicos.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
-           let acao = rota.Metadata.GetMetadata<ControllerActionDescriptor>()
-           where acao is not null && (acao.ControllerTypeInfo.AsType() == typeof(AgendaDasBancasController)
-               || acao.ControllerTypeInfo.AsType() == typeof(SessoesDaBancaController)
-               || acao.FilterDescriptors.Any(static filtro => filtro.Filter is ExigeAgendaDasBancasAttribute))
-           from metodo in rota.Metadata.GetMetadata<HttpMethodMetadata>()!.HttpMethods
-           select (new HttpMethod(metodo), Preencher(rota.RoutePattern.RawText!, agenda, sessao)),
-    ];
-
-    private static string Preencher(string padrao, AgendaPelaRotaDeTeste agenda, Guid sessao)
-    {
-        string banca = agenda.Rota(string.Empty).TrimEnd('/');
-        int depoisDaBanca = padrao.IndexOf("{bancaId:guid}", StringComparison.Ordinal) + "{bancaId:guid}".Length;
-        return banca + padrao[depoisDaBanca..].Replace("{sessaoId:guid}", sessao.ToString(), StringComparison.Ordinal);
     }
 
     // O que vale é o filtro que o MVC montou para a ação.

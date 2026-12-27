@@ -17,8 +17,7 @@ using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 /// que autorizou, ou as negativas quando nada autoriza. Roda como filtro de autorização, antes de ler o corpo.
 /// </summary>
 /// <remarks>
-/// Em toda rota da agenda só entra quem está designado à banca ou quem agenda pela unidade e indica a banca das pessoas convocadas. O processo ou
-/// a banca que não existe, a banca que não recebe pessoas convocadas, o acesso negado e quem só organiza a agenda pela unidade respondem o mesmo
+/// O processo ou a banca que não existe, a banca que não recebe pessoas convocadas e o acesso negado respondem o mesmo
 /// <c>404</c> do processo inexistente. O impedimento por inscrição no processo responde <c>403</c>, e nenhuma outra permissão o supera. Toda
 /// resposta da rota a partir daqui, inclusive a recusa, sai com <c>no-store</c>.
 /// </remarks>
@@ -65,21 +64,12 @@ public sealed class ExigeAgendaDasBancasAttribute : Attribute, IAsyncAuthorizati
         return ato is null ? ([], null) : await DecidirAsync(context.HttpContext, ato, processoId).ConfigureAwait(false);
     }
 
-    // Quem entrou só para marcar precisa ainda da designação ou da indicação. Permitida, o registro do pedido continua com a permissão de marcar,
-    // que nomeia a banca; recusada, vão ao registro e à resposta as negativas da segunda conferência.
     private async Task<(IReadOnlyList<DecisaoDeAcesso> Decisoes, AcessoAAgendaDasBancas? Acesso)> DecidirAsync(
         HttpContext contexto, AtoAutorizadoDaBanca ato, Guid processoId)
     {
         IVerificadorDeAcesso verificador = contexto.RequestServices.GetRequiredService<IVerificadorDeAcesso>();
         IReadOnlyList<DecisaoDeAcesso> decisoes = await AvaliarAsync(verificador, DaRota(ato, processoId), contexto.RequestAborted).ConfigureAwait(false);
         AcessoAAgendaDasBancas? acesso = Permitida(decisoes) is { } abriu ? new(ato, abriu) : null;
-        if (acesso?.ParaLerQuemEstaNaBanca(processoId).ToArray() is { Length: > 0 } pedidas)
-        {
-            IReadOnlyList<DecisaoDeAcesso> daLeitura = await AvaliarAsync(verificador, pedidas, contexto.RequestAborted).ConfigureAwait(false);
-            acesso = Permitida(daLeitura) is { } deixouLer ? acesso with { DecisaoDaLeitura = deixouLer } : null;
-            decisoes = acesso is null ? daLeitura : decisoes;
-        }
-
         await verificador.RegistrarDesfechoAsync(decisoes, IntencaoDoRegistro.Pedido, contexto.RequestAborted).ConfigureAwait(false);
         return (decisoes, acesso);
     }

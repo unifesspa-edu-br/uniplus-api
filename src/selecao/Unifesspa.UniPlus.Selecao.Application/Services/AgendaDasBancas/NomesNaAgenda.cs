@@ -4,8 +4,7 @@ using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Contracts;
 
 /// <summary>
-/// Registra um acesso por inscrição mostrada na agenda e lê o nome de exibição das pessoas. As rotas que as listam só deixam passar quem
-/// está designado à banca ou indica a banca das pessoas convocadas.
+/// Registra um acesso por inscrição mostrada na agenda e lê o nome de exibição das pessoas.
 /// </summary>
 /// <remarks>Sem o registro gravado, nenhum nome é decifrado (ADR-0153).</remarks>
 public sealed class NomesNaAgenda(AcessoAsInscricoesExibidas exibidas, IIdentificacaoDasInscricoes identificacao)
@@ -19,7 +18,7 @@ public sealed class NomesNaAgenda(AcessoAsInscricoesExibidas exibidas, IIdentifi
             return new Dictionary<Guid, string>();
         }
 
-        await exibidas.RegistrarAsync(acesso.DecisaoDaLeitura, inscricaoIds, cancellationToken).ConfigureAwait(false);
+        await exibidas.RegistrarAsync(acesso.Decisao, inscricaoIds, cancellationToken).ConfigureAwait(false);
         return await identificacao.LerNomesAsync(processoId, inscricaoIds, cancellationToken).ConfigureAwait(false);
     }
 }

@@ -40,33 +40,12 @@ public sealed class CapacidadesNaAgendaDasBancas(
         Result<bool> abrirLinks = await AlgumaPermiteAsync(
             processoId, contexto.Ato, [PermissaoSelecao.SessoesDaBancaConsultar], cancellationToken).ConfigureAwait(false);
         if (abrirLinks.IsFailure) return Result<BancaComSessoesDto>.Failure(abrirLinks.Error!);
-        Result<bool> agendar = await PodeAgendarAsync(processoId, contexto.Ato, cancellationToken).ConfigureAwait(false);
+        Result<bool> agendar = await AlgumaPermiteAsync(
+            processoId, contexto.Ato, AcessoAAgendaDasBancas.PermissoesDeAgendar, cancellationToken).ConfigureAwait(false);
         return agendar.IsSuccess
             ? Result<BancaComSessoesDto>.Success(new(contexto.Ato.Vinculos.FaseId, contexto.Ato.Vinculos.EtapaId!.Value, contexto.Ato.Vinculos.BancaId,
                 contexto.Nome, agendar.Value, abrirLinks.Value, Encerrada: false))
             : Result<BancaComSessoesDto>.Failure(agendar.Error!);
-    }
-
-    /// <summary>
-    /// Conduzir a banca deixa marcar. Agendar pela unidade só deixa quando a pessoa também está designada à banca ou indica a banca das pessoas
-    /// convocadas, a mesma regra das rotas da agenda.
-    /// </summary>
-    private async Task<Result<bool>> PodeAgendarAsync(Guid processoId, AtoAutorizadoDaBanca ato, CancellationToken cancellationToken)
-    {
-        Result<bool> conduzir = await AlgumaPermiteAsync(
-            processoId, ato, [PermissaoSelecao.SessoesDaBancaConduzir], cancellationToken).ConfigureAwait(false);
-        if (conduzir.IsFailure || conduzir.Value) return conduzir;
-        Result<bool> pelaUnidade = await AlgumaPermiteAsync(
-            processoId, ato, [PermissaoSelecao.SessoesDaBancaAgendar], cancellationToken).ConfigureAwait(false);
-        if (pelaUnidade.IsFailure || !pelaUnidade.Value) return pelaUnidade;
-        foreach ((PermissionRequirement permissao, Result<ResourceContext> recurso) in AcessoAAgendaDasBancas.DesignadaOuIndica(ato, processoId))
-        {
-            if (recurso.IsFailure) continue;
-            Result<bool> permite = Permite(await verificador.PodeAsync(permissao, recurso.Value!, cancellationToken).ConfigureAwait(false));
-            if (permite.IsFailure || permite.Value) return permite;
-        }
-
-        return Result<bool>.Success(false);
     }
 
     /// <summary>Se alguma das permissões permite; a identidade incompleta recusa a consulta.</summary>

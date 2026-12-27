@@ -99,7 +99,7 @@ public sealed class InformarLinksDaSessaoEndpointTests(CascadingFixture fixture,
     public async Task Informar_SoAgendaPelaUnidade_Responde404()
     {
         await using AgendaPelaRotaDeTeste agenda = await CriarAsync(apis, fixture, porVideoconferencia: true);
-        await agenda.ConcederAsync(PermissaoSelecao.SessoesDaBancaAgendar, PermissaoSelecao.BancasIndicar);
+        await agenda.ConcederAsync(PermissaoSelecao.SessoesDaBancaAgendar);
         Guid sessao = await agenda.AgendarAsync((await agenda.NovaConvocacaoAsync()).Id, porVideoconferencia: true);
         agenda.EntrarOutraPessoa();
         await agenda.ConcederAsync(PermissaoSelecao.SessoesDaBancaAgendar);
