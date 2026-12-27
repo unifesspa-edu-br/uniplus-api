@@ -116,11 +116,17 @@ public sealed class PublicarProdutoDoEditalEndpointTests
         await host.AvancarAteOFimDosPrazosAsync(processoId);
         Guid definitivo = await PublicarEObterOAtoAsync(api, host.Client, processoId, itens.Definitivo);
 
+        await AfirmarCorrecoesAposDefinitivoAsync(api, host.Client, processoId, itens, errata, definitivo);
+    }
+
+    private static async Task AfirmarCorrecoesAposDefinitivoAsync(
+        CascadingApiFactory api, HttpClient client, Guid processoId, ItensDoTeste itens, Guid errata, Guid definitivo)
+    {
         await ExigirRecusaAsync(
-            PublicarAsync(host.Client, processoId, itens.Preliminar, await DocumentoAsync(api, processoId), new OpcoesDaPublicacao(AtoCorrigidoId: errata, Motivo: "Tarde demais")),
+            PublicarAsync(client, processoId, itens.Preliminar, await DocumentoAsync(api, processoId), new OpcoesDaPublicacao(AtoCorrigidoId: errata, Motivo: "Tarde demais")),
             "preliminar_fechado_pelo_definitivo");
         using HttpResponseMessage corrigeDefinitivo = await PublicarAsync(
-            host.Client, processoId, itens.Definitivo, await DocumentoAsync(api, processoId), new OpcoesDaPublicacao(AtoCorrigidoId: definitivo, Motivo: "Ajuste no definitivo"));
+            client, processoId, itens.Definitivo, await DocumentoAsync(api, processoId), new OpcoesDaPublicacao(AtoCorrigidoId: definitivo, Motivo: "Ajuste no definitivo"));
         corrigeDefinitivo.StatusCode.Should().Be(HttpStatusCode.Created, await corrigeDefinitivo.Content.ReadAsStringAsync());
     }
 
