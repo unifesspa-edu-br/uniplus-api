@@ -14,8 +14,11 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.AnaliseDosDocumentos;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.Votacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Domain.VotacaoNasBancas;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.ApuracaoDaHomologacao;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -30,6 +33,11 @@ internal sealed class PareceresDaChamadaDeTeste(
     internal const string ContaDaAvaliadora = "conta-da-avaliadora-de-teste";
     internal const string TextoDoParecer = "A assinatura não confere com a do documento.";
     internal const string DescricaoDoMotivo = "O documento não atende ao edital";
+    internal const string TextoFinalDaVotacao = "A banca concluiu que o documento não atende ao edital.";
+    internal const string TextoDoPrimeiroVoto = "A documentação apresentada não atende ao requisito.";
+    internal const string TextoDoSegundoVoto = "O requisito do edital não foi comprovado.";
+    internal const string ContaDaPresidencia = "conta-da-presidencia-de-teste";
+    internal const string NomeDaPresidencia = "Presidência de teste";
 
     internal Guid MotivoId => motivoId;
 
@@ -50,6 +58,52 @@ internal sealed class PareceresDaChamadaDeTeste(
     /// <summary>A pessoa vai à banca, que indefere porque não aceita o documento dela.</summary>
     internal async Task IndeferirAsync(ConvocadoDeTeste convocado, string itemDoEdital, DocumentoExigido? exigencia = null) =>
         await ConcluirIndeferindoAsync(db, cifrador, await convocados.EncaminharAsync(convocado, avaliadora.BancaId), convocado, itemDoEdital, exigencia);
+
+    internal async Task<string[]> IndeferirPorVotacaoAsync(ConvocadoDeTeste convocado, string itemDoEdital)
+    {
+        AvaliacaoDaConvocacao avaliacao = await convocados.EncaminharAsync(convocado, avaliadora.BancaId);
+        DesignacaoNaBanca presidencia = CriarPresidencia();
+        db.Add(presidencia);
+        await ComprovanteDeTeste.InserirAsync(db, [convocado.InscricaoId]);
+        Guid comprovante = await db.Database.SqlQuery<Guid>(
+            $"SELECT id AS \"Value\" FROM selecao.comprovantes_inscricao WHERE inscricao_id = {convocado.InscricaoId}").SingleAsync();
+        await RegistrarVotacaoAsync(avaliacao, presidencia, comprovante, itemDoEdital);
+        await db.SaveChangesAsync();
+        return [avaliadora.Id.ToString(), presidencia.Id.ToString()];
+    }
+
+    private DesignacaoNaBanca CriarPresidencia()
+    {
+        PessoaDaBanca pessoa = new("emissor", ContaDaPresidencia, NomeDaPresidencia);
+        DesignacaoNaBanca presidencia = DesignacaoNaBanca.Criar(avaliadora.BancaId, pessoa,
+            TitularidadeNaBanca.Titular, FuncaoNaBanca.Presidencia, InicioDoEnvio);
+        presidencia.Designar(avaliadora.PortariaId!.Value, convocados.Chamada.VersaoConfiguracaoId, pessoa, InicioDoEnvio);
+        return presidencia;
+    }
+
+    private async Task RegistrarVotacaoAsync(AvaliacaoDaConvocacao avaliacao, DesignacaoNaBanca presidencia, Guid comprovante, string itemDoEdital)
+    {
+        VotoDaAvaliacao primeiro = await CriarVotoAsync(avaliacao.Id, presidencia, 1, TextoDoPrimeiroVoto, comprovante);
+        VotoDaAvaliacao segundo = await CriarVotoAsync(avaliacao.Id, avaliadora, 2, TextoDoSegundoVoto, comprovante);
+        VotacaoDaAvaliacao votacao = VotacaoDaAvaliacao.Criar(avaliacao.Id, 1,
+            new(new(SentidoDoMotivo.Desfavoravel, 0, 2), FormaDoResultado.Unanimidade),
+            [(new(presidencia.Id, presidencia.Id, InicioDoEnvio, FimDoEnvio), true),
+             (new(avaliadora.Id, avaliadora.Id, InicioDoEnvio, FimDoEnvio), true)], null, FimDoEnvio);
+        await new VotacoesDaAvaliacaoRepository(db, cifrador).AdicionarAsync(new VotoRegistrado([primeiro, segundo], votacao), CancellationToken.None);
+        ParecerFinalInformado informado = new(motivoId, TextoFinalDaVotacao, [itemDoEdital]);
+        ParecerEmClaro claro = informado.EmClaro([new(motivoId, SentidoDoMotivo.Desfavoravel)], SentidoDoMotivo.Desfavoravel);
+        ParecerFinalPreparado preparado = new(claro, await cifrador.CifrarAsync(claro, CancellationToken.None));
+        db.Add(avaliacao.ConcluirPelaVotacao(votacao, presidencia, preparado, [comprovante], null, FimDoEnvio));
+    }
+
+    private async Task<VotoDaAvaliacao> CriarVotoAsync(Guid avaliacaoId, DesignacaoNaBanca designacao, int numero, string texto, Guid comprovante)
+    {
+        Guid id = Guid.CreateVersion7();
+        VotoEmClaro claro = new(new(id, SentidoDoMotivo.Desfavoravel, texto), new(id, null, []), [comprovante]);
+        VotoPreparado preparado = await cifrador.CifrarAsync(claro, CancellationToken.None);
+        return VotoDaAvaliacao.Criar(avaliacaoId, 1, numero,
+            new(new(designacao.Id, designacao.Id, designacao.FuncaoNaBanca), 1, SentidoDoMotivo.Desfavoravel, designacao.Pessoa, FimDoEnvio), preparado);
+    }
 
     /// <summary>A banca indefere quem já foi encaminhado, gravando na sessão de banco informada.</summary>
     internal async Task IndeferirEncaminhadoAsync(
