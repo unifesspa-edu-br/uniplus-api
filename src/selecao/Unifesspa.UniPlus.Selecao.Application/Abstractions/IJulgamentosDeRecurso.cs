@@ -5,7 +5,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
 
 /// <summary>
-/// Grava e lê os julgamentos de recurso. O que revela o resultado se guarda cifrado em todo julgamento e volta decifrado. As linhas só se incluem, e dois atos
+/// Grava e lê os julgamentos de recurso. O que revela o resultado se guarda cifrado em todo julgamento. As linhas só se incluem, e dois atos
 /// simultâneos se resolvem pelas chaves únicas daqui.
 /// </summary>
 public interface IJulgamentosDeRecurso

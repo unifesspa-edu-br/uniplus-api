@@ -26,10 +26,21 @@ public sealed class RecursoContraOsItensPrevistos(
 
     internal async Task<Result<RecursosContraOsPreliminares>> LerAsync(
         Guid processoSeletivoId, DateTimeOffset instante, ConfiguracaoPublicada configuracao, CiclosDosItensDoEdital ciclos, CancellationToken cancellationToken)
+        => await LerAsync(processoSeletivoId, instante,
+            porAto => RecursosContraOsPreliminares.PublicacoesSemPrazoAConferir(configuracao, ciclos, porAto), cancellationToken).ConfigureAwait(false);
+
+    internal async Task<Result<RecursosContraOsPreliminares>> LerAsync(
+        Guid processoSeletivoId, DateTimeOffset instante, IEnumerable<IReadOnlyList<AtoDoProcesso>> publicacoes, CancellationToken cancellationToken)
+        => await LerAsync(processoSeletivoId, instante,
+            porAto => RecursosContraOsPreliminares.PublicacoesSemPrazoAConferir(publicacoes, porAto), cancellationToken).ConfigureAwait(false);
+
+    private async Task<Result<RecursosContraOsPreliminares>> LerAsync(
+        Guid processoSeletivoId, DateTimeOffset instante,
+        Func<IReadOnlyDictionary<Guid, PrazoDeRecurso>, IReadOnlyList<AtoDoProcesso>> semPrazoAConferir, CancellationToken cancellationToken)
     {
         Dictionary<Guid, PrazoDeRecurso> porAto = await PrazosPorAtoAsync(processoSeletivoId, cancellationToken).ConfigureAwait(false);
         Result<IReadOnlyList<(AtoDoProcesso, ConfiguracaoPublicada)>> semPrazo = await LerNaDataDeCadaUmaAsync(
-            processoSeletivoId, RecursosContraOsPreliminares.PublicacoesSemPrazoAConferir(configuracao, ciclos, porAto), cancellationToken).ConfigureAwait(false);
+            processoSeletivoId, semPrazoAConferir(porAto), cancellationToken).ConfigureAwait(false);
 
         IReadOnlyDictionary<Guid, int> semDecisao = await julgamentos
             .ContarRecursosSemDecisaoPorPrazoAsync(processoSeletivoId, cancellationToken).ConfigureAwait(false);

@@ -13,9 +13,11 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 using Unifesspa.UniPlus.Host;
+using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Monolito.Persistencia;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -23,6 +25,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
@@ -106,6 +109,20 @@ public sealed class DefinitivoEsperaOsRecursosEndpointTests(CascadingFixture fix
         await ExigirRecusasAsync(processo.Por(depois.Client), definitivo, SemJulgamento);
     }
 
+    [Fact(DisplayName = "O definitivo que sai sem cálculo não grava o julgamento do recurso, e a decisão continua sem aparecer")]
+    public async Task DefinitivoSemCalculo_NaoGravaOJulgamento()
+    {
+        ProcessoComResultadosPreliminares processo = await ProcessoComResultadosPreliminares.PublicadoAsync(fixture, nameof(DefinitivoSemCalculo_NaoGravaOJulgamento));
+        await processo.PublicarOItemAsync(processo.Itens.PreliminarDaFase);
+        CenarioDoJulgamentoEmCurso recurso = await GravarRecursoJulgadoAsync(processo);
+        await using HostComRelogioAdiantavel depois = new(processo.Api);
+        await depois.AvancarAteOFimDosPrazosAsync(processo.ProcessoId);
+
+        await processo.Por(depois.Client).PublicarOItemAsync(processo.Itens.DefinitivoDaFase);
+
+        await ExigirSemDecisaoPublicadaAsync(processo, recurso);
+    }
+
     [Fact(DisplayName = "A correção do definitivo já publicado passa mesmo com recurso sem julgamento")]
     public async Task CorrecaoDoDefinitivoPublicado_PassaComRecursoSemJulgamento()
     {
@@ -168,6 +185,43 @@ public sealed class DefinitivoEsperaOsRecursosEndpointTests(CascadingFixture fix
         await ConferirPublicadoAsync(processo, definitivo);
     }
 
+    // Grava o recurso já julgado, pelo domínio, sobre o prazo que o preliminar abriu.
+    private static async Task<CenarioDoJulgamentoEmCurso> GravarRecursoJulgadoAsync(ProcessoComResultadosPreliminares processo)
+    {
+        await using AsyncServiceScope escopo = processo.Api.Services.CreateAsyncScope();
+        CenarioDoJulgamentoEmCurso recurso = await GravarCenarioDoRecursoAsync(processo, escopo.ServiceProvider);
+        await recurso.AbrirEDecidirAsync();
+        return recurso;
+    }
+
+    // O cenário usa os serviços recebidos enquanto é praticado: quem chama mantém o escopo aberto até o fim.
+    internal static async Task<CenarioDoJulgamentoEmCurso> GravarCenarioDoRecursoAsync(
+        ProcessoComResultadosPreliminares processo, IServiceProvider servicos)
+    {
+        UniPlusDbContext banco = servicos.GetRequiredService<UniPlusDbContext>();
+        PrazoDeRecurso prazo = await banco.PrazosDeRecurso.AsNoTracking()
+            .SingleAsync(prazo => prazo.ProcessoSeletivoId == processo.ProcessoId);
+        InscricaoDoRecurso inscricao = await EnviarAInscricaoAsync(servicos, processo.ProcessoId);
+        await banco.SaveChangesAsync();
+        DbContextOptions<MonolitoDbContext> opcoes = servicos.GetRequiredService<DbContextOptions<MonolitoDbContext>>();
+        CenarioDoJulgamentoEmCurso recurso = await CenarioDoJulgamentoEmCurso.CriarAsync(() => new MonolitoDbContext(opcoes),
+            servicos.GetRequiredService<IUniPlusEncryptionService>(), servicos.GetRequiredService<IUniPlusBlindIndexService>(),
+            prazo, inscricao, Guid.CreateVersion7());
+        return recurso;
+    }
+
+    private static async Task ExigirSemDecisaoPublicadaAsync(ProcessoComResultadosPreliminares processo, CenarioDoJulgamentoEmCurso recurso)
+    {
+        await using AsyncServiceScope escopo = processo.Api.Services.CreateAsyncScope();
+        IServiceProvider servicos = escopo.ServiceProvider;
+        UniPlusDbContext banco = servicos.GetRequiredService<UniPlusDbContext>();
+        (await banco.Set<JulgamentoDoDefinitivo>().AsNoTracking()
+            .Where(julgamento => julgamento.ProcessoSeletivoId == processo.ProcessoId).ToListAsync()).Should().BeEmpty();
+        JulgamentosDoDefinitivoRepository repositorio = new(banco,
+            servicos.GetRequiredService<IUniPlusEncryptionService>(), servicos.GetRequiredService<IUniPlusBlindIndexService>());
+        (await repositorio.ListarDecisoesPublicadasAsync(recurso.Apresentado.Id, [recurso.Apresentado.Decisoes[0].Id])).Should().BeEmpty();
+    }
+
     private static async Task ExigirRecusasAsync(ProcessoComResultadosPreliminares processo, Guid definitivo, params string[] codigos)
     {
         using HttpResponseMessage resposta = await PublicarProdutoDoEditalEndpointTests.PublicarAsync(
@@ -197,7 +251,7 @@ public sealed class DefinitivoEsperaOsRecursosEndpointTests(CascadingFixture fix
             preliminar).Value!]).IsSuccess.Should().BeTrue();
     }
 
-    private static async Task ConferirPublicadoAsync(ProcessoComResultadosPreliminares processo, Guid definitivo)
+    internal static async Task ConferirPublicadoAsync(ProcessoComResultadosPreliminares processo, Guid definitivo)
     {
         JsonElement item = await PublicarProdutoDoEditalEndpointTests.ItemAsync(
             processo.Client, processo.ProcessoId, processo.Itens.DefinitivoDaFase);

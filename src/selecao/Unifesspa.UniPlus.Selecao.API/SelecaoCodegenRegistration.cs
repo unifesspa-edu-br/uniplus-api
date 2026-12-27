@@ -134,6 +134,7 @@ public static class SelecaoCodegenRegistration
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IRascunhosDaConferenciaRepository>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IDesignacoesDeQuemAvaliaRepository>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IResultadosDasAvaliacoesRepository>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IJulgamentosDoDefinitivoRepository>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<ICifradorDoParecer>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<INumerosDasInscricoes>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IIdentificacaoDasInscricoes>();

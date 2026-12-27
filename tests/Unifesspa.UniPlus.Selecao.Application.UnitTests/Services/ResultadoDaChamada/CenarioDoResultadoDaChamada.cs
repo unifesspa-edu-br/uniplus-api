@@ -31,6 +31,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.CadastroDeReserva;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -196,9 +197,36 @@ internal sealed class CenarioDoResultadoDaChamada
         new NovoAtoDoProcesso(
             Guid.CreateVersion7(), ProcessoId, Ato, NomeDoAto, "5/2026", new DateOnly(2026, 3, 10), "Diretor", "cga", "habilitacao-2026",
             Guid.CreateVersion7(), [], PublicacaoDoItem: PublicacaoDoItemDoEdital.Original(
-                IdentidadeDoItemDoEdital.DaFase(fase, fase.Produtos.Single()), PublicacaoDoItemDoEdital.PrimeiroCiclo,
+                IdentidadeDoItemDoEdital.DaFase(fase, fase.Produtos.Single(produto => produto.Papel == PapelDaPublicacaoPrevista.Preliminar)), PublicacaoDoItemDoEdital.PrimeiroCiclo,
                 contexto: new ContextoDaPublicacao(chamada.ChamadaId, chamada.VersaoConfiguracaoId))),
         FimDoEnvio.AddDays(1)).Value!);
+
+    internal (Guid Anterior, Guid Atual) PublicarDoisCiclos(FaseCronograma fase, ChamadaPublicadaView chamada)
+    {
+        PublicarResultado(fase, chamada);
+        AtoDoProcesso anterior = _atos[^1];
+        DeclararNovoPreliminar(fase);
+        PublicacaoDoItemDoEdital publicacao = PublicacaoDoItemDoEdital.Original(
+            anterior.PublicacaoComContexto!.Item, 2, anterior.Id, new ContextoDaPublicacao(chamada.ChamadaId, chamada.VersaoConfiguracaoId));
+        AtoDoProcesso atual = AtoDoProcesso.Registrar(new NovoAtoDoProcesso(
+            Guid.CreateVersion7(), ProcessoId, Ato, NomeDoAto, "7/2026", new DateOnly(2026, 3, 12), "Diretor", "cga",
+            "habilitacao-2026", Guid.CreateVersion7(), [], PublicacaoDoItem: publicacao), FimDoEnvio.AddDays(2)).Value!.ComOrdem(2);
+        _atos.Add(atual);
+        return (anterior.Id, atual.Id);
+    }
+
+    internal void DeclararNovoPreliminar(FaseCronograma fase)
+    {
+        VersaoConfiguracao versao = Publicar(new(fase)
+        {
+            CiclosNovos = [IdentidadeDoItemDoEdital.DaFase(fase, fase.Produtos.Single(produto => produto.Papel == PapelDaPublicacaoPrevista.Preliminar))],
+            VigenteAPartirDe = Publicacao.AddDays(1),
+        });
+        AtoDoProcesso retificacao = AtoDoProcesso.Registrar(new NovoAtoDoProcesso(
+            versao.AtoCriadorId, ProcessoId, "RETIFICACAO", "Retificação do edital", "6/2026", new DateOnly(2026, 3, 11),
+            "Responsável de teste", "cga", "habilitacao-2026", Guid.CreateVersion7(), []), FimDoEnvio.AddDays(1)).Value!;
+        _atos.Add(retificacao.ComOrdem(1));
+    }
 
     /// <summary>Retifica o edital declarando novo resultado para o item da fase, depois de tudo o que já foi publicado.</summary>
     internal void RetificarComCicloNovo(FaseCronograma fase)
@@ -219,21 +247,29 @@ internal sealed class CenarioDoResultadoDaChamada
 
     /// <summary>Uma fase organizada em chamadas com um resultado preliminar cujo recurso é o do resultado consolidado.</summary>
     internal static FaseCronograma Fase(string chave, string codigo, int ordem, Guid origemId, UnidadeResponsavelSnapshot? unidade,
-        params BancaRequerida[] bancas)
+        params BancaRequerida[] bancas) => FaseComProdutos(chave, codigo, ordem, origemId, unidade, bancas, false);
+
+    private static FaseCronograma FaseComProdutos(string chave, string codigo, int ordem, Guid origemId, UnidadeResponsavelSnapshot? unidade,
+        BancaRequerida[] bancas, bool comDefinitivo)
     {
         ProdutoDaFase preliminar = ProdutoDaFase.Criar(Ato, PapelDaPublicacaoPrevista.Preliminar);
+        ProdutoDaFase[] produtos = comDefinitivo ? [preliminar, ProdutoDaFase.Criar(Ato, PapelDaPublicacaoPrevista.Definitivo)] : [preliminar];
         return FaseCronograma.Criar(
             ChaveLocal.Criar(chave).Value!,
             OrigensDoTipoDeFaseDeTeste.Da(origemId, codigo, OrigemDataFase.NoEdital, agrupaEtapas: false, permitePedidoDeReenvio: false,
                 coletaInscricao: false, coletaSolicitacaoIsencao: false).ComChamadas(true),
             new DecisoesDeCronogramaDaFase(ordem, Inicio: Publicacao, Fim: FimDoEnvio.AddDays(20), UnidadeResponsavel: unidade),
-            new PublicacoesDaFase([preliminar], RegraRecursoFase.Criar(
-                RegrasDoCatalogoDeTeste.PrazoContadoDaPublicacaoDoAto.Referencia(), RecursoConsolidado(), preliminar.Id).Value!),
+            new PublicacoesDaFase(produtos, RegraRecursoFase.Criar(
+                RegrasDoCatalogoDeTeste.PrazoContadoDaPublicacaoDoAto.Referencia(), RecursoConsolidado(), preliminar.Id,
+                comDefinitivo ? ProcedimentosDocumentais() : null).Value!),
             bancasRequeridas: bancas).Value!;
     }
 
     internal static FaseCronograma FaseDeHabilitacao(Guid? origemId = null, UnidadeResponsavelSnapshot? unidade = null) =>
         Fase(Habilitacao, "HABILITACAO", 1, origemId ?? Guid.CreateVersion7(), unidade ?? UnidadesDeTeste.Cga);
+
+    internal static FaseCronograma FaseDeHabilitacaoComDefinitivo(params BancaRequerida[] bancas) =>
+        FaseComProdutos(Habilitacao, "HABILITACAO", 1, Guid.CreateVersion7(), UnidadesDeTeste.Cga, bancas, true);
 
     internal static FaseCronograma FaseComBancas(params BancaRequerida[] bancas) =>
         Fase(Habilitacao, "HABILITACAO", 1, Guid.CreateVersion7(), UnidadesDeTeste.Cga, bancas);
@@ -280,4 +316,7 @@ internal sealed class CenarioDoResultadoDaChamada
     {
         FormaDeAberturaDoRecurso = FormaDeAberturaDoRecurso.ResultadoPreliminarConsolidado.Codigo(),
     };
+
+    private static ProcedimentosDeRecurso ProcedimentosDocumentais() => ProcedimentosDeRecurso.De(
+        [ProcedimentoDeRecursoDeclarado.De(TipoMotivoDeDecisao.AnaliseDocumental, null, RegrasDoCatalogoDeTeste.Recorrecao.Referencia())]);
 }

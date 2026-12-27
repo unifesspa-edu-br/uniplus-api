@@ -12,6 +12,17 @@ internal sealed record OrigemDaConsulta(
     Guid ProcessoId, UnidadeDaFase Fase, string SiglaDaUnidade, int NumeroDaVersaoVigente, VersoesDoProcessoLidas Versoes,
     DateTimeOffset Instante);
 
+/// <summary>O resultado definitivo de uma chamada e os dados necessários para montá-lo.</summary>
+internal sealed record ChamadaDoDefinitivoLocalizada(
+    ChamadaPublicadaView Chamada, VersaoDaChamada Versao, DefinitivoConsolidado Produto, IReadOnlyList<ConvocacaoView> Convocados,
+    OrigemDaConsulta Origem)
+{
+    /// <summary>As pessoas convocadas, cada uma uma vez.</summary>
+    public IReadOnlyCollection<Guid> InscricoesConvocadas { get; } = [.. Convocados.Select(static convocado => convocado.InscricaoId).Distinct()];
+
+    public ChamadaAvaliada Avaliada => new(Origem.ProcessoId, Versao.Congelada.Id, Chamada.ChamadaId);
+}
+
 /// <summary>O resultado preliminar de uma chamada, com o que é preciso para montá-lo.</summary>
 /// <param name="Versao">A versão do edital que a chamada fixou, de onde saem as regras do resultado.</param>
 /// <param name="Produto">O resultado preliminar, como a versão fixada o declara.</param>

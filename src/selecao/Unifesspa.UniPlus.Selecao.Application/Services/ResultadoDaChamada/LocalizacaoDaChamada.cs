@@ -20,21 +20,37 @@ public sealed class LocalizacaoDaChamada(
     /// Tudo o que não se encontra devolve a mesma recusa, a de quem não tem acesso. A versão que existe e não pôde ser lida é falha
     /// própria, e nunca resultado não encontrado. Os convocados só são lidos depois de o resultado ser encontrado.
     /// </summary>
-    internal async Task<Result<ChamadaLocalizada>> LocalizarAsync(
-        Guid processoId, Guid faseId, Guid chamadaId, Guid produtoId, DateTimeOffset instante, CancellationToken cancellationToken)
+    internal Task<Result<ChamadaLocalizada>> LocalizarAsync(
+        Guid processoId, Guid faseId, Guid chamadaId, Guid produtoId, DateTimeOffset instante, CancellationToken cancellationToken) =>
+        LocalizarAsync(processoId, faseId, chamadaId, instante,
+            (chamada, origem, token) => ComConvocadosAsync(chamada, origem, produtoId, Produto,
+                static (ch, versao, produto, convocados, consulta) => new ChamadaLocalizada(ch, versao, produto, convocados, consulta), token), cancellationToken);
+
+    /// <summary>Localiza o definitivo da chamada e os preliminares que ele reúne.</summary>
+    internal Task<Result<ChamadaDoDefinitivoLocalizada>> LocalizarDefinitivoAsync(
+        Guid processoId, Guid faseId, Guid chamadaId, Guid produtoId, DateTimeOffset instante, CancellationToken cancellationToken) =>
+        LocalizarAsync(processoId, faseId, chamadaId, instante,
+            (chamada, origem, token) => ComConvocadosAsync(chamada, origem, produtoId,
+                static (lida, chave, id) => PreliminaresConsolidados.DefinitivoDaFaseDaChamada(lida.Configuracao, chave, id),
+                static (ch, versao, produto, convocados, consulta) => new ChamadaDoDefinitivoLocalizada(ch, versao, produto, convocados, consulta), token), cancellationToken);
+
+    private async Task<Result<TLocalizada>> LocalizarAsync<TLocalizada>(
+        Guid processoId, Guid faseId, Guid chamadaId, DateTimeOffset instante,
+        Func<ChamadaPublicadaView, OrigemDaConsulta, CancellationToken, Task<Result<TLocalizada>>> concluir,
+        CancellationToken cancellationToken)
     {
         Result<FaseNaVigente> fase = await FaseAsync(processoId, faseId, instante, cancellationToken).ConfigureAwait(false);
         if (fase.IsFailure)
         {
-            return Result<ChamadaLocalizada>.Failure(fase.Error!);
+            return Result<TLocalizada>.Failure(fase.Error!);
         }
 
         ChamadasLidas lidas = await chamadas.LerAsync(processoId, instante, cancellationToken).ConfigureAwait(false);
         OrigemDaConsulta origem = new(processoId, fase.Value!.Fase, fase.Value.SiglaDaUnidade, fase.Value.NumeroDaVersao, lidas.Versoes, instante);
 
         return lidas.Chamadas.FirstOrDefault(lida => lida.ChamadaId == chamadaId && lida.FaseChave == fase.Value.Chave) is { } chamada
-            ? await ComConvocadosAsync(chamada, origem, produtoId, cancellationToken).ConfigureAwait(false)
-            : NaoEncontrado<ChamadaLocalizada>();
+            ? await concluir(chamada, origem, cancellationToken).ConfigureAwait(false)
+            : NaoEncontrado<TLocalizada>();
     }
 
     private async Task<Result<FaseNaVigente>> FaseAsync(
@@ -53,20 +69,23 @@ public sealed class LocalizacaoDaChamada(
             : NaoEncontrado<FaseNaVigente>();
     }
 
-    private async Task<Result<ChamadaLocalizada>> ComConvocadosAsync(
-        ChamadaPublicadaView chamada, OrigemDaConsulta origem, Guid produtoId, CancellationToken cancellationToken)
+    private async Task<Result<TLocalizada>> ComConvocadosAsync<TProduto, TLocalizada>(
+        ChamadaPublicadaView chamada, OrigemDaConsulta origem, Guid produtoId,
+        Func<EnvelopeReidratado, string, Guid, TProduto?> selecionar,
+        Func<ChamadaPublicadaView, VersaoDaChamada, TProduto, IReadOnlyList<ConvocacaoView>, OrigemDaConsulta, TLocalizada> criar,
+        CancellationToken cancellationToken) where TProduto : class
     {
         VersaoConfiguracao fixada = origem.Versoes.Fixada(chamada.VersaoConfiguracaoId);
         Result<EnvelopeReidratado> lida = origem.Versoes.Ler(fixada);
         if (lida.IsFailure)
         {
-            return Result<ChamadaLocalizada>.Failure(lida.Error!);
+            return Result<TLocalizada>.Failure(lida.Error!);
         }
 
-        return Produto(lida.Value!, chamada.FaseChave, produtoId) is { } produto
-            ? Result<ChamadaLocalizada>.Success(new(chamada, new VersaoDaChamada(fixada, lida.Value!), produto,
+        return selecionar(lida.Value!, chamada.FaseChave, produtoId) is { } produto
+            ? Result<TLocalizada>.Success(criar(chamada, new VersaoDaChamada(fixada, lida.Value!), produto,
                 await convocacoes.DaChamadaAsync(chamada.ChamadaId, cancellationToken).ConfigureAwait(false), origem))
-            : NaoEncontrado<ChamadaLocalizada>();
+            : NaoEncontrado<TLocalizada>();
     }
 
     private static PreliminarConsolidado? Produto(EnvelopeReidratado lida, string faseChave, Guid produtoId) =>

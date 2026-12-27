@@ -12,9 +12,12 @@ using Unifesspa.UniPlus.Host;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Readers;
@@ -38,13 +41,14 @@ internal static class HostComCalculoDeTeste
     /// <param name="antesDeAvancarAsRevisoes">O que acontece depois de salvo o cálculo, ainda sem confirmar, e antes de avançar as revisões.</param>
     /// <param name="ajustar">O que o teste muda na configuração que o cálculo lê, além do que ele já atende.</param>
     /// <param name="comBancaDaClassificacao">Se a fase do resultado tem a banca avaliadora da classificação.</param>
+    /// <param name="comRecurso">Se a fase do resultado admite recurso contra o preliminar.</param>
     // O código que o Wolverine compila antes, com o Host, já cria os serviços originais: aqui ele é gerado de novo, com os trocados.
     internal static WebApplicationFactory<HostAssemblyMarker> Criar(CascadingFixture fixture, bool umaOpcao = false,
         Func<Guid, Task>? antesDeGravar = null, Func<Task>? antesDeAvancarAsRevisoes = null, Func<ConfiguracaoPublicada, ConfiguracaoPublicada>? ajustar = null,
-        bool comBancaDaClassificacao = false) =>
+        bool comBancaDaClassificacao = false, bool comRecurso = false) =>
         fixture.Factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(servicos =>
         {
-            servicos.TrocarServicoDeTeste(ServiceDescriptor.Scoped<IRegistroCodecsEnvelope>(_ => new CodecComCalculo(umaOpcao, ajustar, comBancaDaClassificacao)));
+            servicos.TrocarServicoDeTeste(ServiceDescriptor.Scoped<IRegistroCodecsEnvelope>(_ => new CodecComCalculo(umaOpcao, ajustar, comBancaDaClassificacao, comRecurso)));
             servicos.TrocarServicoDeTeste(ServiceDescriptor.Scoped<IUnidadeDaFaseNaVersaoVigente>(static escopo =>
                 new UnidadesComAFaseAcrescentada(ActivatorUtilities.CreateInstance<UnidadeDaFaseNaVersaoVigente>(escopo), FaseDoResultadoDeTeste.Fase)));
             if (antesDeGravar is not null) TrocarLeitorDoUltimoCalculo(servicos, antesDeGravar);
@@ -97,7 +101,7 @@ internal static class HostComCalculoDeTeste
     }
 
     private sealed class CodecComCalculo(
-        bool umaOpcao, Func<ConfiguracaoPublicada, ConfiguracaoPublicada>? ajustar, bool comBancaDaClassificacao) : IRegistroCodecsEnvelope
+        bool umaOpcao, Func<ConfiguracaoPublicada, ConfiguracaoPublicada>? ajustar, bool comBancaDaClassificacao, bool comRecurso) : IRegistroCodecsEnvelope
     {
         private readonly EnvelopeCodec _publicado = new();
 
@@ -124,9 +128,23 @@ internal static class HostComCalculoDeTeste
 
         private ConfiguracaoPublicada ComCalculo(ConfiguracaoPublicada publicada)
         {
-            ConfiguracaoPublicada comCalculo = ConfiguracaoComCalculoDeTeste.De(publicada, FaseDoResultado(publicada));
+            FaseCronograma fase = FaseDoResultado(publicada);
+            ConfiguracaoPublicada comCalculo = ConfiguracaoComCalculoDeTeste.De(publicada, comRecurso ? FaseDoResultadoDeTeste.ComRecurso(fase) : fase);
+            if (comRecurso) comCalculo = AcrescentarFormularioDoRecurso(comCalculo, fase.Id);
             comCalculo = ajustar?.Invoke(comCalculo) ?? comCalculo;
             return umaOpcao ? ConfiguracaoComCalculoDeTeste.ComUmaOpcao(comCalculo) : comCalculo;
+        }
+
+        private static ConfiguracaoPublicada AcrescentarFormularioDoRecurso(ConfiguracaoPublicada publicada, Guid faseId)
+        {
+            FormularioProcesso formulario = FormularioProcesso.Criar(
+                new FormularioDeclarado(CodigoDoFormulario.Criar("RECURSO_CLASSIFICACAO").Value!, faseId, false),
+                CronogramaDoProcesso.Do(publicada.Cronograma.CronogramaFases), null, FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.Habilitacao)).Value!;
+            ColetaDeclarada coleta = publicada.Coleta;
+            return new(publicada.Cronograma, publicada.Avaliacao, publicada.Vagas, publicada.Exigencias,
+                new ColetaDeclarada(coleta.Campos, coleta.GruposColetados, [.. coleta.Formularios, formulario], coleta.TermosExigidos,
+                    coleta.OpcoesDeclaradas, coleta.RegrasDerivacao, coleta.ReferenciaTemporalDados), publicada.DivulgacaoETaxa, publicada.IdentificadorLegivel)
+            { DatasDeReferenciaDosDados = publicada.DatasDeReferenciaDosDados, DonosDosDadosCalculados = publicada.DonosDosDadosCalculados, Nome = publicada.Nome };
         }
 
         // A designação e o parecer exigem uma banca gravada: a da classificação usa o identificador da banca que homologa as inscrições, cuja

@@ -36,6 +36,7 @@ public sealed class PublicacaoDoAtoDoProcesso(
     IPrazoDeRecursoRepository prazoDeRecursoRepository,
     IPublicacoesDoCalculoRepository publicacoesDoCalculo,
     IResultadosDasAvaliacoesRepository resultadosDasAvaliacoesRepository,
+    IJulgamentosDoDefinitivoRepository julgamentosDoDefinitivo,
     IRegistroDeAtoNormativo registroCentralDeAtos,
     IUnitOfWork unitOfWork)
 {
@@ -135,9 +136,18 @@ public sealed class PublicacaoDoAtoDoProcesso(
             AbrirPrazo(ato.Prazo, registrado.Value!);
             LigarAoCalculo(ato, registrado.Value!);
             GuardarResultados(ato, registrado.Value!.Id);
+            GuardarJulgamentos(ato, registrado.Value.Id);
         }
 
         return registrado;
+    }
+
+    private void GuardarJulgamentos(AtoAPublicar ato, Guid atoId)
+    {
+        if (ato.JulgamentosCompostos.Count == 0) return;
+        Guid? chamadaId = ato.PublicacaoDoItem?.Contexto?.ChamadaId;
+        julgamentosDoDefinitivo.AdicionarVarios([.. ato.JulgamentosCompostos.Select(julgamento =>
+            JulgamentoDoDefinitivo.Criar(atoId, ato.Dados.ProcessoSeletivoId, chamadaId, julgamento.InscricaoId, julgamento.JulgamentoId))]);
     }
 
     private void AbrirPrazo(PrazoAAbrir? prazo, AtoDoProcesso ato)
@@ -188,6 +198,7 @@ public sealed class PublicacaoDoAtoDoProcesso(
         IdentidadeDoNovoAto(ato, versaoDivulgada) with
         {
             PublicacaoDoItem = ato.PublicacaoDoItem,
+            PreliminaresDoDefinitivo = ato.PreliminaresDoDefinitivo,
             AtoCorrigidoId = ato.Dados.AtoCorrigidoId,
             MotivoDaCorrecao = ato.Dados.MotivoDaCorrecao,
             PoliticaDeDivulgacaoConfirmadaPorContaId = ato.PoliticaConfirmadaPorContaId,

@@ -53,7 +53,7 @@ public sealed class PrazoDoResultadoDaClassificacaoEndpointTests(CascadingFixtur
     private static ConfiguracaoPublicada ComRecurso(ConfiguracaoPublicada configuracao)
     {
         RegraRecursoFase recurso = HomologacaoDasInscricoesDeTeste.RegraDeRecurso(FaseDoResultadoDeTeste.Resultado.Id);
-        FaseCronograma fase = FaseDoResultadoDeTeste.ComRecurso("classificacao_especial", CodigoDaFase, recurso);
+        FaseCronograma fase = FaseDoResultadoDeTeste.ComRecurso(FaseDoResultadoDeTeste.Fase, "classificacao_especial", CodigoDaFase, recurso);
         CronogramaDeclarado anterior = configuracao.Cronograma;
         ReferenciaRegra contagem = ReferenciaRegra.De(ConvencaoDeContagemDoPrazo.ExcluiDiaInicial.Codigo(), "v1", new string('a', 64));
         CronogramaDeclarado cronograma = new(anterior.Localidade, contagem, [.. anterior.CronogramaFases.Where(f => f.Id != fase.Id), fase], anterior.ConferenciasDasBancas);

@@ -31,7 +31,7 @@ internal static class DecisaoDeRecursoSobreNotaDeTeste
 {
     internal static async Task<JulgamentoDeRecurso> MontarAsync(CascadingFixture fixture, WebApplicationFactory<HostAssemblyMarker> host,
         Cenario cenario, Guid inscricao, IReadOnlyList<NotaInformadaNaProposta> notas, SentidoDoMotivo sentido,
-        JulgamentoDeRecurso? anterior = null)
+        JulgamentoDeRecurso? anterior = null, RecursoApresentado? apresentado = null)
     {
         await using AsyncServiceScope escopo = host.Services.CreateAsyncScope();
         IServiceProvider servicos = escopo.ServiceProvider;
@@ -42,9 +42,10 @@ internal static class DecisaoDeRecursoSobreNotaDeTeste
         ContextoDasNotasDaProposta contexto = (await servicos.GetRequiredService<LeituraDoContextoDasNotas>()
             .LerAsync(processo, inscricao, agora, default)).ValorEsperado();
         MotivoDeDecisao motivo = await GravarMotivoAsync(servicos, sentido);
-        DecisaoContestada contestada = DecisaoContestada.Criar(LugarDaDecisao.DaFase(FaseDoResultadoDeTeste.Fase.TipoFaseOrigemId),
-            TipoMotivoDeDecisao.Classificacao, alvo: null, chamadaId: null);
+        DecisaoContestada contestada = apresentado?.Decisoes[0].Decisao ?? DecisaoContestada.Criar(
+            LugarDaDecisao.DaFase(FaseDoResultadoDeTeste.Fase.TipoFaseOrigemId), TipoMotivoDeDecisao.Classificacao, alvo: null, chamadaId: null);
         JulgamentoDeRecurso julgamento = anterior?.AbrirSeguinte(agora) ?? JulgamentoDeRecurso.Abrir(processo, inscricao, contestada, agora);
+        if (apresentado is not null) julgamento.Receber(apresentado.Decisoes[0]);
         return Decidir(julgamento, ato, lugares, agora, new(notas), contexto, motivo);
     }
 
@@ -85,7 +86,7 @@ internal static class DecisaoDeRecursoSobreNotaDeTeste
         return julgamento;
     }
 
-    private static AtuacaoNoJulgamento Atuacao(DesignacaoNaBanca[] lugares, FuncaoNaBanca funcao, DateTimeOffset agora)
+    internal static AtuacaoNoJulgamento Atuacao(DesignacaoNaBanca[] lugares, FuncaoNaBanca funcao, DateTimeOffset agora)
     {
         DesignacaoNaBanca pessoa = lugares.Single(d => d.FuncaoNaBanca == funcao && d.RevogadaEm == null);
         ComposicaoDaBanca composicao = new(pessoa.BancaId, lugares, []);

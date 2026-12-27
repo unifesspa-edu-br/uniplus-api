@@ -128,6 +128,7 @@ public static partial class SelecaoMessagingRegistration
     private static void ConfigurarFilaDosEventosDoProcesso(WolverineOptions opts)
     {
         opts.PublishMessage<ProcessoPublicadoEvent>().ToPostgresqlQueue("domain-events");
+        opts.PublishMessage<ResultadoDefinitivoDaChamadaPublicadoEvent>().ToPostgresqlQueue("domain-events");
         opts.ListenToPostgresqlQueue("domain-events");
     }
 

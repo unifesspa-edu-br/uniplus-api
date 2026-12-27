@@ -8,6 +8,7 @@ using Unifesspa.UniPlus.Ingresso.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Services.ResultadoDaChamada;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -28,6 +29,35 @@ public sealed class LocalizacaoDaChamadaTests
     }
 
     private Guid ProdutoId => _habilitacao.Produtos.Single().Id;
+
+    [Fact(DisplayName = "A localização do definitivo traz a chamada, a versão, o produto e os convocados")]
+    public async Task LocalizarDefinitivo_Existente_DevolveDadosDaChamada()
+    {
+        FaseCronograma fase = FaseDeHabilitacaoComDefinitivo();
+        VersaoConfiguracao versao = _cenario.Publicar(new(fase) { VigenteAPartirDe = Publicacao.AddDays(1) });
+        ChamadaPublicadaView chamada = _cenario.Chamar(versao, numero: 2);
+        ConvocacaoView convocado = _cenario.Convocar(chamada);
+        Guid definitivo = fase.Produtos.Single(item => item.Papel == PapelDaPublicacaoPrevista.Definitivo).Id;
+
+        ChamadaDoDefinitivoLocalizada localizada = (await _cenario.Localizacao().LocalizarDefinitivoAsync(
+            _cenario.ProcessoId, fase.Id, chamada.ChamadaId, definitivo, _cenario.Agora, CancellationToken.None)).Value!;
+
+        localizada.Chamada.Should().Be(chamada);
+        localizada.Versao.Congelada.Should().BeSameAs(versao);
+        localizada.Produto.Preliminares.Should().ContainSingle();
+        localizada.Convocados.Should().Equal(convocado);
+        localizada.Origem.ProcessoId.Should().Be(_cenario.ProcessoId);
+    }
+
+    [Fact(DisplayName = "A localização do definitivo recusa produto preliminar sem ler os convocados")]
+    public async Task LocalizarDefinitivo_ProdutoPreliminar_RecusaSemLerConvocados()
+    {
+        Result<ChamadaDoDefinitivoLocalizada> resultado = await _cenario.Localizacao().LocalizarDefinitivoAsync(
+            _cenario.ProcessoId, _habilitacao.Id, _chamada.ChamadaId, ProdutoId, _cenario.Agora, CancellationToken.None);
+
+        resultado.Error.Should().Be(ResultadoDaChamadaErrors.NaoEncontrado());
+        await _cenario.Convocacoes.DidNotReceiveWithAnyArgs().DaChamadaAsync(default, default);
+    }
 
     [Fact(DisplayName = "O resultado encontrado traz a chamada, a versão que ela fixou, o produto e os convocados")]
     public async Task Localizar_Existente_DevolveTudo()

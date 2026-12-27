@@ -5,6 +5,7 @@ using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 
 using Unifesspa.UniPlus.Application.Abstractions.Persistence;
+using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
@@ -29,18 +30,32 @@ internal sealed class CenarioDoJulgamentoEmCurso
     private const string Justificativa = "Justificativa fictícia.";
     private static readonly PessoaDaBanca Autora = new("emissor", "autora");
 
-    private readonly InscricaoDbFixture _fixture;
-    private readonly CenarioDoRecursoGravado _recurso;
+    private readonly Func<UniPlusDbContext> _criarContexto;
+    private readonly IUniPlusEncryptionService _cifra;
+    private readonly IUniPlusBlindIndexService _indice;
+    private readonly CenarioDoRecursoGravado? _recurso;
+    private readonly PrazoDeRecurso _prazo;
     private readonly RecursoApresentado _apresentado;
 
     private CenarioDoJulgamentoEmCurso(InscricaoDbFixture fixture, CenarioDoRecursoGravado recurso, RecursoApresentado apresentado,
         SentidoDoMotivo sentidoDoMotivo)
     {
-        (_fixture, _recurso, _apresentado) = (fixture, recurso, apresentado);
+        (_criarContexto, _cifra, _indice, _recurso, _prazo, _apresentado) =
+            (fixture.CreateDbContext, fixture.Encryption, fixture.BlindIndex, recurso, recurso.Prazo, apresentado);
         Presidencia = Titular("presidencia", FuncaoNaBanca.Presidencia);
         Vice = Titular("vice", FuncaoNaBanca.VicePresidencia);
         Integrante = Titular("integrante", FuncaoNaBanca.Integrante);
         Motivo = MotivoFicticioDeTeste.Novo(apresentado.Decisoes[0].TipoDeDecisao, sentidoDoMotivo);
+    }
+
+    private CenarioDoJulgamentoEmCurso(Func<UniPlusDbContext> criarContexto, IUniPlusEncryptionService cifra,
+        IUniPlusBlindIndexService indice, PrazoDeRecurso prazo, RecursoApresentado apresentado, SentidoDoMotivo? sentido = null)
+    {
+        (_criarContexto, _cifra, _indice, _prazo, _apresentado) = (criarContexto, cifra, indice, prazo, apresentado);
+        Presidencia = Titular("presidencia", FuncaoNaBanca.Presidencia);
+        Vice = Titular("vice", FuncaoNaBanca.VicePresidencia);
+        Integrante = Titular("integrante", FuncaoNaBanca.Integrante);
+        Motivo = MotivoFicticioDeTeste.Novo(apresentado.Decisoes[0].TipoDeDecisao, sentido ?? SentidoQueSeDecide(apresentado.Decisoes[0].TipoDeDecisao));
     }
 
     internal Guid BancaId { get; } = Guid.CreateVersion7();
@@ -53,17 +68,40 @@ internal sealed class CenarioDoJulgamentoEmCurso
     /// <summary>Os itens do edital que a decisão cita; só a desfavorável os admite.</summary>
     internal IReadOnlyList<string> ItensDoEdital { get; set; } = [];
 
-    private DateTimeOffset FimDoPrazo => _recurso.Prazo.FimExclusivo;
+    private DateTimeOffset FimDoPrazo => _prazo.FimExclusivo;
+
+    private CenarioDoRecursoGravado Recurso => _recurso
+        ?? throw new InvalidOperationException("Este cenário não foi montado sobre a base dos recursos gravados.");
+
+    internal static async Task<CenarioDoJulgamentoEmCurso> CriarAsync(Func<UniPlusDbContext> criarContexto,
+        IUniPlusEncryptionService cifra, IUniPlusBlindIndexService indice, PrazoDeRecurso prazo, InscricaoDoRecurso inscricao, Guid fase)
+        => await CriarParaDecisaoAsync(criarContexto, cifra, indice, prazo, inscricao,
+            DecisaoContestada.Criar(LugarDaDecisao.DaFase(fase), TipoMotivoDeDecisao.Classificacao, alvo: null, chamadaId: null));
+
+    internal static async Task<CenarioDoJulgamentoEmCurso> CriarParaDecisaoAsync(Func<UniPlusDbContext> criarContexto,
+        IUniPlusEncryptionService cifra, IUniPlusBlindIndexService indice, PrazoDeRecurso prazo, InscricaoDoRecurso inscricao,
+        DecisaoContestada contestada, SentidoDoMotivo? sentido = null)
+    {
+        RecursoApresentado apresentado = RecursoApresentado.Criar(prazo, inscricao, CenarioDoRecursoGravado.Envio(CenarioDoRecursoGravado.Texto, contestada), prazo.InicioDaAdmissao);
+        CenarioDoJulgamentoEmCurso cenario = new(criarContexto, cifra, indice, prazo, apresentado, sentido);
+        await using UniPlusDbContext contexto = criarContexto();
+        await new RecursosApresentadosRepository(contexto, cifra, indice).AdicionarAsync(apresentado);
+        await contexto.SaveChangesAsync();
+        await contexto.Database.ExecuteSqlRawAsync(cenario.InserirBanca());
+        contexto.Add(cenario.Motivo);
+        await contexto.SaveChangesAsync();
+        return cenario;
+    }
 
     /// <summary>
     /// O recurso contra a decisão do tipo informado e a banca já gravados, ainda sem julgamento, com um motivo do cadastro no
     /// sentido em que a banca vai decidir.
     /// </summary>
     internal static async Task<CenarioDoJulgamentoEmCurso> CriarAsync(
-        InscricaoDbFixture fixture, TipoMotivoDeDecisao tipo, SentidoDoMotivo? sentidoDoMotivo = null)
+        InscricaoDbFixture fixture, TipoMotivoDeDecisao tipo, SentidoDoMotivo? sentidoDoMotivo = null, Guid? chamadaId = null)
     {
         CenarioDoRecursoGravado recurso = await CenarioDoRecursoGravado.CriarAsync(fixture);
-        DecisaoContestada contestada = DecisaoContestada.Criar(LugarDaDecisao.DaFase(Guid.CreateVersion7()), tipo, alvo: null, chamadaId: null);
+        DecisaoContestada contestada = DecisaoContestada.Criar(LugarDaDecisao.DaFase(Guid.CreateVersion7()), tipo, alvo: null, chamadaId);
         RecursoApresentado apresentado = await recurso.GravarAsync(CenarioDoRecursoGravado.Envio(CenarioDoRecursoGravado.Texto, contestada));
         CenarioDoJulgamentoEmCurso cenario = new(fixture, recurso, apresentado, sentidoDoMotivo ?? SentidoQueSeDecide(tipo));
         await recurso.ExecutarAsync(cenario.InserirBanca());
@@ -79,11 +117,11 @@ internal sealed class CenarioDoJulgamentoEmCurso
             ? SentidoDoMotivo.Desfavoravel
             : SentidoDoMotivo.Favoravel;
 
-    internal UniPlusDbContext CriarContexto() => _recurso.CriarContexto();
+    internal UniPlusDbContext CriarContexto() => _criarContexto();
 
-    internal JulgamentosDeRecursoRepository Repositorio(UniPlusDbContext contexto) => new(contexto, _fixture.Encryption, _fixture.BlindIndex);
+    internal JulgamentosDeRecursoRepository Repositorio(UniPlusDbContext contexto) => new(contexto, _cifra, _indice);
 
-    internal Task ExecutarAsync(string sql) => _recurso.ExecutarAsync(sql);
+    internal Task ExecutarAsync(string sql) => Recurso.ExecutarAsync(sql);
 
     /// <summary>Abre o julgamento da decisão recorrida, já encaminhado à banca, e o grava.</summary>
     internal async Task<Guid> AbrirAsync()
@@ -109,7 +147,7 @@ internal sealed class CenarioDoJulgamentoEmCurso
     }
 
     /// <summary>A mesma inscrição recorre da mesma decisão em outro prazo.</summary>
-    internal async Task<RecursoApresentado> RecorrerEmOutroPrazoAsync() => await (await _recurso.EmOutroPrazoAsync())
+    internal async Task<RecursoApresentado> RecorrerEmOutroPrazoAsync() => await (await Recurso.EmOutroPrazoAsync())
         .GravarAsync(CenarioDoRecursoGravado.Envio(CenarioDoRecursoGravado.Texto, _apresentado.Decisoes[0].Decisao));
 
     internal async Task AdicionarAsync(JulgamentoDeRecurso julgamento)
@@ -144,7 +182,7 @@ internal sealed class CenarioDoJulgamentoEmCurso
         (await repositorio.ObterAsync(_apresentado.ProcessoSeletivoId, BancaId, julgamentoId))!;
 
     internal Result<EncaminhamentoDoRecurso> Encaminhar(JulgamentoDeRecurso julgamento) =>
-        Aceito(julgamento.Encaminhar(BancaId, _recurso.Prazo.VersaoConfiguracaoId, FimDoPrazo));
+        Aceito(julgamento.Encaminhar(BancaId, _prazo.VersaoConfiguracaoId, FimDoPrazo));
 
     internal void Propor(JulgamentoDeRecurso julgamento) => Aceito(julgamento.Propor(Atuacao(Presidencia)));
 
@@ -170,7 +208,7 @@ internal sealed class CenarioDoJulgamentoEmCurso
 
     private static Result<T> Aceito<T>(Result<T> resultado)
     {
-        resultado.IsSuccess.Should().BeTrue();
+        resultado.IsSuccess.Should().BeTrue("o ato foi recusado com {0}", resultado.Error?.Code);
         return resultado;
     }
 

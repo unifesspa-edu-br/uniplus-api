@@ -11,14 +11,18 @@ using Unifesspa.UniPlus.Ingresso.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Publicacoes.Contracts;
 using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Commands.AtosDoProcesso;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
+using Unifesspa.UniPlus.Selecao.Application.Queries.ProdutosPrevistos;
 using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Application.Services.Recursos;
 using Unifesspa.UniPlus.Selecao.Application.Services.ResultadoDaChamada;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.ResultadoDaChamada;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
@@ -38,9 +42,9 @@ internal sealed class CenarioDaPublicacaoDoResultadoDaChamada
     private readonly Guid _versaoDivulgadaAtoId = Guid.CreateVersion7();
     private readonly List<FaseDaVersaoPublicada> _fasesVigentes = [];
 
-    internal CenarioDaPublicacaoDoResultadoDaChamada()
+    internal CenarioDaPublicacaoDoResultadoDaChamada(bool comDefinitivo = false)
     {
-        Habilitacao = FaseComBancas(Documental);
+        Habilitacao = comDefinitivo ? FaseDeHabilitacaoComDefinitivo(Documental) : FaseComBancas(Documental);
         Principal = CenarioDaPublicacaoDoProdutoDoEdital.Documento(Habilitacao.Id);
         Usuario.UserId.Returns(ContaId);
         ResponderPeloQueEstaNoBanco();
@@ -52,7 +56,7 @@ internal sealed class CenarioDaPublicacaoDoResultadoDaChamada
     internal Guid ProcessoId => Chamadas.ProcessoId;
     internal BancaRequerida Documental { get; } = BancasDeTeste.DaFase(TipoDeBanca.AnaliseDocumental);
     internal FaseCronograma Habilitacao { get; }
-    internal Guid ProdutoId => Habilitacao.Produtos.Single().Id;
+    internal Guid ProdutoId => Habilitacao.Produtos.Single(p => p.Papel == PapelDaPublicacaoPrevista.Preliminar).Id;
     internal DocumentoAPublicar Principal { get; private set; }
 
     internal IUnidadeDaFaseNaVersaoVigente Fases { get; } = Substitute.For<IUnidadeDaFaseNaVersaoVigente>();
@@ -65,6 +69,9 @@ internal sealed class CenarioDaPublicacaoDoResultadoDaChamada
     internal IUnitOfWork UnitOfWork { get; } = Substitute.For<IUnitOfWork>();
     internal IPublicacoesDoCalculoRepository PublicacoesDoCalculo { get; } = Substitute.For<IPublicacoesDoCalculoRepository>();
     internal IUnidadeDonaDoProcesso Donos { get; } = Substitute.For<IUnidadeDonaDoProcesso>();
+    internal IJulgamentosDeRecurso Julgamentos { get; } = Substitute.For<IJulgamentosDeRecurso>();
+    internal IJulgamentosDoDefinitivoRepository JulgamentosDoDefinitivo { get; } = Substitute.For<IJulgamentosDoDefinitivoRepository>();
+    internal ICifradorDoParecer Cifrador { get; } = Substitute.For<ICifradorDoParecer>();
 
     internal List<AtoDoProcesso> AtosGravados { get; } = [];
     internal List<PrazoDeRecurso> PrazosGravados { get; } = [];
@@ -190,7 +197,36 @@ internal sealed class CenarioDaPublicacaoDoResultadoDaChamada
         Chamadas.Localizacao(), Chamadas.Ciclos,
         new ConferenciaDoResultadoAPublicar(Chamadas.ConferenciaDosImpedimentos(), Usuario));
 
-    private PublicacaoDoAtoDoProcesso Publicacao() => new(Chamadas.Atos, Prazos, PublicacoesDoCalculo, Resultados, Registro, UnitOfWork);
+    internal Task<Result<AtoAPublicar>> PrepararDefinitivoAsync(ChamadaPublicadaView chamada)
+    {
+        return PreparacaoDoDefinitivo().PrepararAsync(PedidoDefinitivo(chamada), Habilitacao.Id, CancellationToken.None);
+    }
+
+    internal Task<Result<AtoAPublicar>> PrepararDefinitivoAsync(PublicarResultadoDefinitivoDaChamadaCommand pedido) =>
+        PreparacaoDoDefinitivo().PrepararAsync(pedido, Habilitacao.Id, CancellationToken.None);
+
+    internal PublicarResultadoDefinitivoDaChamadaCommand PedidoDefinitivo(ChamadaPublicadaView chamada) =>
+        new(ProcessoId, chamada.ChamadaId, Habilitacao.Produtos.Single(p => p.Papel == PapelDaPublicacaoPrevista.Definitivo).Id,
+            "5/2026", DataDoAto, Assinante, Principal.Id, true);
+
+    internal Task<(Result<AtoPublicadoDto> Resposta, IEnumerable<object> Eventos)> EnviarDefinitivoAsync(ChamadaPublicadaView chamada) =>
+        PublicarResultadoDefinitivoDaChamadaCommandHandler.Handle(
+            PedidoDefinitivo(chamada), Chamadas.Processos, Acesso(), PreparacaoDoDefinitivo(), Publicacao(), CancellationToken.None);
+
+    private PreparacaoDaPublicacaoDoDefinitivoDaChamada PreparacaoDoDefinitivo() => new(
+        new ConferenciaDoPedidoDoAto(new ConferenciaDoProcessoDivulgado(Chamadas.Processos, Divulgados),
+            new LeituraDoInstanteDoComando(new RelogioFixo(Chamadas.Agora), Chamadas.Fusos),
+            new ConferenciaDosDocumentosDoAto(Documentos, Chamadas.Atos, new DocumentosUtilizaveisNoAto(Chamadas.Verificador, Donos))),
+        Chamadas.Localizacao(), Chamadas.Ciclos, ConferenciaDosPreliminares(),
+        new ConferenciaDoTipoDoItem(new ConferenciaDoTipoDeAto(Chamadas.Tipos)), Usuario,
+        new JulgamentosDosRecursosDosPreliminares(Prazos, JulgamentosDoDefinitivo));
+
+    internal ConferenciaDosPreliminaresDoDefinitivoDaChamada ConferenciaDosPreliminares() => new(new RecursoContraOsItensPrevistos(
+        Prazos, Chamadas.Vigentes,
+        new DireitoDaPessoaDeRecorrer([new DecisoesDaPessoaNaClassificacao(Substitute.For<IResultadoDaPessoaNaClassificacao>(), Chamadas.Atos)]), Julgamentos));
+
+    private PublicacaoDoAtoDoProcesso Publicacao() => new(Chamadas.Atos, Prazos, PublicacoesDoCalculo, Resultados,
+        JulgamentosDoDefinitivo, Registro, UnitOfWork);
 
     private void ResponderPeloQueEstaNoBanco()
     {

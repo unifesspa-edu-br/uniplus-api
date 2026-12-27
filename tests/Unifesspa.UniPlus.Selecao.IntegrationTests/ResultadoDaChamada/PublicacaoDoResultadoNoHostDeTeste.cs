@@ -19,6 +19,7 @@ using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Commands.AtosDoProcesso;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
@@ -99,6 +100,16 @@ internal sealed class PublicacaoDoResultadoNoHostDeTeste(
     {
         await using AsyncServiceScope escopo = api.Services.CreateAsyncScope();
         DefinirIdentidade(escopo.ServiceProvider, conta);
+        return await escopo.ServiceProvider.GetRequiredService<ICommandBus>().Send(comando);
+    }
+
+    internal async Task<Result<AtoPublicadoDto>> PublicarDefinitivoAsync(Guid chamadaId)
+    {
+        Guid produto = dados.Fase.Produtos.Single(static item => item.Papel == PapelDaPublicacaoPrevista.Definitivo).Id;
+        PublicarResultadoDefinitivoDaChamadaCommand comando = new(
+            dados.Processo.Id, chamadaId, produto, "6/2026", new DateOnly(2026, 2, 11), Assinante, await DocumentoAsync(), true);
+        await using AsyncServiceScope escopo = api.Services.CreateAsyncScope();
+        DefinirIdentidade(escopo.ServiceProvider, ResultadoDaChamadaNoHostDeTeste.PublicaNoCga);
         return await escopo.ServiceProvider.GetRequiredService<ICommandBus>().Send(comando);
     }
 
