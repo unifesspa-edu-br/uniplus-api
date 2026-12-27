@@ -115,6 +115,20 @@ public sealed class JulgamentoDeRecursoNoModeloTests
     public void VotacaoDaDecisao_EOpcional() =>
         ModeloDaSelecao.PropriedadeDaColuna("decisoes_de_recurso", "votacao_id").IsNullable.Should().BeTrue();
 
+    [Theory]
+    [InlineData("votos_do_julgamento", "ux_votos_do_julgamento_ordem_de_registro")]
+    [InlineData("decisoes_de_recurso", "ux_decisoes_de_recurso_ordem_de_registro")]
+    public void OrdemDeRegistro_GeradaNaInsercaoComIndiceUnico(string tabela, string nomeDoIndice)
+    {
+        IProperty propriedade = ModeloDaSelecao.PropriedadeDaColuna(tabela, "ordem_de_registro");
+        IndiceDoModelo indice = ModeloDaSelecao.Indice(tabela, nomeDoIndice);
+
+        propriedade.ValueGenerated.Should().Be(ValueGenerated.OnAdd);
+        propriedade.GetValueGenerationStrategy().Should().Be(Npgsql.EntityFrameworkCore.PostgreSQL.Metadata.NpgsqlValueGenerationStrategy.IdentityAlwaysColumn);
+        Protecao(tabela, "ordem_de_registro").Should().Be(ClassificacaoDeProtecao.Interno);
+        (indice.Unico, indice.Filtro, string.Join(',', indice.Colunas)).Should().Be((true, null, "ordem_de_registro"));
+    }
+
     private static ClassificacaoDeProtecao? Protecao(string tabela, string coluna) =>
         ClassificacaoDeProtecaoNoModelo.Resolver(ModeloDaSelecao.PropriedadeDaColuna(tabela, coluna));
 

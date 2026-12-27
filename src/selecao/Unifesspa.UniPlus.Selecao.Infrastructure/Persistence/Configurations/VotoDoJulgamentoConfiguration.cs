@@ -65,6 +65,9 @@ internal sealed class VotoDoJulgamentoConfiguration : IEntityTypeConfiguration<V
         builder.Property(voto => voto.RegistradoPorContaId).HasMaxLength(PessoaDaBanca.MaximoDeCaracteres).IsRequired()
             .ClassificaComo(ClassificacaoDeProtecao.Pessoal).HasComment("Conta de quem votou.");
         builder.Property(voto => voto.RegistradoEm).HasComment("Instante do registro.");
+        builder.Property(voto => voto.OrdemDeRegistro).UseIdentityAlwaysColumn().ValueGeneratedOnAdd()
+            .HasComment("Ordem atribuída pelo banco ao registro do voto.");
+        builder.HasIndex(voto => voto.OrdemDeRegistro).IsUnique().HasDatabaseName("ux_votos_do_julgamento_ordem_de_registro");
     }
 
     private static void ConfigurarDesignacoes(EntityTypeBuilder<VotoDoJulgamento> builder)

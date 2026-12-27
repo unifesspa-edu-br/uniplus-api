@@ -43,6 +43,9 @@ public sealed class DecisaoDeRecurso : IForensicEntity
     public string DecididaPorContaId { get; private init; } = null!;
     public DateTimeOffset DecididaEm { get; private init; }
 
+    /// <summary>Ordem atribuída pelo banco ao registro da decisão.</summary>
+    public long OrdemDeRegistro { get; private set; }
+
     private (SentidoDoMotivo Sentido, Guid MotivoId, Guid? AtoQueAtendeuId, IReadOnlyList<string> ItensDoEdital) Resultado =>
         _resultado ?? throw new InvalidOperationException($"O resultado da decisão {Id} não foi decifrado.");
 

@@ -50,6 +50,22 @@ public sealed class FormaDoResultadoNoBancoTests(InscricaoDbFixture fixture) : I
         votos.Select(static voto => voto.ResultadoCifrado!.Length).Distinct().Should().ContainSingle();
     }
 
+    [Fact]
+    public async Task Votos_NoMesmoInstante_ListadosNaOrdemEmQueForamGravados()
+    {
+        (CenarioDoJulgamentoEmCurso cenario, Guid id) = await AbertoAsync(TipoMotivoDeDecisao.AnaliseDocumental);
+        Guid primeiroId = Guid.Parse("ffffffff-ffff-7fff-bfff-ffffffffffff");
+        Guid segundoId = Guid.Parse("00000000-0000-7000-8000-000000000001");
+        await GravarVotoAsync(cenario, id, cenario.Presidencia, primeiroId, Favoravel);
+        await GravarVotoAsync(cenario, id, cenario.Integrante, segundoId, Desfavoravel);
+
+        IReadOnlyList<VotoDoJulgamento> votos = (await cenario.LerAsync(id)).PropostaAtual!.Votos;
+
+        votos.Select(static voto => voto.Id).Should().Equal(primeiroId, segundoId);
+        votos.Select(static voto => voto.RegistradoEm).Distinct().Should().ContainSingle();
+        votos[0].OrdemDeRegistro.Should().BeLessThan(votos[1].OrdemDeRegistro);
+    }
+
     [Fact(DisplayName = "O resultado cifrado copiado de outro voto é recusado na leitura")]
     public async Task ConteudoDeOutroVoto_FalhaNaLeitura()
     {
@@ -105,6 +121,18 @@ public sealed class FormaDoResultadoNoBancoTests(InscricaoDbFixture fixture) : I
         await using UniPlusDbContext contexto = cenario.CriarContexto();
         JulgamentoDeRecurso julgamento = await cenario.ObterAsync(cenario.Repositorio(contexto), id);
         cenario.Votar(julgamento, cenario.Integrante, Desfavoravel);
+        await contexto.SaveChangesAsync();
+    }
+
+    private static async Task GravarVotoAsync(CenarioDoJulgamentoEmCurso cenario, Guid id, DesignacaoNaBanca pessoa, Guid votoId, SentidoDoMotivo sentido)
+    {
+        await using UniPlusDbContext contexto = cenario.CriarContexto();
+        var repositorio = cenario.Repositorio(contexto);
+        JulgamentoDeRecurso julgamento = await cenario.ObterAsync(repositorio, id);
+        cenario.Votar(julgamento, pessoa, sentido);
+        VotoDoJulgamento voto = julgamento.PropostaAtual!.Votos.Single(voto => voto.OrdemDeRegistro == 0);
+        contexto.Entry(voto).Property(static voto => voto.Id).CurrentValue = votoId;
+        await repositorio.PrepararGravacaoAsync(julgamento);
         await contexto.SaveChangesAsync();
     }
 
