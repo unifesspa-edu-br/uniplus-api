@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.Services.Recursos;
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Selecao.Application.Services.Comprovantes;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
 
 /// <summary>
@@ -19,8 +20,9 @@ public sealed class ConferenciaDosDocumentosNaoAceitos(DocumentosAReenviarDaPess
         }
 
         DocumentosRecusados faltam = await FaltamAsync(pedido, cancellationToken).ConfigureAwait(false);
+        // A mensagem de recusa não deve conter o nome da pessoa.
         IReadOnlyDictionary<(string Grupo, string OcorrenciaId), string> titulos = await integrantes
-            .TitulosDosAsync(pedido.Situacao.Resultado, pedido.Inscricao.Id, faltam, cancellationToken).ConfigureAwait(false);
+            .TitulosDosAsync(pedido.Situacao.Resultado, pedido.Inscricao.Id, faltam, VisaoDoComprovante.Unidade, cancellationToken).ConfigureAwait(false);
 
         return RecusasDoRecursoApresentado.DosDocumentosNaoAnexados([.. faltam.Documentos.Select(recusado =>
             (recusado.Documento, IntegrantesDaFamiliaNaChamada.TituloDoDocumento(recusado, titulos)))]);

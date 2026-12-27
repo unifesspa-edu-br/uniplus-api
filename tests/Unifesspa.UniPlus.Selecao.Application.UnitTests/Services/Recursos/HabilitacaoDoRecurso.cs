@@ -37,6 +37,8 @@ internal sealed class HabilitacaoDoRecurso : IRegistroCodecsEnvelope
     internal const string PrimeiraPessoa = "membro-1";
     internal const string SegundaPessoa = "membro-2";
     internal const string Grupo = "COMPOSICAO_FAMILIAR";
+    internal const string NomeDoFamiliar = "NOME_MEMBRO_FAMILIA";
+    internal const string NomeInventado = "Zunilda Exemplo";
     internal const int TamanhoMaximo = 4096;
 
     private static readonly Guid FaseDeEnvio = Guid.Parse("01a30000-0000-7000-8000-0000000000f0");
@@ -47,6 +49,7 @@ internal sealed class HabilitacaoDoRecurso : IRegistroCodecsEnvelope
     private readonly bool _semEnvio;
     private readonly bool _retificada;
     private readonly bool _porBanca;
+    private readonly bool? _nomeIdentificador;
     private Guid _atoId;
     private readonly BancaRequerida _banca = EditalComAnaliseDocumentalDeTeste.Banca(0);
     private readonly FaseCronograma _fase;
@@ -67,10 +70,11 @@ internal sealed class HabilitacaoDoRecurso : IRegistroCodecsEnvelope
     /// <param name="comOCandidato">Verdadeiro quando a composição familiar inclui a própria pessoa, que é a primeira ocorrência.</param>
     internal HabilitacaoDoRecurso(
         bool encaminhada = true, bool semEnvio = false, bool retificada = false, bool porBanca = false, bool comOCandidato = false,
-        bool segundaPessoaAceita = false)
+        bool segundaPessoaAceita = false, bool? nomeIdentificador = null)
     {
         _comOCandidato = comOCandidato;
-        _edital = new(coleta => ComGrupoFamiliar(coleta, comOCandidato), Acrescentar);
+        _nomeIdentificador = nomeIdentificador;
+        _edital = new(coleta => ComGrupoFamiliar(coleta, comOCandidato, nomeIdentificador), Acrescentar);
         _encaminhada = encaminhada && !semEnvio;
         _semEnvio = semEnvio;
         _retificada = retificada;
@@ -224,11 +228,19 @@ internal sealed class HabilitacaoDoRecurso : IRegistroCodecsEnvelope
         };
         PreenchimentoDoCandidato preenchimento = PreenchimentoDoCandidato.Criar(
             OpcoesDeCursoDaInscricao.Reidratar(null, null), new Dictionary<string, JsonElement>(), grupos, []);
+        preenchimento = ComNomeProtegido(preenchimento);
 
         return ComprovanteInscricao.EmitirDaConvocacao(inscricaoId, "000123", CenarioDoRecurso.PublicadoEm, preenchimento,
             new Dictionary<string, JsonElement>(), [],
             new ConvocacaoDoComprovante(ConvocacaoId, "habilitacao", Guid.CreateVersion7(), new("AC", "Ampla concorrência"), null));
     }
+
+    private PreenchimentoDoCandidato ComNomeProtegido(PreenchimentoDoCandidato preenchimento) => _nomeIdentificador == true
+        ? preenchimento.ComRespostasSensiveis(new Dictionary<string, JsonElement>
+        {
+            [new CodigoDoDadoNaOcorrencia(Grupo, PrimeiraPessoa, NomeDoFamiliar).Codigo] = JsonSerializer.SerializeToElement(NomeInventado),
+        })
+        : preenchimento;
 
     private static ConfiguracaoPublicada SemODocumentoDeIdentidade(ConfiguracaoPublicada configuracao) => new(
         configuracao.Cronograma, configuracao.Avaliacao, configuracao.Vagas,
@@ -239,9 +251,9 @@ internal sealed class HabilitacaoDoRecurso : IRegistroCodecsEnvelope
 
     private Dictionary<string, JsonElement> RespostasDaPrimeira() => _comOCandidato
         ? new() { [CandidatoComoMembro.DadoParentesco] = JsonSerializer.SerializeToElement(CandidatoComoMembro.ProprioCandidato) }
-        : [];
+        : _nomeIdentificador == false ? new() { [NomeDoFamiliar] = JsonSerializer.SerializeToElement(NomeInventado) } : [];
 
-    private static ColetaDeclarada ComGrupoFamiliar(ColetaDeclarada coleta, bool comOCandidato)
+    private static ColetaDeclarada ComGrupoFamiliar(ColetaDeclarada coleta, bool comOCandidato, bool? nomeIdentificador)
     {
         FormularioProcesso doRecurso = coleta.Formularios.Single(
             static formulario => formulario.Codigo.Valor == RecursoContraAClassificacaoDoPsr.Formulario);
@@ -251,12 +263,18 @@ internal sealed class HabilitacaoDoRecurso : IRegistroCodecsEnvelope
             new RegrasDoCampo(null, comOCandidato ? Obrigatoriedade.Sempre : Obrigatoriedade.Nunca, [], null), ProtecaoDoDadoDeTeste.Copia(), doRecurso).Value!;
         GrupoColetado familia = GrupoColetado.Criar(
             Grupo, 900, paginaCodigo: null, "Composição familiar", new OcorrenciasDoGrupo(comOCandidato ? 1 : 0, 5, comOCandidato),
-            new ExibicaoEObrigatoriedade(null, Obrigatoriedade.Nunca), [campo]).Value!;
+            new ExibicaoEObrigatoriedade(null, Obrigatoriedade.Nunca),
+            nomeIdentificador is null ? [campo] : [campo, CampoDoNome(doRecurso, nomeIdentificador.Value)]).Value!;
 
         return ColetaDeclarada.ComOpcoesDosDados(
             coleta.OpcoesDosDados, coleta.Campos, [.. coleta.GruposColetados, familia], coleta.Formularios, coleta.TermosExigidos,
             coleta.RegrasDerivacao, coleta.ReferenciaTemporalDados);
     }
+
+    private static DadoColetado CampoDoNome(FormularioProcesso formulario, bool identificador) => DadoColetado.Criar(
+        NomeDoFamiliar, 1, null, new ApresentacaoDoCampo("Nome", TipoDeCampo.Texto, null, false),
+        new RegrasDoCampo(null, Obrigatoriedade.Nunca, [], null),
+        ProtecaoDoDadoDeTeste.Copia(identificador ? "IDENTIFICADOR" : "PESSOAL", formato: "LIVRE"), formulario).Value!;
 
     private Guid PrepararParecer()
     {
