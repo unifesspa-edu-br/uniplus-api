@@ -103,6 +103,12 @@ Quem o recebe vê o número da inscrição, o nome e a situação das pessoas co
 concessão exigem também a aprovação do Representante do controlador. Quem solicita e quem aprova avaliam se a pessoa tem outros perfis ou
 integra banca.
 
+O perfil «Julgamento de recursos» também é novo, com alcance de unidade, e o roteiro `criar` o cria como os demais. Ele reúne julgar
+e presidir o julgamento dos recursos: quem conduz o julgamento é decidido pela designação na banca, não pelo perfil. Conduzem a
+presidência e a vice-presidência, inclusive por substituto, e o vice não depende de substituição registrada. Julgar é de dado
+pessoal sensível, e presidir, de dado pessoal, então o Representante do controlador também aprova. A aprovação precisa estar feita antes do primeiro julgamento de
+recursos, para a banca de recurso ter o acesso.
+
 ## Aprovação pela tela
 
 As versões pendentes entram em vigor quando o outro gestor de acessos as aprova pela tela de perfis. Nos perfis com

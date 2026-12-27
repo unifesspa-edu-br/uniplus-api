@@ -1,0 +1,87 @@
+namespace Unifesspa.UniPlus.Selecao.IntegrationTests.Recursos;
+
+using AwesomeAssertions;
+
+using NSubstitute;
+
+using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
+using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Kernel.Pagination;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
+
+using Pagina = (System.Collections.Generic.IReadOnlyList<Unifesspa.UniPlus.Selecao.Domain.Entities.JulgamentoDeRecurso> Itens,
+    (string SortKey, System.Guid Id)? Anterior, (string SortKey, System.Guid Id)? Proximo);
+
+/// <summary>Os julgamentos da banca: aqueles do processo cujo último encaminhamento é dela, decididos ou não.</summary>
+[Trait("Category", "Integration")]
+public sealed class JulgamentosDaBancaNoBancoTests(ProcessoSeletivoDbFixture fixture) : IClassFixture<ProcessoSeletivoDbFixture>
+{
+    [Fact(DisplayName = "Entram o pendente e o decidido da banca, e não entram o que aguarda banca, o de outra banca e o de outro processo")]
+    public async Task SoOsDaBancaNoProcesso()
+    {
+        await using CenarioDeDesignacaoParaAutorizacao cenario = await CenarioDeDesignacaoParaAutorizacao.CriarAsync(fixture);
+        await using CenarioDeDesignacaoParaAutorizacao outro = await CenarioDeDesignacaoParaAutorizacao.CriarAsync(fixture);
+        Guid banca = cenario.Banca.BancaId;
+        JulgamentoDeRecurso pendente = await RecursoEncaminhadoNoBanco.GravarAsync(cenario, banca);
+        JulgamentoDeRecurso decidido = await RecursoEncaminhadoNoBanco.GravarAsync(cenario, banca);
+        await RecursoEncaminhadoNoBanco.DecidirAsync(cenario.Contexto, decidido);
+        await RecursoEncaminhadoNoBanco.GravarAsync(cenario);
+        await RecursoEncaminhadoNoBanco.GravarAsync(cenario, (await cenario.BancaDaEtapaAsync()).BancaId);
+        await RecursoEncaminhadoNoBanco.GravarAsync(outro, outro.Banca.BancaId);
+
+        Pagina pagina = await ListarAsync(cenario.ProcessoId, banca);
+
+        pagina.Itens.Select(static julgamento => julgamento.Id).Should().Equal(pendente.Id, decidido.Id);
+        pagina.Itens.Select(static julgamento => julgamento.Decisao is not null).Should().Equal(false, true);
+    }
+
+    [Fact(DisplayName = "O recurso encaminhado de novo sai da banca anterior e entra na nova, com os dois encaminhamentos")]
+    public async Task EncaminhadoDeNovo_SoNaUltimaBanca()
+    {
+        await using CenarioDeDesignacaoParaAutorizacao cenario = await CenarioDeDesignacaoParaAutorizacao.CriarAsync(fixture);
+        Guid anterior = cenario.Banca.BancaId;
+        Guid ultima = (await cenario.BancaDaEtapaAsync()).BancaId;
+        JulgamentoDeRecurso julgamento = await RecursoEncaminhadoNoBanco.GravarAsync(cenario, anterior, ultima);
+
+        (await ListarAsync(cenario.ProcessoId, anterior)).Itens.Should().BeEmpty();
+        JulgamentoDeRecurso lido = (await ListarAsync(cenario.ProcessoId, ultima)).Itens.Should().ContainSingle().Subject;
+        lido.Id.Should().Be(julgamento.Id);
+        (lido.EncaminhamentoAtual?.BancaId).Should().Be(ultima);
+        lido.Encaminhamentos.Should().HaveCount(2);
+    }
+
+    [Fact(DisplayName = "A lista se percorre por cursor nos dois sentidos, na ordem do identificador")]
+    public async Task Paginacao_NosDoisSentidos()
+    {
+        await using CenarioDeDesignacaoParaAutorizacao cenario = await CenarioDeDesignacaoParaAutorizacao.CriarAsync(fixture);
+        Guid banca = cenario.Banca.BancaId;
+        JulgamentoDeRecurso primeiro = await RecursoEncaminhadoNoBanco.GravarAsync(cenario, banca);
+        JulgamentoDeRecurso segundo = await RecursoEncaminhadoNoBanco.GravarAsync(cenario, banca);
+        JulgamentoDeRecurso terceiro = await RecursoEncaminhadoNoBanco.GravarAsync(cenario, banca);
+
+        Pagina inicio = await ListarAsync(cenario.ProcessoId, banca, limite: 2);
+        Pagina fim = await ListarAsync(cenario.ProcessoId, banca, limite: 2, continuacao: inicio.Proximo);
+        Pagina volta = await ListarAsync(cenario.ProcessoId, banca, limite: 2, continuacao: fim.Anterior, direcao: PaginationDirection.Prev);
+
+        inicio.Itens.Select(static julgamento => julgamento.Id).Should().Equal(primeiro.Id, segundo.Id);
+        fim.Itens.Select(static julgamento => julgamento.Id).Should().Equal(terceiro.Id);
+        fim.Proximo.Should().BeNull();
+        volta.Itens.Select(static julgamento => julgamento.Id).Should().Equal(primeiro.Id, segundo.Id);
+    }
+
+    /// <summary>Lê em um contexto próprio e exige que nada seja decifrado nem fique rastreado.</summary>
+    private async Task<Pagina> ListarAsync(Guid processoId, Guid bancaId, int limite = 10, (string SortKey, Guid Id)? continuacao = null,
+        PaginationDirection direcao = PaginationDirection.Next)
+    {
+        await using UniPlusDbContext contexto = fixture.CreateDbContext();
+        IUniPlusEncryptionService cifra = Substitute.For<IUniPlusEncryptionService>();
+        Pagina pagina = await new JulgamentosDeRecursoRepository(contexto, cifra, Substitute.For<IUniPlusBlindIndexService>())
+            .ListarDaBancaAsync(processoId, bancaId, continuacao?.SortKey, continuacao?.Id, limite, direcao);
+
+        cifra.ReceivedCalls().Should().BeEmpty();
+        contexto.ChangeTracker.Entries().Should().BeEmpty();
+        return pagina;
+    }
+}

@@ -16,16 +16,21 @@ internal static class BancasDeTeste
     /// <summary>Maioria simples, 3 titulares, quórum 2, a presidência desempata e encerra no quórum.</summary>
     public static RegraDeDeliberacao Regra() => Regra(integrantes: 3, quorum: 2);
 
-    public static RegraDeDeliberacao Regra(int integrantes, int quorum) =>
+    public static RegraDeDeliberacao Regra(int integrantes, int quorum) => Regra(integrantes, quorum, EncerramentoDaVotacao.PresidenciaNoQuorum);
+
+    /// <summary>Maioria simples, 3 titulares, e a votação se encerra com o voto de todos.</summary>
+    public static RegraDeDeliberacao RegraComVotoDeTodos() => Regra(integrantes: 3, quorum: 3, EncerramentoDaVotacao.TodosOsTitulares);
+
+    private static RegraDeDeliberacao Regra(int integrantes, int quorum, EncerramentoDaVotacao encerramento) =>
         RegraDeDeliberacao.Criar(new DeclaracaoDaDeliberacao(
             ModoDeDeliberacao.ColegiadaComVotacao.Codigo(), integrantes, Suplentes: 0, new(quorum,
             CriterioDeVotacao.MaioriaSimples.Codigo(),
             integrantes > 1 ? DesempateDaVotacao.VotoDaPresidencia.Codigo() : null,
-            EncerramentoDaVotacao.PresidenciaNoQuorum.Codigo(), SemUnanimidade: null))).Value!;
+            encerramento.Codigo(), SemUnanimidade: null))).Value!;
 
     /// <summary>A banca de análise de recursos da fase, com a regra de deliberação declarada.</summary>
-    public static BancaRequerida DeRecursosDaFase() =>
-        BancaRequerida.Criar(Chave(TipoDeBanca.AnaliseDeRecursos), TiposDeBancaCopiadosDeTeste.DeRecursos(OrigemDoTipoDeRecursos), [], Regra());
+    public static BancaRequerida DeRecursosDaFase(RegraDeDeliberacao? regra = null) =>
+        BancaRequerida.Criar(Chave(TipoDeBanca.AnaliseDeRecursos), TiposDeBancaCopiadosDeTeste.DeRecursos(OrigemDoTipoDeRecursos), [], regra ?? Regra());
 
     /// <summary>A banca de análise de recursos de 2ª instância da fase, com a regra de deliberação declarada.</summary>
     public static BancaRequerida DeSegundaInstanciaDaFase() =>

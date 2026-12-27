@@ -1,0 +1,34 @@
+namespace Unifesspa.UniPlus.Selecao.API.Errors;
+
+using Unifesspa.UniPlus.Infrastructure.Core.Errors;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos.Julgamento;
+
+/// <summary>
+/// As recusas de consultar um julgamento de recurso, votar, encerrar a votação, devolver a proposta e decidir. As do voto e da
+/// contagem que a votação da avaliação também faz são registradas em <see cref="ErrosDaVotacaoDaBanca"/>.
+/// </summary>
+internal static class ErrosDoJulgamentoDeRecurso
+{
+    internal static IEnumerable<KeyValuePair<string, DomainErrorMapping>> Mapeamentos() =>
+    [
+        new(JulgamentoDeRecursoErrorCodes.JulgamentoNaoEncontrado, new DomainErrorMapping(StatusCodes.Status404NotFound, JulgamentoDeRecursoErrorCodes.JulgamentoNaoEncontrado, "Julgamento não encontrado")),
+        new(JulgamentoDeRecursoErrorCodes.DeliberacaoNaoSuportada, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, JulgamentoDeRecursoErrorCodes.DeliberacaoNaoSuportada, "Forma de decisão ainda não disponível")),
+        new(JulgamentoDeRecursoErrorCodes.PrazoEmCurso, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, JulgamentoDeRecursoErrorCodes.PrazoEmCurso, "Prazo de recurso em curso")),
+        new(JulgamentoDeRecursoErrorCodes.JulgamentoConcluido, new DomainErrorMapping(StatusCodes.Status409Conflict, JulgamentoDeRecursoErrorCodes.JulgamentoConcluido, "Julgamento já decidido")),
+        new(JulgamentoDeRecursoErrorCodes.VotoSemProposta, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, JulgamentoDeRecursoErrorCodes.VotoSemProposta, "Julgamento sem proposta")),
+        new(JulgamentoDeRecursoErrorCodes.PropostaMudou, new DomainErrorMapping(StatusCodes.Status409Conflict, JulgamentoDeRecursoErrorCodes.PropostaMudou, "A proposta mudou")),
+        new(JulgamentoDeRecursoErrorCodes.VotacaoEncerrada, new DomainErrorMapping(StatusCodes.Status409Conflict, JulgamentoDeRecursoErrorCodes.VotacaoEncerrada, "Votação encerrada")),
+        new(JulgamentoDeRecursoErrorCodes.VotacaoSemMaioria, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, JulgamentoDeRecursoErrorCodes.VotacaoSemMaioria, "Votação sem resultado")),
+        .. DaDecisao(),
+    ];
+
+    private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> DaDecisao() =>
+    [
+        new(JulgamentoDeRecursoErrorCodes.VotacaoEmCurso, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, JulgamentoDeRecursoErrorCodes.VotacaoEmCurso, "Votação ainda aberta")),
+        new(JulgamentoDeRecursoErrorCodes.DeferimentoSemMelhora, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, JulgamentoDeRecursoErrorCodes.DeferimentoSemMelhora, "Proposta que não melhora o resultado")),
+        new(JulgamentoDeRecursoErrorCodes.MotivoNaoInformado, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, JulgamentoDeRecursoErrorCodes.MotivoNaoInformado, "Motivo não informado")),
+        new(JulgamentoDeRecursoErrorCodes.MotivoNaoAceito, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, JulgamentoDeRecursoErrorCodes.MotivoNaoAceito, "Motivo não aceito")),
+        new(JulgamentoDeRecursoErrorCodes.MotivoIncoerente, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, JulgamentoDeRecursoErrorCodes.MotivoIncoerente, "Motivo incompatível com o resultado")),
+        new(JulgamentoDeRecursoErrorCodes.JustificativaInvalida, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, JulgamentoDeRecursoErrorCodes.JustificativaInvalida, "Justificativa inválida")),
+    ];
+}

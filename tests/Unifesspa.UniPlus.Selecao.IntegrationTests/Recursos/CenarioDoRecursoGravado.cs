@@ -9,6 +9,7 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
@@ -26,10 +27,13 @@ internal sealed class CenarioDoRecursoGravado
     internal const string Texto = "Peço a revisão da nota de redação usada no cálculo.";
 
     private readonly InscricaoDbFixture _fixture;
+    private readonly CenarioDasPublicacoesComContexto _processo;
 
-    private CenarioDoRecursoGravado(InscricaoDbFixture fixture, PrazoDeRecurso prazo, InscricaoDoRecurso inscricao)
+    private CenarioDoRecursoGravado(
+        InscricaoDbFixture fixture, CenarioDasPublicacoesComContexto processo, PrazoDeRecurso prazo, InscricaoDoRecurso inscricao)
     {
         _fixture = fixture;
+        _processo = processo;
         Prazo = prazo;
         Inscricao = inscricao;
     }
@@ -46,14 +50,32 @@ internal sealed class CenarioDoRecursoGravado
 
     internal static async Task<CenarioDoRecursoGravado> CriarAsync(InscricaoDbFixture fixture)
     {
-        PrazoDeRecurso prazo = await PrazoAbertoAsync(fixture);
-        Inscricao inscricao = CenarioDaInscricaoGravada.NovaInscricao(PersonasDeTeste.FernandaDrumond, prazo.ProcessoSeletivoId);
+        CenarioDasPublicacoesComContexto processo = new();
+        await using (NpgsqlConnection conexao = await AbrirAsync(fixture)) { await processo.PrepararSemBancaAsync(conexao); }
+        return await NoProcessoAsync(fixture, processo, PersonasDeTeste.FernandaDrumond);
+    }
+
+    /// <summary>A inscrição da pessoa em um processo já gravado, com um prazo de recurso aberto pela versão informada nele.</summary>
+    internal static async Task<CenarioDoRecursoGravado> NoProcessoAsync(InscricaoDbFixture fixture, CenarioDasPublicacoesComContexto processo, Cpf pessoa) =>
+        new(fixture, processo, await PrazoAbertoAsync(fixture, processo), await InscreverAsync(fixture, processo.Processo, pessoa));
+
+    /// <summary>O mesmo prazo de recurso, com a inscrição de outra pessoa.</summary>
+    internal async Task<CenarioDoRecursoGravado> ComOutraPessoaAsync(Cpf pessoa) =>
+        new(_fixture, _processo, Prazo, await InscreverAsync(_fixture, _processo.Processo, pessoa));
+
+    private static async Task<InscricaoDoRecurso> InscreverAsync(InscricaoDbFixture fixture, Guid processoId, Cpf pessoa)
+    {
+        Inscricao inscricao = CenarioDaInscricaoGravada.NovaInscricao(pessoa, processoId, conta: $"conta-{Guid.NewGuid():N}");
         string numero = Guid.NewGuid().ToString("N")[..12];
-        ComprovanteInscricao comprovante = CenarioDaInscricaoGravada.Enviar(inscricao, numero).Value!;
+        ComprovanteInscricao comprovante = CenarioDaInscricaoGravada.Enviar(inscricao, numero).ValorEsperado();
         await new CenarioDaInscricaoGravada(fixture).GravarAsync(inscricao, comprovante);
 
-        return new(fixture, prazo, new(inscricao.Id, numero, comprovante.Id));
+        return new(inscricao.Id, numero, comprovante.Id);
     }
+
+    /// <summary>A mesma inscrição, com outro prazo de recurso aberto no processo.</summary>
+    internal async Task<CenarioDoRecursoGravado> EmOutroPrazoAsync() =>
+        new(_fixture, _processo, await PrazoAbertoAsync(_fixture, _processo), Inscricao);
 
     internal static EnvioDoRecurso Envio(string texto = Texto, params DecisaoContestada[] decisoes) => new(
         decisoes.Length > 0 ? decisoes : [Classificacao],
@@ -81,10 +103,26 @@ internal sealed class CenarioDoRecursoGravado
         return recurso;
     }
 
+    internal async Task AcrescentarVersaoAsync(RecursoApresentado recurso, EnvioDoRecurso envio)
+    {
+        VersaoDoRecurso versao = Alterar(recurso, envio);
+        await using UniPlusDbContext contexto = CriarContexto();
+        await Repositorio(contexto).AcrescentarVersaoAsync(recurso, versao);
+        await contexto.SaveChangesAsync();
+    }
+
     internal async Task<RecursoApresentado> LerAsync()
     {
         await using UniPlusDbContext contexto = CriarContexto();
         return (await Repositorio(contexto).ObterAsync(Inscricao.Id, Prazo.Id))!;
+    }
+
+    /// <summary>Grava uma banca no processo, para o encaminhamento poder apontar para ela.</summary>
+    internal async Task<Guid> GravarBancaAsync()
+    {
+        Guid banca = Guid.CreateVersion7();
+        await ExecutarAsync(_processo.InserirBancaRetirada(banca));
+        return banca;
     }
 
     internal async Task ExecutarAsync(string sql)
@@ -102,12 +140,10 @@ internal sealed class CenarioDoRecursoGravado
     private static DecisaoContestada DaFase(TipoMotivoDeDecisao tipo) =>
         DecisaoContestada.Criar(LugarDaDecisao.DaFase(Guid.CreateVersion7()), tipo, alvo: null, chamadaId: null);
 
-    private static async Task<PrazoDeRecurso> PrazoAbertoAsync(InscricaoDbFixture fixture)
+    private static async Task<PrazoDeRecurso> PrazoAbertoAsync(InscricaoDbFixture fixture, CenarioDasPublicacoesComContexto processo)
     {
-        CenarioDasPublicacoesComContexto processo = new();
         Guid ato = Guid.NewGuid();
         await using NpgsqlConnection conexao = await AbrirAsync(fixture);
-        await processo.PrepararSemBancaAsync(conexao);
         await CenarioDasPublicacoesComContexto.ExecutarAsync(conexao, processo.InserirAto(ato) + $"""
             INSERT INTO selecao.prazos_de_recurso
                 (id, processo_seletivo_id, ato_id, versao_configuracao_id, inicio_da_admissao, inicio_da_contagem, fim_exclusivo)

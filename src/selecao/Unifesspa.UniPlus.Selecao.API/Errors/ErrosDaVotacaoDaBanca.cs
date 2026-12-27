@@ -13,7 +13,7 @@ internal static class ErrosDaVotacaoDaBanca
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> DoVoto() =>
     [
         Mapeamento(VotacaoDaBancaErrorCodes.SentidoInvalido, StatusCodes.Status422UnprocessableEntity, "Sentido do voto inválido"),
-        Mapeamento(VotacaoDaBancaErrorCodes.SemLugar, StatusCodes.Status422UnprocessableEntity, "Você não vota nesta avaliação"),
+        Mapeamento(VotacaoDaBancaErrorCodes.SemLugar, StatusCodes.Status422UnprocessableEntity, "Você não vota nesta banca"),
         Mapeamento(VotacaoDaBancaErrorCodes.LugarJaVotou, StatusCodes.Status409Conflict, "O voto deste lugar já foi registrado"),
         Mapeamento(VotacaoDaBancaErrorCodes.VotoRepetido, StatusCodes.Status409Conflict, "O voto é igual ao já registrado"),
         Mapeamento(VotacaoDaBancaErrorCodes.NumeroEncerrado, StatusCodes.Status409Conflict, "A votação informada não está valendo"),
