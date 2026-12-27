@@ -8,6 +8,14 @@ using ValueObjects;
 /// </summary>
 public interface IInscritosDaEdicaoDoEnem
 {
+    /// <summary>Edições escolhidas por uma inscrição enviada.</summary>
+    Task<IReadOnlyList<string>> ListarEdicoesDaInscricaoAsync(
+        Guid processoSeletivoId, Guid inscricaoId, CancellationToken cancellationToken = default);
+
+    /// <summary>Cursos escolhidos por uma inscrição enviada.</summary>
+    Task<IReadOnlyList<Guid>> ListarCursosDaInscricaoAsync(
+        Guid processoSeletivoId, Guid inscricaoId, CancellationToken cancellationToken = default);
+
     /// <summary>As inscrições da edição, identificadas pelo índice cego do CPF, sem decifrar nada.</summary>
     Task<IReadOnlyList<InscritoDaEdicao>> ListarAsync(
         Guid processoSeletivoId, string edicaoCodigo, CancellationToken cancellationToken = default);

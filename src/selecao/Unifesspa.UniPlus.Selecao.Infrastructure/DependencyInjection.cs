@@ -208,6 +208,7 @@ public static class SelecaoInfrastructureRegistration
         services.AddScoped<ILeitorDoCalculoInteiro, LeitorDoCalculoInteiro>();
         services.AddScoped<ILeitorDasPessoasDoCurso, LeitorDasPessoasDoCurso>();
         services.AddScoped<ILeitorDasVagasDoCalculo, LeitorDasVagasDoCalculo>();
+        services.AddScoped<ILeitorDasCorrecoesDoRecurso, LeitorDasCorrecoesDoRecurso>();
         services.AddScoped<IPublicacoesDoCalculoRepository, PublicacoesDoCalculoRepository>();
         services.AddScoped<ILeituraNoMesmoInstante, LeituraNoMesmoInstante>();
     }

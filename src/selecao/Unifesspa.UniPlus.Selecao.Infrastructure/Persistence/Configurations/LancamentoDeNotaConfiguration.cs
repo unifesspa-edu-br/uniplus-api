@@ -3,7 +3,6 @@ namespace Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Configurations;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.CodigosDeContrato;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Protecao;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
@@ -17,8 +16,8 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 internal sealed class LancamentoDeNotaConfiguration : IEntityTypeConfiguration<LancamentoDeNota>
 {
     private const int ItemMaxLength = 40;
-    internal const int PrecisaoDaNota = 7;
-    internal const int EscalaDaNota = 3;
+    internal const int PrecisaoDaNota = 8;
+    internal const int EscalaDaNota = 4;
 
     public void Configure(EntityTypeBuilder<LancamentoDeNota> builder)
     {
@@ -51,7 +50,7 @@ internal sealed class LancamentoDeNotaConfiguration : IEntityTypeConfiguration<L
         builder.Property(l => l.Nota)
             .HasPrecision(PrecisaoDaNota, EscalaDaNota)
             .IsRequired()
-            .HasComment("Nota da área do ENEM, de zero a mil, com até três casas decimais.");
+            .HasComment("Nota da área do ENEM, de zero a mil, com até quatro casas decimais.");
 
         builder.Property(l => l.Situacao)
             .HasMaxLength(8)

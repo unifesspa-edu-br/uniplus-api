@@ -11,8 +11,7 @@ internal static class ErrosDoJulgamentoDeRecurso
 {
     internal static IEnumerable<KeyValuePair<string, DomainErrorMapping>> Mapeamentos() =>
     [
-        new(JulgamentoDeRecursoErrorCodes.JulgamentoNaoEncontrado, new DomainErrorMapping(StatusCodes.Status404NotFound, JulgamentoDeRecursoErrorCodes.JulgamentoNaoEncontrado, "Julgamento não encontrado")),
-        new(JulgamentoDeRecursoErrorCodes.FiltroDeSituacaoInvalido, new DomainErrorMapping(StatusCodes.Status400BadRequest, JulgamentoDeRecursoErrorCodes.FiltroDeSituacaoInvalido, "Situação do filtro inválida")),
+        .. DaConsulta(),
         new(JulgamentoDeRecursoErrorCodes.DeliberacaoNaoSuportada, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, JulgamentoDeRecursoErrorCodes.DeliberacaoNaoSuportada, "Forma de decisão ainda não disponível")),
         new(JulgamentoDeRecursoErrorCodes.BancaSemVotacao, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, JulgamentoDeRecursoErrorCodes.BancaSemVotacao, "Banca sem votação")),
         new(JulgamentoDeRecursoErrorCodes.PrazoEmCurso, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, JulgamentoDeRecursoErrorCodes.PrazoEmCurso, "Prazo de recurso em curso")),
@@ -24,6 +23,23 @@ internal static class ErrosDoJulgamentoDeRecurso
         new(JulgamentoDeRecursoErrorCodes.VotacaoSemMaioria, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, JulgamentoDeRecursoErrorCodes.VotacaoSemMaioria, "Votação sem resultado")),
         .. DaDecisao(),
         .. DaAtribuicao(),
+        .. DasNotas(),
+    ];
+
+    private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> DaConsulta() =>
+    [
+        new(JulgamentoDeRecursoErrorCodes.JulgamentoNaoEncontrado, new DomainErrorMapping(StatusCodes.Status404NotFound, JulgamentoDeRecursoErrorCodes.JulgamentoNaoEncontrado, "Julgamento não encontrado")),
+        new(JulgamentoDeRecursoErrorCodes.FiltroDeSituacaoInvalido, new DomainErrorMapping(StatusCodes.Status400BadRequest, JulgamentoDeRecursoErrorCodes.FiltroDeSituacaoInvalido, "Situação do filtro inválida")),
+    ];
+
+    private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> DasNotas() =>
+    [
+        .. new[] { JulgamentoDeRecursoErrorCodes.PropostaNaoAceitaNota, JulgamentoDeRecursoErrorCodes.NotaDeEdicaoNaoIndicada,
+            JulgamentoDeRecursoErrorCodes.NotaDeAreaInvalida, JulgamentoDeRecursoErrorCodes.NotaInvalida,
+            JulgamentoDeRecursoErrorCodes.NotaComSituacaoInvalida, JulgamentoDeRecursoErrorCodes.NotaDeProvaAusente,
+            JulgamentoDeRecursoErrorCodes.NotaRepetida, JulgamentoDeRecursoErrorCodes.AvaliacaoSemCincoAreas,
+            JulgamentoDeRecursoErrorCodes.LinhasEliminadasNoCurso, JulgamentoDeRecursoErrorCodes.ConflitoDoInep }
+            .Select(codigo => new KeyValuePair<string, DomainErrorMapping>(codigo, new(StatusCodes.Status422UnprocessableEntity, codigo, "Proposta inválida"))),
     ];
 
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> DaDecisao() =>

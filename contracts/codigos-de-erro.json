@@ -9832,6 +9832,11 @@
       "titulo": "A atribuição mudou"
     },
     {
+      "codigo": "uniplus.selecao.recurso.avaliacao_sem_cinco_areas",
+      "status": 422,
+      "titulo": "Proposta inválida"
+    },
+    {
       "codigo": "uniplus.selecao.recurso.banca_com_votacao",
       "status": 422,
       "titulo": "Banca com votação"
@@ -9850,6 +9855,11 @@
       "codigo": "uniplus.selecao.recurso.conflito_de_concorrencia",
       "status": 409,
       "titulo": "O recurso foi gravado por outro envio"
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.conflito_do_inep",
+      "status": 422,
+      "titulo": "Proposta inválida"
     },
     {
       "codigo": "uniplus.selecao.recurso.decisao_nao_contestavel",
@@ -9932,6 +9942,11 @@
       "titulo": "Justificativa inválida"
     },
     {
+      "codigo": "uniplus.selecao.recurso.linhas_eliminadas_no_curso",
+      "status": 422,
+      "titulo": "Proposta inválida"
+    },
+    {
       "codigo": "uniplus.selecao.recurso.motivo_de_falta_de_envio_indisponivel",
       "status": 422,
       "titulo": "Motivo de falta de envio indisponível"
@@ -9972,6 +9987,36 @@
       "titulo": "Banca sem escolha de recurso"
     },
     {
+      "codigo": "uniplus.selecao.recurso.nota_com_situacao_invalida",
+      "status": 422,
+      "titulo": "Proposta inválida"
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.nota_de_area_invalida",
+      "status": 422,
+      "titulo": "Proposta inválida"
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.nota_de_edicao_nao_indicada",
+      "status": 422,
+      "titulo": "Proposta inválida"
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.nota_de_prova_ausente",
+      "status": 422,
+      "titulo": "Proposta inválida"
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.nota_invalida",
+      "status": 422,
+      "titulo": "Proposta inválida"
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.nota_repetida",
+      "status": 422,
+      "titulo": "Proposta inválida"
+    },
+    {
       "codigo": "uniplus.selecao.recurso.prazo_em_curso",
       "status": 422,
       "titulo": "Prazo de recurso em curso"
@@ -10000,6 +10045,11 @@
       "codigo": "uniplus.selecao.recurso.proposta_mudou",
       "status": 409,
       "titulo": "A proposta mudou"
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.proposta_nao_aceita_nota",
+      "status": 422,
+      "titulo": "Proposta inválida"
     },
     {
       "codigo": "uniplus.selecao.recurso.reexame_ja_concluido",

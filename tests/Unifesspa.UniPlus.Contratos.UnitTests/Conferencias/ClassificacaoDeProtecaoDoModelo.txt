@@ -1855,6 +1855,7 @@ selecao.dados_dos_formularios.restricoes: Interno
 selecao.dados_dos_formularios.rotulo: Interno
 selecao.dados_dos_formularios.tipo_de_campo: Interno
 selecao.dados_dos_formularios.updated_at: Interno
+selecao.decisoes_com_nota_processadas.decisao_id: Pessoal
 selecao.decisoes_da_homologacao.banca_id: Interno
 selecao.decisoes_da_homologacao.ciclo_do_item: Interno
 selecao.decisoes_da_homologacao.decidido_em: Interno
@@ -2535,6 +2536,12 @@ selecao.notas_da_linha_do_conflito.id: Pessoal
 selecao.notas_da_linha_do_conflito.linha_do_conflito_id: Pessoal
 selecao.notas_da_linha_do_conflito.nota: Pessoal
 selecao.notas_da_linha_do_conflito.situacao: Pessoal
+selecao.notas_da_proposta.area_codigo: Pessoal
+selecao.notas_da_proposta.edicao_codigo: Pessoal
+selecao.notas_da_proposta.id: Interno
+selecao.notas_da_proposta.nota: Pessoal
+selecao.notas_da_proposta.proposta_id: Interno
+selecao.notas_da_proposta.situacao: Pessoal
 selecao.obrigatoriedades_legais.ato_normativo_url: Interno
 selecao.obrigatoriedades_legais.base_legal: Interno
 selecao.obrigatoriedades_legais.categoria: Interno

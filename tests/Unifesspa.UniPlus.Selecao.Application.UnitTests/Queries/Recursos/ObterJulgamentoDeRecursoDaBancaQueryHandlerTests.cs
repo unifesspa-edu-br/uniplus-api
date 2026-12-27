@@ -403,7 +403,7 @@ public sealed class ObterJulgamentoDeRecursoDaBancaQueryHandlerTests
         Campos(resposta).Should().BeEquivalentTo(
             "Id", "NumeroInscricao", "Nome", "AnaliseContestada", "Decisao", "EncaminhadoEm", "FimDoPrazoDeRecurso", "Situacao", "Proposta", "MinhaParticipacao", "Votacao",
             "DecididoPorUmaPessoa", "MotivosAceitos", "Atribuicao", "DecisaoDoRecurso", "UltimaDevolucao");
-        Campos(resposta["Proposta"]).Should().BeEquivalentTo("Id", "Numero", "RegistradaEm", "Melhora");
+        Campos(resposta["Proposta"]).Should().BeEquivalentTo("Id", "Numero", "RegistradaEm", "Melhora", "Notas");
         Campos(resposta["MinhaParticipacao"]).Should().BeEquivalentTo(
             "Funcao", "Voto", "PodeVotar", "Conduz", "PodeEncerrar", "ImpedimentosDoEncerramento");
         Campos(resposta["Votacao"]).Should().BeEquivalentTo(
