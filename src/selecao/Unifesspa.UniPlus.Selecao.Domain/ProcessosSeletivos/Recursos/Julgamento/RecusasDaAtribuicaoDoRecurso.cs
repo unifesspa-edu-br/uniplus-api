@@ -21,9 +21,14 @@ internal static class RecusasDaAtribuicaoDoRecurso
     /// <summary>As recusas que dependem da forma de atribuição da banca e de quem já está com o recurso.</summary>
     internal static IEnumerable<FieldError> DeAssumir(AtribuicaoDoJulgamento? vigente, AtuacaoNoJulgamento atuacao)
     {
+        if (SubstituiQuemEstaCom(vigente, atuacao)) { yield break; }
         if (atuacao.Distribuicao.RecusaDaFormaAoAssumir() is not null) { yield return new(null, JulgamentoDeRecursoErrors.NaoPermiteAssumir()); }
         if (vigente is not null) { yield return new(null, JulgamentoDeRecursoErrors.JaAtribuido()); }
     }
+
+    internal static bool SubstituiQuemEstaCom(AtribuicaoDoJulgamento? vigente, AtuacaoNoJulgamento atuacao) =>
+        vigente is not null && atuacao.DesignacaoDeQuemAtuaId is { } designacaoId && vigente.DesignacaoId != designacaoId
+        && atuacao.NaVotacao.Lugares.DesignacaoQueRespondePor(vigente.DesignacaoId)?.Id == designacaoId;
 
     /// <summary>As recusas que dependem de quem está com o recurso e da pessoa escolhida.</summary>
     /// <param name="vigente">A atribuição que vale, ou nula quando o recurso está livre.</param>

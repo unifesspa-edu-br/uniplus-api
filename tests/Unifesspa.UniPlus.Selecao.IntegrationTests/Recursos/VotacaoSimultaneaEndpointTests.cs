@@ -147,6 +147,24 @@ public sealed class VotacaoSimultaneaEndpointTests(CascadingFixture fixture)
         (await cenario.JulgamentoGravadoAsync()).Atribuicoes.Should().ContainSingle();
     }
 
+    [Fact]
+    public async Task Assumir_IntegranteSubstituido_GravaAtribuicaoDoSuplente()
+    {
+        await using CenarioDaVotacaoPelaApi cenario = await CriarComUmaSoPessoaAsync();
+        await LerAsync(cenario.AssumirAsync(cenario.Integrante), HttpStatusCode.Created);
+        DesignacaoNaBanca suplente = await cenario.DesignarAsync(FuncaoNaBanca.Integrante, TitularidadeNaBanca.Suplente);
+        await cenario.SubstituirOIntegranteAsync(suplente);
+
+        await LerAsync(cenario.AssumirAsync(suplente), HttpStatusCode.Created);
+
+        IReadOnlyList<AtribuicaoDoJulgamento> atribuicoes = (await cenario.JulgamentoGravadoAsync()).Atribuicoes;
+        atribuicoes.Should().HaveCount(2);
+        AtribuicaoDoJulgamento sucessora = atribuicoes.Single(a => a.DesignacaoId == suplente.Id);
+        sucessora.AtribuicaoAnteriorId.Should().Be(atribuicoes.Single(a => a.DesignacaoId == cenario.Integrante.Id).Id);
+        sucessora.AssumidaPorSubstituicao.Should().BeTrue();
+        sucessora.Justificativa.Should().BeNull();
+    }
+
     [Fact(DisplayName = "De duas passagens do recurso feitas sobre a mesma atribuição, uma é gravada e a outra recebe que a atribuição mudou")]
     public async Task DuasPassagensJuntas()
     {

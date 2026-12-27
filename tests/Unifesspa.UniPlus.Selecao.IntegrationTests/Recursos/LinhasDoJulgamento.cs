@@ -30,7 +30,7 @@ internal static class LinhasDoJulgamento
         ["devolucoes_da_proposta"] = "id=gen_random_uuid(); proposta_id={proposta}; justificativa_cifrada=decode('01', 'hex'); "
             + "devolvida_por_emissor='emissor'; devolvida_por_conta_id='conta'; devolvida_em=now()",
         ["atribuicoes_do_julgamento"] = "id=gen_random_uuid(); julgamento_id={seguinte}; designacao_id={designacao}; atribuicao_anterior_id=NULL; "
-            + "atribuida_por_emissor='emissor'; atribuida_por_conta_id='conta'; atribuida_em=now(); justificativa_cifrada=NULL",
+            + "atribuida_por_emissor='emissor'; atribuida_por_conta_id='conta'; atribuida_em=now(); justificativa_cifrada=NULL; assumida_por_substituicao=false",
         ["decisoes_de_recurso"] = "id=gen_random_uuid(); julgamento_id={seguinte}; proposta_id={propostaDoSeguinte}; votacao_id={votacaoDoSeguinte}; " + DecisaoDaBanca
             + "; decidida_por_emissor='emissor'; decidida_por_conta_id='conta'; decidida_em=now()",
     };

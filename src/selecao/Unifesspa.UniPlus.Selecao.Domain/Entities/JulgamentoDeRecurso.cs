@@ -187,7 +187,9 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
         if (recusas.Count > 0) { return Result<AtribuicaoDoJulgamento>.ValidationFailure(recusas); }
         Guid designacaoId = atuacao.DesignacaoDeQuemAtuaId
             ?? throw new InvalidOperationException("Quem assume o recurso precisa estar designado em exercício na banca.");
-        return Incluir(AtribuicaoDoJulgamento.DeQuemAssume(this, designacaoId, atuacao.NaVotacao.Pessoa, atuacao.NaVotacao.Instante));
+        bool porSubstituicao = RecusasDaAtribuicaoDoRecurso.SubstituiQuemEstaCom(AtribuicaoVigente, atuacao);
+        return Incluir(AtribuicaoDoJulgamento.DeQuemAssume(
+            this, designacaoId, atuacao.NaVotacao.Pessoa, porSubstituicao, atuacao.NaVotacao.Instante));
     }
 
     /// <summary>Se quem faz o pedido, designado em exercício na banca, pode assumir o recurso agora.</summary>
