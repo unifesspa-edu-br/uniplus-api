@@ -128,6 +128,14 @@ internal sealed class AvaliacoesDaConvocacaoRepository(UniPlusDbContext contexto
             .OrderByDescending(parecer => parecer.Numero)
             .FirstOrDefaultAsync(cancellationToken);
 
+    public Task<UltimoParecer?> ObterUltimoRegistradoAsync(IReadOnlyCollection<Guid> avaliacaoIds, CancellationToken cancellationToken) =>
+        (from parecer in contexto.PareceresDaBanca
+         join designacao in contexto.Set<DesignacaoNaBanca>() on parecer.DesignacaoId equals designacao.Id
+         where avaliacaoIds.Contains(parecer.AvaliacaoId)
+         orderby parecer.RegistradoEm descending, parecer.Numero descending, parecer.Id descending
+         select new UltimoParecer(parecer.Id, parecer.AvaliacaoId, parecer.DesignacaoId, designacao.BancaId, parecer.RegistradoEm))
+            .FirstOrDefaultAsync(cancellationToken);
+
     public Task<ParecerDaBanca> ObterParecerAsync(Guid parecerId, CancellationToken cancellationToken) =>
         contexto.PareceresDaBanca.AsNoTracking().Include(parecer => parecer.Itens)
             .SingleAsync(parecer => parecer.Id == parecerId, cancellationToken);

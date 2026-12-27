@@ -17,6 +17,26 @@ public sealed class QuemAvaliouAPessoa(
     IResultadosDasAvaliacoesRepository resultados,
     IConvocacaoReader convocacoes)
 {
+    /// <summary>O último parecer da decisão contestada, por julgamento.</summary>
+    internal async Task<IReadOnlyDictionary<Guid, ParecerDaDecisaoContestada>> UltimoParecerAsync(
+        IReadOnlyList<DecisaoAConferir> decisoes, CancellationToken cancellationToken)
+    {
+        Dictionary<Guid, Guid[]> avaliacoesDasDecisoes = await AvaliacoesDasDecisoesAsync(decisoes, cancellationToken).ConfigureAwait(false);
+        Dictionary<Guid, ParecerDaDecisaoContestada> porJulgamento = [];
+        foreach (JulgamentoDeRecurso julgamento in decisoes.Select(static decisao => decisao.Julgamento))
+        {
+            Guid[] ids = avaliacoesDasDecisoes.GetValueOrDefault(julgamento.Id) ?? [];
+            UltimoParecer? parecer = ids.Length > 0
+                ? await avaliacoes.ObterUltimoRegistradoAsync(ids, cancellationToken).ConfigureAwait(false)
+                : null;
+            porJulgamento[julgamento.Id] = parecer is not null ? ParecerDaDecisaoContestada.Conhecido(parecer)
+                : ids.Length == 0 && await NaoHouveEnvioAsync(julgamento, cancellationToken).ConfigureAwait(false)
+                    ? ParecerDaDecisaoContestada.SemParecer : ParecerDaDecisaoContestada.Desconhecido;
+        }
+
+        return porJulgamento;
+    }
+
     /// <returns>Por julgamento, um resultado para cada decisão informada.</returns>
     internal async Task<IReadOnlyDictionary<Guid, QuemAvaliou>> ObterAsync(
         IReadOnlyList<DecisaoAConferir> decisoes, CancellationToken cancellationToken)
