@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries.Recursos;
 
+using Unifesspa.UniPlus.Kernel.Results;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
@@ -264,6 +265,18 @@ public sealed class ObterJulgamentoDeRecursoDaBancaQueryHandlerTests
         MotivoAceitoNoJulgamentoDto motivo = (await ConsultarAsync()).MotivosAceitos.Should().ContainSingle().Subject;
 
         (motivo.Id, motivo.Nome, motivo.Sentido.Codigo).Should().Be((aceito.MotivoDeDecisaoOrigemId, "Motivo fictício", "FAVORAVEL"));
+    }
+
+    [Fact(DisplayName = "No recurso contra a falta de envio só vêm os motivos favoráveis: negar não pede motivo")]
+    public async Task MotivosDaFaltaDeEnvio()
+    {
+        MotivoDeDecisaoDoProcesso favoravel = _cenario.Motivo(SentidoDoMotivo.Favoravel);
+        _cenario.Escolher(favoravel, _cenario.Motivo(SentidoDoMotivo.Desfavoravel));
+        _cenario.Origem.ContestaFaltaDeEnvioAsync(default!, default).ReturnsForAnyArgs(Result<bool>.Success(true));
+
+        MotivoAceitoNoJulgamentoDto motivo = (await ConsultarAsync()).MotivosAceitos.Should().ContainSingle().Subject;
+
+        motivo.Id.Should().Be(favoravel.MotivoDeDecisaoOrigemId);
     }
 
     [Fact(DisplayName = "A banca cuja regra o sistema não sabe aplicar ainda consulta o julgamento, mas não vota")]

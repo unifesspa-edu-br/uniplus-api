@@ -68,7 +68,7 @@ internal sealed class CenarioDaBancaQueJulga
             VinculosDaBanca.From(Guid.CreateVersion7(), BancaId, null, VersaoRegente.Id).Value!);
         ReceberEEncaminhar();
         Montagem = new(new ConfiguracaoVigenteDoProcesso(Processos, leituraDoEdital ?? new EnvelopeCodec()), Inicios, Composicoes,
-            Designacoes, Motivos, Usuario, new QuemAvaliouAPessoa(Avaliacoes, Resultados, Convocacoes));
+            Designacoes, new MotivosDoJulgamento(Motivos, Origem), Usuario, new QuemAvaliouAPessoa(Avaliacoes, Resultados, Convocacoes));
         ResponderPeloCifrador();
         ResponderAsLeituras();
         Atua(Presidencia);
@@ -378,7 +378,7 @@ internal sealed class CenarioDaBancaQueJulga
         Guid? motivoId, string? justificativa = Justificativa, Guid? propostaId = null, IReadOnlyList<string>? itens = null) =>
         DecidirJulgamentoDeRecursoCommandHandler.Handle(
             new(Alvo(julgamentoId: null), new(propostaId ?? Julgamento.PropostaAtual?.Id ?? Guid.CreateVersion7(), motivoId, justificativa, itens)),
-            SobTrava(), Montagem, Cifrador, Gravacao(), Origem, CancellationToken.None);
+            SobTrava(), Montagem, Cifrador, Gravacao(), CancellationToken.None);
 
 
     internal AlvoDoAtoNoJulgamento Alvo(Guid? julgamentoId) => new(Julgamento.ProcessoSeletivoId, Ato, julgamentoId ?? Julgamento.Id);

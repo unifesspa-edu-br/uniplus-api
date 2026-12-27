@@ -58,23 +58,25 @@ public static class ObterJulgamentoDeRecursoDaBancaQueryHandler
             .MontarAsync(julgamento, query.AtoAutorizado.Vinculos.BancaId, agora, cancellationToken).ConfigureAwait(false);
         return condicoes.BancaImpedida
             ? Result<JulgamentoDeRecursoParaABancaDto>.Failure(AcessoAoProcesso.NaoEncontrado())
-            : Result<JulgamentoDeRecursoParaABancaDto>.Success(await MontarRespostaAsync(
-                query, julgamento, (montagem, condicoes), acesso, agora, protegidos, cancellationToken).ConfigureAwait(false));
+            : await MontarRespostaAsync(
+                query, julgamento, (montagem, condicoes), acesso, agora, protegidos, cancellationToken).ConfigureAwait(false);
     }
 
-    private static async Task<JulgamentoDeRecursoParaABancaDto> MontarRespostaAsync(ObterJulgamentoDeRecursoDaBancaQuery query,
+    private static async Task<Result<JulgamentoDeRecursoParaABancaDto>> MontarRespostaAsync(ObterJulgamentoDeRecursoDaBancaQuery query,
         JulgamentoDeRecurso julgamento, (MontagemDaAtuacaoNoJulgamento Montagem, CondicoesDoJulgamento Condicoes) montado,
         AcessoAoJulgamentoDaBanca acesso, DateTimeOffset agora, DadosProtegidosDoJulgamento protegidos,
         CancellationToken cancellationToken)
     {
         (MontagemDaAtuacaoNoJulgamento montagem, CondicoesDoJulgamento condicoes) = montado;
-        IReadOnlyList<MotivoDeDecisaoDoProcesso> daVersao = await montagem
+        Result<MotivosDaDecisao> motivos = await montagem
             .ListarMotivosAsync(julgamento, condicoes.NumeroDaVersaoRegente, cancellationToken).ConfigureAwait(false);
+        if (motivos.IsFailure) { return Result<JulgamentoDeRecursoParaABancaDto>.Failure(motivos.Error!); }
         bool conduz = await acesso
             .ConduzAsync(query.ProcessoSeletivoId, query.AtoAutorizado, condicoes, cancellationToken).ConfigureAwait(false);
         QuemRecorreu quem = (await protegidos
             .LerQuemRecorreuAsync(query.ProcessoSeletivoId, [julgamento], cancellationToken).ConfigureAwait(false))[julgamento.Id];
-        JulgamentoDeRecursoParaABancaDto consulta = ProjecaoDoJulgamento.ParaABanca(julgamento, quem, condicoes, daVersao, conduz, agora);
-        return await protegidos.IncluirDecisaoEDevolucaoAsync(consulta, julgamento, daVersao, cancellationToken).ConfigureAwait(false);
+        JulgamentoDeRecursoParaABancaDto consulta = ProjecaoDoJulgamento.ParaABanca(julgamento, quem, condicoes, motivos.Value!, conduz, agora);
+        return Result<JulgamentoDeRecursoParaABancaDto>.Success(
+            await protegidos.IncluirDecisaoEDevolucaoAsync(consulta, julgamento, motivos.Value!.DaVersao, cancellationToken).ConfigureAwait(false));
     }
 }

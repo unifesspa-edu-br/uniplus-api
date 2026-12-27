@@ -20,7 +20,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </summary>
 public sealed class MontagemDaAtuacaoNoJulgamento(ConfiguracaoVigenteDoProcesso versoes, InicioDosJulgamentos inicios,
     IComposicaoDaBancaRepository composicoes, IDesignacoesDeQuemAvaliaRepository designacoes,
-    IMotivoDeDecisaoDoProcessoRepository motivos, IUserContext usuario, QuemAvaliouAPessoa quemAvaliou)
+    MotivosDoJulgamento motivos, IUserContext usuario, QuemAvaliouAPessoa quemAvaliou)
 {
     // A versão publicada não muda, e um pedido a consulta mais de uma vez.
     private readonly Dictionary<Guid, ConfiguracaoVigente> _regentes = [];
@@ -62,10 +62,9 @@ public sealed class MontagemDaAtuacaoNoJulgamento(ConfiguracaoVigenteDoProcesso 
     /// <summary>
     /// Os motivos que o processo escolheu na versão que rege o julgamento. A consulta os oferece e a decisão os aceita.
     /// </summary>
-    internal async Task<IReadOnlyList<MotivoDeDecisaoDoProcesso>> ListarMotivosAsync(
+    internal Task<Result<MotivosDaDecisao>> ListarMotivosAsync(
         JulgamentoDeRecurso julgamento, int numeroDaVersaoRegente, CancellationToken cancellationToken) =>
-        await motivos.ListarDaVersaoPublicadaAsync(julgamento.ProcessoSeletivoId, numeroDaVersaoRegente, cancellationToken).ConfigureAwait(false)
-            ?? throw new InvalidOperationException($"A versão {numeroDaVersaoRegente}, que rege o julgamento {julgamento.Id}, não está publicada.");
+        motivos.ListarAsync(julgamento, numeroDaVersaoRegente, cancellationToken);
 
     /// <summary>
     /// Entre as versões que regem os julgamentos informados, aquelas em que uma só pessoa decide os recursos da banca. Cada
