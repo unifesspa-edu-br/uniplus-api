@@ -9,8 +9,8 @@ public sealed class ArquivosDoRecurso(IReadOnlyList<ApresentacaoDeDocumento> doc
 {
     public ArquivoDaApresentacao? Obter(Guid arquivoId) => arquivos.SingleOrDefault(arquivo => arquivo.Id == arquivoId);
 
-    public ApresentacaoDeDocumento? DocumentoDaExigencia(Guid exigenciaId) =>
-        documentos.SingleOrDefault(documento => documento.ExigenciaId == exigenciaId);
+    public ApresentacaoDeDocumento? DocumentoDaExigencia(Guid exigenciaId, string? membroId) =>
+        documentos.SingleOrDefault(documento => documento.ExigenciaId == exigenciaId && string.Equals(documento.MembroId, membroId, StringComparison.Ordinal));
 
     /// <summary>O documento do arquivo; nulo quando o arquivo foi retirado.</summary>
     public ApresentacaoDeDocumento? DocumentoDe(ArquivoDaApresentacao arquivo)
@@ -27,6 +27,15 @@ public sealed class ArquivosDoRecurso(IReadOnlyList<ApresentacaoDeDocumento> doc
             ?? throw new InvalidOperationException($"O arquivo {arquivo.Id} do recurso não tem documento nem exigência.");
     }
 
+    /// <summary>A pessoa da família a que o arquivo responde; nula quando o documento é da própria pessoa candidata.</summary>
+    public string? MembroDe(ArquivoDaApresentacao arquivo)
+    {
+        ArgumentNullException.ThrowIfNull(arquivo);
+        ApresentacaoDeDocumento? documento = DocumentoDe(arquivo);
+
+        return documento is null ? arquivo.MembroId : documento.MembroId;
+    }
+
     public bool TemArquivo(ApresentacaoDeDocumento documento)
     {
         ArgumentNullException.ThrowIfNull(documento);
@@ -37,13 +46,10 @@ public sealed class ArquivosDoRecurso(IReadOnlyList<ApresentacaoDeDocumento> doc
     public string RotuloDe(ArquivoDaApresentacao arquivo)
     {
         ArgumentNullException.ThrowIfNull(arquivo);
-        Guid exigencia = ExigenciaDe(arquivo);
-        List<Guid> daExigencia =
-        [
-            .. Confirmados().Where(outro => ExigenciaDe(outro) == exigencia).Select(static outro => outro.Id),
-        ];
+        (Guid, string?) documento = (ExigenciaDe(arquivo), MembroDe(arquivo));
 
-        return $"Arquivo {daExigencia.IndexOf(arquivo.Id) + 1}";
+        return ArquivosDaInscricao.Numerar(Confirmados().Where(outro => (ExigenciaDe(outro), MembroDe(outro)) == documento))
+            .Single(item => item.Arquivo.Id == arquivo.Id).Rotulo;
     }
 
     /// <summary>Os arquivos confirmados, inclusive os retirados que continuam guardados, por ordem de confirmação.</summary>
@@ -62,6 +68,15 @@ public sealed class ArquivosDoRecurso(IReadOnlyList<ApresentacaoDeDocumento> doc
            where documento is not null
            select new DocumentoNoRecurso(arquivo.Id, documento.ExigenciaId, documento.MembroId, documento.NomeDoDocumento, arquivo.HashSha256),
     ];
+
+    /// <summary>
+    /// A exigência e a pessoa de cada arquivo confirmado que não foi recusado: é o que conta como documento anexado. A recusa que
+    /// a verificação der depois do envio não derruba o recurso.
+    /// </summary>
+    internal IReadOnlySet<(Guid ExigenciaId, string? MembroId)> Anexados() => Confirmados()
+        .Where(static arquivo => arquivo.Situacao is SituacaoDoArquivoDoCandidato.EmVerificacao or SituacaoDoArquivoDoCandidato.Verificado)
+        .Select(arquivo => (ExigenciaDe(arquivo), MembroDe(arquivo)))
+        .ToHashSet();
 
     /// <summary>Marca como apresentados os arquivos que a versão inclui.</summary>
     public void RegistrarApresentacao(VersaoDoRecurso versao)

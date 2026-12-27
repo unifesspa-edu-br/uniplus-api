@@ -70,6 +70,6 @@ public sealed class ListaDosRecursosDaInscricao(
         ResultadoRecorrivel resultado, IReadOnlyList<DecisaoContestada> contestaveis, IReadOnlyList<DecisaoContestada> contestadas) =>
     [
         .. contestaveis.Union(contestadas).Select(decisao => new DecisaoContestavelDto(
-            ProjecaoDoRecurso.Decisao(decisao), decisao.TipoDeDecisao.Rotulo(), resultado.Recurso.NomeDoLugar, contestadas.Contains(decisao))),
+            ProjecaoDoRecurso.Decisao(decisao), decisao.TipoDeDecisao.Rotulo(), resultado.NomeDo(decisao.Lugar), contestadas.Contains(decisao))),
     ];
 }

@@ -64,14 +64,17 @@ public sealed class ApresentacaoDeDocumento : EntityBase, IDocumentoDaInscricao
     /// </summary>
     public void PassarAoPreenchimento(Guid preenchimentoId) => PreenchimentoId = preenchimentoId;
 
-    /// <summary>O documento enviado no recurso, que não se repete por pessoa da família.</summary>
+    /// <summary>O documento enviado no recurso: do formulário do recurso ou um que o parecer publicado não aceitou.</summary>
     /// <param name="recursoId">O identificador do recurso, que pode ainda não ter sido apresentado.</param>
     /// <param name="inscricaoId">A inscrição de quem recorre.</param>
     /// <param name="preenchimentoId">O preenchimento que reúne os documentos do recurso.</param>
-    /// <param name="exigencia">A exigência do formulário do recurso, na versão do edital que rege o prazo.</param>
-    public static ApresentacaoDeDocumento DoRecurso(Guid recursoId, Guid inscricaoId, Guid preenchimentoId, DocumentoExigido exigencia)
+    /// <param name="exigencia">A exigência do documento, na versão do edital de onde ela vem.</param>
+    /// <param name="pessoa">O grupo e a pessoa da família, juntos; nula quando o documento é da própria pessoa candidata.</param>
+    public static ApresentacaoDeDocumento DoRecurso(
+        Guid recursoId, Guid inscricaoId, Guid preenchimentoId, DocumentoExigido exigencia, (string GrupoCodigo, string MembroId)? pessoa)
     {
         ArgumentNullException.ThrowIfNull(exigencia);
-        return new ApresentacaoDeDocumento(inscricaoId, preenchimentoId, exigencia, grupoCodigo: null, membroId: null) { RecursoId = recursoId };
+
+        return new ApresentacaoDeDocumento(inscricaoId, preenchimentoId, exigencia, pessoa?.GrupoCodigo, pessoa?.MembroId) { RecursoId = recursoId };
     }
 }

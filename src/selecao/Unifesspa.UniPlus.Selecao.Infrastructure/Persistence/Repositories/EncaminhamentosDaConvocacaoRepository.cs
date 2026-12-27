@@ -56,4 +56,11 @@ internal sealed class EncaminhamentosDaConvocacaoRepository(UniPlusDbContext con
     public Task<bool> TentarExclusividadeDaConferenciaAsync(CancellationToken cancellationToken) => contexto.Database
         .SqlQueryRaw<bool>("SELECT pg_try_advisory_xact_lock(hashtext('selecao.encaminhamentos_pendentes')) AS \"Value\"")
         .SingleAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<EncaminhamentoDaConvocacao>> ListarDaInscricaoNaChamadaAsync(
+        Guid inscricaoId, Guid chamadaId, CancellationToken cancellationToken) =>
+        await contexto.EncaminhamentosDaConvocacao.AsNoTracking()
+            .Where(e => e.InscricaoId == inscricaoId && e.ChamadaId == chamadaId)
+            .OrderBy(static e => e.Id)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
 }

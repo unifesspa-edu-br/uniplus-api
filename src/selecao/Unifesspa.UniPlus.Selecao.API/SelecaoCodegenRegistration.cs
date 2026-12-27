@@ -240,6 +240,7 @@ public static class SelecaoCodegenRegistration
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IPrazoDeRecursoRepository>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IRecursosApresentados>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IDocumentosDoRecurso>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IItensDoParecerPublicado>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<ITravaDaInscricao>();
     }
 

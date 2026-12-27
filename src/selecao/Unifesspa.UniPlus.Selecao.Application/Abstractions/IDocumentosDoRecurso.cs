@@ -29,4 +29,7 @@ public interface IDocumentosDoRecurso
 
     /// <summary>Apaga o documento que ficou sem arquivo; o arquivo retirado dele continua guardado.</summary>
     void RemoverDocumentoSemArquivo(ApresentacaoDeDocumento documento);
+
+    /// <summary>As pessoas que a inscrição tem hoje nos grupos que se repetem, como a composição familiar.</summary>
+    Task<IReadOnlySet<(string GrupoCodigo, string MembroId)>> ListarPessoasAsync(Guid inscricaoId, CancellationToken cancellationToken = default);
 }

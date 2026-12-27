@@ -184,10 +184,19 @@ public static class RegistroDasInscricoesNaApplication
         services.AddScoped<ListaDosRecursosDaInscricao>();
         services.AddScoped<ConsultaDoRecursoApresentado>();
         services.AddScoped<FormularioParaRecorrer>();
+        AddConferenciaDosDocumentosDoRecurso(services);
         services.AddScoped<ConferenciaDoRecurso>();
         services.AddScoped<RecebimentoDoRecurso>();
         services.AddScoped<MontagemDoComprovanteDoRecurso>();
         AddDocumentosDoRecurso(services);
+    }
+
+    private static void AddConferenciaDosDocumentosDoRecurso(IServiceCollection services)
+    {
+        services.AddScoped<DocumentosAReenviarDaPessoa>();
+        services.AddScoped<DocumentosNaoAceitosNoFormulario>();
+        services.AddScoped<IntegrantesDaFamiliaNaChamada>();
+        services.AddScoped<ConferenciaDosDocumentosNaoAceitos>();
     }
 
     private static void AddDocumentosDoRecurso(IServiceCollection services)

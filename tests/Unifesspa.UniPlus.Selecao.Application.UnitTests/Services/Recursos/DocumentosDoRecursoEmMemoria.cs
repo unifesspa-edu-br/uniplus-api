@@ -46,4 +46,9 @@ internal sealed class DocumentosDoRecursoEmMemoria : IDocumentosDoRecurso
         Task.FromResult(new ArquivosDoRecurso([.. _documentos], [.. _arquivos]));
 
     public void RemoverDocumentoSemArquivo(ApresentacaoDeDocumento documento) => _documentos.Remove(documento);
+
+    internal HashSet<(string GrupoCodigo, string MembroId)> Pessoas { get; } = [];
+
+    public Task<IReadOnlySet<(string GrupoCodigo, string MembroId)>> ListarPessoasAsync(Guid inscricaoId, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlySet<(string GrupoCodigo, string MembroId)>>(Pessoas);
 }

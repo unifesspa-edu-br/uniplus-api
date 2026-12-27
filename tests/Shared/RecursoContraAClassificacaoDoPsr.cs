@@ -55,17 +55,19 @@ internal static class RecursoContraAClassificacaoDoPsr
         return PerfilCanonicoV1.Instancia.Serializar(edital);
     }
 
-    internal static AtoDoProcesso ResultadoPreliminar(VersaoConfiguracao versao, Guid documentoId)
+    internal static AtoDoProcesso ResultadoPreliminar(
+        VersaoConfiguracao versao, Guid documentoId, ContextoDaPublicacao? daChamada = null,
+        (ConfiguracaoPublicada Configuracao, Guid Item)? outroItem = null)
     {
-        ConfiguracaoPublicada configuracao = new EnvelopeCodec().Reidratar(versao).Value!.Configuracao;
+        ConfiguracaoPublicada configuracao = outroItem?.Configuracao ?? new EnvelopeCodec().Reidratar(versao).Value!.Configuracao;
         IdentidadeDoItemDoEdital item = IdentidadeDoItemDoEdital
-            .Dos(configuracao.Cronograma.CronogramaFases, configuracao.Avaliacao.Etapas)[ItemDoPreliminar(configuracao)];
+            .Dos(configuracao.Cronograma.CronogramaFases, configuracao.Avaliacao.Etapas)[outroItem?.Item ?? ItemDoPreliminar(configuracao)];
 
         return AtoDoProcesso.Registrar(
             new NovoAtoDoProcesso(
                 Guid.CreateVersion7(), versao.ProcessoSeletivoId, "RESULTADO_CLASSIFICACAO", "Resultado da classificação", "5/2027", new DateOnly(2027, 1, 26),
                 "Diretor do CEPS", "ceps", "psr-2027", documentoId, [],
-                PublicacaoDoItem: PublicacaoDoItemDoEdital.Original(item, PublicacaoDoItemDoEdital.PrimeiroCiclo), AtoCorrigidoId: null, MotivoDaCorrecao: null),
+                PublicacaoDoItem: PublicacaoDoItemDoEdital.Original(item, PublicacaoDoItemDoEdital.PrimeiroCiclo, contexto: daChamada), AtoCorrigidoId: null, MotivoDaCorrecao: null),
             PublicadoEm).Value!;
     }
 

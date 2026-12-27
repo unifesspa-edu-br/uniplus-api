@@ -32437,6 +32437,22 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.recurso.documento_indeferido_nao_anexado",
+      "requisitos": [
+        "UNI-REQ-0133"
+      ],
+      "oQueAconteceu": [
+        "Você recorreu da análise documental sem anexar de novo um documento que não foi aceito."
+      ],
+      "comoResolver": [
+        "Anexe no recurso cada documento que não foi aceito e envie de novo. Pode ser o mesmo arquivo, se você entende que ele atende."
+      ],
+      "ondeAparece": [
+        "Apresentação do recurso (`POST /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}`)",
+        "Alteração do recurso (`PUT /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}`)"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.recurso.fora_do_prazo",
       "requisitos": [
         "UNI-REQ-0272",

@@ -168,8 +168,12 @@ public sealed class ArquivosDaInscricao
     private IEnumerable<(ArquivoDaApresentacao Arquivo, string Rotulo)> ArquivosComRotulo() => Arquivos
         .Where(static a => a.Situacao != SituacaoDoArquivoDoCandidato.Pendente)
         .GroupBy(ChaveDaApresentacao)
-        .SelectMany(grupo => grupo.OrderBy(static a => a.ConfirmadoEm).ThenBy(static a => a.Id)
-            .Select((a, indice) => (Arquivo: a, Rotulo: $"Arquivo {indice + 1}")));
+        .SelectMany(Numerar);
+
+    /// <summary>"Arquivo N": a posição entre os arquivos confirmados do mesmo documento, por ordem de confirmação.</summary>
+    internal static IEnumerable<(ArquivoDaApresentacao Arquivo, string Rotulo)> Numerar(IEnumerable<ArquivoDaApresentacao> doMesmoDocumento) =>
+        doMesmoDocumento.OrderBy(static a => a.ConfirmadoEm).ThenBy(static a => a.Id)
+            .Select(static (a, indice) => (Arquivo: a, Rotulo: $"Arquivo {indice + 1}"));
 
     /// <summary>As exigências com arquivo anexado ainda não aceito.</summary>
     public IReadOnlySet<(Guid ExigenciaId, string? OcorrenciaId)> AnexadosSemAceite() => ArquivosQueContam()

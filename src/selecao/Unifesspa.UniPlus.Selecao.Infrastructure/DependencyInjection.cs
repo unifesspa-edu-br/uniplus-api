@@ -92,8 +92,6 @@ public static class SelecaoInfrastructureRegistration
         services.AddPublicacaoDosAtos();
         services.AddScoped<IFormaDeEncaminhamentoRepository, FormaDeEncaminhamentoRepository>();
 
-        services.AddScoped<IDocumentoDaInscricaoRepository, DocumentoDaInscricaoRepository>();
-        services.AddScoped<ICorrecaoPendenteRepository, CorrecaoPendenteRepository>();
         services.AddScoped<IRascunhoDeProcessoSeletivoRepository, RascunhoDeProcessoSeletivoRepository>();
         services.AddInscricoesEPrazos();
         services.AddCadastrosDasBancas();
@@ -147,6 +145,12 @@ public static class SelecaoInfrastructureRegistration
         services.AddScoped<ICadastroDaBancaRepository, CadastroDaBancaRepository>();
         services.AddScoped<IParametrosDaEntrevistaRepository, ParametrosDaEntrevistaRepository>();
         services.AddScoped<ITrabalhoDasBancasReader, TrabalhoDasBancasReader>();
+        services.AddAgendaDasBancas();
+        services.AddScoped<IItensDoParecerPublicado, ItensDoParecerPublicado>();
+    }
+
+    private static void AddAgendaDasBancas(this IServiceCollection services)
+    {
         services.AddScoped<IAgendaDasBancasRepository, AgendaDasBancasRepository>();
         services.AddScoped<IAgendaDasBancasReader, AgendaDasBancasReader>();
         services.AddScoped<ICifradorDeLinkDaSala, CifradorDeLinkDaSala>();
@@ -154,6 +158,7 @@ public static class SelecaoInfrastructureRegistration
 
     private static void AddInscricoesEPrazos(this IServiceCollection services)
     {
+        services.AddDocumentosDaInscricao();
         services.AddScoped<IEnviosDeFormulario, EnviosDeFormulario>();
         services.AddScoped<IConclusoesDeFase, ConclusoesDeFase>();
         services.AddScoped<IInscricaoRepository, InscricaoRepository>();
@@ -161,13 +166,19 @@ public static class SelecaoInfrastructureRegistration
         services.AddScoped<ILeituraDaInscricaoComEnvios, InscricaoRepository>();
         services.AddScoped<IConsultasDaInscricaoDoDono, ConsultasDaInscricaoDoDono>();
         services.AddScoped<IHistoricoDaInscricaoRepository, HistoricoDaInscricaoRepository>();
-        services.AddScoped<IHistoricoDosDocumentosNoEnvio, HistoricoDosDocumentosNoEnvio>();
         services.AddScoped<ILeitorDasInscricoesParticipantes, LeitorDasInscricoesParticipantes>();
         services.AddScoped<ILeitorDasRespostasDasInscricoes, LeitorDasRespostasDasInscricoes>();
         services.AddScoped<IGravacaoDosDadosCalculados, GravacaoDosDadosCalculados>();
         services.AddScoped<IEncerramentoDoPrazoRepository, EncerramentoDoPrazoRepository>();
         services.AddScoped<IComprovanteDaInscricaoRepository, ComprovanteDaInscricaoRepository>();
         services.AddScoped<IGeradorDeNumeroInscricao, GeradorDeNumeroInscricao>();
+    }
+
+    private static void AddDocumentosDaInscricao(this IServiceCollection services)
+    {
+        services.AddScoped<IDocumentoDaInscricaoRepository, DocumentoDaInscricaoRepository>();
+        services.AddScoped<ICorrecaoPendenteRepository, CorrecaoPendenteRepository>();
+        services.AddScoped<IHistoricoDosDocumentosNoEnvio, HistoricoDosDocumentosNoEnvio>();
     }
 
     private static void AddPrazosERecursos(this IServiceCollection services)

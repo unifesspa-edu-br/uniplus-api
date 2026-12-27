@@ -16,6 +16,9 @@ internal static class DadosDoAtoDeTeste
     public const string TipoResultadoDoRecurso = "RESULTADO_RECURSO";
     public const string TipoResultadoDaClassificacao = "RESULTADO_CLASSIFICACAO";
 
+    // Os apoios cadastram este tipo no mesmo banco, e o nome fica o de quem cadastrar primeiro: todos usam este.
+    public const string NomeDoResultadoDaClassificacao = "Resultado final";
+
     public static DadosDoAto Padrao => new(
         "CEPS", "EDITAL", 2026, DateOnly.FromDateTime(DateTime.UtcNow), "Diretor do CEPS", TipoAbertura);
 

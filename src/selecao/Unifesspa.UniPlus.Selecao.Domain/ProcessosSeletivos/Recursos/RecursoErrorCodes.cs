@@ -11,6 +11,7 @@ public static class RecursoErrorCodes
     public const string DocumentoEmVerificacao = "uniplus.selecao.recurso.documento_em_verificacao";
     public const string PrecondicaoRequerida = "uniplus.selecao.recurso.precondicao_requerida";
     public const string PrecondicaoFalhou = "uniplus.selecao.recurso.precondicao_falhou";
+    public const string DocumentoNaoAceitoNaoAnexado = "uniplus.selecao.recurso.documento_indeferido_nao_anexado";
     public const string ForaDoPrazo = "uniplus.selecao.recurso.fora_do_prazo";
     public const string ResultadoAindaNaoDisponivel = "uniplus.selecao.recurso.resultado_ainda_nao_disponivel";
     public const string NaoParticipouDoResultado = "uniplus.selecao.recurso.nao_participou_do_resultado";

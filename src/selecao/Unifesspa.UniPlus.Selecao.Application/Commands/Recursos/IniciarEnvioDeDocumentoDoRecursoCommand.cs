@@ -10,9 +10,10 @@ using Unifesspa.UniPlus.Selecao.Application.DTOs;
 /// </summary>
 /// <param name="ProcessoSeletivoId">O processo seletivo da inscrição.</param>
 /// <param name="PrazoId">O prazo de recurso, que identifica o recurso da pessoa.</param>
-/// <param name="ExigenciaId">A exigência do formulário do recurso, na versão do edital que rege o prazo.</param>
+/// <param name="ExigenciaId">A exigência: do formulário do recurso ou de um documento que o parecer publicado não aceitou.</param>
 /// <param name="TipoDeMidia"><c>application/pdf</c>, <c>image/jpeg</c> ou <c>image/png</c>.</param>
 /// <param name="TamanhoBytes">O tamanho que o cliente vai enviar.</param>
+/// <param name="OcorrenciaId">A pessoa da família do documento não aceito; nula quando ele é da própria pessoa candidata.</param>
 public sealed record IniciarEnvioDeDocumentoDoRecursoCommand(
-    Guid ProcessoSeletivoId, Guid PrazoId, Guid? ExigenciaId, string? TipoDeMidia, long? TamanhoBytes)
+    Guid ProcessoSeletivoId, Guid PrazoId, Guid? ExigenciaId, string? TipoDeMidia, long? TamanhoBytes, string? OcorrenciaId = null)
     : ICommand<Result<IniciarEnvioDeDocumentoDaInscricaoDto>>;

@@ -28,14 +28,19 @@ internal sealed class ConvocadosDaChamadaDeTeste(UniPlusDbContext db, Chamada ch
     /// <summary>As pessoas na ordem do número da inscrição.</summary>
     internal IReadOnlyList<ConvocadoDeTeste> Pessoas => convocados;
 
-    /// <summary>Todas as pessoas são convocadas na mesma modalidade.</summary>
+    /// <summary>Todas as pessoas são convocadas na mesma modalidade; a inscrição já gravada, quando dada, é convocada junto.</summary>
     internal static async Task<ConvocadosDaChamadaDeTeste> ConvocarAsync(
-        UniPlusDbContext db, ProcessoSeletivo processo, int numero, int pessoas, string modalidade = Ampla)
+        UniPlusDbContext db, ProcessoSeletivo processo, int numero, int pessoas, string modalidade = Ampla, Guid? jaInscrita = null)
     {
         Guid versao = await db.VersoesConfiguracao.Where(v => v.ProcessoSeletivoId == processo.Id).Select(static v => v.Id).SingleAsync();
         InscricaoRecord[] inscricoes = [.. Enumerable.Range(0, pessoas).Select(_ => ApoioDaUnidadeDaFaseNaVersaoVigente.InscricaoSubmetida(processo.Id, InicioDoEnvio))];
         db.Set<InscricaoRecord>().AddRange(inscricoes);
         await db.SaveChangesAsync();
+        if (jaInscrita is { } gravada)
+        {
+            inscricoes = [.. inscricoes, await db.Set<InscricaoRecord>().SingleAsync(inscricao => inscricao.Id == gravada)];
+        }
+
         Guid oferta = processo.DistribuicaoVagas.Single().OfertaCursoOrigemId;
         Chamada nova = NovaChamada(processo.Id, versao, FaseDaChamada, numero);
         IReadOnlyList<Guid> convocacoes = await GravarChamadaAsync(db, nova, () => Grupo(oferta, modalidade), [.. inscricoes.Select(static inscricao => inscricao.Id)]);

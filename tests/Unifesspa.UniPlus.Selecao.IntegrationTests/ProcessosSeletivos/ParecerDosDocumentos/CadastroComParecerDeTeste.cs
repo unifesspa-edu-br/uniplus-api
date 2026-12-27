@@ -1,7 +1,9 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.ParecerDosDocumentos;
 
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
+using Unifesspa.UniPlus.Infrastructure.Core.DependencyInjection;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
@@ -69,6 +71,37 @@ internal sealed class CadastroComParecerDeTeste
             new ConteudoDasMarcacoes(cifrado.Id, EscolhaDaListaId: null, conferido.Marcacoes), CancellationToken.None);
         return await GravarAsync(Avaliacao.Concluir(
             Designacoes.Presidencia, conferido, cifrado with { Marcacoes = marcacoes }, ComprovantesLidos, null, Instante).Value!);
+    }
+
+    /// <summary>Grava o primeiro parecer com a decisão de cada documento cifrada pelo cifrador.</summary>
+    /// <param name="decisao">O conteúdo da decisão, a partir do identificador do registro dela.</param>
+    /// <param name="cifrador">O cifrador do parecer.</param>
+    internal async Task<ParecerDaBanca> ConcluirComDecisoesEGravarAsync(
+        Func<Guid, ConteudoDoItemDoParecer> decisao, ICifradorDoParecer cifrador)
+    {
+        ParecerConferido conferido = Conferir(Avaliacao.Id, Chaves);
+        ParecerCifrado cifrado = Cifrar(conferido);
+        List<ItemCifradoDoParecer> itens = [];
+        foreach (ItemCifradoDoParecer item in cifrado.Itens)
+        {
+            itens.Add(item with { Conteudo = await cifrador.CifrarAsync(decisao(item.Id), CancellationToken.None) });
+        }
+
+        return await GravarAsync(Avaliacao.Concluir(
+            Designacoes.Presidencia, conferido, cifrado with { Itens = itens }, ComprovantesLidos, null, Instante).Value!);
+    }
+
+    /// <summary>Os serviços com a cifra local, a mesma que o ambiente de desenvolvimento usa.</summary>
+    internal static ServiceProvider ServicosComCifra()
+    {
+        ServiceCollection servicos = new();
+        servicos.AddLogging();
+        servicos.AddUniPlusEncryption(configure: static opcoes =>
+        {
+            opcoes.Provider = "local";
+            opcoes.LocalKey = Convert.ToBase64String(new byte[32]);
+        });
+        return servicos.BuildServiceProvider();
     }
 
     private async Task<ParecerDaBanca> GravarAsync(ParecerDaBanca parecer)
