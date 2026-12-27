@@ -6,6 +6,7 @@ using System.Data.Common;
 using AwesomeAssertions;
 
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 using NSubstitute;
 
@@ -21,7 +22,7 @@ public sealed class RegistroDePedidosDeEmailTests
     {
         await using Contexto contexto = new();
         IUniPlusEncryptionService cifra = Substitute.For<IUniPlusEncryptionService>();
-        RegistroDePedidosDeEmail registro = new(contexto, cifra, TimeProvider.System, FinalidadesDeEmailDeTeste.Catalogo);
+        RegistroDePedidosDeEmail registro = new(contexto, cifra, TimeProvider.System, FinalidadesDeEmailDeTeste.Catalogo, Options.Create(new EmailSmtpOptions()));
         EnviarEmail email = new(Guid.NewGuid(), "helena@example.org", "Aviso", "Olá", "<p>Olá</p>", "perfil.perfil_suspenso");
         Func<Task> registrar = async () => await registro.RegistrarAsync([email], default);
         await registrar.Should().ThrowAsync<InvalidOperationException>();
@@ -37,7 +38,7 @@ public sealed class RegistroDePedidosDeEmailTests
         IUniPlusEncryptionService cifra = Substitute.For<IUniPlusEncryptionService>();
         cifra.EncryptAsync(Arg.Any<string>(), Arg.Any<byte[]>(), Arg.Any<CancellationToken>())
             .Returns(_ => Task.FromResult(new byte[] { 1 }), _ => throw new InvalidOperationException("Falha de cifra."));
-        RegistroDePedidosDeEmail registro = new(contexto, cifra, TimeProvider.System, FinalidadesDeEmailDeTeste.Catalogo);
+        RegistroDePedidosDeEmail registro = new(contexto, cifra, TimeProvider.System, FinalidadesDeEmailDeTeste.Catalogo, Options.Create(new EmailSmtpOptions()));
         Func<Task> registrar = async () => await registro.RegistrarAsync([Mensagem(), Mensagem()], default);
         await registrar.Should().ThrowAsync<FalhaNaCifraDoPedidoDeEmailException>();
         conexao.DidNotReceive().CreateCommand();
@@ -49,7 +50,7 @@ public sealed class RegistroDePedidosDeEmailTests
     public async Task ConverterAsync_SemTransacao_RecusaMesmoVazia(bool vazia)
     {
         await using Contexto contexto = new();
-        RegistroDePedidosDeEmail registro = new(contexto, Substitute.For<IUniPlusEncryptionService>(), TimeProvider.System, FinalidadesDeEmailDeTeste.Catalogo);
+        RegistroDePedidosDeEmail registro = new(contexto, Substitute.For<IUniPlusEncryptionService>(), TimeProvider.System, FinalidadesDeEmailDeTeste.Catalogo, Options.Create(new EmailSmtpOptions()));
         object[] mensagens = vazia ? [] : [Mensagem()];
         Func<Task> converter = async () => await registro.ConverterAsync(mensagens, default);
         await converter.Should().ThrowAsync<InvalidOperationException>();
@@ -59,7 +60,7 @@ public sealed class RegistroDePedidosDeEmailTests
     public async Task CancelarNaoIniciadosAsync_SemTransacao_RecusaMesmoVazio()
     {
         await using Contexto contexto = new();
-        RegistroDePedidosDeEmail registro = new(contexto, Substitute.For<IUniPlusEncryptionService>(), TimeProvider.System, FinalidadesDeEmailDeTeste.Catalogo);
+        RegistroDePedidosDeEmail registro = new(contexto, Substitute.For<IUniPlusEncryptionService>(), TimeProvider.System, FinalidadesDeEmailDeTeste.Catalogo, Options.Create(new EmailSmtpOptions()));
         Func<Task> cancelar = async () => await registro.CancelarNaoIniciadosAsync([], default);
         await cancelar.Should().ThrowAsync<InvalidOperationException>();
     }
@@ -70,7 +71,7 @@ public sealed class RegistroDePedidosDeEmailTests
         (DbConnection conexao, DbTransaction transacao) = ConexaoComTransacao();
         await using Contexto contexto = new(conexao);
         await contexto.Database.UseTransactionAsync(transacao);
-        RegistroDePedidosDeEmail registro = new(contexto, Substitute.For<IUniPlusEncryptionService>(), TimeProvider.System, FinalidadesDeEmailDeTeste.Catalogo);
+        RegistroDePedidosDeEmail registro = new(contexto, Substitute.For<IUniPlusEncryptionService>(), TimeProvider.System, FinalidadesDeEmailDeTeste.Catalogo, Options.Create(new EmailSmtpOptions()));
 
         int cancelados = await registro.CancelarNaoIniciadosAsync([], default);
 
@@ -108,6 +109,27 @@ public sealed class RegistroDePedidosDeEmailTests
     }
 
     [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public async Task ConverterAsync_PrazoCurtoSemReserva_EnviaParaFilaComum(int total)
+    {
+        EnviarEmail email = Mensagem() with { Finalidade = "teste.codigo" };
+        await using Contexto contexto = await ContextoParaConversaoAsync(email.MensagemId, Guid.NewGuid());
+        IUniPlusEncryptionService cifra = Substitute.For<IUniPlusEncryptionService>();
+        cifra.EncryptAsync(Arg.Any<string>(), Arg.Any<byte[]>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult(new byte[] { 1 }));
+        RegistroDePedidosDeEmail registro = new(contexto, cifra, TimeProvider.System, new([new ModuloDeTeste()]), Options.Create(new EmailSmtpOptions { EnviosSimultaneos = total }));
+        IReadOnlyList<object> resultado = await registro.ConverterAsync([email], default);
+        resultado.Should().ContainSingle().Which.Should().Be(new EntregarEmail(email.MensagemId, email.Finalidade));
+    }
+
+    private sealed class ModuloDeTeste : IFinalidadesDeEmailDoModulo
+    {
+        public string Modulo => "Teste";
+        public IReadOnlyCollection<string> Finalidades => ["teste.codigo"];
+        public IReadOnlyDictionary<string, TimeSpan> PrazosCurtos => new Dictionary<string, TimeSpan>(StringComparer.Ordinal) { ["teste.codigo"] = TimeSpan.FromMinutes(15) };
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task Registro_FinalidadeDesconhecida_RecusaLoteAntesDeCifrarOuGravar(bool converter)
@@ -116,7 +138,7 @@ public sealed class RegistroDePedidosDeEmailTests
         await using Contexto contexto = new(conexao);
         await contexto.Database.UseTransactionAsync(transacao);
         IUniPlusEncryptionService cifra = Substitute.For<IUniPlusEncryptionService>();
-        RegistroDePedidosDeEmail registro = new(contexto, cifra, TimeProvider.System, FinalidadesDeEmailDeTeste.Catalogo);
+        RegistroDePedidosDeEmail registro = new(contexto, cifra, TimeProvider.System, FinalidadesDeEmailDeTeste.Catalogo, Options.Create(new EmailSmtpOptions()));
         EnviarEmail invalido = Mensagem() with { Finalidade = "texto.livre" };
         Func<Task> acao = converter
             ? async () => await registro.ConverterAsync([Mensagem(), invalido, Mensagem()], default)
@@ -140,7 +162,7 @@ public sealed class RegistroDePedidosDeEmailTests
     {
         IUniPlusEncryptionService cifra = Substitute.For<IUniPlusEncryptionService>();
         cifra.EncryptAsync(Arg.Any<string>(), Arg.Any<byte[]>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult(new byte[] { 1 }));
-        return new RegistroDePedidosDeEmail(contexto, cifra, TimeProvider.System, FinalidadesDeEmailDeTeste.Catalogo);
+        return new RegistroDePedidosDeEmail(contexto, cifra, TimeProvider.System, FinalidadesDeEmailDeTeste.Catalogo, Options.Create(new EmailSmtpOptions()));
     }
 
     private static (DbConnection, DbTransaction) ConexaoComTransacao()

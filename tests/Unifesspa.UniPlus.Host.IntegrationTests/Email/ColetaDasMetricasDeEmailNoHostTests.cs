@@ -6,6 +6,7 @@ using AwesomeAssertions;
 using MailKit.Net.Smtp;
 
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 using Unifesspa.UniPlus.Application.Abstractions.Email;
 using Unifesspa.UniPlus.Infrastructure.Core.Email;
@@ -61,13 +62,13 @@ public sealed class ColetaDasMetricasDeEmailNoHostTests : IClassFixture<HostComC
     {
         CatalogoDeFinalidadesDeEmail catalogo = servicos.GetRequiredService<CatalogoDeFinalidadesDeEmail>();
         EntregarEmail aceite = await PedidosDeEmailDeTeste.RegistrarAsync(servicos, NovaMensagem());
-        await entrega.Handle(aceite, new Envelope(), catalogo, CancellationToken.None);
+        await entrega.Handle(aceite, new Envelope(), catalogo, Options.Create(new EmailSmtpOptions()), servicos.GetRequiredService<ControleDeEnviosDeEmail>(), CancellationToken.None);
         transporte.Falha = new InvalidOperationException();
         EntregarEmail transitoria = await PedidosDeEmailDeTeste.RegistrarAsync(servicos, NovaMensagem());
-        await ((Func<Task>)(() => entrega.Handle(transitoria, new Envelope(), catalogo, CancellationToken.None))).Should().ThrowAsync<FalhaNoEnvioDeEmailException>();
+        await ((Func<Task>)(() => entrega.Handle(transitoria, new Envelope(), catalogo, Options.Create(new EmailSmtpOptions()), servicos.GetRequiredService<ControleDeEnviosDeEmail>(), CancellationToken.None))).Should().ThrowAsync<FalhaNoEnvioDeEmailException>();
         transporte.Falha = new SmtpCommandException(SmtpErrorCode.RecipientNotAccepted, SmtpStatusCode.MailboxUnavailable, "550");
         EntregarEmail permanente = await PedidosDeEmailDeTeste.RegistrarAsync(servicos, NovaMensagem());
-        await ((Func<Task>)(() => entrega.Handle(permanente, new Envelope(), catalogo, CancellationToken.None))).Should().ThrowAsync<EnvioDeEmailRecusadoException>();
+        await ((Func<Task>)(() => entrega.Handle(permanente, new Envelope(), catalogo, Options.Create(new EmailSmtpOptions()), servicos.GetRequiredService<ControleDeEnviosDeEmail>(), CancellationToken.None))).Should().ThrowAsync<EnvioDeEmailRecusadoException>();
     }
 
     private static EnviarEmail NovaMensagem() => EnviarEmail.Para(

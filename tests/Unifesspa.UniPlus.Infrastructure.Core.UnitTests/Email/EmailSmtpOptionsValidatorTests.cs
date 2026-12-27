@@ -91,6 +91,16 @@ public sealed class EmailSmtpOptionsValidatorTests
         _validator.Validate(null, opcoes).Failures.Should().ContainSingle().Which.Should().Contain("EnviosSimultaneos");
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void Validate_EnviosSimultaneosSemReserva_Aceita(int total)
+    {
+        EmailSmtpOptions opcoes = Valida();
+        opcoes.EnviosSimultaneos = total;
+        _validator.Validate(null, opcoes).Succeeded.Should().BeTrue();
+    }
+
     private static EmailSmtpOptions ComRemetente(string remetente)
     {
         EmailSmtpOptions opcoes = Valida();

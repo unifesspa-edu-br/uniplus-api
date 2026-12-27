@@ -44,13 +44,18 @@ public sealed class EmailSmtpOptions
     /// <summary>O maior teto de envios simultâneos aceito: mais do que isso é rajada contra o relay institucional.</summary>
     public const int EnviosSimultaneosMaximo = 20;
 
+    /// <summary>Quantos dos envios simultâneos ficam reservados aos e-mails de prazo curto.</summary>
+    public const int EnviosDePrazoCurto = 2;
+
+    public const int EnviosSimultaneosMinimo = 1;
+
     /// <summary>Prazo para autenticar e entregar a mensagem, e de cada leitura ou escrita na conexão.</summary>
     public TimeSpan TempoLimiteDeEnvio { get; set; } = TimeSpan.FromSeconds(30);
 
     /// <summary>
     /// Teto de mensagens entregues ao mesmo tempo, e portanto de conexões abertas com o relay. Explícito para não variar
     /// com a CPU do pod: uma conexão lenta prende só uma das vagas, e o relay não recebe uma rajada de conexões que
-    /// acione a limitação de taxa dele.
+    /// acione a limitação de taxa dele. Com três ou mais, dois envios são reservados aos e-mails de prazo curto.
     /// </summary>
     public int EnviosSimultaneos { get; set; } = 5;
 }
@@ -104,9 +109,9 @@ internal sealed class EmailSmtpOptionsValidator : IValidateOptions<EmailSmtpOpti
 
     internal static void ValidarEnviosSimultaneos(int valor, List<string> falhas)
     {
-        if (valor is < 1 or > EmailSmtpOptions.EnviosSimultaneosMaximo)
+        if (valor is < EmailSmtpOptions.EnviosSimultaneosMinimo or > EmailSmtpOptions.EnviosSimultaneosMaximo)
         {
-            falhas.Add($"{EmailSmtpOptions.SectionName}:EnviosSimultaneos deve estar entre 1 e {EmailSmtpOptions.EnviosSimultaneosMaximo}.");
+            falhas.Add($"{EmailSmtpOptions.SectionName}:EnviosSimultaneos deve estar entre {EmailSmtpOptions.EnviosSimultaneosMinimo} e {EmailSmtpOptions.EnviosSimultaneosMaximo}.");
         }
     }
 

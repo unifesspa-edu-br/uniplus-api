@@ -11,7 +11,7 @@ using Wolverine.Runtime;
 using Wolverine.Util;
 
 /// <summary>As tabelas do banco do outbox que o retrato lê, já citadas: a fila de envio e as mensagens mortas.</summary>
-public sealed record TabelasDoEnvioDeEmail(string Fila, string Mortas)
+public sealed record TabelasDoEnvioDeEmail(string Fila, string FilaDePrazoCurto, string Mortas)
 {
     /// <summary>
     /// A fila vive no esquema do transporte e as mortas no esquema da persistência; os nomes vêm da configuração do
@@ -23,8 +23,12 @@ public sealed record TabelasDoEnvioDeEmail(string Fila, string Mortas)
 
         PostgresqlTransport transporte = runtime.Options.Transports.GetOrCreate<PostgresqlTransport>();
 
+        string TabelaDa(string fila) =>
+            $"{Citar(transporte.TransportSchemaName)}.{Citar("wolverine_queue_" + transporte.SanitizeIdentifier(fila))}";
+
         return new TabelasDoEnvioDeEmail(
-            $"{Citar(transporte.TransportSchemaName)}.{Citar("wolverine_queue_" + transporte.SanitizeIdentifier(EnvioDeEmailServiceCollectionExtensions.FilaDeEnvio))}",
+            TabelaDa(EnvioDeEmailServiceCollectionExtensions.FilaDeEnvio),
+            TabelaDa(EnvioDeEmailServiceCollectionExtensions.FilaDePrazoCurto),
             $"{Citar(WolverineOutboxConfiguration.PersistenceSchema)}.{Citar("wolverine_dead_letters")}");
     }
 
@@ -71,7 +75,7 @@ public sealed class LeituraDaFilaDeEmail
 
     private async Task<(long Prontas, TimeSpan Idade, long Atrasadas)> LerAFilaAsync(NpgsqlConnection conexao, CancellationToken cancellationToken)
     {
-        NpgsqlCommand comando = new(ConsultaDaFila(_tabelas.Fila), conexao);
+        NpgsqlCommand comando = new(ConsultaDasFilas(_tabelas), conexao);
         await using (comando.ConfigureAwait(false))
         {
             comando.Parameters.AddWithValue("limite", LimiteDeAtraso);
@@ -85,12 +89,15 @@ public sealed class LeituraDaFilaDeEmail
         }
     }
 
-    private static string ConsultaDaFila(string tabela) =>
+    private static string ConsultaDasFilas(TabelasDoEnvioDeEmail tabelas) =>
         $"""
         SELECT count(*),
                COALESCE(EXTRACT(EPOCH FROM (now()::timestamp - min("timestamp"))), 0)::double precision,
                count(*) FILTER (WHERE "timestamp" < now()::timestamp - @limite)
-        FROM {tabela}
+        FROM (
+            SELECT "timestamp" FROM {tabelas.Fila}
+            UNION ALL
+            SELECT "timestamp" FROM {tabelas.FilaDePrazoCurto}) AS filas
         """;
 
     private async Task<long> ContarAsMortasAsync(NpgsqlConnection conexao, CancellationToken cancellationToken)
