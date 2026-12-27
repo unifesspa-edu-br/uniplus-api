@@ -13,6 +13,13 @@ public static class JulgamentoDeRecursoErrors
     public static DomainError NotaRepetida() => new(JulgamentoDeRecursoErrorCodes.NotaRepetida, "Esta área e edição já foram informadas.");
     public static DomainError AvaliacaoSemCincoAreas() => new(JulgamentoDeRecursoErrorCodes.AvaliacaoSemCincoAreas, "Para uma edição sem avaliação anterior, informe as cinco áreas do ENEM.");
     public static DomainError LinhasEliminadasNoCurso() => new(JulgamentoDeRecursoErrorCodes.LinhasEliminadasNoCurso, "Todas as linhas desta edição foram eliminadas no curso.");
+    public static DomainError JaEncaminhado() => new(JulgamentoDeRecursoErrorCodes.JaEncaminhado, "Este recurso já tem banca.");
+    public static DomainError AnaliseManual() => new(JulgamentoDeRecursoErrorCodes.AnaliseManual, "Nesta análise, a unidade indica a banca do recurso.");
+    public static DomainError SemBancaApta() => new(JulgamentoDeRecursoErrorCodes.SemBancaApta, "Nenhuma banca pode julgar este recurso agora. Ele continua recebido.");
+    public static DomainError DestinoNaoDefinido() => new(JulgamentoDeRecursoErrorCodes.DestinoNaoDefinido, "Este recurso ainda não tem banca definida. Ele continua recebido.");
+    public static DomainError AnaliseAutomatica() => new(JulgamentoDeRecursoErrorCodes.AnaliseAutomatica, "Nesta análise, o sistema escolhe a banca, e há banca para este recurso. Encaminhe-o.");
+    public static DomainError BancaNaoApta() => new(JulgamentoDeRecursoErrorCodes.BancaNaoApta, "A banca indicada não pode julgar este recurso.");
+    public static DomainError BancaEncerrada() => new(JulgamentoDeRecursoErrorCodes.BancaEncerrada, "A banca indicada foi encerrada.");
     public static DomainError JulgamentoNaoEncontrado() => new(JulgamentoDeRecursoErrorCodes.JulgamentoNaoEncontrado, "Este julgamento não foi encontrado nesta banca.");
     public static DomainError DeliberacaoNaoSuportada() => new(JulgamentoDeRecursoErrorCodes.DeliberacaoNaoSuportada,
         "A regra de decisão desta banca ainda não pode ser aplicada pelo sistema.");
