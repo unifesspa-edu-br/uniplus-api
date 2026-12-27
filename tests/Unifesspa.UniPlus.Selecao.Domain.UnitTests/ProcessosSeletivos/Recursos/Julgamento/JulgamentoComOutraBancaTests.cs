@@ -43,7 +43,7 @@ public sealed class JulgamentoComOutraBancaTests
 
     [Fact(DisplayName = "Outra banca não decide")]
     public void Decidir() =>
-        ExigirSoNaoEncontrado(_teste.Julgamento.Decidir(_daOutra, _teste.Pedido(motivo: null, justificativa: null), [], JulgamentoDeTeste.JustificativaCifrada));
+        ExigirSoNaoEncontrado(_teste.Julgamento.Decidir(_daOutra, _teste.Pedido(motivo: null, justificativa: null), new([], false), JulgamentoDeTeste.JustificativaCifrada));
 
     [Fact(DisplayName = "Encaminhado o julgamento a outra banca, a anterior já não vota nele")]
     public void Votar_DepoisDeEncaminhadoAOutraBanca()

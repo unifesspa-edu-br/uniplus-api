@@ -32,6 +32,8 @@ internal static class ErrosDoJulgamentoDeRecurso
         new(JulgamentoDeRecursoErrorCodes.DeferimentoSemMelhora, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, JulgamentoDeRecursoErrorCodes.DeferimentoSemMelhora, "Proposta que não melhora o resultado")),
         new(JulgamentoDeRecursoErrorCodes.MotivoNaoInformado, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, JulgamentoDeRecursoErrorCodes.MotivoNaoInformado, "Motivo não informado")),
         new(JulgamentoDeRecursoErrorCodes.MotivoNaoAceito, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, JulgamentoDeRecursoErrorCodes.MotivoNaoAceito, "Motivo não aceito")),
+        new(JulgamentoDeRecursoErrorCodes.MotivoDeFaltaDeEnvioIndisponivel, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, JulgamentoDeRecursoErrorCodes.MotivoDeFaltaDeEnvioIndisponivel, "Motivo de falta de envio indisponível")),
+        new(JulgamentoDeRecursoErrorCodes.SentidoDivergeDoMotivo, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, JulgamentoDeRecursoErrorCodes.SentidoDivergeDoMotivo, "Sentido diverge do motivo")),
         new(JulgamentoDeRecursoErrorCodes.MotivoIncoerente, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, JulgamentoDeRecursoErrorCodes.MotivoIncoerente, "Motivo incompatível com o resultado")),
         new(JulgamentoDeRecursoErrorCodes.JustificativaInvalida, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, JulgamentoDeRecursoErrorCodes.JustificativaInvalida, "Justificativa inválida")),
     ];

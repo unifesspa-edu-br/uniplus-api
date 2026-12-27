@@ -22,7 +22,8 @@ public sealed class ResultadoDeQuemNaoEnviouTests
         MotivoDeDecisaoDoProcesso[] daVersao = [Escolhido(Habilitacao, "B", "SEM_ENVIO"), Escolhido(Habilitacao, "A", "SEM_ENVIO")];
 
         ResultadoDeQuemNaoEnviou.Motivos(daVersao, [Habilitacao]).Should().Equal(
-            new MotivoDeQuemNaoEnviou("A", "Motivo A"), new MotivoDeQuemNaoEnviou("B", "Motivo B"));
+            new MotivoDeQuemNaoEnviou("A", "Motivo A", daVersao[1].MotivoDeDecisaoOrigemId),
+            new MotivoDeQuemNaoEnviou("B", "Motivo B", daVersao[0].MotivoDeDecisaoOrigemId));
     }
 
     [Fact(DisplayName = "Motivo de outra fase ou sem a subclassificação de falta de envio não serve")]

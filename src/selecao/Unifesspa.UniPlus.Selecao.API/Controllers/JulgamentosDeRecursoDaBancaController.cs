@@ -9,6 +9,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.Formatting;
 using Unifesspa.UniPlus.Infrastructure.Core.Idempotency;
 using Unifesspa.UniPlus.Infrastructure.Core.OpenApi;
 using Unifesspa.UniPlus.Infrastructure.Core.Pagination;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.API.Authorization;
 using Unifesspa.UniPlus.Selecao.API.Contracts.Requests;
@@ -314,7 +315,9 @@ public sealed class JulgamentosDeRecursoDaBancaController(ICommandBus commandBus
         ArgumentNullException.ThrowIfNull(request);
         Result<ReciboDaDecisaoDoRecursoDto> resultado = await commandBus.Send(new DecidirJulgamentoDeRecursoCommand(
             new(processoSeletivoId, AtoDaBancaNaRequisicao.Ato(HttpContext), julgamentoId),
-            new(request.PropostaId.GetValueOrDefault(), request.MotivoId, request.Justificativa, request.ItensDoEdital)),
+            new(request.PropostaId.GetValueOrDefault(), request.MotivoId, request.Justificativa, request.ItensDoEdital,
+                request.Sentido is null ? null : CatalogoDe<SentidoDoMotivo>.TentarObter(request.Sentido, out SentidoDoMotivo sentido)
+                    ? sentido : (SentidoDoMotivo)(-1))),
             cancellationToken).ConfigureAwait(false);
         return resultado.IsSuccess
             ? CreatedAtAction(nameof(Obter), new { processoSeletivoId, faseId, bancaId, julgamentoId }, resultado.Value)

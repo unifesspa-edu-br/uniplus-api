@@ -130,7 +130,7 @@ internal sealed class JulgamentoDeTeste
     /// <summary>Sem a pessoa informada, quem decide é a presidência.</summary>
     internal Result<DecisaoDeRecurso> Decidir(
         PedidoDeDecisao pedido, IReadOnlyList<MotivoDeDecisaoDoProcesso> motivos, int dia = 2, DesignacaoNaBanca? quem = null) =>
-        Julgamento.Decidir(Atuacao(quem ?? Presidencia, dia), pedido, motivos, JustificativaCifrada);
+        Julgamento.Decidir(Atuacao(quem ?? Presidencia, dia), pedido, new(motivos, false), JustificativaCifrada);
 
     internal Result<DevolucaoDaProposta> Devolver(
         string? justificativa = Justificativa, int dia = 2, Guid? propostaId = null, DesignacaoNaBanca? quem = null) =>

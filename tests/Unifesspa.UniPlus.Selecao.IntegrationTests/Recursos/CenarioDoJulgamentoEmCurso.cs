@@ -159,7 +159,15 @@ internal sealed class CenarioDoJulgamentoEmCurso
 
     internal void Decidir(JulgamentoDeRecurso julgamento) => Aceito(julgamento.Decidir(
         Atuacao(Presidencia), new(julgamento.PropostaAtual!.Id, Motivo.Id, Justificativa, ItensDoEdital),
-        [MotivoFicticioDeTeste.EscolhidoPara(julgamento, Motivo)], JustificativaCifrada));
+        new([MotivoFicticioDeTeste.EscolhidoPara(julgamento, Motivo)], false), JustificativaCifrada));
+
+    internal void DecidirPorFaltaDeEnvio(JulgamentoDeRecurso julgamento, MotivoDeDecisao motivo)
+    {
+        MotivoDeDecisaoDoProcesso escolhido = MotivoDeDecisaoDoProcesso.Copiar(
+            julgamento.ProcessoSeletivoId, julgamento.Contestada.Lugar, motivo, 1, null);
+        Aceito(julgamento.Decidir(Atuacao(Presidencia), new(julgamento.PropostaAtual!.Id, null, Justificativa),
+            new([escolhido], true), JustificativaCifrada));
+    }
 
     private static Result<T> Aceito<T>(Result<T> resultado)
     {

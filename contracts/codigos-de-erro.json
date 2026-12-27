@@ -9932,6 +9932,11 @@
       "titulo": "Justificativa inválida"
     },
     {
+      "codigo": "uniplus.selecao.recurso.motivo_de_falta_de_envio_indisponivel",
+      "status": 422,
+      "titulo": "Motivo de falta de envio indisponível"
+    },
+    {
       "codigo": "uniplus.selecao.recurso.motivo_incoerente",
       "status": 422,
       "titulo": "Motivo incompatível com o resultado"
@@ -10030,6 +10035,11 @@
       "codigo": "uniplus.selecao.recurso.sem_justificativa",
       "status": 422,
       "titulo": "Recurso sem justificativa"
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.sentido_diverge_do_motivo",
+      "status": 422,
+      "titulo": "Sentido diverge do motivo"
     },
     {
       "codigo": "uniplus.selecao.recurso.versao_nao_encontrada",

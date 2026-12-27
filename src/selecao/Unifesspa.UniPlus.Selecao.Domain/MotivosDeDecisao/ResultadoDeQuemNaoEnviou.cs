@@ -6,7 +6,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 
 /// <summary>Um motivo do resultado de quem não concluiu o envio.</summary>
-public sealed record MotivoDeQuemNaoEnviou(string Codigo, string Descricao);
+public sealed record MotivoDeQuemNaoEnviou(string Codigo, string Descricao, Guid MotivoDeDecisaoOrigemId);
 
 /// <summary>
 /// O que o resultado diz de quem não concluiu o envio dos documentos no prazo: a falta é o resultado desfavorável da análise
@@ -26,7 +26,7 @@ public static class ResultadoDeQuemNaoEnviou
         [
             .. daVersao
                 .Where(motivo => motivo.Tipo == TipoDeDecisao && motivo.Subclassificacao == semEnvio && lugaresDaAnalise.Contains(motivo.Lugar))
-                .Select(static motivo => new MotivoDeQuemNaoEnviou(motivo.Codigo.Valor, motivo.Descricao))
+                .Select(static motivo => new MotivoDeQuemNaoEnviou(motivo.Codigo.Valor, motivo.Descricao, motivo.MotivoDeDecisaoOrigemId))
                 .Distinct()
                 .OrderBy(static motivo => motivo.Codigo, StringComparer.Ordinal),
         ];
