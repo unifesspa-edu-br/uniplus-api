@@ -1,7 +1,9 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.Recursos;
 
 using AwesomeAssertions;
+
 using Microsoft.EntityFrameworkCore;
+
 using Unifesspa.UniPlus.Application.Abstractions.Persistence;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Regras.Enums;

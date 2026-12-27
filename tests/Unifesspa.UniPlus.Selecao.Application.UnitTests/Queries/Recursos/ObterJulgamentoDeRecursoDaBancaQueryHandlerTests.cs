@@ -1,6 +1,5 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries.Recursos;
 
-using Unifesspa.UniPlus.Kernel.Results;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
@@ -10,6 +9,7 @@ using NSubstitute;
 
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
+using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
