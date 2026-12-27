@@ -31,7 +31,8 @@ public sealed class ConteudoDoRecursoDaBancaController(IQueryBus queryBus, IDoma
     /// publicou, sem quem avaliou nem como votou, com os documentos que a decisão avaliou. No recurso contra a classificação, o
     /// resultado contestado traz os cursos da pessoa que recorreu, como o cálculo publicado por esse ato a deixou em cada um, e o
     /// parecer sobre o cálculo. Só abre depois do fim do prazo de recurso. Na banca que vota, abre para toda pessoa designada; onde
-    /// uma só pessoa decide, para quem está com o recurso e para quem conduz a banca. A inscrição fica registrada.
+    /// uma só pessoa decide, para quem está com o recurso e para quem conduz a banca. Os nomes são de exibição e os CPFs são
+    /// mascarados. O acesso à inscrição é registrado antes da entrega, sem o valor dos dados.
     /// </summary>
     /// <param name="processoSeletivoId">O processo seletivo.</param>
     /// <param name="faseId">A fase da banca.</param>

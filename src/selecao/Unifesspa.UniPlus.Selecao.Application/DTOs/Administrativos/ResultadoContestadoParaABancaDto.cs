@@ -37,7 +37,7 @@ public sealed record ResultadoContestadoParaABancaDto(
 /// <summary>Um documento que a decisão contestada avaliou.</summary>
 public sealed record DocumentoAvaliadoParaABancaDto(
     ExigenciaDoItemDto Exigencia,
-    [property: Description("A pessoa a que o documento se refere. O integrante da família só é identificado no recurso contra a análise documental.")]
+    [property: Description("A pessoa a que o documento se refere, com CPF mascarado. O integrante da família só é identificado no recurso contra a análise documental.")]
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PessoaDoItemDto? Pessoa,
     [property: Description("A decisão sobre o documento; ausente quando a banca decide o cadastro por votação.")]
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CodigoComRotulo<ResultadoDoItemDoParecer>? Resultado,

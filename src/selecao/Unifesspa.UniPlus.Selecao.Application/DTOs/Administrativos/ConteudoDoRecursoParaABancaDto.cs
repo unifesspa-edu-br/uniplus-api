@@ -25,11 +25,7 @@ public sealed record ConteudoDoRecursoParaABancaDto(PessoaQueRecorreuDto Pessoa,
 public sealed record PessoaQueRecorreuDto(
     [property: Description("O nome de exibição, o social quando a pessoa o prefere; ausente quando a inscrição não tem nome.")]
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Nome,
-    [property: Description("O nome civil, só no recurso contra o resultado de uma chamada.")]
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? NomeCivil,
-    [property: Description("O nome social de quem o usa, só no recurso contra o resultado de uma chamada.")]
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? NomeSocial,
-    [property: Description("O CPF completo, só os dígitos; só no recurso contra a análise documental.")]
+    [property: Description("O CPF mascarado; só no recurso contra a análise documental.")]
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Cpf)
 {
     // A impressão padrão do registro levaria o nome e o CPF aos logs.
@@ -64,11 +60,7 @@ public sealed record DocumentoDoRecursoParaABancaDto(
 /// <summary>A pessoa a que um documento do recurso se refere.</summary>
 public sealed record PessoaDoDocumentoNoRecursoDto(
     [property: Description("Da pessoa candidata, o nome de exibição, o social quando ela o prefere. De outra pessoa da família, "
-        + "como o comprovante a chama: Integrante 1, Integrante 2.")] string Nome,
-    [property: Description("O nome civil da pessoa candidata, só no recurso contra o resultado de uma chamada.")]
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? NomeCivil,
-    [property: Description("O nome social da pessoa candidata que o usa, só no recurso contra o resultado de uma chamada.")]
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? NomeSocial)
+        + "como o comprovante a chama: Integrante 1, Integrante 2.")] string Nome)
 {
     public override string ToString() => nameof(PessoaDoDocumentoNoRecursoDto);
 }
