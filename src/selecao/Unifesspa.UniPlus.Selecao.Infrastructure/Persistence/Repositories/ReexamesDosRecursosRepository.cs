@@ -35,7 +35,7 @@ internal sealed class ReexamesDosRecursosRepository(UniPlusDbContext context) : 
         ReexameNaLista reexame = (await ComOsArquivosAsync(bancaId, [recurso], cancellationToken).ConfigureAwait(false)).Single();
 
         return new(recurso.ProcessoSeletivoId, reexame.FimDoPrazo,
-            await CadastroAsync(reexame.Arquivos[0].Documento.ItemDoParecerId, cancellationToken).ConfigureAwait(false),
+            await ObterCadastroDaRecusaAsync(reexame.Arquivos[0].Documento.ItemDoParecerId, cancellationToken).ConfigureAwait(false),
             reexame.Arquivos)
         { PrazoDeRecursoId = recurso.PrazoDeRecursoId };
     }
@@ -232,7 +232,7 @@ internal sealed class ReexamesDosRecursosRepository(UniPlusDbContext context) : 
             .ToListAsync(cancellationToken).ConfigureAwait(false))
         .ToLookup(static reexame => reexame.VersaoDoRecursoId);
 
-    private async Task<CadastroRecebido> CadastroAsync(Guid itemDoParecerId, CancellationToken cancellationToken)
+    public async Task<CadastroRecebido> ObterCadastroDaRecusaAsync(Guid itemDoParecerId, CancellationToken cancellationToken = default)
     {
         var cadastro = await (
             from item in context.ItensDoParecer.AsNoTracking()

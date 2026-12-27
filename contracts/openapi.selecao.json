@@ -53059,6 +53059,16 @@
           "podeAbrir": {
             "type": "boolean",
             "description": "Se o arquivo pode ser aberto pela banca."
+          },
+          "reexames": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ReexameDoDocumentoParaABancaDto"
+            },
+            "description": "Os reexames do documento, um por banca; ausente quando o documento n\u00E3o passa por reexame."
           }
         }
       },
@@ -67060,6 +67070,29 @@
           "aguardandoVerificacao": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "ReexameDoDocumentoParaABancaDto": {
+        "required": [
+          "situacao"
+        ],
+        "type": "object",
+        "properties": {
+          "situacao": {
+            "description": "A situa\u00E7\u00E3o do documento; NAO_REEXAMINADO indica que nenhum dos seus arquivos p\u00F4de ser aberto.",
+            "$ref": "#/components/schemas/SituacaoDoDocumentoNoReexame"
+          },
+          "conclusao": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "A conclus\u00E3o; no documento conclu\u00EDdo, fica ausente quando a prote\u00E7\u00E3o n\u00E3o permite v\u00EA-la. Tamb\u00E9m fica ausente quando n\u00E3o houve conclus\u00E3o.",
+                "$ref": "#/components/schemas/ConclusaoDoDocumentoDto"
+              }
+            ]
           }
         }
       },

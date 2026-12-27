@@ -134,6 +134,9 @@ public sealed record ReexamesDasVersoes(IReadOnlyList<ArquivoReenviado> Arquivos
 
 public interface IReexamesDosRecursos
 {
+    /// <summary>O cadastro de onde veio a recusa do documento.</summary>
+    Task<CadastroRecebido> ObterCadastroDaRecusaAsync(Guid itemDoParecerId, CancellationToken cancellationToken = default);
+
     /// <summary>Os arquivos e as conclusões das versões informadas, de todas as bancas.</summary>
     Task<ReexamesDasVersoes> ListarDasVersoesAsync(
         IReadOnlyCollection<Guid> versaoDoRecursoIds, CancellationToken cancellationToken = default);
