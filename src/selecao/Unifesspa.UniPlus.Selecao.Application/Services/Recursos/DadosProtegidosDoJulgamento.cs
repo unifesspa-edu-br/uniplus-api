@@ -73,8 +73,8 @@ public sealed class DadosProtegidosDoJulgamento(
         IReadOnlyList<MotivoDeDecisaoDoProcesso> motivosDaVersao, CancellationToken cancellationToken)
     {
         if (julgamento.Decisao is not { } decisao) { return null; }
-        MotivoDeDecisaoDoProcesso motivo = julgamento.MotivosAceitos(motivosDaVersao)
-            .Single(aceito => aceito.MotivoDeDecisaoOrigemId == decisao.MotivoId);
+        MotivoDeDecisaoDoProcesso motivo = motivosDaVersao.Single(motivo => motivo.MotivoDeDecisaoOrigemId == decisao.MotivoId
+            && motivo.Tipo == julgamento.Contestada.TipoDeDecisao && motivo.Lugar == julgamento.Contestada.Lugar);
         return new(
             CodigoComRotulo<SentidoDoMotivo>.De(decisao.Sentido),
             new(motivo.MotivoDeDecisaoOrigemId, motivo.Descricao),

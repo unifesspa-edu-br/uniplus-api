@@ -9,6 +9,7 @@ using Npgsql;
 using NSubstitute;
 
 using Unifesspa.UniPlus.Authorization.Contracts;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
@@ -31,6 +32,70 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 public sealed class DevolucaoEDecisaoDoJulgamentoTests
 {
     private CenarioDaBancaQueJulga _cenario = new(tipo: TipoMotivoDeDecisao.AnaliseDocumental);
+
+    [Fact(DisplayName = "A consulta não oferece o motivo de falta de envio")]
+    public async Task Consulta_MotivoDeFaltaDeEnvio_NaoOferece()
+    {
+        MotivoDeDecisaoDoProcesso falta = MotivoDeFaltaDeEnvio();
+        MotivoDeDecisaoDoProcesso outro = _cenario.Motivo(SentidoDoMotivo.Desfavoravel);
+        _cenario.Escolher(falta, outro);
+
+        IEnumerable<Guid> motivos = (await _cenario.ConsultarAsync()).ValorEsperado().MotivosAceitos.Select(static motivo => motivo.Id);
+
+        motivos.Should().Equal(outro.MotivoDeDecisaoOrigemId);
+    }
+
+    [Fact(DisplayName = "A decisão com motivo de falta de envio é recusada sem gravação")]
+    public async Task Decisao_MotivoDeFaltaDeEnvio_RecusaSemGravar()
+    {
+        MotivoDeDecisaoDoProcesso falta = MotivoDeFaltaDeEnvio();
+        _cenario.Escolher(falta);
+        await _cenario.VotarPropostaAsync(SentidoDoMotivo.Desfavoravel);
+        _cenario.Cifrador.ClearReceivedCalls();
+        _cenario.UnidadeDeTrabalho.ClearReceivedCalls();
+
+        Result<ReciboDaDecisaoDoRecursoDto> resultado = await _cenario.DecidirAsync(falta.MotivoDeDecisaoOrigemId);
+
+        Recusas(resultado.Errors).Should().Equal(("motivoId", ParecerDaBancaErrorCodes.MotivoInvalido));
+        _cenario.Julgamento.Decisao.Should().BeNull();
+        ConferirNadaCifradoNemGravado();
+    }
+
+    [Fact(DisplayName = "Uma só pessoa não decide com o motivo de falta de envio")]
+    public async Task DecisaoPorUmaPessoa_MotivoDeFaltaDeEnvio_RecusaSemGravar()
+    {
+        _cenario = CenarioDaBancaQueJulga.DeUmaSoPessoa(TipoMotivoDeDecisao.AnaliseDocumental);
+        MotivoDeDecisaoDoProcesso falta = MotivoDeFaltaDeEnvio();
+        _cenario.Escolher(falta);
+        _cenario.Entregar(_cenario.Presidencia);
+        _cenario.Propor();
+        _cenario.Cifrador.ClearReceivedCalls();
+        _cenario.UnidadeDeTrabalho.ClearReceivedCalls();
+
+        Result<ReciboDaDecisaoDoRecursoDto> resultado = await _cenario.DecidirAsync(falta.MotivoDeDecisaoOrigemId);
+
+        Recusas(resultado.Errors).Should().Equal(("motivoId", ParecerDaBancaErrorCodes.MotivoInvalido));
+        _cenario.Julgamento.Decisao.Should().BeNull();
+        ConferirNadaCifradoNemGravado();
+    }
+
+    [Fact(DisplayName = "A consulta apresenta o motivo de falta de envio de uma decisão já gravada")]
+    public async Task Consulta_DecisaoGravadaComMotivoDeFaltaDeEnvio_ApresentaMotivo()
+    {
+        MotivoDeDecisaoDoProcesso falta = MotivoDeFaltaDeEnvio();
+        MotivoDeDecisaoDoProcesso outro = _cenario.Motivo(SentidoDoMotivo.Desfavoravel);
+        _cenario.Escolher(falta, outro);
+        await _cenario.VotarPropostaAsync(SentidoDoMotivo.Desfavoravel);
+        (await _cenario.DecidirAsync(outro.MotivoDeDecisaoOrigemId)).ValorEsperado();
+        DecisaoDeRecurso decisao = _cenario.Julgamento.Decisao!;
+        decisao.GuardarCifrado([1], [2]);
+        decisao.Restaurar(SentidoDoMotivo.Desfavoravel, falta.MotivoDeDecisaoOrigemId, null, []);
+
+        JulgamentoDeRecursoParaABancaDto consulta = (await _cenario.ConsultarAsync()).ValorEsperado();
+
+        consulta.DecisaoDoRecurso!.Motivo.Id.Should().Be(falta.MotivoDeDecisaoOrigemId);
+        consulta.MotivosAceitos.Select(static motivo => motivo.Id).Should().Equal(outro.MotivoDeDecisaoOrigemId);
+    }
 
     [Fact(DisplayName = "A devolução grava a justificativa cifrada, em nome de quem conduz, no instante lido depois das travas")]
     public async Task Devolucao_Registrada()
@@ -246,6 +311,12 @@ public sealed class DevolucaoEDecisaoDoJulgamentoTests
 
     private static IEnumerable<(string? Campo, string Codigo)> Recusas(IReadOnlyList<FieldError> recusas) =>
         recusas.Select(static recusa => (recusa.Field, recusa.Error.Code));
+
+    private MotivoDeDecisaoDoProcesso MotivoDeFaltaDeEnvio() =>
+        MotivoDeDecisaoDoProcesso.Copiar(_cenario.Julgamento.ProcessoSeletivoId, _cenario.Julgamento.Contestada.Lugar,
+            MotivoDeDecisao.Criar(new CamposDoMotivo(TipoMotivoDeDecisao.AnaliseDocumental.Codigo(), "SEM_ENVIO",
+                "Documentos não enviados", SubclassificacaoDaAnaliseDocumental.SemEnvio.Codigo(), SentidoDoMotivo.Desfavoravel)).ValorEsperado(),
+            versaoDeEntrada: 1, justificativa: null);
 
     /// <summary>Uma proposta aprovada no julgamento da classificação, em que ela não melhora o resultado.</summary>
     private Task<PropostaDoJulgamento> AprovarSemMelhoraAsync()
