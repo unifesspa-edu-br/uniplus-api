@@ -126,8 +126,18 @@ public sealed record ReexameNaLista(Guid RecursoId, Guid InscricaoId, DateTimeOf
 public sealed record PaginaDeReexames(IReadOnlyList<ReexameNaLista> Itens, (string SortKey, Guid Id)? Anterior,
     (string SortKey, Guid Id)? Proximo, int? Total);
 
+/// <summary>Os arquivos reenviados e as conclusões das versões de recurso.</summary>
+public sealed record ReexamesDasVersoes(IReadOnlyList<ArquivoReenviado> Arquivos, IReadOnlyList<ReexameDeDocumento> Conclusoes)
+{
+    public override string ToString() => nameof(ReexamesDasVersoes);
+}
+
 public interface IReexamesDosRecursos
 {
+    /// <summary>Os arquivos e as conclusões das versões informadas, de todas as bancas.</summary>
+    Task<ReexamesDasVersoes> ListarDasVersoesAsync(
+        IReadOnlyCollection<Guid> versaoDoRecursoIds, CancellationToken cancellationToken = default);
+
     /// <returns>O que a banca tem a reexaminar no recurso, ou nulo quando nada há a reexaminar no instante informado.</returns>
     Task<ReexameDoRecurso?> ObterAsync(Guid bancaId, Guid recursoId, DateTimeOffset agora, CancellationToken cancellationToken = default);
 
