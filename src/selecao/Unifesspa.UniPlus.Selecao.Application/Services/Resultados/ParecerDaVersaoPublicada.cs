@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.Services.Resultados;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Resultados;
+using Unifesspa.UniPlus.Selecao.Application.Services.ParecerDaBanca;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -12,9 +13,7 @@ internal static class ParecerDaVersaoPublicada
 {
     public static MotivoDeDecisaoDoProcesso Motivo(
         IReadOnlyList<MotivoDeDecisaoDoProcesso> daVersao, ParecerDaPessoaNaClassificacao parecer, BancaNaVersaoPublicada banca) =>
-        daVersao.FirstOrDefault(motivo => motivo.MotivoDeDecisaoOrigemId == parecer.MotivoId
-            && motivo.Tipo == TipoMotivoDeDecisao.Classificacao
-            && motivo.Lugar == banca.Lugar)
+        daVersao.Escolhido(parecer.MotivoId, TipoMotivoDeDecisao.Classificacao, banca.Lugar)
         ?? throw DadoAusenteNaVersao.Erro(parecer.VersaoConfiguracaoId, "o motivo do parecer");
 
     public static async Task<ParecerDoResultadoDto> DescreverAsync(

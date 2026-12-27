@@ -289,6 +289,10 @@ public static class SelecaoApplicationServiceRegistration
     private static void AddDireitoDeRecorrer(IServiceCollection services)
     {
         services.AddScoped<IDecisoesDaPessoaNoResultado, DecisoesDaPessoaNaClassificacao>();
+        services.AddScoped<LeituraDaPessoaNasBancas>();
+        services.AddScoped<IDecisoesDaPessoaNoResultado, DecisoesDaPessoaNaAnaliseDocumental>();
+        services.AddScoped<IDecisoesDaPessoaNoResultado, DecisoesDaPessoaNaHeteroidentificacao>();
+        services.AddScoped<IDecisoesDaPessoaNoResultado, DecisoesDaPessoaNaAvaliacaoBiopsicossocial>();
         services.AddScoped<DireitoDaPessoaDeRecorrer>();
     }
 

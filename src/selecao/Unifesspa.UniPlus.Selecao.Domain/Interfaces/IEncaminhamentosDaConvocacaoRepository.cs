@@ -36,4 +36,15 @@ public interface IEncaminhamentosDaConvocacaoRepository
     /// Tenta ficar com a conferência dos encaminhamentos pendentes até o fim da transação atual; falso quando outra réplica a faz.
     /// </summary>
     Task<bool> TentarExclusividadeDaConferenciaAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Os encaminhamentos da inscrição naquela chamada, um por banca que recebeu a convocação; vazio quando ela não foi a banca
+    /// nenhuma.
+    /// </summary>
+    /// <remarks>
+    /// A banca revela dado pessoal sensível: quem chama confere antes a autorização sobre a inscrição, não registra o que recebe
+    /// em log e não o põe em evento.
+    /// </remarks>
+    Task<IReadOnlyList<EncaminhamentoDaConvocacao>> ListarDaInscricaoNaChamadaAsync(
+        Guid inscricaoId, Guid chamadaId, CancellationToken cancellationToken);
 }

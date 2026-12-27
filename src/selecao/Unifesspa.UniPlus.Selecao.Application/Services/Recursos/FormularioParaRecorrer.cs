@@ -12,7 +12,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
 /// </summary>
 public sealed class FormularioParaRecorrer(
     LeituraDosResultadosRecorriveis resultados, DireitoDaPessoaDeRecorrer direito, IRegistroCodecsEnvelope codecs,
-    IRecursosApresentados recursos, IDocumentosDoRecurso documentos, TimeProvider relogio)
+    IRecursosApresentados recursos, IDocumentosDoRecurso documentos, DocumentosNaoAceitosNoFormulario naoAceitos, TimeProvider relogio)
 {
     public async Task<Result<FormularioDoRecursoDto>> ObterAsync(Inscricao inscricao, Guid prazoId, CancellationToken cancellationToken)
     {
@@ -41,10 +41,24 @@ public sealed class FormularioParaRecorrer(
 
         return formulario.IsFailure
             ? Result<FormularioDoRecursoDto>.Failure(formulario.Error!)
-            : Result<FormularioDoRecursoDto>.Success(new(
-                resultado.PrazoParaExibir(), formulario.Value! with { PrazoDeEnvio = new(null, null) },
-                [.. ExigenciasDoRecurso.Aceitas(resultado).Select(DocumentoAceitoNoRecursoDto.De)],
-                await DocumentosEnviadosAsync(inscricaoId, resultado.Prazo, cancellationToken).ConfigureAwait(false)));
+            : Result<FormularioDoRecursoDto>.Success(
+                await ComDocumentosAsync(inscricaoId, resultado, formulario.Value!, cancellationToken).ConfigureAwait(false));
+    }
+
+    // Cada arquivo sai uma vez: no documento não aceito a que responde ou, sendo do formulário, na lista geral.
+    private async Task<FormularioDoRecursoDto> ComDocumentosAsync(
+        Guid inscricaoId, ResultadoRecorrivel resultado, FormularioApresentadoDoProcessoDto formulario, CancellationToken cancellationToken)
+    {
+        IReadOnlyList<DocumentoDoRecursoDto> enviados = await DocumentosEnviadosAsync(
+            inscricaoId, resultado.Prazo, cancellationToken).ConfigureAwait(false);
+        IReadOnlyList<DocumentoNaoAceitoNoRecursoDto> recusados = await naoAceitos
+            .ListarAsync(resultado, inscricaoId, enviados, cancellationToken).ConfigureAwait(false);
+        HashSet<Guid> nosRecusados = [.. recusados.SelectMany(static documento => documento.Arquivos).Select(static arquivo => arquivo.ArquivoId)];
+
+        return new(
+            resultado.PrazoParaExibir(), formulario with { PrazoDeEnvio = new(null, null) },
+            [.. ExigenciasDoRecurso.Aceitas(resultado).Select(DocumentoAceitoNoRecursoDto.De)],
+            [.. enviados.Where(arquivo => !nosRecusados.Contains(arquivo.ArquivoId))], recusados);
     }
 
     private async Task<IReadOnlyList<DocumentoDoRecursoDto>> DocumentosEnviadosAsync(

@@ -49,6 +49,17 @@ internal sealed class DocumentosDoRecursoRepository(UniPlusDbContext context) : 
         context.ApresentacoesDeDocumento.Remove(documento);
     }
 
+    public async Task<IReadOnlySet<(string GrupoCodigo, string MembroId)>> ListarPessoasAsync(
+        Guid inscricaoId, CancellationToken cancellationToken = default)
+    {
+        var pessoas = await context.OcorrenciasDeGrupoDaInscricao.AsNoTracking()
+            .Where(pessoa => pessoa.InscricaoId == inscricaoId)
+            .Select(static pessoa => new { pessoa.GrupoCodigo, pessoa.MembroId })
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
+        return pessoas.Select(static pessoa => (pessoa.GrupoCodigo, pessoa.MembroId)).ToHashSet();
+    }
+
     private static PreenchimentoDoFormularioRecord Novo(NovoPreenchimentoDoRecurso novo) => new()
     {
         Id = Guid.CreateVersion7(),

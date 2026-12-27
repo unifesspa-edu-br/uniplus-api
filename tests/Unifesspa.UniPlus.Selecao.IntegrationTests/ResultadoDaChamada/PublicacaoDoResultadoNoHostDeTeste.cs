@@ -60,6 +60,24 @@ internal sealed class PublicacaoDoResultadoNoHostDeTeste(
         _ultimaBanca!.IndeferirEncaminhadoAsync(
             escopo.GetRequiredService<UniPlusDbContext>(), escopo.GetRequiredService<ICifradorDoParecer>(), convocado, itemDoEdital);
 
+    /// <summary>Convoca uma pessoa que enviou e tem parecer, e a inscrição dada, que não enviou.</summary>
+    internal Task<ConvocadosDaChamadaDeTeste> ConvocarComQuemNaoEnviouAsync(int numero, Guid inscricaoId) =>
+        dados.NoBancoComCifraAsync(async (db, cifrador) =>
+        {
+            BancaRequerida banca = dados.Fase.BancasRequeridas.Single(static banca => banca.Tipo.Codigo == TipoDeBanca.AnaliseDocumental);
+            ConvocadosDaChamadaDeTeste convocados = await ConvocadosDaChamadaDeTeste.ConvocarAsync(
+                db, dados.Processo, numero, pessoas: 1, jaInscrita: inscricaoId);
+            PareceresDaChamadaDeTeste pareceres =
+                await PareceresDaChamadaDeTeste.CriarAsync(db, cifrador, convocados, banca, dados.Fase.TipoFaseOrigemId);
+            ConvocadoDeTeste enviou = convocados.Pessoas.Single(pessoa => pessoa.InscricaoId != inscricaoId);
+            await convocados.EnviarAsync(enviou);
+            await pareceres.IndeferirAsync(enviou, "9.1");
+            return convocados;
+        });
+
+    /// <summary>Um cliente do host no mesmo instante da publicação, dentro do prazo do recurso.</summary>
+    internal HttpClient CriarCliente() => api.CreateClient();
+
     /// <summary>O texto do ato enviado para a fase: quem publica só na unidade da fase não usa o arquivo da unidade dona do processo.</summary>
     internal async Task<Guid> DocumentoAsync()
     {

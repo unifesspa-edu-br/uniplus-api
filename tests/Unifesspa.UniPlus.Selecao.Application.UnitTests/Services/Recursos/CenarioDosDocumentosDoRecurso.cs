@@ -29,9 +29,9 @@ internal sealed class CenarioDosDocumentosDoRecurso
 
     private readonly IArquivoDoCandidatoStorage _armazenamento = Substitute.For<IArquivoDoCandidatoStorage>();
 
-    public CenarioDosDocumentosDoRecurso(bool enviada = true)
+    public CenarioDosDocumentosDoRecurso(bool enviada = true, HabilitacaoDoRecurso? habilitacao = null)
     {
-        Recurso = new(enviada);
+        Recurso = new(enviada, habilitacao: habilitacao);
         _armazenamento.GerarUrlUploadAsync(default!, default!, default, default).ReturnsForAnyArgs("https://armazenamento.exemplo/envio");
         _armazenamento.GerarUrlLeituraAsync(default!, default!, default, default).ReturnsForAnyArgs("https://armazenamento.exemplo/leitura");
     }
@@ -45,10 +45,10 @@ internal sealed class CenarioDosDocumentosDoRecurso
     internal IArquivosAApagarRepository ArquivosAApagar { get; } = Substitute.For<IArquivosAApagarRepository>();
 
     internal Task<Result<IniciarEnvioDeDocumentoDaInscricaoDto>> Iniciar(
-        Guid? exigencia, string? tipo = "application/pdf", long? tamanho = 1024, Guid? prazo = null) =>
+        Guid? exigencia, string? tipo = "application/pdf", long? tamanho = 1024, Guid? prazo = null, string? ocorrencia = null) =>
         IniciarEnvioDeDocumentoDoRecursoCommandHandler.Handle(
-            new(CenarioDoRecurso.ProcessoId, prazo ?? Recurso.Prazo.Id, exigencia, tipo, tamanho), Recurso.Processos,
-            new(Recurso.Consulta, Recurso.Direito, Documentos, Documentos.Repositorio, _armazenamento, Recurso.Relogio),
+            new(CenarioDoRecurso.ProcessoId, prazo ?? Recurso.Prazo.Id, exigencia, tipo, tamanho, ocorrencia), Recurso.Processos,
+            new(Recurso.Consulta, Recurso.Direito, Documentos, Documentos.Repositorio, _armazenamento, Recurso.DocumentosAReenviar, Recurso.Relogio),
             Recurso.UnidadeDeTrabalho, CancellationToken.None);
 
     internal Task<(Result<ArquivoDaApresentacaoDto> Resposta, IEnumerable<object> Mensagens)> Confirmar(Guid arquivo, string etag = ETag) =>
@@ -63,7 +63,7 @@ internal sealed class CenarioDosDocumentosDoRecurso
 
     internal Task<Result<AcessoArquivoDoCandidatoDto>> Abrir(Guid arquivo) => ObterAcessoAoArquivoDoRecursoQueryHandler.Handle(
         new(CenarioDoRecurso.ProcessoId, Recurso.Prazo.Id, arquivo), Leitura(), Emissao(),
-        Recurso.Usuario, NullLogger.Instance, CancellationToken.None);
+        Recurso.DocumentosAReenviar, Recurso.Usuario, NullLogger.Instance, CancellationToken.None);
 
     // O acesso do recurso não lê os documentos da inscrição; o serviço os recebe para as outras aberturas.
     private EmissaoDoAcessoAoArquivo Emissao() => new(

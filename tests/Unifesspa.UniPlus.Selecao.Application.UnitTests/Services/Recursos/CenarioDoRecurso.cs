@@ -11,6 +11,7 @@ using NSubstitute;
 
 using Unifesspa.UniPlus.Application.Abstractions.Authentication;
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
+using Unifesspa.UniPlus.Ingresso.Contracts;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
@@ -52,28 +53,33 @@ internal sealed class CenarioDoRecurso
     private readonly IComprovanteDaInscricaoRepository _comprovantes = Substitute.For<IComprovanteDaInscricaoRepository>();
     private readonly IResolvedorFusoInstitucional _fuso = Substitute.For<IResolvedorFusoInstitucional>();
     private readonly IRegistroCodecsEnvelope _edital;
+    private readonly HabilitacaoDoRecurso? _habilitacao;
     private readonly LeituraDosResultadosRecorriveis _resultados;
     private readonly DireitoDaPessoaDeRecorrer _direito;
 
-    public CenarioDoRecurso(bool enviada = true, bool comHomologacao = false, string edital = Psr, Func<ColetaDeclarada, ColetaDeclarada>? ajustarAColeta = null)
+    public CenarioDoRecurso(
+        bool enviada = true, bool comHomologacao = false, string edital = Psr, Func<ColetaDeclarada, ColetaDeclarada>? ajustarAColeta = null,
+        HabilitacaoDoRecurso? habilitacao = null)
     {
-        _edital = comHomologacao ? new EnvelopeCodec() : new EditalSemHomologacao(ajustarAColeta, DocumentosNoRecursoDoPsr.Acrescentar);
+        _habilitacao = habilitacao;
+        _edital = EditalDoCenario(habilitacao, comHomologacao, ajustarAColeta);
         Inscricao = enviada
             ? ApoioDaListaDeInscricoes.Enviada(PersonasDeTeste.FernandaDrumond, ProcessoId)
             : ApoioDaListaDeInscricoes.Rascunho(PersonasDeTeste.FernandaDrumond, ProcessoId);
         VersaoConfiguracao versao = EditalPublicado(edital);
-        AtoDoProcesso ato = RecursoContraAClassificacaoDoPsr.ResultadoPreliminar(versao, Guid.CreateVersion7());
+        AtoDoProcesso ato = habilitacao?.Ato(versao) ?? RecursoContraAClassificacaoDoPsr.ResultadoPreliminar(versao, Guid.CreateVersion7());
         Prazo = RecursoContraAClassificacaoDoPsr.Prazo(ato, versao);
         Preparar(versao, ato);
         _resultados = new(_prazos, _atos, _processos, _edital);
-        _direito = new([new DecisoesDaPessoaNaClassificacao()]);
-        ConfiguracaoPublicada configuracao = _edital.Reidratar(versao).Value!.Configuracao;
-        AvisoAntesDePublicar = new RecursoContraOsItensPrevistos(_prazos, new ConfiguracaoVigenteDoProcesso(_processos, _edital), _direito)
-            .AvisoAntesDePublicar(configuracao, RecursoContraAClassificacaoDoPsr.ItemDoPreliminar(configuracao));
+        _direito = new([habilitacao?.Decisoes(Inscricao) ?? (IDecisoesDaPessoaNoResultado)new DecisoesDaPessoaNaClassificacao()]);
+        DocumentosAReenviar = DocumentosDasBancas(versao);
+        AvisoAntesDePublicar = habilitacao is null ? AvisoDoPreliminar(versao) : null;
         Consulta = new(new InscricaoDoDono(_inscricoes, _usuario), Trava, _resultados, Recursos);
     }
 
     internal static Guid ProcessoId { get; } = Guid.CreateVersion7();
+
+    internal DocumentosAReenviarDaPessoa DocumentosAReenviar { get; }
 
     internal FakeTimeProvider Relogio { get; } = new(PublicadoEm.AddHours(1));
 
@@ -113,18 +119,64 @@ internal sealed class CenarioDoRecurso
         (await new ListaDosRecursosDaInscricao(_resultados, Recursos, _direito, Relogio).ListarAsync(Inscricao, CancellationToken.None)).Value!;
 
     internal Task<Result<FormularioDoRecursoDto>> ObterFormulario() =>
-        new FormularioParaRecorrer(_resultados, _direito, _edital, Recursos, Documentos, Relogio).ObterAsync(Inscricao, Prazo.Id, CancellationToken.None);
+        new FormularioParaRecorrer(_resultados, _direito, _edital, Recursos, Documentos, NaoAceitos(), Relogio)
+            .ObterAsync(Inscricao, Prazo.Id, CancellationToken.None);
 
     internal Task<Result<ComprovanteDoRecursoDto>> ObterComprovante(int versao) => ObterComprovanteDoRecursoQueryHandler.Handle(
-        new(ProcessoId, Prazo.Id, versao), Consulta, new MontagemDoComprovanteDoRecurso(_comprovantes, _processos, Documentos, Relogio), CancellationToken.None);
+        new(ProcessoId, Prazo.Id, versao), Consulta,
+        new MontagemDoComprovanteDoRecurso(_comprovantes, _processos, Documentos, DocumentosAReenviar, Integrantes(), Relogio), CancellationToken.None);
 
     internal async Task<RecursoDto> ObterRecurso() => (await ObterRecursoQueryHandler.Handle(
         new(ProcessoId, Prazo.Id), Consulta, Documentos, Relogio, CancellationToken.None)).Value!;
 
+    private static IRegistroCodecsEnvelope EditalDoCenario(
+        HabilitacaoDoRecurso? habilitacao, bool comHomologacao, Func<ColetaDeclarada, ColetaDeclarada>? ajustarAColeta)
+    {
+        if (habilitacao is not null)
+        {
+            return habilitacao;
+        }
+
+        return comHomologacao ? new EnvelopeCodec() : new EditalSemHomologacao(ajustarAColeta, DocumentosNoRecursoDoPsr.Acrescentar);
+    }
+
+    private DocumentosAReenviarDaPessoa DocumentosDasBancas(VersaoConfiguracao versao)
+    {
+        VersaoConfiguracao daChamada = _habilitacao?.VersaoDaChamada ?? versao;
+        _processos.ObterVersaoDoProcessoAsync(ProcessoId, versao.Id, Arg.Any<CancellationToken>()).Returns(versao);
+        _processos.ObterVersaoDoProcessoAsync(ProcessoId, daChamada.Id, Arg.Any<CancellationToken>()).Returns(daChamada);
+
+        Documentos.Pessoas.UnionWith(_habilitacao is null ? [] : HabilitacaoDoRecurso.Familia);
+
+        return new(_habilitacao?.Leitura ?? LeituraSemBancas(), new ConfiguracaoVigenteDoProcesso(_processos, _edital),
+            _habilitacao?.ItensDoParecer ?? Substitute.For<IItensDoParecerPublicado>(), Documentos);
+    }
+
+    private string? AvisoDoPreliminar(VersaoConfiguracao versao)
+    {
+        ConfiguracaoPublicada configuracao = _edital.Reidratar(versao).Value!.Configuracao;
+
+        return new RecursoContraOsItensPrevistos(_prazos, new ConfiguracaoVigenteDoProcesso(_processos, _edital), _direito)
+            .AvisoAntesDePublicar(configuracao, RecursoContraAClassificacaoDoPsr.ItemDoPreliminar(configuracao));
+    }
+
+    private DocumentosNaoAceitosNoFormulario NaoAceitos() => new(
+        DocumentosAReenviar, _habilitacao?.Motivos ?? Substitute.For<IMotivoDeDecisaoDoProcessoRepository>(), Integrantes());
+
+    private IntegrantesDaFamiliaNaChamada Integrantes() => new(
+        _habilitacao?.Convocacoes ?? Substitute.For<IConvocacaoReader>(), _habilitacao?.Envios ?? Substitute.For<ILeitorDosEnviosDasInscricoes>(),
+        _habilitacao?.Comprovantes ?? _comprovantes);
+
+    private static LeituraDaPessoaNasBancas LeituraSemBancas() => new(
+        Substitute.For<IEncaminhamentosDaConvocacaoRepository>(), Substitute.For<IResultadosDasAvaliacoesRepository>(),
+        Substitute.For<IAvaliacoesDaConvocacaoRepository>(), Substitute.For<ICifradorDoParecer>(), Substitute.For<IConvocacaoReader>());
+
     internal static RecursoRequest Pedido(string? texto = Texto, bool aceita = true, params DecisaoContestadaDto[] decisoes) =>
         RecursoContraAClassificacaoDoPsr.Pedido(texto, aceita, decisoes);
 
-    private ConferenciaDoRecurso Conferencia() => new(Consulta, new RelogioDoEnvio(Relogio, _fuso), _direito, Documentos);
+    private ConferenciaDoRecurso Conferencia() => new(
+        Consulta, new RelogioDoEnvio(Relogio, _fuso), _direito, Documentos,
+        new ConferenciaDosDocumentosNaoAceitos(DocumentosAReenviar, Integrantes()));
 
     private RecebimentoDoRecurso Recebimento() => new(Conferencia(), Recursos, Documentos, _comprovantes);
 

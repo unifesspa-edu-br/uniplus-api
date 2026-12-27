@@ -14,7 +14,7 @@ public sealed record RecursoDto(
     IReadOnlyDictionary<string, JsonElement> Respostas,
     IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricaoInput>> Grupos,
     IReadOnlyList<AceiteDeTermoInput> Aceites,
-    [property: Description("Os arquivos enviados no recurso, inclusive os que ainda não constam da última versão. Não voltam no pedido de alteração: o sistema inclui na versão nova os que não foram retirados.")] IReadOnlyList<DocumentoDoRecursoDto> Documentos)
+    [property: Description("Todos os arquivos enviados no recurso, os do formulário e os de documento não aceito, inclusive os que ainda não constam da última versão. Não voltam no pedido de alteração: o sistema inclui na versão nova os que não foram retirados.")] IReadOnlyList<DocumentoDoRecursoDto> Documentos)
 {
     /// <summary>A marca da versão, que sai no cabeçalho <c>ETag</c>.</summary>
     [JsonIgnore]

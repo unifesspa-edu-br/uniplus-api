@@ -10,7 +10,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
-using Unifesspa.UniPlus.Infrastructure.Core.DependencyInjection;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
@@ -48,7 +47,7 @@ public sealed class ParecerDaBancaGravacaoTests(ProcessoSeletivoDbFixture fixtur
         await using CenarioDeDesignacaoParaAutorizacao cenario = await CenarioDeDesignacaoParaAutorizacao.CriarAsync(fixture);
         CadastroComParecerDeTeste cadastro = await CadastroComParecerDeTeste.IncluirAsync(cenario);
         string[] chaves = [.. DeclararLista(ItensDeConferenciaDaBanca.MaximoDeItens).Value!.Select(static item => item.Chave.Valor)];
-        await using ServiceProvider servicos = ServicosComCifra();
+        await using ServiceProvider servicos = CadastroComParecerDeTeste.ServicosComCifra();
         CifradorDoParecer cifrador = new(servicos.GetRequiredService<IUniPlusEncryptionService>());
 
         ParecerDaBanca gravado = await cadastro.ConcluirComListaEGravarAsync(chaves, cifrador);
@@ -70,18 +69,6 @@ public sealed class ParecerDaBancaGravacaoTests(ProcessoSeletivoDbFixture fixtur
             [.. Enumerable.Range(1, quantidade).Select(static numero =>
                 new ItemDeConferenciaDeclarado($"item_{numero}_".PadRight(ChaveLocal.ComprimentoMaximo, 'a'), "Verificar."))],
             "bancas[0]");
-
-    private static ServiceProvider ServicosComCifra()
-    {
-        ServiceCollection servicos = new();
-        servicos.AddLogging();
-        servicos.AddUniPlusEncryption(configure: static opcoes =>
-        {
-            opcoes.Provider = "local";
-            opcoes.LocalKey = Convert.ToBase64String(new byte[32]);
-        });
-        return servicos.BuildServiceProvider();
-    }
 
     [Fact]
     public async Task Concluir_DepoisDeDevolvido_GravaOSegundoParecerQueSubstituiOPrimeiro()

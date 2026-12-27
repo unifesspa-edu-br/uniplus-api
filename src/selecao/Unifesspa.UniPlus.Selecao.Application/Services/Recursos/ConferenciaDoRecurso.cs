@@ -9,10 +9,12 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
 
 /// <summary>
 /// Lê o pedido de recurso e reúne as recusas dele. O relógio e os documentos são lidos depois das travas do processo e da inscrição. A
-/// falta de documento não impede o recurso (UNI-REQ-0133), nem a do que o edital marcou como obrigatório.
+/// falta de documento do formulário do recurso não o impede, nem a do que o edital marcou como obrigatório; o documento que a análise
+/// não aceitou é anexado de novo (UNI-REQ-0133).
 /// </summary>
 public sealed class ConferenciaDoRecurso(
-    ConsultaDoRecursoApresentado consulta, RelogioDoEnvio relogio, DireitoDaPessoaDeRecorrer direito, IDocumentosDoRecurso documentos)
+    ConsultaDoRecursoApresentado consulta, RelogioDoEnvio relogio, DireitoDaPessoaDeRecorrer direito, IDocumentosDoRecurso documentos,
+    ConferenciaDosDocumentosNaoAceitos naoAceitos)
 {
     public async Task<Result<PedidoDeRecurso>> LerAsync(
         Guid processoSeletivoId, Guid prazoId, RecursoRequest request, string acao, CancellationToken cancellationToken)
@@ -25,26 +27,41 @@ public sealed class ConferenciaDoRecurso(
     }
 
     /// <summary>
-    /// As recusas do prazo, do direito de recorrer, das decisões e do formulário, juntas. A decisão que já estava no recurso continua
-    /// aceita. Sem saber o que a pessoa pode contestar, nenhuma decisão é recusada por não ser contestável.
+    /// As recusas do prazo, do direito de recorrer, das decisões, dos documentos e do formulário, juntas. A decisão que já estava no
+    /// recurso continua aceita. Sem saber o que a pessoa pode contestar, nenhuma decisão é recusada por não ser contestável, e nenhum
+    /// documento é cobrado.
     /// </summary>
     public async Task<IReadOnlyList<FieldError>> RecusasAsync(PedidoDeRecurso pedido, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(pedido);
-        IReadOnlyList<DecisaoContestada> jaContestadas = pedido.Situacao.Apresentado?.DecisoesAtuais() ?? [];
-        Result<IReadOnlyList<DecisaoContestada>> contestaveis = await direito
-            .ConferirAsync(pedido.Situacao.Resultado, pedido.Inscricao, cancellationToken).ConfigureAwait(false);
 
         return
         [
             .. RecusasDoRecursoApresentado.DoPrazo(pedido.Prazo, pedido.Instante),
-            .. contestaveis.IsFailure
-                ? [new FieldError(null, contestaveis.Error!)]
-                : RecusasDoRecursoApresentado.DasNaoContestaveis(pedido.Envio.Decisoes, [.. contestaveis.Value!, .. jaContestadas]),
-            .. RecusasDoRecursoApresentado.DasDecisoes(pedido.Envio.Decisoes, jaContestadas),
+            .. await DasDecisoesEDosDocumentosAsync(pedido, cancellationToken).ConfigureAwait(false),
             .. pedido.RecusasDoFormulario,
         ];
     }
+
+    private async Task<IReadOnlyList<FieldError>> DasDecisoesEDosDocumentosAsync(PedidoDeRecurso pedido, CancellationToken cancellationToken)
+    {
+        IReadOnlyList<DecisaoContestada> jaContestadas = pedido.Situacao.Apresentado?.DecisoesAtuais() ?? [];
+        IReadOnlyList<FieldError> dasDecisoes = RecusasDoRecursoApresentado.DasDecisoes(pedido.Envio.Decisoes, jaContestadas);
+        Result<IReadOnlyList<DecisaoContestada>> contestaveis = await direito
+            .ConferirAsync(pedido.Situacao.Resultado, pedido.Inscricao, cancellationToken).ConfigureAwait(false);
+
+        return contestaveis.IsFailure
+            ? [new FieldError(null, contestaveis.Error!), .. dasDecisoes]
+            : await DasContestaveisAsync(pedido, [.. contestaveis.Value!, .. jaContestadas], dasDecisoes, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<IReadOnlyList<FieldError>> DasContestaveisAsync(
+        PedidoDeRecurso pedido, DecisaoContestada[] aceitas, IReadOnlyList<FieldError> dasDecisoes, CancellationToken cancellationToken) =>
+        [
+            .. RecusasDoRecursoApresentado.DasNaoContestaveis(pedido.Envio.Decisoes, aceitas),
+            .. dasDecisoes,
+            .. await naoAceitos.RecusasAsync(pedido, aceitas, cancellationToken).ConfigureAwait(false),
+        ];
 
     private async Task<Result<PedidoDeRecurso>> LerCorpoAsync(SituacaoNoPrazo situacao, RecursoRequest request, CancellationToken cancellationToken)
     {

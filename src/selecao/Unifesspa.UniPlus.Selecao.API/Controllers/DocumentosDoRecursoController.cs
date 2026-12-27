@@ -50,7 +50,7 @@ public sealed class DocumentosDoRecursoController(ICommandBus commandBus, IQuery
     {
         ArgumentNullException.ThrowIfNull(request);
         Result<IniciarEnvioDeDocumentoDaInscricaoDto> resultado = await _commandBus.Send(
-            new IniciarEnvioDeDocumentoDoRecursoCommand(id, prazoId, request.ExigenciaId, request.TipoDeMidia, request.TamanhoBytes),
+            new IniciarEnvioDeDocumentoDoRecursoCommand(id, prazoId, request.ExigenciaId, request.TipoDeMidia, request.TamanhoBytes, request.OcorrenciaId),
             cancellationToken).ConfigureAwait(false);
 
         return resultado.IsSuccess ? StatusCode(StatusCodes.Status201Created, resultado.Value) : resultado.ToActionResult(_mapper);

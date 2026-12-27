@@ -18,7 +18,7 @@ public static partial class ObterAcessoAoArquivoDoRecursoQueryHandler
 {
     public static async Task<Result<AcessoArquivoDoCandidatoDto>> Handle(
         ObterAcessoAoArquivoDoRecursoQuery query, LeituraDoArquivoDoRecurso leitura, EmissaoDoAcessoAoArquivo emissao,
-        IUserContext userContext, ILogger logger, CancellationToken cancellationToken)
+        DocumentosAReenviarDaPessoa documentosAReenviar, IUserContext userContext, ILogger logger, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
         ArgumentNullException.ThrowIfNull(leitura);
@@ -29,20 +29,22 @@ public static partial class ObterAcessoAoArquivoDoRecursoQueryHandler
 
         return lido.IsFailure
             ? Result<AcessoArquivoDoCandidatoDto>.Failure(lido.Error!)
-            : await EmitirERegistrarAsync(lido.Value!, emissao, userContext, logger, cancellationToken).ConfigureAwait(false);
+            : await EmitirERegistrarAsync(lido.Value!, emissao, documentosAReenviar, userContext, logger, cancellationToken).ConfigureAwait(false);
     }
 
     // Só o arquivo que passou na verificação tem chave definitiva, e ele a conserva depois de retirado; o recusado nunca a teve.
     private static async Task<Result<AcessoArquivoDoCandidatoDto>> EmitirERegistrarAsync(
-        ArquivoLidoDoRecurso lido, EmissaoDoAcessoAoArquivo emissao, IUserContext userContext, ILogger logger, CancellationToken cancellationToken)
+        ArquivoLidoDoRecurso lido, EmissaoDoAcessoAoArquivo emissao, DocumentosAReenviarDaPessoa documentosAReenviar,
+        IUserContext userContext, ILogger logger, CancellationToken cancellationToken)
     {
         if (lido.Arquivo.ChaveDefinitiva is not { } chave)
         {
             return Result<AcessoArquivoDoCandidatoDto>.Failure(SituacaoDoArquivoNoRecurso.RecusaDaAbertura(lido.Arquivo));
         }
 
+        string nome = await NomeParaDownloadAsync(lido, documentosAReenviar, cancellationToken).ConfigureAwait(false);
         Result<AcessoArquivoDoCandidatoDto> acesso = await emissao.EmitirComONomeAsync(
-            chave, NomeParaDownload(lido), lido.Arquivo.TipoDeMidia, FormaDeEntregaDoArquivo.ParaBaixar, cancellationToken).ConfigureAwait(false);
+            chave, nome, lido.Arquivo.TipoDeMidia, FormaDeEntregaDoArquivo.ParaBaixar, cancellationToken).ConfigureAwait(false);
         if (acesso.IsSuccess)
         {
             LogAcessoEmitido(logger, userContext.UserId ?? string.Empty, lido.Arquivo.Id, acesso.Value!.ExpiraEm - PrazosDoArquivoEnviado.Leitura);
@@ -52,10 +54,12 @@ public static partial class ObterAcessoAoArquivoDoRecursoQueryHandler
     }
 
     // O arquivo retirado já não tem documento, e o nome vem da exigência.
-    private static string NomeParaDownload(ArquivoLidoDoRecurso lido)
+    private static async Task<string> NomeParaDownloadAsync(
+        ArquivoLidoDoRecurso lido, DocumentosAReenviarDaPessoa documentosAReenviar, CancellationToken cancellationToken)
     {
         string documento = lido.DoRecurso.DocumentoDe(lido.Arquivo)?.NomeDoDocumento
-            ?? ExigenciasDoRecurso.NomeDoDocumento(lido.Situacao.Resultado, lido.DoRecurso.ExigenciaDe(lido.Arquivo));
+            ?? await documentosAReenviar.NomeDoDocumentoAsync(
+                lido.Situacao.Resultado, lido.DoRecurso.ExigenciaDe(lido.Arquivo), cancellationToken).ConfigureAwait(false);
 
         return ArquivoDaApresentacaoDto.NomeDeDownload(lido.Arquivo, documento, lido.DoRecurso.RotuloDe(lido.Arquivo))!;
     }

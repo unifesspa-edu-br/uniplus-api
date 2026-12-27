@@ -15,6 +15,7 @@ using Unifesspa.UniPlus.Host;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Monolito.Persistencia;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -75,17 +76,20 @@ internal sealed class ResultadoDaChamadaNoHostDeTeste(CascadingFixture fixture, 
             escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>(), escopo.ServiceProvider.GetRequiredService<ICifradorDoParecer>());
     }
 
-    /// <summary>A conta passa a ter uma inscrição enviada no processo.</summary>
-    internal async Task InscreverAsync(string conta)
+    /// <summary>A conta passa a ter uma inscrição enviada no processo, da pessoa dada ou, sem ela, de Kevin Carvalho.</summary>
+    internal async Task<Guid> InscreverAsync(string conta, Cpf? titular = null)
     {
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
         Guid versao = await escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>().VersoesConfiguracao
             .Where(v => v.ProcessoSeletivoId == processo.Id).Select(static v => v.Id).SingleAsync();
+        Guid inscricaoId = Guid.CreateVersion7();
         await escopo.ServiceProvider.GetRequiredService<IInscricaoRepository>().AdicionarAsync(Inscricao.Reidratar(
-            Guid.CreateVersion7(), processo.Id, TitularDaInscricao.Reidratar(PersonasDeTeste.KevinCarvalho, conta, TestAuthHandler.DefaultIssuer),
+            inscricaoId, processo.Id,
+            TitularDaInscricao.Reidratar(titular ?? PersonasDeTeste.KevinCarvalho, conta, TestAuthHandler.DefaultIssuer),
             EstadoDaInscricao.Reidratar(SituacaoInscricao.Enviada, "000903", CancelamentoDaInscricao.Reidratar(null, null, null)),
             SoComOCpf(versao), 1, new DatasDeGravacaoDaInscricao(default, null)));
         await escopo.ServiceProvider.GetRequiredService<IUnitOfWork>().SalvarAlteracoesAsync();
+        return inscricaoId;
     }
 
     internal async Task<HttpResponseMessage> ObterAsync(string conta, string rota)

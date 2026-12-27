@@ -26,15 +26,25 @@ internal static class ProjecaoDosDocumentosDoRecurso
     }
 
     /// <summary>Os arquivos que constam da versão. O SHA-256 é o que a versão gravou, sem completar o que faltava naquele envio.</summary>
+    /// <param name="pessoas">O título de cada pessoa da família, pelo grupo e ocorrência.</param>
+    /// <param name="regras">As regras de comprovação da versão da chamada.</param>
     internal static IReadOnlyList<DocumentoDoComprovanteDoRecursoDto> DaVersao(
-        VersaoDoRecurso versao, ArquivosDoRecurso arquivos, PrazoDeRecurso prazo, DateTimeOffset agora) =>
+        VersaoDoRecurso versao, ArquivosDoRecurso arquivos, PrazoDeRecurso prazo,
+        IReadOnlyDictionary<(string Grupo, string OcorrenciaId), string> pessoas, RegrasDeComprovacaoDaVersao? regras, DateTimeOffset agora) =>
     [
         .. from documento in versao.Conteudo.Documentos
            let arquivo = arquivos.ObterDaVersao(documento)
            select new DocumentoDoComprovanteDoRecursoDto(
                arquivo.Id, documento.ExigenciaId, documento.NomeDoDocumento, arquivos.RotuloDe(arquivo), documento.HashSha256,
-               SituacaoDoArquivoNoRecurso.De(arquivo), SituacaoDoArquivoNoRecurso.Mensagem(arquivo, prazo, agora), PodeAbrir: arquivo.ChaveDefinitiva is not null),
+               SituacaoDoArquivoNoRecurso.De(arquivo), SituacaoDoArquivoNoRecurso.Mensagem(arquivo, prazo, agora), PodeAbrir: arquivo.ChaveDefinitiva is not null,
+                Titulo(documento, pessoas, regras)),
     ];
+
+    private static string? Titulo(DocumentoNoRecurso documento, IReadOnlyDictionary<(string Grupo, string OcorrenciaId), string> pessoas,
+        RegrasDeComprovacaoDaVersao? regras) =>
+        documento.OcorrenciaId is { } ocorrencia && regras is not null
+            && ExigenciaDaInscricao.Localizar(regras, documento.ExigenciaId)?.GrupoRepetido is { } grupo
+                ? pessoas.GetValueOrDefault((grupo, ocorrencia)) : null;
 
     private static DocumentoDoRecursoDto Atual(
         ArquivoDaApresentacao arquivo, string nome, bool naVersaoAtual, ArquivosDoRecurso arquivos, PrazoDeRecurso prazo, DateTimeOffset agora)
@@ -46,6 +56,6 @@ internal static class ProjecaoDosDocumentosDoRecurso
             arquivo.TipoDeMidia, arquivo.TamanhoBytes, arquivo.ConfirmadoEm!.Value,
             SituacaoDoArquivoNoRecurso.De(arquivo), SituacaoDoArquivoNoRecurso.Mensagem(arquivo, prazo, agora), naVersaoAtual, retirado,
             PodeAbrir: arquivo.ChaveDefinitiva is not null,
-            PodeRetirar: !retirado && RetiradaDoArquivoDoRecurso.Recusas(arquivo, prazo, agora).Count == 0);
+            PodeRetirar: !retirado && RetiradaDoArquivoDoRecurso.Recusas(arquivo, prazo, agora).Count == 0, arquivos.MembroDe(arquivo));
     }
 }

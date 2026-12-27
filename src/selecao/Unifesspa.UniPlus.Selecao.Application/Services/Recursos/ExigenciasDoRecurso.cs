@@ -10,8 +10,7 @@ internal static class ExigenciasDoRecurso
     internal static IReadOnlyList<DocumentoExigido> Aceitas(ResultadoRecorrivel resultado)
     {
         ExigenciasDeclaradas exigencias = resultado.Envelope.Configuracao.Exigencias;
-        RegrasDeComprovacaoDaVersao regras = RegrasDeComprovacaoDaVersao.DaConfiguracaoPublicada(
-            [.. exigencias.RegrasDeComprovacao.Where(static regra => regra.RegraQueContemId is null)]);
+        RegrasDeComprovacaoDaVersao regras = RegrasDe(exigencias);
 
         return
         [
@@ -23,14 +22,11 @@ internal static class ExigenciasDoRecurso
     internal static DocumentoExigido? Localizar(ResultadoRecorrivel resultado, Guid exigenciaId) =>
         Aceitas(resultado).SingleOrDefault(documento => documento.Id == exigenciaId);
 
-    /// <summary>A chave da fase em que o documento é exigido.</summary>
-    /// <summary>
-    /// O nome que a versão do edital dá ao documento exigido, seja ou não do formulário do recurso: o arquivo retirado já não tem o
-    /// documento que guardava o nome.
-    /// </summary>
-    internal static string NomeDoDocumento(ResultadoRecorrivel resultado, Guid exigenciaId) =>
-        resultado.Envelope.Configuracao.Exigencias.DocumentosExigidos.Single(documento => documento.Id == exigenciaId).TipoDocumentoNome;
+    /// <summary>A fase em que o formulário do recurso é respondido; os documentos do recurso ficam todos nela.</summary>
+    internal static string FaseDoFormulario(ResultadoRecorrivel resultado) => resultado.Envelope.Configuracao.Cronograma.CronogramaFases
+        .Single(fase => fase.Id == resultado.Formulario.FaseId).Chave.Valor;
 
-    internal static string FaseDe(ResultadoRecorrivel resultado, DocumentoExigido exigencia) => resultado.Envelope.Configuracao.Cronograma.CronogramaFases
-        .Single(fase => fase.Id == exigencia.ExigidoNaFaseId).Chave.Valor;
+    internal static RegrasDeComprovacaoDaVersao RegrasDe(ExigenciasDeclaradas exigencias) =>
+        RegrasDeComprovacaoDaVersao.DaConfiguracaoPublicada(
+            [.. exigencias.RegrasDeComprovacao.Where(static regra => regra.RegraQueContemId is null)]);
 }

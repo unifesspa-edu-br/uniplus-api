@@ -32,6 +32,10 @@ internal sealed class EncaminhamentosEmMemoria : IEncaminhamentosDaConvocacaoRep
         Task.FromResult<IReadOnlyDictionary<Guid, int>>(Gravados.Where(gravado => gravado.ChamadaId == chamadaId && bancas.Contains(gravado.BancaId))
             .CountBy(static gravado => gravado.BancaId).ToDictionary());
 
+    public Task<IReadOnlyList<EncaminhamentoDaConvocacao>> ListarDaInscricaoNaChamadaAsync(
+        Guid inscricaoId, Guid chamadaId, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<EncaminhamentoDaConvocacao>>(
+            [.. Gravados.Where(gravado => gravado.InscricaoId == inscricaoId && gravado.ChamadaId == chamadaId)]);
+
     /// <summary>As convocações com formulário enviado, na ordem em que a conferência as lê.</summary>
     internal List<EnvioAConferir> Envios { get; } = [];
 

@@ -34,7 +34,7 @@ internal sealed class ProcessoComResultadosPreliminares
     internal const string TipoDaFase = DadosDoAtoDeTeste.TipoResultado;
     internal const string NomeDoTipoDaFase = "Resultado da homologação";
     internal const string TipoDaEtapa = DadosDoAtoDeTeste.TipoResultadoDaClassificacao;
-    internal const string NomeDoTipoDaEtapa = "Resultado final";
+    internal const string NomeDoTipoDaEtapa = DadosDoAtoDeTeste.NomeDoResultadoDaClassificacao;
 
     private const string CodigoDaFase = "RESULTADO_FINAL";
     private const string NomeDaEtapa = "Classificação final";

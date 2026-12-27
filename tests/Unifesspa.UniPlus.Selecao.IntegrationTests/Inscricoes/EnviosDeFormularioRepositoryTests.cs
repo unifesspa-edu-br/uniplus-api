@@ -52,12 +52,17 @@ public sealed class EnviosDeFormularioRepositoryTests(InscricaoDbFixture fixture
         EnviosDeFormulario repositorio = new(db);
         IReadOnlyList<EnvioDeFormulario> envios = await repositorio.PorInscricaoAsync(inscricao.ProcessoSeletivoId, inscricao.Id);
         (Inscricao Inscricao, IReadOnlyList<EnvioDeFormulario> FormulariosEnviados)? leitura = await _cenario.Repositorio(db).ObterComEnviosAsync(inscricao.Id, [], CancellationToken.None);
-        leitura.Should().NotBeNull();
         (Inscricao lida, IReadOnlyList<EnvioDeFormulario> enviadosDaLeitura) = leitura
             ?? throw new InvalidOperationException("A leitura da inscrição com envios devolveu nulo.");
         lida.Id.Should().Be(inscricao.Id);
         enviadosDaLeitura.Should().Equal(envios);
-        enviadosDaLeitura.Should().ContainSingle().Which.Should().Be(
+        ConferirSoOFormularioRetirado(enviadosDaLeitura, inscricao, versaoDoEnvioRetirado);
+    }
+
+    private static void ConferirSoOFormularioRetirado(
+        IReadOnlyList<EnvioDeFormulario> enviados, Inscricao inscricao, Guid versaoDoEnvioRetirado)
+    {
+        enviados.Should().ContainSingle().Which.Should().Be(
             new EnvioDeFormulario("RETIRADO", "inscricao", versaoDoEnvioRetirado, DateTimeOffset.UnixEpoch));
         versaoDoEnvioRetirado.Should().NotBe(inscricao.Formulario.VersaoFormularioId);
     }

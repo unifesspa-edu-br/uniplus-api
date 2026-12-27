@@ -240,7 +240,7 @@ internal static class CatalogosDoEnvelopeFechado
         UniPlusDbContext db =
             scope.ServiceProvider.GetRequiredService<UniPlusDbContext>();
 
-        await GarantirTipoDeAtoDeResultadoAsync(db, CodigoAtoResultado, "Resultado da classificação");
+        await GarantirTipoDeAtoDeResultadoAsync(db, CodigoAtoResultado, DadosDoAtoDeTeste.NomeDoResultadoDaClassificacao);
         await db.SaveChangesAsync().ConfigureAwait(false);
     }
 

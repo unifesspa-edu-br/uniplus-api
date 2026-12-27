@@ -31,6 +31,7 @@ internal static class ErrosDoRecursoApresentado
         new(RecursoErrorCodes.DecisaoRepetida, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, RecursoErrorCodes.DecisaoRepetida, "Decisão informada mais de uma vez")),
         new(RecursoErrorCodes.DecisaoNaoContestavel, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, RecursoErrorCodes.DecisaoNaoContestavel, "Decisão que não pode ser contestada")),
         new(RecursoErrorCodes.DecisaoRetirada, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, RecursoErrorCodes.DecisaoRetirada, "A decisão contestada não pode ser retirada")),
+        new(RecursoErrorCodes.DocumentoNaoAceitoNaoAnexado, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, RecursoErrorCodes.DocumentoNaoAceitoNaoAnexado, "Documento não aceito sem novo anexo")),
         new(RecursoErrorCodes.SemJustificativa, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, RecursoErrorCodes.SemJustificativa, "Recurso sem justificativa")),
     ];
 }

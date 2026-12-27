@@ -16,7 +16,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>Monta o comprovante de uma versão do recurso para a própria pessoa.</summary>
 public sealed class MontagemDoComprovanteDoRecurso(
-    IComprovanteDaInscricaoRepository comprovantes, IProcessoSeletivoRepository processos, IDocumentosDoRecurso documentos, TimeProvider relogio)
+    IComprovanteDaInscricaoRepository comprovantes, IProcessoSeletivoRepository processos, IDocumentosDoRecurso documentos,
+    DocumentosAReenviarDaPessoa aReenviar, IntegrantesDaFamiliaNaChamada integrantes, TimeProvider relogio)
 {
     private static readonly JsonElement SemResposta = JsonSerializer.SerializeToElement<object?>(null);
 
@@ -26,8 +27,7 @@ public sealed class MontagemDoComprovanteDoRecurso(
         ArgumentNullException.ThrowIfNull(versao);
         ComprovanteInscricao inscricao = await ObterComprovanteDaInscricaoAsync(lido, cancellationToken).ConfigureAwait(false);
         string processo = await processos.ObterNomeAsync(lido.Inscricao.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false) ?? string.Empty;
-        ArquivosDoRecurso arquivos = await documentos
-            .ListarArquivosDoPrazoAsync(lido.Inscricao.Id, lido.Resultado.Prazo.Id, cancellationToken).ConfigureAwait(false);
+        IReadOnlyList<DocumentoDoComprovanteDoRecursoDto> anexos = await DocumentosAsync(lido, versao, cancellationToken).ConfigureAwait(false);
 
         return new ComprovanteDoRecursoDto(
             lido.Inscricao.Estado.NumeroInscricao!, PreferenciaDoNome.NomeDeExibicao(inscricao.Respostas) ?? string.Empty, processo,
@@ -35,7 +35,34 @@ public sealed class MontagemDoComprovanteDoRecurso(
             [.. lido.Recurso.DecisoesNaVersao(versao.Numero).Select(static decisao => decisao.TipoDeDecisao.Rotulo())],
             Secoes(lido.Resultado, versao),
             TermosEDocumentosDoComprovante.Termos(lido.Resultado.Envelope.Configuracao.Coleta, versao.Conteudo.Aceites),
-            ProjecaoDosDocumentosDoRecurso.DaVersao(versao, arquivos, lido.Resultado.Prazo, relogio.GetUtcNow()));
+            anexos);
+    }
+
+    private async Task<IReadOnlyList<DocumentoDoComprovanteDoRecursoDto>> DocumentosAsync(
+        RecursoLido lido, VersaoDoRecurso versao, CancellationToken cancellationToken)
+    {
+        ArquivosDoRecurso arquivos = await documentos
+            .ListarArquivosDoPrazoAsync(lido.Inscricao.Id, lido.Resultado.Prazo.Id, cancellationToken).ConfigureAwait(false);
+        IReadOnlyDictionary<(string Grupo, string OcorrenciaId), string> pessoas = await PessoasDosDocumentosAsync(lido, versao, cancellationToken).ConfigureAwait(false);
+        ConfiguracaoVigente? daChamada = pessoas.Count == 0 ? null : await aReenviar.VersaoDaChamadaAsync(lido.Resultado, cancellationToken).ConfigureAwait(false);
+        RegrasDeComprovacaoDaVersao? regras = daChamada is null ? null : ExigenciasDoRecurso.RegrasDe(daChamada.Configuracao.Exigencias);
+
+        return ProjecaoDosDocumentosDoRecurso.DaVersao(versao, arquivos, lido.Resultado.Prazo, pessoas, regras, relogio.GetUtcNow());
+    }
+
+    // Só o recurso de um resultado de chamada tem documento de outra pessoa da família.
+    private async Task<IReadOnlyDictionary<(string Grupo, string OcorrenciaId), string>> PessoasDosDocumentosAsync(
+        RecursoLido lido, VersaoDoRecurso versao, CancellationToken cancellationToken)
+    {
+        if (versao.Conteudo.Documentos.All(static documento => documento.OcorrenciaId is null))
+        {
+            return new Dictionary<(string Grupo, string OcorrenciaId), string>();
+        }
+
+        ConfiguracaoVigente daChamada = await aReenviar.VersaoDaChamadaAsync(lido.Resultado, cancellationToken).ConfigureAwait(false);
+
+        return await integrantes
+            .TitulosAsync(lido.Inscricao.Id, lido.Resultado.ChamadaId!.Value, daChamada, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<ComprovanteInscricao> ObterComprovanteDaInscricaoAsync(RecursoLido lido, CancellationToken cancellationToken) =>

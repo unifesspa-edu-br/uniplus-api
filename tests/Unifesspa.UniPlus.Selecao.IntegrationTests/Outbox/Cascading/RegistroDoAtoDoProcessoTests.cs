@@ -155,7 +155,7 @@ public sealed class RegistroDoAtoDoProcessoTests
     private static void AfirmarItemAberto(JsonElement item, string tipoDoItem)
     {
         item.GetProperty("tipoCodigo").GetString().Should().Be(tipoDoItem);
-        item.GetProperty("tipoNome").GetString().Should().Be("Resultado final");
+        item.GetProperty("tipoNome").GetString().Should().Be(DadosDoAtoDeTeste.NomeDoResultadoDaClassificacao);
         item.GetProperty("papel").GetProperty("codigo").GetString().Should().Be("DEFINITIVO");
         item.GetProperty("situacao").GetProperty("codigo").GetString().Should().Be("ABERTO");
         item.GetProperty("podePublicar").GetBoolean().Should().BeTrue();
@@ -185,7 +185,7 @@ public sealed class RegistroDoAtoDoProcessoTests
         UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         db.AtosDoProcesso.Add(AtoDoProcesso.Registrar(
             new NovoAtoDoProcesso(
-                atoId, processoId, tipoDoItem, "Resultado final", "7/2027", new DateOnly(2027, 1, 20),
+                atoId, processoId, tipoDoItem, DadosDoAtoDeTeste.NomeDoResultadoDaClassificacao, "7/2027", new DateOnly(2027, 1, 20),
                 "Diretor do CEPS", "ceps", "psm-medicina-2027", documentoId, [], PublicacaoDoItem: PublicacaoDoItemDoEdital.Original(identidadeDoItem, PublicacaoDoItemDoEdital.PrimeiroCiclo)),
             TimeProvider.System.GetUtcNow()).Value!);
         await db.SaveChangesAsync();
@@ -209,7 +209,7 @@ public sealed class RegistroDoAtoDoProcessoTests
         new()
         {
             Codigo = codigo,
-            Nome = "Resultado final",
+            Nome = DadosDoAtoDeTeste.NomeDoResultadoDaClassificacao,
             EhResultado = true,
             VigenciaInicio = new DateOnly(2020, 1, 1)
         };
