@@ -25,9 +25,13 @@ internal sealed class DocumentosEntreguesDeTeste
     private readonly List<ArquivoDaApresentacao> _arquivos = [];
     private readonly Dictionary<Guid, Guid[]> _listados = [];
 
+    private int _numerados;
+
     internal DocumentosEntreguesDeTeste(Guid inscricaoId)
     {
         _inscricaoId = inscricaoId;
+        Repositorio.ListarArquivosDaInscricaoAsync(default, default)
+            .ReturnsForAnyArgs(_ => (IReadOnlyList<ArquivoDaApresentacao>)[.. _arquivos]);
         Repositorio.ObterArquivoAsync(default, default).ReturnsForAnyArgs(chamada => _arquivos.Find(arquivo => arquivo.Id == chamada.Arg<Guid>()));
         Repositorio.ObterApresentacaoAsync(default, default).ReturnsForAnyArgs(chamada => _documentos.Find(documento => documento.Id == chamada.Arg<Guid>()));
     }
@@ -44,6 +48,36 @@ internal sealed class DocumentosEntreguesDeTeste
             .Select((situacao, posicao) => Arquivo(DocumentoDoArquivo.DoPreenchimento(documento.Id), exigencia, situacao, posicao))];
         _arquivos.AddRange(arquivos);
         return arquivos;
+    }
+
+    /// <summary>
+    /// A pessoa troca o documento por um arquivo novo. O anterior fica preservado quando já constava do que ela apresentou, e se apaga
+    /// quando não constava.
+    /// </summary>
+    internal ArquivoDaApresentacao Trocar(Guid preenchimentoId, DocumentoExigido exigencia, bool preservaOAnterior)
+    {
+        ApresentacaoDeDocumento anterior = _documentos.Single(documento => documento.ExigenciaId == exigencia.Id);
+        foreach (ArquivoDaApresentacao arquivo in _arquivos.Where(arquivo => arquivo.ApresentacaoId == anterior.Id).ToArray())
+        {
+            if (preservaOAnterior) arquivo.Retirar(anterior);
+            else _arquivos.Remove(arquivo);
+        }
+        _documentos.Remove(anterior);
+
+        return Entregar(preenchimentoId, exigencia, membro: null).Single();
+    }
+
+    /// <summary>Apresenta o documento com um arquivo de mesmo conteúdo que outro já entregue.</summary>
+    internal ArquivoDaApresentacao EntregarCopia(Guid preenchimentoId, DocumentoExigido exigencia, ArquivoDaApresentacao original)
+    {
+        ApresentacaoDeDocumento documento = ApresentacaoDeDocumento.Criar(
+            _inscricaoId, preenchimentoId, exigencia, grupoCodigo: null, membroId: null).Value!;
+        _documentos.Add(documento);
+        ArquivoDaApresentacao copia = Arquivo(DocumentoDoArquivo.DoPreenchimento(documento.Id), exigencia,
+            SituacaoDoArquivoDoCandidato.Verificado, posicao: 0, original.HashSha256);
+        _arquivos.Add(copia);
+
+        return copia;
     }
 
     /// <summary>Um arquivo verificado que a pessoa acrescentou depois do envio e ainda não enviou.</summary>
@@ -78,13 +112,14 @@ internal sealed class DocumentosEntreguesDeTeste
             .Select(arquivo => DoComprovante(_documentos.Single(documento => documento.Id == arquivo.ApresentacaoId), arquivo.HashSha256!))]);
     }
 
-    private ArquivoDaApresentacao Arquivo(DocumentoDoArquivo documento, DocumentoExigido exigencia, SituacaoDoArquivoDoCandidato situacao, int posicao)
+    private ArquivoDaApresentacao Arquivo(DocumentoDoArquivo documento, DocumentoExigido exigencia, SituacaoDoArquivoDoCandidato situacao,
+        int posicao, string? resumo = null)
     {
         RelogioFixo relogio = new(Instante.AddMinutes(posicao));
         ArquivoDaApresentacao arquivo = ArquivoDaApresentacao.IniciarPendente(
             documento, _inscricaoId, exigencia, "application/pdf", 2048, relogio, TimeSpan.FromMinutes(5)).Value!;
         arquivo.Confirmar("\"etag\"", relogio).IsSuccess.Should().BeTrue();
-        if (situacao == SituacaoDoArquivoDoCandidato.Verificado) arquivo.RegistrarVerificado(2048, Resumo(_arquivos.Count + posicao), FormatoPermitido.Pdf);
+        if (situacao == SituacaoDoArquivoDoCandidato.Verificado) arquivo.RegistrarVerificado(2048, resumo ?? Resumo(_numerados++), FormatoPermitido.Pdf);
         if (situacao == SituacaoDoArquivoDoCandidato.Recusado) arquivo.RegistrarRecusa(Enum.GetValues<MotivoDeRecusaDoArquivo>()[^1]);
         arquivo.Situacao.Should().Be(situacao);
         return arquivo;

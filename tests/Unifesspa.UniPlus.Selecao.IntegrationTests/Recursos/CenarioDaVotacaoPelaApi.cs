@@ -7,10 +7,12 @@ using System.Text.Json;
 
 using AwesomeAssertions;
 
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 using Unifesspa.UniPlus.Authorization.Contracts;
+using Unifesspa.UniPlus.Host;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
@@ -128,7 +130,7 @@ internal sealed class CenarioDaVotacaoPelaApi : IAsyncDisposable
 
     /// <summary>A pessoa informada passa a integrar a banca de recurso.</summary>
     internal Task<DesignacaoNaBanca> IncluirNaBancaAsync(PessoaDaBanca pessoa) =>
-        Processo.DesignarAsync(Banca, pessoa, FuncaoNaBanca.Integrante);
+        Processo.DesignarAsync(Banca, new PessoaDaBanca(pessoa.Emissor, pessoa.ContaId), FuncaoNaBanca.Integrante);
 
     /// <summary>A mesma conta avalia na banca de homologação e, com a permissão de julgar, integra a de recurso.</summary>
     internal async Task<(DesignacaoNaBanca NaAnalise, DesignacaoNaBanca NoRecurso)> DesignarNasDuasBancasAsync()
@@ -138,6 +140,8 @@ internal sealed class CenarioDaVotacaoPelaApi : IAsyncDisposable
             Processo.Banca, new PessoaDaBanca(noRecurso.Pessoa.Emissor, noRecurso.Pessoa.ContaId), FuncaoNaBanca.Integrante);
         return (naAnalise, noRecurso);
     }
+
+    internal static string PermissaoDeJulgar => PermissaoSelecao.RecursosJulgar.Codigo;
 
     internal Task<DesignacaoNaBanca> DesignarAsync(FuncaoNaBanca funcao, TitularidadeNaBanca titularidade = TitularidadeNaBanca.Titular) =>
         DesignarComAsync(funcao, titularidade, PermissaoSelecao.RecursosJulgar.Codigo, PermissaoSelecao.RecursosPresidirJulgamento.Codigo);
@@ -264,9 +268,10 @@ internal sealed class CenarioDaVotacaoPelaApi : IAsyncDisposable
         DesignacaoNaBanca quem, Guid propostaId, Guid? motivoId, string? justificativa = Justificativa, string? chave = null) =>
         EnviarAsync(HttpMethod.Post, $"{Rota}/decisao", quem, new { propostaId, motivoId, justificativa }, chave);
 
-    internal async Task<HttpResponseMessage> EnviarAsync(HttpMethod metodo, string rota, DesignacaoNaBanca quem, object? corpo = null, string? chave = null)
+    internal async Task<HttpResponseMessage> EnviarAsync(HttpMethod metodo, string rota, DesignacaoNaBanca quem, object? corpo = null, string? chave = null,
+        WebApplicationFactory<HostAssemblyMarker>? api = null)
     {
-        using HttpClient cliente = _fixture.Factory.CreateClient();
+        using HttpClient cliente = (api ?? _fixture.Factory).CreateClient();
         using HttpRequestMessage pedido = new(metodo, new Uri(rota, UriKind.RelativeOrAbsolute));
         pedido.Headers.Authorization = new AuthenticationHeaderValue(TestAuthHandler.AuthorizationScheme, TestAuthHandler.TokenValue);
         pedido.Headers.TryAddWithoutValidation(TestAuthHandler.UserIdHeader, quem.Pessoa.ContaId);

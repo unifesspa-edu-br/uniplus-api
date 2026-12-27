@@ -34,7 +34,6 @@ using Chamada = Unifesspa.UniPlus.Ingresso.Domain.Entities.Chamada;
 public sealed class JulgamentosDaBancaEndpointTests(CascadingFixture fixture)
 {
     private static string NovaConta() => $"julgamentos.{Guid.NewGuid():N}";
-
     private static DateTimeOffset NoFuturo => DateTimeOffset.UtcNow.AddDays(1);
 
     private static DateTimeOffset NoPassado => DateTimeOffset.UtcNow.AddHours(-1);

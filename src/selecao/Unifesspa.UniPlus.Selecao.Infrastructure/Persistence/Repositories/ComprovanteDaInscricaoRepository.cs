@@ -123,6 +123,18 @@ public sealed class ComprovanteDaInscricaoRepository : IComprovanteDaInscricaoRe
             .Select(static c => (Guid?)c.Id)
             .FirstOrDefaultAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<DocumentosDoComprovanteEmitido>> ListarDocumentosAsync(
+        Guid inscricaoId, IReadOnlyCollection<Guid> comprovanteIds, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(comprovanteIds);
+
+        return await _dbContext.ComprovantesInscricao.AsNoTracking()
+            .Where(c => c.InscricaoId == inscricaoId && comprovanteIds.Contains(c.Id))
+            .Select(static c => new DocumentosDoComprovanteEmitido(c.Id, c.ConvocacaoId, c.Instante, c.Documentos))
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+    }
+
     public async Task<ComprovanteInscricao?> ObterPorIdAsync(Guid inscricaoId, Guid comprovanteId, CancellationToken cancellationToken = default)
     {
         ComprovanteInscricao? comprovante = await _dbContext.ComprovantesInscricao.AsNoTracking()

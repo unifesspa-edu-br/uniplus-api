@@ -238,6 +238,9 @@ public static class RegistroDasInscricoesNaApplication
     {
         services.AddScoped<RecursosReunidosNoJulgamento>();
         services.AddScoped<PessoasDosDocumentosDoRecurso>();
+        services.AddScoped<LeituraDoCadastroContestado>();
+        services.AddScoped<MontagemDoResultadoContestado>();
+        services.AddScoped<MontagemDoResultadoContestadoDaClassificacao>();
         services.AddScoped<MontagemDoConteudoDoRecursoDaBanca>();
         services.AddScoped<AberturaDoArquivoDoRecursoDaBanca>();
     }

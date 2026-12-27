@@ -62,6 +62,15 @@ internal sealed class HabilitacaoComRecursoDeTeste
         return Configuracao(daFase, [], "LB_PPI");
     }
 
+    /// <summary>Uma configuração em que a etapa informada analisa as pessoas, e o recurso da fase alcança a decisão dela.</summary>
+    internal ConfiguracaoPublicada PublicarCom(EtapaProcesso analise)
+    {
+        BancaRequerida daFase = BancaRequerida.Criar(
+            Chave("recursos_da_fase"), TiposDeBancaCopiadosDeTeste.DeRecursos(), [], BancasDeTeste.Regra());
+
+        return Configuracao(daFase, [analise], "LB_PPI");
+    }
+
     private ConfiguracaoPublicada Configuracao(BancaRequerida daFase, EtapaProcesso[] etapas, string modalidadeAtendida)
     {
         FaseCronograma fase = CriarFase(daFase);

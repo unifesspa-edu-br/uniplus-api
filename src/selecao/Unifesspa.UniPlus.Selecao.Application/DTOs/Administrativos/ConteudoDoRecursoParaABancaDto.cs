@@ -7,12 +7,33 @@ using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Comprovantes;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 
-/// <summary>O que a pessoa escreveu e enviou nos recursos que o julgamento reúne.</summary>
+/// <summary>Quem recorreu, o que escreveu e enviou nos recursos que o julgamento reúne e o resultado que contesta.</summary>
+/// <param name="Pessoa">A pessoa que recorreu.</param>
 /// <param name="Recursos">Os recursos, na ordem em que foram apresentados, cada um na última versão enviada no prazo.</param>
-public sealed record ConteudoDoRecursoParaABancaDto(IReadOnlyList<RecursoParaABancaDto> Recursos)
+public sealed record ConteudoDoRecursoParaABancaDto(PessoaQueRecorreuDto Pessoa, IReadOnlyList<RecursoParaABancaDto> Recursos)
 {
+    [Description("O resultado contestado, como o ato que abriu o prazo de recurso o publicou; ausente quando a decisão contestada não é "
+        + "da classificação nem de uma chamada.")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ResultadoContestadoParaABancaDto? ResultadoContestado { get; init; }
+
     // A impressão padrão do registro levaria o texto do recurso aos logs.
     public override string ToString() => nameof(ConteudoDoRecursoParaABancaDto);
+}
+
+/// <summary>A pessoa que recorreu.</summary>
+public sealed record PessoaQueRecorreuDto(
+    [property: Description("O nome de exibição, o social quando a pessoa o prefere; ausente quando a inscrição não tem nome.")]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Nome,
+    [property: Description("O nome civil, só no recurso contra o resultado de uma chamada.")]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? NomeCivil,
+    [property: Description("O nome social de quem o usa, só no recurso contra o resultado de uma chamada.")]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? NomeSocial,
+    [property: Description("O CPF completo, só os dígitos; só no recurso contra a análise documental.")]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Cpf)
+{
+    // A impressão padrão do registro levaria o nome e o CPF aos logs.
+    public override string ToString() => nameof(PessoaQueRecorreuDto);
 }
 
 /// <summary>Um recurso, na última versão enviada no prazo.</summary>

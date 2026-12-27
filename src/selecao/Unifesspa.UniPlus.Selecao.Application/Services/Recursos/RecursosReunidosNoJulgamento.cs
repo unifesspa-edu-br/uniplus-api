@@ -17,6 +17,14 @@ internal sealed record RecursoReunido(RecursoApresentado Recurso, ResultadoRecor
 public sealed class RecursosReunidosNoJulgamento(
     IRecursosApresentados recursos, LeituraDosResultadosRecorriveis resultados, IDocumentosDoRecurso documentos)
 {
+    /// <summary>
+    /// O recurso apresentado contra o ato publicado por último, entre os que o julgamento reúne: é o resultado dele que se mostra
+    /// como contestado.
+    /// </summary>
+    internal static RecursoReunido DoUltimoAto(IReadOnlyList<RecursoReunido> reunidos) =>
+        reunidos.MaxBy(static reunido => reunido.Resultado.Prazo.InicioDaAdmissao)
+            ?? throw new InvalidOperationException("O julgamento não reúne nenhum recurso.");
+
     internal async Task<Result<IReadOnlyList<RecursoReunido>>> ListarAsync(JulgamentoDeRecurso julgamento, CancellationToken cancellationToken)
     {
         Guid[] decisoes = [.. julgamento.Recursos.Select(static recurso => recurso.DecisaoRecorridaId)];

@@ -39,7 +39,7 @@ public sealed class ListagemDasInscricoesEnviadasTests
         semNome.Single().Nome.Should().BeNull();
     }
 
-    private static RespostasAdmitidas AdmitidasComNomeCivilESocial() =>
+    internal static RespostasAdmitidas AdmitidasComNomeCivilESocial() =>
         new(
             new Dictionary<string, DefinicaoDaResposta>(DefinicoesDasRespostas, StringComparer.Ordinal)
             {

@@ -26,5 +26,10 @@ public sealed record ComprovanteNaPosicao(ComprovanteInscricao Comprovante, int 
 /// <summary>Quando uma inscrição emitiu um comprovante: o que a lista de inscrições precisa, sem o conteúdo nem a decifra.</summary>
 public sealed record EmissaoDoComprovante(Guid InscricaoId, DateTimeOffset Instante);
 
+/// <summary>O que um comprovante registrou dos documentos, sem as respostas dele.</summary>
+/// <param name="ConvocacaoId">A convocação do envio; nula no comprovante da inscrição.</param>
+public sealed record DocumentosDoComprovanteEmitido(
+    Guid Id, Guid? ConvocacaoId, DateTimeOffset Instante, IReadOnlyList<DocumentoDoComprovante> Documentos);
+
 /// <summary>Quantos comprovantes um formulário já emitiu numa convocação: o número do último deles.</summary>
 public sealed record ComprovantesDoFormularioNaConvocacao(Guid ConvocacaoId, string FormularioCodigo, int Quantos);
