@@ -71,6 +71,11 @@ internal sealed class CenarioDaBancaQueJulga
             Designacoes, new MotivosDoJulgamento(Motivos, Origem), Usuario, new QuemAvaliouAPessoa(Avaliacoes, Resultados, Convocacoes));
         ResponderPeloCifrador();
         ResponderAsLeituras();
+        PrepararAcessoDaPresidencia();
+    }
+
+    private void PrepararAcessoDaPresidencia()
+    {
         Atua(Presidencia);
         Permitir(ResultadoDoAcesso.Permitido);
     }
