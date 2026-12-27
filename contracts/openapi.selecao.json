@@ -53007,6 +53007,21 @@
           }
         }
       },
+      "EdicaoQueAceitaNotaDto": {
+        "required": [
+          "codigo",
+          "exigeAsCincoAreas"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "string"
+          },
+          "exigeAsCincoAreas": {
+            "type": "boolean"
+          }
+        }
+      },
       "EditalPublicadoCertameDto": {
         "required": [
           "atoId",
@@ -58321,6 +58336,25 @@
               }
             ]
           },
+          "edicoesDoEnemQueAceitamNota": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/EdicaoQueAceitaNotaDto"
+            }
+          },
+          "impedimentoDasNotas": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ImpedimentoDoAtoDto"
+              }
+            ]
+          },
           "decisaoDoRecurso": {
             "oneOf": [
               {
@@ -60409,6 +60443,67 @@
             "format": "double"
           }
         }
+      },
+      "NotaDaPropostaDto": {
+        "required": [
+          "edicaoCodigo",
+          "areaCodigo",
+          "nota",
+          "situacao"
+        ],
+        "type": "object",
+        "properties": {
+          "edicaoCodigo": {
+            "type": "string"
+          },
+          "areaCodigo": {
+            "type": "string"
+          },
+          "nota": {
+            "type": "number",
+            "format": "double"
+          },
+          "situacao": {
+            "$ref": "#/components/schemas/SituacaoDaProvaNoEnem"
+          }
+        }
+      },
+      "NotaDaPropostaRequest": {
+        "required": [
+          "edicaoCodigo",
+          "areaCodigo",
+          "nota",
+          "situacao"
+        ],
+        "type": "object",
+        "properties": {
+          "edicaoCodigo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "areaCodigo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "nota": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "situacao": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
       },
       "NotaDoConflitoDto": {
         "required": [
@@ -64910,6 +65005,12 @@
           "melhora": {
             "type": "boolean",
             "description": "Se a proposta melhora o resultado que a pessoa contestou."
+          },
+          "notas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NotaDaPropostaDto"
+            }
           }
         }
       },
@@ -66664,6 +66765,17 @@
       },
       "RegistrarPropostaDoJulgamentoRequest": {
         "type": "object",
+        "properties": {
+          "notas": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/NotaDaPropostaRequest"
+            }
+          }
+        },
         "additionalProperties": false
       },
       "RegistrarVotoRequest": {
