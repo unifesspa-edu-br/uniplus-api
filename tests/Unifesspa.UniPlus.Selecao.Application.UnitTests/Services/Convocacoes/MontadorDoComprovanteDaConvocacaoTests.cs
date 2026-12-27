@@ -43,7 +43,7 @@ public sealed class MontadorDoComprovanteDaConvocacaoTests
         dto.Formulario.Secoes.SelectMany(static s => s.Itens).Should().ContainSingle()
             .Which.Valor!.Value.GetString().Should().Be("Pescadora");
         dto.Formulario.TermosAceitos.Should().ContainSingle().Which.Nome.Should().Be($"Termo VERACIDADE do formulário {Habilitacao}");
-        dto.Formulario.Documentos.Should().ContainSingle().Which.Situacao.Should().Be("Atendido");
+        dto.Formulario.Documentos.Should().ContainSingle().Which.Situacao.Should().Be("Enviado");
     }
 
     [Fact(DisplayName = "O titular sai com o nome gravado no comprovante e com o CPF mascarado e completo")]
