@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.Recursos;
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Recursos;
 using Unifesspa.UniPlus.Selecao.Application.Services;
@@ -49,6 +50,26 @@ public sealed class NomeDaFamiliaNoRecursoTests
 
         IReadOnlyDictionary<(string Grupo, string OcorrenciaId), string> titulos = await integrantes
             .TitulosAsync(cenario.Recurso.Inscricao.Id, habilitacao.ChamadaId, versao, VisaoDoComprovante.Unidade, CancellationToken.None);
+
+        titulos[(HabilitacaoDoRecurso.Grupo, HabilitacaoDoRecurso.PrimeiraPessoa)].Should().Be("Integrante 1");
+    }
+
+    [Theory]
+    [InlineData(TipoMotivoDeDecisao.Heteroidentificacao, true)]
+    [InlineData(TipoMotivoDeDecisao.Heteroidentificacao, false)]
+    [InlineData(TipoMotivoDeDecisao.AvaliacaoBiopsicossocial, true)]
+    [InlineData(TipoMotivoDeDecisao.AvaliacaoBiopsicossocial, false)]
+    public async Task Titulos_BancaQueNaoAnalisaDocumentos_MostraIntegrante(TipoMotivoDeDecisao tipo, bool identificador)
+    {
+        HabilitacaoDoRecurso habilitacao = new(nomeIdentificador: identificador);
+        CenarioDosDocumentosDoRecurso cenario = new(habilitacao: habilitacao);
+        ResultadoRecorrivel resultado = await cenario.Recurso.ResultadoAsync();
+        ConfiguracaoVigente versao = await cenario.Recurso.DocumentosAReenviar.VersaoDaChamadaAsync(resultado, CancellationToken.None);
+        IntegrantesDaFamiliaNaChamada integrantes = new(habilitacao.Convocacoes, habilitacao.Envios, habilitacao.Comprovantes);
+
+        IReadOnlyDictionary<(string Grupo, string OcorrenciaId), string> titulos = await integrantes.TitulosAsync(
+            cenario.Recurso.Inscricao.Id, habilitacao.ChamadaId, versao, PessoasDosDocumentosDoRecurso.VisaoDosFamiliares(tipo),
+            CancellationToken.None);
 
         titulos[(HabilitacaoDoRecurso.Grupo, HabilitacaoDoRecurso.PrimeiraPessoa)].Should().Be("Integrante 1");
     }

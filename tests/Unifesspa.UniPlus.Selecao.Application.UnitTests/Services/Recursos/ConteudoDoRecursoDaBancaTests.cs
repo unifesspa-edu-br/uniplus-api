@@ -131,6 +131,21 @@ public sealed class ConteudoDoRecursoDaBancaTests
             static opcoes => opcoes.WithStrictOrdering());
     }
 
+    [Theory(DisplayName = "A banca da análise documental lê o nome informado do familiar, identificador ou não")]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Consulta_AnaliseDocumental_MostraONomeDoFamiliar(bool identificador)
+    {
+        HabilitacaoDoRecurso habilitacao = new(nomeIdentificador: identificador);
+        CenarioDosDocumentosDoRecurso cenario = new(habilitacao: habilitacao);
+        await EnviarOsDaCandidataEDaFamiliaAsync(cenario);
+        await ApresentarAsync(cenario.Recurso, CenarioDoRecurso.Pedido(decisoes: habilitacao.DecisaoDaAnalise));
+
+        IReadOnlyList<DocumentoDoRecursoParaABancaDto> documentos = (await ConsultarAsync(cenario.Recurso)).Recursos.Single().Documentos;
+
+        documentos.Select(static documento => documento.Pessoa?.Nome).Should().Contain(HabilitacaoDoRecurso.NomeInventado);
+    }
+
     [Fact(DisplayName = "No recurso contra a análise documental, vão o nome de exibição e o CPF mascarado")]
     public async Task Consulta_RecursoDaChamada_QuemRecorreu()
     {
