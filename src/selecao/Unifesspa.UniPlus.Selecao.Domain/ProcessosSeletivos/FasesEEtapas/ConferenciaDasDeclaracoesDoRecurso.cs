@@ -8,7 +8,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Etapas;
 
 internal static class ConferenciaDasDeclaracoesDoRecurso
 {
-    internal enum Regra { Impedimento, OutraBanca, Criterio, Redesignacao, Decisao, BancaNaoSeAplica, BancaDivergente, CriteriosDiferentes }
+    internal enum Regra { Forma, Impedimento, OutraBanca, Criterio, Redesignacao, Decisao, BancaNaoSeAplica, BancaDivergente, CriteriosDiferentes }
 
     internal static IReadOnlyList<FieldError> Conferir(CronogramaDoProcesso cronograma, EtapasDoProcesso etapas,
         ConferenciasDasBancasPorChave? fases = null, ConferenciasDasBancasPorChave? dasEtapas = null) =>
@@ -20,19 +20,22 @@ internal static class ConferenciaDasDeclaracoesDoRecurso
         IReadOnlyList<QuemJulgaORecurso.ItemJulgado> itens = QuemJulgaORecurso.Itens(cronograma, etapas);
         ConferenciasDasBancasPorChave conferencias = (fases ?? new([])).Com(dasEtapas ?? new([]));
         return [.. cronograma.Fases.SelectMany((fase, posicao) => fase.Bancas.Declaradas.SelectMany(banca =>
-            Recusas(banca, itens, regra, conferencias).Select(erro => CronogramaDoProcesso.NaFase(posicao, $"{FaseDeclarada.ListaDasBancasRequeridas}[{banca.Posicao}]", erro)))),
+            Recusas(banca, itens, regra, conferencias).Select(erro => CronogramaDoProcesso.NaFase(posicao, $"{FaseDeclarada.ListaDasBancasRequeridas}[{banca.Posicao}]{Campo(regra)}", erro)))),
             .. etapas.Etapas.SelectMany((etapa, posicao) => etapa.Bancas.Declaradas.SelectMany(banca =>
-                Recusas(banca, itens, regra, conferencias).Select(erro => EtapasDoProcesso.NaEtapa(posicao, $"{EtapaDeclarada.ListaDasBancas}[{banca.Posicao}]", erro))))];
+                Recusas(banca, itens, regra, conferencias).Select(erro => EtapasDoProcesso.NaEtapa(posicao, $"{EtapaDeclarada.ListaDasBancas}[{banca.Posicao}]{Campo(regra)}", erro))))];
     }
+
+    private static string Campo(Regra regra) => regra == Regra.Forma ? ".formaDeAtribuicaoAosAvaliadores" : "";
 
     private static IEnumerable<DomainError> Recusas(BancaDeclarada banca, IReadOnlyList<QuemJulgaORecurso.ItemJulgado> itens, Regra regra, ConferenciasDasBancasPorChave conferencias)
     {
         DomainError? erro = regra switch
         {
+            Regra.Forma when JulgaRecurso(banca, itens) && banca.SemVotacaoDoRecurso && banca.FormaDeAtribuicaoAosAvaliadores is null => new(BancaErrorCodes.FormaDeAtribuicaoObrigatoria, "Informe como o recurso é atribuído aos avaliadores."),
             Regra.Impedimento when ComImpedimento(banca) => new(BancaErrorCodes.QuemAvaliouComImpedimento, "O recurso não pode ser atribuído a quem avaliou quando essa pessoa está impedida de julgá-lo."),
             Regra.OutraBanca when ComOutraBanca(banca) => new(BancaErrorCodes.QuemAvaliouComOutraBanca, "O recurso não pode ser atribuído a quem avaliou quando outra banca da análise o julga."),
-            Regra.Criterio when CriterioNaoSeAplica(banca, itens) => new(BancaErrorCodes.CriterioDeAtribuicaoDoRecursoNaoSeAplica, "O critério de atribuição não se aplica a uma banca que não julga recurso."),
-            Regra.Redesignacao when RedesignacaoNaoSeAplica(banca, itens) => new(BancaErrorCodes.RedesignacaoDeRecursoNaoSeAplica, "A presidência não pode redesignar recurso em banca que não o julga."),
+            Regra.Criterio when CriterioNaoSeAplica(banca, itens) => new(BancaErrorCodes.CriterioDeAtribuicaoDoRecursoNaoSeAplica, "O critério só se aplica à banca que julga recurso de 1ª instância sem votação."),
+            Regra.Redesignacao when RedesignacaoNaoSeAplica(banca, itens) => new(BancaErrorCodes.RedesignacaoDeRecursoNaoSeAplica, "A presidência só pode redesignar recurso em banca que o julga em 1ª instância sem votação."),
             Regra.Decisao when DecisaoPorVotacao(banca, itens, conferencias) => new(BancaErrorCodes.QuemAvaliouSemDecisaoDeUmaPessoa, "O recurso não pode ser atribuído a quem avaliou quando a decisão contestada foi tomada por votação."),
             _ => RecusaDoJulgamento(banca, itens, regra, conferencias),
         };
@@ -54,10 +57,13 @@ internal static class ConferenciaDasDeclaracoesDoRecurso
     private static bool ComOutraBanca(BancaDeclarada banca) => QuemAvaliou(banca) && banca.BancaQueJulgaORecurso == BancaQueJulgaORecurso.OutraBancaDaAnalise;
 
     private static bool CriterioNaoSeAplica(BancaDeclarada banca, IReadOnlyList<QuemJulgaORecurso.ItemJulgado> itens) =>
-        NaoJulgaRecurso(banca, itens) && banca.CriterioDeAtribuicaoDoRecurso is CriterioDeAtribuicaoDoRecurso.QuemAvaliou or CriterioDeAtribuicaoDoRecurso.SomenteOutroAvaliador;
+        NaoJulgaIndividualmenteEmPrimeiraInstancia(banca, itens) && banca.CriterioDeAtribuicaoDoRecurso is CriterioDeAtribuicaoDoRecurso.QuemAvaliou or CriterioDeAtribuicaoDoRecurso.SomenteOutroAvaliador;
 
     private static bool RedesignacaoNaoSeAplica(BancaDeclarada banca, IReadOnlyList<QuemJulgaORecurso.ItemJulgado> itens) =>
-        NaoJulgaRecurso(banca, itens) && banca.PresidenciaPodeRedesignarRecurso == true;
+        NaoJulgaIndividualmenteEmPrimeiraInstancia(banca, itens) && banca.PresidenciaPodeRedesignarRecurso == true;
+
+    private static bool NaoJulgaIndividualmenteEmPrimeiraInstancia(BancaDeclarada banca, IReadOnlyList<QuemJulgaORecurso.ItemJulgado> itens) =>
+        NaoJulgaRecurso(banca, itens) || banca.Tipo.JulgaASegundaInstancia || (JulgaRecurso(banca, itens) && banca.Regra is not null && !banca.SemVotacaoDoRecurso);
 
     private static bool DecisaoPorVotacao(BancaDeclarada banca, IReadOnlyList<QuemJulgaORecurso.ItemJulgado> itens, ConferenciasDasBancasPorChave conferencias) =>
         QuemAvaliou(banca) && itens.Any(item => Julga(banca, item) && item.Avaliadoras.Any(avaliadora =>
@@ -88,8 +94,12 @@ internal static class ConferenciaDasDeclaracoesDoRecurso
     private static bool CompetenciasSobrepostas(BancaDeclarada banca, BancaDeclarada outra, ConferenciasDasBancasPorChave conferencias)
     {
         FiltroDeModalidades filtro = Filtro(banca, conferencias), outro = Filtro(outra, conferencias);
-        return !filtro.Declarado || !outro.Declarado || filtro.EmComumCom(outro).Count > 0;
+        return CandidatosEmComum(banca, outra) && (!filtro.Declarado || !outro.Declarado || filtro.EmComumCom(outro).Count > 0);
     }
+
+    private static bool CandidatosEmComum(BancaDeclarada banca, BancaDeclarada outra) =>
+        banca.CandidatosAtendidos.Count == 0 || outra.CandidatosAtendidos.Count == 0 ||
+        banca.CandidatosAtendidos.Intersect(outra.CandidatosAtendidos, StringComparer.Ordinal).Any();
 
     private static FiltroDeModalidades Filtro(BancaDeclarada banca, ConferenciasDasBancasPorChave conferencias) =>
         conferencias.Buscar(banca.Chave)?.Filtro ?? FiltroDeModalidades.Ausente;

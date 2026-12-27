@@ -4989,7 +4989,7 @@
     {
       "codigo": "uniplus.selecao.banca.criterio_de_atribuicao_do_recurso_nao_se_aplica",
       "status": 422,
-      "titulo": "O critério de atribuição não se aplica à banca"
+      "titulo": "O critério não se aplica à banca que não julga recurso, julga por votação ou somente em 2ª instância"
     },
     {
       "codigo": "uniplus.selecao.banca.criterio_obrigatorio",
@@ -5095,6 +5095,11 @@
       "codigo": "uniplus.selecao.banca.forma_de_atribuicao_invalida",
       "status": 422,
       "titulo": "A forma de distribuir os cadastros não é reconhecida"
+    },
+    {
+      "codigo": "uniplus.selecao.banca.forma_de_atribuicao_obrigatoria",
+      "status": 422,
+      "titulo": "A banca precisa informar a forma de atribuição do recurso"
     },
     {
       "codigo": "uniplus.selecao.banca.funcao_desconhecida",
@@ -5269,7 +5274,7 @@
     {
       "codigo": "uniplus.selecao.banca.redesignacao_de_recurso_nao_se_aplica",
       "status": 422,
-      "titulo": "A redesignação de recurso não se aplica à banca"
+      "titulo": "A redesignação não se aplica à banca que não julga recurso, julga por votação ou somente em 2ª instância"
     },
     {
       "codigo": "uniplus.selecao.banca.regra_de_deliberacao_obrigatoria",
@@ -5365,6 +5370,11 @@
       "codigo": "uniplus.selecao.banca.votacao_do_recurso_incompleta",
       "status": 422,
       "titulo": "A votação do recurso está incompleta"
+    },
+    {
+      "codigo": "uniplus.selecao.banca.votacao_nao_se_aplica",
+      "status": 422,
+      "titulo": "A votação não se aplica à banca dedicada em ato individual"
     },
     {
       "codigo": "uniplus.selecao.banca_requerida.candidatos_atendidos_obrigatorios",

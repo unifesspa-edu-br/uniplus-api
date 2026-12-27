@@ -209,6 +209,7 @@ public sealed class ConferenciaDasBancasTests
         "cronograma_banca_da_consulta_ao_inep_definida",
         "cronograma_importacao_externa_com_banca_de_importacao_de_candidatos",
         "cronograma_banca_com_regra_de_deliberacao",
+        "cronograma_forma_de_atribuicao_do_recurso",
         "cronograma_quem_avaliou_com_impedimento",
         "cronograma_quem_avaliou_com_outra_banca",
         "cronograma_criterio_de_atribuicao_do_recurso",
@@ -229,6 +230,21 @@ public sealed class ConferenciaDasBancasTests
 
         itens.Select(static item => item.Codigo).Should().Equal(OsItensDasBancas);
         itens.Should().OnlyContain(static item => item.Ok);
+    }
+
+    [Fact]
+    public void Itens_FormaDeAtribuicaoAusenteOuDeclarada_RefleteARecusa()
+    {
+        RegraDeDeliberacao regra = RegraDeDeliberacao.Criar(new DeclaracaoDaDeliberacao(
+            ModoDeDeliberacao.AtoIndividual.Codigo(), 1, 0, new(null, null, null, null, null))).Value!;
+        BancaRequerida banca = BancaRequerida.Criar(ChaveLocal.Criar("banca").Value, TiposDeBancaCopiadosDeTeste.DeRecursos(), [], regra);
+        CronogramaDoProcesso cronograma = Fases(QueHomologa(new ModeloDeFase("AVALIACAO", 1) with { Bancas = [banca] }));
+        ConferenciaDasBancas.Itens(OrigemCandidatos.InscricaoPropria, cronograma, Etapas(), NenhumLido)
+            .Single(static item => item.Codigo == "cronograma_forma_de_atribuicao_do_recurso").Ok.Should().BeFalse();
+        banca.DeclararDistribuicaoDosCadastros(null, "MANUAL", "banca").IsSuccess.Should().BeTrue();
+        cronograma = Fases(QueHomologa(new ModeloDeFase("AVALIACAO", 1) with { Bancas = [banca] }));
+        ConferenciaDasBancas.Itens(OrigemCandidatos.InscricaoPropria, cronograma, Etapas(), NenhumLido)
+            .Single(static item => item.Codigo == "cronograma_forma_de_atribuicao_do_recurso").Ok.Should().BeTrue();
     }
 
     [Fact(DisplayName = "A banca de recursos com candidatos atendidos deixa vermelho só o item dos candidatos atendidos")]

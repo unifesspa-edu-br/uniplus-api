@@ -67,7 +67,7 @@ public sealed class DeclaracoesDoRecursoNaVersaoEndpointTests(CascadingFixture f
     [Fact]
     public async Task Retificar_DeclaracoesIncluidasTrocadasERetiradas_ExportaCadaVersao()
     {
-        (HttpClient cliente, Guid processo) = await PublicarAsync(false);
+        (HttpClient cliente, Guid processo) = await PublicarAsync(false, BancaDedicadaSemVotacao);
         using (cliente)
         {
             await RetificarAsync(cliente, processo, false, "SEM_PREFERENCIA", "002/2026");
@@ -153,6 +153,7 @@ public sealed class DeclaracoesDoRecursoNaVersaoEndpointTests(CascadingFixture f
 
     [Theory]
     [InlineData("dedicada", "bancaQueJulgaORecurso", "PROPRIA_BANCA", "uniplus.selecao.banca.banca_que_julga_o_recurso_nao_se_aplica")]
+    [InlineData("dedicada", "criterioDeAtribuicaoDoRecurso", "SOMENTE_OUTRO_AVALIADOR", "uniplus.selecao.banca.criterio_de_atribuicao_do_recurso_nao_se_aplica")]
     [InlineData("avaliadora", "criterioDeAtribuicaoDoRecurso", "SOMENTE_OUTRO_AVALIADOR", "uniplus.selecao.banca.criterio_de_atribuicao_do_recurso_nao_se_aplica")]
     [InlineData("avaliadora", "presidenciaPodeRedesignarRecurso", "true", "uniplus.selecao.banca.redesignacao_de_recurso_nao_se_aplica")]
     [InlineData("duas", "criterioDeAtribuicaoDoRecurso", "QUEM_AVALIOU", "uniplus.selecao.banca.quem_avaliou_com_outra_banca")]
@@ -213,6 +214,18 @@ public sealed class DeclaracoesDoRecursoNaVersaoEndpointTests(CascadingFixture f
         MotivoDeDecisaoDoProcesso escolha = EscolhaDosMotivos.Incluir(new(processo, lugar, [], origem)).Value!;
         banco.MotivosDeDecisaoDoProcesso.Add(escolha);
         await banco.SaveChangesAsync();
+    }
+
+    private static void BancaDedicadaSemVotacao(ProcessoSeletivo processo)
+    {
+        FaseCronograma fase = processo.CronogramaFases.Single();
+        BancaRequerida original = fase.BancasRequeridas.Single(banca => banca.Tipo.JulgaRecurso);
+        BancaRequerida avaliadora = fase.BancasRequeridas.Single(banca => banca.Tipo.AvaliaOMerito);
+        RegraDeDeliberacao regra = RegraDeDeliberacao.Criar(new DeclaracaoDaDeliberacao(
+            ModoDeDeliberacao.AtoIndividual.Codigo(), 1, 0, new(null, null, null, null, null))).Value!;
+        BancaRequerida dedicada = BancaRequerida.Criar(original.Chave, original.Tipo, [.. original.CandidatosAtendidos], regra);
+        dedicada.DeclararDistribuicaoDosCadastros(null, "MANUAL", "banca").IsSuccess.Should().BeTrue();
+        processo.DefinirCronogramaFases([FaseComBancas(fase, dedicada, avaliadora)], [], new([])).IsSuccess.Should().BeTrue();
     }
 
     private static void DuasBancasSemDedicada(ProcessoSeletivo processo)
