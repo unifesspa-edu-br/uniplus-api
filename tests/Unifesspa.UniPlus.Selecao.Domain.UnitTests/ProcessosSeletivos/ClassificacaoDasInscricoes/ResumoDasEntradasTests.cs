@@ -95,6 +95,33 @@ public sealed class ResumoDasEntradasTests
     [Fact(DisplayName = "O resumo de uma entrada conhecida não muda: trocar um nome ou a forma faria os cálculos gravados parecerem defasados")]
     public void De_EntradaConhecida_MantemOResumo() => De(Maria).Should().Be("0bba1b5c7c1bdb3e65630718f8b812d21e7ed5f17e4d2f1189f208d00c9e04c0");
 
+    [Fact(DisplayName = "A correção muda o resumo só quando muda os valores usados")]
+    public void De_NotaCorrigida_ComparaOsValores()
+    {
+        PessoaNoCalculo anterior = ComEdicao(EdicaoLida(ComNota(600m), false, true));
+        PessoaNoCalculo repetida = ComEdicao(EdicaoLida(ComNota(600m), true, true));
+        PessoaNoCalculo alterada = ComEdicao(EdicaoLida(ComNota(700m), true, true));
+
+        De(repetida).Should().Be(De(anterior));
+        De(alterada).Should().NotBe(De(anterior));
+    }
+
+    [Fact(DisplayName = "A correção de quem não tinha resultado muda o resumo")]
+    public void De_NotaCorrigidaSemResultadoAnterior_MudaOResumo()
+    {
+        PessoaNoCalculo anterior = ComEdicao(SemResultado());
+        PessoaNoCalculo corrigida = ComEdicao(EdicaoLida(ComNota(600m), true, false));
+
+        De(corrigida).Should().NotBe(De(anterior));
+    }
+
+    private static EdicaoDoEnemNaOferta EdicaoLida(EdicaoDoEnemNaOferta nota, bool corrigida, bool comResultado)
+    {
+        AvaliacaoVigente avaliacao = new(Identidade(Helena), CursoA, "GRUPO", nota.Edicao, SituacaoDaAvaliacao.Apurada, nota.Media, nota.Areas, corrigida);
+        EvidenciaDoRetornoDoInep retorno = comResultado ? EvidenciaDoRetornoDoInep.ComResultado(2025) : EvidenciaDoRetornoDoInep.SemResultado(2025);
+        return new NotasDaInscricaoNaEdicao(Identidade(Helena), nota.Edicao, retorno, new Dictionary<Guid, AvaliacaoVigente?> { [CursoA] = avaliacao }, []).Na(CursoA);
+    }
+
     private static string De(params PessoaNoCalculo[] pessoas) => ResumoDasEntradas.De(Versao, pessoas);
 
     private static PessoaNoCalculo Inscrita(int numero, params EdicaoDoEnemNaOferta[] edicoes) =>

@@ -71,9 +71,27 @@ internal sealed class CenarioDaVotacaoPelaApi : IAsyncDisposable
     {
         CenarioDaVotacaoPelaApi cenario = await SoComAPresidenciaAsync(
             fixture, DateTimeOffset.UtcNow.AddHours(-1), regra, materia, (formaDeAtribuicao, daChamada, impedeQuemAvaliou));
-        cenario.Vice = await cenario.DesignarAsync(FuncaoNaBanca.VicePresidencia);
-        cenario.Integrante = await cenario.DesignarAsync(FuncaoNaBanca.Integrante);
+        await cenario.CompletarBancaAsync();
         return cenario;
+    }
+
+    internal static async Task<CenarioDaVotacaoPelaApi> DaInscricaoAsync(
+        CascadingFixture fixture, CenarioDeDesignacaoParaAutorizacao processo, Guid inscricaoId)
+    {
+        VinculosDaBanca banca = await processo.BancaDeRecursoAsync();
+        DecisaoContestada decisao = await JulgamentoComRecursoNoBanco.DecisaoDaFaseAsync(processo, TipoMotivoDeDecisao.Classificacao);
+        (JulgamentoDeRecurso julgamento, _) = await JulgamentoComRecursoNoBanco.GravarDaInscricaoAsync(
+            fixture.Factory.Services, processo, inscricaoId, (decisao, null), banca.BancaId);
+        CenarioDaVotacaoPelaApi cenario = new(fixture, processo, banca, julgamento);
+        cenario.Presidencia = await cenario.DesignarAsync(FuncaoNaBanca.Presidencia);
+        await cenario.CompletarBancaAsync();
+        return cenario;
+    }
+
+    private async Task CompletarBancaAsync()
+    {
+        Vice = await DesignarAsync(FuncaoNaBanca.VicePresidencia);
+        Integrante = await DesignarAsync(FuncaoNaBanca.Integrante);
     }
 
     /// <summary>A banca com um titular só, dos três que o edital exige.</summary>

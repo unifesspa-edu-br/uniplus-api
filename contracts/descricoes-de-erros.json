@@ -18280,6 +18280,23 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.classificacao.correcao_de_recurso_por_aplicar",
+      "requisitos": [
+        "UNI-REQ-0632"
+      ],
+      "oQueAconteceu": [
+        "Há decisões de recurso sobre nota que o sistema ainda não processou. A classificação depende do processamento de todas elas."
+      ],
+      "comoResolver": [
+        "Aguarde o processamento das decisões antes de pedir o cálculo novamente. Se tentou publicar, aguarde o processamento e calcule de novo caso o cálculo tenha ficado desatualizado."
+      ],
+      "ondeAparece": [
+        "Cálculo da classificação",
+        "Consulta da situação do cálculo da classificação",
+        "Conferência da publicação do resultado da classificação"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.classificacao.curso_da_lista_de_espera_ausente",
       "requisitos": [],
       "oQueAconteceu": [

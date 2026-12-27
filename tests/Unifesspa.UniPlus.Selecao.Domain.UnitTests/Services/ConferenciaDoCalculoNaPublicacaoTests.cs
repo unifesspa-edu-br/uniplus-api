@@ -82,6 +82,15 @@ public sealed class ConferenciaDoCalculoNaPublicacaoTests
             CalculoDaClassificacaoErrorCodes.ImportacaoDasNotasNaoConfirmada);
     }
 
+    [Fact(DisplayName = "A publicação é recusada enquanto houver correção de recurso por aplicar")]
+    public async Task ConferirAsync_ComCorrecaoDeRecursoPorAplicar_Recusa()
+    {
+        _cenario.CorrecoesPorAplicar = 1;
+
+        await ExigirRecusasAsync(PublicacaoDoResultadoErrorCodes.CalculoDesatualizado,
+            CalculoDaClassificacaoErrorCodes.CorrecaoDeRecursoPorAplicar);
+    }
+
     [Fact(DisplayName = "O cálculo que parou num empate não pode ser publicado, e os pareceres não são lidos")]
     public async Task ConferirAsync_CalculoParadoNumEmpate_Recusa()
     {

@@ -30,13 +30,15 @@ internal static class JulgamentoComRecursoNoBanco
         IServiceProvider servicos, CenarioDeDesignacaoParaAutorizacao cenario, Cpf pessoa, DateTimeOffset fimDoPrazo, params Guid[] bancas) =>
         await GravarContraAsync(servicos, cenario, pessoa, fimDoPrazo, await DecisaoDaFaseAsync(cenario), bancas);
 
-    /// <summary>A decisão da matéria informada na única fase do processo, tomada ou não em uma chamada.</summary>
+    /// <summary>A decisão da matéria informada na fase de recurso, tomada ou não em uma chamada.</summary>
     internal static async Task<DecisaoContestada> DecisaoDaFaseAsync(CenarioDeDesignacaoParaAutorizacao cenario,
         TipoMotivoDeDecisao materia = TipoMotivoDeDecisao.Classificacao, Guid? chamadaId = null)
     {
-        Guid fase = await cenario.Contexto.Set<FaseCronograma>().Where(item => item.ProcessoSeletivoId == cenario.ProcessoId)
-            .Select(static item => item.TipoFaseOrigemId).SingleAsync();
-        return DecisaoContestada.Criar(LugarDaDecisao.DaFase(fase), materia, alvo: null, chamadaId);
+        List<FaseCronograma> fases = await cenario.Contexto.Set<FaseCronograma>().Include(item => item.BancasRequeridas)
+            .Where(item => item.ProcessoSeletivoId == cenario.ProcessoId).ToListAsync();
+        FaseCronograma fase = fases.SingleOrDefault(item => item.BancasRequeridas.Any(banca => banca.Tipo.Codigo == TipoDeBanca.AnaliseDeRecursos))
+            ?? fases.Single();
+        return DecisaoContestada.Criar(LugarDaDecisao.DaFase(fase.TipoFaseOrigemId), materia, alvo: null, chamadaId);
     }
 
     /// <summary>Grava o julgamento de um recurso contra a decisão informada, que diz a matéria julgada.</summary>
@@ -83,7 +85,7 @@ internal static class JulgamentoComRecursoNoBanco
     /// </summary>
     internal static async Task<(JulgamentoDeRecurso Julgamento, Guid AtoId)> GravarDaInscricaoAsync(
         IServiceProvider servicos, CenarioDeDesignacaoParaAutorizacao cenario, Guid inscricaoId,
-        (DecisaoContestada Contestada, IdentidadeDoItemDoEdital Item) resultado, Guid banca)
+        (DecisaoContestada Contestada, IdentidadeDoItemDoEdital? Item) resultado, Guid banca)
     {
         await using AsyncServiceScope escopo = servicos.CreateAsyncScope();
         InscricaoDoRecurso inscricao = await DaInscricaoAsync(escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>(), inscricaoId);

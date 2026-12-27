@@ -213,6 +213,29 @@ public sealed class ConfirmacaoDaImportacaoDasNotasTests
         conferido.Recusas.Should().BeEmpty();
     }
 
+    [Fact(DisplayName = "Com a importação confirmada e tudo conferido, a correção de recurso por aplicar é a única causa que impede o cálculo")]
+    public async Task Conferir_ConfirmadaComCorrecaoPorAplicar_RecusaSoPorEla()
+    {
+        ConfirmarAntes(_cenario.Publicar(Coletados));
+        _cenario.CorrecoesPorAplicar = 1;
+
+        CalculoConferido conferido = await _cenario.ConferirAsync(Resultado.Id, Instante);
+
+        conferido.Entradas.Should().NotBeNull();
+        conferido.Impedimentos(Vagas).Select(static recusa => recusa.Code).Should().Equal(CalculoDaClassificacaoErrorCodes.CorrecaoDeRecursoPorAplicar);
+    }
+
+    [Fact(DisplayName = "A correção de recurso por aplicar não impede confirmar o fim da importação, nem vira aviso dela")]
+    public async Task Conferir_ComCorrecaoPorAplicar_NaoIncluiNaConfirmacao()
+    {
+        _cenario.CorrecoesPorAplicar = 2;
+        _cenario.Publicar(Coletados);
+        CalculoConferido conferido = await _cenario.ConferirAsync(Resultado.Id, Instante);
+        conferido.CorrecaoDeRecursoPorAplicar.Should().NotBeNull();
+        conferido.ImpedimentosDaConfirmacao(Vagas).Should().BeEmpty();
+        conferido.AvisosDaConfirmacao(Vagas).Should().BeEmpty();
+    }
+
     [Fact(DisplayName = "A conferência do cálculo entrega a confirmação que vale")]
     public async Task Conferir_ComConfirmacao_EntregaAConfirmacao()
     {

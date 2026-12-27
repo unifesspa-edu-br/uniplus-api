@@ -25,8 +25,15 @@ internal static class ConfiguracaoComCalculoDeTeste
     };
 
     /// <summary>A mesma configuração, já atendida pelo cálculo, que elimina quem fica abaixo de 400 na redação.</summary>
-    internal static ConfiguracaoPublicada ComCorteNaRedacao(ConfiguracaoPublicada publicada) => new(publicada.Cronograma,
-        NaEscalaDoEnem(publicada.Avaliacao, CorteNaRedacao()), publicada.Vagas, publicada.Exigencias, publicada.Coleta,
+    internal static ConfiguracaoPublicada ComCorteNaRedacao(ConfiguracaoPublicada publicada) =>
+        ComEliminacao(publicada, new ParametrosEliminacaoPorCorteEmAreaDoEnem("REDACAO", 400));
+
+    /// <summary>A mesma configuração, já atendida pelo cálculo, que elimina quem falta a um dia de prova ou não tem resultado no INEP.</summary>
+    internal static ConfiguracaoPublicada ComFaltaEmDiaDeProva(ConfiguracaoPublicada publicada) =>
+        ComEliminacao(publicada, new ParametrosEliminacaoPorFaltaEmDiaDeProvaDoEnem());
+
+    private static ConfiguracaoPublicada ComEliminacao(ConfiguracaoPublicada publicada, ParametrosRegraEliminacao parametros) => new(publicada.Cronograma,
+        NaEscalaDoEnem(publicada.Avaliacao, Eliminacao(parametros)), publicada.Vagas, publicada.Exigencias, publicada.Coleta,
         publicada.DivulgacaoETaxa, publicada.IdentificadorLegivel)
     {
         DatasDeReferenciaDosDados = publicada.DatasDeReferenciaDosDados,
@@ -46,11 +53,8 @@ internal static class ConfiguracaoComCalculoDeTeste
     private static CronogramaDeclarado SemHomologacao(CronogramaDeclarado cronograma, FaseCronograma[] outras) => new(
         cronograma.Localidade, cronograma.AlgoritmoContagemPrazo, [.. cronograma.CronogramaFases.Where(static fase => fase.RegraDeHomologacao is null), .. outras]);
 
-    private static RegraEliminacao CorteNaRedacao()
-    {
-        ParametrosEliminacaoPorCorteEmAreaDoEnem parametros = new("REDACAO", 400);
-        return RegraEliminacao.Criar(Regra(parametros.RegraCorrespondente().Codigo()), parametros).Value!;
-    }
+    private static RegraEliminacao Eliminacao(ParametrosRegraEliminacao parametros) =>
+        RegraEliminacao.Criar(Regra(parametros.RegraCorrespondente().Codigo()), parametros).Value!;
 
     private static AvaliacaoDeclarada NaEscalaDoEnem(AvaliacaoDeclarada avaliacao, params RegraEliminacao[] eliminacoes) => new(avaliacao.Etapas, avaliacao.CriteriosDesempate, ConfiguracaoClassificacao.Criar(new DeclaracaoDaClassificacao
     {

@@ -155,6 +155,67 @@ public sealed class ConferenciaDasNotasDoEnemTests
         completas.Pessoas.Single().EdicoesPorOferta.Values.Should().OnlyContain(static edicoes => edicoes.Single().Media == null && edicoes.Single().Areas.Count == 0);
     }
 
+    [Fact(DisplayName = "A nota corrigida vale nos dois cursos sem resultado no INEP")]
+    public void Conferir_SemResultadoComNotasCorrigidas_UsaAsNotas()
+    {
+        NotasCompletas completas = Conferir([Inscricao(Helena, 2025)],
+            [Nota(Helena, CursoA) with { VeioDeRecurso = true }, Nota(Helena, CursoB) with { VeioDeRecurso = true }],
+            [(Helena, EvidenciaDoRetornoDoInep.SemResultado(2025))]).Should().BeOfType<NotasCompletas>().Which;
+
+        PessoaNoCalculo pessoa = completas.Pessoas.Should().ContainSingle().Which;
+        pessoa.EdicoesPorOferta.Values.Select(static edicoes => edicoes.Single().Media!.Valor).Should().Equal(635m, 575m);
+        pessoa.EdicoesPorOferta.Values.Should().OnlyContain(edicoes => edicoes.Single().Areas.Select(area => area.Nota).SequenceEqual(Notas));
+        completas.SemResultadoEmNenhumaEdicao.Should().Be(1);
+    }
+
+    [Fact(DisplayName = "Sem resultado no INEP, a correção de um curso não dá nota ao outro")]
+    public void Conferir_SemResultadoComUmCursoCorrigido_ApontaNotaAusenteNoOutro()
+    {
+        PendenciasDasNotas pendencias = Pendencias([Inscricao(Helena, 2025)], [Nota(Helena, CursoA) with { VeioDeRecurso = true }],
+            [(Helena, EvidenciaDoRetornoDoInep.SemResultado(2025))]);
+
+        pendencias.NotasAusentes.Should().Equal(new NotaAusente(Identidade(Helena), CursoB, Edicao(2025)));
+    }
+
+    [Fact(DisplayName = "Sem resultado no INEP, a correção não torna pendente o outro curso sem linha concorrente")]
+    public void Conferir_SemResultadoComCorrecaoEOutroCursoSemLinha_UsaNotaCorrigida()
+    {
+        NotasCompletas completas = Conferir([Inscricao(Helena, 2025)], [Nota(Helena, CursoA) with { VeioDeRecurso = true }],
+            [(Helena, EvidenciaDoRetornoDoInep.SemResultado(2025))], NoCurso(Helena, CursoB, 2025)).Should().BeOfType<NotasCompletas>().Which;
+
+        PessoaNoCalculo pessoa = completas.Pessoas.Should().ContainSingle().Which;
+        pessoa.EdicoesPorOferta[CursoA].Single().Media!.Valor.Should().Be(635m);
+        pessoa.EdicoesPorOferta[CursoB].Single().Media.Should().BeNull();
+    }
+
+    [Fact(DisplayName = "Com resultado no INEP, o outro curso sem linha concorrente continua pendente")]
+    public void Conferir_ComResultadoECorrecaoEOutroCursoSemLinha_ApontaPendencia()
+    {
+        PendenciasDasNotas pendencias = Pendencias([Inscricao(Helena, 2025)], [Nota(Helena, CursoA) with { VeioDeRecurso = true }],
+            [ComResultado(Helena, 2025)], NoCurso(Helena, CursoB, 2025));
+
+        pendencias.CursosSemLinhaConcorrente.Should().Equal(NoCurso(Helena, CursoB, 2025));
+    }
+
+    [Fact(DisplayName = "A nota corrigida também é conferida com os pesos vigentes")]
+    public void Conferir_NotaCorrigidaComPesosDiferentes_ApontaDivergencia()
+    {
+        PendenciasDasNotas pendencias = Pendencias([Inscricao(Helena, 2025)],
+            [Nota(Helena, CursoA, 2025, PesosIguais) with { VeioDeRecurso = true }, Nota(Helena, CursoB) with { VeioDeRecurso = true }],
+            [(Helena, EvidenciaDoRetornoDoInep.SemResultado(2025))]);
+
+        pendencias.NotasDivergentes.Should().Equal(NoCurso(Helena, CursoA, 2025));
+    }
+
+    [Fact(DisplayName = "A correção não encerra uma consulta incompleta")]
+    public void Conferir_ConsultaIncompletaComNotaCorrigida_ApontaConsulta()
+    {
+        PendenciasDasNotas pendencias = Pendencias([Inscricao(Helena, 2025)], [Nota(Helena, CursoA) with { VeioDeRecurso = true }],
+            [(Helena, EvidenciaDoRetornoDoInep.ConsultaIncompleta(2025, 1, 2))]);
+
+        Conferidas(pendencias.ConsultasIncompletas).Should().Equal((Helena, 2025));
+    }
+
     [Fact(DisplayName = "Sem resultado no INEP, as linhas eliminadas de uma importação antiga não são pendência")]
     public void Conferir_SemResultadoComLinhasAntigasEliminadas_NaoGeraPendencia() =>
         Conferir([Inscricao(Helena, 2025)], [], [(Helena, EvidenciaDoRetornoDoInep.SemResultado(2025))], NoCurso(Helena, CursoA, 2025))

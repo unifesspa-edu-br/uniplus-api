@@ -8,7 +8,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Errors;
 /// <summary>O que impede calcular a classificação de um processo e o que recusa a consulta dos cálculos registrados.</summary>
 internal static class ErrosDoCalculoDaClassificacao
 {
-    internal static IEnumerable<KeyValuePair<string, DomainErrorMapping>> Mapeamentos() => [.. DoCalculo(), .. DaConsulta()];
+    internal static IEnumerable<KeyValuePair<string, DomainErrorMapping>> Mapeamentos() => [.. DoCalculo(), .. DasEntradas(), .. DaConsulta()];
 
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> DoCalculo() =>
     [
@@ -16,6 +16,10 @@ internal static class ErrosDoCalculoDaClassificacao
         Impedido(CalculoDaClassificacaoErrorCodes.CalculoLocalNaoPrevisto, "O edital não prevê o cálculo da classificação pelo sistema"),
         Impedido(CalculoDaClassificacaoErrorCodes.RegraSemCalculo, "O sistema não calcula uma regra declarada no edital"),
         Impedido(CalculoDaClassificacaoErrorCodes.HomologacaoDasInscricoesSemCalculo, "O sistema ainda não calcula a classificação depois da homologação das inscrições"),
+    ];
+
+    private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> DasEntradas() =>
+    [
         Impedido(CalculoDaClassificacaoErrorCodes.ConflitoDoInepPendente, "Há conflito do INEP sem decisão da banca"),
         Impedido(CalculoDaClassificacaoErrorCodes.ConsultaDoInepIncompleta, "A consulta ao INEP ainda não terminou"),
         Impedido(CalculoDaClassificacaoErrorCodes.InscricaoSemModalidade, "Há inscrição sem modalidade de concorrência em um curso escolhido"),
@@ -25,6 +29,7 @@ internal static class ErrosDoCalculoDaClassificacao
         Impedido(CalculoDaClassificacaoErrorCodes.LinhasDoInepEliminadas, "Há inscrição com todas as linhas do INEP eliminadas em um curso escolhido"),
         Impedido(CalculoDaClassificacaoErrorCodes.CursoDaListaDeEsperaAusente, "Há inscrição sem vaga e sem a indicação do curso da lista de espera"),
         Impedido(CalculoDaClassificacaoErrorCodes.ImportacaoDasNotasNaoConfirmada, "Importação das notas não confirmada"),
+        Impedido(CalculoDaClassificacaoErrorCodes.CorrecaoDeRecursoPorAplicar, "Há decisão de recurso sobre nota ainda não processada"),
     ];
 
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> DaConsulta() =>

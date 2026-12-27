@@ -5652,6 +5652,11 @@
       "titulo": "Causas de eliminação diferentes"
     },
     {
+      "codigo": "uniplus.selecao.classificacao.correcao_de_recurso_por_aplicar",
+      "status": 422,
+      "titulo": "Há decisão de recurso sobre nota ainda não processada"
+    },
+    {
       "codigo": "uniplus.selecao.classificacao.curso_da_lista_de_espera_ausente",
       "status": 422,
       "titulo": "Há inscrição sem vaga e sem a indicação do curso da lista de espera"

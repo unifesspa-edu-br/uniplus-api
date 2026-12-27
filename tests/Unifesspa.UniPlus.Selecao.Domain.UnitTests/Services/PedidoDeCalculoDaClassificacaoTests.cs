@@ -13,6 +13,17 @@ public sealed class PedidoDeCalculoDaClassificacaoTests
     private static readonly string[] Coletados = ["DATA_NASCIMENTO", CenarioDasEntradasDaClassificacao.Fator];
     private readonly CenarioDasEntradasDaClassificacao _cenario = new();
 
+    [Fact(DisplayName = "A decisão de recurso por processar aparece entre as causas da recusa do pedido")]
+    public async Task Handle_ComDecisaoPorProcessar_InformaACausa()
+    {
+        _cenario.CorrecoesPorAplicar = 2;
+        Guid vigente = _cenario.Publicar(Coletados);
+        Result<RegistroDaClassificacao> resultado = await _cenario.PedirCalculoAsync(
+            vigente, Guid.CreateVersion7(), CenarioDasEntradasDaClassificacao.Envio.AddDays(30));
+        resultado.Errors.Select(static erro => erro.Error.Code).Should().Contain(CalculoDaClassificacaoErrorCodes.CorrecaoDeRecursoPorAplicar);
+        _cenario.Calculos.ReceivedCalls().Should().BeEmpty();
+    }
+
     [Fact(DisplayName = "Se uma retificação passou a valer depois da decisão de acesso, o pedido é recusado sem conferir mais nada")]
     public async Task Handle_VersaoMudou_RecusaSemConferir()
     {
