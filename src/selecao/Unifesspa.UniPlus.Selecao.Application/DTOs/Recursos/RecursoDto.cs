@@ -16,6 +16,10 @@ public sealed record RecursoDto(
     IReadOnlyList<AceiteDeTermoInput> Aceites,
     [property: Description("Todos os arquivos enviados no recurso, os do formulário e os de documento não aceito, inclusive os que ainda não constam da última versão. Não voltam no pedido de alteração: o sistema inclui na versão nova os que não foram retirados.")] IReadOnlyList<DocumentoDoRecursoDto> Documentos)
 {
+    /// <summary>As decisões publicadas sobre o recurso.</summary>
+    [Description("As decisões do recurso já publicadas pelo resultado definitivo. Lista vazia quer dizer só que nenhuma decisão foi publicada: a resposta é a mesma com o recurso sem julgar, em julgamento ou já julgado.")]
+    public IReadOnlyList<DecisaoPublicadaDto> DecisoesPublicadas { get; init; } = [];
+
     /// <summary>A marca da versão, que sai no cabeçalho <c>ETag</c>.</summary>
     [JsonIgnore]
     public string ETag { get; init; } = string.Empty;
