@@ -15,13 +15,15 @@ internal static class ErrosDaBanca
 
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> DasDeclaracoesDoRecurso() =>
     [
+        new(BancaErrorCodes.VotacaoNaoSeAplica, new(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.votacao_nao_se_aplica", "A votação não se aplica à banca dedicada em ato individual")),
+        new(BancaErrorCodes.FormaDeAtribuicaoObrigatoria, new(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.forma_de_atribuicao_obrigatoria", "A banca precisa informar a forma de atribuição do recurso")),
         new(BancaErrorCodes.BancaQueJulgaORecursoNaoSeAplica, new(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.banca_que_julga_o_recurso_nao_se_aplica", "A declaração da banca que julga o recurso não se aplica")),
         new(BancaErrorCodes.BancaQueJulgaORecursoDivergente, new(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.banca_que_julga_o_recurso_divergente", "As bancas declaram julgamentos diferentes")),
         new(BancaErrorCodes.CriteriosDeAtribuicaoDoRecursoDiferentes, new(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.criterios_de_atribuicao_do_recurso_diferentes", "As bancas declaram critérios de atribuição diferentes")),
         new(BancaErrorCodes.QuemAvaliouComImpedimento, new(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.quem_avaliou_com_impedimento", "O critério de atribuição contraria o impedimento")),
         new(BancaErrorCodes.QuemAvaliouComOutraBanca, new(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.quem_avaliou_com_outra_banca", "O critério de atribuição contraria a banca julgadora")),
-        new(BancaErrorCodes.CriterioDeAtribuicaoDoRecursoNaoSeAplica, new(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.criterio_de_atribuicao_do_recurso_nao_se_aplica", "O critério de atribuição não se aplica à banca")),
-        new(BancaErrorCodes.RedesignacaoDeRecursoNaoSeAplica, new(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.redesignacao_de_recurso_nao_se_aplica", "A redesignação de recurso não se aplica à banca")),
+        new(BancaErrorCodes.CriterioDeAtribuicaoDoRecursoNaoSeAplica, new(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.criterio_de_atribuicao_do_recurso_nao_se_aplica", "O critério não se aplica à banca que não julga recurso, julga por votação ou somente em 2ª instância")),
+        new(BancaErrorCodes.RedesignacaoDeRecursoNaoSeAplica, new(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.redesignacao_de_recurso_nao_se_aplica", "A redesignação não se aplica à banca que não julga recurso, julga por votação ou somente em 2ª instância")),
         new(BancaErrorCodes.QuemAvaliouSemDecisaoDeUmaPessoa, new(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.quem_avaliou_sem_decisao_de_uma_pessoa", "A decisão contestada não foi tomada por uma pessoa")),
     ];
 

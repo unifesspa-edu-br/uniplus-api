@@ -69,6 +69,7 @@
     <Compile Include="../Shared/CongelamentoDeTeste.cs" Link="CongelamentoDeTeste.cs" />
     <Compile Include="../Shared/CenarioDeCongelamento.cs" Link="CenarioDeCongelamento.cs" />
     <Compile Include="../Shared/CadastrosDeTeste.cs" Link="CadastrosDeTeste.cs" />
+    <None Include="../Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests/Canonicalization/Fixtures/historicos-prd/*.envelope.json" Link="historicos-prd/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="../Shared/TiposDeAtoCongeladosDeTeste.cs" Link="TiposDeAtoCongeladosDeTeste.cs" />
     <Compile Include="../Shared/DadosDerivadosCongeladosDeTeste.cs" Link="DadosDerivadosCongeladosDeTeste.cs" />
     <Compile Include="../Shared/MotivosDeDecisaoDoProcessoDeTeste.cs" Link="MotivosDeDecisaoDoProcessoDeTeste.cs" />

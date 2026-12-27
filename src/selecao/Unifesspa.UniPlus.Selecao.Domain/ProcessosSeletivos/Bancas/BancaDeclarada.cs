@@ -21,6 +21,8 @@ public sealed record BancaDeclarada(int Posicao, int PosicaoNoTipo, TipoDeBancaC
 
     public CriterioDeAtribuicaoDoRecurso? CriterioDeAtribuicaoDoRecurso { get; init; }
 
+    public FormaDeAtribuicaoAosAvaliadores? FormaDeAtribuicaoAosAvaliadores { get; init; }
+
     public bool? ImpedeQuemAvaliouDeJulgarORecurso { get; init; }
 
     public bool? PresidenciaPodeRedesignarRecurso { get; init; }

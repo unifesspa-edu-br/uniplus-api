@@ -316,6 +316,7 @@ public sealed class DeliberacaoEMinimoDeQuemJulgaTests
             ("fases[0].bancasRequeridas", "Cronograma.RecursoSemBanca"),
             ("fases[0].regraRecurso.admiteInstanciaSuperior", "Banca.TipoNaoAdmiteInstanciaSuperior"),
             ("fases[0].bancasRequeridas[0]", "Banca.RegraDeDeliberacaoObrigatoria"),
+            ("etapas[0].bancas[0].formaDeAtribuicaoAosAvaliadores", "Banca.FormaDeAtribuicaoObrigatoria"),
             ("etapas[0].bancas[0]", "Banca.IntegrantesAbaixoDoMinimo"),
             ("etapas[1].bancas[0]", "EtapaProcesso.RegraDeConsolidacaoNaoResolvida"));
     }

@@ -16512,6 +16512,20 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.banca.forma_de_atribuicao_obrigatoria",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A banca julga recurso sem votação, mas não informa como cada recurso é atribuído a quem o julga."
+      ],
+      "comoResolver": [
+        "Informe a forma de atribuição na banca: AUTOMATICA, MANUAL ou ESCOLHA_DO_AVALIADOR."
+      ],
+      "ondeAparece": [
+        "Publicação e retificação do processo seletivo",
+        "Painel de conformidade"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.banca.funcao_desconhecida",
       "requisitos": [],
       "oQueAconteceu": [
@@ -17356,6 +17370,20 @@
       ],
       "ondeAparece": [
         "- Definição do cronograma de fases do processo seletivo\n- Definição de etapas do processo seletivo\n- Leitura do documento de configuração do processo seletivo"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.banca.votacao_nao_se_aplica",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A banca julga em primeira instância por ato individual, em que uma só pessoa decide, mas a regra de deliberação informa campos próprios de votação."
+      ],
+      "comoResolver": [
+        "Retire da regra de deliberação os campos de votação: quórum, critério, desempate, encerramento e falta de unanimidade. Se o edital prevê votação, informe o modo de deliberação colegiada."
+      ],
+      "ondeAparece": [
+        "Publicação e retificação do processo seletivo",
+        "Painel de conformidade"
       ]
     },
     {

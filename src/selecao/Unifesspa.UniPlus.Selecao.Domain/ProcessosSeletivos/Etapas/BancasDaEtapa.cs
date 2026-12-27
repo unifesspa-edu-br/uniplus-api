@@ -13,6 +13,7 @@ public sealed record BancasDaEtapa
                 Chave = bancas[banca.Posicao].Chave,
                 Id = bancas[banca.Posicao].Id,
                 CriterioDeAtribuicaoDoRecurso = bancas[banca.Posicao].Distribuicao.CriterioDeAtribuicaoDoRecurso,
+                FormaDeAtribuicaoAosAvaliadores = bancas[banca.Posicao].Distribuicao.FormaDeAtribuicaoAosAvaliadores,
                 ImpedeQuemAvaliouDeJulgarORecurso = bancas[banca.Posicao].ImpedeQuemAvaliouDeJulgarORecurso,
                 PresidenciaPodeRedesignarRecurso = bancas[banca.Posicao].PresidenciaPodeRedesignarRecurso,
                 BancaQueJulgaORecurso = bancas[banca.Posicao].BancaQueJulgaORecurso,

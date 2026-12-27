@@ -53,6 +53,7 @@ public sealed class SequenciaDosItensDoCronogramaTests
         "cronograma_banca_da_consulta_ao_inep_definida",
         "cronograma_importacao_externa_com_banca_de_importacao_de_candidatos",
         "cronograma_banca_com_regra_de_deliberacao",
+        "cronograma_forma_de_atribuicao_do_recurso",
         "cronograma_quem_avaliou_com_impedimento",
         "cronograma_quem_avaliou_com_outra_banca",
         "cronograma_criterio_de_atribuicao_do_recurso",

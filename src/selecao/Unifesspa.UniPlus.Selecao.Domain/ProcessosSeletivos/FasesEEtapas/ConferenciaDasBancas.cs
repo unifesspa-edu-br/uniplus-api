@@ -49,6 +49,7 @@ public static class ConferenciaDasBancas
         new("cronograma_banca_com_regra_de_deliberacao",
             "Cronograma: toda banca declara a regra de deliberação; em ato individual sem votação do recurso, uma só pessoa decide o recurso que a banca julga",
             static (_, cronograma, etapas, _, _, _) => Veredicto.Com(ConferirRegrasDeDeliberacao(cronograma, etapas), FasesEEtapasComBancasRecusadas(cronograma, etapas))),
+        new("cronograma_forma_de_atribuicao_do_recurso", "Cronograma: a banca informa como atribui o recurso", static (_, c, e, _, f, t) => Veredicto.Com(ConferenciaDasDeclaracoesDoRecurso.Causas(c, e, ConferenciaDasDeclaracoesDoRecurso.Regra.Forma, f, t), QuemJulgaIndeterminado(c, e))),
         new("cronograma_quem_avaliou_com_impedimento", "Cronograma: o critério de atribuição respeita o impedimento", static (_, c, e, _, f, t) => Veredicto.Com(ConferenciaDasDeclaracoesDoRecurso.Causas(c, e, ConferenciaDasDeclaracoesDoRecurso.Regra.Impedimento, f, t), FasesEEtapasComBancasRecusadas(c, e))),
         new("cronograma_quem_avaliou_com_outra_banca", "Cronograma: o critério de atribuição corresponde à banca julgadora", static (_, c, e, _, f, t) => Veredicto.Com(ConferenciaDasDeclaracoesDoRecurso.Causas(c, e, ConferenciaDasDeclaracoesDoRecurso.Regra.OutraBanca, f, t), FasesEEtapasComBancasRecusadas(c, e))),
         new("cronograma_criterio_de_atribuicao_do_recurso", "Cronograma: o critério de atribuição se aplica à banca", static (_, c, e, _, f, t) => Veredicto.Com(ConferenciaDasDeclaracoesDoRecurso.Causas(c, e, ConferenciaDasDeclaracoesDoRecurso.Regra.Criterio, f, t), QuemJulgaIndeterminado(c, e))),
@@ -126,18 +127,33 @@ public static class ConferenciaDasBancas
 
     private static IEnumerable<FieldError> DeliberacaoDasBancasDasFases(CronogramaDoProcesso cronograma) =>
         cronograma.Fases.SelectMany((fase, posicao) => fase.Bancas.Declaradas
-            .Select(banca => (Banca: banca, Causa: CausaDaDeliberacao(banca, $"fase {fase.Citacao}")))
-            .Where(static par => par.Causa is not null)
-            .Select(par => CronogramaDoProcesso.NaFase(posicao, $"{FaseDeclarada.ListaDasBancasRequeridas}[{par.Banca.Posicao}]", par.Causa!)));
+            .SelectMany(banca => CausasDaDeliberacao(banca, $"fase {fase.Citacao}")
+                .Select(causa => CronogramaDoProcesso.NaFase(posicao, $"{FaseDeclarada.ListaDasBancasRequeridas}[{banca.Posicao}]{causa.Field}", causa.Error))));
 
     private static IEnumerable<FieldError> DeliberacaoDasBancasDasEtapas(EtapasDoProcesso etapas) =>
         etapas.Etapas.SelectMany((etapa, posicao) => etapa.Bancas.Declaradas
-            .Select(banca => (Banca: banca, Causa: CausaDaDeliberacao(banca, EtapaNaPosicao(posicao))))
-            .Where(static par => par.Causa is not null)
-            .Select(par => EtapasDoProcesso.NaEtapa(posicao, $"{EtapaDeclarada.ListaDasBancas}[{par.Banca.Posicao}]", par.Causa!)));
+            .SelectMany(banca => CausasDaDeliberacao(banca, EtapaNaPosicao(posicao))
+                .Select(causa => EtapasDoProcesso.NaEtapa(posicao, $"{EtapaDeclarada.ListaDasBancas}[{banca.Posicao}]{causa.Field}", causa.Error))));
 
-    private static DomainError? CausaDaDeliberacao(BancaDeclarada banca, string onde) =>
-        banca.Regra is null ? RegraDeDeliberacaoAusente(banca.Citacao, onde) : null;
+    private static IEnumerable<FieldError> CausasDaDeliberacao(BancaDeclarada banca, string onde)
+    {
+        if (banca.Regra is null)
+            return [new("", RegraDeDeliberacaoAusente(banca.Citacao, onde))];
+        if (!banca.Tipo.JulgaAPrimeiraInstancia || banca.Regra.Modo != ModoDeDeliberacao.AtoIndividual)
+            return [];
+        RegraDeDeliberacao regra = banca.Regra;
+        return [.. CamposDeVotacao(regra).Select(campo => new FieldError($".regraDeDeliberacao.{campo}",
+            new DomainError(BancaErrorCodes.VotacaoNaoSeAplica, "A votação não se aplica à banca de recurso em ato individual.")))];
+    }
+
+    private static IEnumerable<string> CamposDeVotacao(RegraDeDeliberacao regra)
+    {
+        if (regra.Quorum is not null) yield return "quorum";
+        if (regra.Criterio is not null) yield return "criterio";
+        if (regra.Desempate is not null) yield return "desempate";
+        if (regra.Encerramento is not null) yield return "encerramento";
+        if (regra.SemUnanimidade is not null) yield return "semUnanimidade";
+    }
 
     private static string EtapaNaPosicao(int posicao) => $"etapa na posição {posicao + 1}";
 

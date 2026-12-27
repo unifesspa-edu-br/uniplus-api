@@ -10,6 +10,27 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 public sealed class DeclaracoesDasBancasNoRascunhoTests
 {
+    private static readonly string[] Campos = ["criterioDeAtribuicaoDoRecurso", "bancaQueJulgaORecurso", "presidenciaPodeRedesignarAnalise", "presidenciaPodeRedesignarRecurso"];
+
+    [Fact]
+    public async Task ExportarEGravar_CadaCampoOmitido_RetiraODoRascunho()
+    {
+        foreach (string campo in Campos) await ConferirRetiradaAsync(campo);
+    }
+
+    private static async Task ConferirRetiradaAsync(string campo)
+    {
+        CenarioDoRascunho cenario = new();
+        const string documento = """{"cronograma":{"fases":[{"bancasRequeridas":[{"criterioDeAtribuicaoDoRecurso":"QUEM_AVALIOU","bancaQueJulgaORecurso":"PROPRIA_BANCA","presidenciaPodeRedesignarAnalise":true,"presidenciaPodeRedesignarRecurso":false}]}]}}""";
+        RascunhoDeProcessoSeletivo rascunho = cenario.ExisteUmRascunhoNaRevisao1(CenarioDoRascunho.Ceps, documento);
+        JsonObject exportado = await cenario.Exportacao.ExportarAsync(rascunho, CancellationToken.None);
+        exportado.Remove("id");
+        exportado["cronograma"]!["fases"]![0]!["bancasRequeridas"]![0]!.AsObject().Remove(campo).Should().BeTrue();
+        rascunho.Substituir(DocumentoDoRascunho.Criar(exportado.ToJsonString(), null).Value!, rascunho.UnidadeAdministradoraOrigemId, CenarioDoRascunho.Precondicao(rascunho)).IsSuccess.Should().BeTrue();
+        JsonObject banca = (await cenario.Exportacao.ExportarAsync(rascunho, CancellationToken.None))["cronograma"]!["fases"]![0]!["bancasRequeridas"]![0]!.AsObject();
+        banca.ContainsKey(campo).Should().BeFalse();
+        foreach (string mantido in Campos.Where(c => c != campo)) banca.ContainsKey(mantido).Should().BeTrue();
+    }
     [Theory]
     [InlineData("QUEM_AVALIOU", "PROPRIA_BANCA", false)]
     [InlineData("SOMENTE_OUTRO_AVALIADOR", "OUTRA_BANCA_DA_ANALISE", true)]

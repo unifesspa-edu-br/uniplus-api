@@ -25,9 +25,11 @@ public sealed class BancaDeHomologacaoQueJulgaORecursoNaPublicacaoTests
     private static RegraDeDeliberacao AtoIndividualSemVotacao() =>
         RegraDeDeliberacao.Criar(new DeclaracaoDaDeliberacao(ModoDeDeliberacao.AtoIndividual.Codigo(), 1, 0, new(null, null, null, null, null))).Value!;
 
-    private static ProcessoSeletivo ProcessoComABancaDeHomologacao(RegraDeDeliberacao regra)
+    private static ProcessoSeletivo ProcessoComABancaDeHomologacao(RegraDeDeliberacao regra, bool informaForma = true)
     {
         BancaRequerida deHomologacao = BancaRequerida.Criar(ChaveLocal.Criar("banca").Value, TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.HomologacaoDasInscricoes), [], regra);
+        if (informaForma)
+            deHomologacao.DeclararDistribuicaoDosCadastros(null, "MANUAL", "banca");
         ProcessoSeletivo processo = ApoioConformidadePublicabilidadeEstrutural.ProcessoConforme();
 
         FaseCronograma fase = ApoioConformidadePublicabilidadeEstrutural.FaseBaseDaImportacao(bancas: [deHomologacao, BancasDeTeste.DaFase(TipoDeBanca.ImportacaoDeCandidatos)]);
@@ -39,11 +41,32 @@ public sealed class BancaDeHomologacaoQueJulgaORecursoNaPublicacaoTests
     private static FieldError[] Causas(ProcessoSeletivo processo) =>
         [.. ConfiguracaoAptaACongelar.Conferir(processo.Id, processo.Declaracao(), CadastrosDeTeste.Para(processo)).Errors];
 
+    [Fact]
+    public void BancaDeHomologacao_SemFormaDeAtribuicao_Recusa()
+    {
+        ProcessoSeletivo processo = ProcessoComABancaDeHomologacao(AtoIndividualSemVotacao(), false);
+        Causas(processo).Should().Contain(causa => causa.Error.Code == "Banca.FormaDeAtribuicaoObrigatoria" &&
+            causa.Field == "fases[0].bancasRequeridas[0].formaDeAtribuicaoAosAvaliadores");
+    }
+
     [Fact(DisplayName = "A banca de homologação das inscrições que decide por ato individual sem votação do recurso publica")]
     public void BancaDeHomologacao_AtoIndividualSemVotacao_Publica()
     {
         ProcessoSeletivo processo = ProcessoComABancaDeHomologacao(AtoIndividualSemVotacao());
 
+        Causas(processo).Should().BeEmpty();
+        ApoioConformidadePublicabilidadeEstrutural.Publicar(processo).IsSuccess.Should().BeTrue();
+    }
+
+    [Fact]
+    public void BancaDeHomologacao_QuemAvaliouComFaixaDeIntegrantes_Publica()
+    {
+        RegraDeDeliberacao regra = RegraDeDeliberacao.Criar(new DeclaracaoDaDeliberacao(
+            ModoDeDeliberacao.AtoIndividual.Codigo(), null, 0, new(null, null, null, null, null), new(1, 100))).Value!;
+        ProcessoSeletivo processo = ProcessoComABancaDeHomologacao(regra);
+        BancaRequerida banca = processo.CronogramaFases.Single().BancasRequeridas.First();
+        banca.DeclararDistribuicaoDosCadastros(null, "MANUAL", "banca", "QUEM_AVALIOU").IsSuccess.Should().BeTrue();
+        banca.DeclararImpedimentoDeQuemAvaliou(false);
         Causas(processo).Should().BeEmpty();
         ApoioConformidadePublicabilidadeEstrutural.Publicar(processo).IsSuccess.Should().BeTrue();
     }

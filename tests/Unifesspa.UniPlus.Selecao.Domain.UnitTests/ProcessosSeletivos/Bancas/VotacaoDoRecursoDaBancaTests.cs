@@ -8,6 +8,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Etapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
@@ -26,6 +27,8 @@ using static ApoioDasBancasDoProcesso;
 public sealed class VotacaoDoRecursoDaBancaTests
 {
     private const string CodigoDaRecusa = "Banca.RegraDeDeliberacaoObrigatoria";
+
+    private static readonly string[] CamposDaVotacao = ["quorum", "criterio", "desempate", "encerramento"];
 
     private static RegraDeDeliberacao AtoIndividualSemVotacao() =>
         RegraDeDeliberacao.Criar(new DeclaracaoDaDeliberacao(ModoDeDeliberacao.AtoIndividual.Codigo(), 1, 0, new(null, null, null, null, null))).Value!;
@@ -67,11 +70,15 @@ public sealed class VotacaoDoRecursoDaBancaTests
     public void BancaDaEtapa_JulgaRecursoSemVotacao_Aceita() =>
         RecusasDaEtapa(PapelDaBanca.JulgaAPrimeiraInstancia, AtoIndividualSemVotacao()).Should().BeEmpty();
 
-    [Fact(DisplayName = "A banca que julga recurso e declara a votação inteira por ato individual não é recusada")]
-    public void BancaQueJulgaRecurso_ComVotacaoInteira_NaoRecusa()
+    [Fact(DisplayName = "A banca dedicada em ato individual recusa cada campo da votação")]
+    public void BancaQueJulgaRecurso_ComVotacaoInteira_RecusaCadaCampo()
     {
-        RecusasDaFase(PapelDaBanca.JulgaAPrimeiraInstancia, AtoIndividualComVotacao()).Should().BeEmpty();
-        RecusasDaEtapa(PapelDaBanca.JulgaAPrimeiraInstancia, AtoIndividualComVotacao()).Should().BeEmpty();
+        IReadOnlyList<FieldError> fase = RecusasDaFase(PapelDaBanca.JulgaAPrimeiraInstancia, AtoIndividualComVotacao());
+        IReadOnlyList<FieldError> etapa = RecusasDaEtapa(PapelDaBanca.JulgaAPrimeiraInstancia, AtoIndividualComVotacao());
+        fase.Select(static causa => causa.Error.Code).Should().Equal(CamposDaVotacao.Select(static _ => BancaErrorCodes.VotacaoNaoSeAplica));
+        etapa.Select(static causa => causa.Error.Code).Should().Equal(CamposDaVotacao.Select(static _ => BancaErrorCodes.VotacaoNaoSeAplica));
+        fase.Select(static causa => causa.Field).Should().Equal(CamposDaVotacao.Select(static campo => $"fases[0].bancasRequeridas[0].regraDeDeliberacao.{campo}"));
+        etapa.Select(static causa => causa.Field).Should().Equal(CamposDaVotacao.Select(static campo => $"etapas[0].bancas[0].regraDeDeliberacao.{campo}"));
     }
 
     [Fact(DisplayName = "A banca de 2ª instância que declara a votação do recurso inteira por ato individual, na fase e na etapa, não é recusada")]
@@ -79,6 +86,16 @@ public sealed class VotacaoDoRecursoDaBancaTests
     {
         TipoDeBancaCopiado tipo = TiposDeBancaCopiadosDeTeste.DeSegundaInstancia();
 
+        RecusasDaFase(tipo, AtoIndividualComVotacao()).Should().BeEmpty();
+        RecusasDaEtapa(tipo, AtoIndividualComVotacao()).Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(TipoDeBanca.Entrevista)]
+    [InlineData(TipoDeBanca.HomologacaoDasInscricoes)]
+    public void BancaAvaliadoraOuDeHomologacao_ComVotacaoInteira_NaoRecusa(TipoDeBanca codigo)
+    {
+        TipoDeBancaCopiado tipo = TiposDeBancaCopiadosDeTeste.De(codigo);
         RecusasDaFase(tipo, AtoIndividualComVotacao()).Should().BeEmpty();
         RecusasDaEtapa(tipo, AtoIndividualComVotacao()).Should().BeEmpty();
     }
