@@ -41,18 +41,23 @@ public static class ConferenciaDosVinculosDasBancasRetiradas
 
     private static List<string> TiposDeAto(BancaRetirada banca, AtosDasBancas atos, CronogramaDoProcesso? cronograma, EtapasDoProcesso? etapas)
     {
-        List<string> tipos = [];
-        if (atos.ComDecisaoDaHomologacao.Contains(banca.Id)) tipos.Add("decisão da homologação das inscrições");
-        if (atos.ComParecerDaClassificacao.Contains(banca.Id)) tipos.Add("parecer da classificação");
-        if (atos.ComApontamentoDeErro.Contains(banca.Id)) tipos.Add("apontamento de erro na classificação");
-        if (atos.ComPublicacao.Contains(banca.Id)) tipos.Add("publicação");
-        if (atos.ComEnvioAoInepGravado.Contains(banca.Id)) tipos.Add("envio ao INEP gerado");
+        List<string> tipos = [.. AtosPorBanca(atos).Where(ato => ato.Bancas.Contains(banca.Id)).Select(static ato => ato.Tipo)];
         if (cronograma is null || etapas is null) return tipos;
         foreach ((_, Guid bancaId, Guid id) in BancaDaConsultaDoInep.EtapasAtendidas(cronograma, etapas))
             if (bancaId == banca.Id && atos.EtapasComEnvioOuNotaDoInep.Contains(id))
                 tipos.Add($"envio ao INEP ou nota importada na etapa '{etapas.Etapas.First(e => e.Id == id).Nome}'");
         return tipos;
     }
+
+    private static (IReadOnlySet<Guid> Bancas, string Tipo)[] AtosPorBanca(AtosDasBancas atos) =>
+    [
+        (atos.ComDecisaoDaHomologacao, "decisão da homologação das inscrições"),
+        (atos.ComParecerDaClassificacao, "parecer da classificação"),
+        (atos.ComApontamentoDeErro, "apontamento de erro na classificação"),
+        (atos.ComPublicacao, "publicação"),
+        (atos.ComEnvioAoInepGravado, "envio ao INEP gerado"),
+        (atos.ComRecursoEncaminhado, "recebimento de recurso para julgar"),
+    ];
 
     private static FieldError Recusa(BancaRetirada banca, IReadOnlySet<Guid> registradas, IReadOnlySet<Guid> emMontagem)
     {
