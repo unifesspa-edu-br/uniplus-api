@@ -6,6 +6,7 @@ using JasperFx.CodeGeneration;
 using Unifesspa.UniPlus.Infrastructure.Core.Messaging;
 using Unifesspa.UniPlus.Selecao.Application.Commands.Convocacoes;
 using Unifesspa.UniPlus.Selecao.Application.Commands.IndicacaoDaBanca;
+using Unifesspa.UniPlus.Selecao.Application.Commands.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 
 using Wolverine.Configuration;
@@ -18,7 +19,8 @@ using Wolverine.Runtime.Handlers;
 internal sealed class TransacaoDoEncaminhamentoAsBancas : IHandlerPolicy
 {
     private static readonly HashSet<Type> Mensagens =
-        [typeof(EncaminharConvocacaoAsBancas), typeof(ConferirEncaminhamentosPendentesCommand), typeof(IndicarBancaCommand)];
+        [typeof(EncaminharConvocacaoAsBancas), typeof(ConferirEncaminhamentosPendentesCommand), typeof(IndicarBancaCommand),
+            typeof(EncaminharRecursoCommand), typeof(IndicarBancaDoRecursoCommand)];
 
     public void Apply(IReadOnlyList<HandlerChain> chains, GenerationRules rules, IServiceContainer container)
     {

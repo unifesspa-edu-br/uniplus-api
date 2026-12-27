@@ -6,6 +6,7 @@ using Unifesspa.UniPlus.Configuracao.Contracts;
 using Unifesspa.UniPlus.Governance.Contracts;
 using Unifesspa.UniPlus.Ingresso.Contracts;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
+using Unifesspa.UniPlus.Selecao.Application.Services.Recursos;
 using Unifesspa.UniPlus.Selecao.Contracts;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Infrastructure.ExternalServices;
@@ -253,6 +254,7 @@ public static class SelecaoCodegenRegistration
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IItensDoParecerPublicado>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<ITravaDaInscricao>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IJulgamentosDeRecurso>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<EncaminhamentoPelaUnidade>();
     }
 
     private static void OptInDasPortasInternasDaSelecao(WolverineOptions opts)

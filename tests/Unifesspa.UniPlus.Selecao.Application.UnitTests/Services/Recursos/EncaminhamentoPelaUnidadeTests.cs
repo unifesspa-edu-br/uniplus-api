@@ -4,10 +4,13 @@ using AwesomeAssertions;
 
 using NSubstitute;
 
+using Unifesspa.UniPlus.Application.Abstractions.Authentication;
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
+using Unifesspa.UniPlus.Selecao.Application.Commands.Recursos;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.CadastroDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Services.Recursos;
@@ -28,6 +31,33 @@ public sealed class EncaminhamentoPelaUnidadeTests
     private JulgamentoDeRecurso _julgamento = null!;
     private JulgamentoSobAcesso _alvo = null!;
     private EncaminhamentoPelaUnidade _servico = null!;
+
+    [Fact]
+    public async Task Handle_EncaminharRecurso_RepassaAlvoSemPessoa()
+    {
+        await PrepararAsync();
+        Result resultado = await EncaminharRecursoCommandHandler.Handle(new(_alvo), _servico, _verificador, CancellationToken.None);
+        resultado.IsSuccess.Should().BeTrue();
+        await _apoio.Cenario.Julgamentos.Received().ObterParaEncaminharAsync(_alvo.ProcessoSeletivoId, _alvo.JulgamentoId, Arg.Any<CancellationToken>());
+        _julgamento.EncaminhamentoAtual!.IndicadoPorContaId.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Handle_IndicarBancaDoRecurso_RepassaAlvoBancaEPessoa()
+    {
+        await PrepararAsync();
+        _apoio.Cenario.Modo(FormaEmVigor.SemDefinicao);
+        IUserContext usuario = Substitute.For<IUserContext>();
+        usuario.Issuer.Returns(_pessoa.Emissor);
+        usuario.UserId.Returns(_pessoa.ContaId);
+        Guid banca = _apoio.Habilitacao.BancaDeRecursosDaFase;
+        Result resultado = await IndicarBancaDoRecursoCommandHandler.Handle(new(_alvo, banca), _servico, _verificador,
+            new AutoriaDoAto(usuario, _apoio.Cenario.Relogio), CancellationToken.None);
+        resultado.IsSuccess.Should().BeTrue();
+        await _apoio.Cenario.Julgamentos.Received().ObterParaEncaminharAsync(_alvo.ProcessoSeletivoId, _alvo.JulgamentoId, Arg.Any<CancellationToken>());
+        _julgamento.EncaminhamentoAtual!.IndicadoPorContaId.Should().Be(_pessoa.ContaId);
+        _julgamento.EncaminhamentoAtual.BancaId.Should().Be(banca);
+    }
 
     [Fact]
     public async Task EncaminharAsync_Automatico_GravaSemIndicacao()
