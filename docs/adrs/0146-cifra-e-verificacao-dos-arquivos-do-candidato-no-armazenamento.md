@@ -220,3 +220,38 @@ Não há produção. Os arquivos selados em HML são apagados e reenviados, sem 
 O armazenamento administrativo usa SSE-KMS, com chave própria no KES sob custódia do Vault e chave de dados por objeto. Credenciais separadas limitam envio, promoção e leitura. A autorização precede a emissão de URL curta. O consumidor de emissão grava a declaração em caminho privado exclusivo, com chave de objeto estável por emissão. Uma repetição recupera a mesma via e seus dados de integridade. A emissão fica disponível após a confirmação do objeto e do registro. A declaração usa função na banca e portaria. A validação por código ou QR projeta nome, banca, processo e data, conforme aprovação da proteção de dados.
 
 **Consequências.** Dezembro reserva as duas colunas da referência do termo sem efeito operacional. A declaração admite liberação por data. O modelo privado do termo, a exigência do PDF assinado e a liberação da declaração por marco pertencem ao incremento de fevereiro. O pipeline provisiona chave, buckets, credenciais e filas antes da habilitação. A prova cobre TLS, isolamento, falta da chave, reentrega, falha entre a gravação do PDF e a confirmação e validação pública sem cache ou indexação, com limite de tentativas e alternativa digitável ao QR. O provisionamento de HML ainda tem etapa manual. A integração ao pipeline é decisão técnica do LT.
+
+## Emenda 2 (2026-12-26) — arquivos do resultado gerados pela API
+
+**Contexto.** Esta ADR determina que «o definitivo só recebe o que o verificador promoveu» e que a API, nesse armazenamento, só assina a leitura e remove. A regra protege contra arquivo enviado por pessoa, que pode trazer ameaça ou formato falso. O sistema passa a gerar as listas de resultado publicadas como anexo: as da classificação, a partir do cálculo ([api#3932](https://github.com/unifesspa-edu-br/uniplus-api/issues/3932)), e depois as da habilitação, a partir das decisões das bancas. Esses arquivos não vêm de pessoa e precisam ficar em armazenamento privado até a publicação.
+
+**Decisão.** A API pode gravar no armazenamento definitivo somente os arquivos de resultado que ela mesma gera, na classificação e na habilitação. São os PDFs das listas e, em entrega posterior, as planilhas ODS.
+
+- **Caminho exclusivo.** Os arquivos ficam em `selecao/anexos-do-resultado/`. A política de acesso permite `PutObject` à credencial dos arquivos só nesse caminho. A gravação usa essa credencial, e nunca a credencial geral do armazenamento.
+- **Arquivo enviado por pessoa.** Continua entrando só pelo verificador. Nenhuma rota de envio produz chave no caminho exclusivo, nem pedido de verificação que aponte para ele.
+- **Sem substituição.** Cada execução da geração usa chaves novas. O arquivo gravado não é substituído. O registro guarda o tamanho e o SHA-256 do conteúdo gerado.
+- **Limpeza.** A remoção é agendada antes da gravação. Quando o documento fica pronto, o agendamento é retirado na mesma transação. O arquivo de geração que falhou ou foi descartado é apagado pela rotina.
+- **Limpeza dos documentos prontos, em entrega posterior.** Quando o documento pronto é publicado, o PDF gerado é apagado, porque o publicado é o assinado. Sem publicação, os arquivos gerados são apagados depois de 30 dias. O arquivo devolvido que não foi publicado é apagado junto com o documento a que pertence; o que foi substituído é apagado depois da publicação.
+- **Planilha ODS, em entrega posterior.** É publicada como foi gerada, e a cópia privada fica guardada, porque a correção do resultado pode publicá-la de novo. Tem só células de texto, sem fórmula nem macro.
+- **Remoção.** A permissão de remover, já prevista nesta ADR, não muda.
+- **Cifra e leitura.** Valem a cifra padrão, com chave por objeto, e a leitura por URL curta. As permissões para abrir o arquivo seguem a ADR-0153, conforme os dados que cada lista traz.
+- **Arquivo devolvido.** Quando a pessoa envia de volta um arquivo que o sistema gerou, o verificador confere também que ele começa com o original inteiro, sem mudança, e tem algo depois dele. A conferência vem antes do antivírus e da gravação no armazenamento definitivo. A conferência da assinatura e de quem assinou é outra e não faz parte desta emenda. Para os demais arquivos, nada muda.
+- **Alcance.** Vale para as listas de resultado da classificação e da habilitação. Outro documento gerado pelo sistema exige decisão própria. A declaração de participação segue a Emenda 1.
+
+**Consequências.** A API passa a ter em memória o conteúdo que ela mesma gera, um arquivo por vez em cada instância. O conteúdo dos arquivos enviados continua fora dela. A página é montada com o texto tratado, sem JavaScript e sem busca externa. A política de acesso precisa mudar em cada ambiente antes da versão da API que gera os arquivos.
+
+**Testes exigidos.** Com as políticas reais aplicadas ao MinIO:
+
+- com a credencial dos arquivos, a API grava no caminho exclusivo, inclusive um arquivo próximo de 20 MB;
+- com a mesma credencial, a gravação é recusada nos caminhos de documento do candidato, de documento a publicar, de modelo e de autorização, tanto para arquivo novo quanto para substituir um existente;
+- a gravação é recusada em caminho de nome parecido, como `selecao/anexos-do-resultado-outro/`;
+- nenhuma rota de envio produz chave no caminho exclusivo;
+- o objeto gravado tem a cifra padrão e não pode ser lido sem credencial;
+- o SHA-256 registrado é o do objeto gravado, e duas execuções não usam a mesma chave;
+- a limpeza apaga o arquivo de geração descartada, e nunca o de documento pronto;
+- o verificador aceita o arquivo que começa com o original e tem acréscimo, e recusa o alterado, o menor e o que voltou igual;
+- sem os dados do original no pedido, o verificador continua promovendo arquivos como antes.
+
+Com a limpeza dos documentos prontos, em entrega posterior: ela apaga o PDF gerado de documento já publicado e os arquivos do documento que passou de 30 dias sem publicação, e nunca os de documento pronto dentro do prazo nem a planilha publicada.
+
+Com a planilha, em entrega posterior: a publicada é igual à gerada, e a correção do resultado consegue publicá-la de novo.
