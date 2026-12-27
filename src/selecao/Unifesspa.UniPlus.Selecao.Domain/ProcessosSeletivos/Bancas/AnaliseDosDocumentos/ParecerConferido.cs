@@ -11,6 +11,22 @@ public sealed record DecisaoConferida(
     DateOnly? DataDeEmissao, DateOnly? DataDeVencimento)
 {
     public override string ToString() => nameof(DecisaoConferida);
+
+    /// <summary>A decisão de um documento que já passou pelas conferências.</summary>
+    internal static DecisaoConferida De(ItemDaAnalise item, DecisaoInformada decisao) =>
+        new(item, decisao.ResultadoReconhecido!.Value, decisao.MotivoId, TextoDoParecer.DaExplicacaoOuNulo(decisao.Texto),
+            ItensDoEditalDescumpridos.Criar(decisao.ItensDoEdital, nameof(decisao.ItensDoEdital)).Value!.Itens,
+            decisao.DataDeEmissao, decisao.DataDeVencimento);
+
+    /// <summary>O que se cifra sobre o documento decidido.</summary>
+    /// <param name="registroId">O registro a que o conteúdo pertence.</param>
+    /// <param name="sha256DosArquivos">O SHA-256 de cada arquivo analisado.</param>
+    public ConteudoDoItemDoParecer Conteudo(Guid registroId, IReadOnlyCollection<string> sha256DosArquivos) =>
+        new(registroId, Resultado, MotivoId, ItensDoEdital, Texto, ArquivosAnalisados.De(sha256DosArquivos))
+        {
+            DataDeEmissao = DataDeEmissao,
+            DataDeVencimento = DataDeVencimento,
+        };
 }
 
 /// <summary>A resposta conferida a um item da lista de conferência.</summary>
@@ -29,8 +45,8 @@ public sealed record ParecerConferido
     {
         Deferida = resultado is ResultadoDasExigencias.TodasAtendidas;
         MotivoFavoravelId = parecer.MotivoFavoravelId;
-        TextoDoAceite = TextoOuNulo(parecer.TextoDoAceite);
-        Itens = [.. itens.Select(item => Decidido(item, parecer.Itens.Single(decisao => decisao.ItemId == item.ItemId)))];
+        TextoDoAceite = TextoDoParecer.DaExplicacaoOuNulo(parecer.TextoDoAceite);
+        Itens = [.. itens.Select(item => DecisaoConferida.De(item, parecer.Itens.Single(decisao => decisao.ItemId == item.ItemId)))];
         Marcacoes = ConferenciaDasMarcacoes.Conferidas(parecer.Marcacoes, chavesDeConferencia);
     }
 
@@ -106,12 +122,4 @@ public sealed record ParecerConferido
         .. ConferenciaDoAceite.Conferir(parecer, resultado, motivos),
         .. ConferenciaDasMarcacoes.Conferir(parecer.Marcacoes, chavesDeConferencia),
     ];
-
-    private static DecisaoConferida Decidido(ItemDaAnalise item, DecisaoInformada decisao) =>
-        new(item, decisao.ResultadoReconhecido!.Value, decisao.MotivoId, TextoOuNulo(decisao.Texto),
-            ItensDoEditalDescumpridos.Criar(decisao.ItensDoEdital, nameof(decisao.ItensDoEdital)).Value!.Itens,
-            decisao.DataDeEmissao, decisao.DataDeVencimento);
-
-    private static string? TextoOuNulo(string? texto) =>
-        TextoDoParecer.DaExplicacao(texto) is { Informado: true } informado ? informado.Valor : null;
 }

@@ -50,6 +50,10 @@ public sealed record TextoDoParecer
         return lido.Recusas.Count == 0 ? lido : new(lido.Valor, [PedidoDeReenvioErrors.TextoInvalido()]);
     }
 
+    /// <summary>A explicação na forma em que é gravada, ou nulo quando não foi escrita.</summary>
+    internal static string? DaExplicacaoOuNulo(string? texto) =>
+        DaExplicacao(texto) is { Informado: true } informado ? informado.Valor : null;
+
     public override string ToString() => nameof(TextoDoParecer);
 
     private static IEnumerable<DomainError> RecusarSe(bool descumprido, DomainError recusa) => descumprido ? [recusa] : [];

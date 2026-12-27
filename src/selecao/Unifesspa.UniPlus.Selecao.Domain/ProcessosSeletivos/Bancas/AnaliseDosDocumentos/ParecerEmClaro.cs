@@ -40,10 +40,5 @@ public sealed record ParecerEmClaro(ConteudoDoParecer Conteudo, IReadOnlyList<Do
     private static DocumentoDecidido Documento(DecisaoConferida decisao, ArquivosDoItem arquivos) => new(
         decisao.Item.ItemId,
         arquivos.ComprovanteId,
-        new(Guid.CreateVersion7(), decisao.Resultado, decisao.MotivoId, decisao.ItensDoEdital, decisao.Texto,
-            ArquivosAnalisados.De(arquivos.Sha256DosArquivos))
-        {
-            DataDeEmissao = decisao.DataDeEmissao,
-            DataDeVencimento = decisao.DataDeVencimento,
-        });
+        decisao.Conteudo(Guid.CreateVersion7(), arquivos.Sha256DosArquivos));
 }

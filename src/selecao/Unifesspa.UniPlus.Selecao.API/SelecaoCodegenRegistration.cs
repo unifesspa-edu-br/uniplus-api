@@ -39,6 +39,11 @@ public static class SelecaoCodegenRegistration
         OptInDasPortasRegistradasPorFabrica(opts);
         OptInDasBancas(opts);
         OptInDasPortasDeUnidadeConcessaoERespostas(opts);
+        OptInDosEnviosEDaManifestacao(opts);
+    }
+
+    private static void OptInDosEnviosEDaManifestacao(WolverineOptions opts)
+    {
         OptInDasPortasDoEnvioDoFormulario(opts);
         OptInDaAgendaDeLimpezaDeArquivos(opts);
         OptInDaManifestacaoDeInteresse(opts);
@@ -242,6 +247,7 @@ public static class SelecaoCodegenRegistration
     {
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IPrazoDeRecursoRepository>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IRecursosApresentados>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IReexamesDosRecursos>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IDocumentosDoRecurso>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IItensDoParecerPublicado>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<ITravaDaInscricao>();

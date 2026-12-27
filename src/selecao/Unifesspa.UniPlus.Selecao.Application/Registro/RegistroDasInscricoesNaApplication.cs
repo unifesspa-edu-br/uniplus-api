@@ -16,6 +16,7 @@ using Services.ListagemDeInscricoes;
 using Services.ParecerDaBanca;
 using Services.PareceresDaClassificacao;
 using Services.Recursos;
+using Services.Recursos.Reexame;
 using Services.Resultados;
 
 public static class RegistroDasInscricoesNaApplication
@@ -192,11 +193,29 @@ public static class RegistroDasInscricoesNaApplication
         services.AddScoped<ConsultaDoRecursoApresentado>();
         services.AddScoped<FormularioParaRecorrer>();
         AddConferenciaDosDocumentosDoRecurso(services);
+        AddRecebimentoDoRecurso(services);
+        AddReexameDoRecurso(services);
+        AddDocumentosDoRecurso(services);
+    }
+
+    private static void AddRecebimentoDoRecurso(IServiceCollection services)
+    {
         services.AddScoped<ConferenciaDoRecurso>();
         services.AddScoped<RegistroDosDocumentosReenviados>();
         services.AddScoped<RecebimentoDoRecurso>();
         services.AddScoped<MontagemDoComprovanteDoRecurso>();
-        AddDocumentosDoRecurso(services);
+    }
+
+    private static void AddReexameDoRecurso(IServiceCollection services)
+    {
+        services.AddScoped<LeituraDoReexame>();
+        services.AddScoped<PreparoDoReexame>();
+        services.AddScoped<ConferenciaDoEstadoParaOReexame>();
+        services.AddScoped<ConclusaoDoReexame>();
+        services.AddScoped<AberturaDoArquivoDoReexame>();
+        services.AddScoped<ItensDoReexameAberto>();
+        services.AddScoped<AberturaDoReexame>();
+        services.AddScoped<ListagemDosReexames>();
     }
 
     private static void AddAberturaEEncaminhamentoDoJulgamento(IServiceCollection services)

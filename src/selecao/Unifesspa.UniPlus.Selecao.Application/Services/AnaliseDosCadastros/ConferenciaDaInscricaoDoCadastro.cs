@@ -4,7 +4,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
-/// <summary>Recusa registrar o parecer ou devolver o cadastro de uma inscrição cancelada.</summary>
+/// <summary>Recusa registrar o parecer, devolver o cadastro ou concluir o reexame de uma inscrição cancelada.</summary>
 public sealed class ConferenciaDaInscricaoDoCadastro(IInscricaoRepository inscricoes)
 {
     /// <summary>A recusa quando a inscrição está cancelada; nula quando não está.</summary>

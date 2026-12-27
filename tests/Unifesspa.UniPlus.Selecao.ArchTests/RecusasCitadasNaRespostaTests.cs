@@ -75,6 +75,8 @@ public sealed class RecusasCitadasNaRespostaTests
             ConferenciaTraduzida().Impedimentos.Select(static recusa => recusa.Codigo),
         [(typeof(RecursoDaInscricaoDto).FullName!, nameof(RecursoDaInscricaoDto.Impedimento))] = static () =>
             [RecursoTraduzido().Impedimento!.Codigo],
+        [(typeof(ReexameAbertoDto).FullName!, nameof(ReexameAbertoDto.Impedimentos))] = static () =>
+            ReexameTraduzido().Impedimentos.Select(static recusa => recusa.Codigo),
     };
 
     // Controle: uma lista de recusas declarada fora da aplicação também é encontrada pela varredura.
@@ -201,6 +203,14 @@ public sealed class RecusasCitadasNaRespostaTests
         default!, default!, default!, default!, default!, default!, default!, default!, default!, default!, default!, default!,
         [new(CodigoDoDominio, string.Empty)], default!, default!)
         .ComCodigosPublicos(new CatalogoQueMarca());
+
+    private static ReexameAbertoDto ReexameTraduzido() =>
+        new ReexameAbertoDto(Guid.Empty, string.Empty, default!)
+        {
+            Itens = [],
+            Motivos = [],
+            Impedimentos = [new(CodigoDoDominio, string.Empty)],
+        }.ComCodigosPublicos(new CatalogoQueMarca());
 
     private sealed class CatalogoQueMarca : IDomainErrorMapper
     {

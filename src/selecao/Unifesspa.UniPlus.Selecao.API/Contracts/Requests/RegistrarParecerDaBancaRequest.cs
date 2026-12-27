@@ -41,7 +41,7 @@ public sealed record RegistrarParecerDaBancaRequest(
         [.. (Itens ?? []).Select(static item => Decisao(item))],
         [.. (Marcacoes ?? []).Select(static marcacao => Marcacao(marcacao))]);
 
-    private static DecisaoInformada Decisao(DecisaoDoDocumentoRequest? item) =>
+    internal static DecisaoInformada Decisao(DecisaoDoDocumentoRequest? item) =>
         new(item?.ItemId, item?.Resultado, item?.MotivoId, item?.Texto, item?.ItensDoEdital, item?.DataDeEmissao, item?.DataDeVencimento);
 
     private static MarcacaoInformada Marcacao(MarcacaoDaConferenciaRequest? marcacao) => new(marcacao?.Chave, marcacao?.Resposta);

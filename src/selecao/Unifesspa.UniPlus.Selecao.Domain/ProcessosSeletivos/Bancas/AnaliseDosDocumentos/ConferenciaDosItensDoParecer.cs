@@ -37,6 +37,10 @@ internal static class ConferenciaDosItensDoParecer
         ];
     }
 
+    /// <summary>A recusa de cada documento que quem decide não pode abrir.</summary>
+    internal static IEnumerable<FieldError> SemAcesso(IEnumerable<Guid> itemIds) =>
+        itemIds.Select(static item => new FieldError(Lista, ParecerDaBancaErrors.ItemSemAcesso(), Identificadores: Identificar(item)));
+
     private static IEnumerable<FieldError> DosItens(IEnumerable<ItemDaAnalise> recusados, DomainError recusa) =>
         recusados.Select(item => new FieldError(Lista, recusa, Identificadores: Identificar(item.ItemId)));
 

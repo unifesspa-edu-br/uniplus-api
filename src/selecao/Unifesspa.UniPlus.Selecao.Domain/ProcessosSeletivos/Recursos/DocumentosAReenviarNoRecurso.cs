@@ -36,6 +36,7 @@ public static class DocumentosAReenviarNoRecurso
 
     private static DocumentoAReenviarNoRecurso DoItem(ItemDoParecerPublicado item, DocumentoExigido exigencia) => new()
     {
+        ItemDoParecerId = item.Conteudo.ItemDoParecerId,
         ExigenciaId = item.ExigenciaId,
         OcorrenciaId = item.OcorrenciaId,
         NomeDoDocumento = exigencia.TipoDocumentoNome,

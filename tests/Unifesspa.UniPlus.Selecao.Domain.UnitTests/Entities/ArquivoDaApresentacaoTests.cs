@@ -145,7 +145,10 @@ public sealed class ArquivoDaApresentacaoTests
         Iniciar(Exigencia(), "application/pdf", tamanhoBytes).Errors
             .Should().ContainSingle(e => e.Error.Code == DocumentoDaInscricaoErrorCodes.ArquivoVazio);
 
-    private static ArquivoDaApresentacao EmVerificacao()
+    internal static ApresentacaoDeDocumento DocumentoDaPessoa() =>
+        ApresentacaoDeDocumento.Criar(Guid.NewGuid(), Guid.NewGuid(), Exigencia(), "FAMILIA", "pessoa-1").Value!;
+
+    internal static ArquivoDaApresentacao EmVerificacao()
     {
         ArquivoDaApresentacao arquivo = Iniciar(Exigencia(), "application/pdf", 1024).Value!;
         arquivo.Confirmar("\"etag-do-put\"", TimeProvider.System).IsSuccess.Should().BeTrue();

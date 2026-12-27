@@ -148,7 +148,7 @@ public sealed class ParecerDaBancaRestricoesTests(ProcessoSeletivoDbFixture fixt
     [InlineData("pareceres_da_banca", "TRUNCATE selecao.pareceres_da_banca CASCADE")]
     [InlineData("itens_do_parecer", "UPDATE selecao.itens_do_parecer SET id = id")]
     [InlineData("itens_do_parecer", "DELETE FROM selecao.itens_do_parecer")]
-    [InlineData("itens_do_parecer", "TRUNCATE selecao.itens_do_parecer")]
+    [InlineData("itens_do_parecer", "TRUNCATE selecao.itens_do_parecer CASCADE")]
     [InlineData("devolucoes_da_avaliacao", "UPDATE selecao.devolucoes_da_avaliacao SET id = id")]
     [InlineData("devolucoes_da_avaliacao", "DELETE FROM selecao.devolucoes_da_avaliacao")]
     [InlineData("devolucoes_da_avaliacao", "TRUNCATE selecao.devolucoes_da_avaliacao")]
@@ -157,6 +157,8 @@ public sealed class ParecerDaBancaRestricoesTests(ProcessoSeletivoDbFixture fixt
         await using CenarioDeDesignacaoParaAutorizacao cenario = await CenarioDeDesignacaoParaAutorizacao.CriarAsync(fixture);
         await GravarAsync(cenario);
 
+        // Desfeita no fim: se o gatilho falhar, a cascata não esvazia o que os outros casos usam.
+        await using IDbContextTransaction transacao = await cenario.Contexto.Database.BeginTransactionAsync();
         PostgresException recusa = (await FluentActions.Awaiting(() => cenario.Contexto.Database.ExecuteSqlRawAsync(sql))
             .Should().ThrowAsync<PostgresException>()).Which;
 

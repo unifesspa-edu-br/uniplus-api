@@ -112,6 +112,8 @@ public static class SelecaoDbSets
 
         public DbSet<DocumentoReenviadoNoRecurso> DocumentosReenviadosNoRecurso => contexto.Set<DocumentoReenviadoNoRecurso>();
 
+        public DbSet<ReexameDeDocumento> ReexamesDeDocumento => contexto.Set<ReexameDeDocumento>();
+
         public DbSet<ApresentacaoDeDocumento> ApresentacoesDeDocumento => contexto.Set<ApresentacaoDeDocumento>();
 
         public DbSet<ArquivoAApagar> ArquivosAApagar => contexto.Set<ArquivoAApagar>();

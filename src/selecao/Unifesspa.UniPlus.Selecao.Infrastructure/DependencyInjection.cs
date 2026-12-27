@@ -143,11 +143,16 @@ public static class SelecaoInfrastructureRegistration
         services.AddScoped<IResultadosDasAvaliacoesRepository, ResultadosDasAvaliacoesRepository>();
         services.AddScoped<ICadastrosDaBancaReader, CadastrosDaBancaReader>();
         services.AddScoped<ILeitorDosEnviosDasInscricoes, LeitorDosEnviosDasInscricoes>();
+        services.AddDadosDaBanca();
+        services.AddAgendaDasBancas();
+        services.AddScoped<IItensDoParecerPublicado, ItensDoParecerPublicado>();
+    }
+
+    private static void AddDadosDaBanca(this IServiceCollection services)
+    {
         services.AddScoped<ICadastroDaBancaRepository, CadastroDaBancaRepository>();
         services.AddScoped<IParametrosDaEntrevistaRepository, ParametrosDaEntrevistaRepository>();
         services.AddScoped<ITrabalhoDasBancasReader, TrabalhoDasBancasReader>();
-        services.AddAgendaDasBancas();
-        services.AddScoped<IItensDoParecerPublicado, ItensDoParecerPublicado>();
     }
 
     private static void AddAgendaDasBancas(this IServiceCollection services)
@@ -186,6 +191,7 @@ public static class SelecaoInfrastructureRegistration
     {
         services.AddScoped<IRecursosApresentados, RecursosApresentadosRepository>();
         services.AddScoped<IJulgamentosDeRecurso, JulgamentosDeRecursoRepository>();
+        services.AddScoped<IReexamesDosRecursos, ReexamesDosRecursosRepository>();
         services.AddScoped<IDocumentosDoRecurso, DocumentosDoRecursoRepository>();
         services.AddScoped<ITravaDaInscricao, TravaDaInscricao>();
         services.AddScoped<IResultadoDaPessoaNaClassificacao, ResultadoDaPessoaNaClassificacaoPublicado>();
