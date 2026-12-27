@@ -147,11 +147,14 @@ internal static class PreAnalisePelaRotaDeTeste
         return await cliente.SendAsync(pedido);
     }
 
+    // Sem acento: no JSON, a letra acentuada pode sair como código, e a busca pelo texto não a acharia.
+    internal const string DescricaoDoMotivo = "Documento rasurado, motivo de teste.";
+
     // O motivo desfavorável da análise documental que a pré-análise antecede, incluído no edital já publicado.
-    internal static Task<Guid> IncluirMotivoAsync(ConvocadaNaPreAnaliseDeTeste caso) => caso.Candidata.ConsultarAsync(async banco =>
+    internal static Task<Guid> IncluirMotivoAsync(ConvocadaNaPreAnaliseDeTeste caso, string? codigo = null) => caso.Candidata.ConsultarAsync(async banco =>
     {
         MotivoDeDecisao motivo = MotivoDeDecisao.Criar(new CamposDoMotivo(TipoMotivoDeDecisao.AnaliseDocumental.Codigo(),
-            $"ILEGIVEL_{Guid.NewGuid():N}".ToUpperInvariant(), "Documento ilegível (fictício).", null, SentidoDoMotivo.Desfavoravel)).Value!;
+            codigo ?? $"ILEGIVEL_{Guid.NewGuid():N}".ToUpperInvariant(), DescricaoDoMotivo, null, SentidoDoMotivo.Desfavoravel)).Value!;
         banco.Add(motivo);
         await banco.SaveChangesAsync();
         await LigarMotivoAoProcessoAsync(banco, caso.Candidata.Processo, motivo.Id);
