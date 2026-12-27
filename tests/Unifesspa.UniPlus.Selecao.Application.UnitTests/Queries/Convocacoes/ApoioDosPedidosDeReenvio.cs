@@ -41,7 +41,8 @@ internal static class ApoioDosPedidosDeReenvio
         cenario.Cifrador.DecifrarItemDoPedidoAsync(default, default!, default)
             .ReturnsForAnyArgs(chamada => new ConteudoDoItemDoPedido(chamada.Arg<Guid>(), motivo, "Envie de novo."));
         cenario.Cifrador.DecifrarParecerPreliminarAsync(default, default!, default)
-            .ReturnsForAnyArgs(new ConteudoDoParecerPreliminar(conclusoes[^1].Id, motivo, "Falta a assinatura."));
+            .ReturnsForAnyArgs(chamada => new ConteudoDoParecerPreliminar(chamada.Arg<Guid>(), motivo,
+                chamada.Arg<Guid>() == conclusoes[0].Id ? "Falta a assinatura." : "Documento conferido."));
     }
 
     internal static DesignacaoNaBanca Avaliadora() => DesignacaoNaBanca.Criar(Guid.CreateVersion7(),
