@@ -114,6 +114,33 @@ public sealed class ObterJulgamentoDeRecursoDaBancaQueryHandlerTests
         decisao.ToString().Should().NotContain(CenarioDaBancaQueJulga.Justificativa);
     }
 
+    [Fact(DisplayName = "A decisão desfavorável com itens do edital os traz na consulta, na ordem informada")]
+    public async Task Decidido_TrazOsItensDoEdital()
+    {
+        MotivoDeDecisaoDoProcesso motivo = _cenario.Motivo(SentidoDoMotivo.Desfavoravel);
+        _cenario.Escolher(motivo);
+        await _cenario.VotarPropostaAsync(SentidoDoMotivo.Desfavoravel);
+        (await _cenario.DecidirAsync(motivo.MotivoDeDecisaoOrigemId, itens: ["9.2.1", "3.8"])).ValorEsperado();
+
+        DecisaoDoRecursoDto decisao = (await ConsultarAsync()).DecisaoDoRecurso!;
+
+        decisao.ItensDoEdital.Should().Equal("9.2.1", "3.8");
+    }
+
+    [Fact(DisplayName = "A decisão favorável vem sem o campo dos itens do edital")]
+    public async Task DecididoFavoravel_SemOCampoDosItens()
+    {
+        CenarioDaBancaQueJulga cenario = new(tipo: TipoMotivoDeDecisao.AnaliseDocumental);
+        MotivoDeDecisaoDoProcesso motivo = cenario.Motivo(SentidoDoMotivo.Favoravel);
+        cenario.Escolher(motivo);
+        await cenario.VotarPropostaAsync(SentidoDoMotivo.Favoravel);
+        (await cenario.DecidirAsync(motivo.MotivoDeDecisaoOrigemId)).ValorEsperado();
+
+        DecisaoDoRecursoDto decisao = (await cenario.ConsultarAsync()).ValorEsperado().DecisaoDoRecurso!;
+
+        Campos(JsonSerializer.SerializeToNode(decisao)).Should().NotContain("ItensDoEdital");
+    }
+
     [Fact(DisplayName = "A devolução mais recente vem com a justificativa decifrada, sem autor, mesmo com outra proposta registrada")]
     public async Task UltimaDevolucao_ContinuaDepoisDaNovaProposta()
     {

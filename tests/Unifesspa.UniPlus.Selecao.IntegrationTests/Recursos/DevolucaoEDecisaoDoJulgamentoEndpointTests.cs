@@ -95,6 +95,46 @@ public sealed class DevolucaoEDecisaoDoJulgamentoEndpointTests(CascadingFixture 
         (await cenario.DecifrarAsync(decisao.Justificativa)).Should().Be(Justificativa);
     }
 
+    [Theory(DisplayName = "A decisão desfavorável devolve na consulta os itens do edital citados e, sem eles, não traz o campo")]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task DecidirDesfavoravel_ComESemItens(bool comItens)
+    {
+        await using CenarioDaVotacaoPelaApi cenario = await CriarAsync(fixture);
+        Guid proposta = await cenario.ProporAsync();
+        await cenario.VotarEEncerrarAsync(proposta, "DESFAVORAVEL");
+        Guid motivo = await cenario.EscolherMotivoAsync(SentidoDoMotivo.Desfavoravel);
+        string[]? itens = comItens ? ["9.2.1", "3.8"] : null;
+
+        await LerAsync(cenario.DecidirAsync(cenario.Presidencia, proposta, motivo, itensDoEdital: itens), HttpStatusCode.Created);
+
+        await ExigirOsItensNaConsultaAsync(cenario, itens);
+    }
+
+    private static async Task ExigirOsItensNaConsultaAsync(CenarioDaVotacaoPelaApi cenario, string[]? itens)
+    {
+        JsonElement decisao = (await LerAsync(cenario.ConsultarAsync(cenario.Presidencia), HttpStatusCode.OK))
+            .GetProperty("decisaoDoRecurso");
+
+        decisao.TryGetProperty("itensDoEdital", out JsonElement gravados).Should().Be(itens is not null);
+        if (itens is not null) { gravados.EnumerateArray().Select(static item => item.GetString()).Should().Equal(itens); }
+    }
+
+    [Fact(DisplayName = "A decisão favorável com itens do edital é recusada, sem repetir o item, e nada se grava")]
+    public async Task DecidirFavoravelComItens_Recusada()
+    {
+        await using CenarioDaVotacaoPelaApi cenario = await CriarAsync(fixture, materia: TipoMotivoDeDecisao.AnaliseDocumental);
+        Guid proposta = await cenario.ProporEAprovarAsync();
+        Guid motivo = await cenario.EscolherMotivoAsync();
+
+        JsonElement recusa = await LerAsync(
+            cenario.DecidirAsync(cenario.Presidencia, proposta, motivo, itensDoEdital: ["item fictício"]), HttpStatusCode.UnprocessableEntity);
+
+        recusa.GetProperty("code").GetString().Should().Be("uniplus.selecao.parecer_da_banca.itens_do_edital_nao_admitidos");
+        recusa.GetRawText().Should().NotContain("item fictício");
+        (await cenario.JulgamentoGravadoAsync()).Decisao.Should().BeNull();
+    }
+
     [Fact(DisplayName = "A proposta aprovada que não melhora o resultado não se defere, nada se grava, e devolvida ela outra se registra")]
     public async Task FavoravelSemMelhora()
     {

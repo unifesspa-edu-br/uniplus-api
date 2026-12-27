@@ -327,7 +327,7 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
 
     /// <summary>As recusas de decidir, para que só se cifre a justificativa de um pedido válido.</summary>
     /// <param name="atuacao">A pessoa que decide, no instante do ato.</param>
-    /// <param name="pedido">A proposta, o motivo e a justificativa informados.</param>
+    /// <param name="pedido">A proposta, o motivo, a justificativa e os itens do edital informados.</param>
     /// <param name="motivos">Os motivos que o processo escolheu na versão que rege o julgamento.</param>
     internal IReadOnlyList<FieldError> ConferirDecisao(
         AtuacaoNoJulgamento atuacao, PedidoDeDecisao pedido, IReadOnlyList<MotivoDeDecisaoDoProcesso> motivos)
@@ -343,6 +343,7 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
             .. RecusasDaProposta(pedido.PropostaId),
             .. RecusasDoResultado(atuacao, pedido, motivos),
             .. RecusasDoMotivo(pedido, motivos),
+            .. pedido.RecusasDosItens(SentidoDaDecisao(atuacao, pedido, motivos)),
             .. JustificativaDoJulgamento.Recusas(pedido.Justificativa),
         ]);
     }
@@ -360,11 +361,14 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
     }
 
     private DecisaoDeRecurso NovaDecisao(AtuacaoNoJulgamento atuacao, PedidoDeDecisao pedido,
-        IReadOnlyList<MotivoDeDecisaoDoProcesso> motivos, TextoSensivelCifrado cifrada) => atuacao.UmaSoPessoaDecide
-            ? DecisaoDeRecurso.CriarSemVotacao(
-                PropostaAtual!, MotivoAceito(pedido, motivos)!, cifrada, atuacao.NaVotacao.Pessoa, atuacao.NaVotacao.Instante)
-            : DecisaoDeRecurso.Criar(
-                Id, PropostaAtual!.Votacao!, pedido.MotivoId!.Value, cifrada, atuacao.NaVotacao.Pessoa, atuacao.NaVotacao.Instante);
+        IReadOnlyList<MotivoDeDecisaoDoProcesso> motivos, TextoSensivelCifrado cifrada)
+    {
+        ConteudoDaDecisaoDeRecurso conteudo = new(pedido.MotivoId!.Value, cifrada, pedido.ConferirItens().Value!);
+        return atuacao.UmaSoPessoaDecide
+            ? DecisaoDeRecurso.CriarSemVotacao(PropostaAtual!, MotivoAceito(pedido, motivos)!.Sentido, conteudo,
+                atuacao.NaVotacao.Pessoa, atuacao.NaVotacao.Instante)
+            : DecisaoDeRecurso.Criar(Id, PropostaAtual!.Votacao!, conteudo, atuacao.NaVotacao.Pessoa, atuacao.NaVotacao.Instante);
+    }
 
     private IEnumerable<FieldError> RecusasDeQuemNaoEstaCom(AtuacaoNoJulgamento atuacao) =>
         RecusasDaAtribuicaoDoRecurso.DeQuemNaoEstaCom(AtribuicaoVigente, atuacao);

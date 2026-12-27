@@ -189,10 +189,13 @@ internal sealed class CenarioDaVotacaoPelaApi : IAsyncDisposable
     }
 
     /// <summary>Dois integrantes votam a favor, e a presidência encerra a votação.</summary>
-    internal async Task AprovarAsync(Guid propostaId)
+    internal Task AprovarAsync(Guid propostaId) => VotarEEncerrarAsync(propostaId, "FAVORAVEL");
+
+    /// <summary>Dois integrantes votam no sentido informado, e a presidência encerra a votação.</summary>
+    internal async Task VotarEEncerrarAsync(Guid propostaId, string sentido)
     {
-        await LerAsync(VotarAsync(Presidencia, propostaId, "FAVORAVEL"), HttpStatusCode.Created);
-        await LerAsync(VotarAsync(Integrante, propostaId, "FAVORAVEL"), HttpStatusCode.Created);
+        await LerAsync(VotarAsync(Presidencia, propostaId, sentido), HttpStatusCode.Created);
+        await LerAsync(VotarAsync(Integrante, propostaId, sentido), HttpStatusCode.Created);
         await LerAsync(EncerrarAsync(Presidencia, propostaId), HttpStatusCode.Created);
     }
 
@@ -264,9 +267,9 @@ internal sealed class CenarioDaVotacaoPelaApi : IAsyncDisposable
     internal Task<HttpResponseMessage> DevolverAsync(DesignacaoNaBanca quem, Guid propostaId, string? justificativa = Justificativa) =>
         EnviarAsync(HttpMethod.Post, $"{Rota}/propostas/{propostaId}/devolucao", quem, new { justificativa });
 
-    internal Task<HttpResponseMessage> DecidirAsync(
-        DesignacaoNaBanca quem, Guid propostaId, Guid? motivoId, string? justificativa = Justificativa, string? chave = null) =>
-        EnviarAsync(HttpMethod.Post, $"{Rota}/decisao", quem, new { propostaId, motivoId, justificativa }, chave);
+    internal Task<HttpResponseMessage> DecidirAsync(DesignacaoNaBanca quem, Guid propostaId, Guid? motivoId,
+        string? justificativa = Justificativa, string? chave = null, IReadOnlyList<string>? itensDoEdital = null) =>
+        EnviarAsync(HttpMethod.Post, $"{Rota}/decisao", quem, new { propostaId, motivoId, justificativa, itensDoEdital }, chave);
 
     internal async Task<HttpResponseMessage> EnviarAsync(HttpMethod metodo, string rota, DesignacaoNaBanca quem, object? corpo = null, string? chave = null,
         WebApplicationFactory<HostAssemblyMarker>? api = null)

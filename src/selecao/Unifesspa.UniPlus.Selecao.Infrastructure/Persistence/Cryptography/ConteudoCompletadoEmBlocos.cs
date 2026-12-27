@@ -3,7 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Cryptography;
 using System.Buffers.Binary;
 
 /// <summary>
-/// A forma em claro do que é cifrado: o tamanho do cabeçalho em 4 bytes, do mais para o menos significativo, o cabeçalho em JSON, o texto
+/// A forma em claro do que é cifrado: o tamanho do cabeçalho em 4 bytes, do mais para o menos significativo, o cabeçalho, o texto
 /// em UTF-8 e zeros até completar o último bloco.
 /// </summary>
 internal sealed record ConteudoCompletadoEmBlocos(byte[] Cabecalho, byte[] Texto)

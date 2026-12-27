@@ -354,9 +354,10 @@ internal sealed class CenarioDaBancaQueJulga
             new(Alvo(julgamentoId: null), propostaId ?? Julgamento.PropostaAtual?.Id ?? Guid.CreateVersion7(), justificativa),
             SobTrava(), Cifrador, Gravacao(), CancellationToken.None);
 
-    internal Task<Result<ReciboDaDecisaoDoRecursoDto>> DecidirAsync(Guid? motivoId, string? justificativa = Justificativa, Guid? propostaId = null) =>
+    internal Task<Result<ReciboDaDecisaoDoRecursoDto>> DecidirAsync(
+        Guid? motivoId, string? justificativa = Justificativa, Guid? propostaId = null, IReadOnlyList<string>? itens = null) =>
         DecidirJulgamentoDeRecursoCommandHandler.Handle(
-            new(Alvo(julgamentoId: null), new(propostaId ?? Julgamento.PropostaAtual?.Id ?? Guid.CreateVersion7(), motivoId, justificativa)),
+            new(Alvo(julgamentoId: null), new(propostaId ?? Julgamento.PropostaAtual?.Id ?? Guid.CreateVersion7(), motivoId, justificativa, itens)),
             SobTrava(), Montagem, Cifrador, Gravacao(), CancellationToken.None);
 
     internal AlvoDoAtoNoJulgamento Alvo(Guid? julgamentoId) => new(Julgamento.ProcessoSeletivoId, Ato, julgamentoId ?? Julgamento.Id);

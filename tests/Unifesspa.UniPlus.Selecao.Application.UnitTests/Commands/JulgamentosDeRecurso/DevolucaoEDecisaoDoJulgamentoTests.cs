@@ -19,6 +19,7 @@ using Unifesspa.UniPlus.Selecao.Application.Services.Recursos;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos.Julgamento;
@@ -80,6 +81,33 @@ public sealed class DevolucaoEDecisaoDoJulgamentoTests
             .Should().Be((recibo.Id, proposta.Id, SentidoDoMotivo.Desfavoravel, motivo.MotivoDeDecisaoOrigemId, "vice"));
         (decisao.DecididaEm, decisao.Justificativa).Should().Be((_cenario.Relogio.GetUtcNow(), CenarioDaBancaQueJulga.JustificativaCifrada));
         await ConferirCifradoAsync(CenarioDaBancaQueJulga.Justificativa);
+    }
+
+    [Fact(DisplayName = "A decisão desfavorável grava os itens do edital sem os entregar ao cifrador da justificativa")]
+    public async Task Decisao_ComItensDoEdital()
+    {
+        MotivoDeDecisaoDoProcesso motivo = _cenario.Motivo(SentidoDoMotivo.Desfavoravel);
+        _cenario.Escolher(motivo);
+        await _cenario.VotarPropostaAsync(SentidoDoMotivo.Desfavoravel);
+
+        (await _cenario.DecidirAsync(motivo.MotivoDeDecisaoOrigemId, itens: ["9.2.1", "3.8"])).ValorEsperado();
+
+        _cenario.Julgamento.Decisao!.ItensDoEdital.Should().Equal("9.2.1", "3.8");
+        await ConferirCifradoAsync(CenarioDaBancaQueJulga.Justificativa);
+    }
+
+    [Fact(DisplayName = "A decisão favorável com itens do edital é recusada, e nada se cifra nem se grava")]
+    public async Task Decisao_FavoravelComItens_Recusa()
+    {
+        MotivoDeDecisaoDoProcesso motivo = _cenario.Motivo(SentidoDoMotivo.Favoravel);
+        _cenario.Escolher(motivo);
+        await _cenario.VotarPropostaAsync(SentidoDoMotivo.Favoravel);
+        _cenario.UnidadeDeTrabalho.ClearReceivedCalls();
+
+        Result<ReciboDaDecisaoDoRecursoDto> resultado = await _cenario.DecidirAsync(motivo.MotivoDeDecisaoOrigemId, itens: ["3.8"]);
+
+        Recusas(resultado.Errors).Should().Equal(("itensDoEdital", ParecerDaBancaErrorCodes.ItensDoEditalNaoAdmitidos));
+        ConferirNadaCifradoNemGravado();
     }
 
     [Fact(DisplayName = "A decisão aceita os motivos que a consulta oferece, e só eles")]
@@ -203,9 +231,11 @@ public sealed class DevolucaoEDecisaoDoJulgamentoTests
         Guid motivo = Guid.CreateVersion7();
 
         DevolverPropostaDoJulgamentoCommand devolucao = new(alvo, Guid.CreateVersion7(), CenarioDaBancaQueJulga.Justificativa);
-        DecidirJulgamentoDeRecursoCommand decisao = new(alvo, new(Guid.CreateVersion7(), motivo, CenarioDaBancaQueJulga.Justificativa));
+        DecidirJulgamentoDeRecursoCommand decisao = new(
+            alvo, new(Guid.CreateVersion7(), motivo, CenarioDaBancaQueJulga.Justificativa, ["item fictício"]));
 
-        $"{devolucao} {decisao}".Should().NotContain(CenarioDaBancaQueJulga.Justificativa).And.NotContain(motivo.ToString());
+        $"{devolucao} {decisao}".Should().NotContain(CenarioDaBancaQueJulga.Justificativa).And.NotContain(motivo.ToString())
+            .And.NotContain("item fictício");
     }
 
     private const string DetalheSemMelhora =

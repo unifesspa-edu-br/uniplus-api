@@ -4,6 +4,7 @@ using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 using static Unifesspa.UniPlus.Selecao.Domain.Enums.SentidoDoMotivo;
 
@@ -99,10 +100,11 @@ public sealed class FormaGravadaDoResultadoTests
         _decisao.GuardarCifrado(Cifrado, Hmac);
 
         _proposta.Restaurar(false);
-        _decisao.Restaurar(Desfavoravel, motivoId, atoQueAtendeuId: null);
+        _decisao.Restaurar(Desfavoravel, motivoId, atoQueAtendeuId: null, ["9.2.1", "3.8"]);
 
         _proposta.ItemMelhora.Should().BeFalse();
         (_decisao.Sentido, _decisao.MotivoId, _decisao.AtoQueAtendeuId).Should().Be((Desfavoravel, motivoId, null));
+        _decisao.ItensDoEdital.Should().Equal("9.2.1", "3.8");
     }
 
     [Fact]
@@ -111,7 +113,7 @@ public sealed class FormaGravadaDoResultadoTests
         FluentActions.Invoking(() => _voto.Restaurar(Favoravel)).Should().Throw<InvalidOperationException>();
         FluentActions.Invoking(() => _votacao.Restaurar(Favoravel, 1, 0)).Should().Throw<InvalidOperationException>();
         FluentActions.Invoking(() => _proposta.Restaurar(true)).Should().Throw<InvalidOperationException>();
-        FluentActions.Invoking(() => _decisao.Restaurar(Favoravel, Guid.CreateVersion7(), atoQueAtendeuId: null)).Should().Throw<InvalidOperationException>();
+        FluentActions.Invoking(() => _decisao.Restaurar(Favoravel, Guid.CreateVersion7(), atoQueAtendeuId: null, [])).Should().Throw<InvalidOperationException>();
     }
 
     [Fact]
@@ -125,5 +127,6 @@ public sealed class FormaGravadaDoResultadoTests
     }
 
     private DecisaoDeRecurso DecidirComAto(Guid atoId) => DecisaoDeRecurso.Criar(_decisao.JulgamentoId, _votacao,
-        _decisao.MotivoId, _decisao.Justificativa, new("emissor", "conta"), _decisao.DecididaEm, atoId);
+        new(_decisao.MotivoId, _decisao.Justificativa, ItensDoEditalDescumpridos.Criar(null, "itensDoEdital").Value!),
+        new("emissor", "conta"), _decisao.DecididaEm, atoId);
 }

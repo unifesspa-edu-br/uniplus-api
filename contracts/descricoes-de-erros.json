@@ -28865,7 +28865,7 @@
       "codigo": "uniplus.selecao.parecer_da_banca.item_do_edital_repetido",
       "requisitos": [],
       "oQueAconteceu": [
-        "O mesmo item do edital foi citado mais de uma vez na mesma lista, sem diferenciar acentos nem letras maiúsculas e minúsculas. O parecer não foi registrado."
+        "O mesmo item do edital foi citado mais de uma vez na mesma lista, sem diferenciar acentos nem letras maiúsculas e minúsculas. O parecer ou a decisão não foi registrado."
       ],
       "comoResolver": [
         "Cite cada item do edital uma só vez."
@@ -28873,7 +28873,8 @@
       "ondeAparece": [
         "Registro do parecer da banca sobre os documentos de um cadastro",
         "Registro do parecer da votação de um cadastro",
-        "Registro do parecer da banca sobre a classificação das inscrições"
+        "Registro do parecer da banca sobre a classificação das inscrições",
+        "Decisão do recurso (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/decisao`)"
       ]
     },
     {
@@ -28919,14 +28920,16 @@
       "codigo": "uniplus.selecao.parecer_da_banca.itens_do_edital_nao_admitidos",
       "requisitos": [],
       "oQueAconteceu": [
-        "O pedido traz itens do edital descumpridos com resultado favorável. Os itens só são permitidos no resultado desfavorável. Nenhum parecer foi registrado."
+        "O pedido traz itens do edital descumpridos com resultado favorável. Os itens só são permitidos no resultado desfavorável. Nenhum parecer ou decisão foi registrado."
       ],
       "comoResolver": [
-        "Retire os itens do edital do pedido e envie novamente. No parecer sobre a classificação, o motivo escolhido define o resultado: se as pessoas foram eliminadas, escolha um motivo desfavorável."
+        "Retire os itens do edital do pedido e envie novamente. No parecer sobre a classificação, o motivo escolhido define o resultado: se as pessoas foram eliminadas, escolha um motivo desfavorável.",
+        "Na decisão do recurso, o resultado é o apurado na votação ou, onde uma só pessoa decide, o do motivo escolhido. Os itens só entram quando ele é desfavorável."
       ],
       "ondeAparece": [
         "Registro do parecer da votação de um cadastro",
-        "Registro do parecer da banca sobre a classificação das inscrições"
+        "Registro do parecer da banca sobre a classificação das inscrições",
+        "Decisão do recurso (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/decisao`)"
       ]
     },
     {

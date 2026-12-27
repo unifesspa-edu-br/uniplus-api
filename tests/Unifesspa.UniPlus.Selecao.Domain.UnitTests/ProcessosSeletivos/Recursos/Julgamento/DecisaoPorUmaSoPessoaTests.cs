@@ -6,6 +6,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos.Julgamento;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ComposicaoDasBancas;
@@ -50,6 +51,19 @@ public sealed class DecisaoPorUmaSoPessoaTests
         (decisao.DecididaPorContaId, decisao.DecididaEm, decisao.Justificativa)
             .Should().Be(("integrante", BancaDeTeste.Dia(3), JulgamentoDeTeste.JustificativaCifrada));
         _teste.Julgamento.Decisao.Should().BeSameAs(decisao);
+    }
+
+    [Fact]
+    public void Decidir_ComItens_SoAceitaOMotivoDesfavoravel()
+    {
+        _teste.Propor();
+        MotivoDeDecisaoDoProcesso deferimento = _teste.Motivo(Favoravel);
+        MotivoDeDecisaoDoProcesso indeferimento = _teste.Motivo(Desfavoravel);
+
+        CodigosDe(_teste.Decidir(_teste.Pedido(deferimento) with { ItensDoEdital = ["3.8"] }, [deferimento]))
+            .Should().Equal(ParecerDaBancaErrorCodes.ItensDoEditalNaoAdmitidos);
+        _teste.Decidir(_teste.Pedido(indeferimento) with { ItensDoEdital = ["3.8"] }, [indeferimento]).Value!
+            .ItensDoEdital.Should().Equal("3.8");
     }
 
     [Fact]

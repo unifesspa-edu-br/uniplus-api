@@ -23,10 +23,7 @@ public sealed class FormaDoResultadoNoBancoTests(InscricaoDbFixture fixture) : I
     public async Task Resultado_GravadoCifrado_LidoIgual(TipoMotivoDeDecisao tipo, bool melhora)
     {
         (CenarioDoJulgamentoEmCurso cenario, Guid id) = await AbertoAsync(tipo, Desfavoravel);
-        await cenario.PraticarAsync(id, julgamento => cenario.Votar(julgamento, cenario.Presidencia, Desfavoravel));
-        await cenario.PraticarAsync(id, julgamento => cenario.Votar(julgamento, cenario.Integrante, Desfavoravel));
-        await cenario.PraticarAsync(id, cenario.Encerrar);
-        await cenario.PraticarAsync(id, cenario.Decidir);
+        await VotarContraEDecidirAsync(cenario, id, ["9.2.1", "Seção 3"]);
 
         JulgamentoDeRecurso lido = await cenario.LerAsync(id);
 
@@ -37,6 +34,7 @@ public sealed class FormaDoResultadoNoBancoTests(InscricaoDbFixture fixture) : I
             .Should().Be((melhora, Desfavoravel, 0, 2));
         proposta.Votos.Select(static voto => voto.Sentido).Should().Equal(Desfavoravel, Desfavoravel);
         (lido.Decisao!.Sentido, lido.Decisao.MotivoId).Should().Be((Desfavoravel, cenario.Motivo.Id));
+        lido.Decisao.ItensDoEdital.Should().Equal("9.2.1", "Seção 3");
     }
 
     [Fact(DisplayName = "O voto favorável e o desfavorável cifrados ocupam o mesmo tamanho no banco")]
@@ -91,6 +89,15 @@ public sealed class FormaDoResultadoNoBancoTests(InscricaoDbFixture fixture) : I
         Guid id = await cenario.AbrirAsync();
         await cenario.PraticarAsync(id, cenario.Propor);
         return (cenario, id);
+    }
+
+    private static async Task VotarContraEDecidirAsync(CenarioDoJulgamentoEmCurso cenario, Guid id, IReadOnlyList<string> itensDoEdital)
+    {
+        await cenario.PraticarAsync(id, julgamento => cenario.Votar(julgamento, cenario.Presidencia, Desfavoravel));
+        await cenario.PraticarAsync(id, julgamento => cenario.Votar(julgamento, cenario.Integrante, Desfavoravel));
+        await cenario.PraticarAsync(id, cenario.Encerrar);
+        cenario.ItensDoEdital = itensDoEdital;
+        await cenario.PraticarAsync(id, cenario.Decidir);
     }
 
     private static async Task VotarSemPrepararAsync(CenarioDoJulgamentoEmCurso cenario, Guid id)
