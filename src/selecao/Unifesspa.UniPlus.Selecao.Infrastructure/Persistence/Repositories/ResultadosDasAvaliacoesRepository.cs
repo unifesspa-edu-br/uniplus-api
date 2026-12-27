@@ -31,6 +31,30 @@ internal sealed class ResultadosDasAvaliacoesRepository(UniPlusDbContext context
         return await ListarLinhasDoAtoAsync(atoId, inscricaoIds, cancellationToken).ConfigureAwait(false);
     }
 
+    public async Task<IReadOnlyList<ResultadoPublicadoDaAvaliacao>> ListarDaInscricaoAsync(
+        Guid processoSeletivoId, Guid inscricaoId, CancellationToken cancellationToken)
+    {
+        List<ResultadoPublicadoDaAvaliacao> lidos = await ComParecerDaInscricao(processoSeletivoId, inscricaoId)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        lidos.AddRange(await SemEnvioDaInscricao(processoSeletivoId, inscricaoId).ToListAsync(cancellationToken).ConfigureAwait(false));
+        return lidos;
+    }
+
+    private IQueryable<ResultadoPublicadoDaAvaliacao> ComParecerDaInscricao(Guid processoSeletivoId, Guid inscricaoId) =>
+        from resultado in contexto.ResultadosDasAvaliacoes.AsNoTracking()
+        join ato in contexto.AtosDoProcesso on resultado.AtoId equals ato.Id
+        join avaliacao in contexto.AvaliacoesDaConvocacao on resultado.AvaliacaoId equals avaliacao.Id
+        join encaminhamento in contexto.EncaminhamentosDaConvocacao on avaliacao.EncaminhamentoId equals encaminhamento.Id
+        where ato.ProcessoSeletivoId == processoSeletivoId && encaminhamento.InscricaoId == inscricaoId
+        select new ResultadoPublicadoDaAvaliacao(resultado.AtoId, inscricaoId, resultado.Origem,
+            new AvaliacaoComParecerPublicado(avaliacao.Id, encaminhamento.BancaId, resultado.ParecerId!.Value));
+
+    private IQueryable<ResultadoPublicadoDaAvaliacao> SemEnvioDaInscricao(Guid processoSeletivoId, Guid inscricaoId) =>
+        from resultado in contexto.ResultadosDasAvaliacoes.AsNoTracking()
+        join ato in contexto.AtosDoProcesso on resultado.AtoId equals ato.Id
+        where ato.ProcessoSeletivoId == processoSeletivoId && resultado.InscricaoId == inscricaoId
+        select new ResultadoPublicadoDaAvaliacao(resultado.AtoId, inscricaoId, resultado.Origem, null);
+
     private async Task<PublicacaoDoItemDoEdital> ObterPreliminarAsync(Guid processoSeletivoId, Guid atoId, CancellationToken cancellationToken)
     {
         AtoDoProcesso? ato = await contexto.AtosDoProcesso.AsNoTracking()

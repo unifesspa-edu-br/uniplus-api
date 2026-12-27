@@ -29,8 +29,12 @@ public sealed class LeituraDasPublicacoesDaClassificacao(IAtoDoProcessoRepositor
 {
     /// <summary>Da publicação mais recente para a mais antiga.</summary>
     internal async Task<Result<IReadOnlyList<PublicacaoDaClassificacao>>> ListarAsync(Guid processoSeletivoId, CancellationToken cancellationToken)
+        => await ListarAsync(processoSeletivoId, await atos.ListarDoProcessoAsync(processoSeletivoId, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
+
+    internal async Task<Result<IReadOnlyList<PublicacaoDaClassificacao>>> ListarAsync(
+        Guid processoSeletivoId, IReadOnlyList<AtoDoProcesso> atosDoProcesso, CancellationToken cancellationToken)
     {
-        CadeiasDosProdutosPrevistos cadeias = await LerCadeiasAsync(processoSeletivoId, cancellationToken).ConfigureAwait(false);
+        CadeiasDosProdutosPrevistos cadeias = CadeiasDosProdutosPrevistos.De(atosDoProcesso);
         List<PublicacaoDaClassificacao> lidas = [];
         foreach (IGrouping<DateTimeOffset, AtoDoProcesso> doInstante in cadeias.PublicacoesOriginais().GroupBy(static ato => ato.PublicadoEm))
         {
@@ -45,9 +49,6 @@ public sealed class LeituraDasPublicacoesDaClassificacao(IAtoDoProcessoRepositor
 
         return Result<IReadOnlyList<PublicacaoDaClassificacao>>.Success(DaMaisRecente(lidas));
     }
-
-    private async Task<CadeiasDosProdutosPrevistos> LerCadeiasAsync(Guid processoSeletivoId, CancellationToken cancellationToken) =>
-        CadeiasDosProdutosPrevistos.De(await atos.ListarDoProcessoAsync(processoSeletivoId, cancellationToken).ConfigureAwait(false));
 
     private static List<PublicacaoDaClassificacao> DaMaisRecente(IEnumerable<PublicacaoDaClassificacao> publicacoes) =>
     [

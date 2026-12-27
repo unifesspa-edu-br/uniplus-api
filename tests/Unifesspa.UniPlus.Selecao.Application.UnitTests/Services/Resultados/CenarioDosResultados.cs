@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.Resultados;
 using NSubstitute;
 
 using Unifesspa.UniPlus.Application.Abstractions.Authentication;
+using Unifesspa.UniPlus.Ingresso.Contracts;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
@@ -42,6 +43,7 @@ internal sealed class CenarioDosResultados
             ? ApoioDaListaDeInscricoes.Enviada(PersonasDeTeste.FernandaDrumond, ProcessoId)
             : ApoioDaListaDeInscricoes.Rascunho(PersonasDeTeste.FernandaDrumond, ProcessoId);
         Versao = NovaVersao();
+        Atos.ListarDoProcessoAsync(ProcessoId, Arg.Any<CancellationToken>()).Returns(_atos);
         PrepararAInscricao();
     }
 
@@ -51,16 +53,24 @@ internal sealed class CenarioDosResultados
 
     internal IProcessoSeletivoRepository Processos { get; } = Substitute.For<IProcessoSeletivoRepository>();
 
+    internal IAtoDoProcessoRepository Atos { get; } = Substitute.For<IAtoDoProcessoRepository>();
+
+    internal void AdicionarAto(AtoDoProcesso ato) => _atos.Add(ato);
+
     internal IResultadoDaPessoaNaClassificacao Calculo { get; } = Substitute.For<IResultadoDaPessoaNaClassificacao>();
 
     internal IMotivoDeDecisaoDoProcessoRepository Motivos { get; } = Substitute.For<IMotivoDeDecisaoDoProcessoRepository>();
 
     internal ICifradorDeTextoSensivel Cifrador { get; } = Substitute.For<ICifradorDeTextoSensivel>();
 
+    internal HabilitacaoDaInscricao? Habilitacao { get; set; }
+
     /// <summary>A versão que vigora em todas as publicações do cenário.</summary>
     internal VersaoConfiguracao Versao { get; }
 
     internal ConfiguracaoPublicada Configuracao => _edital.Reidratar(Versao).Value!.Configuracao;
+
+    internal EditalAjustadoNoTeste Edital => _edital;
 
     internal AtoDoProcesso Publicar(string ato, PapelDaPublicacaoPrevista papel, DateTimeOffset em, AtoDoProcesso? substituido = null) =>
         Registrar(ato, em, PublicacaoDoItemDoEdital.Original(Item(ato, papel), substituido is null ? 1 : 2, substituido?.Id), corrigido: null);
@@ -148,13 +158,14 @@ internal sealed class CenarioDosResultados
 
     internal Task<Result<IReadOnlyList<ResultadoDaInscricaoDto>>> Consultar()
     {
-        IAtoDoProcessoRepository atos = Substitute.For<IAtoDoProcessoRepository>();
-        atos.ListarDoProcessoAsync(ProcessoId, Arg.Any<CancellationToken>()).Returns(_atos);
         IPrazoDeRecursoRepository prazos = Substitute.For<IPrazoDeRecursoRepository>();
         prazos.ListarDoProcessoAsync(ProcessoId, Arg.Any<CancellationToken>()).Returns(_prazos);
         ConfiguracaoVigenteDoProcesso configuracoes = new(Processos, _edital);
         ListaDosResultadosDaInscricao lista = new(
-            new LeituraDasPublicacoesDaClassificacao(atos, configuracoes), Calculo,
+            new LeituraDasPublicacoesDaClassificacao(Atos, configuracoes),
+            Habilitacao ?? new HabilitacaoDaInscricao(Substitute.For<IResultadosDasAvaliacoesRepository>(),
+                Substitute.For<IPareceresPublicadosDaInscricao>(), Substitute.For<IChamadasPublicadasReader>(),
+                new(Substitute.For<IConvocacaoReader>(), Substitute.For<ILeitorDosEnviosDasInscricoes>(), Substitute.For<IComprovanteDaInscricaoRepository>())), Atos, Calculo,
             new MontagemDosDetalhesDoResultado(configuracoes, Motivos, Cifrador), prazos);
 
         return ListarResultadosDaInscricaoQueryHandler.Handle(new(ProcessoId), new InscricaoDoDono(_inscricoes, _usuario), lista, CancellationToken.None);

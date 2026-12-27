@@ -227,7 +227,7 @@ public sealed class DetalhesDoResultadoTests
 
         JsonElement resultado = JsonSerializer.SerializeToElement(await Unico(cenario), JsonSerializerOptions.Web);
 
-        Campos(resultado).Should().BeEquivalentTo("publicacao", "participou", "cursos", "parecer", "responsavel", "prazoDeRecurso");
+        Campos(resultado).Should().BeEquivalentTo("publicacao", "participou", "cursos", "parecer", "responsavel", "prazoDeRecurso", "habilitacao");
         Campos(resultado.GetProperty("cursos")[0]).Should().BeEquivalentTo("opcao", "curso", "situacao", "modalidadeDaVaga");
         Campos(resultado.GetProperty("parecer")).Should().BeEquivalentTo("motivo", "itensDescumpridos", "texto");
         Campos(resultado.GetProperty("responsavel")).Should().BeEquivalentTo("banca", "unidade");

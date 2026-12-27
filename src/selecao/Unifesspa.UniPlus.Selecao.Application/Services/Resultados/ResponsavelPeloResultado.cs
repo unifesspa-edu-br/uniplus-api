@@ -22,6 +22,9 @@ internal static class ResponsavelPeloResultado
         return new(Banca: null, Unidade(fase, versaoId));
     }
 
+    public static ResponsavelPeloResultadoDto DaFase(FaseCronograma fase, Guid versaoConfiguracaoId) =>
+        new(Banca: null, Unidade(fase, versaoConfiguracaoId));
+
     // A publicação recusa a fase sem unidade responsável: a ausência é defeito do documento publicado.
     private static UnidadeResponsavelPeloResultadoDto Unidade(FaseCronograma fase, Guid versaoConfiguracaoId)
     {
