@@ -14,7 +14,10 @@ public static class PermissaoDePublicarDocumentosDaFase
 
     public const string Nome = "Publicar documentos da fase";
 
+    // Os documentos da fase trazem o nome de quem assina, que é dado pessoal.
+    public const string BaseLegal = "Lei nº 13.709/2018 (LGPD), art. 7º, III";
+
     public static PermissionRequirement Requisito { get; } = PermissionRequirement
-        .From(Codigo, ClassificacaoDeProtecao.Interno, escopoContextoObrigatorio: [CamposDeContexto.UnidadeProprietariaId])
+        .From(Codigo, ClassificacaoDeProtecao.Interno, BaseLegal, escopoContextoObrigatorio: [CamposDeContexto.UnidadeProprietariaId])
         .Value!;
 }

@@ -19,6 +19,7 @@ public static class FormatosDeDocumento
         FormatoDeDocumento.Docx => FormatoDeArquivo.Docx,
         FormatoDeDocumento.Odt => FormatoDeArquivo.Odt,
         FormatoDeDocumento.Pdf => FormatoDeArquivo.Pdf,
+        FormatoDeDocumento.Ods => FormatoDeArquivo.Ods,
         _ => throw new ArgumentOutOfRangeException(nameof(formato)),
     };
 }

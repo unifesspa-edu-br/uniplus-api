@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 
+using System.Text;
+
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Configurations;
 using DotNet.Testcontainers.Containers;
@@ -75,6 +77,19 @@ public sealed class MinioContainerFixture : IAsyncLifetime
         await ExecutarMcAsync("alias", "set", "local", $"http://localhost:{ApiPort}", AccessKey, SecretKey).ConfigureAwait(false);
         await ExecutarMcAsync("mb", "--ignore-existing", $"local/{BucketDoAcervoPublico}").ConfigureAwait(false);
         await ExecutarMcAsync("anonymous", "set-json", CaminhoNoContainer, $"local/{BucketDoAcervoPublico}").ConfigureAwait(false);
+    }
+
+    /// <summary>Cria um usuário de teste que só pode o que a política informada permite.</summary>
+    /// <param name="politica">A política, em JSON; recebe o mesmo nome do usuário.</param>
+    public async Task CriarUsuarioComPoliticaAsync(string politica, string chaveDeAcesso, string segredo)
+    {
+        string caminhoNoContainer = $"/tmp/{chaveDeAcesso}.policy.json";
+        await _container.CopyAsync(Encoding.UTF8.GetBytes(politica), caminhoNoContainer).ConfigureAwait(false);
+
+        await ExecutarMcAsync("alias", "set", "local", $"http://localhost:{ApiPort}", AccessKey, SecretKey).ConfigureAwait(false);
+        await ExecutarMcAsync("admin", "policy", "create", "local", chaveDeAcesso, caminhoNoContainer).ConfigureAwait(false);
+        await ExecutarMcAsync("admin", "user", "add", "local", chaveDeAcesso, segredo).ConfigureAwait(false);
+        await ExecutarMcAsync("admin", "policy", "attach", "local", chaveDeAcesso, "--user", chaveDeAcesso).ConfigureAwait(false);
     }
 
     private async Task ExecutarMcAsync(params string[] argumentos)

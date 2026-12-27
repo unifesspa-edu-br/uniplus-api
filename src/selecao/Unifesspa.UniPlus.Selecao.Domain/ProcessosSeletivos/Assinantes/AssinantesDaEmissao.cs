@@ -19,6 +19,14 @@ public sealed record AssinantesDaEmissao
 
     public override string ToString() => nameof(AssinantesDaEmissao);
 
+    /// <summary>Os nomes de quem assina, como vão no campo «assinante» do ato.</summary>
+    /// <param name="aptos">Quem assina, na ordem da lista.</param>
+    public static string NomesNoAto(IEnumerable<AssinanteApto> aptos)
+    {
+        ArgumentNullException.ThrowIfNull(aptos);
+        return string.Join("; ", aptos.Select(static apto => apto.Nome));
+    }
+
     /// <exception cref="ArgumentException">Ninguém pode assinar, ou as posições não vão de 1 em diante, na ordem.</exception>
     public static AssinantesDaEmissao Criar(IEnumerable<PosicaoDoAssinante> posicoes)
     {

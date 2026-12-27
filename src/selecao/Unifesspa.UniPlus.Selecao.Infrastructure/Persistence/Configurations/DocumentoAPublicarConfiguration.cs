@@ -33,6 +33,9 @@ public sealed class DocumentoAPublicarConfiguration : IEntityTypeConfiguration<D
             t.HasComment("Documentos enviados para publicação em um processo seletivo.");
             t.HasCheckConstraint("ck_documentos_a_publicar_finalidade", $"finalidade IN ({SqlDosCodigosDeContrato.Lista<FinalidadeDoDocumento>()})");
             t.HasCheckConstraint("ck_documentos_a_publicar_formato", $"formato IN ({SqlDosCodigosDeContrato.Lista<FormatoDeDocumento>()})");
+            t.HasCheckConstraint(
+                "ck_documentos_a_publicar_planilha_gerada",
+                $"formato <> {SqlDosCodigosDeContrato.Literal(FormatoDeDocumento.Ods)} OR finalidade = {SqlDosCodigosDeContrato.Literal(FinalidadeDoDocumento.AnexoDoResultado)}");
             t.HasCheckConstraint("ck_documentos_a_publicar_situacao", $"situacao IN ({SqlDosCodigosDeContrato.Lista<StatusArquivoEnviado>()})");
             t.HasCheckConstraint("ck_documentos_a_publicar_fase", $"fase_id IS NULL OR finalidade = '{FinalidadeDoDocumento.DocumentoDeAto.Codigo()}'");
             t.HasCheckConstraint("ck_documentos_a_publicar_apresentacao_no_edital", $"(ordem_no_edital IS NULL AND nome_no_edital IS NULL) OR (ordem_no_edital IS NOT NULL AND nome_no_edital IS NOT NULL AND finalidade = '{FinalidadeDoDocumento.AnexoDoEdital.Codigo()}')");

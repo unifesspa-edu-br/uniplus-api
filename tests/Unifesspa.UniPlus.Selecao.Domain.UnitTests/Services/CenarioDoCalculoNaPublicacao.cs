@@ -39,21 +39,21 @@ internal sealed class CenarioDoCalculoNaPublicacao
     internal static readonly DateTimeOffset EmAndamento = CenarioDasEntradasDaClassificacao.Envio.AddDays(1);
     internal static readonly VagasDeclaradas SemOrdemDeOcupacao = VagasDoCurso(null);
 
-    private static readonly DadosEdital Edital = DadosEdital.Criar("001/2026",
+    internal static readonly DadosEdital Edital = DadosEdital.Criar("001/2026",
         CenarioDasEntradasDaClassificacao.Envio, CenarioDasEntradasDaClassificacao.Envio.AddDays(30), Identidade(9200)).Value!;
 
-    private readonly IProcessoSeletivoRepository _processos = Substitute.For<IProcessoSeletivoRepository>();
-    private readonly IRegistroCodecsEnvelope _codecs = Substitute.For<IRegistroCodecsEnvelope>();
     private readonly IResolvedorFusoInstitucional _fuso = Substitute.For<IResolvedorFusoInstitucional>();
 
     internal ILeitorDasInscricoesNoCalculo InscricoesNoCalculo { get; } = Substitute.For<ILeitorDasInscricoesNoCalculo>();
     internal IPareceresDaClassificacaoRepository Pareceres { get; } = Substitute.For<IPareceresDaClassificacaoRepository>();
     internal IComprovanteDaInscricaoRepository Comprovantes { get; } = Substitute.For<IComprovanteDaInscricaoRepository>();
+    internal IProcessoSeletivoRepository Processos { get; } = Substitute.For<IProcessoSeletivoRepository>();
+    internal IRegistroCodecsEnvelope Codecs { get; } = Substitute.For<IRegistroCodecsEnvelope>();
     internal ILeitorDoUltimoCalculoDaClassificacao Ultimos { get; } = Substitute.For<ILeitorDoUltimoCalculoDaClassificacao>();
     internal AvaliacaoDeclarada Avaliacao { get; set; } = Avaliacao(Corte, Falta);
     internal VagasDeclaradas Vagas { get; set; } =
         VagasDoCurso(OfertasDeTeste.Preenchimento([new("AC", 50)], OfertasDeTeste.NaOrdemDeclarada, OfertasDeTeste.NaHora));
-    internal FaseCronograma Fase { get; private set; } =
+    internal FaseCronograma Fase { get; set; } =
         FaseDoResultado(PapelDaPublicacaoPrevista.Preliminar, TipoMotivoDeDecisao.Classificacao, Banca("banca_um"));
     internal FaseCronograma? OutraFase { get; set; }
     private readonly List<ConferenciaDaBancaDeclarada> _filtros = [];
@@ -61,6 +61,11 @@ internal sealed class CenarioDoCalculoNaPublicacao
     internal DateTimeOffset Instante { get; set; } = Encerradas;
     /// <summary>Se a presidência confirmou o fim da importação das notas e nada foi registrado depois.</summary>
     internal bool ImportacaoConfirmada { get; set; } = true;
+
+    /// <summary>O nome e o identificador do processo na versão; a conferência da publicação não precisa deles.</summary>
+    internal string? NomeDoProcesso { get; set; }
+    internal IdentificadorLegivel? Identificador { get; set; }
+    internal ConfiguracaoDivulgacao? Divulgacao { get; set; }
     internal UltimoCalculoDaClassificacao Ultimo { get; private set; } = null!;
 
     internal OcorrenciaDoItemDoEdital Item => OcorrenciaDoItemDoEdital.Criar(
@@ -68,7 +73,7 @@ internal sealed class CenarioDoCalculoNaPublicacao
 
     internal CenarioDoCalculoNaPublicacao()
     {
-        _processos.ObterVersoesAsync(Processo, Arg.Any<CancellationToken>()).Returns([]);
+        Processos.ObterVersoesAsync(Processo, Arg.Any<CancellationToken>()).Returns([]);
         ComFuso(Result<TimeZoneInfo>.Success(TimeZoneInfo.Utc));
         ComUltimo(Registrar(Concluida(), numero: 2));
     }
@@ -137,8 +142,10 @@ internal sealed class CenarioDoCalculoNaPublicacao
         return new(vigente, ProjecaoDosProdutosPrevistos.ProdutoDeclarado(vigente.Configuracao, ProdutoId)!, new(CadeiasDosProdutosPrevistos.De([]), []));
     }
 
-    internal ConferenciaDoCalculoNaPublicacao Conferencia() =>
-        new(new(Ultimos, new(new(Entradas(), Notas(), Confirmacao(), _fuso)), new(InscricoesNoCalculo, Pareceres), new(Comprovantes)));
+    internal ConferenciaDoCalculoNaPublicacao Conferencia() => new(DoUltimoCalculo());
+
+    internal ConferenciaDoUltimoCalculo DoUltimoCalculo() =>
+        new(Ultimos, new(new(Entradas(), Notas(), Confirmacao(), _fuso)), new(InscricoesNoCalculo, Pareceres), new(Comprovantes));
 
     // A apuração da nota do ENEM exige o grupo de áreas do curso.
     private static VagasDeclaradas VagasDoCurso(PreenchimentoDasVagas? preenchimento) => new(
@@ -146,21 +153,22 @@ internal sealed class CenarioDoCalculoNaPublicacao
             new DadosDaOfertaNoCadastro { GrupoAreaEnem = ("SAUDE_E_BIOLOGICAS", "Saúde e Biológicas"), OfertaCurso = OfertaCursoDeTeste.Medicina }).Value!],
         new(1, false), false, null, null, null, preenchimento);
 
-    private ConfiguracaoPublicada Configuracao()
+    internal ConfiguracaoPublicada Configuracao()
     {
         FaseCronograma inscricao = FormularioDeTeste.FaseDeInscricao(1);
         FormularioProcesso formulario = FormularioProcesso.Criar(FormularioDeTeste.DeclaradoNoPapel(PapelDoFormularioDeTeste.Inscricao, inscricao.Id),
             CronogramaDoProcesso.Do([inscricao]), null, FormularioDeTeste.Paginas()).Value!;
         FaseCronograma[] fases = OutraFase is null ? [inscricao, Fase] : [inscricao, Fase, OutraFase];
         return new(new(ConfiguracaoPublicadaDeTeste.Localidade, null, fases, new(_filtros)), Avaliacao, Vagas,
-            new([], []), new([], [], [formulario], [], [], [], null), new(null, null), null);
+            new([], []), new([], [], [formulario], [], [], [], null), new(Divulgacao, null), Identificador)
+        { Nome = NomeDoProcesso };
     }
 
     private LeituraDasEntradasDaClassificacao Entradas()
     {
         ILeitorDasInscricoesParticipantes participantes = Substitute.For<ILeitorDasInscricoesParticipantes>();
         participantes.LerAsync(Processo, Arg.Any<CancellationToken>()).Returns([]);
-        return new(participantes, new(new(_processos, _codecs), Substitute.For<ILeitorDasRespostasDasInscricoes>(), new(_processos, _codecs), _fuso),
+        return new(participantes, new(new(Processos, Codecs), Substitute.For<ILeitorDasRespostasDasInscricoes>(), new(Processos, Codecs), _fuso),
             Substitute.For<IComprovanteDaInscricaoRepository>());
     }
 

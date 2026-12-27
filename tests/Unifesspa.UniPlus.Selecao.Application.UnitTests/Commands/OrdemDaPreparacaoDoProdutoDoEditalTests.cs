@@ -142,12 +142,12 @@ public sealed class OrdemDaPreparacaoDoProdutoDoEditalTests
         recusas.Select(r => r.Error.Code).Should().Equal(Obrigatorio, AtoDoProcessoErrorCodes.ProdutoJaPublicado);
     }
 
-    [Fact(DisplayName = "Mais de 20 anexos é recusado no campo dos anexos: os documentos não são lidos, mas o item continua conferido")]
+    [Fact(DisplayName = "Mais de 22 anexos é recusado no campo dos anexos: os documentos não são lidos, mas o item continua conferido")]
     public async Task AnexosAlemDoLimite_NaoLeDocumentosEConferePorItem()
     {
         (ProdutoDaFase preliminar, _) = _cenario.ParNaMesmaFase();
         _cenario.Publicado(Materia, preliminar.Id);
-        AnexoSolicitadoDoAto[] anexos = [.. Enumerable.Range(0, 21).Select(i => new AnexoSolicitadoDoAto(Guid.CreateVersion7(), $"anexo {i}"))];
+        AnexoSolicitadoDoAto[] anexos = [.. Enumerable.Range(0, 23).Select(i => new AnexoSolicitadoDoAto(Guid.CreateVersion7(), $"anexo {i}"))];
 
         IReadOnlyList<FieldError> recusas = await _cenario.Recusas(_cenario.Comando(preliminar.Id) with { Anexos = anexos });
 

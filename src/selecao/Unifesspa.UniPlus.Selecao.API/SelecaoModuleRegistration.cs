@@ -20,6 +20,7 @@ using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Queries.AtosDoProcesso;
 using Unifesspa.UniPlus.Selecao.Application.Registro;
+using Unifesspa.UniPlus.Selecao.Application.Services.DocumentosDoResultado;
 using Unifesspa.UniPlus.Selecao.Application.Services.EncaminhamentoAsBancas;
 using Unifesspa.UniPlus.Selecao.Infrastructure;
 using Unifesspa.UniPlus.Selecao.Infrastructure.DocumentoDaConfiguracao;
@@ -156,7 +157,17 @@ public static class SelecaoModuleRegistration
         RegistrarRemocaoDeArquivosPendentes(services, configuration);
         RegistrarReconciliacaoDaVerificacao(services, configuration);
         RegistrarEncerramentoDoPrazo(services, configuration);
+        RegistrarPrazoDaGeracaoDoDocumentoDoResultado(services, configuration);
     }
+
+    private static void RegistrarPrazoDaGeracaoDoDocumentoDoResultado(IServiceCollection services, IConfiguration configuration) =>
+        services.AddOptions<GeracaoDoDocumentoDoResultadoOptions>()
+            .Bind(configuration.GetSection(GeracaoDoDocumentoDoResultadoOptions.SectionName))
+            .Validate(
+                static options => options.PrazoMaximo >= GeracaoDoDocumentoDoResultadoOptions.PrazoMinimoAceito
+                    && options.PrazoMaximo <= GeracaoDoDocumentoDoResultadoOptions.PrazoMaximoAceito,
+                $"{GeracaoDoDocumentoDoResultadoOptions.SectionName}:PrazoMaximo deve ficar entre {GeracaoDoDocumentoDoResultadoOptions.PrazoMinimoAceito} e {GeracaoDoDocumentoDoResultadoOptions.PrazoMaximoAceito}.")
+            .ValidateOnStart();
 
     private static void RegistrarReconciliacaoDaVerificacao(IServiceCollection services, IConfiguration configuration)
     {

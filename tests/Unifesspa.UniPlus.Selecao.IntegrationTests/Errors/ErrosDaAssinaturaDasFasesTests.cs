@@ -17,6 +17,8 @@ public sealed class ErrosDaAssinaturaDasFasesTests
     [InlineData("Assinantes.SemAceiteVigente", "sem_aceite_vigente", "Pessoa sem aceite vigente")]
     [InlineData("Assinantes.SemAutoridadePelaUnidadeDaFase", "sem_autoridade_pela_unidade_da_fase", "Pessoa sem autoridade pela unidade da fase")]
     [InlineData("Assinantes.HierarquiaComCiclo", "hierarquia_com_ciclo", "Hierarquia de unidades com ciclo")]
+    [InlineData("Assinantes.EmissaoSemAssinantes", "emissao_sem_assinantes", "Ninguém da fase pode assinar o documento")]
+    [InlineData("Assinantes.NomesAcimaDoLimiteDoAto", "nomes_acima_do_limite_do_ato", "Os nomes de quem assina não cabem no ato")]
     public void Recusa_MapeadaPara422ComCodigoETitulo(string dominio, string sufixo, string titulo)
     {
         Mapper.TryGetMapping(dominio, out DomainErrorMapping? mapeamento).Should().BeTrue();
@@ -24,11 +26,5 @@ public sealed class ErrosDaAssinaturaDasFasesTests
         mapeamento!.Status.Should().Be(StatusCodes.Status422UnprocessableEntity);
         mapeamento.Code.Should().Be("uniplus.selecao.assinantes." + sufixo);
         mapeamento.Title.Should().Be(titulo);
-    }
-
-    [Fact]
-    public void EmissaoSemAssinantes_NaoMapeada()
-    {
-        Mapper.TryGetMapping("Assinantes.EmissaoSemAssinantes", out _).Should().BeFalse();
     }
 }

@@ -242,6 +242,7 @@ public enum PermissaoSelecao
         PermissaoDePublicarDocumentosDaFase.Nome,
         "Envia e publica os documentos da fase do processo seletivo, na unidade responsável pela fase vigente, mesmo quando ela não é a unidade proprietária do processo.",
         ClassificacaoDeProtecao.Interno,
+        BaseLegal = PermissaoDePublicarDocumentosDaFase.BaseLegal,
         EscopoContextoObrigatorio = [CamposDeContexto.UnidadeProprietariaId])]
     DocumentosDaFasePublicar = 23,
 

@@ -37,6 +37,17 @@ public sealed class ConfirmarEnvioDoDocumentoAPublicarCommandHandlerTests
         mensagens.Should().BeEmpty();
     }
 
+    [Fact(DisplayName = "O anexo do resultado gerado pelo sistema não tem envio a confirmar, com a recusa de documento inexistente")]
+    public async Task Handle_GeradoPeloSistema_RecusaComoInexistente()
+    {
+        DocumentoAPublicar gerado = _cenario.GeradoPeloSistema();
+        (Result<DocumentoAPublicarDto> inexistente, _) = await Confirmar(Guid.CreateVersion7(), "etag");
+        (Result<DocumentoAPublicarDto> resposta, IEnumerable<object> mensagens) = await Confirmar(gerado.Id, "etag");
+        resposta.Error.Should().BeEquivalentTo(inexistente.Error);
+        mensagens.Should().BeEmpty();
+        await _cenario.UnitOfWork.DidNotReceiveWithAnyArgs().SalvarAlteracoesAsync(default);
+    }
+
     [Fact]
     public async Task Handle_ETagValido_GravaEPublicaPedidos()
     {

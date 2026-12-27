@@ -257,6 +257,7 @@ public sealed class CoerenciaEntreBlocosRecusadaNoEnvelopeTests
     private static BlocosDaPublicacao Publicacao() => new()
     {
         Divulgacao = null,
+        RegraDoNomeAbreviado = null,
         TaxaInscricao = null,
         Localidade = null,
         FusoHorario = "UTC",

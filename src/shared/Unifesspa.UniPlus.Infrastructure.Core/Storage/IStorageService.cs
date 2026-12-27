@@ -9,6 +9,13 @@ public interface IStorageService
     Task RemoverAsync(string bucket, string nomeArquivo, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Grava no objeto um conteúdo que a aplicação tem em memória, substituindo o que houver na mesma chave.
+    /// Não cria o bucket: bucket ausente e recusa do armazenamento são exceção.
+    /// </summary>
+    Task GravarAsync(
+        string bucket, string nomeArquivo, ReadOnlyMemory<byte> conteudo, string contentType, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// URL pre-assinada de <c>GET</c> que obriga o servidor a responder com <paramref name="contentDisposition"/>
     /// (<c>response-content-disposition</c>, coberto pela assinatura). Dá ao objeto um nome sem usar o da chave.
     /// </summary>

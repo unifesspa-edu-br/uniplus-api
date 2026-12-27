@@ -4542,6 +4542,11 @@
       "titulo": "Sugestão do filtro da apuração inválida"
     },
     {
+      "codigo": "uniplus.selecao.assinantes.emissao_sem_assinantes",
+      "status": 422,
+      "titulo": "Ninguém da fase pode assinar o documento"
+    },
+    {
       "codigo": "uniplus.selecao.assinantes.hierarquia_com_ciclo",
       "status": 422,
       "titulo": "Hierarquia de unidades com ciclo"
@@ -4555,6 +4560,11 @@
       "codigo": "uniplus.selecao.assinantes.nao_cadastrado",
       "status": 422,
       "titulo": "Assinante sem aceite confirmado ou fora do cadastro"
+    },
+    {
+      "codigo": "uniplus.selecao.assinantes.nomes_acima_do_limite_do_ato",
+      "status": 422,
+      "titulo": "Os nomes de quem assina não cabem no ato"
     },
     {
       "codigo": "uniplus.selecao.assinantes.repetido",
@@ -4769,7 +4779,7 @@
     {
       "codigo": "uniplus.selecao.ato_do_processo.quantidade_de_anexos_excedida",
       "status": 422,
-      "titulo": "O ato aceita no máximo 20 anexos"
+      "titulo": "O ato aceita no máximo 22 anexos"
     },
     {
       "codigo": "uniplus.selecao.ato_do_processo.tipo_congela_configuracao",
@@ -6670,6 +6680,21 @@
       "codigo": "uniplus.selecao.documento_da_inscricao.tamanho_excedido",
       "status": 422,
       "titulo": "O arquivo excede o tamanho máximo da exigência"
+    },
+    {
+      "codigo": "uniplus.selecao.documento_do_resultado.documento_com_anexos_demais",
+      "status": 422,
+      "titulo": "Documento com anexos demais"
+    },
+    {
+      "codigo": "uniplus.selecao.documento_do_resultado.documento_nao_gerado",
+      "status": 422,
+      "titulo": "Documento do resultado não gerado"
+    },
+    {
+      "codigo": "uniplus.selecao.documento_do_resultado.resultado_ja_publicado",
+      "status": 409,
+      "titulo": "Resultado já publicado"
     },
     {
       "codigo": "uniplus.selecao.documento_exigido.aplicabilidade_obrigatoria",

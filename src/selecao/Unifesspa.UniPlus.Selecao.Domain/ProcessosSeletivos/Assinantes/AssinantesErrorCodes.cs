@@ -9,5 +9,6 @@ public static class AssinantesErrorCodes
     public const string SemAceiteVigente = "Assinantes.SemAceiteVigente";
     public const string SemAutoridadePelaUnidadeDaFase = "Assinantes.SemAutoridadePelaUnidadeDaFase";
     public const string EmissaoSemAssinantes = "Assinantes.EmissaoSemAssinantes";
+    public const string NomesAcimaDoLimiteDoAto = "Assinantes.NomesAcimaDoLimiteDoAto";
     public const string HierarquiaComCiclo = "Assinantes.HierarquiaComCiclo";
 }

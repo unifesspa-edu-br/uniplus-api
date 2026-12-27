@@ -101,7 +101,7 @@ internal static class ErrosDosDocumentosEAtos
         new(AtoDoProcessoErrorCodes.DocumentoJaUsadoEmOutroAto, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.ato_do_processo.documento_ja_usado_em_outro_ato", "O documento já foi usado em outro ato do processo")),
         new(AtoDoProcessoErrorCodes.AnexoNomeInvalido, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.ato_do_processo.anexo_nome_invalido", "Nome do anexo do ato inválido")),
         new(AtoDoProcessoErrorCodes.AnexoNomeRepetido, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.ato_do_processo.anexo_nome_repetido", "Dois anexos do ato têm o mesmo nome")),
-        new(AtoDoProcessoErrorCodes.QuantidadeDeAnexosExcedida, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.ato_do_processo.quantidade_de_anexos_excedida", "O ato aceita no máximo 20 anexos")),
+        new(AtoDoProcessoErrorCodes.QuantidadeDeAnexosExcedida, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.ato_do_processo.quantidade_de_anexos_excedida", "O ato aceita no máximo 22 anexos")),
     ];
 
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> DoAtoCorrigido() =>

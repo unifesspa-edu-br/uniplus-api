@@ -66,6 +66,18 @@ public sealed class IniciarEnvioDoDocumentoAPublicarCommandHandlerTests
         await _cenario.Documentos.DidNotReceiveWithAnyArgs().AdicionarAsync(default!, default);
     }
 
+    [Fact(DisplayName = "A finalidade do anexo do resultado é recusada no envio sem gerar URL nem criar documento")]
+    public async Task FinalidadeSoDoSistema_RecusaSemGerarUrl()
+    {
+        _cenario.Donos.DoProcessoAsync(_cenario.ProcessoId, Arg.Any<CancellationToken>()).Returns(Guid.CreateVersion7());
+
+        Result<IniciarEnvioDoDocumentoAPublicarDto> resultado = await _cenario.IniciarAsync(finalidade: FinalidadeDoDocumento.AnexoDoResultado);
+
+        resultado.Errors.Should().ContainSingle().Which.Error.Code.Should().Be("DocumentoAPublicar.FinalidadeInvalida");
+        await _cenario.Verificados.DidNotReceiveWithAnyArgs().GerarUrlDeEnvioAsync(default!, default!, default, default);
+        await _cenario.Documentos.DidNotReceiveWithAnyArgs().AdicionarAsync(default!, default);
+    }
+
     [Fact(DisplayName = "Se a geração da URL falha, nada é persistido: o retry não deixa pendente órfão")]
     public async Task FalhaAoGerarUrl_NaoPersiste()
     {

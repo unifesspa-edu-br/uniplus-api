@@ -11,8 +11,12 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
+using Unifesspa.UniPlus.Selecao.Application.Queries.ProdutosPrevistos;
+using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Application.Services.DocumentosDoResultado;
 using Unifesspa.UniPlus.Selecao.Application.Services.ExportacaoDaVersaoPublicada;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
 using Unifesspa.UniPlus.Selecao.Infrastructure.DocumentoDaConfiguracao;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
@@ -64,6 +68,54 @@ public sealed class EnvelopesPublicadosEmProducaoGravadosTests(ProcessoSeletivoD
         Result<EnvelopeReidratado> resultado = ExemploDeProcessoSeletivo.Registro.Reidratar(await LerAsync(versaoId));
 
         resultado.Error!.Code.Should().Be(ErrosCodecEnvelope.IntegridadeViolada);
+    }
+
+    [Theory(DisplayName = "O documento do resultado encontra na versão publicada em produção o que leva sobre o processo e o item")]
+    [InlineData("psr-publicado-em-producao", "Processo Seletivo Regular - PSR/2027")]
+    [InlineData("medicina-publicado-em-producao", "Processo Seletivo Regular para o curso de Medicina da Unifesspa 2027")]
+    public async Task DocumentoDoResultado_NaVersaoPublicadaEmProducao_TemNomeItemEMunicipio(string assunto, string nome)
+    {
+        (Guid versaoId, _, _) = await GravarAsync(assunto, HashesRegistrados[assunto]);
+
+        ConferirOQueODocumentoLe(await LerAsync(versaoId), nome);
+    }
+
+    [Fact(DisplayName = "O documento do resultado encontra o mesmo na versão escrita pelo formato atual")]
+    public void DocumentoDoResultado_NaVersaoDoFormatoAtual_TemNomeItemEMunicipio()
+    {
+        ProcessoSeletivo processo = ExemploDeProcessoSeletivoProcessoRico.ProcessoRico();
+        byte[] bytes = ExemploDeProcessoSeletivo.Canonicalizador.Canonicalizar(ExemploDeProcessoSeletivoEntrada.Entrada(processo)).Bytes;
+
+        ConferirOQueODocumentoLe(ExemploDeProcessoSeletivoEntrada.VersaoDeAbertura(processo, bytes), "PS Rico 2026");
+    }
+
+    private static void ConferirOQueODocumentoLe(VersaoConfiguracao versao, string nome)
+    {
+        ConfiguracaoVigente vigente = Reidratada(versao);
+        IdentidadeDoItemDoEdital[] itens =
+        [
+            .. ProjecaoDosProdutosPrevistos.PreliminaresDaClassificacao(vigente.Configuracao),
+            .. ProjecaoDosProdutosPrevistos.DefinitivosDaClassificacao(vigente.Configuracao),
+        ];
+
+        itens.Should().NotBeEmpty();
+        foreach (IdentidadeDoItemDoEdital item in itens)
+        {
+            ResultadoNoDocumento resultado = LeituraDosDadosDoDocumento.Resultado(vigente, item.Chave);
+            resultado.NomeDoProcesso.Should().Be(nome);
+            resultado.NomeDoItem.Should().NotBeNullOrWhiteSpace();
+        }
+
+        LeituraDosDadosDoDocumento.CasasDaNota(vigente.Configuracao).Should().BeGreaterThanOrEqualTo(0);
+    }
+
+    private static ConfiguracaoVigente Reidratada(VersaoConfiguracao versao)
+    {
+        Result<EnvelopeReidratado> reidratado = ExemploDeProcessoSeletivo.Registro.Reidratar(versao);
+        reidratado.IsSuccess.Should().BeTrue($"recusas: {string.Join(", ", reidratado.Errors.Select(e => e.Error.Code))}");
+        EnvelopeReidratado lido = reidratado.Value!;
+        return new(versao.Id, versao.NumeroVersao, lido.Configuracao, lido.Dados,
+            lido.DadosDeCatalogo.TiposDeAtoCongelados!, lido.DadosDeCatalogo.DadosDerivadosCongelados!, lido);
     }
 
     private static string ComPrimeiroCaractereTrocado(string hash) => (hash[0] == 'a' ? 'b' : 'a') + hash[1..];

@@ -94,6 +94,21 @@ public sealed class DocumentoAPublicarNoBancoIntegrationTests : IClassFixture<Pr
         (await marcarAFase.Should().ThrowAsync<PostgresException>()).Which.ConstraintName.Should().Be("ck_documentos_a_publicar_fase");
     }
 
+    [Fact(DisplayName = "A listagem omite o anexo do resultado gerado pelo sistema, com ou sem filtro")]
+    public async Task Listar_AnexoDoResultado_Omite()
+    {
+        await using UniPlusDbContext context = _dbFixture.CreateDbContext();
+        ProcessoSeletivo processo = await ProcessoSeletivoDeTeste.GravarAsync(context, NomeDoProcesso);
+        DocumentoAPublicar enviado = await GravarPendenteAsync(context, processo.Id);
+        context.DocumentosAPublicar.Add(ProcessosSeletivos.DocumentosDoResultado.DocumentosDoResultadoDeTeste.Gravado(processo.Id));
+        await context.SaveChangesAsync();
+        await using UniPlusDbContext leitura = _dbFixture.CreateDbContext();
+        DocumentoAPublicarRepository repositorio = new(leitura);
+
+        (await repositorio.ListarPorProcessoAsync(processo.Id, null, null)).Select(static d => d.Id).Should().Equal(enviado.Id);
+        (await repositorio.ListarPorProcessoAsync(processo.Id, FinalidadeDoDocumento.AnexoDoResultado, null)).Should().BeEmpty();
+    }
+
     [Fact(DisplayName = "ListarDoProcessoAsync só devolve documento do processo pedido, mesmo com o id de outro processo")]
     public async Task ListarDoProcesso_NaoDevolveDocumentoDeOutroProcesso()
     {

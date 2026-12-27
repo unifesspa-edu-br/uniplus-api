@@ -171,7 +171,7 @@ public sealed class RecusasDosDocumentosDoAtoAvulsoTests
     [Fact(DisplayName = "Mais anexos que o limite é recusado no campo dos anexos, e nenhum documento é lido")]
     public async Task AnexosAlemDoLimite_RecusaENaoLeDocumento()
     {
-        AnexoSolicitadoDoAto[] anexos = [.. Enumerable.Range(0, 21).Select(i => new AnexoSolicitadoDoAto(Guid.CreateVersion7(), $"anexo {i}"))];
+        AnexoSolicitadoDoAto[] anexos = [.. Enumerable.Range(0, 23).Select(i => new AnexoSolicitadoDoAto(Guid.CreateVersion7(), $"anexo {i}"))];
 
         await _cenario.DeveRecusar(_cenario.Comando(anexos: anexos), AtoDoProcessoErrorCodes.QuantidadeDeAnexosExcedida, "anexos");
 

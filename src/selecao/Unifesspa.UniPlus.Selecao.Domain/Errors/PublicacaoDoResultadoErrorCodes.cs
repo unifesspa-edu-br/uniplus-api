@@ -1,6 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.Errors;
 
-/// <summary>O que impede publicar o resultado de um item do edital a partir do cálculo da classificação.</summary>
+/// <summary>O que impede gerar o documento do resultado, abrir os arquivos dele ou publicar o resultado de um item do edital.</summary>
 public static class PublicacaoDoResultadoErrorCodes
 {
     /// <summary>O item exige o cálculo, e nenhum foi registrado no ciclo atual dele.</summary>
@@ -14,4 +14,13 @@ public static class PublicacaoDoResultadoErrorCodes
 
     /// <summary>Alguma inscrição do cálculo não tem parecer da banca que valha para ele.</summary>
     public const string InscricoesSemParecer = "uniplus.selecao.classificacao.inscricoes_sem_parecer";
+
+    /// <summary>O resultado do item já foi publicado neste ciclo.</summary>
+    public const string ResultadoJaPublicado = "uniplus.selecao.documento_do_resultado.resultado_ja_publicado";
+
+    /// <summary>O documento teria mais arquivos do que um ato aceita como anexos.</summary>
+    public const string DocumentoComAnexosDemais = "uniplus.selecao.documento_do_resultado.documento_com_anexos_demais";
+
+    /// <summary>A geração não terminou, falhou, foi descartada ou o documento foi substituído: não há arquivo para abrir.</summary>
+    public const string DocumentoNaoGerado = "uniplus.selecao.documento_do_resultado.documento_nao_gerado";
 }

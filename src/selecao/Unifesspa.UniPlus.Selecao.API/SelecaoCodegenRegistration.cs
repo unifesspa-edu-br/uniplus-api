@@ -34,14 +34,20 @@ public static class SelecaoCodegenRegistration
         OptInDasPortasDePublicacoes(opts);
         OptInDasPortasInternasDaSelecao(opts);
         OptInDasDecisoesDaHomologacao(opts);
-        OptInDosPareceresDaClassificacao(opts);
-        OptInDosApontamentosDaClassificacao(opts);
+        OptInDoQueSegueOCalculoDaClassificacao(opts);
         OptInDasPortasRegistradasPorFabrica(opts);
         OptInDasBancas(opts);
         OptInDasPortasDeUnidadeConcessaoERespostas(opts);
         OptInDasPortasDoEnvioDoFormulario(opts);
         OptInDaAgendaDeLimpezaDeArquivos(opts);
         OptInDaManifestacaoDeInteresse(opts);
+    }
+
+    private static void OptInDoQueSegueOCalculoDaClassificacao(WolverineOptions opts)
+    {
+        OptInDosPareceresDaClassificacao(opts);
+        OptInDosApontamentosDaClassificacao(opts);
+        OptInDoDocumentoDoResultado(opts);
     }
 
     private static void OptInDasLeituras(WolverineOptions opts)
@@ -83,6 +89,16 @@ public static class SelecaoCodegenRegistration
         OptInDaConsultaDaComposicao(opts);
         OptInDosCadastrosDaBanca(opts);
         OptInDaAgendaDasBancas(opts);
+    }
+
+    // O pedido, a geração e a consulta do documento: os repositórios são internos, e o gerador de PDF e o armazenamento nascem de fábrica.
+    private static void OptInDoDocumentoDoResultado(WolverineOptions opts)
+    {
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IDocumentosDoResultadoRepository>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IGravacaoDoFimDaGeracao>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<INomesDasInscricoes>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IGeradorDePdf>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<Unifesspa.UniPlus.Application.Abstractions.Storage.IArmazenamentoDosArquivosVerificados>();
     }
 
     private static void OptInDaConsultaDaComposicao(WolverineOptions opts)

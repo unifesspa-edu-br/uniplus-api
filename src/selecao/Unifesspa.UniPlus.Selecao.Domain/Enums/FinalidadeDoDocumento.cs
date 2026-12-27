@@ -3,7 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 
 /// <summary>
-/// Para que o administrador envia o documento ao processo, declarado no início do envio e
+/// Para que serve o documento do processo, declarado no início do envio e
 /// imutável. Catálogo fechado: é o que impede o anexo de um edital de ser oferecido, ou aceito,
 /// como o edital. Os valores são gravados; não se reordenam.
 /// </summary>
@@ -20,4 +20,8 @@ public enum FinalidadeDoDocumento
     /// <summary>Documento de um ato que não cria versão do edital, em PDF, DOCX ou ODT.</summary>
     [CodigoDeContrato("DOCUMENTO_DE_ATO", "Documento de ato", Descricao = "Documento de um ato do processo.")]
     DocumentoDeAto = 3,
+
+    /// <summary>PDF do resultado gerado pelo sistema. Ninguém o envia, e ele não aparece entre os documentos enviados.</summary>
+    [CodigoDeContrato("ANEXO_DO_RESULTADO", "Anexo do resultado", Descricao = "Documento gerado e usado só pelo sistema; não é aceito no envio nem no filtro.")]
+    AnexoDoResultado = 4,
 }

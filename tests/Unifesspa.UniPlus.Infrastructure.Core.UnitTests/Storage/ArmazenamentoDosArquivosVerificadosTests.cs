@@ -8,6 +8,8 @@ using Unifesspa.UniPlus.Infrastructure.Core.Storage;
 
 public sealed class ArmazenamentoDosArquivosVerificadosTests
 {
+    private const string ChaveDoAnexo = "selecao/anexos-do-resultado/processo/arquivo/confirmado.pdf";
+
     private readonly IStorageService _storage = Substitute.For<IStorageService>();
     private readonly TimeSpan _expiracao = TimeSpan.FromMinutes(5);
 
@@ -43,6 +45,50 @@ public sealed class ArmazenamentoDosArquivosVerificadosTests
         ArmazenamentoDosArquivosVerificados armazenamento = Criar();
         await armazenamento.RemoverAsync("configuracao/arquivo");
         await _storage.Received(1).RemoverAsync("definitivo", "configuracao/arquivo", default);
+    }
+
+    [Fact]
+    public async Task GravarAsync_ChaveDoAnexoDoResultado_GravaNoBucketDefinitivo()
+    {
+        ReadOnlyMemory<byte> conteudo = new byte[] { 1, 2, 3 };
+        using CancellationTokenSource cancelamento = new();
+
+        await Criar().GravarAsync(ChaveDoAnexo, conteudo, "application/pdf", cancelamento.Token);
+
+        await _storage.Received(1).GravarAsync("definitivo", ChaveDoAnexo, conteudo, "application/pdf", cancelamento.Token);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("selecao/anexos-do-resultado/")]
+    [InlineData("/selecao/anexos-do-resultado/processo/confirmado.pdf")]
+    [InlineData("selecao/anexos-do-resultado/../documentos-da-inscricao/confirmado.pdf")]
+    [InlineData("selecao/anexos-do-resultado/processo/..")]
+    [InlineData("selecao/anexos-do-resultado-outro/confirmado.pdf")]
+    [InlineData("Selecao/Anexos-do-resultado/processo/confirmado.pdf")]
+    [InlineData("selecao/documentos-a-publicar/processo/confirmado.pdf")]
+    public void GravarAsync_ChaveForaDoCaminho_LancaAntesDeChamarOArmazenamento(string? chave)
+    {
+        ArmazenamentoDosArquivosVerificados armazenamento = Criar();
+
+        Assert.ThrowsAny<ArgumentException>(() => { _ = armazenamento.GravarAsync(chave!, new byte[] { 1 }, "application/pdf"); });
+
+        Assert.Empty(_storage.ReceivedCalls());
+    }
+
+    [Fact]
+    public async Task GravarAsync_FalhaDoArmazenamento_PropagaAMesmaExcecao()
+    {
+        HttpRequestException falha = new("armazenamento indisponível");
+        _storage.GravarAsync("definitivo", ChaveDoAnexo, Arg.Any<ReadOnlyMemory<byte>>(), "application/pdf", default)
+            .Returns(Task.FromException(falha));
+
+        HttpRequestException propagada = await Assert.ThrowsAsync<HttpRequestException>(
+            () => Criar().GravarAsync(ChaveDoAnexo, new byte[] { 1 }, "application/pdf"));
+
+        Assert.Same(falha, propagada);
     }
 
     private ArmazenamentoDosArquivosVerificados Criar() => new(_storage, Options.Create(new ArquivosVerificadosOptions

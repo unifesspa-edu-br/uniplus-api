@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Assinantes;
 
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 
 /// <summary>
@@ -33,8 +34,19 @@ internal static class ConferenciaDosAssinantesNaEmissao
         PosicaoDoAssinante[] posicoes =
             [.. assinantes.Codigos.Select((codigo, indice) => Posicao(indice, codigo, cadastro, causas, ciclo.Length > 0))];
         return posicoes.OfType<AssinanteApto>().Any()
-            ? Result<AssinantesDaEmissao>.Success(AssinantesDaEmissao.Criar(posicoes))
+            ? CabendoNoAto(AssinantesDaEmissao.Criar(posicoes))
             : Result<AssinantesDaEmissao>.ValidationFailure([NinguemApto, .. ciclo]);
+    }
+
+    // O ato que publica o documento leva os nomes no campo «assinante»: nome cortado não se publica.
+    private static Result<AssinantesDaEmissao> CabendoNoAto(AssinantesDaEmissao emissao)
+    {
+        int caracteres = AssinantesDaEmissao.NomesNoAto(emissao.Aptos).Length;
+        return caracteres <= AtoDoProcesso.AssinanteMaxLength
+            ? Result<AssinantesDaEmissao>.Success(emissao)
+            : Result<AssinantesDaEmissao>.ValidationFailure([new(null, new DomainError(AssinantesErrorCodes.NomesAcimaDoLimiteDoAto,
+                $"Os nomes de quem assina somam {caracteres} caracteres, e o ato aceita até {AtoDoProcesso.AssinanteMaxLength} no campo "
+                + "«assinante». Reduza a lista de assinantes da fase."))]);
     }
 
     private static Dictionary<string, CausaDoAssinantePulado> CausasPorPosicao(IEnumerable<FieldError> recusas) =>

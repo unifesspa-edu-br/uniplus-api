@@ -77,6 +77,7 @@ public sealed class OpenApiEndpointTests
     [InlineData("/api/selecao/processos-seletivos/{id}/classificacao", "put")]
     [InlineData("/api/selecao/processos-seletivos/{id}/cronograma-fases", "put")]
     [InlineData("/api/selecao/processos-seletivos/{processoSeletivoId}/produtos-previstos/{produtoId}/calculos-da-classificacao", "post")]
+    [InlineData("/api/selecao/processos-seletivos/{processoSeletivoId}/produtos-previstos/{produtoId}/documentos-do-resultado", "post")]
     [InlineData("/api/selecao/processos-seletivos/{id}/inscricao/envio", "post")]
     [InlineData("/api/selecao/processos-seletivos/{id}/inscricao/cancelamento", "post")]
     [InlineData("/api/selecao/processos-seletivos/{processoSeletivoId}/etapas/{etapaId}/confirmacoes-da-importacao-das-notas", "post")]

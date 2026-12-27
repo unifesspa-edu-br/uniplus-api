@@ -54,6 +54,8 @@
     <Compile Include="../Shared/Cenarios/PrazoDeEmissaoBuilder.cs" Link="Cenarios/PrazoDeEmissaoBuilder.cs" />
     <Compile Include="../Shared/Cenarios/ValidadeDoDocumentoBuilder.cs" Link="Cenarios/ValidadeDoDocumentoBuilder.cs" />
     <Compile Include="../Shared/ModalidadesNoCadastroDeTeste.cs" Link="ModalidadesNoCadastroDeTeste.cs" />
+    <Compile Include="../Shared/RelogioQueAvancaNasEsperas.cs" Link="RelogioQueAvancaNasEsperas.cs" />
+    <Compile Include="../../src/selecao/Unifesspa.UniPlus.Selecao.API/ReentregaDaGeracaoDoDocumentoDoResultado.cs" Link="Mensageria/ReentregaDaGeracaoDoDocumentoDoResultado.cs" />
     <Using Include="Xunit" />
   </ItemGroup>
 
