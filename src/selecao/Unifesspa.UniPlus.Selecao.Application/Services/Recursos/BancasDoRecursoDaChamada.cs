@@ -44,7 +44,8 @@ public sealed class BancasDoRecursoDaChamada(IConvocacaoReader convocacoes, Conf
         HashSet<Guid> paraTravar = [.. declaradas];
         if (primeira is { } bancaId) { paraTravar.Add(bancaId); }
         return new(convocacao.VersaoConfiguracaoId, EscolhaDaBancaDoRecurso.QueAtendemAPessoa(
-            configuracao.Cronograma, configuracao.Avaliacao, convocacao.GrupoDeVagasDeOrigem.ModalidadeCodigo, julgadoras), paraTravar, primeira);
+            configuracao.Cronograma, configuracao.Avaliacao, convocacao.GrupoDeVagasDeOrigem.ModalidadeCodigo, julgadoras), paraTravar, primeira)
+        { Configuracao = configuracao };
     }
 
     private static Guid? PrimeiraBancaDaAnalise(ConfiguracaoPublicada configuracao, ConvocacaoView convocacao, JulgamentoDeRecurso julgamento)
