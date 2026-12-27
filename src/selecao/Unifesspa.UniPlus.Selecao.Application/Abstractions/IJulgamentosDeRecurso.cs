@@ -86,6 +86,10 @@ public interface IJulgamentosDeRecurso
     /// </summary>
     Task<int> ContarSemDecisaoNaBancaAsync(Guid processoSeletivoId, Guid bancaId, CancellationToken cancellationToken = default);
 
+    /// <summary>Quantidade de julgamentos sem decisão por banca informada, pelo último encaminhamento; bancas sem julgamentos ficam fora.</summary>
+    Task<IReadOnlyDictionary<Guid, int>> ContarSemDecisaoPorBancaAsync(
+        Guid processoSeletivoId, IReadOnlyCollection<Guid> bancas, CancellationToken cancellationToken = default);
+
     /// <summary>
     /// As bancas que têm recurso do processo a julgar: a do último encaminhamento de cada julgamento ainda sem decisão. Lê só
     /// identificadores e pode ser chamada antes de conferir a autorização.
