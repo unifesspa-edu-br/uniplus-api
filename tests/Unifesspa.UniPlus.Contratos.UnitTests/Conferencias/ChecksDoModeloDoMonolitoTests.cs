@@ -66,7 +66,7 @@ public sealed class ChecksDoModeloDoMonolitoTests
         new("avaliacoes_da_etapa", "ck_avaliacoes_da_etapa_situacao", "situacao IN ('APURADA', 'INSCRITO_SEM_LINHA', 'EM_CONFLITO')"),
         new("avaliacoes_da_etapa", "ck_avaliacoes_da_etapa_nota", "(situacao = 'APURADA') = (nota IS NOT NULL) AND (nota IS NULL OR nota BETWEEN 0 AND 1000)"),
         new("lancamentos_de_nota", "ck_lancamentos_de_nota_situacao", "situacao IN ('PRESENTE', 'AUSENTE')"),
-        new("lancamentos_de_nota", "ck_lancamentos_de_nota_tipo_de_origem", "tipo_de_origem IN ('IMPORTACAO')"),
+        new("lancamentos_de_nota", "ck_lancamentos_de_nota_tipo_de_origem", "tipo_de_origem IN ('IMPORTACAO', 'DECISAO_DE_RECURSO')"),
         new("origens_importacao_nota", "ck_origens_importacao_nota_tipo", "tipo_de_origem = 'IMPORTACAO'"),
         new("ocorrencias_da_importacao", "ck_ocorrencias_da_importacao_forma", "(tipo = 'INSCRITO_SEM_LINHA' AND inscricao_id IS NOT NULL AND numeros_das_linhas IS NULL) OR (tipo = 'LINHA_SEM_INSCRITO' AND inscricao_id IS NULL AND numeros_das_linhas IS NOT NULL AND cardinality(numeros_das_linhas) = 1) OR (tipo = 'CONFLITO' AND inscricao_id IS NOT NULL AND numeros_das_linhas IS NOT NULL AND cardinality(numeros_das_linhas) >= 2)"),
         new("tipos_conceito", "ck_tipos_conceito_forma", "forma IN ('NUMERICO', 'POR_OPCOES')"),

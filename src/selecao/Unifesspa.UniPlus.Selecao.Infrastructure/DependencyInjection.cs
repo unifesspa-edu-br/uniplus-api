@@ -192,6 +192,7 @@ public static class SelecaoInfrastructureRegistration
     {
         services.AddScoped<IRecursosApresentados, RecursosApresentadosRepository>();
         services.AddScoped<IJulgamentosDeRecurso, JulgamentosDeRecursoRepository>();
+        services.AddScoped<INotasDaDecisaoDeRecurso, NotasDaDecisaoDeRecursoRepository>();
         services.AddScoped<IReexamesDosRecursos, ReexamesDosRecursosRepository>();
         services.AddScoped<IDocumentosDoRecurso, DocumentosDoRecursoRepository>();
         services.AddScoped<ITravaDaInscricao, TravaDaInscricao>();

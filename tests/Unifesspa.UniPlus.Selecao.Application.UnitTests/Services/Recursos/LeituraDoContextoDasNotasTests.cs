@@ -6,15 +6,21 @@ using NSubstitute;
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
+using Unifesspa.UniPlus.Selecao.Application.Commands.JulgamentosDeRecurso;
+using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
+using Unifesspa.UniPlus.Selecao.Application.Events.Recursos;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.Recursos;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.JulgamentosDeRecurso;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Events;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos.Julgamento;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ComposicaoDasBancas;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Recursos.Julgamento;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
 
@@ -26,6 +32,87 @@ public sealed class LeituraDoContextoDasNotasTests
     private readonly IAvaliacoesDaEtapaReader _avaliacoes = Substitute.For<IAvaliacoesDaEtapaReader>();
     private readonly ILeitorDosConflitosDoRetornoDoInep _conflitos = Substitute.For<ILeitorDosConflitosDoRetornoDoInep>();
     private readonly EdicaoDoEnemDaNota _edicao = EdicaoDoEnemDaNota.De("2024");
+
+    [Fact]
+    public async Task LerAsync_ConflitoAnteriorESemResultado_RetornaCursoSemAvaliacao()
+    {
+        (ConfiguracaoPublicada edital, Guid curso) = PrepararConflitoSemDecisao(FormaDaEvidenciaDoInep.SemResultado);
+        Result<ContextoDasNotasDaProposta> leitura = await LerAsync(edital);
+        leitura.IsSuccess.Should().BeTrue();
+        AvaliacaoParaProposta resultado = leitura.Value!.Avaliacoes.Should().ContainSingle().Which;
+        resultado.OfertaCursoId.Should().Be(curso);
+        resultado.Preliminar.Should().BeNull();
+        resultado.Vigente.Should().BeNull();
+        resultado.TodasAsLinhasEliminadasNoCurso.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task LerAsync_ConflitoAnteriorEComResultado_DeclaraImpedimento()
+    {
+        (ConfiguracaoPublicada edital, _) = PrepararConflitoSemDecisao(FormaDaEvidenciaDoInep.ComResultado);
+        Result<ContextoDasNotasDaProposta> leitura = await LerAsync(edital);
+        leitura.IsSuccess.Should().BeTrue();
+        leitura.Value!.Impedimento!.Code.Should().Be(JulgamentoDeRecursoErrorCodes.ConflitoDoInep);
+    }
+
+    private (ConfiguracaoPublicada Edital, Guid Curso) PrepararConflitoSemDecisao(FormaDaEvidenciaDoInep forma)
+    {
+        (ConflitoDoRetornoDoInep conflito, ConfiguracaoPublicada edital, Guid curso) = ConflitoDoRetornoDoInepMontadorTests.CenarioDeCursoNovo();
+        PrepararConflitoComDuasLinhas(conflito, curso);
+        EvidenciaDoRetornoDoInep evidencia = forma == FormaDaEvidenciaDoInep.SemResultado
+            ? EvidenciaDoRetornoDoInep.SemResultado(2024) : EvidenciaDoRetornoDoInep.ComResultado(2024);
+        _evidencias.LerAsync(Arg.Any<PedidoDaEvidenciaDoRetornoDoInep>(), Arg.Any<CancellationToken>())
+            .Returns([new(_cenario.Julgamento.InscricaoId, [evidencia])]);
+        _inscritos.ListarCursosDaInscricaoAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns([curso]);
+        return (edital, curso);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task LerAsync_SemResultado_ConsideraSomenteNotaDeRecurso(bool veioDeRecurso)
+    {
+        (_, ConfiguracaoPublicada edital, Guid curso) = ConflitoDoRetornoDoInepMontadorTests.CenarioDeCursoNovo();
+        AvaliacaoVigente nota = PrepararNotaAnterior(curso, "2024", veioDeRecurso);
+        AvaliacaoParaProposta resultado = (await LerAsync(edital)).Value!.Avaliacoes.Should().ContainSingle().Which;
+        resultado.Preliminar.Should().Be(veioDeRecurso ? nota : null);
+        resultado.Vigente.Should().Be(veioDeRecurso ? nota : null);
+        resultado.TodasAsLinhasEliminadasNoCurso.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Handle_SemResultadoENotaAnteriorIgual_GravaNotasEAvaliacao()
+    {
+        (_, ConfiguracaoPublicada edital, Guid curso) = ConflitoDoRetornoDoInepMontadorTests.CenarioDeCursoNovo();
+        PrepararNotaAnterior(curso, "2025", false);
+        await EventoDaDecisaoSobreNotaTests.PrepararDecisaoAsync(_cenario, SentidoDoMotivo.Favoravel);
+        await ConferirGravacaoDoConsumidorAsync(edital, curso);
+    }
+
+    [Fact]
+    public async Task Propor_SemResultadoENotaAnteriorIgual_AceitaMelhora()
+    {
+        (_, ConfiguracaoPublicada edital, Guid curso) = ConflitoDoRetornoDoInepMontadorTests.CenarioDeCursoNovo();
+        AvaliacaoVigente nota = PrepararNotaAnterior(curso, "2025", false);
+        ContextoDasNotasDaProposta contexto = (await LerAsync(edital)).Value!;
+        NotaInformadaNaProposta[] notas = [.. nota.Areas.Select(a => new NotaInformadaNaProposta("2025", a.AreaCodigo, a.Nota, a.Situacao))];
+        Result<PropostaDoJulgamento> resultado = _cenario.Julgamento.Propor(new(new(_cenario.Presidencia.Pessoa, _cenario.Banca.LugaresNoDia(2),
+            JulgamentoDecididoDeTeste.Regra(), BancaDeTeste.Dia(2)), new(CenarioDaBancaQueJulga.FimDoPrazo, 0)), new(notas), contexto);
+        resultado.IsSuccess.Should().BeTrue();
+        _cenario.Julgamento.PropostaAtual!.ItemMelhora.Should().BeTrue();
+    }
+
+    private AvaliacaoVigente PrepararNotaAnterior(Guid curso, string ano, bool veioDeRecurso)
+    {
+        EdicaoDoEnemDaNota edicao = EdicaoDoEnemDaNota.De(ano);
+        PrepararEvidencias(EvidenciaDoRetornoDoInep.SemResultado(edicao.Ano));
+        _inscritos.ListarEdicoesDaInscricaoAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns([ano]);
+        _inscritos.ListarCursosDaInscricaoAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns([curso]);
+        AreaDaAvaliacao[] areas = [.. Unifesspa.UniPlus.Regras.Services.AreaDoEnem.Todas.Select(a => new AreaDaAvaliacao(a, 500m, SituacaoDaProvaNoEnem.Presente))];
+        AvaliacaoVigente nota = new(_cenario.Julgamento.InscricaoId, curso, "TECNOLOGICA", edicao, SituacaoDaAvaliacao.Apurada, null, areas, veioDeRecurso);
+        _avaliacoes.ListarAsync(Arg.Any<Guid>(), Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns(new AvaliacoesDaEtapaLidas([nota], []));
+        return nota;
+    }
 
     [Fact]
     public async Task LerAsync_EdicaoIndicadaENaoIndicada_RetornaSomenteIndicada()
@@ -46,6 +133,8 @@ public sealed class LeituraDoContextoDasNotasTests
         AvaliacaoParaProposta resultado = (await LerAsync(edital)).Value!.Avaliacoes.Should().ContainSingle().Which;
         resultado.Preliminar.Should().BeSameAs(nota);
         resultado.Vigente.Should().BeSameAs(nota);
+        resultado.OfertaCursoId.Should().Be(curso);
+        resultado.GrupoAreaEnemCodigo.Should().Be(nota.GrupoAreaEnemCodigo);
         resultado.Pesos.Should().NotBeEmpty();
     }
 
@@ -58,6 +147,8 @@ public sealed class LeituraDoContextoDasNotasTests
         AvaliacaoParaProposta resultado = (await LerAsync(edital)).Value!.Avaliacoes.Should().ContainSingle().Which;
         resultado.Preliminar.Should().BeNull();
         resultado.Vigente.Should().BeNull();
+        resultado.OfertaCursoId.Should().Be(curso);
+        resultado.GrupoAreaEnemCodigo.Should().Be("TECNOLOGICA");
         resultado.TodasAsLinhasEliminadasNoCurso.Should().BeFalse();
     }
 
@@ -84,6 +175,31 @@ public sealed class LeituraDoContextoDasNotasTests
         Result<ContextoDasNotasDaProposta> resultado = await LerAsync(edital);
         if (!eliminadas) { resultado.Value!.Impedimento!.Code.Should().Be(JulgamentoDeRecursoErrorCodes.ConflitoDoInep); return; }
         resultado.Value!.Avaliacoes.Should().ContainSingle().Which.TodasAsLinhasEliminadasNoCurso.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Handle_ConflitoDoInep_NaoGravaEDevolveErro()
+    {
+        (ConflitoDoRetornoDoInep conflito, ConfiguracaoPublicada edital, Guid curso) = ConflitoDoRetornoDoInepMontadorTests.CenarioDeCursoNovo();
+        PrepararConflitoComDuasLinhas(conflito, curso);
+        await EventoDaDecisaoSobreNotaTests.PrepararDecisaoAsync(_cenario, SentidoDoMotivo.Favoravel);
+        await ConferirFalhaDoConsumidorAsync(edital);
+    }
+
+    [Fact]
+    public async Task RegistrarProposta_JulgamentoConcluidoEConflito_ReuneRecusasNaOrdem()
+    {
+        (ConflitoDoRetornoDoInep conflito, ConfiguracaoPublicada edital, Guid curso) = ConflitoDoRetornoDoInepMontadorTests.CenarioDeCursoNovo();
+        await EventoDaDecisaoSobreNotaTests.PrepararDecisaoAsync(_cenario, SentidoDoMotivo.Favoravel);
+        PrepararConflitoComDuasLinhas(conflito, curso);
+        NotaInformadaNaProposta nota = new("2024", "INVALIDA", -1m, null);
+        Result<ReciboDaPropostaDoJulgamentoDto> resultado = await RegistrarPropostaDoJulgamentoCommandHandler.Handle(new(_cenario.Alvo(null), [nota]),
+            _cenario.SobTrava(), _cenario.Gravacao(), CriarLeitura(edital), default);
+        resultado.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(
+            (null, JulgamentoDeRecursoErrorCodes.JulgamentoConcluido), (null, JulgamentoDeRecursoErrorCodes.VotacaoEncerrada),
+            ("notas", JulgamentoDeRecursoErrorCodes.ConflitoDoInep),
+            ("notas[0].areaCodigo", JulgamentoDeRecursoErrorCodes.NotaDeAreaInvalida), ("notas[0].nota", JulgamentoDeRecursoErrorCodes.NotaInvalida),
+            ("notas[0].situacao", JulgamentoDeRecursoErrorCodes.NotaComSituacaoInvalida));
     }
 
     [Fact]
@@ -122,6 +238,14 @@ public sealed class LeituraDoContextoDasNotasTests
         resultado.Errors.Select(e => e.Error.Code).Should().Equal(JulgamentoDeRecursoErrorCodes.PropostaNaoAceitaNota, JulgamentoDeRecursoErrorCodes.NotaRepetida);
     }
 
+    [Fact]
+    public async Task Handle_ProcessoSemEtapaDoEnem_NaoGravaEDevolveErro()
+    {
+        (_, ConfiguracaoPublicada edital, _) = ConflitoDoRetornoDoInepMontadorTests.CenarioDeCursoNovo();
+        await EventoDaDecisaoSobreNotaTests.PrepararDecisaoAsync(_cenario, SentidoDoMotivo.Favoravel);
+        await ConferirFalhaDoConsumidorAsync(edital, false);
+    }
+
     private void PrepararConflitoComDuasLinhas(ConflitoDoRetornoDoInep conflito, Guid curso)
     {
         LinhaDoConflito segunda = CriarSegundaLinhaDoConflito(conflito.Linhas[0]);
@@ -141,6 +265,92 @@ public sealed class LeituraDoContextoDasNotasTests
         NumeroDaLinha = 2,
         Notas = [.. primeira.Notas.Select(n => n with { Nota = n.Nota + 1 })]
     };
+
+    [Fact]
+    public async Task Handle_FavoravelSemAvaliacao_GravaNotasEAvaliacao()
+    {
+        (_, ConfiguracaoPublicada edital, Guid curso) = ConflitoDoRetornoDoInepMontadorTests.CenarioDeCursoNovo();
+        PrepararEvidencias(EvidenciaDoRetornoDoInep.SemResultado(2025));
+        _inscritos.ListarEdicoesDaInscricaoAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(["2025"]);
+        _inscritos.ListarCursosDaInscricaoAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns([curso]);
+        await EventoDaDecisaoSobreNotaTests.PrepararDecisaoAsync(_cenario, SentidoDoMotivo.Favoravel);
+        await ConferirGravacaoDoConsumidorAsync(edital, curso);
+    }
+
+    [Fact]
+    public async Task Handle_CursoValidoECursoEliminado_GravaApenasAvaliacaoDoValido()
+    {
+        (ConflitoDoRetornoDoInep conflito, ConfiguracaoPublicada edital, Guid eliminado) = ConflitoDoRetornoDoInepMontadorTests.CenarioDeCursoNovo(true);
+        Guid valido = conflito.CursosAtuais.First(c => c != eliminado);
+        conflito = conflito with { Inscricao = conflito.Inscricao with { Id = _cenario.Julgamento.InscricaoId }, CursosAtuais = [eliminado], Decisoes = [] };
+        PrepararCursoEliminado(conflito, valido);
+        await EventoDaDecisaoSobreNotaTests.PrepararDecisaoAsync(_cenario, SentidoDoMotivo.Favoravel);
+        await ConferirGravacaoDoConsumidorAsync(edital, valido);
+    }
+
+    private void PrepararCursoEliminado(ConflitoDoRetornoDoInep conflito, Guid valido)
+    {
+        EdicaoDoEnemDaNota edicao = EdicaoDoEnemDaNota.De("2025");
+        PrepararEvidencias(EvidenciaDoRetornoDoInep.ConflitoPendente(2025));
+        _inscritos.ListarEdicoesDaInscricaoAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(["2025"]);
+        AreaDaAvaliacao[] areas = [.. Unifesspa.UniPlus.Regras.Services.AreaDoEnem.Todas.Select(a => new AreaDaAvaliacao(a, 400m, SituacaoDaProvaNoEnem.Presente))];
+        AvaliacaoVigente nota = new(_cenario.Julgamento.InscricaoId, valido, "TECNOLOGICA", edicao, SituacaoDaAvaliacao.Apurada, null, areas);
+        _avaliacoes.ListarAsync(Arg.Any<Guid>(), Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(new AvaliacoesDaEtapaLidas([nota], [new(_cenario.Julgamento.InscricaoId, edicao)]));
+        _conflitos.ListarAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), "2025", Arg.Any<CancellationToken>()).Returns([conflito]);
+    }
+
+    [Fact]
+    public async Task Handle_FavoravelSemMudanca_GravaSomenteProcessamento()
+    {
+        (_, ConfiguracaoPublicada edital, Guid curso) = ConflitoDoRetornoDoInepMontadorTests.CenarioDeCursoNovo();
+        PrepararEvidencias(EvidenciaDoRetornoDoInep.ComResultado(2025));
+        _inscritos.ListarEdicoesDaInscricaoAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(["2025"]);
+        AreaDaAvaliacao[] areas = [.. Unifesspa.UniPlus.Regras.Services.AreaDoEnem.Todas.Select(a => new AreaDaAvaliacao(a, 500m, SituacaoDaProvaNoEnem.Presente))];
+        AvaliacaoVigente nota = new(_cenario.Julgamento.InscricaoId, curso, "TECNOLOGICA", EdicaoDoEnemDaNota.De("2025"), SituacaoDaAvaliacao.Apurada, null, areas);
+        _avaliacoes.ListarAsync(Arg.Any<Guid>(), Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns(new AvaliacoesDaEtapaLidas([nota], []));
+        await EventoDaDecisaoSobreNotaTests.PrepararDecisaoAsync(_cenario, SentidoDoMotivo.Favoravel);
+        await ConferirSemMudancaAsync(edital);
+    }
+
+    private async Task ConferirSemMudancaAsync(ConfiguracaoPublicada edital)
+    {
+        DecisaoDeRecurso decisao = _cenario.Julgamento.Decisao!;
+        DecisaoDeRecursoSobreNotaEvent evento = new(_cenario.Julgamento.ProcessoSeletivoId, _cenario.Julgamento.Id, decisao.Id, decisao.DecididaEm);
+        INotasDaDecisaoDeRecurso repositorio = Substitute.For<INotasDaDecisaoDeRecurso>();
+        repositorio.ObterJulgamentoAsync(evento.ProcessoSeletivoId, evento.JulgamentoId, default).Returns(_cenario.Julgamento);
+        _cenario.UnidadeDeTrabalho.ClearReceivedCalls();
+        await DecisaoDeRecursoSobreNotaHandler.Handle(evento, _cenario.Processos, repositorio, CriarLeitura(edital), _cenario.UnidadeDeTrabalho, default);
+        repositorio.Received(1).Adicionar(Arg.Is<NotasDaDecisaoDeRecurso>(n => n.Avaliacoes.Count == 0 && n.Lancamentos.Count == 0),
+            Arg.Is<DecisaoComNotaProcessada>(p => p.DecisaoId == decisao.Id));
+        await _cenario.UnidadeDeTrabalho.Received(1).SalvarAlteracoesAsync(default);
+    }
+
+    private async Task ConferirGravacaoDoConsumidorAsync(ConfiguracaoPublicada edital, Guid curso)
+    {
+        DecisaoDeRecurso decisao = _cenario.Julgamento.Decisao!;
+        DecisaoDeRecursoSobreNotaEvent evento = new(_cenario.Julgamento.ProcessoSeletivoId, _cenario.Julgamento.Id, decisao.Id, decisao.DecididaEm);
+        INotasDaDecisaoDeRecurso repositorio = Substitute.For<INotasDaDecisaoDeRecurso>();
+        repositorio.ObterJulgamentoAsync(evento.ProcessoSeletivoId, evento.JulgamentoId, default).Returns(_cenario.Julgamento);
+        _cenario.UnidadeDeTrabalho.ClearReceivedCalls();
+        await DecisaoDeRecursoSobreNotaHandler.Handle(evento, _cenario.Processos, repositorio, CriarLeitura(edital), _cenario.UnidadeDeTrabalho, default);
+        repositorio.Received(1).Adicionar(Arg.Is<NotasDaDecisaoDeRecurso>(n => n.Avaliacoes.Count == 1 && n.Avaliacoes[0].OfertaCursoId == curso && n.Lancamentos.Count == 5),
+            Arg.Is<DecisaoComNotaProcessada>(p => p.DecisaoId == decisao.Id));
+        await _cenario.UnidadeDeTrabalho.Received(1).SalvarAlteracoesAsync(default);
+    }
+
+    private async Task ConferirFalhaDoConsumidorAsync(ConfiguracaoPublicada edital, bool comEtapa = true)
+    {
+        DecisaoDeRecurso decisao = _cenario.Julgamento.Decisao!;
+        DecisaoDeRecursoSobreNotaEvent evento = new(_cenario.Julgamento.ProcessoSeletivoId, _cenario.Julgamento.Id, decisao.Id, decisao.DecididaEm);
+        INotasDaDecisaoDeRecurso repositorio = Substitute.For<INotasDaDecisaoDeRecurso>();
+        repositorio.ObterJulgamentoAsync(evento.ProcessoSeletivoId, evento.JulgamentoId, default).Returns(_cenario.Julgamento);
+        _cenario.UnidadeDeTrabalho.ClearReceivedCalls();
+        Func<Task> acao = () => DecisaoDeRecursoSobreNotaHandler.Handle(evento, _cenario.Processos, repositorio, CriarLeitura(edital, comEtapa), _cenario.UnidadeDeTrabalho, default);
+        await acao.Should().ThrowAsync<InvalidOperationException>();
+        repositorio.DidNotReceive().Adicionar(Arg.Any<NotasDaDecisaoDeRecurso>(), Arg.Any<DecisaoComNotaProcessada>());
+        await _cenario.UnidadeDeTrabalho.DidNotReceive().SalvarAlteracoesAsync(default);
+    }
 
     private void PrepararConflito(ConflitoDoRetornoDoInep conflito)
     {

@@ -5,8 +5,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 
 /// <summary>
 /// Uma nota individual de uma inscrição numa etapa: uma área do ENEM com a nota e a situação do
-/// candidato, vinda de um lote de importação (ADR-0149). Evidência append-only: corrigir uma nota é
-/// importar outro lote, nunca alterar este.
+/// candidato, vinda de importação ou decisão de recurso. Os registros não são alterados.
 /// </summary>
 public sealed class LancamentoDeNota : IForensicEntity
 {
@@ -16,7 +15,9 @@ public sealed class LancamentoDeNota : IForensicEntity
 
     public TipoDeOrigemDoLancamento TipoDeOrigem { get; private init; }
 
-    public OrigemDeImportacaoDaNota OrigemDeImportacao { get; private init; } = null!;
+    public OrigemDeImportacaoDaNota? OrigemDeImportacao { get; private init; }
+
+    public OrigemDeDecisaoDeRecursoDaNota? OrigemDeDecisao { get; private init; }
 
     public Guid InscricaoId { get; private init; }
 
@@ -33,6 +34,30 @@ public sealed class LancamentoDeNota : IForensicEntity
     // Construtor de materialização do EF Core.
     private LancamentoDeNota()
     {
+    }
+
+    private LancamentoDeNota(Guid id, OrigemDeDecisaoDeRecursoDaNota origem, Guid inscricaoId,
+        Guid etapaProcessoId, string itemCodigo, decimal nota, SituacaoDaProvaNoEnem situacao)
+    {
+        Id = id;
+        TipoDeOrigem = TipoDeOrigemDoLancamento.DecisaoDeRecurso;
+        OrigemDeDecisao = origem;
+        InscricaoId = inscricaoId;
+        EtapaProcessoId = etapaProcessoId;
+        ItemCodigo = itemCodigo;
+        Nota = nota;
+        Situacao = situacao;
+    }
+
+    public static LancamentoDeNota RegistrarPorDecisaoDeRecurso(
+        Guid decisaoId, string edicaoCodigo, Guid inscricaoId, Guid etapaProcessoId,
+        string itemCodigo, decimal nota, SituacaoDaProvaNoEnem situacao)
+    {
+        Guid id = Guid.CreateVersion7();
+        OrigemDeDecisaoDeRecursoDaNota origem = OrigemDeDecisaoDeRecursoDaNota.Registrar(
+            id, decisaoId, edicaoCodigo, inscricaoId, etapaProcessoId, itemCodigo);
+        ConferirNotaESituacao(nota, situacao);
+        return new LancamentoDeNota(id, origem, inscricaoId, etapaProcessoId, itemCodigo, nota, situacao);
     }
 
     public static LancamentoDeNota Registrar(

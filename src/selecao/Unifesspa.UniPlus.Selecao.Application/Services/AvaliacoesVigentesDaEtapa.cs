@@ -28,8 +28,10 @@ public sealed class AvaliacoesVigentesDaEtapa(
         CursoComConflito[] cursos = [.. lidas.Conflitos.GroupBy(static chave => chave.Edicao).SelectMany(grupo => CursosDaEdicao(
             conflitosPorAno[grupo.Key.Ano], grupo, LinhasQueConcorremNoCurso.De(configuracao, etapaProcessoId, grupo.Key.Ano)))];
         IEnumerable<AvaliacaoVigente> dosConflitos = cursos.Where(static curso => curso.Linha.Destino is DestinoDaLinhaNoCurso.Vale or DestinoDaLinhaNoCurso.AguardaDecisao).Select(Criar);
-        return new(EmOrdem(lidas.Apuradas.Concat(dosConflitos)), [.. cursos.Where(static curso => curso.Linha.Destino == DestinoDaLinhaNoCurso.NenhumaConcorre)
-            .Select(static curso => new PendenciaNoCurso(curso.Conflito.Inscricao.Id, curso.CursoId, curso.Edicao))], conflitosPorAno);
+        IEnumerable<PendenciaNoCurso> pendencias = cursos.Where(static curso => curso.Linha.Destino == DestinoDaLinhaNoCurso.NenhumaConcorre)
+            .Select(static curso => new PendenciaNoCurso(curso.Conflito.Inscricao.Id, curso.CursoId, curso.Edicao));
+        (IReadOnlyList<AvaliacaoVigente> Avaliacoes, IReadOnlyList<PendenciaNoCurso> Pendencias) escolhidas = lidas.AplicarPrecedenciaDoRecurso(dosConflitos, pendencias);
+        return new(EmOrdem(escolhidas.Avaliacoes), escolhidas.Pendencias, conflitosPorAno);
     }
 
     private static AvaliacaoVigente[] EmOrdem(IEnumerable<AvaliacaoVigente> avaliacoes) =>

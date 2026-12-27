@@ -3,7 +3,6 @@ namespace Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Configurations;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.CodigosDeContrato;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Protecao;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
@@ -18,6 +17,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </summary>
 internal sealed class AvaliacaoDaEtapaConfiguration : IEntityTypeConfiguration<AvaliacaoDaEtapa>
 {
+    internal const string OrdemDeRegistro = nameof(OrdemDeRegistro);
     public void Configure(EntityTypeBuilder<AvaliacaoDaEtapa> builder)
     {
         ArgumentNullException.ThrowIfNull(builder);
@@ -26,7 +26,7 @@ internal sealed class AvaliacaoDaEtapaConfiguration : IEntityTypeConfiguration<A
 
         builder.ToTable("avaliacoes_da_etapa", t =>
         {
-            t.HasComment("A nota da etapa de uma inscrição numa oferta de curso concorrida (1ª ou 2ª opção), apurada pelos pesos do grupo de área do curso quando o lote foi importado. Os registros não são alterados ou excluídos; a avaliação vale com o lote. A nota por área está nos lançamentos do mesmo lote. Guarda também a soma ponderada e a soma dos pesos das cinco áreas, com as quais a nota foi calculada; a nota é a divisão das duas, sem arredondar.");
+            t.HasComment("A nota da etapa de uma inscrição numa oferta de curso, apurada pelos pesos do grupo de área. A origem é a importação ou uma decisão de recurso. Os registros não são alterados ou excluídos. As áreas da importação ficam nos lançamentos; as reapuradas ficam na avaliação. A nota é a soma ponderada dividida pela soma dos pesos, sem arredondar.");
             t.HasCheckConstraint(
                 "ck_avaliacoes_da_etapa_situacao",
                 $"situacao IN ({SqlDosCodigosDeContrato.Lista<SituacaoDaAvaliacao>()})");
@@ -36,16 +36,27 @@ internal sealed class AvaliacaoDaEtapaConfiguration : IEntityTypeConfiguration<A
             t.HasCheckConstraint(
                 "ck_avaliacoes_da_etapa_somas",
                 "(nota IS NULL) = (soma_ponderada IS NULL) AND (nota IS NULL) = (soma_dos_pesos IS NULL) AND soma_dos_pesos > 0 AND soma_ponderada >= 0 AND soma_ponderada <= soma_dos_pesos * 1000");
+            t.HasCheckConstraint("ck_avaliacoes_da_etapa_origem", "(importacao_id IS NOT NULL AND decisao_id IS NULL AND edicao_codigo IS NULL AND areas_da_reapuracao IS NULL) OR (importacao_id IS NULL AND decisao_id IS NOT NULL AND edicao_codigo IS NOT NULL AND edicao_codigo <> '' AND areas_da_reapuracao IS NOT NULL AND situacao = 'APURADA')");
         });
 
         builder.HasKey(a => a.Id);
+        builder.Property<long>(OrdemDeRegistro).UseIdentityAlwaysColumn().ValueGeneratedOnAdd()
+            .HasComment("Ordem atribuída pelo banco ao registro da avaliação.");
+        builder.HasIndex(OrdemDeRegistro).IsUnique().HasDatabaseName("ux_avaliacoes_da_etapa_ordem_de_registro");
         builder.Property(a => a.Id).ValueGeneratedNever().HasComment("Identificador da avaliação da inscrição na etapa.");
 
-        builder.Property(a => a.LoteId).HasColumnName("importacao_id").IsRequired().HasComment("Identificador da importação que originou a avaliação.");
+        builder.Property(a => a.LoteId).HasColumnName("importacao_id").HasComment("Identificador da importação que originou a avaliação.");
+        builder.Property(a => a.DecisaoId).HasComment("Identificador da decisão de recurso que originou a avaliação.");
+        builder.Property(a => a.EdicaoCodigo).HasMaxLength(60).HasComment("Código da edição do ENEM reapurada por recurso.");
+        builder.Property(a => a.AreasDaReapuracao).HasColumnType("jsonb").HasComment("Notas e situações das cinco áreas apuradas por recurso. Não vão para log.");
+        builder.HasOne<DecisaoDeRecurso>().WithMany().HasForeignKey(a => a.DecisaoId)
+            .OnDelete(DeleteBehavior.Restrict).HasConstraintName("fk_avaliacoes_da_etapa_decisao");
+        builder.HasIndex(a => new { a.DecisaoId, a.InscricaoId, a.OfertaCursoId, a.EdicaoCodigo })
+            .IsUnique().HasDatabaseName("ux_avaliacoes_da_etapa_decisao_inscricao_oferta_edicao");
 
         builder.Property(a => a.EtapaProcessoId)
             .IsRequired()
-            .HasComment("A etapa do lote, repetida para ler a avaliação sem o lote; a chave estrangeira composta com o lote impede que divirja.");
+            .HasComment("A etapa avaliada; a chave estrangeira composta garante que seja a mesma da importação, quando houver.");
 
         builder.Property(a => a.InscricaoId)
             .IsRequired()
