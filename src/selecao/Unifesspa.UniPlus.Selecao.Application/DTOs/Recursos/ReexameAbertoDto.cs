@@ -28,6 +28,10 @@ public sealed record ReexameAbertoDto(Guid RecursoId, string NumeroInscricao, Co
     /// <summary>Os documentos reenviados para a banca, na ordem do cadastro.</summary>
     public required IReadOnlyList<ItemDoReexameDto> Itens { get; init; }
 
+    /// <summary>As respostas que dispensaram documentos, com o mesmo conteúdo da análise; vazia quando nenhuma dispensou e ausente enquanto não se sabe se a pessoa passa pela etapa.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<RespostaQueDispensouDto>? RespostasQueDispensaram { get; init; }
+
     /// <summary>Os motivos que o edital da chamada dá à banca.</summary>
     public required IReadOnlyList<MotivoParaDecidirDto> Motivos { get; init; }
 

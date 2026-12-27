@@ -67015,6 +67015,15 @@
               "$ref": "#/components/schemas/ItemDoReexameDto"
             }
           },
+          "respostasQueDispensaram": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/RespostaQueDispensouDto"
+            }
+          },
           "motivos": {
             "type": "array",
             "items": {
