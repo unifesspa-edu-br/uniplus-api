@@ -42,7 +42,7 @@ public sealed class AtribuicaoDoJulgamentoNoModeloTests
     public void Restricoes_ExigemJustificativaNaTroca()
     {
         ModeloDaSelecao.SqlDaRestricao(typeof(AtribuicaoDoJulgamento), "ck_atribuicoes_do_julgamento_justificativa")
-            .Should().Be("atribuicao_anterior_id IS NULL OR justificativa_cifrada IS NOT NULL");
+            .Should().Be("atribuicao_anterior_id IS NULL OR justificativa_cifrada IS NOT NULL OR assumida_por_substituicao");
         ModeloDaSelecao.SqlDaRestricao(typeof(AtribuicaoDoJulgamento), "ck_atribuicoes_do_julgamento_anterior")
             .Should().Be("atribuicao_anterior_id <> id");
         ModeloDaSelecao.SqlDaRestricao(typeof(AtribuicaoDoJulgamento), "ck_atribuicoes_do_julgamento_cifra")
@@ -58,6 +58,6 @@ public sealed class AtribuicaoDoJulgamentoNoModeloTests
     public void Atribuicao_GuardaAJustificativaEmBytesEDescreveTodasAsColunas()
     {
         ModeloDaSelecao.PropriedadeDaColuna(Tabela, "justificativa_cifrada").GetColumnType().Should().Be("bytea");
-        ComentariosDoModeloTests.ConferirTabelaEColunas(typeof(AtribuicaoDoJulgamento), Tabela).Should().HaveCount(8);
+        ComentariosDoModeloTests.ConferirTabelaEColunas(typeof(AtribuicaoDoJulgamento), Tabela).Should().HaveCount(9);
     }
 }

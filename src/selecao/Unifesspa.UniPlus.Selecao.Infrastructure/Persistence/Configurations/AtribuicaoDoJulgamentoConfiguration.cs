@@ -30,7 +30,7 @@ internal sealed class AtribuicaoDoJulgamentoConfiguration : IEntityTypeConfigura
             tabela.HasCheckConstraint("ck_atribuicoes_do_julgamento_anterior", "atribuicao_anterior_id <> id");
             tabela.HasCheckConstraint("ck_atribuicoes_do_julgamento_cifra", RestricaoDoTextoCifrado.Tamanho("justificativa_cifrada"));
             tabela.HasCheckConstraint("ck_atribuicoes_do_julgamento_justificativa",
-                "atribuicao_anterior_id IS NULL OR justificativa_cifrada IS NOT NULL");
+                "atribuicao_anterior_id IS NULL OR justificativa_cifrada IS NOT NULL OR assumida_por_substituicao");
         });
         builder.HasKey(a => a.Id);
     }
@@ -43,6 +43,8 @@ internal sealed class AtribuicaoDoJulgamentoConfiguration : IEntityTypeConfigura
         builder.Property(a => a.DesignacaoId).HasComment("Designação de quem recebeu o recurso.");
         builder.Property(a => a.AtribuicaoAnteriorId).ClassificaComo(ClassificacaoDeProtecao.Interno)
             .HasComment("Atribuição do mesmo julgamento que esta sucede, vazia na primeira.");
+        builder.Property(a => a.AssumidaPorSubstituicao).ClassificaComo(ClassificacaoDeProtecao.Interno)
+            .HasComment("Indica que o recurso foi assumido em substituição a quem estava com ele.");
     }
 
     private static void ConfigurarAutoria(EntityTypeBuilder<AtribuicaoDoJulgamento> builder)

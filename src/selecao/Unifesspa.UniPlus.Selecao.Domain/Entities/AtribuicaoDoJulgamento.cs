@@ -20,14 +20,26 @@ public sealed class AtribuicaoDoJulgamento : IForensicEntity
     /// <summary>O motivo de quem atribuiu, cifrado, ou nulo quando a própria pessoa assumiu o recurso.</summary>
     public TextoSensivelCifrado? Justificativa { get; private init; }
 
+    /// <summary>Indica que a pessoa assumiu o recurso em substituição a quem estava com ele.</summary>
+    public bool AssumidaPorSubstituicao { get; private set; }
+
     private AtribuicaoDoJulgamento() { }
 
     /// <summary>O registro de quem tomou para si o recurso; <see cref="JulgamentoDeRecurso.Assumir"/> o inclui no julgamento.</summary>
-    public static AtribuicaoDoJulgamento DeQuemAssume(
-        JulgamentoDeRecurso julgamento, Guid designacaoId, PessoaDaBanca quemAssume, DateTimeOffset instante)
+    /// <param name="porSubstituicao">Se assume o recurso já atribuído, em substituição a quem estava com ele.</param>
+    public static AtribuicaoDoJulgamento DeQuemAssume(JulgamentoDeRecurso julgamento, Guid designacaoId,
+        PessoaDaBanca quemAssume, bool porSubstituicao, DateTimeOffset instante)
     {
+        ArgumentNullException.ThrowIfNull(julgamento);
         ArgumentNullException.ThrowIfNull(quemAssume);
-        return Registrar(julgamento, designacaoId, quemAssume, justificativa: null, instante);
+        if (julgamento.AtribuicaoVigente is not null && !porSubstituicao)
+        {
+            throw new InvalidOperationException("Recurso já atribuído só é assumido em substituição a quem está com ele.");
+        }
+
+        AtribuicaoDoJulgamento atribuicao = Registrar(julgamento, designacaoId, quemAssume, justificativa: null, instante);
+        atribuicao.AssumidaPorSubstituicao = porSubstituicao;
+        return atribuicao;
     }
 
     /// <summary>

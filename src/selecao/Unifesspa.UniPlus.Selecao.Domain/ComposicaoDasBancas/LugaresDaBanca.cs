@@ -32,6 +32,7 @@ public sealed class LugaresDaBanca
 {
     private readonly List<DesignacaoNaBanca> _designacoes;
     private readonly List<SubstituicaoNaBanca> _substituicoes;
+    private readonly DateTimeOffset _instante;
     private readonly List<DesignacaoNaBanca> _vigentes;
     private readonly List<SubstituicaoNaBanca> _substituicoesEmCurso;
     private readonly List<SubstituicaoNaBanca> _substituicoesDaPresidenciaPeloVice;
@@ -42,6 +43,7 @@ public sealed class LugaresDaBanca
     private LugaresDaBanca(ComposicaoDaBanca composicao, DateTimeOffset instante)
     {
         BancaId = composicao.BancaId;
+        _instante = instante;
         _designacoes = [.. composicao.Designacoes];
         _substituicoes = [.. composicao.Substituicoes];
         _vigentes = [.. _designacoes.Where(d => d.VigenteEm(instante))];
@@ -57,6 +59,7 @@ public sealed class LugaresDaBanca
         List<(PessoaDaBanca Pessoa, LugarDeVoto Lugar)> quemVota)
     {
         BancaId = semOsVotos.BancaId;
+        _instante = semOsVotos._instante;
         _designacoes = semOsVotos._designacoes;
         _substituicoes = semOsVotos._substituicoes;
         _vigentes = semOsVotos._vigentes;
@@ -135,6 +138,23 @@ public sealed class LugaresDaBanca
     /// </summary>
     internal bool TemEmExercicioAlgumaDe(IReadOnlyCollection<PessoaDaBanca> pessoas) =>
         _vigentes.Where(EstaEmExercicio).Any(designacao => pessoas.Any(designacao.Pessoa.EhAMesmaPessoaQue));
+
+    internal DesignacaoNaBanca? DesignacaoQueRespondePor(Guid designacaoId)
+    {
+        HashSet<Guid> visitadas = [];
+        while (visitadas.Add(designacaoId))
+        {
+            if (_substituicoesEmCurso.Find(s => s.DesignacaoSubstituidaId == designacaoId) is { } emCurso)
+            {
+                designacaoId = emCurso.DesignacaoSubstitutaId;
+            }
+            else if (_vigentes.Find(d => d.Id == designacaoId && EstaEmExercicio(d)) is { } emExercicio) { return emExercicio; }
+            else if (_substituicoes.Where(s => s.DesignacaoSubstitutaId == designacaoId && s.EncerradaEm <= _instante)
+                .MaxBy(s => s.EncerradaEm) is { } encerrada) { designacaoId = encerrada.DesignacaoSubstituidaId; }
+            else { return null; }
+        }
+        return null;
+    }
 
     private bool EstaEmExercicio(DesignacaoNaBanca designacao) =>
         (EhTitular(designacao) && SubstituicaoDe(designacao) is null)
