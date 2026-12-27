@@ -193,6 +193,7 @@ public sealed class DefinirImportacaoDoResultadoEndpointTests(CascadingFixture f
 
     private async Task<(Guid Id, Guid Documento, Guid Fase)> SemearComOrigemEFaseAsync(OrigemCandidatos origem)
     {
+        await TiposDeAtoSeeder.SemearAsync(fixture.Factory.Services);
         await using AsyncServiceScope scope = fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext db = scope.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         bool importado = origem == OrigemCandidatos.ImportacaoExterna;
