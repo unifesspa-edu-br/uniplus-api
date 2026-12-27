@@ -207,6 +207,8 @@ public static class SelecaoDbSets
 
         public DbSet<ReaberturaDaPreAnalise> ReaberturasDaPreAnalise => contexto.Set<ReaberturaDaPreAnalise>();
 
+        public DbSet<ReenvioDaDecisaoSobreNota> ReenviosDaDecisaoSobreNota => contexto.Set<ReenvioDaDecisaoSobreNota>();
+
         public DbSet<PublicacaoDoCalculo> PublicacoesDoCalculo => contexto.Set<PublicacaoDoCalculo>();
         public DbSet<ResultadoDaAvaliacao> ResultadosDasAvaliacoes => contexto.Set<ResultadoDaAvaliacao>();
 

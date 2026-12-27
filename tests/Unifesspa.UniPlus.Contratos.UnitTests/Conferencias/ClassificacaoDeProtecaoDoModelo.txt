@@ -2919,6 +2919,13 @@ selecao.recursos_ofertados.recurso_codigo: Interno
 selecao.recursos_ofertados.recurso_nome: Interno
 selecao.recursos_ofertados.recurso_origem_id: Interno
 selecao.recursos_ofertados.updated_at: Interno
+selecao.reenvios_da_decisao_sobre_nota.causa: Interno
+selecao.reenvios_da_decisao_sobre_nota.decisao_id: Pessoal
+selecao.reenvios_da_decisao_sobre_nota.id: Interno
+selecao.reenvios_da_decisao_sobre_nota.reenviada_em: Pessoal
+selecao.reenvios_da_decisao_sobre_nota.reenviada_por_conta_id: Pessoal
+selecao.reenvios_da_decisao_sobre_nota.reenviada_por_emissor: Pessoal
+selecao.reenvios_da_decisao_sobre_nota.resultado: Interno
 selecao.reexames_de_documento.banca_id: Interno
 selecao.reexames_de_documento.concluido_em: Pessoal
 selecao.reexames_de_documento.concluido_por_conta_id: Pessoal
