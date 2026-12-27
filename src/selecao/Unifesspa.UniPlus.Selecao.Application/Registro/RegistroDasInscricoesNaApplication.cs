@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Registro;
 
+using Commands.CalculosDaClassificacao;
+
 using Microsoft.Extensions.DependencyInjection;
 
 using Services;
@@ -256,6 +258,7 @@ public static class RegistroDasInscricoesNaApplication
         services.AddScoped<GravacaoDoJulgamento>();
         services.AddScoped<LeituraDoContextoDasNotas>();
         services.AddScoped<AplicacaoDaDecisaoSobreNota>();
+        services.AddScoped<ReenvioDaDecisaoSobreNotaDoProcesso>();
         AddConteudoDoRecursoDaBanca(services);
     }
 

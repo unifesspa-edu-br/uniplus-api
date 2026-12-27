@@ -31,12 +31,26 @@ public sealed class AplicacaoDaDecisaoSobreNota(
         NotasDaDecisaoDeRecurso notas = new([], []);
         if (decisao.Sentido == SentidoDoMotivo.Favoravel)
         {
-            Result<ContextoDasNotasDaProposta> contexto = await leitura.LerAsync(julgamento.ProcessoSeletivoId, julgamento.InscricaoId, decisao.DecididaEm, ct).ConfigureAwait(false);
+            Result<ContextoDasNotasDaProposta> contexto = await LerContextoAsync(julgamento, decisao, ct).ConfigureAwait(false);
             if (contexto.IsFailure) return ResultadoDaAplicacaoDaNota.Impedida(contexto.Error!);
             if (contexto.Value!.Impedimento is { } impedimento) return ResultadoDaAplicacaoDaNota.Impedida(impedimento);
-            notas = NotasDaDecisaoDeRecurso.Apurar(julgamento, proposta, contexto.Value);
+            notas = Apurar(julgamento, proposta, contexto.Value);
         }
         repositorio.Adicionar(notas, DecisaoComNotaProcessada.Registrar(decisao.Id));
         return ResultadoDaAplicacaoDaNota.Aplicada();
+    }
+
+    private async Task<Result<ContextoDasNotasDaProposta>> LerContextoAsync(JulgamentoDeRecurso julgamento, DecisaoDeRecurso decisao, CancellationToken ct)
+    {
+        try { return await leitura.LerAsync(julgamento.ProcessoSeletivoId, julgamento.InscricaoId, decisao.DecididaEm, ct).ConfigureAwait(false); }
+        catch (KeyNotFoundException excecao) { throw new FalhaTecnicaNaAplicacaoDaNotaException(excecao); }
+    }
+
+    private static NotasDaDecisaoDeRecurso Apurar(JulgamentoDeRecurso julgamento, PropostaDoJulgamento proposta, ContextoDasNotasDaProposta contexto)
+    {
+        try { return NotasDaDecisaoDeRecurso.Apurar(julgamento, proposta, contexto); }
+        catch (KeyNotFoundException excecao) { throw new FalhaTecnicaNaAplicacaoDaNotaException(excecao); }
+        catch (ArgumentException excecao) { throw new FalhaTecnicaNaAplicacaoDaNotaException(excecao); }
+        catch (InvalidOperationException excecao) { throw new FalhaTecnicaNaAplicacaoDaNotaException(excecao); }
     }
 }
