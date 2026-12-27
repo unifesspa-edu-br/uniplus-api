@@ -10,6 +10,7 @@ using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -17,6 +18,13 @@ internal sealed class JulgamentosDeRecursoRepository(
     UniPlusDbContext context, IUniPlusEncryptionService encryption, IUniPlusBlindIndexService blindIndex) : IJulgamentosDeRecurso
 {
     private readonly ResultadoGuardadoDoJulgamento _resultado = new(encryption, blindIndex);
+
+    public Task<EnderecoDoJulgamento?> ObterEnderecoAsync(Guid processoSeletivoId, Guid julgamentoId, CancellationToken cancellationToken = default) =>
+        context.JulgamentosDeRecurso.AsNoTracking()
+            .Where(julgamento => julgamento.ProcessoSeletivoId == processoSeletivoId && julgamento.Id == julgamentoId)
+            .Select(julgamento => new EnderecoDoJulgamento(processoSeletivoId, julgamento.EtapaProcessoId != null
+                ? LugarDaDecisao.DaEtapa(julgamento.EtapaProcessoId!.Value) : LugarDaDecisao.DaFase(julgamento.TipoFaseOrigemId!.Value)))
+            .SingleOrDefaultAsync(cancellationToken);
 
     public Task AdicionarAsync(JulgamentoDeRecurso julgamento, CancellationToken cancellationToken = default)
     {
