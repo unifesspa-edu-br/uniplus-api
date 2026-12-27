@@ -12,11 +12,17 @@ using Unifesspa.UniPlus.Configuracao.Application;
 using Unifesspa.UniPlus.Infrastructure.Core.Email;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Application.Registro;
 
 internal static class FinalidadesEsperadas
 {
     public static bool ContribuidaPelaConfiguracao(string finalidade) =>
         finalidade.StartsWith("catalogo.", StringComparison.Ordinal) || finalidade == "assinantes.convite-de-aceite";
+
+    public static bool ContribuidaPelaSelecao(string finalidade) => finalidade.StartsWith("selecao.", StringComparison.Ordinal);
+
+    public static bool ContribuidaPelaAutorizacao(string finalidade) =>
+        !ContribuidaPelaConfiguracao(finalidade) && !ContribuidaPelaSelecao(finalidade);
 
     public static readonly string[] Todas =
     [
@@ -57,6 +63,8 @@ internal static class FinalidadesEsperadas
         "catalogo.protecao.aceite",
         "assinantes.convite-de-aceite",
         "instalacao.codigo",
+        "selecao.sessao-agendada",
+        "selecao.sessao-alterada",
     ];
 }
 
@@ -86,7 +94,7 @@ public sealed class CatalogoDeFinalidadesDeEmailNoHostTests(MonolitoComMailpitFi
         CatalogoDeFinalidadesDeEmail catalogo = fixture.Factory.Services.GetRequiredService<CatalogoDeFinalidadesDeEmail>();
 
         catalogo.Todas.Should().BeEquivalentTo(FinalidadesEsperadas.Todas);
-        catalogo.Todas.Should().HaveCount(37);
+        catalogo.Todas.Should().HaveCount(39);
     }
 
     [Fact]
@@ -95,13 +103,14 @@ public sealed class CatalogoDeFinalidadesDeEmailNoHostTests(MonolitoComMailpitFi
         IEnumerable<IFinalidadesDeEmailDoModulo> modulos = fixture.Factory.Services.GetServices<IFinalidadesDeEmailDoModulo>();
         ModulosEmissoresDeEmailEsperados esperados = fixture.Factory.Services.GetRequiredService<ModulosEmissoresDeEmailEsperados>();
 
-        modulos.Should().HaveCount(2);
-        esperados.Modulos.Should().BeEquivalentTo("Autorizacao", "Configuracao");
+        modulos.Should().HaveCount(3);
+        esperados.Modulos.Should().BeEquivalentTo("Autorizacao", "Configuracao", "Selecao");
         modulos.Where(m => m.Finalidades.Count > 0).Select(m => m.Modulo).Should().BeEquivalentTo(esperados.Modulos);
         modulos.Select(m => m.GetType().Assembly).Should().BeEquivalentTo(new[]
         {
             typeof(AutorizacaoApplicationServiceRegistration).Assembly,
             typeof(ConfiguracaoApplicationServiceRegistration).Assembly,
+            typeof(SelecaoApplicationServiceRegistration).Assembly,
         });
     }
 }
@@ -130,8 +139,8 @@ public sealed class CatalogoSemContribuicaoDeModuloTests
         using ServiceProvider provedor = servicos.BuildServiceProvider();
         CatalogoDeFinalidadesDeEmail catalogo = new(provedor.GetServices<IFinalidadesDeEmailDoModulo>());
 
-        catalogo.Todas.Should().BeEquivalentTo(FinalidadesEsperadas.Todas.Where(e => !FinalidadesEsperadas.ContribuidaPelaConfiguracao(e)));
-        FinalidadesEsperadas.Todas.Where(FinalidadesEsperadas.ContribuidaPelaConfiguracao)
+        catalogo.Todas.Should().BeEquivalentTo(FinalidadesEsperadas.Todas.Where(FinalidadesEsperadas.ContribuidaPelaAutorizacao));
+        FinalidadesEsperadas.Todas.Where(e => !FinalidadesEsperadas.ContribuidaPelaAutorizacao(e))
             .Should().OnlyContain(e => !catalogo.Reconhece(e));
     }
 }

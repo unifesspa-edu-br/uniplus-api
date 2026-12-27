@@ -19,6 +19,7 @@ using Services.Rascunhos.Descricoes;
 using Services.Retificacao;
 
 using Unifesspa.UniPlus.Application.Abstractions.ArquivosEnviados;
+using Unifesspa.UniPlus.Application.Abstractions.Email;
 using Unifesspa.UniPlus.Authorization.Projecao;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Commands.AtosDoProcesso;
@@ -50,7 +51,7 @@ public static class SelecaoApplicationServiceRegistration
         services.AddInscricoesDaSelecao();
         AddNotasDoEnem(services);
         AddRemocaoDeArquivosPendentesVencidos(services);
-        AddPortaDePermissao(services);
+        AddContribuicoesAosServicosComuns(services);
         services.AddBancasDaSelecao();
 
         return services;
@@ -63,8 +64,11 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<RemocaoDeArquivosPendentesVencidos>();
     }
 
-    private static void AddPortaDePermissao(IServiceCollection services) =>
+    private static void AddContribuicoesAosServicosComuns(IServiceCollection services)
+    {
         services.AddSingleton<IPortaDePermissaoPorPar, PortaDePermissaoPorPar<PermissaoSelecao>>();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IFinalidadesDeEmailDoModulo, FinalidadesDeEmailDaSelecao>());
+    }
 
     private static void AddConfiguracaoDoProcesso(IServiceCollection services)
     {
