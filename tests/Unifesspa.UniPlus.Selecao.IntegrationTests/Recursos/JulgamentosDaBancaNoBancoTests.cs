@@ -56,9 +56,8 @@ public sealed class JulgamentosDaBancaNoBancoTests(ProcessoSeletivoDbFixture fix
     {
         await using CenarioDeDesignacaoParaAutorizacao cenario = await CenarioDeDesignacaoParaAutorizacao.CriarAsync(fixture);
         Guid banca = cenario.Banca.BancaId;
-        JulgamentoDeRecurso primeiro = await RecursoEncaminhadoNoBanco.GravarAsync(cenario, banca);
-        JulgamentoDeRecurso segundo = await RecursoEncaminhadoNoBanco.GravarAsync(cenario, banca);
-        JulgamentoDeRecurso terceiro = await RecursoEncaminhadoNoBanco.GravarAsync(cenario, banca);
+        JulgamentoDeRecurso[] gravados = await GravarNaOrdemDaListaAsync(cenario, banca, 3);
+        (JulgamentoDeRecurso primeiro, JulgamentoDeRecurso segundo, JulgamentoDeRecurso terceiro) = (gravados[0], gravados[1], gravados[2]);
 
         PaginaDeJulgamentos inicio = await ListarAsync(cenario.ProcessoId, banca, limite: 2);
         PaginaDeJulgamentos fim = await ListarAsync(cenario.ProcessoId, banca, limite: 2, continuacao: inicio.Proximo);
@@ -75,8 +74,7 @@ public sealed class JulgamentosDaBancaNoBancoTests(ProcessoSeletivoDbFixture fix
     {
         await using CenarioDeDesignacaoParaAutorizacao cenario = await CenarioDeDesignacaoParaAutorizacao.CriarAsync(fixture);
         Guid banca = cenario.Banca.BancaId;
-        await RecursoEncaminhadoNoBanco.GravarAsync(cenario, banca);
-        JulgamentoDeRecurso segundo = await RecursoEncaminhadoNoBanco.GravarAsync(cenario, banca);
+        JulgamentoDeRecurso segundo = (await GravarNaOrdemDaListaAsync(cenario, banca, 2))[1];
         PaginaDeJulgamentos primeira = await ListarAsync(cenario.ProcessoId, banca, limite: 1, situacao: SituacaoDoJulgamento.ProntoParaJulgar);
         await RecursoEncaminhadoNoBanco.DecidirAsync(cenario.Contexto, segundo);
 
@@ -91,9 +89,8 @@ public sealed class JulgamentosDaBancaNoBancoTests(ProcessoSeletivoDbFixture fix
     {
         await using CenarioDeDesignacaoParaAutorizacao cenario = await CenarioDeDesignacaoParaAutorizacao.CriarAsync(fixture);
         Guid banca = cenario.Banca.BancaId;
-        JulgamentoDeRecurso primeiro = await RecursoEncaminhadoNoBanco.GravarAsync(cenario, banca);
-        JulgamentoDeRecurso segundo = await RecursoEncaminhadoNoBanco.GravarAsync(cenario, banca);
-        JulgamentoDeRecurso terceiro = await RecursoEncaminhadoNoBanco.GravarAsync(cenario, banca);
+        JulgamentoDeRecurso[] gravados = await GravarNaOrdemDaListaAsync(cenario, banca, 3);
+        (JulgamentoDeRecurso primeiro, JulgamentoDeRecurso segundo, JulgamentoDeRecurso terceiro) = (gravados[0], gravados[1], gravados[2]);
         await RecursoEncaminhadoNoBanco.DecidirAsync(cenario.Contexto, primeiro);
         await RecursoEncaminhadoNoBanco.DecidirAsync(cenario.Contexto, segundo);
         PaginaDeJulgamentos pagina = await ListarAsync(cenario.ProcessoId, banca, limite: 1, situacao: SituacaoDoJulgamento.Decidido);
@@ -102,6 +99,18 @@ public sealed class JulgamentosDaBancaNoBancoTests(ProcessoSeletivoDbFixture fix
         PaginaDeJulgamentos seguinte = await ListarAsync(cenario.ProcessoId, banca, limite: 1, continuacao: pagina.Proximo, situacao: SituacaoDoJulgamento.Decidido);
         seguinte.Itens.Should().ContainSingle().Which.Id.Should().Be(segundo.Id);
         seguinte.Proximo.Should().BeNull();
+    }
+
+    // A lista ordena pelo identificador, que não segue a ordem de criação quando dois nascem no mesmo milissegundo.
+    private static async Task<JulgamentoDeRecurso[]> GravarNaOrdemDaListaAsync(CenarioDeDesignacaoParaAutorizacao cenario, Guid banca, int quantos)
+    {
+        List<JulgamentoDeRecurso> gravados = [];
+        for (int i = 0; i < quantos; i++)
+        {
+            gravados.Add(await RecursoEncaminhadoNoBanco.GravarAsync(cenario, banca));
+        }
+
+        return [.. gravados.OrderBy(static julgamento => julgamento.Id)];
     }
 
     /// <summary>Lê em um contexto próprio e exige que nada seja decifrado nem fique rastreado.</summary>

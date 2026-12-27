@@ -22,6 +22,7 @@ internal sealed record CalculoContestado(MotivoDeDecisao Motivo, Guid[] Outras);
 internal static class CalculoContestadoDeTeste
 {
     internal const string Justificativa = "O documento fictício não atende ao item do edital.";
+    internal const string JustificativaDeOutraInscricao = "O resultado da outra inscrição tem justificativa própria.";
     internal const string ItemDescumprido = "3.8";
 
     /// <summary>Grava o cálculo com a ligação ao ato já gravado, e o parecer.</summary>
@@ -29,16 +30,16 @@ internal static class CalculoContestadoDeTeste
         IServiceProvider servicos, CenarioDaVotacaoPelaApi cenario, JulgamentoDeRecurso julgamento)
     {
         Guid[] outras = await InscreverOutrasAsync(cenario.Processo);
-        // A última inscrição do cálculo de teste é a eliminada.
-        CalculoDaClassificacao calculo = await PublicarCalculoAsync(cenario.Processo, [.. outras, julgamento.InscricaoId]);
+        CalculoDaClassificacao calculo = await PublicarCalculoAsync(cenario.Processo, [.. outras[..^1], julgamento.InscricaoId, outras[^1]]);
         MotivoDeDecisao motivo = await EscolherMotivoAsync(cenario);
-        await DarParecerAsync(servicos, cenario.Processo, calculo, (julgamento.InscricaoId, motivo.Id));
+        await DarParecerAsync(servicos, cenario.Processo, calculo, (julgamento.InscricaoId, motivo.Id), Justificativa);
+        await DarParecerAsync(servicos, cenario.Processo, calculo, (outras[^1], motivo.Id), JustificativaDeOutraInscricao);
         return new(motivo, outras);
     }
 
     private static async Task<Guid[]> InscreverOutrasAsync(CenarioDeDesignacaoParaAutorizacao processo)
     {
-        InscricaoRecord[] inscricoes = [.. Enumerable.Range(0, ResultadosDaClassificacaoDeTeste.InscricoesDaConcluida - 1)
+        InscricaoRecord[] inscricoes = [.. Enumerable.Range(0, ResultadosDaClassificacaoDeTeste.InscricoesDaConcluida)
             .Select(_ => ApoioDaUnidadeDaFaseNaVersaoVigente.InscricaoSubmetida(processo.ProcessoId, CenarioDeDesignacaoParaAutorizacao.Inicio))];
         processo.Contexto.AddRange(inscricoes.Cast<object>());
         await processo.Contexto.SaveChangesAsync();
@@ -64,7 +65,7 @@ internal static class CalculoContestadoDeTeste
         CalculoDaClassificacao.Registrar(
             OcorrenciaDoItemDoEdital.Criar(processo.ProcessoId, item, PublicacaoDoItemDoEdital.PrimeiroCiclo), 1,
             new(processo.VersaoId, edital.Avaliacao.Etapas.Single().Id, new string('b', 64)),
-            ResultadosDaClassificacaoDeTeste.Concluida(inscricoes, edital.Vagas.DistribuicaoVagas.Single().OfertaCursoOrigemId),
+            ResultadosDaClassificacaoDeTeste.ComMaisEliminadas(inscricoes, soPelaRedacao: 1, edital.Vagas.DistribuicaoVagas.Single().OfertaCursoOrigemId),
             new("conta-ficticia", "Servidora de Teste", DateTimeOffset.UtcNow.AddDays(-3)));
 
     private static async Task<MotivoDeDecisao> EscolherMotivoAsync(CenarioDaVotacaoPelaApi cenario)
@@ -76,10 +77,10 @@ internal static class CalculoContestadoDeTeste
     }
 
     private static async Task DarParecerAsync(IServiceProvider servicos, CenarioDeDesignacaoParaAutorizacao processo,
-        CalculoDaClassificacao calculo, (Guid InscricaoId, Guid MotivoId) dado)
+        CalculoDaClassificacao calculo, (Guid InscricaoId, Guid MotivoId) dado, string justificativa)
     {
         ConteudoDoParecerDaClassificacao conteudo = new(
-            dado.MotivoId, ItensDoEditalDescumpridos.Criar([ItemDescumprido], "itensDescumpridos").Value!, await CifrarAsync(servicos, Justificativa));
+            dado.MotivoId, ItensDoEditalDescumpridos.Criar([ItemDescumprido], "itensDescumpridos").Value!, await CifrarAsync(servicos, justificativa));
         ParecerDaClassificacao parecer = ParecerDaClassificacao.Registrar(
             calculo, SituacaoDaPessoaNoCalculo.DasPessoas(calculo, [dado.InscricaoId]).Single(), (await processo.BancaDaEtapaAsync()).BancaId,
             conteudo, new("conta-ficticia", "Avaliadora de Teste", DateTimeOffset.UtcNow.AddDays(-3)), substituiId: null);

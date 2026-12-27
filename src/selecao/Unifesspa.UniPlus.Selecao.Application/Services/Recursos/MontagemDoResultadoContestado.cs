@@ -35,7 +35,7 @@ public sealed class MontagemDoResultadoContestado(
             ?? throw new InvalidOperationException($"A decisão contestada do prazo {resultado.Prazo.Id} não se toma num lugar só.");
         IReadOnlyList<ResultadoPublicadoDaAvaliacao> linhas = await leitura
             .LinhasDoAtoAsync(resultado.Ato, aberto.Julgamento.InscricaoId, cancellationToken).ConfigureAwait(false);
-        if (tipo == TipoMotivoDeDecisao.AnaliseDocumental && linhas.Any(static linha => linha.Origem == OrigemDoResultadoDaAvaliacao.SemEnvio))
+        if (linhas.Any(linha => linha.RepresentaResultadoSemEnvio(tipo)))
         {
             return Result<ResultadoContestadoParaABancaDto>.Success(SemEnvio());
         }

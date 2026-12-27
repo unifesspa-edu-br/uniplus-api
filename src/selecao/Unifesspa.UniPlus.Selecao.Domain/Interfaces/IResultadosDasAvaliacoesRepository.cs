@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
+using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 
@@ -11,6 +12,10 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 public sealed record ResultadoPublicadoDaAvaliacao(
     Guid AtoId, Guid InscricaoId, OrigemDoResultadoDaAvaliacao Origem, AvaliacaoComParecerPublicado? Avaliacao)
 {
+    /// <summary>Se a falta de envio é o resultado da decisão informada.</summary>
+    public bool RepresentaResultadoSemEnvio(TipoMotivoDeDecisao tipo) =>
+        Origem == OrigemDoResultadoDaAvaliacao.SemEnvio && tipo == TipoMotivoDeDecisao.AnaliseDocumental;
+
     public override string ToString() => nameof(ResultadoPublicadoDaAvaliacao);
 }
 

@@ -43,14 +43,14 @@ public abstract class DecisoesDaPessoaNasBancas(LeituraDaPessoaNasBancas leitura
         IReadOnlyList<ResultadoPublicadoDaAvaliacao> linhas = await leitura
             .LinhasDoAtoAsync(procura.Ato, procura.InscricaoId, cancellationToken).ConfigureAwait(false);
 
-        return linhas.Any(static linha => linha.Origem == OrigemDoResultadoDaAvaliacao.SemEnvio)
-            ? DeQuemNaoEnviou(procura)
+        return linhas.FirstOrDefault(static linha => linha.Origem == OrigemDoResultadoDaAvaliacao.SemEnvio) is { } semEnvio
+            ? DeQuemNaoEnviou(procura, semEnvio)
             : await PelasBancasAsync(procura, linhas, cancellationToken).ConfigureAwait(false);
     }
 
     // Quem não concluiu o envio não foi a banca alguma: a falta é o resultado desfavorável da análise documental, e só dela.
-    private ParticipacaoNoResultado DeQuemNaoEnviou(Procura procura) =>
-        TipoDeDecisao == TipoMotivoDeDecisao.AnaliseDocumental
+    private ParticipacaoNoResultado DeQuemNaoEnviou(Procura procura, ResultadoPublicadoDaAvaliacao semEnvio) =>
+        semEnvio.RepresentaResultadoSemEnvio(TipoDeDecisao)
             ? Participou(procura, desfavoravel: true)
             : ParticipacaoNoResultado.NaoParticipou;
 
