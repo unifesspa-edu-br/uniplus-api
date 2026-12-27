@@ -6,6 +6,7 @@ using Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.Votacao;
@@ -34,10 +35,13 @@ public sealed class MontagemDaAtuacaoNoJulgamento(ConfiguracaoVigenteDoProcesso 
         EncaminhamentoDoRecurso encaminhamento = EncaminhamentoDe(julgamento);
         ConfiguracaoVigente regente = await LerRegenteAsync(julgamento.ProcessoSeletivoId, encaminhamento.VersaoRegenteId, cancellationToken).ConfigureAwait(false);
         InicioDoJulgamento inicio = (await inicios.ListarAsync([julgamento], instante, cancellationToken).ConfigureAwait(false))[julgamento.Id];
-        ImpedimentoDaBanca impedimento = (await ConferirImpedimentoAsync(bancaId, [julgamento], instante, cancellationToken)
-            .ConfigureAwait(false)).GetValueOrDefault(julgamento.Id);
-        AtuacaoNoJulgamento? atuacao = impedimento == ImpedimentoDaBanca.Nenhum && BancaQueJulga(regente.Configuracao, encaminhamento.BancaId) is { } banca
-            ? await MontarAtuacaoAsync(bancaId, banca, inicio, instante, cancellationToken).ConfigureAwait(false)
+        (IReadOnlyDictionary<Guid, ImpedimentoDaBanca> impedimentos, IReadOnlyDictionary<Guid, QuemAvaliou> avaliadores) =
+            await ConferirComQuemAvaliouAsync(bancaId, [julgamento], instante, cancellationToken).ConfigureAwait(false);
+        ImpedimentoDaBanca impedimento = impedimentos.GetValueOrDefault(julgamento.Id);
+        BancaDeclarada? banca = BancaQueJulga(regente.Configuracao, encaminhamento.BancaId);
+        AtuacaoNoJulgamento? atuacao = impedimento == ImpedimentoDaBanca.Nenhum && banca is not null
+            ? await MontarAtuacaoAsync(bancaId, banca, inicio, instante,
+                new(julgamento, encaminhamento.VersaoRegenteId, regente.Configuracao), avaliadores.GetValueOrDefault(julgamento.Id), cancellationToken).ConfigureAwait(false)
             : null;
         return new(regente.NumeroDaVersao, inicio, atuacao) { BancaImpedida = impedimento == ImpedimentoDaBanca.Impedida };
     }
@@ -48,15 +52,21 @@ public sealed class MontagemDaAtuacaoNoJulgamento(ConfiguracaoVigenteDoProcesso 
     /// decidiu. Os julgamentos precisam vir com os encaminhamentos e a decisão.
     /// </summary>
     internal async Task<IReadOnlyDictionary<Guid, ImpedimentoDaBanca>> ConferirImpedimentoAsync(
-        Guid bancaId, IReadOnlyList<JulgamentoDeRecurso> julgamentos, DateTimeOffset instante, CancellationToken cancellationToken)
+        Guid bancaId, IReadOnlyList<JulgamentoDeRecurso> julgamentos, DateTimeOffset instante, CancellationToken cancellationToken) =>
+        (await ConferirComQuemAvaliouAsync(bancaId, julgamentos, instante, cancellationToken).ConfigureAwait(false)).Impedimentos;
+
+    // Devolve também quem avaliou, para a montagem não consultar de novo no mesmo pedido.
+    private async Task<(IReadOnlyDictionary<Guid, ImpedimentoDaBanca> Impedimentos, IReadOnlyDictionary<Guid, QuemAvaliou> Avaliadores)>
+        ConferirComQuemAvaliouAsync(
+            Guid bancaId, IReadOnlyList<JulgamentoDeRecurso> julgamentos, DateTimeOffset instante, CancellationToken cancellationToken)
     {
         List<DecisaoAConferir> queDeclaram = await ComImpedimentoDeclaradoAsync(julgamentos, cancellationToken).ConfigureAwait(false);
-        if (queDeclaram.Count == 0) { return new Dictionary<Guid, ImpedimentoDaBanca>(); }
+        if (queDeclaram.Count == 0) { return (new Dictionary<Guid, ImpedimentoDaBanca>(), new Dictionary<Guid, QuemAvaliou>()); }
 
         IReadOnlyDictionary<Guid, QuemAvaliou> quem = await quemAvaliou.ObterAsync(queDeclaram, cancellationToken).ConfigureAwait(false);
         LugaresDaBanca lugares = await LerLugaresAsync(bancaId, instante, cancellationToken).ConfigureAwait(false);
-        return queDeclaram.ToDictionary(
-            static decisao => decisao.Julgamento.Id, decisao => Impedimento(quem[decisao.Julgamento.Id], lugares));
+        return (queDeclaram.ToDictionary(
+            static decisao => decisao.Julgamento.Id, decisao => Impedimento(quem[decisao.Julgamento.Id], lugares)), quem);
     }
 
     /// <summary>
@@ -107,6 +117,27 @@ public sealed class MontagemDaAtuacaoNoJulgamento(ConfiguracaoVigenteDoProcesso 
 
     private PessoaDaBanca QuemAtua() => GravacaoDaComposicao.Autor(usuario, usuario.NomeCompleto);
 
+    private async Task<AtuacaoNoJulgamento> CompletarAtribuicaoAsync(AtuacaoNoJulgamento atuacao, DecisaoAConferir decisao,
+        BancaDeclarada banca, QuemAvaliou? avaliadores, CancellationToken cancellationToken)
+    {
+        CriterioDeAtribuicaoDoRecurso? criterio = banca.CriterioDeAtribuicaoDoRecurso;
+        bool chamada = decisao.Julgamento.ChamadaId is not null;
+        ParecerDaDecisaoContestada parecer = criterio == CriterioDeAtribuicaoDoRecurso.QuemAvaliou || (criterio is null && chamada)
+            ? (await quemAvaliou.UltimoParecerAsync([decisao], cancellationToken).ConfigureAwait(false))[decisao.Julgamento.Id]
+            : ParecerDaDecisaoContestada.Desconhecido;
+        if (criterio == CriterioDeAtribuicaoDoRecurso.SomenteOutroAvaliador && avaliadores is null)
+        {
+            avaliadores = (await quemAvaliou.ObterAsync([decisao], cancellationToken).ConfigureAwait(false))[decisao.Julgamento.Id];
+        }
+        return atuacao with
+        {
+            Criterio = criterio,
+            PresidenciaPodeRedesignarRecurso = banca.PresidenciaPodeRedesignarRecurso,
+            QuemAvaliou = avaliadores ?? QuemAvaliou.Desconhecido,
+            Reserva = ReservaDoRecurso.Calcular(criterio, chamada, banca.Id, parecer, atuacao.NaVotacao.Lugares)
+        };
+    }
+
     private static EncaminhamentoDoRecurso EncaminhamentoDe(JulgamentoDeRecurso julgamento) =>
         julgamento.EncaminhamentoAtual
             ?? throw new InvalidOperationException($"O julgamento {julgamento.Id} não foi encaminhado a uma banca.");
@@ -147,16 +178,16 @@ public sealed class MontagemDaAtuacaoNoJulgamento(ConfiguracaoVigenteDoProcesso 
     };
 
     private async Task<AtuacaoNoJulgamento> MontarAtuacaoAsync(
-        Guid bancaId, BancaDeclarada banca, InicioDoJulgamento inicio, DateTimeOffset instante, CancellationToken cancellationToken)
+        Guid bancaId, BancaDeclarada banca, InicioDoJulgamento inicio, DateTimeOffset instante, DecisaoAConferir decisao,
+        QuemAvaliou? avaliadores, CancellationToken cancellationToken)
     {
         PessoaDaBanca pessoa = QuemAtua();
         LugaresDaBanca lugares = await LerLugaresAsync(bancaId, instante, cancellationToken).ConfigureAwait(false);
         AtuacaoNoJulgamento atuacao = new(new(pessoa, lugares, banca.Regra!, instante), inicio) { Distribuicao = banca.Distribuicao };
-        return atuacao.UmaSoPessoaDecide
-            ? atuacao with
-            {
-                DesignacaoDeQuemAtuaId = await ObterDesignacaoDeQuemAtuaAsync(bancaId, instante, cancellationToken).ConfigureAwait(false),
-            }
+        if (!atuacao.UmaSoPessoaDecide) { return atuacao; }
+        atuacao = atuacao with { DesignacaoDeQuemAtuaId = await ObterDesignacaoDeQuemAtuaAsync(bancaId, instante, cancellationToken).ConfigureAwait(false) };
+        return decisao.Julgamento.Decisao is null
+            ? await CompletarAtribuicaoAsync(atuacao, decisao, banca, avaliadores, cancellationToken).ConfigureAwait(false)
             : atuacao;
     }
 
