@@ -1,14 +1,13 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.Recursos;
 
 using AwesomeAssertions;
-
 using Microsoft.EntityFrameworkCore;
-
 using Unifesspa.UniPlus.Application.Abstractions.Persistence;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes;
 
 using static Unifesspa.UniPlus.Selecao.Domain.Enums.SentidoDoMotivo;
@@ -127,7 +126,7 @@ public sealed class FormaDoResultadoNoBancoTests(InscricaoDbFixture fixture) : I
     private static async Task GravarVotoAsync(CenarioDoJulgamentoEmCurso cenario, Guid id, DesignacaoNaBanca pessoa, Guid votoId, SentidoDoMotivo sentido)
     {
         await using UniPlusDbContext contexto = cenario.CriarContexto();
-        var repositorio = cenario.Repositorio(contexto);
+        JulgamentosDeRecursoRepository repositorio = cenario.Repositorio(contexto);
         JulgamentoDeRecurso julgamento = await cenario.ObterAsync(repositorio, id);
         cenario.Votar(julgamento, pessoa, sentido);
         VotoDoJulgamento voto = julgamento.PropostaAtual!.Votos.Single(voto => voto.OrdemDeRegistro == 0);

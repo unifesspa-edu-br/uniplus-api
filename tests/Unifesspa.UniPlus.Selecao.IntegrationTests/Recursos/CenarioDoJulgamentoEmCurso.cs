@@ -163,9 +163,8 @@ internal sealed class CenarioDoJulgamentoEmCurso
 
     internal void DecidirPorFaltaDeEnvio(JulgamentoDeRecurso julgamento, MotivoDeDecisao motivo)
     {
-        MotivoDeDecisaoDoProcesso escolhido = MotivoDeDecisaoDoProcesso.Copiar(
-            julgamento.ProcessoSeletivoId, julgamento.Contestada.Lugar, motivo, 1, null);
-        Aceito(julgamento.Decidir(Atuacao(Presidencia), new(julgamento.PropostaAtual!.Id, null, Justificativa),
+        MotivoDeDecisaoDoProcesso escolhido = MotivoFicticioDeTeste.EscolhidoPara(julgamento, motivo);
+        Aceito(julgamento.Decidir(Atuacao(Presidencia), new(julgamento.PropostaAtual!.Id, null, Justificativa) { Sentido = SentidoDoMotivo.Desfavoravel },
             new([escolhido], true), JustificativaCifrada));
     }
 
