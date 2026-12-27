@@ -6,6 +6,7 @@ public static class JulgamentoDeRecursoErrorCodes
     public const string DeliberacaoNaoSuportada = "uniplus.selecao.recurso.deliberacao_nao_suportada";
     public const string BancaSemVotacao = "uniplus.selecao.recurso.banca_sem_votacao";
     public const string PrazoEmCurso = "uniplus.selecao.recurso.prazo_em_curso";
+    public const string ReexamePendente = "uniplus.selecao.recurso.reexame_pendente";
     public const string VotoSemProposta = "uniplus.selecao.recurso.voto_sem_proposta";
     public const string PropostaMudou = "uniplus.selecao.recurso.proposta_mudou";
     public const string VotacaoEncerrada = "uniplus.selecao.recurso.votacao_encerrada";

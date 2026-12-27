@@ -172,7 +172,7 @@ internal sealed class CenarioDaVotacaoPelaApi : IAsyncDisposable
     {
         DateTimeOffset agora = DateTimeOffset.UtcNow;
         AtuacaoNoJulgamento atuacao = new(new(Presidencia.Pessoa, LugaresDaBanca.Em(new(Banca.BancaId, [Presidencia], []), agora),
-            CenarioDoJulgamentoEmCurso.Regra(), Instante: agora), FimDoPrazo: agora);
+            CenarioDoJulgamentoEmCurso.Regra(), Instante: agora), new(agora, DocumentosPorConcluir: 0));
         return (await GravarAsync(julgamento => julgamento.Propor(atuacao).ValorEsperado())).Id;
     }
 

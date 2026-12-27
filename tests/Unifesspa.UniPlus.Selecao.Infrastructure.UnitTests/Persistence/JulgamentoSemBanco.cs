@@ -43,7 +43,7 @@ internal sealed class JulgamentoSemBanco : IDisposable
 
     /// <summary>De quem registra a proposta, ela guarda a pessoa e o instante; a banca e a regra não entram.</summary>
     internal static AtuacaoNoJulgamento Presidencia => new(
-        new(Pessoa, LugaresDaBanca.Em(new(Banca, [], []), Instante), Regra(), Instante), Instante);
+        new(Pessoa, LugaresDaBanca.Em(new(Banca, [], []), Instante), Regra(), Instante), new(Instante, DocumentosPorConcluir: 0));
 
     internal UniPlusDbContext Contexto { get; } = ModeloDaSelecao.ContextoSemBanco();
     internal JulgamentosDeRecursoRepository Repositorio { get; }

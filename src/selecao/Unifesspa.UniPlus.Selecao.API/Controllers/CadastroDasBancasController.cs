@@ -172,7 +172,10 @@ public sealed class CadastroDasBancasController(ICommandBus comandos, IDomainErr
         DefinirParametrosAsync(new(processoSeletivoId, faseId, etapaId, bancaDeclaradaId), pedido, ifMatch, cancellationToken);
 
     /// <summary>Encerra uma banca da fase, que deixa de receber pessoas e de aceitar mudança.</summary>
-    /// <remarks>Vale para a banca do edital e para a que a unidade cadastrou. É recusado enquanto alguma pessoa da banca não tem resultado.</remarks>
+    /// <remarks>
+    /// Vale para a banca do edital e para a que a unidade cadastrou. É recusado enquanto a banca tem pessoa sem resultado, julgamento
+    /// de recurso sem decisão ou reexame de recurso sem conclusão.
+    /// </remarks>
     [HttpPost("bancas/{bancaId:guid}/encerramento")]
     [EndpointName("EncerrarBancaDaFase")]
     [VendorMediaType(Resource = "encerramento-da-banca", Versions = [1])]

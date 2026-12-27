@@ -32,7 +32,8 @@ public sealed class JulgamentosDeRecursoDaBancaController(ICommandBus commandBus
     /// <summary>
     /// Lista os julgamentos de recurso encaminhados à banca, decididos ou não, ordenados pelo identificador, com o número da
     /// inscrição, o nome de quem recorreu e a análise contestada; cada inscrição exibida fica registrada. O julgamento que foi
-    /// encaminhado depois a outra banca sai da lista desta. O filtro por situação vale no instante da primeira página, que as
+    /// encaminhado depois a outra banca sai da lista desta, e o que aguarda o reexame de documento reenviado no recurso não aparece
+    /// até o reexame terminar. O filtro por situação vale no instante da primeira página, que as
     /// páginas seguintes mantêm; com <c>include_total=true</c>, o total vem em <c>X-Total-Count</c>.
     /// </summary>
     /// <param name="processoSeletivoId">O processo seletivo.</param>

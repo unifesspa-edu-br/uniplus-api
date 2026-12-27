@@ -76,15 +76,26 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
         return _recursos.Max(recurso => prazoDasDecisoes[recurso.DecisaoRecorridaId].FimExclusivo);
     }
 
+    /// <summary>De que depende a banca começar: o prazo e o reexame de todos os recursos que o julgamento reúne.</summary>
+    /// <param name="prazoDasDecisoes">O prazo de cada decisão recorrida, pelo identificador dela.</param>
+    /// <param name="porConcluir">
+    /// Quantos documentos o recurso de cada decisão recorrida tem por reexaminar; a decisão sem nenhum pode ficar de fora.
+    /// </param>
+    public InicioDoJulgamento InicioCom(
+        IReadOnlyDictionary<Guid, PrazoDaDecisaoRecorrida> prazoDasDecisoes, IReadOnlyDictionary<Guid, int> porConcluir) =>
+        new(FimDoPrazo(prazoDasDecisoes), _recursos.Sum(recurso => porConcluir.GetValueOrDefault(recurso.DecisaoRecorridaId)));
+
     /// <summary>
     /// A situação no instante informado. O fim do prazo é exclusivo: no próprio instante dele o prazo já terminou.
     /// </summary>
-    /// <param name="fimDoPrazo">O maior fim de prazo entre os recursos que o julgamento reúne.</param>
+    /// <param name="inicio">O prazo e o reexame dos recursos que o julgamento reúne.</param>
     /// <param name="instante">O momento da consulta.</param>
-    public SituacaoDoJulgamento SituacaoEm(DateTimeOffset fimDoPrazo, DateTimeOffset instante)
+    public SituacaoDoJulgamento SituacaoEm(InicioDoJulgamento inicio, DateTimeOffset instante)
     {
+        ArgumentNullException.ThrowIfNull(inicio);
         if (Decisao is not null) { return SituacaoDoJulgamento.Decidido; }
-        return instante < fimDoPrazo ? SituacaoDoJulgamento.AguardandoFimDoPrazo : SituacaoDoJulgamento.ProntoParaJulgar;
+        if (instante < inicio.FimDoPrazo) { return SituacaoDoJulgamento.AguardandoFimDoPrazo; }
+        return inicio.DocumentosPorConcluir > 0 ? SituacaoDoJulgamento.AguardandoReexame : SituacaoDoJulgamento.ProntoParaJulgar;
     }
 
     private JulgamentoDeRecurso() { }
@@ -224,7 +235,7 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
     {
         ArgumentNullException.ThrowIfNull(atuacao);
         List<FieldError> recusas = RecusasNaBanca(atuacao.NaVotacao.Lugares.BancaId, () =>
-            [.. atuacao.RecusasDoPrazo(), .. RecusasDeQuemNaoEstaCom(atuacao), .. RecusasDaConclusao(), .. RecusasDaPropostaNova()]);
+            [.. atuacao.RecusasDoInicio(), .. RecusasDeQuemNaoEstaCom(atuacao), .. RecusasDaConclusao(), .. RecusasDaPropostaNova()]);
         if (recusas.Count > 0) { return Result<PropostaDoJulgamento>.ValidationFailure(recusas); }
         PropostaDoJulgamento proposta = PropostaDoJulgamento.Criar(Id, EncaminhamentoAtual!.Id, _propostas.Count + 1,
             MelhoraPelaSituacao.Basta(TipoDeDecisao),
@@ -307,7 +318,7 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
         ArgumentNullException.ThrowIfNull(atuacao);
         return RecusasNaBanca(atuacao.NaVotacao.Lugares.BancaId, () =>
         [
-            .. atuacao.RecusasDoPrazo(),
+            .. atuacao.RecusasDoInicio(),
             .. RecusasDeQuemNaoEstaCom(atuacao),
             .. RecusasDaConclusao(),
             .. RecusasDaProposta(propostaId),
@@ -337,7 +348,7 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
         ArgumentNullException.ThrowIfNull(motivos);
         return RecusasNaBanca(atuacao.NaVotacao.Lugares.BancaId, () =>
         [
-            .. atuacao.RecusasDoPrazo(),
+            .. atuacao.RecusasDoInicio(),
             .. RecusasDeQuemNaoEstaCom(atuacao),
             .. RecusasDaConclusao(),
             .. RecusasDaProposta(pedido.PropostaId),
@@ -425,7 +436,7 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
         RecusasNaVotacao(atuacao, () =>
         [
             .. RecusasDoSentido(sentido),
-            .. atuacao.RecusasDoPrazo(),
+            .. atuacao.RecusasDoInicio(),
             .. atuacao.NaVotacao.RecusasDaBancaIncompleta(),
             .. RecusasSemLugar(LugarDeQuemVota(atuacao.NaVotacao, propostaId)),
             .. RecusasDaConclusao(),
@@ -443,7 +454,7 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
     private List<FieldError> RecusasDoEncerramento(AtuacaoNoJulgamento atuacao, Guid propostaId, ResultadoDaContagem? contagem) =>
         RecusasNaVotacao(atuacao, () =>
         [
-            .. atuacao.RecusasDoPrazo(),
+            .. atuacao.RecusasDoInicio(),
             .. atuacao.NaVotacao.RecusasDaBancaIncompleta(),
             .. RecusasDaConclusao(),
             .. RecusasDaProposta(propostaId),

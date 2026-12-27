@@ -69,9 +69,26 @@ public static class CadastroDaBancaErrors
     public static DomainError AnaliseSemEntrevista() => new(CadastroDaBancaErrorCodes.AnaliseSemEntrevista,
         "O edital não declara entrevista para esta análise.");
 
+    /// <summary>A recusa que diz o que a banca ainda tem por fazer; ao menos uma das quantidades é maior que zero.</summary>
     /// <param name="pessoasSemResultado">Quantas pessoas a banca recebeu e ainda não têm o resultado dela.</param>
-    public static DomainError BancaComPendencias(int pessoasSemResultado) => new(CadastroDaBancaErrorCodes.BancaComPendencias,
-        pessoasSemResultado == 1 ? "A banca ainda tem 1 pessoa sem resultado." : $"A banca ainda tem {pessoasSemResultado} pessoas sem resultado.");
+    /// <param name="julgamentosSemDecisao">Quantos julgamentos de recurso estão na banca sem decisão.</param>
+    /// <param name="reexamesSemConclusao">Quantos recursos têm documento que a banca ainda não reexaminou.</param>
+    public static DomainError BancaComPendencias(int pessoasSemResultado, int julgamentosSemDecisao, int reexamesSemConclusao)
+    {
+        string[] pendencias =
+        [
+            .. Pendencia(pessoasSemResultado, "pessoa sem resultado", "pessoas sem resultado"),
+            .. Pendencia(julgamentosSemDecisao, "julgamento de recurso sem decisão", "julgamentos de recurso sem decisão"),
+            .. Pendencia(reexamesSemConclusao, "reexame de recurso sem conclusão", "reexames de recurso sem conclusão"),
+        ];
+        return new(CadastroDaBancaErrorCodes.BancaComPendencias, $"A banca ainda tem {Enumerar(pendencias)}.");
+    }
+
+    private static IEnumerable<string> Pendencia(int quantidade, string uma, string varias) =>
+        quantidade == 0 ? [] : [$"{quantidade} {(quantidade == 1 ? uma : varias)}"];
+
+    private static string Enumerar(string[] itens) =>
+        itens.Length == 1 ? itens[0] : $"{string.Join(", ", itens[..^1])} e {itens[^1]}";
 
     public static DomainError RevisaoNaoInformada() => new(CadastroDaBancaErrorCodes.RevisaoNaoInformada, "Recarregue a página e tente de novo.");
 

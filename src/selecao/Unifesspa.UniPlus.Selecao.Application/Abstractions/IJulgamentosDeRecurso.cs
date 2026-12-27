@@ -75,14 +75,19 @@ public interface IJulgamentosDeRecurso
         Guid processoSeletivoId, Guid inscricaoId, DecisaoContestada contestada, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Quantos julgamentos do processo estão na banca, pelo último encaminhamento, ainda sem decisão. Nada é decifrado.
+    /// </summary>
+    Task<int> ContarSemDecisaoNaBancaAsync(Guid processoSeletivoId, Guid bancaId, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// As bancas que têm recurso do processo a julgar: a do último encaminhamento de cada julgamento ainda sem decisão. Lê só
     /// identificadores e pode ser chamada antes de conferir a autorização.
     /// </summary>
     Task<IReadOnlySet<Guid>> ListarBancasComRecursoPendenteAsync(Guid processoSeletivoId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Todos os julgamentos do processo, decididos ou não, cujo último encaminhamento é da banca, só com os encaminhamentos e a
-    /// decisão que os conclui. Nada é decifrado nem fica rastreado.
+    /// Todos os julgamentos do processo, decididos ou não, cujo último encaminhamento é da banca, só com os recursos que cada um
+    /// reúne, os encaminhamentos e a decisão que o conclui. Nada é decifrado nem fica rastreado.
     /// </summary>
     Task<IReadOnlyList<JulgamentoDeRecurso>> ListarEncaminhadosABancaAsync(
         Guid processoSeletivoId, Guid bancaId, CancellationToken cancellationToken = default);

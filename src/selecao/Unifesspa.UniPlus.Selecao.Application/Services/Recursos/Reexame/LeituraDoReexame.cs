@@ -63,8 +63,7 @@ public sealed record ReexameLido
     /// <summary>O número do arquivo, o mesmo que a pessoa vê no recurso dela.</summary>
     internal string RotuloDe(ArquivoDaApresentacao arquivo) => Enviados.RotuloDe(arquivo);
 
-    internal bool TemPendencia => Documentos.Any(static documento =>
-        documento.Situacao is SituacaoDoDocumentoNoReexame.Pendente or SituacaoDoDocumentoNoReexame.AguardandoVerificacao);
+    internal bool TemPendencia => Documentos.Any(static documento => documento.PorConcluir);
 }
 
 /// <summary>

@@ -164,7 +164,8 @@ internal sealed class CenarioDoJulgamentoEmCurso
     private AtuacaoNoJulgamento Atuacao(DesignacaoNaBanca quem)
     {
         ComposicaoDaBanca composicao = new(BancaId, [Presidencia, Vice, Integrante], []);
-        return new(new(quem.Pessoa, LugaresDaBanca.Em(composicao, FimDoPrazo), Regra(), Instante: FimDoPrazo), FimDoPrazo);
+        return new(new(quem.Pessoa, LugaresDaBanca.Em(composicao, FimDoPrazo), Regra(), Instante: FimDoPrazo),
+            new(FimDoPrazo, DocumentosPorConcluir: 0));
     }
 
     internal static RegraDeDeliberacao Regra() => RegraDeDeliberacao.Criar(new(

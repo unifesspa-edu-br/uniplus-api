@@ -53,6 +53,7 @@ internal sealed class CenarioDaBancaQueJulga
     internal const int NumeroDaChamada = 2;
 
     private readonly Dictionary<Guid, PrazoDaDecisaoRecorrida> _prazoDasDecisoes = [];
+    private readonly Dictionary<Guid, int> _porConcluir = [];
 
     internal CenarioDaBancaQueJulga(byte[]? edital = null, IRegistroCodecsEnvelope? leituraDoEdital = null,
         TipoMotivoDeDecisao tipo = TipoMotivoDeDecisao.Classificacao, DecisaoContestada? contestada = null)
@@ -65,7 +66,7 @@ internal sealed class CenarioDaBancaQueJulga
         Ato = new(VersaoRegente.Id, new UnidadeDaFase(Guid.CreateVersion7(), Guid.CreateVersion7()), Guid.CreateVersion7(),
             VinculosDaBanca.From(Guid.CreateVersion7(), BancaId, null, VersaoRegente.Id).Value!);
         ReceberEEncaminhar();
-        Montagem = new(new ConfiguracaoVigenteDoProcesso(Processos, leituraDoEdital ?? new EnvelopeCodec()), Prazos, Composicoes,
+        Montagem = new(new ConfiguracaoVigenteDoProcesso(Processos, leituraDoEdital ?? new EnvelopeCodec()), Inicios, Composicoes,
             Designacoes, Motivos, Usuario, new QuemAvaliouAPessoa(Avaliacoes, Resultados, Convocacoes));
         ResponderPeloCifrador();
         ResponderAsLeituras();
@@ -113,7 +114,7 @@ internal sealed class CenarioDaBancaQueJulga
     internal AtoAutorizadoDaBanca Ato { get; set; }
     internal MontagemDaAtuacaoNoJulgamento Montagem { get; }
     internal AcessoAoJulgamentoDaBanca AcessoAoJulgamento =>
-        new(Acesso, new AcessoAsInscricoesExibidas(Acesso), Julgamentos, Montagem);
+        new(Acesso, new AcessoAsInscricoesExibidas(Acesso), Julgamentos, Montagem, Inicios);
     internal DadosProtegidosDoJulgamento Protegidos => new(Numeros, Identificacao, Chamadas, Montagem, Cifrador);
     internal INumerosDasInscricoes Numeros { get; } = Substitute.For<INumerosDasInscricoes>();
     internal IIdentificacaoDasInscricoes Identificacao { get; } = Substitute.For<IIdentificacaoDasInscricoes>();
@@ -125,6 +126,8 @@ internal sealed class CenarioDaBancaQueJulga
     internal IComposicaoDaBancaRepository Composicoes { get; } = Substitute.For<IComposicaoDaBancaRepository>();
     internal IJulgamentosDeRecurso Julgamentos { get; } = Substitute.For<IJulgamentosDeRecurso>();
     internal IPrazoDeRecursoRepository Prazos { get; } = Substitute.For<IPrazoDeRecursoRepository>();
+    internal IReexamesDosRecursos Reexames { get; } = Substitute.For<IReexamesDosRecursos>();
+    private InicioDosJulgamentos Inicios => new(Prazos, Reexames);
     internal IMotivoDeDecisaoDoProcessoRepository Motivos { get; } = Substitute.For<IMotivoDeDecisaoDoProcessoRepository>();
     internal IVerificadorDeAcesso Acesso { get; } = Substitute.For<IVerificadorDeAcesso>();
     internal IUnitOfWork UnidadeDeTrabalho { get; } = Substitute.For<IUnitOfWork>();
@@ -258,21 +261,35 @@ internal sealed class CenarioDaBancaQueJulga
         Acesso.PodeAsync(permissao.Requisito, Arg.Any<ResourceContext?>(), Arg.Any<CancellationToken>()).Returns(ResultadoDoAcesso.Negado);
     }
 
-    /// <summary>Reúne ao julgamento um recurso cujo prazo termina no instante informado.</summary>
-    internal void Receber(DateTimeOffset fimDoPrazo)
+    /// <summary>Reúne ao julgamento, o do cenário se outro não for dado, um recurso cujo prazo termina no instante informado.</summary>
+    internal void Receber(DateTimeOffset fimDoPrazo, JulgamentoDeRecurso? julgamento = null)
     {
-        DecisaoContestadaNoRecurso recorrida = DecisaoRecorridaDeTeste.Do(Julgamento);
+        JulgamentoDeRecurso destino = julgamento ?? Julgamento;
+        DecisaoContestadaNoRecurso recorrida = DecisaoRecorridaDeTeste.Do(destino);
         _prazoDasDecisoes[recorrida.Id] = new(fimDoPrazo, VersaoRegente.Id);
-        Julgamento.Receber(recorrida);
+        destino.Receber(recorrida);
     }
+
+    /// <summary>Deixa um documento reenviado por reexaminar em cada recurso do julgamento informado ou no do cenário.</summary>
+    internal void AguardarReexame(JulgamentoDeRecurso? julgamento = null)
+    {
+        foreach (RecursoDoJulgamento recurso in (julgamento ?? Julgamento).Recursos)
+        {
+            _porConcluir[recurso.DecisaoRecorridaId] = 1;
+        }
+    }
+
+    internal void ConcluirReexame() => _porConcluir.Clear();
 
     /// <summary>Registra a proposta direto no julgamento, sem passar pelo comando.</summary>
     internal PropostaDoJulgamento Propor() => Julgamento.Propor(new(
-        new(Presidencia.Pessoa, Banca.LugaresNoDia(2), JulgamentoDecididoDeTeste.Regra(), BancaDeTeste.Dia(2)), FimDoPrazo)).ValorEsperado();
+        new(Presidencia.Pessoa, Banca.LugaresNoDia(2), JulgamentoDecididoDeTeste.Regra(), BancaDeTeste.Dia(2)),
+        new(FimDoPrazo, DocumentosPorConcluir: 0))).ValorEsperado();
 
     /// <summary>Entrega o recurso à pessoa direto no julgamento, sem passar pelo comando.</summary>
     internal AtribuicaoDoJulgamento Entregar(DesignacaoNaBanca quem) => Julgamento.Assumir(new(
-        new(quem.Pessoa, Banca.LugaresNoDia(2), RegraDeUmaSoPessoa(), BancaDeTeste.Dia(2)), FimDoPrazo)
+        new(quem.Pessoa, Banca.LugaresNoDia(2), RegraDeUmaSoPessoa(), BancaDeTeste.Dia(2)),
+        new(FimDoPrazo, DocumentosPorConcluir: 0))
     {
         DesignacaoDeQuemAtuaId = quem.Id,
         Distribuicao = DistribuicaoDosCadastrosDaBanca.Criar(null, "ESCOLHA_DO_AVALIADOR", "banca").ValorEsperado(),
@@ -377,6 +394,8 @@ internal sealed class CenarioDaBancaQueJulga
         Prazos.ObterPrazosDasDecisoesAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns(_prazoDasDecisoes);
         Composicoes.ObterDaBancaAsync(BancaId, Arg.Any<CancellationToken>()).Returns(_ => Banca.Composicao);
         Motivos.ListarDaVersaoPublicadaAsync(processoId, VersaoRegente.NumeroVersao, Arg.Any<CancellationToken>()).Returns([]);
+        Reexames.ContarPorConcluirAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
+            .Returns(_porConcluir);
         ResponderPelasDesignacoes();
         ResponderPelaInscricao();
     }

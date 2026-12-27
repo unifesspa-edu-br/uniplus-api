@@ -117,12 +117,12 @@ public sealed class DecisaoPorUmaSoPessoaEndpointTests(CascadingFixture fixture)
         await cenario.PropostaRegistradaAsync(cenario.Integrante);
     }
 
-    [Fact(DisplayName = "Quem substitui a presidência passa o recurso enquanto a substitui")]
-    public async Task SubstitutoDaPresidencia_PassaORecurso()
+    [Fact(DisplayName = "Quem substitui a vice-presidência passa o recurso enquanto a substitui")]
+    public async Task SubstitutoDaVicePresidencia_PassaORecurso()
     {
         await using CenarioDaVotacaoPelaApi cenario = await CriarAsync(fixture, UmaSoPessoaDecide(), TipoMotivoDeDecisao.AnaliseDocumental);
         DesignacaoNaBanca suplente = await cenario.DesignarAsync(FuncaoNaBanca.Integrante, TitularidadeNaBanca.Suplente);
-        await cenario.SubstituirAsync(cenario.Presidencia, suplente);
+        await cenario.SubstituirAsync(cenario.Vice, suplente);
 
         await LerAsync(cenario.AtribuirAsync(suplente, cenario.Integrante.Id), HttpStatusCode.Created);
 

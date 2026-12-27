@@ -16,6 +16,7 @@ internal static class ErrosDoJulgamentoDeRecurso
         new(JulgamentoDeRecursoErrorCodes.DeliberacaoNaoSuportada, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, JulgamentoDeRecursoErrorCodes.DeliberacaoNaoSuportada, "Forma de decisão ainda não disponível")),
         new(JulgamentoDeRecursoErrorCodes.BancaSemVotacao, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, JulgamentoDeRecursoErrorCodes.BancaSemVotacao, "Banca sem votação")),
         new(JulgamentoDeRecursoErrorCodes.PrazoEmCurso, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, JulgamentoDeRecursoErrorCodes.PrazoEmCurso, "Prazo de recurso em curso")),
+        new(JulgamentoDeRecursoErrorCodes.ReexamePendente, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, JulgamentoDeRecursoErrorCodes.ReexamePendente, "Reexame de documento pendente")),
         new(JulgamentoDeRecursoErrorCodes.JulgamentoConcluido, new DomainErrorMapping(StatusCodes.Status409Conflict, JulgamentoDeRecursoErrorCodes.JulgamentoConcluido, "Julgamento já decidido")),
         new(JulgamentoDeRecursoErrorCodes.VotoSemProposta, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, JulgamentoDeRecursoErrorCodes.VotoSemProposta, "Julgamento sem proposta")),
         new(JulgamentoDeRecursoErrorCodes.PropostaMudou, new DomainErrorMapping(StatusCodes.Status409Conflict, JulgamentoDeRecursoErrorCodes.PropostaMudou, "A proposta mudou")),

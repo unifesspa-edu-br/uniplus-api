@@ -23,7 +23,7 @@ public sealed class EncerrarBancaCommandHandlerTests
 
     private readonly CenarioDoCadastroDasBancas _cenario = new();
 
-    [Fact(DisplayName = "As recusas saem na ordem: permissão, banca, banca já encerrada e pessoas sem resultado")]
+    [Fact(DisplayName = "As recusas saem na ordem: permissão, banca, banca já encerrada e trabalho por fazer")]
     public async Task Encerrar_CorrigindoUmaRecusaPorVez_SegueAOrdem()
     {
         List<string[]> recusas = await TentarCorrigindoUmaRecusaPorVezAsync();
@@ -43,6 +43,37 @@ public sealed class EncerrarBancaCommandHandlerTests
         recusa.Error!.Message.Should().Be(mensagem);
         _cenario.Processo.Cadastros.Gravados.Should().BeEmpty();
         _cenario.Processo.Roteiro.Should().NotContain("salva");
+    }
+
+    [Theory(DisplayName = "O julgamento sem decisão e o reexame sem conclusão também impedem o encerramento, e nada é gravado")]
+    [InlineData(1, 0, "A banca ainda tem 1 julgamento de recurso sem decisão.")]
+    [InlineData(4, 0, "A banca ainda tem 4 julgamentos de recurso sem decisão.")]
+    [InlineData(0, 1, "A banca ainda tem 1 reexame de recurso sem conclusão.")]
+    [InlineData(0, 3, "A banca ainda tem 3 reexames de recurso sem conclusão.")]
+    public async Task Encerrar_ComRecursoPorFazer_Recusa(int julgamentos, int reexames, string mensagem)
+    {
+        _cenario.DeixarSemDecisao(_cenario.Documental, julgamentos);
+        _cenario.DeixarSemReexame(_cenario.Documental, reexames);
+
+        Result recusa = await _cenario.Encerrar(_cenario.Documental);
+
+        (recusa.Error!.Code, recusa.Error.Message).Should().Be((CadastroDaBancaErrorCodes.BancaComPendencias, mensagem));
+        _cenario.Processo.Cadastros.Gravados.Should().BeEmpty();
+        _cenario.Processo.Roteiro.Should().NotContain("salva");
+    }
+
+    [Theory(DisplayName = "Uma só recusa diz cada quantidade em separado")]
+    [InlineData(2, 1, 0, "A banca ainda tem 2 pessoas sem resultado e 1 julgamento de recurso sem decisão.")]
+    [InlineData(1, 2, 3, "A banca ainda tem 1 pessoa sem resultado, 2 julgamentos de recurso sem decisão e 3 reexames de recurso sem conclusão.")]
+    public async Task Encerrar_ComVariasPendencias_DizCadaUma(int pessoas, int julgamentos, int reexames, string mensagem)
+    {
+        _cenario.DeixarSemResultado(_cenario.Documental, pessoas);
+        _cenario.DeixarSemDecisao(_cenario.Documental, julgamentos);
+        _cenario.DeixarSemReexame(_cenario.Documental, reexames);
+
+        Result recusa = await _cenario.Encerrar(_cenario.Documental);
+
+        recusa.Errors.Should().ContainSingle().Which.Error.Message.Should().Be(mensagem);
     }
 
     [Fact(DisplayName = "A banca do edital também se encerra, com quem encerrou e quando, depois de bloqueada")]

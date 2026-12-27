@@ -10002,6 +10002,11 @@
       "titulo": "Reexame não encontrado"
     },
     {
+      "codigo": "uniplus.selecao.recurso.reexame_pendente",
+      "status": 422,
+      "titulo": "Reexame de documento pendente"
+    },
+    {
       "codigo": "uniplus.selecao.recurso.resultado_ainda_nao_disponivel",
       "status": 422,
       "titulo": "Ainda não é possível recorrer pelo sistema"
