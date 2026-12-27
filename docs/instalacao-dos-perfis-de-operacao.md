@@ -72,12 +72,14 @@ proposta pela tela de perfis (ou por `POST /api/autorizacao/perfis/{id}/versoes`
 Quem hoje importa as notas do ENEM pelo perfil «Equipe de inscrições» precisa receber o perfil «Intercâmbio de dados com o INEP»
 antes de a versão sem essa permissão entrar em vigor, e continua dependendo de ser designado à banca que consulta o INEP.
 
-Os perfis «Publicação de chamadas», «Conferência da lista de convocados», «Publicação de documentos da fase», «Banca de avaliação», «Classificação das inscrições», «Análise dos convocados» e «Indicação da banca dos convocados» são perfis novos: o roteiro
+Os perfis «Publicação de chamadas», «Conferência da lista de convocados», «Publicação de documentos da fase», «Manifestação de interesse na lista de espera», «Banca de avaliação», «Classificação das inscrições», «Análise dos convocados» e «Indicação da banca dos convocados» são perfis novos: o roteiro
 `criar` os cria como os demais. Conceda a «Classificação das inscrições» na unidade responsável pela fase que publica o resultado da
 classificação, que pode não ser a proprietária do processo.
 Quem publica chamadas precisa dos três primeiros perfis, na unidade responsável pela fase: sem qualquer um deles, a publicação é recusada
 e a resposta diz qual permissão falta. Quem só confere a lista recebe apenas o de conferência. Ele libera nome, CPF mascarado
 e o pedido do FADA, que é dado sensível, e por isso o perfil e cada concessão dele exigem também a aprovação do Representante do controlador.
+O perfil «Manifestação de interesse na lista de espera» se concede na unidade responsável pela fase organizada em chamadas, e só tem
+permissões de dados públicos e internos: basta a aprovação de outra pessoa da gestão de acessos.
 A «Banca de avaliação» e a «Classificação das inscrições» têm permissão pessoal e por isso também exigem a aprovação do Representante do controlador. Num ambiente em
 que a «Banca de avaliação» já está em vigor só com a consulta das avaliações, a permissão para emitir o parecer sobre as inscrições na homologação das inscrições entra como versão nova, pelo caminho da tabela
 acima.

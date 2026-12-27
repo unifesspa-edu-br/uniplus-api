@@ -24,6 +24,9 @@
          de outro módulo. Usado por DefinirVagasCommandHandler/DefinirAtendimentoEspecializadoCommandHandler
          para snapshot-copy (ADR-0061) de OfertaCurso/Modalidade/atendimento. -->
     <ProjectReference Include="..\..\configuracao\Unifesspa.UniPlus.Configuracao.Contracts\Unifesspa.UniPlus.Configuracao.Contracts.csproj" />
+    <!-- Leitura cross-módulo (ADR-0056/R8) das convocações do Ingresso: quem já foi convocado não confirma o
+         interesse na lista de espera quando o processo pede a confirmação uma só vez (UNI-REQ-0503). -->
+    <ProjectReference Include="..\..\ingresso\Unifesspa.UniPlus.Ingresso.Contracts\Unifesspa.UniPlus.Ingresso.Contracts.csproj" />
     <!-- Leitura cross-módulo (ADR-0056/R8) de Organização Institucional. Usado por
          CriarProcessoSeletivoCommandHandler para snapshot-copy (ADR-0061) da
          Unidade administradora (issue #849, CA-04 da Feature #40). -->

@@ -41,6 +41,7 @@ public static class SelecaoCodegenRegistration
         OptInDasPortasDeUnidadeConcessaoERespostas(opts);
         OptInDasPortasDoEnvioDoFormulario(opts);
         OptInDaAgendaDeLimpezaDeArquivos(opts);
+        OptInDaManifestacaoDeInteresse(opts);
     }
 
     private static void OptInDasLeituras(WolverineOptions opts)
@@ -57,6 +58,13 @@ public static class SelecaoCodegenRegistration
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IAplicacaoDaCorrecaoNoEnvio>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IVinculoDosDocumentosNoEnvio>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IHistoricoDosDocumentosNoEnvio>();
+    }
+
+    // Os concretos são internal à Infrastructure do Seleção, e o codegen roda em Selecao.API.
+    private static void OptInDaManifestacaoDeInteresse(WolverineOptions opts)
+    {
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IPrazosDaManifestacaoDeInteresseRepository>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IManifestacoesDeInteresseRepository>();
     }
 
     private static void OptInDasPortasDeUnidadeConcessaoERespostas(WolverineOptions opts)

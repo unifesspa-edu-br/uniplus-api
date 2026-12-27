@@ -142,7 +142,7 @@ anterior: quem segue estes passos não precisa de nenhum dado gravado antes.
 
    A «Publicação de documentos da fase» permite publicar os itens que a fase prevê, na unidade responsável por ela. A «Coordenação de processo seletivo» sozinha não permite: ela publica o edital, a retificação e os documentos avulsos.
 
-   «Publicação de chamadas», «Conferência da lista de convocados», «Banca de avaliação», «Classificação das inscrições», «Análise dos convocados» e «Indicação da banca dos convocados» também são criados, mas a base local não tem concessão deles. A «Banca de avaliação» tem permissão para emitir o parecer sobre as inscrições na homologação das inscrições e na classificação. A «Análise dos convocados» tem permissão para revelar, um por vez, o CPF completo da pessoa candidata do cadastro que a pessoa pode abrir.
+   «Publicação de chamadas», «Conferência da lista de convocados», «Manifestação de interesse na lista de espera», «Banca de avaliação», «Classificação das inscrições», «Análise dos convocados» e «Indicação da banca dos convocados» também são criados, mas a base local não tem concessão deles. A «Banca de avaliação» tem permissão para emitir o parecer sobre as inscrições na homologação das inscrições e na classificação. A «Análise dos convocados» tem permissão para revelar, um por vez, o CPF completo da pessoa candidata do cadastro que a pessoa pode abrir.
 
 3. **Criar os dois processos de exemplo,** com a persona administradora. No multicurso, informe o período de inscrição com data, hora e fuso de Belém:
    ```bash
@@ -172,7 +172,7 @@ anterior: quem segue estes passos não precisa de nenhum dado gravado antes.
    - a API responde `/health/ready` com 200, e o Geo responde em `http://localhost:5400/api/cep/79096730` com 200 e o token de uma persona (porta `GEO_API_PORT`; a API do Uni+ na porta 5200 não tem essa rota);
    - a migration em `plataforma."__EFMigrationsHistory"` é a da branch;
    - os 60 acessos de teste existem no Keycloak, e o login de uma persona funciona;
-   - os perfis de operação existem, cada um com ao menos uma concessão ativa (menos «Publicação de chamadas», «Conferência da lista de convocados», «Banca de avaliação», «Análise dos convocados», «Indicação da banca dos convocados», «Classificação das inscrições» e «Gestão de assinantes da unidade»), e `diogo.souza` tem o perfil Gestor de acessos;
+   - os perfis de operação existem, cada um com ao menos uma concessão ativa (menos «Publicação de chamadas», «Conferência da lista de convocados», «Manifestação de interesse na lista de espera», «Banca de avaliação», «Análise dos convocados», «Indicação da banca dos convocados», «Classificação das inscrições» e «Gestão de assinantes da unidade»), e `diogo.souza` tem o perfil Gestor de acessos;
    - os dois processos existem, com 56 inscrições no multicurso e nenhuma na Medicina;
    - o MinIO tem os documentos dos dois processos.
 6. **Atualizar o texto.** O período de inscrição citado em "Base local pronta" depende do dia da geração: atualize-o neste mesmo arquivo, no

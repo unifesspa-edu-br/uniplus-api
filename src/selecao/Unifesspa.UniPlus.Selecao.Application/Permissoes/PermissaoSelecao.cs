@@ -447,4 +447,23 @@ public enum PermissaoSelecao
         EscopoNaBanca = EscopoNaBanca.Etapa,
         VerificacoesDeContexto = [ConducaoDoTrabalhoDaBancaCheck.NomeDaVerificacao])]
     SessoesDaBancaConduzir = 44,
+
+    /// <summary>Definir o prazo da manifestação de interesse na lista de espera, por chamada.</summary>
+    [Permissao(
+        "selecao:manifestacoes-de-interesse:definir-prazo",
+        "Definir prazo da manifestação de interesse",
+        "Define, adia e consulta, em cada chamada, o prazo para o candidato confirmar o interesse na lista de espera, na unidade responsável pela fase, mesmo quando ela não é a unidade proprietária do processo.",
+        ClassificacaoDeProtecao.Interno,
+        EscopoContextoObrigatorio = [CamposDeContexto.UnidadeProprietariaId])]
+    ManifestacoesDeInteresseDefinirPrazo = 47,
+
+    /// <summary>Consultar o prazo e as confirmações de interesse na lista de espera, por chamada.</summary>
+    [Permissao(
+        "selecao:manifestacoes-de-interesse:consultar",
+        "Consultar manifestações de interesse",
+        "Consulta, em cada chamada, o prazo da manifestação de interesse e alcança as confirmações recebidas, na unidade responsável pela fase, sem liberar item algum: cada dado da inscrição sai pela permissão da sua classe.",
+        ClassificacaoDeProtecao.Interno,
+        BaseLegal = "Lei nº 13.709/2018 (LGPD), art. 7º, III",
+        EscopoContextoObrigatorio = [CamposDeContexto.UnidadeProprietariaId])]
+    ManifestacoesDeInteresseConsultar = 48,
 }

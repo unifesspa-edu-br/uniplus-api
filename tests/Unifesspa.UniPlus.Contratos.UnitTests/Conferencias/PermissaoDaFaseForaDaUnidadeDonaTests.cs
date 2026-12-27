@@ -12,12 +12,19 @@ using Unifesspa.UniPlus.Selecao.API.Controllers;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 
 /// <summary>
-/// A permissão de publicar os documentos da fase se decide na unidade da fase (ADR-0159). O filtro da permissão no processo
-/// decide na unidade dona, e nenhuma ação pode pedir a ele essa permissão.
+/// A permissão da ação da fase se decide na unidade da fase (ADR-0159). O filtro da permissão no processo decide na unidade
+/// dona, e nenhuma ação pode pedir a ele uma permissão da fase.
 /// </summary>
 public sealed class PermissaoDaFaseForaDaUnidadeDonaTests
 {
-    [Fact(DisplayName = "Nenhuma ação confere na unidade dona a permissão de publicar os documentos da fase")]
+    private static readonly PermissaoSelecao[] PermissoesDaFase =
+    [
+        PermissaoSelecao.DocumentosDaFasePublicar,
+        PermissaoSelecao.ManifestacoesDeInteresseDefinirPrazo,
+        PermissaoSelecao.ManifestacoesDeInteresseConsultar,
+    ];
+
+    [Fact(DisplayName = "Nenhuma ação confere na unidade dona uma permissão da fase")]
     public void Acoes_NaoDecidemAPermissaoDaFaseNaUnidadeDona()
     {
         ControllerActionDescriptor[] acoes = Acoes();
@@ -51,11 +58,12 @@ public sealed class PermissaoDaFaseForaDaUnidadeDonaTests
     public void PermissaoDaFaseNoFiltroDoProcesso_EReconhecida()
     {
         DecideNaUnidadeDona([new ExigePermissaoNoProcessoAttribute(PermissaoSelecao.DocumentosDaFasePublicar)]).Should().BeTrue();
+        DecideNaUnidadeDona([new ExigePermissaoNoProcessoAttribute(PermissaoSelecao.ManifestacoesDeInteresseConsultar)]).Should().BeTrue();
         DecideNaUnidadeDona([new ExigePermissaoNoProcessoAttribute(PermissaoSelecao.ProcessosPublicar)]).Should().BeFalse();
     }
 
     private static bool DecideNaUnidadeDona(IList<object> metadados) =>
-        metadados.OfType<ExigePermissaoNoProcessoAttribute>().Any(static e => e.Permissao == PermissaoSelecao.DocumentosDaFasePublicar);
+        metadados.OfType<ExigePermissaoNoProcessoAttribute>().Any(static e => PermissoesDaFase.Contains(e.Permissao));
 
     private static ControllerActionDescriptor[] Acoes() =>
         [.. HostsDoProdutoIniciados.Executaveis
