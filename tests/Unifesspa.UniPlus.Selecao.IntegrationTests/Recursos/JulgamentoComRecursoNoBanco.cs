@@ -40,10 +40,14 @@ internal static class JulgamentoComRecursoNoBanco
     }
 
     /// <summary>Grava o julgamento de um recurso contra a decisão informada, que diz a matéria julgada.</summary>
-    internal static Task<JulgamentoDeRecurso> GravarContraAsync(
+    internal static async Task<JulgamentoDeRecurso> GravarContraAsync(
         IServiceProvider servicos, CenarioDeDesignacaoParaAutorizacao cenario, Cpf pessoa, DateTimeOffset fimDoPrazo,
-        DecisaoContestada contestada, params Guid[] bancas) =>
-        GravarSobreAsync(servicos, cenario, pessoa, fimDoPrazo, (contestada, null), bancas);
+        DecisaoContestada contestada, params Guid[] bancas)
+    {
+        // O prazo de recurso do resultado de uma chamada só existe sobre um item publicado do edital.
+        IdentidadeDoItemDoEdital? item = contestada.ChamadaId is null ? null : await ItemDoPreliminarAsync(cenario);
+        return await GravarSobreAsync(servicos, cenario, pessoa, fimDoPrazo, (contestada, item), bancas);
+    }
 
     /// <summary>
     /// Grava o recurso contra o resultado publicado como o item do edital que tem recurso, e o julgamento encaminhado à banca: a
@@ -52,12 +56,17 @@ internal static class JulgamentoComRecursoNoBanco
     internal static async Task<JulgamentoDeRecurso> GravarSobreOResultadoDoItemAsync(
         IServiceProvider servicos, CenarioDeDesignacaoParaAutorizacao cenario, Cpf pessoa, DateTimeOffset fimDoPrazo, Guid banca)
     {
-        ConfiguracaoPublicada configuracao = await EditalDaVersaoAsync(cenario);
-        IdentidadeDoItemDoEdital item = IdentidadeDoItemDoEdital
-            .Dos(configuracao.Cronograma.CronogramaFases, configuracao.Avaliacao.Etapas)[
-                RecursoContraAClassificacaoDoPsr.ItemDoPreliminar(configuracao)];
+        IdentidadeDoItemDoEdital item = await ItemDoPreliminarAsync(cenario);
 
         return await GravarSobreAsync(servicos, cenario, pessoa, fimDoPrazo, (await DecisaoDaFaseAsync(cenario), item), banca);
+    }
+
+    private static async Task<IdentidadeDoItemDoEdital> ItemDoPreliminarAsync(CenarioDeDesignacaoParaAutorizacao cenario)
+    {
+        ConfiguracaoPublicada configuracao = await EditalDaVersaoAsync(cenario);
+        return IdentidadeDoItemDoEdital
+            .Dos(configuracao.Cronograma.CronogramaFases, configuracao.Avaliacao.Etapas)[
+                RecursoContraAClassificacaoDoPsr.ItemDoPreliminar(configuracao)];
     }
 
     /// <summary>A configuração da versão publicada do processo, como as rotas a leem do banco.</summary>
