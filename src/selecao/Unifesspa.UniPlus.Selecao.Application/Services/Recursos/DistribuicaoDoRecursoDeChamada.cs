@@ -60,10 +60,10 @@ public sealed class DistribuicaoDoRecursoDeChamada(
     private static DecisaoDoEncaminhamentoDaChamada? Espera(
         BancasDoRecurso? antes, BancasDoRecurso? bancas, IReadOnlyDictionary<Guid, FormaEmVigor> modos)
     {
-        if (Mudaram(antes, bancas)) { return new(null, null, "as bancas mudaram durante o encaminhamento"); }
-        if (bancas is null) { return new(null, null, "convocação não encontrada"); }
-        if (bancas.PrimeiraBancaDaAnalise is not { } primeira) { return new(null, null, "análise não identificada"); }
-        if (modos[primeira].Forma != FormaDeEncaminhamento.Automatica) { return new(null, null, "modo manual ou não definido"); }
+        if (Mudaram(antes, bancas)) { return DecisaoDoEncaminhamentoDaChamada.Aguarda(SituacaoDoEncaminhamentoDaChamada.BancasMudaram); }
+        if (bancas is null) { return DecisaoDoEncaminhamentoDaChamada.Aguarda(SituacaoDoEncaminhamentoDaChamada.ConvocacaoNaoEncontrada); }
+        if (bancas.PrimeiraBancaDaAnalise is not { } primeira) { return DecisaoDoEncaminhamentoDaChamada.Aguarda(SituacaoDoEncaminhamentoDaChamada.AnaliseNaoIdentificada); }
+        if (modos[primeira].Forma != FormaDeEncaminhamento.Automatica) { return DecisaoDoEncaminhamentoDaChamada.Aguarda(SituacaoDoEncaminhamentoDaChamada.UnidadeEscolheABanca); }
         return null;
     }
 
@@ -86,15 +86,15 @@ public sealed class DistribuicaoDoRecursoDeChamada(
         bool algumaApta = aptidao.Bancas.Any(static banca => banca.Apta);
         if (algumaApta && aptidao.Parecer?.Situacao == SituacaoDoParecerDaDecisao.Desconhecido)
         {
-            return new(null, null, "falta saber quem avaliou a pessoa");
+            return DecisaoDoEncaminhamentoDaChamada.Aguarda(SituacaoDoEncaminhamentoDaChamada.QuemAvaliouDesconhecido);
         }
         ResultadoDaEscolhaDaBanca escolha = EscolhaAutomaticaDaBancaDoRecurso.Escolher(
             aptidao.Bancas, bancas.Dedicadas, bancas.Declaracao, aptidao.Parecer?.Parecer?.BancaId, carga);
         return escolha.Situacao switch
         {
-            SituacaoDaEscolhaDaBanca.Escolhida => new(escolha.BancaId, bancas.VersaoConfiguracaoId, null),
-            SituacaoDaEscolhaDaBanca.SemBancaApta => new(null, null, "nenhuma banca apta"),
-            _ => new(null, null, "destino não definido"),
+            SituacaoDaEscolhaDaBanca.Escolhida => DecisaoDoEncaminhamentoDaChamada.Escolhida(escolha.BancaId!.Value, bancas.VersaoConfiguracaoId),
+            SituacaoDaEscolhaDaBanca.SemBancaApta => DecisaoDoEncaminhamentoDaChamada.Aguarda(SituacaoDoEncaminhamentoDaChamada.SemBancaApta),
+            _ => DecisaoDoEncaminhamentoDaChamada.Aguarda(SituacaoDoEncaminhamentoDaChamada.DestinoNaoDefinido),
         };
     }
 }

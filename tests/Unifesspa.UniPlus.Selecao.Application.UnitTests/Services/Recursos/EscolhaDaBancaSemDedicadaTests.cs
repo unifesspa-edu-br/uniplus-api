@@ -8,6 +8,8 @@ using Unifesspa.UniPlus.Ingresso.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
+using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Application.Services.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -170,6 +172,14 @@ internal sealed class CenarioSemBancaDedicada
     internal void SemEnvio() => _cenario.Resultados.NaoConcluiuOEnvioAsync(default, default, default).ReturnsForAnyArgs(true);
 
     internal Task EncaminharAsync() => _cenario.EncaminharAsync(_julgamento);
+
+    internal async Task<DecisaoDoEncaminhamentoDaChamada> DecidirAsync()
+    {
+        BancasDoRecursoDaChamada leitura = new(_cenario.Convocacoes, new ConfiguracaoVigenteDoProcesso(_cenario.Processos, _cenario.LeitorDaChamada));
+        DistribuicaoDoRecursoDeChamada distribuicao = new(leitura, _cenario.Formas, _cenario.Aptidao);
+        Dictionary<JulgamentoDeRecurso, BancasDoRecurso?> reunidas = await distribuicao.ReunirAsync([_julgamento], CancellationToken.None);
+        return (await distribuicao.DecidirAsync(_processo, reunidas, CancellationToken.None))[_julgamento];
+    }
 
     internal Guid? Escolhida() => _julgamento.EncaminhamentoAtual?.BancaId;
 
