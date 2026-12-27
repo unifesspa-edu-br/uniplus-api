@@ -13,6 +13,8 @@ using Npgsql;
 
 using Unifesspa.UniPlus.Host;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.AtribuicaoDosCadastros;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 
 using static DocumentosDaConvocacaoPelaBordaDeTeste;
 using static EncerramentoDaConvocacaoDeTeste;
@@ -29,6 +31,7 @@ using DoisFormularios = ProcessoComDoisFormulariosNaHabilitacaoDeTeste;
 public sealed class DisputaNoEncerramentoDaConvocacaoTests(CascadingFixture fixture, HostDoFimDoPrazoNasConvocacoes ambiente)
     : IClassFixture<HostDoFimDoPrazoNasConvocacoes>
 {
+    private const char ConteudoNovo = 'b';
     private static readonly DateTimeOffset DepoisDoFim = FimDoEnvio.AddMinutes(1);
     private static readonly TimeSpan Limite = TimeSpan.FromSeconds(30);
 
@@ -134,6 +137,84 @@ public sealed class DisputaNoEncerramentoDaConvocacaoTests(CascadingFixture fixt
         (await ComprovantesAsync(candidata, convocacao)).Should().ContainSingle();
         (await MarcadosAsync(candidata)).Should().Equal(new Dictionary<Guid, DateTimeOffset> { [arquivo] = FimDoEnvio });
     }
+
+    [Fact(DisplayName = "O novo envio gravado antes do encerramento mantém seu comprovante e seus arquivos")]
+    public async Task Encerrar_NovoEnvioGravouAntes_ValeONovoComprovante()
+    {
+        await using CandidataInscritaDeTeste candidata = await InscreverAsync(Montar(nameof(Encerrar_NovoEnvioGravouAntes_ValeONovoComprovante)));
+        (Guid convocacao, Guid antigo) = await ConvocarEEnviarAsync(candidata);
+        Guid novo = await TrocarArquivoAsync(candidata, convocacao, antigo);
+        candidata.IrPara(FimDoEnvio.AddDays(-1));
+        int numero = await EncerrarDuranteReenvioAsync(candidata, convocacao);
+        (await EncerradoEmAsync(candidata, convocacao)).Should().BeNull();
+        (await MarcadosAsync(candidata)).Should().BeEmpty();
+        Guid comprovante = await ConferirUltimoComprovanteAsync(candidata, convocacao, numero);
+        (await EncerrarAsync(candidata)).Should().Be(1);
+        (await EncerradoEmAsync(candidata, convocacao)).Should().Be(FimDoEnvio);
+        (await MarcadosAsync(candidata)).Should().Equal(new Dictionary<Guid, DateTimeOffset> { [novo] = FimDoEnvio });
+        (await ConferirUltimoComprovanteAsync(candidata, convocacao, numero)).Should().Be(comprovante);
+    }
+
+    private static async Task<Guid> TrocarArquivoAsync(CandidataInscritaDeTeste candidata, Guid convocacao, Guid antigo)
+    {
+        Guid novo = (await AnexarVerificadoAsync(candidata, convocacao, DocumentoDeTodos, conteudo: ConteudoNovo)).Arquivo;
+        using HttpResponseMessage retirado = await candidata.RemoverArquivoAsync(convocacao, Habilitacao, antigo);
+        retirado.IsSuccessStatusCode.Should().BeTrue(await retirado.Content.ReadAsStringAsync());
+        return novo;
+    }
+
+    private async Task<int> EncerrarDuranteReenvioAsync(CandidataInscritaDeTeste candidata, Guid convocacao)
+    {
+        string etag = await ETagAsync(candidata, convocacao);
+        RetencaoDaConfirmacaoDeTeste retencao = RetencaoDaConfirmacaoDeTeste.DoReenvio(convocacao);
+        await using WebApplicationFactory<HostAssemblyMarker> encerramento = PreAnalisePelaRotaDeTeste.JaNoAr(EsperaPelaTravaNoHost.Derivar(candidata.Host));
+        await using WebApplicationFactory<HostAssemblyMarker> envio = PreAnalisePelaRotaDeTeste.JaNoAr(candidata.HostComPausa(retencao));
+        using HttpClient cliente = envio.CreateClient();
+        return await AguardarEnvioEEncerramentoAsync(candidata, convocacao, etag, cliente, retencao, encerramento.Services);
+    }
+
+    private async Task<int> AguardarEnvioEEncerramentoAsync(CandidataInscritaDeTeste candidata, Guid convocacao, string etag,
+        HttpClient cliente, RetencaoDaConfirmacaoDeTeste retencao, IServiceProvider servicos)
+    {
+        TaskCompletionSource<int> numero = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        Task<int>? esperando = null;
+        await retencao.EnquantoRetidoAsync(EnviarComReciboAsync(candidata, convocacao, etag, cliente, numero), async () =>
+        {
+            candidata.IrPara(DepoisDoFim);
+            esperando = EncerrarAsync(candidata, servicos);
+            await SessaoEsperandoBloqueio.AguardarAsync(fixture.ConnectionString, "UPDATE selecao.inscricoes");
+            esperando.IsCompleted.Should().BeFalse();
+        }, HttpStatusCode.OK);
+        (await esperando!.WaitAsync(Limite)).Should().Be(1);
+        return await numero.Task.WaitAsync(Limite);
+    }
+
+    private static async Task<HttpResponseMessage> EnviarComReciboAsync(
+        CandidataInscritaDeTeste candidata, Guid convocacao, string etag, HttpClient cliente, TaskCompletionSource<int> numero)
+    {
+        HttpResponseMessage resposta = await candidata.EnviarFormularioAsync(convocacao, Habilitacao, new { }, etag, cliente: cliente);
+        if (resposta.IsSuccessStatusCode)
+        {
+            JsonElement recibo = await resposta.Content.ReadFromJsonAsync<JsonElement>();
+            numero.SetResult(recibo.GetProperty("numeroDoComprovante").GetInt32());
+        }
+        return resposta;
+    }
+
+    private static async Task<Guid> ConferirUltimoComprovanteAsync(CandidataInscritaDeTeste candidata, Guid convocacao, int numero)
+    {
+        List<Domain.Entities.ComprovanteInscricao> comprovantes = await ComprovantesAsync(candidata, convocacao);
+        comprovantes.Should().HaveCount(2);
+        numero.Should().Be(comprovantes.Count);
+        comprovantes[1].Instante.Should().Be(FimDoEnvio.AddDays(-1));
+        // O arquivo novo só consta no segundo comprovante: pelo primeiro, o encerramento não o marcaria.
+        comprovantes.Select(ConteudosDe).Should().BeEquivalentTo(
+            [new[] { new string('a', 64) }, [new string(ConteudoNovo, 64)]], static opcoes => opcoes.WithStrictOrdering());
+        return comprovantes[1].Id;
+    }
+
+    private static string[] ConteudosDe(Domain.Entities.ComprovanteInscricao comprovante) =>
+        [.. comprovante.Documentos.SelectMany(static documento => documento.Arquivos).Select(static arquivo => arquivo.HashSha256)];
 
     /// <summary>Inicia a operação, faz o que se pede enquanto ela espera para mudar a revisão da inscrição e devolve o resultado dela.</summary>
     private static async Task<T> ComARevisaoRetidaAsync<T>(
