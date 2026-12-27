@@ -52,6 +52,8 @@ internal sealed class HabilitacaoDoRecurso : IRegistroCodecsEnvelope
     private readonly bool? _nomeIdentificador;
     private Guid _atoId;
     private readonly BancaRequerida _banca = EditalComAnaliseDocumentalDeTeste.Banca(0);
+    private readonly BancaRequerida? _outraBanca;
+    private readonly TipoMotivoDeDecisao? _outraDecisao;
     private readonly FaseCronograma _fase;
     private readonly Guid _parecerId;
     private readonly IEncaminhamentosDaConvocacaoRepository _encaminhamentos = Substitute.For<IEncaminhamentosDaConvocacaoRepository>();
@@ -68,10 +70,21 @@ internal sealed class HabilitacaoDoRecurso : IRegistroCodecsEnvelope
     /// </param>
     /// <param name="porBanca">Verdadeiro quando o resultado preliminar é o de uma banca, e não o consolidado.</param>
     /// <param name="comOCandidato">Verdadeiro quando a composição familiar inclui a própria pessoa, que é a primeira ocorrência.</param>
+    /// <param name="outraBanca">Outra banca da mesma fase, que avaliou a pessoa e também não deferiu; o recurso a pode contestar.</param>
     internal HabilitacaoDoRecurso(
         bool encaminhada = true, bool semEnvio = false, bool retificada = false, bool porBanca = false, bool comOCandidato = false,
-        bool segundaPessoaAceita = false, bool? nomeIdentificador = null)
+        bool segundaPessoaAceita = false,
+        TipoDeBanca? outraBanca = null,
+        bool? nomeIdentificador = null)
     {
+        if (outraBanca is { } tipo)
+        {
+            _outraBanca = EditalComAnaliseDocumentalDeTeste.Banca(1, tipo);
+            _outraDecisao = tipo == TipoDeBanca.Heteroidentificacao
+                ? TipoMotivoDeDecisao.Heteroidentificacao
+                : TipoMotivoDeDecisao.AvaliacaoBiopsicossocial;
+        }
+
         _comOCandidato = comOCandidato;
         _nomeIdentificador = nomeIdentificador;
         _edital = new(coleta => ComGrupoFamiliar(coleta, comOCandidato, nomeIdentificador), ExigenciasDaHabilitacao);
@@ -79,7 +92,7 @@ internal sealed class HabilitacaoDoRecurso : IRegistroCodecsEnvelope
         _semEnvio = semEnvio;
         _retificada = retificada;
         _porBanca = porBanca;
-        _fase = EditalComAnaliseDocumentalDeTeste.Fase([_banca], RecursoContraAClassificacaoDoPsr.Formulario);
+        _fase = EditalComAnaliseDocumentalDeTeste.Fase(Bancas, RecursoContraAClassificacaoDoPsr.Formulario, _outraDecisao);
         _parecerId = PrepararParecer();
         ItensDoParecer.ListarAsync(_parecerId, Arg.Any<CancellationToken>()).Returns(
         [
@@ -109,6 +122,12 @@ internal sealed class HabilitacaoDoRecurso : IRegistroCodecsEnvelope
     /// <summary>A decisão que o recurso contra esta chamada contesta.</summary>
     internal DecisaoContestadaDto DecisaoDaAnalise =>
         new(_fase.TipoFaseOrigemId, null, TipoMotivoDeDecisao.AnaliseDocumental.Codigo(), Alvo: null, ChamadaId);
+
+    /// <summary>A decisão da outra banca, que o recurso pode contestar sem contestar a análise documental.</summary>
+    internal DecisaoContestadaDto DecisaoDaOutraBanca =>
+        new(_fase.TipoFaseOrigemId, null, _outraDecisao!.Value.Codigo(), Alvo: null, ChamadaId);
+
+    private IReadOnlyList<BancaRequerida> Bancas => _outraBanca is null ? [_banca] : [_banca, _outraBanca];
 
     internal IItensDoParecerPublicado ItensDoParecer { get; } = Substitute.For<IItensDoParecerPublicado>();
 
@@ -176,11 +195,20 @@ internal sealed class HabilitacaoDoRecurso : IRegistroCodecsEnvelope
         .ListarDoAtoAsync(Arg.Any<Guid>(), Arg.Is<Guid>(atoId => atoId != _atoId), Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
         .Returns([new ResultadoPublicadoDaAvaliacao(Guid.CreateVersion7(), inscricaoId, OrigemDoResultadoDaAvaliacao.SemEnvio, null)]);
 
-    internal DecisoesDaPessoaNaAnaliseDocumental Decisoes(Inscricao inscricao)
+    /// <summary>Quem diz as decisões que a pessoa teve: a análise documental e, quando houver, a outra banca.</summary>
+    internal IReadOnlyList<IDecisoesDaPessoaNoResultado> Provedores(Inscricao inscricao) => _outraDecisao switch
+    {
+        TipoMotivoDeDecisao.Heteroidentificacao => [Decisoes(inscricao), new DecisoesDaPessoaNaHeteroidentificacao(Leitura)],
+        TipoMotivoDeDecisao.AvaliacaoBiopsicossocial => [Decisoes(inscricao), new DecisoesDaPessoaNaAvaliacaoBiopsicossocial(Leitura)],
+        _ => [Decisoes(inscricao)],
+    };
+
+    private DecisoesDaPessoaNaAnaliseDocumental Decisoes(Inscricao inscricao)
     {
         ChamadaDosConvocados chamada = new(ChamadaId, NumeroDaChamada.Criar(1).Value!, inscricao.ProcessoSeletivoId, Guid.CreateVersion7());
         _encaminhamentos.ListarDaInscricaoNaChamadaAsync(inscricao.Id, ChamadaId, Arg.Any<CancellationToken>()).Returns(_encaminhada
-            ? [EncaminhamentoDaConvocacao.Criar(chamada, new(ConvocacaoId, inscricao.Id, "AC"), _banca.Id, _banca.Id, RecursoContraAClassificacaoDoPsr.PublicadoEm)]
+            ? [.. Bancas.Select(banca => EncaminhamentoDaConvocacao.Criar(
+                chamada, new(ConvocacaoId, inscricao.Id, "AC"), banca.Id, banca.Id, RecursoContraAClassificacaoDoPsr.PublicadoEm))]
             : []);
         PrepararConvocacao(inscricao);
         _resultados.ListarDoAtoAsync(Arg.Any<Guid>(), Arg.Is<Guid>(atoId => atoId == _atoId), Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
@@ -210,8 +238,8 @@ internal sealed class HabilitacaoDoRecurso : IRegistroCodecsEnvelope
         }
 
         return _encaminhada
-            ? [new ResultadoPublicadoDaAvaliacao(
-                Guid.CreateVersion7(), inscricao.Id, OrigemDoResultadoDaAvaliacao.Parecer, new(Guid.CreateVersion7(), _banca.Id, _parecerId))]
+            ? [.. Bancas.Select(banca => new ResultadoPublicadoDaAvaliacao(
+                Guid.CreateVersion7(), inscricao.Id, OrigemDoResultadoDaAvaliacao.Parecer, new(Guid.CreateVersion7(), banca.Id, _parecerId)))]
             : [];
     }
 

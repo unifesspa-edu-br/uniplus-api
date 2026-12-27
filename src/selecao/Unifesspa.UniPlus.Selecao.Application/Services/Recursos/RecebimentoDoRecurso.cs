@@ -12,7 +12,8 @@ public sealed record VersaoRecebida(Guid PrazoDeRecursoId, string NumeroInscrica
 
 /// <summary>Recebe o recurso novo e a alteração dele, com os documentos de cada versão, sem confirmar a transação.</summary>
 public sealed class RecebimentoDoRecurso(
-    ConferenciaDoRecurso conferencia, IRecursosApresentados recursos, IDocumentosDoRecurso documentos, IComprovanteDaInscricaoRepository comprovantes)
+    ConferenciaDoRecurso conferencia, IRecursosApresentados recursos, IDocumentosDoRecurso documentos, IComprovanteDaInscricaoRepository comprovantes,
+    RegistroDosDocumentosReenviados reenviados)
 {
     public async Task<Result<VersaoRecebida>> ApresentarAsync(PedidoDeRecurso pedido, CancellationToken cancellationToken)
     {
@@ -76,7 +77,7 @@ public sealed class RecebimentoDoRecurso(
         }
 
         await recursos.AdicionarAsync(novo.Value!, cancellationToken).ConfigureAwait(false);
-        pedido.Arquivos.RegistrarApresentacao(novo.Value!.VersaoAtual);
+        await reenviados.RegistrarAsync(pedido, novo.Value!.VersaoAtual, cancellationToken).ConfigureAwait(false);
 
         return Recebida(pedido, novo.Value.VersaoAtual, criada: true);
     }
@@ -96,7 +97,7 @@ public sealed class RecebimentoDoRecurso(
         }
 
         await recursos.AcrescentarVersaoAsync(apresentado, versao.Value!, cancellationToken).ConfigureAwait(false);
-        pedido.Arquivos.RegistrarApresentacao(versao.Value!);
+        await reenviados.RegistrarAsync(pedido, versao.Value!, cancellationToken).ConfigureAwait(false);
 
         return Recebida(pedido, versao.Value!, criada: true);
     }

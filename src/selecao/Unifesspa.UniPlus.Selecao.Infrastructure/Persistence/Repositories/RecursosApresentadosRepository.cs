@@ -29,6 +29,9 @@ internal sealed class RecursosApresentadosRepository(
         context.DecisoesRecorridas.AddRange(recurso.Decisoes.Where(decisao => decisao.VersaoEmQueEntrou == versao.Numero));
     }
 
+    public void AdicionarReenviados(IReadOnlyList<DocumentoReenviadoNoRecurso> documentos) =>
+        context.DocumentosReenviadosNoRecurso.AddRange(documentos);
+
     public async Task<RecursoApresentado?> ObterAsync(Guid inscricaoId, Guid prazoDeRecursoId, CancellationToken cancellationToken = default)
     {
         RecursoApresentado? recurso = await Completos()

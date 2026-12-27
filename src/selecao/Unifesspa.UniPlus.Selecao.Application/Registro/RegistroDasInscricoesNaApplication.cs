@@ -193,6 +193,7 @@ public static class RegistroDasInscricoesNaApplication
         services.AddScoped<FormularioParaRecorrer>();
         AddConferenciaDosDocumentosDoRecurso(services);
         services.AddScoped<ConferenciaDoRecurso>();
+        services.AddScoped<RegistroDosDocumentosReenviados>();
         services.AddScoped<RecebimentoDoRecurso>();
         services.AddScoped<MontagemDoComprovanteDoRecurso>();
         AddDocumentosDoRecurso(services);
