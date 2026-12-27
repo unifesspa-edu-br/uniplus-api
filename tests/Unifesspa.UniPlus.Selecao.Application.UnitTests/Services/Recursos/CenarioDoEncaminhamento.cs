@@ -79,11 +79,18 @@ internal sealed class CenarioDoEncaminhamento
     internal void Recorrer(JulgamentoDeRecurso julgamento, DateTimeOffset fim, Guid versaoDoPrazo) =>
         julgamento.Receber(NoPrazo(julgamento, fim, versaoDoPrazo));
 
+    internal void Recorrer(JulgamentoDeRecurso julgamento, DateTimeOffset inicio, DateTimeOffset fim, Guid versaoDoPrazo)
+    {
+        DecisaoContestadaNoRecurso recorrida = DecisaoRecorridaDeTeste.Do(julgamento);
+        _prazoDasDecisoes[recorrida.Id] = new(inicio, fim, versaoDoPrazo);
+        julgamento.Receber(recorrida);
+    }
+
     /// <summary>A decisão recorrida em um recurso daquele prazo, ainda fora do julgamento.</summary>
     internal DecisaoContestadaNoRecurso NoPrazo(JulgamentoDeRecurso julgamento, DateTimeOffset fim, Guid versaoDoPrazo)
     {
         DecisaoContestadaNoRecurso recorrida = DecisaoRecorridaDeTeste.Do(julgamento);
-        _prazoDasDecisoes[recorrida.Id] = new(fim, versaoDoPrazo);
+        _prazoDasDecisoes[recorrida.Id] = new(fim, fim, versaoDoPrazo);
         return recorrida;
     }
 

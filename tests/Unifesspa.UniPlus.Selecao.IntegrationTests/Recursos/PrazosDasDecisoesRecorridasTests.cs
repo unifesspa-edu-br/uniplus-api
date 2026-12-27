@@ -48,6 +48,6 @@ public sealed class PrazosDasDecisoesRecorridasTests(InscricaoDbFixture fixture)
     {
         CenarioDoRecursoGravado cenario = await CenarioDoRecursoGravado.CriarAsync(fixture);
         RecursoApresentado recurso = await cenario.GravarAsync(CenarioDoRecursoGravado.Envio(CenarioDoRecursoGravado.Texto, decisoes));
-        return (recurso, new(cenario.Prazo.FimExclusivo, cenario.Prazo.VersaoConfiguracaoId));
+        return (recurso, new(cenario.Prazo.InicioDaAdmissao, cenario.Prazo.FimExclusivo, cenario.Prazo.VersaoConfiguracaoId));
     }
 }
