@@ -114,12 +114,17 @@ internal sealed class CenarioDoRecurso
 
     internal static DecisaoContestadaDto Classificacao => RecursoContraAClassificacaoDoPsr.Classificacao;
 
-    internal Task<Result<RecursoRecebidoDto>> Apresentar(RecursoRequest request, Guid? prazoId = null) => ApresentarRecursoCommandHandler.Handle(
-        new(ProcessoId, prazoId ?? Prazo.Id, request), _processos, Conferencia(), Recebimento(), UnidadeDeTrabalho, CancellationToken.None);
+    /// <summary>O que o último envio publicou para depois da gravação.</summary>
+    internal IReadOnlyList<object> EventosDoUltimoEnvio { get; private set; } = [];
 
-    internal Task<Result<RecursoRecebidoDto>> Alterar(RecursoRequest request, string? etag) => AlterarRecursoCommandHandler.Handle(
-        new(ProcessoId, Prazo.Id, request, etag is null ? PrecondicaoIfMatch.Ausente : PrecondicaoIfMatch.DeTags([etag])),
-        _processos, Conferencia(), Recebimento(), UnidadeDeTrabalho, CancellationToken.None);
+    internal async Task<Result<RecursoRecebidoDto>> Apresentar(RecursoRequest request, Guid? prazoId = null) => Guardar(
+        await ApresentarRecursoCommandHandler.Handle(
+            new(ProcessoId, prazoId ?? Prazo.Id, request), _processos, Conferencia(), Recebimento(), UnidadeDeTrabalho, CancellationToken.None));
+
+    internal async Task<Result<RecursoRecebidoDto>> Alterar(RecursoRequest request, string? etag) => Guardar(
+        await AlterarRecursoCommandHandler.Handle(
+            new(ProcessoId, Prazo.Id, request, etag is null ? PrecondicaoIfMatch.Ausente : PrecondicaoIfMatch.DeTags([etag])),
+            _processos, Conferencia(), Recebimento(), UnidadeDeTrabalho, CancellationToken.None));
 
     internal async Task<IReadOnlyList<RecursoDaInscricaoDto>> Listar() =>
         (await new ListaDosRecursosDaInscricao(_resultados, Recursos, _direito, Relogio).ListarAsync(Inscricao, CancellationToken.None)).Value!;
@@ -180,14 +185,23 @@ internal sealed class CenarioDoRecurso
     internal static RecursoRequest Pedido(string? texto = Texto, bool aceita = true, params DecisaoContestadaDto[] decisoes) =>
         RecursoContraAClassificacaoDoPsr.Pedido(texto, aceita, decisoes);
 
+    private Result<RecursoRecebidoDto> Guardar((Result<RecursoRecebidoDto> Resposta, IEnumerable<object> Eventos) envio)
+    {
+        EventosDoUltimoEnvio = [.. envio.Eventos];
+        return envio.Resposta;
+    }
+
     private ConferenciaDoRecurso Conferencia() => new(
         Consulta, new RelogioDoEnvio(Relogio, _fuso), _direito, Documentos,
         new ConferenciaDosDocumentosNaoAceitos(DocumentosAReenviar, Integrantes()));
 
     private RecebimentoDoRecurso Recebimento() => new(Conferencia(), Recursos, Documentos, _comprovantes);
 
-    private static VersaoConfiguracao EditalPublicado(string edital) => RecursoContraAClassificacaoDoPsr.Edital(
-        ProcessoId, File.ReadAllBytes(Path.Join(AppContext.BaseDirectory, "historicos-prd", $"{edital}-publicado-em-producao.envelope.json")));
+    /// <summary>Os bytes do edital como publicados em produção.</summary>
+    internal static byte[] BytesDoEdital(string edital) =>
+        File.ReadAllBytes(Path.Join(AppContext.BaseDirectory, "historicos-prd", $"{edital}-publicado-em-producao.envelope.json"));
+
+    private static VersaoConfiguracao EditalPublicado(string edital) => RecursoContraAClassificacaoDoPsr.Edital(ProcessoId, BytesDoEdital(edital));
 
     private void Preparar(VersaoConfiguracao versao, AtoDoProcesso ato)
     {

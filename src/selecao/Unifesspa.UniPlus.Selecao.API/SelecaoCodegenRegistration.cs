@@ -245,6 +245,7 @@ public static class SelecaoCodegenRegistration
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IDocumentosDoRecurso>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IItensDoParecerPublicado>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<ITravaDaInscricao>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IJulgamentosDeRecurso>();
     }
 
     private static void OptInDasPortasInternasDaSelecao(WolverineOptions opts)

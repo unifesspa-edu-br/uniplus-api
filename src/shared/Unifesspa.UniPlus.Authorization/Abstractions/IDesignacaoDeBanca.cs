@@ -18,7 +18,8 @@ public interface IDesignacaoDeBanca
     /// A substituição em curso, em qualquer função, retira o titular substituído e põe o substituto no lugar: os dois nunca
     /// atuam juntos, e o titular volta quando a substituição termina.
     /// O lugar da banca é conferido na versão publicada que <see cref="VinculosDaBanca.VersaoConfiguracaoId"/> aponta; sem
-    /// ela, na configuração em edição do processo. A mesma regra vale para <see cref="ExercePresidenciaAsync"/>.
+    /// ela, na configuração em edição do processo. A mesma regra vale para <see cref="ExercePresidenciaAsync"/> e
+    /// <see cref="ConduzOTrabalhoDaBancaAsync"/>.
     /// </remarks>
     /// <param name="emissor">O emissor do token. O <c>contaId</c> só identifica a pessoa dentro do emissor que o expediu.</param>
     /// <param name="contaId">O <c>contaId</c> do token.</param>

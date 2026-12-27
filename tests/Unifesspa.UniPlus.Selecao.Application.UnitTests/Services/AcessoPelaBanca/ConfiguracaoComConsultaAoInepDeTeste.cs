@@ -33,6 +33,15 @@ internal static class ConfiguracaoComConsultaAoInepDeTeste
             OrigensDoTipoDeFaseDeTeste.Da(Guid.CreateVersion7(), codigo, OrigemDataFase.NaExecucao, agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: false),
             new DecisoesDeCronogramaDaFase(1, null, null, UnidadesDeTeste.Ceps), new PublicacoesDaFase([], null), [banca]).Value!;
 
+    /// <summary>A fase que homologa as inscrições e admite recurso da homologação, com as bancas e a unidade dadas.</summary>
+    internal static FaseCronograma FaseComRecurso(IReadOnlyList<BancaRequerida> bancas, UnidadeResponsavelSnapshot? unidade) =>
+        FaseCronograma.Criar(
+            Chave("fase_recurso"),
+            OrigensDoTipoDeFaseDeTeste.Da(Guid.CreateVersion7(), "HOMOLOGACAO_DAS_INSCRICOES", OrigemDataFase.NaExecucao, agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: false),
+            new DecisoesDeCronogramaDaFase(1, Inicio: null, Fim: null, UnidadeResponsavel: unidade),
+            HomologacaoDasInscricoesDeTeste.PublicacoesDaFaseQueHomologaComRecurso(),
+            bancas).Value!;
+
     internal static BancaRequerida BancaDeImportacao(string chave) =>
         BancaRequerida.Criar(Chave(chave), TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.ImportacaoDasNotasDoInep), [], BancasDeTeste.Regra());
 
