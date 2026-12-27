@@ -63,7 +63,7 @@ public sealed class ArquivoEnviadoNaConvocacao(
     private async Task<Result<ArquivoDoFormulario>> ReivindicarAsync(
         ArquivoDoFormulario doFormulario, string etag, CancellationToken cancellationToken)
     {
-        DomainError? doArquivo = ConfirmacaoDoEnvioDeDocumento.ConferirArquivo(doFormulario.Arquivo, etag, doFormulario.Lidos.Envio.Instante);
+        DomainError? doArquivo = ConfirmacaoDoArquivoPendente.Recusa(doFormulario.Arquivo, etag, doFormulario.Lidos.Envio.Instante);
         FieldError[] recusas =
             [.. doFormulario.Lidos.Preenchimento.RecusasDoMomento(), .. doArquivo is null ? [] : new[] { new FieldError(null, doArquivo) }];
         if (recusas.Length > 0)

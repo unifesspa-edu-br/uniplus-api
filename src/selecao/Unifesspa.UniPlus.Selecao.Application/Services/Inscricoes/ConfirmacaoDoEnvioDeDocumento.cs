@@ -5,7 +5,6 @@ using Abstractions;
 using Commands.DocumentosDaInscricao;
 
 using Domain.Entities;
-using Domain.Enums;
 using Domain.Interfaces;
 using Domain.ValueObjects;
 
@@ -40,20 +39,6 @@ public sealed class ConfirmacaoDoEnvioDeDocumento(
         return ConfirmacaoDoArquivoPendente.Recusa(arquivo, command.ETag, agora) is { } recusa
             ? Result<ArquivoDaApresentacao>.Failure(recusa)
             : await ReivindicarAsync(inscricao, arquivo, command.ETag, agora, cancellationToken).ConfigureAwait(false);
-    }
-
-    internal static DomainError? ConferirArquivo(ArquivoDaApresentacao arquivo, string etag, DateTimeOffset agora)
-    {
-        Result etagValido = ArquivoDaApresentacao.ValidarETag(etag);
-        if (etagValido.IsFailure)
-        {
-            return etagValido.Error;
-        }
-        if (arquivo.Situacao != SituacaoDoArquivoDoCandidato.Pendente)
-        {
-            return ArquivoDaApresentacao.StatusInvalidoParaConfirmacao;
-        }
-        return arquivo.ExpiraEm + RemocaoDeEnviosPendentesVencidos.Tolerancia <= agora ? ArquivoDaApresentacao.ObjetoNaoEncontrado : null;
     }
 
     internal async Task<Result<ArquivoDaApresentacao>> ReivindicarAsync(
