@@ -86,6 +86,14 @@ public interface IJulgamentosDeRecurso
         Guid processoSeletivoId, Guid inscricaoId, DecisaoContestada contestada, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// O julgamento do processo, com recursos, encaminhamentos, propostas sem votos, votação ou devolução, e decisão. É rastreado;
+    /// o resultado não é decifrado e lê-lo lança exceção. Nulo se não existe ou é de outro processo.
+    /// Chame depois de conferir a autorização; para gravar, leia de novo depois de travar as bancas.
+    /// </summary>
+    Task<JulgamentoDeRecurso?> ObterParaEncaminharAsync(
+        Guid processoSeletivoId, Guid julgamentoId, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Quantos julgamentos do processo estão na banca, pelo último encaminhamento, ainda sem decisão. Nada é decifrado.
     /// </summary>
     Task<int> ContarSemDecisaoNaBancaAsync(Guid processoSeletivoId, Guid bancaId, CancellationToken cancellationToken = default);
