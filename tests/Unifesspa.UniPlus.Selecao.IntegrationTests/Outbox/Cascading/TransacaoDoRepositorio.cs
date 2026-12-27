@@ -26,6 +26,8 @@ internal sealed class TransacaoDoRepositorio : IAsyncDisposable
 
     internal UniPlusDbContext Banco { get; }
 
+    internal IServiceProvider Servicos => _escopo.ServiceProvider;
+
     internal ProcessoSeletivoRepository Processos { get; }
 
     /// <summary>O identificador da sessão no banco, para conferir quem espera por quem.</summary>

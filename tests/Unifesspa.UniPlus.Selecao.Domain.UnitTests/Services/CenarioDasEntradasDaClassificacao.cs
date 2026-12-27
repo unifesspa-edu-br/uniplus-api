@@ -96,6 +96,10 @@ internal sealed partial class CenarioDasEntradasDaClassificacao
 
     internal Guid ProcessoId => _processoId;
 
+    internal int CorrecoesPorAplicar { get; set; }
+
+    internal ILeitorDasCorrecoesDoRecurso Correcoes { get; } = Substitute.For<ILeitorDasCorrecoesDoRecurso>();
+
     /// <summary>Os atos publicados no processo; nenhum, até o teste publicar um item.</summary>
     internal IAtoDoProcessoRepository Atos { get; } = Substitute.For<IAtoDoProcessoRepository>();
 
@@ -252,7 +256,8 @@ internal sealed partial class CenarioDasEntradasDaClassificacao
         ILeitorDosDadosAtuaisDaImportacaoDasNotas dados = Substitute.For<ILeitorDosDadosAtuaisDaImportacaoDasNotas>();
         dados.LerAsync(_processoId, ProcessosDeTeste.EtapaDoEnem.Id, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
             .Returns(_ => DadosDaImportacao);
-        return new(Leitura(processos), notas, new(Confirmacoes, dados), new ResolvedorFusoDeTeste());
+        Correcoes.ContarPorAplicarAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(_ => CorrecoesPorAplicar);
+        return new(Leitura(processos), notas, new(Confirmacoes, dados), new ResolvedorFusoDeTeste(), Correcoes);
     }
 
     private LeituraDasNotasDaClassificacao Notas() => new(Retornos, new(Avaliacoes, Conflitos));

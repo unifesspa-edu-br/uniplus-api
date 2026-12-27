@@ -47,6 +47,21 @@ internal sealed class ApoioDoCalculoPelaRota(CascadingFixture fixture)
         return cenario;
     }
 
+    internal async Task<Cenario> PrepararComPessoaSemResultadoAsync(bool comNotaAnterior)
+    {
+        Cenario cenario = await PrepararAsync();
+        string primeira = ArquivoDoInepSintetico.Linha(Pessoas[0], 1);
+        if (comNotaAnterior)
+        {
+            string segunda = ArquivoDoInepSintetico.Linha(Pessoas[1], 2, ["700", "700", "700", "700", "700"]);
+            await ImportarLinhasAsync(cenario, primeira, segunda);
+            await ImportarOutroEnvioAsync(cenario, primeira);
+        }
+        else await ImportarLinhasAsync(cenario, primeira);
+        await ConfirmarNoBancoAsync(cenario);
+        return cenario;
+    }
+
     /// <summary>O processo com as notas importadas, ainda sem a confirmação do fim da importação.</summary>
     internal async Task<Cenario> PrepararComNotasImportadasAsync(bool desempataPorIdoso = false, bool consultaTambem = false)
     {
@@ -67,12 +82,14 @@ internal sealed class ApoioDoCalculoPelaRota(CascadingFixture fixture)
     }
 
     /// <summary>Gera outro envio ao INEP e recebe o mesmo arquivo de notas como retorno dele.</summary>
-    internal async Task ConsultarOInepDeNovoAsync(Cenario cenario)
+    internal Task ConsultarOInepDeNovoAsync(Cenario cenario) => ImportarOutroEnvioAsync(cenario, LinhasComAsNotas());
+
+    internal async Task ImportarOutroEnvioAsync(Cenario cenario, params string[] linhas)
     {
         Guid envio = await cenario.GerarOutroEnvioAsync();
         using HttpClient cliente = fixture.Factory.CreateClient();
         using HttpResponseMessage retorno = await ApoioDoRecebimentoDeRetornoDeTeste.ImportarNaParteAsync(
-            cliente, cenario, ArquivoDoInepSintetico.Bytes(LinhasComAsNotas()), envio);
+            cliente, cenario, ArquivoDoInepSintetico.Bytes(linhas), envio);
         retorno.StatusCode.Should().Be(HttpStatusCode.Created, await retorno.Content.ReadAsStringAsync());
     }
 
@@ -90,10 +107,12 @@ internal sealed class ApoioDoCalculoPelaRota(CascadingFixture fixture)
     private static string[] LinhasComAsNotas() => [ArquivoDoInepSintetico.Linha(Pessoas[0], 1), LinhaDaSegundaPessoa()];
 
     internal async Task<Cenario> PrepararAsync(
-        PermissaoSelecao permissao = PermissaoSelecao.ClassificacaoCalcular, bool desempataPorIdoso = false, DateTimeOffset? fimDasInscricoes = null)
+        PermissaoSelecao permissao = PermissaoSelecao.ClassificacaoCalcular, bool desempataPorIdoso = false,
+        DateTimeOffset? fimDasInscricoes = null, int[]? pessoas = null)
     {
         Publicado publicado = await SemearEPublicarAsync(fixture, fimDasInscricoes, desempataPorIdoso: desempataPorIdoso);
-        Dictionary<int, Guid> inscricoes = await ImportacaoDeNotasDeTeste.InscreverAsync(fixture, publicado, [0, 1], semSegundaOpcao: [0, 1]);
+        int[] inscritas = pessoas ?? [0, 1];
+        Dictionary<int, Guid> inscricoes = await ImportacaoDeNotasDeTeste.InscreverAsync(fixture, publicado, inscritas, semSegundaOpcao: inscritas);
         await CompletarEConcederAsync(publicado, inscricoes.Values, permissao);
         return new(publicado, inscricoes, fixture);
     }

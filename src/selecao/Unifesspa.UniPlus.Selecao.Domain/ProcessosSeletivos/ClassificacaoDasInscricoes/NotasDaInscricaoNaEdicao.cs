@@ -19,7 +19,11 @@ internal sealed record NotasDaInscricaoNaEdicao(
 {
     internal bool SemResultado => Retorno.Forma == FormaDaEvidenciaDoInep.SemResultado;
 
-    private bool TemResultado => Retorno.Forma is FormaDaEvidenciaDoInep.ComResultado or FormaDaEvidenciaDoInep.ConflitoPendente;
+    private bool InepTrouxeResultado => Retorno.Forma is FormaDaEvidenciaDoInep.ComResultado or FormaDaEvidenciaDoInep.ConflitoPendente;
+
+    private bool TemResultado => InepTrouxeResultado || NotaPorOferta.Keys.Any(Corrigida);
+
+    private bool Corrigida(Guid oferta) => NotaPorOferta[oferta] is { VeioDeRecurso: true };
 
     /// <exception cref="InvalidOperationException">
     /// As inscrições ainda estão abertas, ou o retorno diz que a pessoa não indicou a edição: quem chama não podia ter chegado aqui.
@@ -58,12 +62,14 @@ internal sealed record NotasDaInscricaoNaEdicao(
     // Com conflito sem decisão não se sabe ainda se o curso terá nota: a pendência é só o conflito.
     internal IEnumerable<Guid> CursosSemNota() => TemResultado && !ConflitoSemDecisao ? CursosSemAvaliacao : [];
 
-    internal IEnumerable<Guid> CursosSemLinhaConcorrente() => TemResultado ? NotaPorOferta.Keys.Where(SemLinhaConcorrente.Contains) : [];
+    internal IEnumerable<Guid> CursosSemLinhaConcorrente() => InepTrouxeResultado ? NotaPorOferta.Keys.Where(SemLinhaConcorrente.Contains) : [];
 
     internal IEnumerable<Guid> CursosComNotaDivergente(EditalParaApuracaoDaNota edital) =>
         TemResultado ? NotaPorOferta.Where(par => par.Value is { Situacao: SituacaoDaAvaliacao.Apurada } nota && Diverge(nota, edital)).Select(static par => par.Key) : [];
 
-    internal EdicaoDoEnemNaOferta Na(Guid oferta) => new(Edicao, Retorno, NotaPorOferta[oferta]?.Media, NotaPorOferta[oferta]?.Areas ?? []);
+    // A nota decidida em recurso vale sem linha do INEP, apenas no curso corrigido.
+    internal EdicaoDoEnemNaOferta Na(Guid oferta) => new(Edicao, Corrigida(oferta) ? EvidenciaDoRetornoDoInep.ComResultado(Edicao.Ano) : Retorno,
+        NotaPorOferta[oferta]?.Media, NotaPorOferta[oferta]?.Areas ?? []);
 
     // O grupo é o que o curso tem na versão vigente, e não o gravado com a nota. Os produtos cruzados comparam as médias sem dividir.
     private bool Diverge(AvaliacaoVigente nota, EditalParaApuracaoDaNota edital)

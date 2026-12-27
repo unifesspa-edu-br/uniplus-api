@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services;
 
+using System.Globalization;
+
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
@@ -34,10 +36,15 @@ internal sealed record CalculoConferido(IReadOnlyList<DomainError> Recusas, Insc
     /// <summary>A recusa do cálculo por falta de confirmação que vale; nula quando há, ou quando o processo não a exige.</summary>
     internal DomainError? FaltaDeConfirmacao { get; init; }
 
+    /// <summary>
+    /// A recusa enquanto houver decisão de recurso sobre nota ainda não processada; nula quando não há. A desfavorável também conta.
+    /// Quem confirma o fim da importação não trata de recurso, por isso esta recusa não entra na confirmação nem nos avisos dela.
+    /// </summary>
+    internal DomainError? CorrecaoDeRecursoPorAplicar { get; init; }
+
     /// <summary>Tudo o que impede o cálculo, na ordem em que é informado; vazio quando nada impede.</summary>
-    internal IReadOnlyList<DomainError> Impedimentos(VagasDeclaradas vagas) => FaltaDeConfirmacao is { } falta
-        ? [.. ImpedimentosAlemDaConfirmacao(vagas), falta]
-        : ImpedimentosAlemDaConfirmacao(vagas);
+    internal IReadOnlyList<DomainError> Impedimentos(VagasDeclaradas vagas) =>
+        [.. ImpedimentosAlemDaConfirmacao(vagas), .. new[] { FaltaDeConfirmacao, CorrecaoDeRecursoPorAplicar }.OfType<DomainError>()];
 
     /// <summary>O que impede o cálculo sem contar a confirmação, que é o ato de quem a está fazendo.</summary>
     internal IReadOnlyList<DomainError> ImpedimentosAlemDaConfirmacao(VagasDeclaradas vagas) =>
@@ -81,7 +88,7 @@ internal sealed record EntradasDoCalculo(IReadOnlyList<PessoaNoCalculo> Pessoas,
 /// instante do banco.
 /// </remarks>
 public sealed class ConferenciaDoCalculoDaClassificacao(LeituraDasEntradasDaClassificacao entradas, LeituraDasNotasDaClassificacao notas,
-    LeituraDaConfirmacaoDaImportacaoDasNotas confirmacoes, IResolvedorFusoInstitucional fusos)
+    LeituraDaConfirmacaoDaImportacaoDasNotas confirmacoes, IResolvedorFusoInstitucional fusos, ILeitorDasCorrecoesDoRecurso correcoes)
 {
     private static readonly DomainError ImportacaoNaoConfirmada = new(CalculoDaClassificacaoErrorCodes.ImportacaoDasNotasNaoConfirmada,
         "A presidência da banca de importação precisa confirmar o fim da importação das notas do ENEM antes do cálculo.");
@@ -99,7 +106,18 @@ public sealed class ConferenciaDoCalculoDaClassificacao(LeituraDasEntradasDaClas
         CalculoConferido conferido = configuracao.PermiteConferirAsInscricoes && periodo.IsSuccess
             ? await ConferirInscricoesAsync(processoSeletivoId, vigente, periodo.Value!, instante, recusas, cancellationToken).ConfigureAwait(false)
             : new(recusas, null, ComAFaltaDoPeriodo(configuracao.RecusasQueImpedemConferirAsInscricoes, periodo));
-        return Result<CalculoConferido>.Success(await ComAConfirmacaoAsync(processoSeletivoId, vigente, conferido, cancellationToken).ConfigureAwait(false));
+        conferido = await ComAConfirmacaoAsync(processoSeletivoId, vigente, conferido, cancellationToken).ConfigureAwait(false);
+        conferido = await ComAsCorrecoesPorAplicarAsync(processoSeletivoId, conferido, cancellationToken).ConfigureAwait(false);
+        return Result<CalculoConferido>.Success(conferido);
+    }
+
+    private async Task<CalculoConferido> ComAsCorrecoesPorAplicarAsync(
+        Guid processoSeletivoId, CalculoConferido conferido, CancellationToken cancellationToken)
+    {
+        int quantidade = await correcoes.ContarPorAplicarAsync(processoSeletivoId, cancellationToken).ConfigureAwait(false);
+        DomainError? correcao = quantidade > 0 ? new(CalculoDaClassificacaoErrorCodes.CorrecaoDeRecursoPorAplicar,
+            $"Há decisões de recurso sobre nota que ainda não foram processadas: {quantidade.ToString(CultureInfo.InvariantCulture)}. A classificação só é calculada depois que todas forem processadas.") : null;
+        return conferido with { CorrecaoDeRecursoPorAplicar = correcao };
     }
 
     private async Task<CalculoConferido> ComAConfirmacaoAsync(

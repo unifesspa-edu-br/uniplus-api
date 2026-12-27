@@ -4,7 +4,10 @@ using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ClassificacaoDasInscricoes;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.NotaDaOferta;
+using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.OcupacaoDasVagas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -106,6 +109,48 @@ public sealed class ClassificacaoDoProcessoTests
             Pessoa(Leandro, ComNota(700m)).Escolhendo(CursoA), Pessoa(Leandro, ComNota(700m)).Escolhendo(CursoB));
 
         calcular.Should().Throw<ArgumentException>().WithParameterName("pessoas");
+    }
+
+    [Fact(DisplayName = "A nota corrigida muda a posição de quem não recorreu")]
+    public void Calcular_NotaCorrigida_MudaAPosicaoDeQuemNaoRecorreu()
+    {
+        VagasDeclaradas vagas = Cursos(1, UmaVaga, CursoA);
+        PessoaNoCalculo anterior = Pessoa(Helena, NotaLida(Helena, 600m, false, true)).Escolhendo(CursoA);
+        PessoaNoCalculo corrigida = Pessoa(Helena, NotaLida(Helena, 800m, true, true)).Escolhendo(CursoA);
+        PessoaNoCalculo fernanda = Pessoa(Fernanda, ComNota(700m)).Escolhendo(CursoA);
+
+        ClassificacaoCalculada antes = Calculada(vagas, anterior, fernanda);
+        ClassificacaoCalculada depois = Calculada(vagas, corrigida, fernanda);
+        ClassificacaoCalculada repetido = Calculada(vagas, anterior, fernanda);
+        NaOrdem(antes.Ofertas[0]).Should().Equal((Fernanda, 1, 700m, 2025), (Helena, 1, 600m, 2025));
+        NaOrdem(depois.Ofertas[0]).Should().Equal((Helena, 1, 800m, 2025), (Fernanda, 1, 700m, 2025));
+        Numero(antes.Ofertas[0].Preenchidas.Single().InscricaoId).Should().Be(Fernanda);
+        Numero(depois.Ofertas[0].Preenchidas.Single().InscricaoId).Should().Be(Helena);
+        NaOrdem(repetido.Ofertas[0]).Should().Equal(NaOrdem(antes.Ofertas[0]));
+        Numero(repetido.Ofertas[0].Preenchidas.Single().InscricaoId).Should().Be(Fernanda);
+    }
+
+    [Fact(DisplayName = "Quem foi eliminada por falta de resultado passa a ser classificada com a nota corrigida")]
+    public void Calcular_SemResultadoComNotaCorrigida_PassaAClassificar()
+    {
+        VagasDeclaradas vagas = Cursos(1, UmaVaga, CursoA);
+        PessoaNoCalculo anterior = Pessoa(Helena, SemResultado()).Escolhendo(CursoA);
+        PessoaNoCalculo corrigida = Pessoa(Helena, NotaLida(Helena, 700m, true, false)).Escolhendo(CursoA);
+
+        ClassificacaoCalculada antes = Calculada(vagas, anterior);
+        ClassificacaoCalculada depois = Calculada(vagas, corrigida);
+        antes.Ofertas[0].Participacoes.Single().Nota.Should().BeNull();
+        antes.Ofertas[0].Participacoes.Single().Edicoes.Comparadas.SelectMany(static edicao => edicao.Eliminacoes).Should().ContainSingle();
+        Numero(depois.Ofertas[0].Preenchidas.Single().InscricaoId).Should().Be(Helena);
+        NaOrdem(depois.Ofertas[0]).Should().Equal((Helena, 1, 700m, 2025));
+    }
+
+    private static EdicaoDoEnemNaOferta NotaLida(int pessoa, decimal valor, bool corrigida, bool comResultado)
+    {
+        EdicaoDoEnemNaOferta nota = ComNota(valor);
+        AvaliacaoVigente avaliacao = new(Identidade(pessoa), CursoA, "GRUPO", nota.Edicao, SituacaoDaAvaliacao.Apurada, nota.Media, nota.Areas, corrigida);
+        EvidenciaDoRetornoDoInep retorno = comResultado ? EvidenciaDoRetornoDoInep.ComResultado(2025) : EvidenciaDoRetornoDoInep.SemResultado(2025);
+        return new NotasDaInscricaoNaEdicao(Identidade(pessoa), nota.Edicao, retorno, new Dictionary<Guid, AvaliacaoVigente?> { [CursoA] = avaliacao }, []).Na(CursoA);
     }
 
     private static IEnumerable<(int Pessoa, int Opcao, decimal Nota, int Edicao)> NaOrdem(ClassificacaoDaOferta oferta) => oferta.Participacoes

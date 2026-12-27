@@ -19,6 +19,9 @@ public static class CalculoDaClassificacaoErrorCodes
     /// <summary>A presidência da banca de importação não confirmou o fim da importação, ou o que ela confirmou mudou depois.</summary>
     public const string ImportacaoDasNotasNaoConfirmada = "uniplus.selecao.notas_do_enem.importacao_das_notas_nao_confirmada";
 
+    /// <summary>Há decisão de recurso sobre nota que ainda não foi processada.</summary>
+    public const string CorrecaoDeRecursoPorAplicar = "uniplus.selecao.classificacao.correcao_de_recurso_por_aplicar";
+
     /// <summary>O cálculo pedido não existe ou é de outro item do edital.</summary>
     public const string CalculoNaoEncontrado = "uniplus.selecao.classificacao.calculo_nao_encontrado";
 

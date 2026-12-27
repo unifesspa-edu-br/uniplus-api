@@ -66,6 +66,7 @@ internal sealed class CenarioDoCalculoNaPublicacao
     internal string? NomeDoProcesso { get; set; }
     internal IdentificadorLegivel? Identificador { get; set; }
     internal ConfiguracaoDivulgacao? Divulgacao { get; set; }
+    internal int CorrecoesPorAplicar { get; set; }
     internal UltimoCalculoDaClassificacao Ultimo { get; private set; } = null!;
 
     internal OcorrenciaDoItemDoEdital Item => OcorrenciaDoItemDoEdital.Criar(
@@ -144,8 +145,12 @@ internal sealed class CenarioDoCalculoNaPublicacao
 
     internal ConferenciaDoCalculoNaPublicacao Conferencia() => new(DoUltimoCalculo());
 
-    internal ConferenciaDoUltimoCalculo DoUltimoCalculo() =>
-        new(Ultimos, new(new(Entradas(), Notas(), Confirmacao(), _fuso)), new(InscricoesNoCalculo, Pareceres), new(Comprovantes));
+    internal ConferenciaDoUltimoCalculo DoUltimoCalculo()
+    {
+        ILeitorDasCorrecoesDoRecurso correcoes = Substitute.For<ILeitorDasCorrecoesDoRecurso>();
+        correcoes.ContarPorAplicarAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(_ => CorrecoesPorAplicar);
+        return new(Ultimos, new(new(Entradas(), Notas(), Confirmacao(), _fuso, correcoes)), new(InscricoesNoCalculo, Pareceres), new(Comprovantes));
+    }
 
     // A apuração da nota do ENEM exige o grupo de áreas do curso.
     private static VagasDeclaradas VagasDoCurso(PreenchimentoDasVagas? preenchimento) => new(
