@@ -49,17 +49,16 @@ public sealed class LeituraDaPreAnalise(FormulariosDaBancaNaConvocacao formulari
     private async Task<CadastroAbertoDto> ComOEntregueAsync(CadastroAbertoDto aberto, ConteudoDoCadastro conteudo,
         (ConvocacaoDaPessoa? Convocacao, EntregaDaPreAnalise Entrega) entregue, CancellationToken cancellationToken)
     {
-        if (entregue.Convocacao is not { } convocacao || entregue.Entrega.Conclusoes.Count == 0)
-        {
-            return aberto;
-        }
+        if (entregue.Convocacao is not { } convocacao || entregue.Entrega.Conclusoes.Count == 0) return aberto;
 
+        EntregaDaPreAnalise visivel = PedidosNaLeituraDaBanca.QueOLeitorPodeVer(entregue.Entrega, conteudo, aberto.DadosDeclarados);
         PedidosEntreguesNaLeituraDaBanca daBanca = await montagem.ParaABancaAsync(
             convocacao.Versao.Congelada.ProcessoSeletivoId, convocacao,
-            PedidosNaLeituraDaBanca.QueOLeitorPodeVer(entregue.Entrega, conteudo, aberto.DadosDeclarados), cancellationToken).ConfigureAwait(false);
+            visivel, cancellationToken).ConfigureAwait(false);
         return aberto with
         {
-            Itens = PedidosNaLeituraDaBanca.NosDocumentos(conteudo, daBanca.PorItem),
+            Itens = PedidosNaLeituraDaBanca.NosDocumentos(conteudo, daBanca.PorItem, visivel,
+                convocacao.Versao.Lida.Configuracao.Exigencias.DocumentosExigidos),
             DadosDeclarados = PedidosNaLeituraDaBanca.NosDados(aberto.DadosDeclarados, daBanca.PorItem),
             PareceresPreliminares = daBanca.Pareceres.Count == 0 ? null : daBanca.Pareceres,
         };

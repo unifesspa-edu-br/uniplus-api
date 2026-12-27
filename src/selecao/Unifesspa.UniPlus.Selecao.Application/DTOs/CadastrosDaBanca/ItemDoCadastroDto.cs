@@ -86,6 +86,13 @@ public sealed record ItemDoCadastroDto
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyList<PedidoDeReenvioDoItemDto>? PedidosDeReenvio { get; init; }
+
+    /// <summary>
+    /// Se a pessoa trocou o arquivo deste documento depois de um pedido de reenvio, feito nele ou em outro documento que usa o mesmo arquivo.
+    /// Só conta o pedido feito em documento que quem consulta pode abrir. Um novo pedido no mesmo documento substitui o anterior: a marca
+    /// volta a falso até a pessoa trocar o arquivo outra vez. Falso também quando quem consulta não pode abrir este documento.
+    /// </summary>
+    public bool ArquivoReenviado { get; init; }
 }
 
 /// <param name="Id">O identificador da exigência.</param>
