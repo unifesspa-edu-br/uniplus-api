@@ -19963,6 +19963,67 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.JulgamentoDoDefinitivo", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasComment("Identificador do registro.");
+
+                    b.Property<Guid>("AtoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("ato_id")
+                        .HasComment("Ato que publicou o resultado definitivo.");
+
+                    b.Property<Guid?>("ChamadaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("chamada_id")
+                        .HasComment("Chamada da publicação e do julgamento; nula quando não há chamada.");
+
+                    b.Property<Guid>("InscricaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("inscricao_id")
+                        .HasComment("Inscrição de quem recorreu.");
+
+                    b.Property<Guid>("JulgamentoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("julgamento_id")
+                        .HasComment("Julgamento que compõe o resultado.");
+
+                    b.Property<string>("Papel")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("text")
+                        .HasColumnName("papel")
+                        .HasComputedColumnSql("'DEFINITIVO'::text", true)
+                        .HasComment("Papel definitivo exigido da publicação.");
+
+                    b.Property<Guid>("ProcessoSeletivoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("processo_seletivo_id")
+                        .HasComment("Processo seletivo da publicação e do julgamento.");
+
+                    b.HasKey("Id")
+                        .HasName("pk_julgamentos_do_definitivo");
+
+                    b.HasIndex("AtoId", "JulgamentoId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_julgamentos_do_definitivo_ato_julgamento");
+
+                    b.HasIndex("InscricaoId", "AtoId")
+                        .HasDatabaseName("ix_julgamentos_do_definitivo_inscricao_ato");
+
+                    b.HasIndex("JulgamentoId", "AtoId")
+                        .HasDatabaseName("ix_julgamentos_do_definitivo_julgamento_ato");
+
+                    b.HasIndex("JulgamentoId", "ProcessoSeletivoId", "InscricaoId")
+                        .HasDatabaseName("ix_julgamentos_do_definitivo_julgamento_processo_inscricao");
+
+                    b.ToTable("julgamentos_do_definitivo", "selecao", t =>
+                        {
+                            t.HasComment("Julgamentos que compõem o resultado definitivo. Só recebe inclusão.");
+                        });
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.LancamentoDeNota", b =>
                 {
                     b.Property<Guid>("Id")
@@ -33513,6 +33574,17 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasPrincipalKey("Id", "ProcessoSeletivoId", "InscricaoId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_julgamentos_de_recurso_anterior");
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.JulgamentoDoDefinitivo", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.JulgamentoDeRecurso", null)
+                        .WithMany()
+                        .HasForeignKey("JulgamentoId", "ProcessoSeletivoId", "InscricaoId")
+                        .HasPrincipalKey("Id", "ProcessoSeletivoId", "InscricaoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_julgamentos_do_definitivo_julgamento");
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.LimitesDeEscolhasDoDado", b =>
