@@ -32,8 +32,9 @@ public sealed class LeituraDoContextoDasNotas(
         Guid inscricaoId, ConfiguracaoPublicada configuracao, CancellationToken ct)
     {
         IReadOnlyList<EvidenciasDaInscricaoDoInep> lidas = await evidencias.LerAsync(pedido, ct).ConfigureAwait(false);
+        Dictionary<int, EdicaoDoEnemDaNota> edicaoPorAno = pedido.EdicoesCodigo.Select(EdicaoDoEnemDaNota.De).ToDictionary(e => e.Ano);
         EdicaoDoEnemDaNota[] edicoes = [.. lidas.SelectMany(e => e.Evidencias).Where(e => e.Forma != FormaDaEvidenciaDoInep.EdicaoNaoIndicada)
-            .Select(e => pedido.EdicoesCodigo.Select(EdicaoDoEnemDaNota.De).Single(c => c.Ano == e.EdicaoDoExame))];
+            .Select(e => edicaoPorAno[e.EdicaoDoExame])];
         AvaliacoesVigentesLidas notas = await avaliacoes.ListarAsync(configuracao, pedido.ProcessoSeletivoId, pedido.EtapaProcessoId, [inscricaoId], ct).ConfigureAwait(false);
         notas = ConsiderarRetorno(notas, lidas);
         if (notas.Avaliacoes.Any(a => a.Situacao == SituacaoDaAvaliacao.EmConflito))

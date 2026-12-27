@@ -256,10 +256,16 @@ public static class RegistroDasInscricoesNaApplication
         services.AddScoped<DadosProtegidosDoJulgamento>();
         services.AddScoped<JulgamentoSobTrava>();
         services.AddScoped<GravacaoDoJulgamento>();
+        AddNotasDoRecurso(services);
+        AddConteudoDoRecursoDaBanca(services);
+    }
+
+    private static void AddNotasDoRecurso(IServiceCollection services)
+    {
         services.AddScoped<LeituraDoContextoDasNotas>();
         services.AddScoped<AplicacaoDaDecisaoSobreNota>();
+        services.AddScoped<ConsultaDasDecisoesPorAplicar>();
         services.AddScoped<ReenvioDaDecisaoSobreNotaDoProcesso>();
-        AddConteudoDoRecursoDaBanca(services);
     }
 
     // O que a banca lê do recurso que julga: o texto, as respostas, os documentos e o arquivo.

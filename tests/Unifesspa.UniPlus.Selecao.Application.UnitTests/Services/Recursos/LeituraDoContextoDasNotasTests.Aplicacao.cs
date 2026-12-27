@@ -4,6 +4,7 @@ using AwesomeAssertions;
 
 using NSubstitute;
 
+using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Services.Recursos;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.JulgamentosDeRecurso;
@@ -16,6 +17,42 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 public sealed partial class LeituraDoContextoDasNotasTests
 {
+    [Fact]
+    public async Task ConferirAsync_ConflitoDoInep_DevolveMesmoImpedimentoSemTravarOuGravar()
+    {
+        (ConflitoDoRetornoDoInep conflito, ConfiguracaoPublicada edital, Guid curso) = ConflitoDoRetornoDoInepMontadorTests.CenarioDeCursoNovo();
+        PrepararConflitoComDuasLinhas(conflito, curso);
+        await EventoDaDecisaoSobreNotaTests.PrepararDecisaoAsync(_cenario, SentidoDoMotivo.Favoravel);
+        INotasDaDecisaoDeRecurso repositorio = RepositorioComJulgamento();
+        AplicacaoDaDecisaoSobreNota aplicacao = new(_cenario.Processos, repositorio, CriarLeitura(edital));
+        _cenario.Processos.ClearReceivedCalls();
+        DomainError? impedimento = await aplicacao.ConferirAsync(_cenario.Julgamento.ProcessoSeletivoId, _cenario.Julgamento.Id, _cenario.Julgamento.Decisao!.Id, default);
+        await _cenario.Processos.DidNotReceiveWithAnyArgs().TravarSemImpedirLinhasFilhasAsync(default, default);
+        await repositorio.DidNotReceiveWithAnyArgs().JaProcessadaAsync(default, default);
+        repositorio.DidNotReceive().Adicionar(Arg.Any<NotasDaDecisaoDeRecurso>(), Arg.Any<DecisaoComNotaProcessada>());
+        ResultadoDaAplicacaoDaNota resultado = await AplicarAsync(repositorio, edital);
+        impedimento.Should().NotBeNull();
+        impedimento!.Code.Should().Be(JulgamentoDeRecursoErrorCodes.ConflitoDoInep);
+        impedimento.Should().Be(resultado.Impedimento);
+    }
+
+    [Fact(DisplayName = "A evidência de outra edição impede a aplicação sem gravar")]
+    public async Task ConferirEAplicarAsync_EvidenciaDeEdicaoNaoIndicada_LancamFalhaTecnica()
+    {
+        (_, ConfiguracaoPublicada edital, _) = ConflitoDoRetornoDoInepMontadorTests.CenarioDeCursoNovo();
+        PrepararEvidencias(EvidenciaDoRetornoDoInep.SemResultado(2025));
+        await EventoDaDecisaoSobreNotaTests.PrepararDecisaoAsync(_cenario, SentidoDoMotivo.Favoravel);
+        INotasDaDecisaoDeRecurso repositorio = RepositorioComJulgamento();
+        AplicacaoDaDecisaoSobreNota aplicacao = new(_cenario.Processos, repositorio, CriarLeitura(edital));
+        Func<Task> conferir = async () => await aplicacao.ConferirAsync(_cenario.Julgamento.ProcessoSeletivoId,
+            _cenario.Julgamento.Id, _cenario.Julgamento.Decisao!.Id, default);
+        Func<Task> aplicar = async () => await aplicacao.AplicarAsync(_cenario.Julgamento.ProcessoSeletivoId,
+            _cenario.Julgamento.Id, _cenario.Julgamento.Decisao!.Id, default);
+        await conferir.Should().ThrowAsync<FalhaTecnicaNaAplicacaoDaNotaException>();
+        await aplicar.Should().ThrowAsync<FalhaTecnicaNaAplicacaoDaNotaException>();
+        repositorio.DidNotReceive().Adicionar(Arg.Any<NotasDaDecisaoDeRecurso>(), Arg.Any<DecisaoComNotaProcessada>());
+    }
+
     [Fact]
     public async Task AplicarAsync_JaProcessada_NaoLeJulgamentoNemAdiciona()
     {
