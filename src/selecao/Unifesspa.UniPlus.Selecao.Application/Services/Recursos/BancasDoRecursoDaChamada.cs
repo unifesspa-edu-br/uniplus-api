@@ -17,6 +17,18 @@ public sealed class BancasDoRecursoDaChamada(IConvocacaoReader convocacoes, Conf
     private readonly Dictionary<Guid, IReadOnlyList<ConvocacaoView>> _convocacoesPorInscricao = [];
     private readonly Dictionary<Guid, ConfiguracaoPublicada> _configuracoesPorVersao = [];
 
+    internal async Task<Dictionary<JulgamentoDeRecurso, BancasDoRecurso?>> RelerAsync(
+        IEnumerable<JulgamentoDeRecurso> julgamentos, CancellationToken cancellationToken)
+    {
+        _configuracoesPorVersao.Clear();
+        Dictionary<JulgamentoDeRecurso, BancasDoRecurso?> relidas = [];
+        foreach (JulgamentoDeRecurso julgamento in julgamentos)
+        {
+            relidas[julgamento] = await LerAsync(julgamento, cancellationToken).ConfigureAwait(false);
+        }
+        return relidas;
+    }
+
     /// <summary>As bancas do recurso, ou nulo quando a convocação da pessoa na chamada não é encontrada.</summary>
     /// <exception cref="InvalidOperationException">A versão da configuração da convocação não pôde ser lida.</exception>
     public async Task<BancasDoRecurso?> LerAsync(JulgamentoDeRecurso julgamento, CancellationToken cancellationToken)

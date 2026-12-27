@@ -25,10 +25,18 @@ public sealed class DistribuicaoDoRecursoDeChamada(BancasDoRecursoDaChamada banc
         Guid[] primeiras = [.. reunidas.Values.Where(static b => b?.PrimeiraBancaDaAnalise is not null)
             .Select(static b => b!.PrimeiraBancaDaAnalise!.Value).Distinct().Order()];
         foreach (Guid primeira in primeiras) { await formas.TravarAsync(processo, primeira, cancellationToken).ConfigureAwait(false); }
+        Dictionary<JulgamentoDeRecurso, BancasDoRecurso?> relidas = await bancas.RelerAsync(reunidas.Keys, cancellationToken).ConfigureAwait(false);
         IReadOnlyDictionary<Guid, FormaEmVigor> modos = primeiras.Length == 0
             ? new Dictionary<Guid, FormaEmVigor>() : await formas.ObterEmVigorAsync(processo, primeiras, cancellationToken).ConfigureAwait(false);
-        return reunidas.ToDictionary(static par => par.Key, par => Decidir(par.Value, modos));
+        return reunidas.ToDictionary(static par => par.Key, par => Mudaram(par.Value, relidas[par.Key])
+            ? new DecisaoDoEncaminhamentoDaChamada(null, null, "as bancas mudaram durante o encaminhamento") : Decidir(relidas[par.Key], modos));
     }
+
+    private static bool Mudaram(BancasDoRecurso? antes, BancasDoRecurso? depois) =>
+        antes is null ? depois is not null : depois is null
+        || antes.PrimeiraBancaDaAnalise != depois.PrimeiraBancaDaAnalise
+        || !antes.Declaradas.SetEquals(depois.Declaradas)
+        || !antes.QueAtendem.Select(static banca => banca.Id).SequenceEqual(depois.QueAtendem.Select(static banca => banca.Id));
 
     private static DecisaoDoEncaminhamentoDaChamada Decidir(BancasDoRecurso? bancas, IReadOnlyDictionary<Guid, FormaEmVigor> modos)
     {

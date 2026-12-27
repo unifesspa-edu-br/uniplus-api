@@ -11,6 +11,7 @@ using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.Recursos;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
+using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
@@ -71,6 +72,52 @@ public sealed class EncaminhamentoDoRecursoDeUmaChamadaTests
         BancasDoRecurso? resultado = await leitura.LerAsync(julgamento, CancellationToken.None);
 
         resultado!.QueAtendem.Select(static banca => banca.Id).Should().Equal(esperadas);
+    }
+
+    [Fact]
+    public async Task BancaCadastradaDuranteOEncaminhamento_Aguarda()
+    {
+        Convocar(_chamada, _habilitacao.Publicar());
+        JulgamentoDeRecurso julgamento = ComRecurso(_habilitacao.Documental, TipoMotivoDeDecisao.AnaliseDocumental);
+        BancaNoCadastroDaUnidade nova = new(Guid.CreateVersion7(), _habilitacao.BancaDeRecursosDaFase, null);
+        _cenario.Processos.ListarBancasNoCadastroDaUnidadeAsync(_processo, Arg.Any<CancellationToken>())
+            .Returns(Array.Empty<BancaNoCadastroDaUnidade>(), new[] { nova });
+
+        await _cenario.EncaminharAsync(julgamento);
+
+        julgamento.Encaminhamentos.Should().BeEmpty();
+        Motivos().Should().Equal("as bancas mudaram durante o encaminhamento");
+    }
+
+    [Fact]
+    public async Task OrdemDasBancasAlteradaDuranteOEncaminhamento_Aguarda()
+    {
+        Convocar(_chamada, _habilitacao.Publicar());
+        JulgamentoDeRecurso julgamento = ComRecurso(_habilitacao.Heteroidentificacao, TipoMotivoDeDecisao.Heteroidentificacao);
+        BancasDoRecursoDaChamada leitura = new(_cenario.Convocacoes, new ConfiguracaoVigenteDoProcesso(_cenario.Processos, _cenario.LeitorDaChamada));
+        BancasDoRecurso antes = (await leitura.LerAsync(julgamento, CancellationToken.None))!;
+        BancasDoRecurso alterada = antes with { QueAtendem = [.. antes.QueAtendem.Reverse()] };
+        DistribuicaoDoRecursoDeChamada distribuicao = new(leitura, _cenario.Formas);
+
+        Dictionary<JulgamentoDeRecurso, DecisaoDoEncaminhamentoDaChamada> decisoes =
+            await distribuicao.DecidirAsync(_processo, new Dictionary<JulgamentoDeRecurso, BancasDoRecurso?> { [julgamento] = alterada }, CancellationToken.None);
+
+        decisoes[julgamento].Motivo.Should().Be("as bancas mudaram durante o encaminhamento");
+    }
+
+    [Fact]
+    public async Task Reler_VariosJulgamentosDaMesmaVersao_LeAVersaoUmaVez()
+    {
+        Guid versao = Convocar(_chamada, _habilitacao.Publicar());
+        JulgamentoDeRecurso documental = ComRecurso(_habilitacao.Documental, TipoMotivoDeDecisao.AnaliseDocumental);
+        JulgamentoDeRecurso hetero = ComRecurso(_habilitacao.Heteroidentificacao, TipoMotivoDeDecisao.Heteroidentificacao);
+        BancasDoRecursoDaChamada leitura = new(_cenario.Convocacoes, new ConfiguracaoVigenteDoProcesso(_cenario.Processos, _cenario.LeitorDaChamada));
+        await leitura.LerAsync(documental, CancellationToken.None);
+        _cenario.Processos.ClearReceivedCalls();
+
+        await leitura.RelerAsync([documental, hetero], CancellationToken.None);
+
+        await _cenario.Processos.Received(1).ObterVersaoDoProcessoAsync(_processo, versao, Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -213,8 +260,8 @@ public sealed class EncaminhamentoDoRecursoDeUmaChamadaTests
         julgamento.EncaminhamentoAtual?.VersaoRegenteId.Should().Be(versao);
     }
 
-    [Fact(DisplayName = "Três decisões da mesma pessoa leem a convocação e a versão uma vez")]
-    public async Task TresDecisoes_LeemUmaVez()
+    [Fact(DisplayName = "Três decisões da mesma pessoa leem a convocação uma vez e a versão só antes e depois da trava")]
+    public async Task TresDecisoes_LeemAVersaoSoAntesEDepoisDaTrava()
     {
         Guid versao = Convocar(_chamada, _habilitacao.Publicar());
 
@@ -224,7 +271,7 @@ public sealed class EncaminhamentoDoRecursoDeUmaChamadaTests
             ComRecurso(_habilitacao.Biopsicossocial, TipoMotivoDeDecisao.AvaliacaoBiopsicossocial));
 
         await _cenario.Convocacoes.Received(1).DaInscricaoAsync(_inscricao, Arg.Any<CancellationToken>());
-        await _cenario.Processos.Received(1).ObterVersaoDoProcessoAsync(_processo, versao, Arg.Any<CancellationToken>());
+        await _cenario.Processos.Received(2).ObterVersaoDoProcessoAsync(_processo, versao, Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "Repetir a mensagem não cria outro encaminhamento nem lê a convocação de quem já tem banca")]
