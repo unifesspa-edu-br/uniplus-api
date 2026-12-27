@@ -300,7 +300,7 @@ public sealed class NotasDoEnemPersistenceTests : IClassFixture<InscricaoDbFixtu
         $"INSERT INTO selecao.inscritos_da_importacao (id, importacao_id, inscricao_id, numero_de_inscricao_no_enem) VALUES ('{Guid.CreateVersion7()}', '{loteId}', '{inscricao}', '240000000003')";
 
     private static string InsereLancamento(Guid loteId, Guid inscricao, Guid etapa, string nota) =>
-        $"INSERT INTO selecao.lancamentos_de_nota (id, importacao_id, inscricao_id, etapa_processo_id, item_codigo, nota, situacao) VALUES ('{Guid.CreateVersion7()}', '{loteId}', '{inscricao}', '{etapa}', 'MATEMATICA', {nota}, 'PRESENTE')";
+        $"WITH lancamento AS (INSERT INTO selecao.lancamentos_de_nota (id, tipo_de_origem, inscricao_id, etapa_processo_id, item_codigo, nota, situacao) VALUES ('{Guid.CreateVersion7()}', 'IMPORTACAO', '{inscricao}', '{etapa}', 'MATEMATICA', {nota}, 'PRESENTE') RETURNING id, tipo_de_origem, inscricao_id, etapa_processo_id, item_codigo) INSERT INTO selecao.origens_importacao_nota (lancamento_id, tipo_de_origem, importacao_id, inscricao_id, etapa_processo_id, item_codigo) SELECT id, tipo_de_origem, '{loteId}', inscricao_id, etapa_processo_id, item_codigo FROM lancamento";
 
     private static string InsereAvaliacao(LoteComAvaliacoes cenario, Guid etapa, Guid oferta, string situacao, string nota,
         string? soma = null, string? pesos = null) =>

@@ -71,7 +71,8 @@ public sealed class ApagaModeloPorProcessoTests : IAsyncLifetime, IDisposable
     {
         await PrepararAnteriorAsync();
         await ExecutarPreAsync();
-        await Migrador.MigrateAsync();
+        // Vai só até a migration conferida: uma posterior que converte dado gravado não tem volta.
+        await Migrador.MigrateAsync(_banco.Atual);
         await ConferirEstruturaAsync(false);
         await Migrador.MigrateAsync(_banco.Anterior);
         await ConferirEstruturaAsync(true);

@@ -6,8 +6,10 @@ using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.NotasDoEnem;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 using Xunit;
 
@@ -34,6 +36,22 @@ public sealed class LoteDeNotasDoEnemDtoTests
         },
         new Dictionary<Guid, IReadOnlyList<OfertaEscolhidaDto>>(),
         new Dictionary<Guid, IdentificacaoDoInscrito> { [parcial] = new("Pessoa Parcial", "***.111.222-**"), [total] = new("Pessoa Total", "***.333.444-**") }, true);
+
+    [Fact]
+    public void De_ImportacaoComNotas_MantemTotaisNaResposta()
+    {
+        ResultadoDaAreaNoRetorno[] areas = [.. AreaDoEnem.Todas.Select(a => new ResultadoDaAreaNoRetorno(a, 600m, SituacaoDaProvaNoEnem.Presente))];
+        LoteDeNotasDoEnem lote = LoteDeNotasDoEnem.Registrar(
+            new(Guid.CreateVersion7(), Guid.CreateVersion7(), "2025"),
+            new("INEP_ENEM_RETORNO", "v1", new string('a', 64), new string('b', 64)),
+            new("conta-admin", null, new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)), 1, Guid.CreateVersion7(),
+            new ResultadoDoCruzamento([new InscritoComNota(Guid.CreateVersion7(), "240000000001", areas)], [], []), new([], []));
+
+        LoteDeNotasDoEnemDto dto = LoteDeNotasDoEnemDto.De(lote, DetalheDosAusentes(Guid.CreateVersion7(), Guid.CreateVersion7()), 0);
+
+        dto.TotalDeLancamentos.Should().Be(5);
+        dto.TotalDeInscritosComNota.Should().Be(1);
+    }
 
     [Fact(DisplayName = "ausente parcial traz só a área em que faltou e ausente total traz as cinco, em ordem de inscrição")]
     public void De_Ausentes_TrazAsAreasDeCadaUm()

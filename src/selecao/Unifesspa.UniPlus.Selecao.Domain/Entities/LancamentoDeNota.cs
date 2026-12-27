@@ -1,7 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.Entities;
 
 using Unifesspa.UniPlus.Kernel.Domain.Interfaces;
-using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 
 /// <summary>
@@ -15,7 +14,9 @@ public sealed class LancamentoDeNota : IForensicEntity
 
     public Guid Id { get; private init; } = Guid.CreateVersion7();
 
-    public Guid LoteId { get; private init; }
+    public TipoDeOrigemDoLancamento TipoDeOrigem { get; private init; }
+
+    public OrigemDeImportacaoDaNota OrigemDeImportacao { get; private init; } = null!;
 
     public Guid InscricaoId { get; private init; }
 
@@ -42,32 +43,29 @@ public sealed class LancamentoDeNota : IForensicEntity
         decimal nota,
         SituacaoDaProvaNoEnem situacao)
     {
-        ArgumentOutOfRangeException.ThrowIfEqual(loteId, Guid.Empty);
-        ArgumentOutOfRangeException.ThrowIfEqual(inscricaoId, Guid.Empty);
-        ArgumentOutOfRangeException.ThrowIfEqual(etapaProcessoId, Guid.Empty);
-        ArgumentException.ThrowIfNullOrWhiteSpace(itemCodigo);
-
-        if (!AreaDoEnem.Todas.Contains(itemCodigo))
-        {
-            throw new ArgumentException("O item do lançamento deve ser uma das cinco áreas do ENEM.", nameof(itemCodigo));
-        }
-
-        ArgumentOutOfRangeException.ThrowIfLessThan(nota, 0m);
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(nota, NotaMaxima);
-
-        if (!Enum.IsDefined(situacao))
-        {
-            throw new ArgumentOutOfRangeException(nameof(situacao), "Situação da prova desconhecida.");
-        }
-
+        Guid id = Guid.CreateVersion7();
+        OrigemDeImportacaoDaNota origem = OrigemDeImportacaoDaNota.Registrar(id, loteId, inscricaoId, etapaProcessoId, itemCodigo);
+        ConferirNotaESituacao(nota, situacao);
         return new LancamentoDeNota
         {
-            LoteId = loteId,
+            Id = id,
+            TipoDeOrigem = TipoDeOrigemDoLancamento.Importacao,
+            OrigemDeImportacao = origem,
             InscricaoId = inscricaoId,
             EtapaProcessoId = etapaProcessoId,
             ItemCodigo = itemCodigo,
             Nota = nota,
             Situacao = situacao,
         };
+    }
+
+    private static void ConferirNotaESituacao(decimal nota, SituacaoDaProvaNoEnem situacao)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(nota, 0m);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(nota, NotaMaxima);
+        if (!Enum.IsDefined(situacao))
+        {
+            throw new ArgumentOutOfRangeException(nameof(situacao), "Situação da prova desconhecida.");
+        }
     }
 }

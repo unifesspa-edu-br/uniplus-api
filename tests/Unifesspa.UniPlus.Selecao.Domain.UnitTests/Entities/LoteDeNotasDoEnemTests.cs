@@ -43,7 +43,7 @@ public sealed class LoteDeNotasDoEnemTests
         lote.TotalDeInscritosAtualizados.Should().Be(3);
         lote.TotalDeLinhasSemInscrito.Should().Be(3);
         lote.TotalDeInscritosEmConflito.Should().Be(1);
-        lote.Lancamentos.Should().HaveCount(10).And.OnlyContain(l => l.LoteId == lote.Id && l.EtapaProcessoId == lote.EtapaProcessoId);
+        lote.Lancamentos.Should().HaveCount(10).And.OnlyContain(l => l.OrigemDeImportacao.LoteId == lote.Id && l.EtapaProcessoId == lote.EtapaProcessoId);
         lote.Inscritos.Should().HaveCount(2);
         lote.Ocorrencias.Should().HaveCount(3 + 1);
     }
@@ -77,6 +77,23 @@ public sealed class LoteDeNotasDoEnemTests
             Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(), AreaDoEnem.Redacao, (decimal)nota, SituacaoDaProvaNoEnem.Ausente);
 
         lancamento.Nota.Should().Be((decimal)nota);
+    }
+
+    [Fact]
+    public void Registrar_LancamentoImportado_GuardaOrigemComOsMesmosDados()
+    {
+        Guid lote = Guid.CreateVersion7();
+        Guid inscricao = Guid.CreateVersion7();
+        Guid etapa = Guid.CreateVersion7();
+        LancamentoDeNota lancamento = LancamentoDeNota.Registrar(lote, inscricao, etapa, AreaDoEnem.Redacao, 600m, SituacaoDaProvaNoEnem.Presente);
+
+        lancamento.TipoDeOrigem.Should().Be(TipoDeOrigemDoLancamento.Importacao);
+        lancamento.OrigemDeImportacao.LancamentoId.Should().Be(lancamento.Id);
+        lancamento.OrigemDeImportacao.TipoDeOrigem.Should().Be(lancamento.TipoDeOrigem);
+        lancamento.OrigemDeImportacao.LoteId.Should().Be(lote);
+        lancamento.OrigemDeImportacao.InscricaoId.Should().Be(inscricao);
+        lancamento.OrigemDeImportacao.EtapaProcessoId.Should().Be(etapa);
+        lancamento.OrigemDeImportacao.ItemCodigo.Should().Be(lancamento.ItemCodigo);
     }
 
     [Fact(DisplayName = "conflito com menos de duas linhas é recusado")]

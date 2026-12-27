@@ -86,7 +86,8 @@ public sealed class EstadoDaConsultaComPostgresTests(CascadingFixture fixture)
         "SELECT 'parte:' || t.xmin::text || ':' || to_jsonb(t)::text FROM selecao.inscricoes_na_parte_do_envio t JOIN selecao.geracoes_de_envio_ao_inep e ON e.id = t.geracao_de_envio_id WHERE e.processo_seletivo_id = @processo",
         "SELECT 'inscrito:' || t.xmin::text || ':' || to_jsonb(t)::text FROM selecao.inscritos_da_importacao t JOIN selecao.importacoes_de_notas_do_enem l ON l.id = t.importacao_id WHERE l.processo_seletivo_id = @processo",
         "SELECT 'ocorrencia:' || t.xmin::text || ':' || to_jsonb(t)::text FROM selecao.ocorrencias_da_importacao t JOIN selecao.importacoes_de_notas_do_enem l ON l.id = t.importacao_id WHERE l.processo_seletivo_id = @processo",
-        "SELECT 'lancamento:' || t.xmin::text || ':' || to_jsonb(t)::text FROM selecao.lancamentos_de_nota t JOIN selecao.importacoes_de_notas_do_enem l ON l.id = t.importacao_id WHERE l.processo_seletivo_id = @processo",
+        "SELECT 'lancamento:' || t.xmin::text || ':' || to_jsonb(t)::text FROM selecao.lancamentos_de_nota t JOIN selecao.origens_importacao_nota o ON o.lancamento_id = t.id JOIN selecao.importacoes_de_notas_do_enem l ON l.id = o.importacao_id WHERE l.processo_seletivo_id = @processo",
+        "SELECT 'origem_da_nota:' || o.xmin::text || ':' || to_jsonb(o)::text FROM selecao.origens_importacao_nota o JOIN selecao.importacoes_de_notas_do_enem l ON l.id = o.importacao_id WHERE l.processo_seletivo_id = @processo",
         "SELECT 'avaliacao:' || t.xmin::text || ':' || to_jsonb(t)::text FROM selecao.avaliacoes_da_etapa t JOIN selecao.importacoes_de_notas_do_enem l ON l.id = t.importacao_id WHERE l.processo_seletivo_id = @processo"
     ];
 }

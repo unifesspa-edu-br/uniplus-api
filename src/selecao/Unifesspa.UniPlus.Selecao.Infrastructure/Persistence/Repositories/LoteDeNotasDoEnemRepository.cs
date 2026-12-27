@@ -29,6 +29,7 @@ public sealed class LoteDeNotasDoEnemRepository : ILoteDeNotasDoEnemRepository
     {
         ArgumentNullException.ThrowIfNull(lote);
         await _context.LotesDeNotasDoEnem.AddAsync(lote, cancellationToken).ConfigureAwait(false);
+        await _context.LancamentosDeNota.AddRangeAsync(lote.Lancamentos, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<LoteDeNotasDoEnem?> ObterImportacaoDoMesmoArquivoAsync(
@@ -81,7 +82,7 @@ public sealed class LoteDeNotasDoEnemRepository : ILoteDeNotasDoEnemRepository
     {
         var ausentes = await _context.LancamentosDeNota
             .AsNoTracking()
-            .Where(l => l.LoteId == loteId && l.Situacao == SituacaoDaProvaNoEnem.Ausente)
+            .Where(l => l.OrigemDeImportacao.LoteId == loteId && l.Situacao == SituacaoDaProvaNoEnem.Ausente)
             .Select(l => new { l.InscricaoId, l.ItemCodigo })
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
@@ -101,8 +102,8 @@ public sealed class LoteDeNotasDoEnemRepository : ILoteDeNotasDoEnemRepository
         Guid[] ids = [.. loteIds];
         var contagens = await _context.LancamentosDeNota
             .AsNoTracking()
-            .Where(l => ids.Contains(l.LoteId) && l.Situacao == SituacaoDaProvaNoEnem.Ausente)
-            .GroupBy(l => l.LoteId)
+            .Where(l => ids.Contains(l.OrigemDeImportacao.LoteId) && l.Situacao == SituacaoDaProvaNoEnem.Ausente)
+            .GroupBy(l => l.OrigemDeImportacao.LoteId)
             .Select(g => new { LoteId = g.Key, Total = g.Select(l => l.InscricaoId).Distinct().Count() })
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);

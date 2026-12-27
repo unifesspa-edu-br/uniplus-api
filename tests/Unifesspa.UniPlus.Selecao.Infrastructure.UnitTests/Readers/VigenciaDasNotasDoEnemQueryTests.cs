@@ -16,7 +16,7 @@ public sealed class VigenciaDasNotasDoEnemQueryTests
         using Contexto contexto = CriarContexto();
         IQueryable<Guid> consulta = from lancamento in contexto.LancamentosDeNota
                                     join presenca in VigenciaDasNotasDoEnem.InscricoesVigentes(contexto)
-                                        on new { lancamento.LoteId, lancamento.InscricaoId } equals new { presenca.LoteId, presenca.InscricaoId }
+                                        on new { lancamento.OrigemDeImportacao.LoteId, lancamento.InscricaoId } equals new { presenca.LoteId, presenca.InscricaoId }
                                     select lancamento.Id;
 
         string sql = consulta.ToQueryString();

@@ -46,8 +46,9 @@ public sealed class AvaliacoesDaEtapaReader : IAvaliacoesDaEtapaReader
         Guid[] lotes = [.. vigentes.Select(a => a.Avaliacao.LoteId).Distinct()];
         Guid[] inscricoes = [.. vigentes.Select(a => a.Avaliacao.InscricaoId).Distinct()];
         List<LancamentoDeNota> lancamentos = await _context.LancamentosDeNota.AsNoTracking()
-            .Where(l => lotes.Contains(l.LoteId) && inscricoes.Contains(l.InscricaoId)).ToListAsync(cancellationToken).ConfigureAwait(false);
-        ILookup<(Guid LoteId, Guid InscricaoId), LancamentoDeNota> porInscricao = lancamentos.ToLookup(l => (l.LoteId, l.InscricaoId));
+            .Include(l => l.OrigemDeImportacao)
+            .Where(l => lotes.Contains(l.OrigemDeImportacao.LoteId) && inscricoes.Contains(l.InscricaoId)).ToListAsync(cancellationToken).ConfigureAwait(false);
+        ILookup<(Guid LoteId, Guid InscricaoId), LancamentoDeNota> porInscricao = lancamentos.ToLookup(l => (l.OrigemDeImportacao.LoteId, l.InscricaoId));
         return [.. vigentes.Select(a => Montar(a, porInscricao[(a.Avaliacao.LoteId, a.Avaliacao.InscricaoId)]))
             .OrderBy(a => a.InscricaoId).ThenBy(a => a.OfertaCursoId).ThenBy(a => a.Edicao.Ano)
             .ThenBy(a => a.Edicao.Codigo, StringComparer.Ordinal)];
