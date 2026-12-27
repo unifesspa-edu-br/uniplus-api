@@ -98,6 +98,8 @@ internal sealed class CenarioDoRecurso
 
     internal IProcessoSeletivoRepository Processos => _processos;
 
+    internal IPrazoDeRecursoRepository Prazos => _prazos;
+
     internal IUserContext Usuario => _usuario;
 
     internal DireitoDaPessoaDeRecorrer Direito => _direito;
