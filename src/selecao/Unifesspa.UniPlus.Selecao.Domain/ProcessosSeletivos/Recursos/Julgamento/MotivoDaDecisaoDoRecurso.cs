@@ -22,7 +22,7 @@ internal sealed class MotivoDaDecisaoDoRecurso(
     internal Guid? MotivoId => Escolhido?.MotivoDeDecisaoOrigemId ?? (NegativaAutomatica ? DaFalta().SingleOrDefault()?.MotivoDeDecisaoOrigemId : null);
 
     private bool NegativaAutomatica => motivos.ContestaFaltaDeEnvio && (pedido.MotivoId is null || pedido.MotivoId == Guid.Empty)
-        && Sentido == SentidoDoMotivo.Desfavoravel && (pedido.Sentido is null || pedido.Sentido == SentidoDoMotivo.Desfavoravel);
+        && Sentido == SentidoDoMotivo.Desfavoravel && pedido.Sentido == SentidoDoMotivo.Desfavoravel;
 
     internal static IEnumerable<MotivoDeDecisaoDoProcesso> Aceitos(IReadOnlyList<MotivoDeDecisaoDoProcesso> motivos, DecisaoContestada contestada) =>
         motivos.Where(motivo => motivo.Tipo == contestada.TipoDeDecisao && motivo.Lugar == contestada.Lugar && !motivo.EhDaFaltaDeEnvio);
