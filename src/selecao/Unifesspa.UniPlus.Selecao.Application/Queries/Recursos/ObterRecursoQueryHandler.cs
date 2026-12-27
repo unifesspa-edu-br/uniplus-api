@@ -12,12 +12,14 @@ public static class ObterRecursoQueryHandler
         ObterRecursoQuery query,
         ConsultaDoRecursoApresentado consulta,
         IDocumentosDoRecurso documentos,
+        DecisoesPublicadasDoRecurso decisoes,
         TimeProvider relogio,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
         ArgumentNullException.ThrowIfNull(consulta);
         ArgumentNullException.ThrowIfNull(documentos);
+        ArgumentNullException.ThrowIfNull(decisoes);
         ArgumentNullException.ThrowIfNull(relogio);
         Result<RecursoLido> lido = await consulta.ObterAsync(query.ProcessoSeletivoId, query.PrazoId, cancellationToken).ConfigureAwait(false);
         if (lido.IsFailure)
@@ -25,9 +27,20 @@ public static class ObterRecursoQueryHandler
             return Result<RecursoDto>.Failure(lido.Error!);
         }
 
-        ArquivosDoRecurso arquivos = await documentos
-            .ListarArquivosDoPrazoAsync(lido.Value!.Inscricao.Id, query.PrazoId, cancellationToken).ConfigureAwait(false);
+        RecursoDto resposta = await MontarRespostaAsync(lido.Value!, documentos, decisoes, relogio.GetUtcNow(), cancellationToken).ConfigureAwait(false);
+        return Result<RecursoDto>.Success(resposta);
+    }
 
-        return Result<RecursoDto>.Success(ProjecaoDoRecurso.Atual(lido.Value, arquivos, relogio.GetUtcNow()));
+    private static async Task<RecursoDto> MontarRespostaAsync(RecursoLido lido, IDocumentosDoRecurso documentos,
+        DecisoesPublicadasDoRecurso decisoes, DateTimeOffset agora, CancellationToken cancellationToken)
+    {
+        ArquivosDoRecurso arquivos = await documentos
+            .ListarArquivosDoPrazoAsync(lido.Inscricao.Id, lido.Recurso.PrazoDeRecursoId, cancellationToken).ConfigureAwait(false);
+
+        RecursoDto recurso = ProjecaoDoRecurso.Atual(lido, arquivos, agora);
+        return recurso with
+        {
+            DecisoesPublicadas = await decisoes.ListarAsync(lido.Recurso, cancellationToken).ConfigureAwait(false),
+        };
     }
 }

@@ -142,7 +142,10 @@ internal sealed class CenarioDoRecurso
         new MontagemDoComprovanteDoRecurso(_comprovantes, _processos, Documentos, DocumentosAReenviar, Integrantes(), Relogio), CancellationToken.None);
 
     internal async Task<RecursoDto> ObterRecurso() => (await ObterRecursoQueryHandler.Handle(
-        new(ProcessoId, Prazo.Id), Consulta, Documentos, Relogio, CancellationToken.None)).Value!;
+        new(ProcessoId, Prazo.Id), Consulta, Documentos,
+        new DecisoesPublicadasDoRecurso(Substitute.For<IJulgamentosDoDefinitivoRepository>(),
+            new ConfiguracaoVigenteDoProcesso(_processos, _edital), Substitute.For<IMotivoDeDecisaoDoProcessoRepository>(),
+            Substitute.For<ICifradorDeTextoSensivel>()), Relogio, CancellationToken.None)).Value!;
 
     private static IRegistroCodecsEnvelope EditalDoCenario(
         HabilitacaoDoRecurso? habilitacao, bool comHomologacao, Func<ColetaDeclarada, ColetaDeclarada>? ajustarAColeta)
