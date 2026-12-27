@@ -115,6 +115,13 @@ internal sealed class ResultadoIndeferidoNaAnaliseDeTeste : IAsyncDisposable
     /// <returns>O arquivo anexado no recurso.</returns>
     internal async Task<Guid> RecorrerComOLaudoAnexadoAsync()
     {
+        Guid arquivo = await RecorrerAntesDoReexameAsync();
+        await ConcluirOReexameAsync();
+        return arquivo;
+    }
+
+    internal async Task<Guid> RecorrerAntesDoReexameAsync()
+    {
         await using WebApplicationFactory<HostAssemblyMarker> servidor = _fixture.Factory.WithWebHostBuilder(
             builder => builder.ConfigureTestServices(services =>
                 services.TrocarServicoDeTeste(ServiceDescriptor.Singleton<TimeProvider>(_dentroDoPrazo))));
@@ -125,7 +132,6 @@ internal sealed class ResultadoIndeferidoNaAnaliseDeTeste : IAsyncDisposable
         await ApresentarAsync(cliente, decisao);
         // O servidor só é encerrado depois que o recurso chega à banca, porque é ele quem o encaminha.
         await EntrarNaBancaQueRecebeuAsync();
-        await ConcluirOReexameAsync();
         return arquivo;
     }
 
@@ -147,10 +153,15 @@ internal sealed class ResultadoIndeferidoNaAnaliseDeTeste : IAsyncDisposable
     /// <summary>A consulta, por quem integra a banca de recurso, do que há no julgamento no caminho informado.</summary>
     internal async Task<JsonElement> ConsultarComoBancaAsync(string caminho)
     {
-        using HttpClient cliente = _fixture.Factory.CreateClient();
-        using HttpRequestMessage pedido = PassosDaChamadaContestadaDeTeste.Pedido(HttpMethod.Get, $"{_julgamento}/{caminho}", _leitor);
-        using HttpResponseMessage resposta = await cliente.SendAsync(pedido);
+        using HttpResponseMessage resposta = await EnviarConsultaComoBancaAsync(_fixture.Factory, caminho);
         return await CenarioDoRecursoPeloEndpoint.LerAsync(resposta, HttpStatusCode.OK);
+    }
+
+    internal async Task<HttpResponseMessage> EnviarConsultaComoBancaAsync(WebApplicationFactory<HostAssemblyMarker> servidor, string caminho)
+    {
+        using HttpClient cliente = servidor.CreateClient();
+        using HttpRequestMessage pedido = PassosDaChamadaContestadaDeTeste.Pedido(HttpMethod.Get, $"{_julgamento}/{caminho}", _leitor);
+        return await cliente.SendAsync(pedido);
     }
 
     public ValueTask DisposeAsync() => _cadastros.DisposeAsync();
@@ -250,7 +261,7 @@ internal sealed class ResultadoIndeferidoNaAnaliseDeTeste : IAsyncDisposable
         new { decisoes = new[] { decisao }, aceites = Array.Empty<object>() }, HttpStatusCode.Created);
 
     // O documento anexado no recurso volta a quem avaliou antes de a banca de recurso poder abrir o julgamento.
-    private async Task ConcluirOReexameAsync()
+    internal async Task ConcluirOReexameAsync()
     {
         Guid recurso = await Designacoes.Contexto.RecursosApresentados.AsNoTracking()
             .Where(apresentado => apresentado.InscricaoId == _cadastro.InscricaoId).Select(static apresentado => apresentado.Id).SingleAsync();

@@ -191,7 +191,8 @@ public sealed class LeituraDoRecursoPelaBancaTests
             Substitute.For<IPareceresDaClassificacaoRepository>(), Substitute.For<IMotivoDeDecisaoDoProcessoRepository>(),
             _cifradorDeTexto, Substitute.For<IDecisoesDaRequisicao>());
         MontagemDoConteudoDoRecursoDaBanca montagem = new(
-            new RecursosReunidosNoJulgamento(_recursos, recurso.Resultados, _documentos), recurso.DocumentosAReenviar,
+            ConteudoDoRecursoDaBancaTests.Reexames(new(_recursos, recurso.Resultados, _documentos)),
+            recurso.DocumentosAReenviar,
             new PessoasDosDocumentosDoRecurso(_comprovantes, recurso.DocumentosAReenviar, recurso.Integrantes()), _contestado.Montagem, daClassificacao);
 
         return ObterConteudoDoRecursoDaBancaQueryHandler.Handle(

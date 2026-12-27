@@ -13,6 +13,7 @@ using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Recursos;
@@ -24,6 +25,7 @@ using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.CadastrosDaBanca;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
@@ -387,9 +389,19 @@ public sealed class ConteudoDoRecursoDaBancaTests
         new(recursos ?? recurso.Recursos, recurso.Resultados, recurso.Documentos);
 
     private static MontagemDoConteudoDoRecursoDaBanca Montagem(CenarioDoRecurso recurso, RecursosEmMemoria? recursos = null) => new(
-        Reunidos(recurso, recursos), recurso.DocumentosAReenviar,
+        Reexames(Reunidos(recurso, recursos)), recurso.DocumentosAReenviar,
         new PessoasDosDocumentosDoRecurso(recurso.ComprovantesDaInscricao, recurso.DocumentosAReenviar, recurso.Integrantes()),
         SemEnvioPublicado().Montagem, CenarioDaClassificacaoContestada.SemCalculoPublicado(recurso.Processos));
+
+    internal static ReexamesDoConteudoDaBanca Reexames(RecursosReunidosNoJulgamento reunidos)
+    {
+        ILeituraNoMesmoInstante instante = Substitute.For<ILeituraNoMesmoInstante>();
+        instante.LerAsync(Arg.Any<Func<CancellationToken, Task<Result<ConteudoReunido>>>>(), Arg.Any<CancellationToken>())
+            .Returns(chamada => chamada.Arg<Func<CancellationToken, Task<Result<ConteudoReunido>>>>()(chamada.Arg<CancellationToken>()));
+        IReexamesDosRecursos reexames = Substitute.For<IReexamesDosRecursos>();
+        reexames.ListarDasVersoesAsync(default!, default).ReturnsForAnyArgs(new ReexamesDasVersoes([], []));
+        return new(reunidos, instante, reexames, null!, null!, null!);
+    }
 
     // O resultado contestado tem teste próprio; aqui o ato publica a falta de envio, que não abre cadastro nenhum.
     private static CenarioDoResultadoContestado SemEnvioPublicado()

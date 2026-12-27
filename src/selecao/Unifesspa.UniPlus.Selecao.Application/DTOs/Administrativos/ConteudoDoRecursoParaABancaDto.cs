@@ -5,6 +5,7 @@ using System.Text.Json.Serialization;
 
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Comprovantes;
+using Unifesspa.UniPlus.Selecao.Application.DTOs.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 
 /// <summary>Quem recorreu, o que escreveu e enviou nos recursos que o julgamento reúne e o resultado que contesta.</summary>
@@ -54,7 +55,22 @@ public sealed record DocumentoDoRecursoParaABancaDto(
     CodigoComRotulo<SituacaoDoArquivoDoCandidato> Situacao,
     [property: Description("Se o arquivo pode ser aberto pela banca.")] bool PodeAbrir)
 {
+    [Description("Os reexames do documento, um por banca; ausente quando o documento não passa por reexame.")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<ReexameDoDocumentoParaABancaDto>? Reexames { get; init; }
+
     public override string ToString() => nameof(DocumentoDoRecursoParaABancaDto);
+}
+
+/// <summary>O resultado do reexame de um documento.</summary>
+public sealed record ReexameDoDocumentoParaABancaDto(
+    [property: Description("A situação do documento; NAO_REEXAMINADO indica que nenhum dos seus arquivos pôde ser aberto.")]
+    CodigoComRotulo<SituacaoDoDocumentoNoReexame> Situacao,
+    [property: Description("A conclusão; no documento concluído, fica ausente quando a proteção não permite vê-la. "
+        + "Também fica ausente quando não houve conclusão.")]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ConclusaoDoDocumentoDto? Conclusao)
+{
+    public override string ToString() => nameof(ReexameDoDocumentoParaABancaDto);
 }
 
 /// <summary>A pessoa a que um documento do recurso se refere.</summary>
