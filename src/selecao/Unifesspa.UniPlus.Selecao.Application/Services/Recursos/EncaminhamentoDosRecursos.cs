@@ -6,8 +6,6 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Services.CadastroDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
-using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -20,8 +18,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </summary>
 public sealed partial class EncaminhamentoDosRecursos(
     IJulgamentosDeRecurso julgamentos,
-    IPrazoDeRecursoRepository prazos,
-    ConfiguracaoVigenteDoProcesso vigentes,
+    DestinoForaDeChamada destinoFora,
     DistribuicaoDoRecursoDeChamada distribuicao,
     CadastroDaBancaSobTrava bancasSobTrava,
     TimeProvider relogio,
@@ -36,9 +33,9 @@ public sealed partial class EncaminhamentoDosRecursos(
         if (emCurso.Count == 0) { return; }
 
         DateTimeOffset instante = relogio.GetUtcNow();
-        IReadOnlyDictionary<Guid, PrazoDaDecisaoRecorrida> prazosLidos = await LerPrazosAsync(emCurso, cancellationToken).ConfigureAwait(false);
+        IReadOnlyDictionary<Guid, PrazoDaDecisaoRecorrida> prazosLidos = await destinoFora.LerPrazosAsync(emCurso, cancellationToken).ConfigureAwait(false);
         bool precisaDaVigente = emCurso.Any(static julgamento => julgamento is { EncaminhamentoAtual: null, ChamadaId: null });
-        ConfiguracaoPublicada? vigente = precisaDaVigente ? await LerVigenteAsync(processoSeletivoId, instante, cancellationToken).ConfigureAwait(false) : null;
+        ConfiguracaoPublicada? vigente = precisaDaVigente ? await destinoFora.LerVigenteAsync(processoSeletivoId, instante, cancellationToken).ConfigureAwait(false) : null;
         Dictionary<JulgamentoDeRecurso, BancasDoRecurso?> daChamada = await distribuicao.ReunirAsync(emCurso, cancellationToken).ConfigureAwait(false);
         Dictionary<JulgamentoDeRecurso, IReadOnlyList<Guid>> possiveis = ReunirBancas(emCurso, vigente, daChamada);
         IReadOnlySet<Guid> encerradas = await TravarAsync(processoSeletivoId, possiveis, daChamada, cancellationToken).ConfigureAwait(false);
@@ -64,7 +61,7 @@ public sealed partial class EncaminhamentoDosRecursos(
         foreach (JulgamentoDeRecurso julgamento in emCurso)
         {
             if (julgamento.EncaminhamentoAtual is { } atual) { possiveis[julgamento] = [atual.BancaId]; }
-            else if (julgamento.ChamadaId is null) { possiveis[julgamento] = BancasPossiveis(julgamento, vigente); }
+            else if (julgamento.ChamadaId is null) { possiveis[julgamento] = DestinoForaDeChamada.BancasPossiveis(julgamento, vigente); }
             else
             {
                 BancasDoRecurso? bancas = daChamada[julgamento];
@@ -82,7 +79,7 @@ public sealed partial class EncaminhamentoDosRecursos(
         foreach (JulgamentoDeRecurso julgamento in emCurso)
         {
             Destino? destino = julgamento.ChamadaId is null
-                ? DestinoForaDeChamada(julgamento, possiveis[julgamento], prazoDasDecisoes)
+                ? EscolherDestinoForaDeChamada(julgamento, possiveis[julgamento], prazoDasDecisoes)
                 : DestinoNaChamada(julgamento, daChamada.GetValueOrDefault(julgamento));
             if (destino is not null) { escolhidos.Add((julgamento, destino)); }
         }
@@ -108,20 +105,12 @@ public sealed partial class EncaminhamentoDosRecursos(
         }
     }
 
-    private Task<IReadOnlyDictionary<Guid, PrazoDaDecisaoRecorrida>> LerPrazosAsync(
-        IReadOnlyList<JulgamentoDeRecurso> emCurso, CancellationToken cancellationToken) => prazos.ObterPrazosDasDecisoesAsync(
-            [.. emCurso.SelectMany(static julgamento => julgamento.Recursos).Select(static recurso => recurso.DecisaoRecorridaId)], cancellationToken);
-
-    private Destino? DestinoForaDeChamada(
+    private Destino? EscolherDestinoForaDeChamada(
         JulgamentoDeRecurso julgamento, IReadOnlyList<Guid> possiveis,
         IReadOnlyDictionary<Guid, PrazoDaDecisaoRecorrida> prazoDasDecisoes) =>
         (julgamento.EncaminhamentoAtual?.BancaId ?? UnicaBancaPossivel(julgamento, possiveis)) is { } banca
-            ? new(banca, VersaoDoUltimoPrazo(julgamento, prazoDasDecisoes))
+            ? new(banca, DestinoForaDeChamada.VersaoDoUltimoPrazo(julgamento, prazoDasDecisoes))
             : null;
-
-    private static IReadOnlyList<Guid> BancasPossiveis(JulgamentoDeRecurso julgamento, ConfiguracaoPublicada? vigente) =>
-        vigente is null ? [] : EscolhaDaBancaDoRecurso.BancasPossiveis(
-            vigente.Cronograma, vigente.Avaliacao, vigente.Vagas.ModalidadesOferecidas, julgamento.Contestada);
 
     private Guid? UnicaBancaPossivel(JulgamentoDeRecurso julgamento, IReadOnlyList<Guid> possiveis)
     {
@@ -168,24 +157,6 @@ public sealed partial class EncaminhamentoDosRecursos(
         }
 
         await julgamentos.PrepararGravacaoAsync(julgamento, cancellationToken).ConfigureAwait(false);
-    }
-
-    // Fora de chamada, a versão que rege os motivos e a deliberação é a do último prazo em que se recorreu, e não a que indicou a
-    // banca. O identificador da versão desempata períodos abertos no mesmo instante.
-    private static Guid VersaoDoUltimoPrazo(JulgamentoDeRecurso julgamento, IReadOnlyDictionary<Guid, PrazoDaDecisaoRecorrida> prazoDasDecisoes) =>
-        julgamento.Recursos.Select(recurso => prazoDasDecisoes[recurso.DecisaoRecorridaId])
-            .OrderBy(static prazo => prazo.InicioDaAdmissao).ThenBy(static prazo => prazo.VersaoConfiguracaoId)
-            .Last().VersaoConfiguracaoId;
-
-    // Sem versão vigente nenhuma banca é apta. A versão que existe e não se deixa ler é defeito: a mensagem repete e fica na fila de erro.
-    private async Task<ConfiguracaoPublicada?> LerVigenteAsync(Guid processoSeletivoId, DateTimeOffset instante, CancellationToken cancellationToken)
-    {
-        Result<ConfiguracaoVigente> lida = await vigentes.LerAsync(processoSeletivoId, instante, cancellationToken).ConfigureAwait(false);
-        if (lida.IsSuccess) { return lida.Value?.Configuracao; }
-
-        return ConfiguracaoVigenteDoProcesso.EhAusencia(lida.Error!)
-            ? null
-            : throw new InvalidOperationException($"A configuração vigente do processo {processoSeletivoId} não pôde ser lida ({lida.Error?.Code}).");
     }
 
     [LoggerMessage(Level = LogLevel.Warning,

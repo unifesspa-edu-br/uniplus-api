@@ -46,7 +46,7 @@ internal sealed class CenarioDoEncaminhamento
         Avaliacoes.ListarQuemAvaliouAsync(default!, default).ReturnsForAnyArgs(Array.Empty<(Guid Id, PessoaDaBanca Pessoa)>()
             .ToLookup(static item => item.Id, static item => item.Pessoa));
         _encaminhamento = new(
-            Julgamentos, _prazos, new ConfiguracaoVigenteDoProcesso(Processos, new EnvelopeCodec()),
+            Julgamentos, new DestinoForaDeChamada(_prazos, new ConfiguracaoVigenteDoProcesso(Processos, new EnvelopeCodec())),
             new DistribuicaoDoRecursoDeChamada(new BancasDoRecursoDaChamada(Convocacoes, new ConfiguracaoVigenteDoProcesso(Processos, LeitorDaChamada)), Formas, Aptidao),
             new CadastroDaBancaSobTrava(null!, Composicoes, Cadastros), Relogio, Logger);
     }

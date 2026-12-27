@@ -83,7 +83,7 @@ internal sealed class ConsumoDoRecursoApresentado : IAsyncDisposable
     }
 
     private EncaminhamentoDosRecursos Encaminhamento(ProcessoSeletivoRepository processos) => new(
-        _julgamentos, new PrazoDeRecursoRepository(_contexto), new ConfiguracaoVigenteDoProcesso(processos, _editais),
+        _julgamentos, new DestinoForaDeChamada(new PrazoDeRecursoRepository(_contexto), new ConfiguracaoVigenteDoProcesso(processos, _editais)),
         new DistribuicaoDoRecursoDeChamada(
             new BancasDoRecursoDaChamada(new ConvocacaoReader(_contexto, TimeProvider.System), new ConfiguracaoVigenteDoProcesso(processos, _editais)),
             new FormaDeEncaminhamentoRepository(_contexto, Options.Create(new TravaDoProcessoOptions())),
