@@ -4,9 +4,11 @@ using Microsoft.Extensions.Time.Testing;
 
 using NSubstitute;
 
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.DocumentosDoResultado;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.DocumentosDoResultado;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -31,6 +33,12 @@ internal sealed class CenarioDoDocumentoDoResultado
 
     internal IDocumentosDoResultadoRepository Documentos { get; } = Substitute.For<IDocumentosDoResultadoRepository>();
     internal FakeTimeProvider Relogio { get; } = new(PedidoEm);
+    internal IPublicacoesDoCalculoRepository Publicacoes { get; } = Substitute.For<IPublicacoesDoCalculoRepository>();
+    internal IDocumentoAPublicarRepository Arquivos => _arquivos;
+    internal IProcessoSeletivoRepository Processos => _publicado.Processos;
+    internal OrigemDeTeste Origem { get; } = new([]);
+    internal IAtoDoProcessoRepository Atos => _publicado.Atos;
+    internal IReadOnlyList<DocumentoAPublicar> ArquivosGerados => _gravados;
     internal DocumentoDoResultado Documento { get; private set; } = null!;
     internal Guid ProcessoId => _publicado.ProcessoId;
 
@@ -63,7 +71,28 @@ internal sealed class CenarioDoDocumentoDoResultado
 
     internal ConsultaDoDocumentoDoResultado Consulta(DecisoesDeAcessoDeTeste? conta = null) =>
         new(new ConfiguracaoVigenteDoProcesso(_publicado.Processos, _publicado.Codecs), Documentos, _arquivos,
-            new((conta ?? ContaComAsDuas()).Verificador), Relogio);
+            new((conta ?? ContaComAsDuas()).Verificador), Relogio, Disponibilidade());
+
+    internal DisponibilidadeDosArquivosDoResultado Disponibilidade() => new(Atos, _arquivos);
+
+    internal DocumentoDoItemQueRecebeAssinatura DoItem() => new(Consulta(), _arquivos,
+        new ConfiguracaoVigenteDoProcesso(_publicado.Processos, _publicado.Codecs),
+        new LeituraDoResultadoPublicado(
+            new LeituraDosCiclosDosItens(_publicado.Atos, new DeclaracoesDeCicloNovoDasVersoes(_publicado.Processos, _publicado.Codecs)),
+            Publicacoes),
+        Relogio, new(new(Substitute.For<ILeituraNoMesmoInstante>(), new(Origem)), _arquivos));
+
+    /// <summary>Publica o resultado do item ligado ao cálculo do documento.</summary>
+    internal void PublicarOResultado()
+    {
+        AtoDoProcesso ato = _publicado.Publicar(CenarioDosProdutosPrevistos.Materia, _resultado.Id);
+        PublicacaoDoCalculo publicacao = PublicacaoDoCalculo.Registrar(
+            ato, CalculoId, OcorrenciaDoItemDoEdital.Criar(ProcessoId, ato.ItemDoEdital!, ato.CicloDoItem!.Value));
+        Publicacoes.ObterDoAtoAsync(ato.Id, Arg.Any<CancellationToken>()).Returns(publicacao);
+    }
+
+    /// <summary>Publica o resultado sem vínculo com cálculo.</summary>
+    internal void PublicarOResultadoSemCalculo() => _publicado.Publicar(CenarioDosProdutosPrevistos.Materia, _resultado.Id);
 
     /// <summary>
     /// Termina a geração com a planilha de cada anexo, uma parte em PDF da lista de espera e duas da classificação, a segunda com as
@@ -92,7 +121,8 @@ internal sealed class CenarioDoDocumentoDoResultado
     private void Pedir(string itemDoEdital)
     {
         Documento = DocumentoDoResultado.Pedir(OcorrenciaDoItemDoEdital.Criar(ProcessoId, itemDoEdital, 1), new CalculoDeOrigem(CalculoId),
-            _versaoId, new string('c', 64), new("conta-ficticia", "Servidora Fictícia", PedidoEm), PrazoAte, Assinantes);
+            _versaoId, ResumoDoDocumento.ComAssinantes(Origem.Resumo, Assinantes.Aptos),
+            new("conta-ficticia", "Servidora Fictícia", PedidoEm), PrazoAte, Assinantes);
         Documentos.ObterDeCalculoDoItemAsync(ProcessoId, itemDoEdital, Documento.Id, Arg.Any<CancellationToken>()).Returns(Documento);
     }
 

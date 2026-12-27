@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.IntegrationTests.DocumentosAPublicar;
 using AwesomeAssertions;
 
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.Extensions.Time.Testing;
 
 using Npgsql;
@@ -14,6 +15,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.Storage;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Infrastructure.ExternalServices;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
@@ -22,9 +24,11 @@ using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 
 /// <summary>
-/// O documento a publicar guarda a identidade do dono, que antes da primeira publicação é a do rascunho: não há chave
-/// estrangeira para a linha do processo. O que o banco e o repositório garantem sem ela: o documento de dono sem linha
-/// grava, o pendente que ficou sem dono sai ao vencer, e a exclusão leva os documentos do dono e só eles.
+/// O documento a publicar guarda a identidade do dono, que antes da primeira publicação é a do rascunho e não tem linha
+/// de processo: por isso nenhuma chave estrangeira liga a tabela ao processo. A única chave da tabela liga o arquivo
+/// assinado ao PDF gerado pelo sistema, na própria tabela, e garante que o gerado existe; o código só aceita o assinado do
+/// mesmo processo. O documento de dono sem linha grava, o pendente que ficou sem dono sai ao vencer, e a exclusão do
+/// rascunho leva os documentos do dono e só eles.
 /// </summary>
 public sealed class DocumentoAPublicarSemLinhaDeProcessoIntegrationTests
     : IClassFixture<ProcessoSeletivoDbFixture>, IClassFixture<MinioContainerFixture>
@@ -49,18 +53,56 @@ public sealed class DocumentoAPublicarSemLinhaDeProcessoIntegrationTests
     {
         await using UniPlusDbContext contexto = _db.CreateDbContext();
 
-        contexto.Model.FindEntityType(typeof(DocumentoAPublicar))!.GetForeignKeys().Should().BeEmpty();
+        IForeignKey chave = contexto.Model.FindEntityType(typeof(DocumentoAPublicar))!.GetForeignKeys().Should().ContainSingle().Which;
+        chave.Properties.Should().ContainSingle().Which.Name.Should().Be(nameof(DocumentoAPublicar.ArquivoGeradoId));
+        chave.PrincipalEntityType.ClrType.Should().Be<DocumentoAPublicar>();
     }
 
-    [Fact(DisplayName = "O banco não tem chave estrangeira na tabela do documento a publicar")]
-    public async Task Banco_SemChaveEstrangeira()
+    [Fact(DisplayName = "A única chave estrangeira da tabela do documento a publicar liga o arquivo assinado ao gerado")]
+    public async Task Banco_SoTemAChaveDoArquivoGerado()
     {
         await using NpgsqlConnection conexao = new(_db.ConnectionString);
         await conexao.OpenAsync();
         await using NpgsqlCommand comando = new(
-            "SELECT count(*) FROM pg_constraint WHERE conrelid = 'selecao.documentos_a_publicar'::regclass AND contype = 'f'", conexao);
+            "SELECT string_agg(conname || ' ' || (confrelid = conrelid)::text, ',') FROM pg_constraint "
+            + "WHERE conrelid = 'selecao.documentos_a_publicar'::regclass AND contype = 'f'", conexao);
 
-        ((long)(await comando.ExecuteScalarAsync())!).Should().Be(0);
+        (await comando.ExecuteScalarAsync()).Should().Be("fk_documentos_a_publicar_arquivo_gerado true");
+    }
+
+    [Fact(DisplayName = "O banco recusa apagar o arquivo gerado enquanto houver assinado ligado a ele")]
+    public async Task Banco_GeradoComAssinado_NaoSeApaga()
+    {
+        (DocumentoAPublicar gerado, DocumentoAPublicar assinado) = GeradoComAssinado();
+        await PersistirAsync(gerado, assinado);
+        await using UniPlusDbContext contexto = _db.CreateDbContext();
+
+        Func<Task> apagar = () => contexto.DocumentosAPublicar.Where(d => d.Id == gerado.Id).ExecuteDeleteAsync();
+
+        (await apagar.Should().ThrowAsync<PostgresException>()).Which.ConstraintName.Should().Be("fk_documentos_a_publicar_arquivo_gerado");
+    }
+
+    [Fact(DisplayName = "A listagem dos assinados de outro processo não traz o assinado do arquivo gerado")]
+    public async Task Listar_OutroProcesso_NaoTrazOAssinado()
+    {
+        (DocumentoAPublicar gerado, DocumentoAPublicar assinado) = GeradoComAssinado();
+        await PersistirAsync(gerado, assinado);
+        await using UniPlusDbContext leitura = _db.CreateDbContext();
+        DocumentoAPublicarRepository repositorio = new(leitura);
+
+        (await repositorio.ListarAssinadosDosArquivosAsync(Guid.CreateVersion7(), [gerado.Id])).Should().BeEmpty();
+        (await repositorio.ListarAssinadosDosArquivosAsync(gerado.ProcessoSeletivoId, [gerado.Id])).Should().ContainSingle();
+    }
+
+    [Fact(DisplayName = "A exclusão do rascunho leva o arquivo gerado e o assinado ligado a ele")]
+    public async Task RemoverDoProcesso_GeradoEAssinado_SaemJuntos()
+    {
+        (DocumentoAPublicar gerado, DocumentoAPublicar assinado) = GeradoComAssinado();
+        await PersistirAsync(gerado, assinado);
+
+        await RemoverDoDonoAsync(gerado.ProcessoSeletivoId);
+
+        (await DocumentosDoDonoAsync(gerado.ProcessoSeletivoId)).Should().BeEmpty();
     }
 
     [Fact(DisplayName = "O documento de um dono sem linha de processo grava e o índice por dono o encontra")]
@@ -116,6 +158,14 @@ public sealed class DocumentoAPublicarSemLinhaDeProcessoIntegrationTests
 
         (await new DocumentoAPublicarRepository(leitura).RemoverDoProcessoAsync(dono)).Should().BeEquivalentTo(
             [confirmado.ObjectKeyConfirmado!]);
+    }
+
+    private (DocumentoAPublicar Gerado, DocumentoAPublicar Assinado) GeradoComAssinado()
+    {
+        DocumentoAPublicar gerado = DocumentoAPublicar.IniciarGerado(
+            Guid.CreateVersion7(), "Resultado", FormatoDeDocumento.Pdf, _relogio.GetUtcNow().AddMinutes(10));
+        gerado.RegistrarGerado(Conteudo.Length, new string('b', 64), _relogio.GetUtcNow());
+        return (gerado, DocumentoAPublicar.IniciarAssinado(gerado, _relogio, TimeSpan.FromMinutes(15)));
     }
 
     private async Task GravarObjetosAsync(DocumentoAPublicar documento)

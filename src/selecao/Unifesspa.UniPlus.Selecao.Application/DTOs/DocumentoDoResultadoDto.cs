@@ -47,6 +47,11 @@ public sealed record AssinanteDoDocumentoDoResultadoDto(int Posicao, string Nome
 /// <param name="Parte">A posição do arquivo no anexo e no formato, a partir de 1.</param>
 /// <param name="TotalDePartes">Em quantos arquivos o anexo saiu nesse formato.</param>
 /// <param name="TamanhoEmBytes">O tamanho do arquivo.</param>
+/// <param name="Assinado">O envio mais recente do PDF assinado ou, após a publicação, o usado no ato.</param>
+/// <param name="AssinadoConfirmado">O envio confirmado mais recente do PDF ou, após a publicação, o usado no ato.</param>
 public sealed record ArquivoDoDocumentoDoResultadoDto(
     Guid Id, string Nome, CodigoComRotulo<AnexoDoResultado> Anexo, CodigoComRotulo<FormatoDeDocumento> Formato, int Parte, int TotalDePartes,
-    long TamanhoEmBytes);
+    long TamanhoEmBytes, AssinadoDoResultadoDto? Assinado, AssinadoConfirmadoDoResultadoDto? AssinadoConfirmado);
+
+/// <summary>O envio confirmado do PDF assinado.</summary>
+public sealed record AssinadoConfirmadoDoResultadoDto(Guid Id, DateTimeOffset ConfirmadoEm);

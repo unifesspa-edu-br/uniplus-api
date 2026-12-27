@@ -36,6 +36,12 @@ public sealed class DocumentoAPublicarConfiguration : IEntityTypeConfiguration<D
             t.HasCheckConstraint(
                 "ck_documentos_a_publicar_planilha_gerada",
                 $"formato <> {SqlDosCodigosDeContrato.Literal(FormatoDeDocumento.Ods)} OR finalidade = {SqlDosCodigosDeContrato.Literal(FinalidadeDoDocumento.AnexoDoResultado)}");
+            t.HasCheckConstraint(
+                "ck_documentos_a_publicar_arquivo_gerado",
+                $"(arquivo_gerado_id IS NOT NULL) = (finalidade = {SqlDosCodigosDeContrato.Literal(FinalidadeDoDocumento.ListaAssinada)})");
+            t.HasCheckConstraint(
+                "ck_documentos_a_publicar_lista_assinada_pdf",
+                $"finalidade <> {SqlDosCodigosDeContrato.Literal(FinalidadeDoDocumento.ListaAssinada)} OR formato = {SqlDosCodigosDeContrato.Literal(FormatoDeDocumento.Pdf)}");
             t.HasCheckConstraint("ck_documentos_a_publicar_situacao", $"situacao IN ({SqlDosCodigosDeContrato.Lista<StatusArquivoEnviado>()})");
             t.HasCheckConstraint("ck_documentos_a_publicar_fase", $"fase_id IS NULL OR finalidade = '{FinalidadeDoDocumento.DocumentoDeAto.Codigo()}'");
             t.HasCheckConstraint("ck_documentos_a_publicar_apresentacao_no_edital", $"(ordem_no_edital IS NULL AND nome_no_edital IS NULL) OR (ordem_no_edital IS NOT NULL AND nome_no_edital IS NOT NULL AND finalidade = '{FinalidadeDoDocumento.AnexoDoEdital.Codigo()}')");
@@ -50,6 +56,11 @@ public sealed class DocumentoAPublicarConfiguration : IEntityTypeConfiguration<D
 
         builder.Property(d => d.Finalidade).HasMaxLength(19).HasComment("Finalidade do documento.").IsRequired();
         builder.Property(d => d.FaseId).HasComment("Identificador da fase para cujos atos o arquivo foi enviado. Nulo quando quem o enviou foi a unidade dona do processo. A coluna não tem chave estrangeira porque a retificação do edital pode retirar a fase que ainda não começou, e o documento continua gravado.");
+        builder.Property(d => d.ArquivoGeradoId).HasComment("Registro desta mesma tabela com o PDF gerado pelo sistema que este arquivo devolve assinado; vazio nas outras finalidades.");
+        builder.HasOne<DocumentoAPublicar>().WithMany().HasForeignKey(d => d.ArquivoGeradoId)
+            .HasConstraintName("fk_documentos_a_publicar_arquivo_gerado").OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(d => d.ArquivoGeradoId).HasFilter("arquivo_gerado_id IS NOT NULL")
+            .HasDatabaseName("ix_documentos_a_publicar_arquivo_gerado");
         builder.Property(d => d.NomeArquivo).HasComment("Nome do arquivo recebido no download.").HasMaxLength(DocumentoAPublicar.NomeArquivoMaxLength).IsRequired();
         builder.Property(d => d.Formato).HasMaxLength(4).HasComment("Formato do documento.").IsRequired();
     }
@@ -57,10 +68,10 @@ public sealed class DocumentoAPublicarConfiguration : IEntityTypeConfiguration<D
     private static void ConfigurarArquivo(EntityTypeBuilder<DocumentoAPublicar> builder)
     {
         builder.Property(d => d.ObjectKey).HasMaxLength(500).HasComment("Chave do arquivo enviado no armazenamento privado.").IsRequired();
-        builder.Property(d => d.ObjectKeyConfirmado).HasMaxLength(500).HasComment("Chave da cópia gravada na confirmação, quando houver.");
+        builder.Property(d => d.ObjectKeyConfirmado).HasMaxLength(500).HasComment("Chave da cópia gravada na confirmação; vazia antes dela e depois que o arquivo é apagado.");
         builder.Property(d => d.Situacao).HasMaxLength(20).HasComment("Situação do envio.").IsRequired();
         builder.Property(d => d.ETag).HasColumnName("etag").HasMaxLength(ETagDoArmazenamento.MaxLength).HasComment("ETag do arquivo enviado.");
-        builder.Property(d => d.MotivoDaRecusa).AdmiteSomente(MotivosDeRecusaSemOriginal.Valores)
+        builder.Property(d => d.MotivoDaRecusa)
             .HasMaxLength(40).HasComment("Motivo da recusa na verificação.");
         builder.Ignore(d => d.Mensagem);
         builder.Ignore(d => d.ChaveDefinitivaARemover);

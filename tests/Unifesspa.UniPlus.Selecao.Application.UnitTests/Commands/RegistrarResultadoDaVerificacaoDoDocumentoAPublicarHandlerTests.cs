@@ -19,8 +19,32 @@ using Unifesspa.UniPlus.Verificador.Contratos;
 public sealed class RegistrarResultadoDaVerificacaoDoDocumentoAPublicarHandlerTests
 {
     private readonly IDocumentoAPublicarRepository _repository = Substitute.For<IDocumentoAPublicarRepository>();
+    private readonly IProcessoSeletivoRepository _processos = Substitute.For<IProcessoSeletivoRepository>();
     private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
     private readonly DateTimeOffset _agora = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+
+    [Fact(DisplayName = "O resultado do assinado trava o processo antes de ler o arquivo")]
+    public async Task Handle_Assinado_TravaProcessoAntesDoArquivo()
+    {
+        Guid arquivoId = Guid.NewGuid();
+        Guid processoId = Guid.NewGuid();
+        _repository.ObterProcessoDoAssinadoAsync(arquivoId, default).Returns(processoId);
+        await ExecutarAsync(Verificado(arquivoId));
+        Received.InOrder(() =>
+        {
+            _ = _processos.TravarParaLeituraAsync(processoId, default);
+            _ = _repository.ObterParaMutacaoAsync(arquivoId, default);
+        });
+    }
+
+    [Fact(DisplayName = "O resultado de outro arquivo não trava o processo")]
+    public async Task Handle_OutraFinalidade_NaoTravaProcesso()
+    {
+        DocumentoAPublicar documento = CriarDocumento();
+        await ExecutarAsync(Verificado(documento.Id));
+        await _processos.DidNotReceiveWithAnyArgs().TravarParaLeituraAsync(default, default);
+        await _repository.Received(1).ObterParaMutacaoAsync(documento.Id, default);
+    }
 
     [Fact]
     public async Task Handle_Verificado_ConfirmaDocumento()
@@ -87,6 +111,23 @@ public sealed class RegistrarResultadoDaVerificacaoDoDocumentoAPublicarHandlerTe
         await _repository.DidNotReceive().ObterParaMutacaoAsync(Arg.Any<Guid>(), default);
     }
 
+    [Theory]
+    [InlineData(true, StatusArquivoEnviado.Confirmado)]
+    [InlineData(false, StatusArquivoEnviado.ReenvioNecessario)]
+    public async Task Handle_ListaAssinadaVerificada_SoConfirmaQuandoComparada(bool comparada, StatusArquivoEnviado esperada)
+    {
+        DocumentoAPublicar gerado = DocumentoAPublicar.IniciarGerado(Guid.NewGuid(), "Anexo I", FormatoDeDocumento.Pdf, _agora);
+        gerado.RegistrarGerado(2048, new string('b', 64), _agora);
+        DocumentoAPublicar assinado = DocumentoAPublicar.IniciarAssinado(gerado, TimeProvider.System, TimeSpan.FromMinutes(15));
+        assinado.EnviarParaVerificacao("etag");
+        _repository.ObterParaMutacaoAsync(assinado.Id, default).Returns(assinado);
+
+        await ExecutarAsync(Verificado(assinado.Id) with { InicioConferido = comparada });
+
+        assinado.Situacao.Should().Be(esperada);
+        await _unitOfWork.Received(1).SalvarAlteracoesAsync(default);
+    }
+
     private DocumentoAPublicar CriarDocumento()
     {
         DocumentoAPublicar documento = CenarioDoDocumentoAPublicar.Pendente(Guid.NewGuid());
@@ -99,7 +140,7 @@ public sealed class RegistrarResultadoDaVerificacaoDoDocumentoAPublicarHandlerTe
     {
         TimeProvider clock = Substitute.For<TimeProvider>();
         clock.GetUtcNow().Returns(_agora);
-        return RegistrarResultadoDaVerificacaoDoDocumentoAPublicarHandler.Handle(resultado, _repository, _unitOfWork, clock, NullLogger.Instance, default);
+        return RegistrarResultadoDaVerificacaoDoDocumentoAPublicarHandler.Handle(resultado, _repository, _processos, _unitOfWork, clock, NullLogger.Instance, default);
     }
 
     private static ResultadoDaVerificacaoDeArquivo Verificado(Guid id) =>

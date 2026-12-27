@@ -24,4 +24,8 @@ public enum FinalidadeDoDocumento
     /// <summary>PDF do resultado gerado pelo sistema. Ninguém o envia, e ele não aparece entre os documentos enviados.</summary>
     [CodigoDeContrato("ANEXO_DO_RESULTADO", "Anexo do resultado", Descricao = "Documento gerado e usado só pelo sistema; não é aceito no envio nem no filtro.")]
     AnexoDoResultado = 4,
+
+    /// <summary>O PDF do resultado devolvido com as assinaturas. Tem rota própria de envio e não aparece entre os documentos enviados.</summary>
+    [CodigoDeContrato("LISTA_ASSINADA", "Lista assinada", Descricao = "PDF do resultado devolvido com as assinaturas; não é aceito no envio comum nem no filtro.")]
+    ListaAssinada = 5,
 }

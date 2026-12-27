@@ -34,21 +34,24 @@ public sealed class PublicacaoComDocumentoDoResultadoEndpointTests(CascadingFixt
 
     public Task DisposeAsync() => Task.CompletedTask;
 
-    [Fact(DisplayName = "Com o documento pronto, o ato publica as planilhas e os nomes gravados nele, e o item não aceita nova geração")]
+    [Fact(DisplayName = "Com o documento pronto, o ato publica os assinados, as planilhas e os nomes gravados nele, e o item não aceita nova geração")]
     public async Task Publicar_ComDocumento_DepoisNaoGera()
     {
         await using WebApplicationFactory<HostAssemblyMarker> host = DocumentoPelaRotaDeTeste.CriarHost(fixture);
         using HttpClient cliente = host.CreateClient();
         DocumentoPelaRotaDeTeste documentos = await DocumentoPelaRotaDeTeste.CriarAsync(fixture, host);
         Guid documentoId = await documentos.PedirETerminarAsync(SituacaoDoDocumentoDoResultado.Pronto);
+        Par[] assinados = await GravarAssinadosAsync(documentoId);
 
-        Guid atoId = await AtoAceitoAsync(await PublicarAsync(cliente, documentos.ProcessoId, documentoId));
+        Guid atoId = await AtoAceitoAsync(await PublicarAsync(cliente, documentos.ProcessoId, documentoId, assinados: assinados));
 
         AtoDoProcesso ato = await AtoGravadoAsync(atoId);
         DocumentoDoResultado documento = await DocumentoGravadoAsync(documentoId);
         ato.Assinante.Should().Be(AssinantesDaEmissao.NomesNoAto(documento.AssinantesAptos()));
-        ExigirPlanilhasNosAnexos(ato, PlanilhasDe(documento));
-        (await AnexosNaPaginaPublicaAsync(cliente, documentos.ProcessoId, atoId)).Should().Equal(await SomasGravadasAsync(PlanilhasDe(documento)));
+        Guid[] planilhas = PlanilhasDe(documento);
+        ExigirArquivosNosAnexos(ato, assinados, planilhas);
+        (await AnexosNaPaginaPublicaAsync(cliente, documentos.ProcessoId, atoId))
+            .Should().Equal(await SomasGravadasAsync([.. assinados.Select(static par => par.AssinadoId), .. planilhas]));
         (await ApoioDoCalculoPelaRota.CorpoAsync(await documentos.PedirAsync(), HttpStatusCode.Conflict)).GetRawText()
             .Should().Contain(PublicacaoDoResultadoErrorCodes.ResultadoJaPublicado);
     }
@@ -66,9 +69,10 @@ public sealed class PublicacaoComDocumentoDoResultadoEndpointTests(CascadingFixt
         await ExigirRecusaAsync(cliente, documentos.ProcessoId, anterior, PublicacaoDoResultadoErrorCodes.DocumentoDesatualizado);
         await ExigirRecusaAsync(cliente, documentos.ProcessoId, novo, PublicacaoDoResultadoErrorCodes.DocumentoNaoGerado);
         await documentos.TerminarAsync(novo, SituacaoDoDocumentoDoResultado.Pronto);
-        Guid atoId = await AtoAceitoAsync(await PublicarAsync(cliente, documentos.ProcessoId, novo));
+        Par[] assinados = await GravarAssinadosAsync(novo);
+        Guid atoId = await AtoAceitoAsync(await PublicarAsync(cliente, documentos.ProcessoId, novo, assinados: assinados));
 
-        (await AtoGravadoAsync(atoId)).Anexos.Should().HaveCount(2);
+        (await AtoGravadoAsync(atoId)).Anexos.Should().HaveCount(4);
     }
 
     [Fact(DisplayName = "Sem informar o documento, a publicação leva o assinante e os anexos do pedido, mesmo havendo documento pronto")]
@@ -88,8 +92,9 @@ public sealed class PublicacaoComDocumentoDoResultadoEndpointTests(CascadingFixt
         ato.Anexos.Should().BeEmpty();
     }
 
-    private static void ExigirPlanilhasNosAnexos(AtoDoProcesso ato, Guid[] planilhas) =>
+    private static void ExigirArquivosNosAnexos(AtoDoProcesso ato, Par[] assinados, Guid[] planilhas) =>
         ato.Anexos.OrderBy(static anexo => anexo.Ordem).Select(static anexo => (anexo.DocumentoAPublicarId, anexo.NomeDeExibicao)).Should().Equal(
+            (assinados[0].AssinadoId, "Resultado preliminar – Anexo I.pdf"), (assinados[1].AssinadoId, "Resultado preliminar – Anexo II.pdf"),
             (planilhas[0], "Resultado preliminar – Anexo I.ods"), (planilhas[1], "Resultado preliminar – Anexo II.ods"));
 
     private static Guid[] PlanilhasDe(DocumentoDoResultado documento)
@@ -104,7 +109,7 @@ public sealed class PublicacaoComDocumentoDoResultadoEndpointTests(CascadingFixt
     {
         JsonElement[] documentos = [.. (await PublicarAtoAvulsoEndpointTests.AguardarNaPaginaPublicaAsync(cliente, processoId, atoId))
             .GetProperty("documentos").EnumerateArray()];
-        documentos.Select(static documento => documento.GetProperty("papel").GetString()).Should().Equal("principal", "anexo", "anexo");
+        documentos.Select(static documento => documento.GetProperty("papel").GetString()).Should().Equal("principal", "anexo", "anexo", "anexo", "anexo");
         return [.. documentos.Skip(1).Select(static documento => documento.GetProperty("hashSha256").GetString())];
     }
 
@@ -150,17 +155,17 @@ public sealed class PublicacaoComDocumentoDoResultadoEndpointTests(CascadingFixt
         fixture.Factory, processoId, TiposDeMidiaDeArquivo.Pdf, "lista-ficticia.pdf");
 
     private async Task<HttpResponseMessage> PublicarAsync(
-        HttpClient cliente, Guid processoId, Guid? documentoDoResultadoId, Guid? anexo = null, string? assinante = null)
+        HttpClient cliente, Guid processoId, Guid? documentoDoResultadoId, Guid? anexo = null, string? assinante = null, Par[]? assinados = null)
     {
         Guid principal = await SemearPrincipalAsync(processoId);
         using HttpRequestMessage pedido = PublicarAtoAvulsoEndpointTests.Autenticado(HttpMethod.Post,
             $"/api/selecao/processos-seletivos/{processoId}/produtos-previstos/{HostComCalculoDeTeste.Resultado.Id}/publicacoes");
-        pedido.Content = CorpoDoPedido(principal, documentoDoResultadoId, anexo, assinante);
+        pedido.Content = CorpoDoPedido(principal, documentoDoResultadoId, anexo, assinante, assinados);
         pedido.Headers.TryAddWithoutValidation("Idempotency-Key", Guid.CreateVersion7().ToString("N"));
         return await cliente.SendAsync(pedido);
     }
 
-    private static JsonContent CorpoDoPedido(Guid principal, Guid? documentoDoResultadoId, Guid? anexo, string? assinante) =>
+    private static JsonContent CorpoDoPedido(Guid principal, Guid? documentoDoResultadoId, Guid? anexo, string? assinante, Par[]? assinados) =>
         JsonContent.Create(new
         {
             numero = "7/2026",
@@ -170,7 +175,29 @@ public sealed class PublicacaoComDocumentoDoResultadoEndpointTests(CascadingFixt
             anexos = anexo is { } id ? new[] { new { documentoId = id, nome = "Arquivo do resultado" } } : null,
             politicaDeDivulgacaoConfirmada = true,
             documentoDoResultadoId,
+            arquivosAssinados = assinados,
         });
+
+    private async Task<Par[]> GravarAssinadosAsync(Guid documentoId)
+    {
+        await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
+        UniPlusDbContext banco = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
+        DocumentoDoResultado documento = await banco.DocumentosDoResultado.Include(item => item.Arquivos).SingleAsync(item => item.Id == documentoId);
+        List<Par> pares = [];
+        foreach (ArquivoDoResultado parte in documento.Arquivos.Where(static item => item.Formato == FormatoDeDocumento.Pdf).OrderBy(static item => item.Anexo).ThenBy(static item => item.Parte))
+        {
+            DocumentoAPublicar gerado = await banco.DocumentosAPublicar.SingleAsync(item => item.Id == parte.DocumentoAPublicarId);
+            DocumentoAPublicar assinado = DocumentoAPublicar.IniciarAssinado(gerado, TimeProvider.System, TimeSpan.FromMinutes(15));
+            assinado.EnviarParaVerificacao("etag-de-teste").IsSuccess.Should().BeTrue();
+            assinado.RegistrarVerificado(2048, gerado.HashSha256!, DateTimeOffset.UtcNow, assinado.ChaveDefinitivaPrevista, true).Should().BeTrue();
+            banco.Add(assinado);
+            pares.Add(new(parte.Id, assinado.Id));
+        }
+        await banco.SaveChangesAsync();
+        return [.. pares];
+    }
+
+    private sealed record Par(Guid ArquivoId, Guid AssinadoId);
 
     private static async Task<Guid> AtoAceitoAsync(HttpResponseMessage resposta) =>
         (await ApoioDoCalculoPelaRota.CorpoAsync(resposta, HttpStatusCode.Created)).GetProperty("atoId").GetGuid();

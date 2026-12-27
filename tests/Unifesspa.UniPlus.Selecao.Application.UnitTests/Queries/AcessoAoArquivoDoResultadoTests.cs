@@ -157,6 +157,20 @@ public sealed class AcessoAoArquivoDoResultadoTests
         await NaoDeveEmitirAsync();
     }
 
+    [Fact(DisplayName = "O PDF gerado de documento publicado é recusado sem registrar a leitura")]
+    public async Task Obter_DocumentoPublicado_RecusaSemRegistro()
+    {
+        CenarioDoDocumentoDoResultado cenario = await ProntoAsync([Guid.CreateVersion7()]);
+        Guid id = cenario.Documento.Arquivos[0].DocumentoAPublicarId;
+        cenario.Atos.ListarDocumentosJaUsadosAsync(cenario.ProcessoId, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(new HashSet<Guid> { id });
+        DecisoesDeAcessoDeTeste conta = cenario.ContaComAsDuas();
+        Result<AcessoDocumentoAPublicarDto> resposta = await AbrirAsync(cenario, conta);
+        resposta.Error!.Code.Should().Be(PublicacaoDoResultadoErrorCodes.ArquivoApagado);
+        await conta.Verificador.DidNotReceiveWithAnyArgs().RegistrarParaCadaAsync(default!, default!, default!, default, default);
+        await NaoDeveEmitirAsync();
+    }
+
     private static async Task<CenarioDoDocumentoDoResultado> ProntoAsync(Guid[] inscricoes)
     {
         CenarioDoDocumentoDoResultado cenario = await CenarioDoDocumentoDoResultado.CriarAsync();

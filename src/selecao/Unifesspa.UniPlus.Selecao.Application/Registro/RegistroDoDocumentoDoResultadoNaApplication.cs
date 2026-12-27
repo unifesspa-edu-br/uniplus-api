@@ -16,14 +16,23 @@ internal static class RegistroDoDocumentoDoResultadoNaApplication
         services.AddScoped<RegistroDoPedidoDoDocumento>();
         services.AddGeracaoDoDocumento();
         services.AddConsultaDoDocumento();
+        services.AddRecebimentoDoAssinado();
     }
 
     private static void AddConsultaDoDocumento(this IServiceCollection services)
     {
         services.AddScoped<AcessoAosArquivosDoResultado>();
+        services.AddScoped<DisponibilidadeDosArquivosDoResultado>();
         services.AddScoped<ConsultaDoDocumentoDoResultado>();
         services.AddScoped<ConferenciaDoDocumentoNaPublicacao>();
         services.AddScoped<ConsultaDosImpedimentosDaPublicacao>();
+    }
+
+    private static void AddRecebimentoDoAssinado(this IServiceCollection services)
+    {
+        services.AddScoped<DocumentoDoItemQueRecebeAssinatura>();
+        services.AddScoped<EnvioDaListaAssinada>();
+        services.AddScoped<AberturaDoAssinadoDoResultado>();
     }
 
     private static void AddOrigemDoCalculoDaClassificacao(this IServiceCollection services)

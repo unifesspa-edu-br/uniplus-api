@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 
 using Unifesspa.UniPlus.Application.Abstractions.ArquivosEnviados;
@@ -32,5 +33,6 @@ public sealed class EnvioDoDocumentoParaVerificacaoDeTeste(UniPlusDbContext cont
     }
     public Task<IEnumerable<object>> RegistrarResultadoAsync(ResultadoDaVerificacaoDeArquivo resultado) =>
         RegistrarResultadoDaVerificacaoDoDocumentoAPublicarHandler.Handle(
-            resultado, new DocumentoAPublicarRepository(context), context, new FakeTimeProvider(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)), NullLogger.Instance, default);
+            resultado, new DocumentoAPublicarRepository(context),
+            new ProcessoSeletivoRepository(context, TimeProvider.System, Options.Create(new TravaDoProcessoOptions())), context, new FakeTimeProvider(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)), NullLogger.Instance, default);
 }

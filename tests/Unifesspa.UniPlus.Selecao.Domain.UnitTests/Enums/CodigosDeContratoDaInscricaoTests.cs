@@ -101,7 +101,8 @@ public sealed class CodigosDeContratoDaInscricaoTests
                 (FinalidadeDoDocumento.DocumentoDoEdital, "DOCUMENTO_DO_EDITAL"),
                 (FinalidadeDoDocumento.AnexoDoEdital, "ANEXO_DO_EDITAL"),
                 (FinalidadeDoDocumento.DocumentoDeAto, "DOCUMENTO_DE_ATO"),
-                (FinalidadeDoDocumento.AnexoDoResultado, "ANEXO_DO_RESULTADO"));
+                (FinalidadeDoDocumento.AnexoDoResultado, "ANEXO_DO_RESULTADO"),
+                (FinalidadeDoDocumento.ListaAssinada, "LISTA_ASSINADA"));
 
     [Fact]
     public void FormatoDeDocumento_Valores_TemCodigoDeclarado() =>

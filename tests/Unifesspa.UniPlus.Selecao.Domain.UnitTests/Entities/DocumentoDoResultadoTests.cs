@@ -207,6 +207,16 @@ public sealed class DocumentoDoResultadoTests
         documento.Atende(DoCalculo(), new string('e', 64), GeradoEm).Should().BeFalse();
     }
 
+    [Fact(DisplayName = "O pronto conserva a data de geração e os arquivos ao ser substituído")]
+    public void EncerrarPorNovaEmissao_Pronto_ConservaDataEArquivos()
+    {
+        DocumentoDoResultado documento = Na(SituacaoDoDocumentoDoResultado.Pronto);
+        Guid[] arquivos = [.. documento.Arquivos.Select(static arquivo => arquivo.Id)];
+        documento.EncerrarPorNovaEmissao(GeradoEm).Should().BeTrue();
+        (documento.Situacao, documento.GeradoEm).Should().Be((SituacaoDoDocumentoDoResultado.Substituido, GeradoEm));
+        documento.Arquivos.Select(static arquivo => arquivo.Id).Should().Equal(arquivos);
+    }
+
     [Fact(DisplayName = "A lista gravada no pedido volta inteira para os arquivos, com quem ficou de fora na mesma posição")]
     public void AssinantesGravados_ComPosicaoSemAssinante_ReconstroiALista()
     {
@@ -214,6 +224,16 @@ public sealed class DocumentoDoResultadoTests
 
         gravados.Posicoes.Should().Equal(Assinantes.Posicoes);
         gravados.Aptos.Should().Equal(Assinantes.Aptos);
+    }
+
+    [Fact(DisplayName = "Recebe assinatura o PDF que é do documento; o arquivo de fora não")]
+    public void PdfQueRecebeAssinatura_SoOPdfDoDocumento()
+    {
+        DocumentoDoResultado documento = Na(SituacaoDoDocumentoDoResultado.Pronto);
+        Guid pdf = documento.Arquivos[0].Id;
+
+        documento.PdfQueRecebeAssinatura(pdf)!.Id.Should().Be(pdf);
+        documento.PdfQueRecebeAssinatura(Guid.CreateVersion7()).Should().BeNull();
     }
 
     private static CalculoDeOrigem DoCalculo() => new(Calculo);

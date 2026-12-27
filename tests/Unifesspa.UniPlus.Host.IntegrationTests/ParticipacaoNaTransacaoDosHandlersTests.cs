@@ -63,6 +63,7 @@ public sealed class ParticipacaoNaTransacaoDosHandlersTests
         typeof(RevelarCpfDoCadastroQuery),
         typeof(ObterAcessoAoArquivoDoResultadoQuery),
         typeof(ObterAcessoDocumentoAPublicarQuery),
+        typeof(ObterAcessoAoAssinadoDoResultadoQuery),
     ];
 
     private readonly MonolitoPostgresFixture _fixture;

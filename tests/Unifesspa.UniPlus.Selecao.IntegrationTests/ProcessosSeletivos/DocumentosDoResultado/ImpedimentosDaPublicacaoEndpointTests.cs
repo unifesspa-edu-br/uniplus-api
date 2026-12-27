@@ -39,8 +39,8 @@ public sealed class ImpedimentosDaPublicacaoEndpointTests(CascadingFixture fixtu
 
     public async Task DisposeAsync() => await _host.DisposeAsync();
 
-    [Fact(DisplayName = "Com o cálculo em ordem e o documento pronto, nada impede, e a resposta não é guardada nem identifica inscrição")]
-    public async Task Obter_DocumentoPronto_NadaImpede()
+    [Fact(DisplayName = "O documento pronto sem assinados impede a publicação e a resposta não identifica inscrição")]
+    public async Task Obter_DocumentoProntoSemAssinados_InformaOImpedimento()
     {
         DocumentoPelaRotaDeTeste rotas = await DocumentoPelaRotaDeTeste.CriarAsync(fixture, _host);
         Guid documentoId = await rotas.PedirETerminarAsync(SituacaoDoDocumentoDoResultado.Pronto);
@@ -51,7 +51,7 @@ public sealed class ImpedimentosDaPublicacaoEndpointTests(CascadingFixture fixtu
         JsonElement impedimentos = await CorpoAsync(resposta, HttpStatusCode.OK);
         impedimentos.GetProperty("exigencia").GetProperty("codigo").GetString().Should().Be("CALCULO_EXIGIDO");
         Documento(impedimentos).Should().Be((documentoId, "PRONTO", true));
-        Impedimentos(impedimentos).Should().BeEmpty();
+        Impedimentos(impedimentos).Should().Equal("uniplus.selecao.documento_do_resultado.sem_arquivo_assinado");
         impedimentos.GetRawText().Should().NotContainAny(rotas.Inscricoes.Select(static id => id.ToString()));
     }
 

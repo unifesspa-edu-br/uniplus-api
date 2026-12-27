@@ -70,7 +70,10 @@ public sealed class ConsultaDosImpedimentosDaPublicacao(ILeituraNoMesmoInstante 
         // O documento de um cálculo que será refeito também será: conferi-lo só repetiria a causa.
         if (conferido.Calculo is null) return Sucesso(Conferida(resposta, conferido.UltimoCalculoId, documentoAtual: false, conferido.Recusas));
         DomainError? recusaDoDocumento = await doDocumento.RecusaAsync(documento, resposta.ConferidoEm, cancellationToken).ConfigureAwait(false);
-        return Sucesso(Conferida(resposta, conferido.UltimoCalculoId, documentoAtual: recusaDoDocumento is null,
+        bool atual = recusaDoDocumento is null;
+        if (atual && documento is not null)
+            recusaDoDocumento = await doDocumento.RecusaPorFaltaDeAssinadoAsync(documento, cancellationToken).ConfigureAwait(false);
+        return Sucesso(Conferida(resposta, conferido.UltimoCalculoId, atual,
             recusaDoDocumento is null ? conferido.Recusas : [.. conferido.Recusas, recusaDoDocumento]));
     }
 

@@ -176,30 +176,30 @@ internal sealed class DocumentoPelaRotaDeTeste
         new(FaseDoResultadoDeTeste.Fase.Id, UnidadesDeTeste.Cga.OrigemId)));
 
     /// <summary>Termina o documento em geração na situação dada; o pronto tem todas as inscrições no arquivo da classificação.</summary>
-    internal async Task TerminarAsync(Guid documentoId, SituacaoDoDocumentoDoResultado situacao)
+    internal async Task TerminarAsync(Guid documentoId, SituacaoDoDocumentoDoResultado situacao, DateTimeOffset? geradoEm = null)
     {
         await using AsyncServiceScope escopo = _fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext contexto = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         await using IDbContextTransaction transacao = await contexto.Database.BeginTransactionAsync();
         DocumentoDoResultado documento = (await escopo.ServiceProvider.GetRequiredService<IDocumentosDoResultadoRepository>()
             .ObterParaAlteracaoAsync(documentoId))!;
-        Terminar(contexto, documento, situacao).Should().BeTrue();
+        Terminar(contexto, documento, situacao, geradoEm).Should().BeTrue();
         await contexto.SaveChangesAsync();
         await transacao.CommitAsync();
     }
 
-    private bool Terminar(UniPlusDbContext contexto, DocumentoDoResultado documento, SituacaoDoDocumentoDoResultado situacao) => situacao switch
+    private bool Terminar(UniPlusDbContext contexto, DocumentoDoResultado documento, SituacaoDoDocumentoDoResultado situacao, DateTimeOffset? geradoEm) => situacao switch
     {
-        SituacaoDoDocumentoDoResultado.Pronto => DocumentosDoResultadoDeTeste.Concluir(contexto, documento, Inscricoes),
+        SituacaoDoDocumentoDoResultado.Pronto => DocumentosDoResultadoDeTeste.Concluir(contexto, documento, Inscricoes, geradoEm),
         SituacaoDoDocumentoDoResultado.Falhou => documento.Falhar(FalhaNaGeracaoDoDocumento.ServicoIndisponivel),
         SituacaoDoDocumentoDoResultado.Descartado => documento.Descartar(),
         _ => false,
     };
 
-    internal async Task<Guid> PedirETerminarAsync(SituacaoDoDocumentoDoResultado situacao)
+    internal async Task<Guid> PedirETerminarAsync(SituacaoDoDocumentoDoResultado situacao, DateTimeOffset? geradoEm = null)
     {
         Guid documentoId = await PedirSemGerarAsync();
-        await TerminarAsync(documentoId, situacao);
+        await TerminarAsync(documentoId, situacao, geradoEm);
         return documentoId;
     }
 

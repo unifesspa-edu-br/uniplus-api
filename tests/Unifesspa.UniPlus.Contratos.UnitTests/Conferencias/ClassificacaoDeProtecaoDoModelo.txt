@@ -1961,6 +1961,7 @@ selecao.devolucoes_da_proposta.devolvida_por_emissor: Pessoal
 selecao.devolucoes_da_proposta.id: Interno
 selecao.devolucoes_da_proposta.justificativa_cifrada: Sensivel
 selecao.devolucoes_da_proposta.proposta_id: Interno
+selecao.documentos_a_publicar.arquivo_gerado_id: Interno
 selecao.documentos_a_publicar.confirmado_em: Interno
 selecao.documentos_a_publicar.created_at: Interno
 selecao.documentos_a_publicar.etag: Interno

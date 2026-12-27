@@ -41,4 +41,8 @@ public interface IDocumentosDoResultadoRepository
     /// <remarks>Quem o encerra grava a mudança antes de adicionar o documento novo, porque o banco não aceita os dois ao mesmo tempo.</remarks>
     Task<DocumentoDoResultado?> ObterVigenteDaListaParaAlteracaoAsync(
         OrigemDoDocumento origem, OcorrenciaDoItemDoEdital item, CancellationToken cancellationToken = default);
+
+    /// <summary>O documento vigente da lista, com trava, arquivos e assinantes; nulo quando não há. Exige transação aberta.</summary>
+    Task<DocumentoDoResultado?> ObterVigenteDaListaComArquivosAsync(
+        OrigemDoDocumento origem, OcorrenciaDoItemDoEdital item, CancellationToken cancellationToken = default);
 }

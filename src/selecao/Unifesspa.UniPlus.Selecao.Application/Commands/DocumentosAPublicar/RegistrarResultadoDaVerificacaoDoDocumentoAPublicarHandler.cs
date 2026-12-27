@@ -11,14 +11,18 @@ using Unifesspa.UniPlus.Verificador.Contratos;
 public static partial class RegistrarResultadoDaVerificacaoDoDocumentoAPublicarHandler
 {
     public static async Task<IEnumerable<object>> Handle(ResultadoDaVerificacaoDeArquivo resultado,
-        IDocumentoAPublicarRepository repository, IUnitOfWork unitOfWork, TimeProvider clock, ILogger logger, CancellationToken cancellationToken)
+        IDocumentoAPublicarRepository repository, IProcessoSeletivoRepository processos, IUnitOfWork unitOfWork,
+        TimeProvider clock, ILogger logger, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(resultado);
         ArgumentNullException.ThrowIfNull(repository);
+        ArgumentNullException.ThrowIfNull(processos);
         ArgumentNullException.ThrowIfNull(unitOfWork);
         ArgumentNullException.ThrowIfNull(clock);
         ArgumentNullException.ThrowIfNull(logger);
         ConferenciaDoResultadoDaVerificacao.ValidarArquivoAdministrativo(resultado, DocumentoAPublicar.TamanhoMaximoBytes);
+        Guid? processoId = await repository.ObterProcessoDoAssinadoAsync(resultado.ArquivoId, cancellationToken).ConfigureAwait(false);
+        if (processoId is { } id) await processos.TravarParaLeituraAsync(id, cancellationToken).ConfigureAwait(false);
         DocumentoAPublicar? documento = await repository.ObterParaMutacaoAsync(resultado.ArquivoId, cancellationToken).ConfigureAwait(false);
         if (documento is null) { LogArquivoInexistente(logger, resultado.ArquivoId); return []; }
         if (!Aplicar(resultado, documento, clock)) { LogResultadoRepetido(logger, resultado.ArquivoId); return []; }
@@ -30,7 +34,7 @@ public static partial class RegistrarResultadoDaVerificacaoDoDocumentoAPublicarH
         resultado.Veredicto switch
         {
             VeredictoDaVerificacao.Verificado => documento.RegistrarVerificado(resultado.TamanhoBytes!.Value,
-                resultado.HashSha256!, clock.GetUtcNow(), documento.ChaveDefinitivaPrevista),
+                resultado.HashSha256!, clock.GetUtcNow(), documento.ChaveDefinitivaPrevista, resultado.InicioConferido),
             VeredictoDaVerificacao.Recusado => documento.RegistrarRecusa(MotivosDeRecusaDoArquivo.DoContrato(resultado.Motivo)!.Value),
             _ => documento.RegistrarReenvioNecessario(),
         };

@@ -36,8 +36,9 @@ internal sealed class DocumentosDoResultadoRepository(UniPlusDbContext context) 
     public Task<DocumentoDoResultado?> ObterUltimoDeCalculoNoCicloAsync(OcorrenciaDoItemDoEdital item, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(item);
-        return context.DocumentosDoResultado.AsNoTracking()
+        return context.DocumentosDoResultado.AsNoTracking().AsSplitQuery()
             .Include(static documento => documento.Assinantes)
+            .Include(static documento => documento.Arquivos)
             .Where(documento => documento.ProcessoSeletivoId == item.ProcessoSeletivoId && documento.ItemDoEdital == item.ItemDoEdital
                 && documento.CicloDoItem == item.CicloDoItem && documento.CalculoId != null)
             .OrderByDescending(static documento => documento.PedidoEm).ThenByDescending(static documento => documento.Id)
@@ -57,6 +58,17 @@ internal sealed class DocumentosDoResultadoRepository(UniPlusDbContext context) 
         ArgumentNullException.ThrowIfNull(origem);
         ArgumentNullException.ThrowIfNull(item);
         return DaListaParaAlteracao(origem, item).AsTracking().SingleOrDefaultAsync(cancellationToken);
+    }
+
+    public Task<DocumentoDoResultado?> ObterVigenteDaListaComArquivosAsync(
+        OrigemDoDocumento origem, OcorrenciaDoItemDoEdital item, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(origem);
+        ArgumentNullException.ThrowIfNull(item);
+        return DaListaParaAlteracao(origem, item).AsTracking().AsSplitQuery()
+            .Where(documento => documento.ProcessoSeletivoId == item.ProcessoSeletivoId)
+            .Include(static documento => documento.Arquivos).Include(static documento => documento.Assinantes)
+            .SingleOrDefaultAsync(cancellationToken);
     }
 
     private IQueryable<DocumentoDoResultado> DaListaParaAlteracao(OrigemDoDocumento origem, OcorrenciaDoItemDoEdital item)

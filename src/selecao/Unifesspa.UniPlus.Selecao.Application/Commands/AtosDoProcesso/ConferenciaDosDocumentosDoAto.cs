@@ -51,8 +51,15 @@ public sealed class ConferenciaDosDocumentosDoAto(
         EtapaDosDocumentos nomes = ConferirNomes(formato.Aprovados);
         EtapaDosDocumentos usos = await ConferirUsosAsync(processoSeletivoId, envios.Aprovados, cancellationToken).ConfigureAwait(false);
 
-        return Reunir(pedido, [envios, formato, nomes, usos], nomes.Aprovados);
+        return Reunir(pedido, [envios, formato, nomes, usos], nomes.Aprovados) with { NomesDosAnexos = NomesDosAnexos(pedido.ALer, encontrados) };
     }
+
+    private static IReadOnlyList<(string Campo, string Nome)> NomesDosAnexos(
+        IReadOnlyList<DocumentoDoPedido> pedidos, Dictionary<Guid, DocumentoAPublicar> encontrados) =>
+        [.. pedidos.Where(static pedido => !pedido.EhPrincipal).Select(pedido =>
+            (pedido.CampoDoNome, Nome: encontrados.TryGetValue(pedido.Id, out DocumentoAPublicar? documento)
+                ? NomeDeArquivoEnviado.Normalizar(pedido.NomeDoAnexo, documento.Extensao) : null))
+            .Where(static nome => nome.Nome is not null).Select(static nome => (nome.CampoDoNome, nome.Nome!))];
 
     private async Task<Dictionary<Guid, DocumentoAPublicar>> LerAsync(
         Guid processoId, Guid? faseDoAto, IReadOnlyList<DocumentoDoPedido> documentos, CancellationToken cancellationToken)
@@ -170,6 +177,8 @@ internal sealed record EtapaDosDocumentos(IReadOnlyList<FieldError> Recusas, IRe
 internal sealed record ResultadoDosDocumentos(IReadOnlyList<FieldError> Recusas, DocumentosDoAtoConferidos? Conferidos)
 {
     public static ResultadoDosDocumentos NaoLido { get; } = new([], null);
+
+    public IReadOnlyList<(string Campo, string Nome)> NomesDosAnexos { get; init; } = [];
 }
 
 /// <summary>Os documentos do ato depois da conferência: o principal e os anexos com o nome do download.</summary>

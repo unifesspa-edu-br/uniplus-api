@@ -14,6 +14,14 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 /// </summary>
 public static class DocumentoAPublicarMapping
 {
+    public static AssinadoDoResultadoDto ToAssinadoDoResultadoDto(DocumentoAPublicar assinado)
+    {
+        ArgumentNullException.ThrowIfNull(assinado);
+
+        return new(assinado.Id, CodigoComRotulo<StatusArquivoEnviado>.De(assinado.Situacao), assinado.MotivoDaRecusa?.Codigo(), assinado.Mensagem,
+            assinado.CreatedAt, assinado.ConfirmadoEm);
+    }
+
     public static DocumentoAPublicarDto ToDto(DocumentoAPublicar documento)
     {
         ArgumentNullException.ThrowIfNull(documento);

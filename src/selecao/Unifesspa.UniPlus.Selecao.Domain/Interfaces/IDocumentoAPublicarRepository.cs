@@ -14,6 +14,8 @@ using Unifesspa.UniPlus.Kernel.Domain.Interfaces;
 /// </summary>
 public interface IDocumentoAPublicarRepository : IRepository<DocumentoAPublicar>, IArquivosDoProcessoRepository
 {
+    Task<Guid?> ObterProcessoDoAssinadoAsync(Guid id, CancellationToken cancellationToken = default);
+
     Task<DocumentoAPublicar?> ObterParaMutacaoAsync(Guid id, CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -52,4 +54,8 @@ public interface IDocumentoAPublicarRepository : IRepository<DocumentoAPublicar>
         Guid processoSeletivoId,
         IReadOnlyCollection<Guid> ids,
         CancellationToken cancellationToken = default);
+
+    /// <summary>Lista os envios dos arquivos gerados, sem rastreamento, por criação e identificador decrescentes.</summary>
+    Task<IReadOnlyList<DocumentoAPublicar>> ListarAssinadosDosArquivosAsync(
+        Guid processoSeletivoId, IReadOnlyCollection<Guid> arquivosGeradosIds, CancellationToken cancellationToken = default);
 }
