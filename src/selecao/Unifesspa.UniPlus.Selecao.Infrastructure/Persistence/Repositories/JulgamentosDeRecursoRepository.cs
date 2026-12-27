@@ -40,6 +40,10 @@ internal sealed class JulgamentosDeRecursoRepository(
         return julgamento;
     }
 
+    public Task<JulgamentoDeRecurso?> ObterDaBancaSemResultadoAsync(
+        Guid processoSeletivoId, Guid bancaId, Guid julgamentoId, CancellationToken cancellationToken = default) =>
+        DaBanca(processoSeletivoId, bancaId).SingleOrDefaultAsync(julgamento => julgamento.Id == julgamentoId, cancellationToken);
+
     public async Task<IReadOnlyList<DecisaoContestadaNoRecurso>> ListarDecisoesSemJulgamentoAsync(
         Guid processoSeletivoId, Guid recursoId, CancellationToken cancellationToken = default)
     {

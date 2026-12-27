@@ -230,5 +230,15 @@ public static class RegistroDasInscricoesNaApplication
         services.AddScoped<DadosProtegidosDoJulgamento>();
         services.AddScoped<JulgamentoSobTrava>();
         services.AddScoped<GravacaoDoJulgamento>();
+        AddConteudoDoRecursoDaBanca(services);
+    }
+
+    // O que a banca lê do recurso que julga: o texto, as respostas, os documentos e o arquivo.
+    private static void AddConteudoDoRecursoDaBanca(IServiceCollection services)
+    {
+        services.AddScoped<RecursosReunidosNoJulgamento>();
+        services.AddScoped<PessoasDosDocumentosDoRecurso>();
+        services.AddScoped<MontagemDoConteudoDoRecursoDaBanca>();
+        services.AddScoped<AberturaDoArquivoDoRecursoDaBanca>();
     }
 }

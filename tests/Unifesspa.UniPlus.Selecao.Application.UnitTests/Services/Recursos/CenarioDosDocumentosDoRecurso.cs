@@ -20,6 +20,7 @@ using Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>Os quatro pedidos sobre os documentos do recurso, com o prazo e a inscrição de <see cref="CenarioDoRecurso"/>.</summary>
@@ -29,9 +30,10 @@ internal sealed class CenarioDosDocumentosDoRecurso
 
     private readonly IArquivoDoCandidatoStorage _armazenamento = Substitute.For<IArquivoDoCandidatoStorage>();
 
-    public CenarioDosDocumentosDoRecurso(bool enviada = true, HabilitacaoDoRecurso? habilitacao = null)
+    public CenarioDosDocumentosDoRecurso(
+        bool enviada = true, HabilitacaoDoRecurso? habilitacao = null, Func<ColetaDeclarada, ColetaDeclarada>? ajustarAColeta = null)
     {
-        Recurso = new(enviada, habilitacao: habilitacao);
+        Recurso = new(enviada, habilitacao: habilitacao, ajustarAColeta: ajustarAColeta);
         _armazenamento.GerarUrlUploadAsync(default!, default!, default, default).ReturnsForAnyArgs("https://armazenamento.exemplo/envio");
         _armazenamento.GerarUrlLeituraAsync(default!, default!, default, default).ReturnsForAnyArgs("https://armazenamento.exemplo/leitura");
     }
@@ -66,7 +68,7 @@ internal sealed class CenarioDosDocumentosDoRecurso
         Recurso.DocumentosAReenviar, Recurso.Usuario, NullLogger.Instance, CancellationToken.None);
 
     // O acesso do recurso não lê os documentos da inscrição; o serviço os recebe para as outras aberturas.
-    private EmissaoDoAcessoAoArquivo Emissao() => new(
+    internal EmissaoDoAcessoAoArquivo Emissao() => new(
         new DocumentosEnviadosDaInscricao(Substitute.For<IDocumentoDaInscricaoRepository>(), Substitute.For<ICorrecaoPendenteRepository>(),
             new CenarioDosDocumentosDaInscricaoDeTeste().ResolverPermissao()),
         _armazenamento, Recurso.Relogio);

@@ -24,13 +24,13 @@ internal static class TitulosDasOcorrencias
 
     public static Dictionary<(string Grupo, string OcorrenciaId), string> Dos(
         IReadOnlyList<GrupoDoProcesso> grupos, IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> respondidos,
-        FormaDoIdentificador forma)
+        FormaDoIdentificador forma, string tituloDoCandidato = DoCandidato)
     {
         Dictionary<(string Grupo, string OcorrenciaId), string> titulos = [];
         foreach (GrupoDoProcesso grupo in grupos.Where(g => respondidos.ContainsKey(g.Codigo)))
         {
             foreach ((string id, string titulo) in ComONome(
-                grupo, [.. Do(grupo.IncluiCandidato, respondidos[grupo.Codigo], DoCandidato)], forma))
+                grupo, [.. Do(grupo.IncluiCandidato, respondidos[grupo.Codigo], tituloDoCandidato)], forma))
             {
                 titulos.TryAdd((grupo.Codigo, id), titulo);
             }
@@ -60,7 +60,10 @@ internal static class TitulosDasOcorrencias
     private static IEnumerable<(string Id, string Titulo)> ComONome(
         GrupoDoProcesso grupo, IReadOnlyList<(OcorrenciaDeGrupoInscricao Ocorrencia, string Titulo)> pessoas, FormaDoIdentificador forma)
     {
-        string?[] nomes = [.. pessoas.Select(p => p.Titulo == DoCandidato ? null : NomeInformado(grupo, p.Ocorrencia, forma))];
+        OcorrenciaDeGrupoInscricao? candidato = grupo.IncluiCandidato
+            ? pessoas.Select(static pessoa => pessoa.Ocorrencia).FirstOrDefault(static pessoa => CandidatoComoMembro.EhDoCandidato(pessoa.Respostas))
+            : null;
+        string?[] nomes = [.. pessoas.Select(p => p.Ocorrencia == candidato ? null : NomeInformado(grupo, p.Ocorrencia, forma))];
         ILookup<string, string> iguais = nomes.OfType<string>().ToLookup(static nome => nome, StringComparer.OrdinalIgnoreCase);
         return pessoas.Zip(nomes, (pessoa, nome) => (pessoa.Ocorrencia.Id, Titulo(pessoa.Titulo, nome)));
 

@@ -68,8 +68,7 @@ public sealed class AberturaDoArquivoDoCadastro(AcessoAoCadastro cadastros, IDoc
         ArquivoDoItemDto? mostrado = mostrados.Value!.Itens.SelectMany(static item => item.Arquivos ?? [])
             .FirstOrDefault(doItem => doItem.ArquivoId == arquivo.Id);
         return mostrado is not null && arquivo.ChaveDefinitiva is { } chave
-            ? await emissao.EmitirComONomeAsync(chave, $"{mostrado.Rotulo}.{FormatosDoArquivoDoCandidato.Extensao(arquivo.Formato)}",
-                arquivo.TipoDeMidia, forma, cancellationToken).ConfigureAwait(false)
+            ? await emissao.EmitirComORotuloAsync(arquivo, chave, mostrado.Rotulo, forma, cancellationToken).ConfigureAwait(false)
             : NaoEncontrado();
     }
 

@@ -100,6 +100,10 @@ internal sealed class CenarioDoRecurso
 
     internal IPrazoDeRecursoRepository Prazos => _prazos;
 
+    internal LeituraDosResultadosRecorriveis Resultados => _resultados;
+
+    internal IComprovanteDaInscricaoRepository ComprovantesDaInscricao => _comprovantes;
+
     internal IUserContext Usuario => _usuario;
 
     internal DireitoDaPessoaDeRecorrer Direito => _direito;
@@ -174,7 +178,7 @@ internal sealed class CenarioDoRecurso
     private DocumentosNaoAceitosNoFormulario NaoAceitos() => new(
         DocumentosAReenviar, _habilitacao?.Motivos ?? Substitute.For<IMotivoDeDecisaoDoProcessoRepository>(), Integrantes());
 
-    private IntegrantesDaFamiliaNaChamada Integrantes() => new(
+    internal IntegrantesDaFamiliaNaChamada Integrantes() => new(
         _habilitacao?.Convocacoes ?? Substitute.For<IConvocacaoReader>(), _habilitacao?.Envios ?? Substitute.For<ILeitorDosEnviosDasInscricoes>(),
         _habilitacao?.Comprovantes ?? _comprovantes);
 
