@@ -46443,6 +46443,49 @@
           }
         }
       },
+      "DecisaoPublicadaDto": {
+        "required": [
+          "decisao",
+          "resultado",
+          "motivo",
+          "justificativa",
+          "banca",
+          "unidadeResponsavel",
+          "publicadaEm"
+        ],
+        "type": "object",
+        "properties": {
+          "decisao": {
+            "$ref": "#/components/schemas/DecisaoContestadaDto"
+          },
+          "resultado": {
+            "$ref": "#/components/schemas/ResultadoDoRecurso"
+          },
+          "motivo": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MotivoDaDecisaoPublicadaDto"
+              }
+            ]
+          },
+          "justificativa": {
+            "type": "string"
+          },
+          "banca": {
+            "$ref": "#/components/schemas/BancaResponsavelPeloResultadoDto"
+          },
+          "unidadeResponsavel": {
+            "type": "string"
+          },
+          "publicadaEm": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "DecisaoVigenteDoConflitoDto": {
         "required": [
           "id",
@@ -60383,6 +60426,28 @@
           }
         }
       },
+      "MotivoDaDecisaoPublicadaDto": {
+        "required": [
+          "codigo",
+          "descricao",
+          "itensDoEdital"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "string"
+          },
+          "descricao": {
+            "type": "string"
+          },
+          "itensDoEdital": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "MotivoDaDesatualizacaoDoCalculo": {
         "required": [
           "codigo",
@@ -66823,6 +66888,13 @@
               "$ref": "#/components/schemas/DocumentoDoRecursoDto"
             },
             "description": "Todos os arquivos enviados no recurso, os do formul\u00E1rio e os de documento n\u00E3o aceito, inclusive os que ainda n\u00E3o constam da \u00FAltima vers\u00E3o. N\u00E3o voltam no pedido de altera\u00E7\u00E3o: o sistema inclui na vers\u00E3o nova os que n\u00E3o foram retirados."
+          },
+          "decisoesPublicadas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DecisaoPublicadaDto"
+            },
+            "description": "As decis\u00F5es do recurso j\u00E1 publicadas pelo resultado definitivo. Lista vazia quer dizer s\u00F3 que nenhuma decis\u00E3o foi publicada: a resposta \u00E9 a mesma com o recurso sem julgar, em julgamento ou j\u00E1 julgado."
           }
         }
       },
@@ -68972,6 +69044,29 @@
         ],
         "type": "string",
         "description": "- \u0060DEFERIDA\u0060: Deferida\n- \u0060INDEFERIDA\u0060: Indeferida"
+      },
+      "ResultadoDoRecurso": {
+        "required": [
+          "codigo",
+          "rotulo"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "$ref": "#/components/schemas/ResultadoDoRecursoCodigo"
+          },
+          "rotulo": {
+            "type": "string"
+          }
+        }
+      },
+      "ResultadoDoRecursoCodigo": {
+        "enum": [
+          "DEFERIDO",
+          "INDEFERIDO"
+        ],
+        "type": "string",
+        "description": "- \u0060DEFERIDO\u0060: Deferido\n- \u0060INDEFERIDO\u0060: Indeferido"
       },
       "ResultadoNoCursoDto": {
         "required": [
