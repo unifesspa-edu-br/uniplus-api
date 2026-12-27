@@ -9762,6 +9762,11 @@
       "titulo": "O arquivo ainda está em verificação"
     },
     {
+      "codigo": "uniplus.selecao.recurso.documento_indeferido_nao_anexado",
+      "status": 422,
+      "titulo": "Documento não aceito sem novo anexo"
+    },
+    {
       "codigo": "uniplus.selecao.recurso.fora_do_prazo",
       "status": 422,
       "titulo": "O prazo do recurso terminou"
