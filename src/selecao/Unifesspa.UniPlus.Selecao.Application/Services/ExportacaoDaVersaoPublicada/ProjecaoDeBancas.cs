@@ -49,12 +49,9 @@ internal static class ProjecaoDeBancas
     private static void RetirarDeclaracoesAusentes(JsonObject banca)
     {
         string[] campos = ["criterioDeAtribuicaoDoRecurso", "presidenciaPodeRedesignarAnalise", "presidenciaPodeRedesignarRecurso", "bancaQueJulgaORecurso"];
-        foreach (string campo in campos)
+        foreach (string campo in campos.Where(campo => banca[campo] is null))
         {
-            if (banca[campo] is null)
-            {
-                banca.Remove(campo);
-            }
+            banca.Remove(campo);
         }
     }
 

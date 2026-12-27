@@ -168,7 +168,7 @@ public sealed class DeclaracoesDoRecursoNaVersaoEndpointTests(CascadingFixture f
         {
             (JsonObject configuracao, _) = await EnvioUnicoDaRetificacaoDeTeste.LerAVersaoVigenteAsync(cliente, processo);
             JsonObject destino = DestinoDaDeclaracao(configuracao, cenario);
-            if (valor == "true") destino[campo] = true; else destino[campo] = valor;
+            destino[campo] = valor == "true" ? JsonValue.Create(true) : JsonValue.Create(valor);
             Guid documento = await PublicacaoPeloEndpointDeTeste.SemearDocumentoConfirmadoAsync(fixture.Factory, processo);
             using HttpResponseMessage resposta = await RetificacaoDeProcessoPublicadoDeTeste.EnviarComAConfiguracaoAsync(cliente, processo, documento, configuracao);
             string corpo = await resposta.Content.ReadAsStringAsync();
