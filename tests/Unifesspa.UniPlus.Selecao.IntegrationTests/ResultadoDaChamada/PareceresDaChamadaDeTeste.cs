@@ -31,12 +31,15 @@ internal sealed class PareceresDaChamadaDeTeste(
     internal const string TextoDoParecer = "A assinatura não confere com a do documento.";
     internal const string DescricaoDoMotivo = "O documento não atende ao edital";
 
+    internal Guid MotivoId => motivoId;
+
     internal static async Task<PareceresDaChamadaDeTeste> CriarAsync(
-        UniPlusDbContext db, ICifradorDoParecer cifrador, ConvocadosDaChamadaDeTeste convocados, BancaRequerida banca, Guid tipoFaseOrigemId)
+        UniPlusDbContext db, ICifradorDoParecer cifrador, ConvocadosDaChamadaDeTeste convocados, BancaRequerida banca, Guid tipoFaseOrigemId,
+        string? nomeDaAvaliadora = null)
     {
         Chamada chamada = convocados.Chamada;
         PortariaDeDesignacao portaria = PortariaDeDesignacao.Criar(chamada.ProcessoSeletivoId, $"{chamada.Numero}").Value!;
-        PessoaDaBanca pessoa = new("emissor", $"{ContaDaAvaliadora}-{chamada.Numero}");
+        PessoaDaBanca pessoa = new("emissor", $"{ContaDaAvaliadora}-{chamada.Numero}", nomeDaAvaliadora);
         DesignacaoNaBanca avaliadora = DesignacaoNaBanca.Criar(banca.Id, pessoa, TitularidadeNaBanca.Titular, FuncaoNaBanca.Integrante, InicioDoEnvio);
         avaliadora.Designar(portaria.Id, chamada.VersaoConfiguracaoId, pessoa, InicioDoEnvio);
         db.AddRange(portaria, avaliadora);
@@ -45,8 +48,8 @@ internal sealed class PareceresDaChamadaDeTeste(
     }
 
     /// <summary>A pessoa vai à banca, que indefere porque não aceita o documento dela.</summary>
-    internal async Task IndeferirAsync(ConvocadoDeTeste convocado, string itemDoEdital) =>
-        await ConcluirIndeferindoAsync(db, cifrador, await convocados.EncaminharAsync(convocado, avaliadora.BancaId), convocado, itemDoEdital);
+    internal async Task IndeferirAsync(ConvocadoDeTeste convocado, string itemDoEdital, DocumentoExigido? exigencia = null) =>
+        await ConcluirIndeferindoAsync(db, cifrador, await convocados.EncaminharAsync(convocado, avaliadora.BancaId), convocado, itemDoEdital, exigencia);
 
     /// <summary>A banca indefere quem já foi encaminhado, gravando na sessão de banco informada.</summary>
     internal async Task IndeferirEncaminhadoAsync(
@@ -58,24 +61,24 @@ internal sealed class PareceresDaChamadaDeTeste(
     }
 
     private async Task ConcluirIndeferindoAsync(UniPlusDbContext sessao, ICifradorDoParecer cifradorDaSessao,
-        AvaliacaoDaConvocacao avaliacao, ConvocadoDeTeste convocado, string itemDoEdital)
+        AvaliacaoDaConvocacao avaliacao, ConvocadoDeTeste convocado, string itemDoEdital, DocumentoExigido? exigencia = null)
     {
         sessao.Add(avaliacao.Assumir(avaliadora, FimDoEnvio).Value!);
         await sessao.SaveChangesAsync();
         await ComprovanteDeTeste.InserirAsync(sessao, [convocado.InscricaoId]);
         Guid comprovante = await sessao.Database
             .SqlQuery<Guid>($"SELECT id AS \"Value\" FROM selecao.comprovantes_inscricao WHERE inscricao_id = {convocado.InscricaoId}").SingleAsync();
-        ParecerConferido conferido = NaoAceitar(avaliacao.Id, itemDoEdital);
+        ParecerConferido conferido = NaoAceitar(avaliacao.Id, itemDoEdital, exigencia);
         ParecerCifrado cifrado = await cifradorDaSessao.CifrarAsync(
             ParecerEmClaro.De(conferido, [new(conferido.Itens[0].Item.ItemId, comprovante, [new string('a', 64)])], escolhaDaListaId: null), CancellationToken.None);
         sessao.Add(avaliacao.Concluir(avaliadora, conferido, cifrado, [comprovante], ultimoParecer: null, FimDoEnvio).Value!);
         await sessao.SaveChangesAsync();
     }
 
-    private ParecerConferido NaoAceitar(Guid avaliacaoId, string itemDoEdital)
+    private ParecerConferido NaoAceitar(Guid avaliacaoId, string itemDoEdital, DocumentoExigido? exigencia = null)
     {
-        Guid etapa = Guid.CreateVersion7();
-        DocumentoExigido documento = DocumentoExigidoDeTeste.Novo().NaEtapa(etapa)
+        Guid etapa = exigencia?.ExigidoNaEtapaId ?? Guid.CreateVersion7();
+        DocumentoExigido documento = exigencia ?? DocumentoExigidoDeTeste.Novo().NaEtapa(etapa)
             .ComProtecao(ProtecaoDoDocumentoDeTeste.De(ClassificacaoDeProtecao.Pessoal)).Criar().Value!;
         ItensDaAnalise analise = ItensDaAnalise.DaEtapa(etapa, avaliacaoId,
             [new(documento.Id, OcorrenciaId: null, etapa, documento.Obrigatorio, Dispensada: false, TemArquivo: true)], Enviado(documento));
