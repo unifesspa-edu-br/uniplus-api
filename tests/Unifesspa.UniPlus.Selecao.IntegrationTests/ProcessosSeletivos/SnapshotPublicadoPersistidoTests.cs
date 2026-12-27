@@ -21,7 +21,7 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 /// <summary>
 /// Cobertura de integração (Postgres real via Testcontainers) do congelamento do snapshot de
 /// publicação (congelamento dos parâmetros na publicação, UNI-REQ-0019, ADR-0100): re-hashear os
-/// bytes lidos de volta do banco bate com o hash persistido pela app, os 40 blocos canônicos —
+/// bytes lidos de volta do banco bate com o hash persistido pela app, os 41 blocos canônicos —
 /// todos reais — estão presentes, e editar a configuração viva durante uma retificação aberta não
 /// altera a versão já persistida.
 /// </summary>
@@ -57,6 +57,7 @@ public sealed class SnapshotPublicadoPersistidoTests
         "opcoesDeCurso",
         // A classificação, congelada, de cada tipo de ato que o cronograma declara — 33º bloco.
         "tiposDeAto",
+        "tipoDeAtoDeReferenciaDaAnalise",
         "dadosCalculados", "provaPresencial", "motivosDeDecisao",
         // As chamadas com cadastro de reserva e quantas pessoas da reserva cada uma convoca por vaga.
         "cadastroDeReserva",
@@ -89,7 +90,7 @@ public sealed class SnapshotPublicadoPersistidoTests
     private async Task<VersaoConfiguracao> PublicarAsync(string nome) =>
         await _cenario.PublicarEPersistirAsync(CenarioDeRetificacaoPersistida.NovoProcessoConforme(nome));
 
-    [Fact(DisplayName = "Snapshot_ContemBlocosCanonicos — os 40 blocos, todos reais, estão presentes")]
+    [Fact(DisplayName = "Snapshot_ContemBlocosCanonicos — os 41 blocos, todos reais, estão presentes")]
     public async Task Snapshot_ContemBlocosCanonicos()
     {
         VersaoConfiguracao publicada = await PublicarAsync(nameof(Snapshot_ContemBlocosCanonicos));
@@ -112,7 +113,7 @@ public sealed class SnapshotPublicadoPersistidoTests
     }
 
     private const string MotivoDosBlocosReais =
-        "Os 40 blocos do documento congelado são todos reais: nenhum é marcador de bloco ainda não construído.";
+        "Os 41 blocos do documento congelado são todos reais: nenhum é marcador de bloco ainda não construído.";
 
     private static void ConferirBlocosReais(JsonObject objeto)
     {

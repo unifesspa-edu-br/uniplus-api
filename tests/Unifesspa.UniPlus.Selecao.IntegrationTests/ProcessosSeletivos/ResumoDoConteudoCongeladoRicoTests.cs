@@ -22,9 +22,9 @@ using static Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.Norma
 /// </summary>
 public sealed class ResumoDoConteudoCongeladoRicoTests
 {
-    private const string ResumoDoExemploRico = "df5e1c48eff48b11548c43fc26757d587556b9a6ac4e933d7618e0025bbfa8e4";
-    private const string ResumoDoExemploDeReferencia = "1235e18ef3acf8bc422f6d9e711195cf1e83e8eaa235a45e14419be9894bb4cb";
-    private const string ResumoDoExemploComPreenchimento = "e41ff1c320b7c47a15dc87a08feb7c9d04cef67a36e1d90a85a173f7395b6302";
+    private const string ResumoDoExemploRico = "a291c5d5b3a6e9076df2893c6b8f87ccae78e74cb0f899392d32c8491d0db45d";
+    private const string ResumoDoExemploDeReferencia = "42166f231c07bf10de80737f833bbf6cadd8ebc476162e6c93274b24ba0cebae";
+    private const string ResumoDoExemploComPreenchimento = "d89d96a214bcccdf92aeb1dcd94293ee809efc2b37aa7991ed927843e8670aea";
 
     [Fact(DisplayName = "Exemplo rico, com dois termos exigidos, tem o resumo do conteúdo congelado igual ao literal")]
     public void ExemploRico_ResumoDoConteudoCongelado_IgualAoLiteral()
