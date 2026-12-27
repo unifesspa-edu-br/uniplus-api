@@ -30,7 +30,8 @@ using static Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem.ApoioDaImpor
 internal static class DecisaoDeRecursoSobreNotaDeTeste
 {
     internal static async Task<JulgamentoDeRecurso> MontarAsync(CascadingFixture fixture, WebApplicationFactory<HostAssemblyMarker> host,
-        Cenario cenario, Guid inscricao, IReadOnlyList<NotaInformadaNaProposta> notas, SentidoDoMotivo sentido)
+        Cenario cenario, Guid inscricao, IReadOnlyList<NotaInformadaNaProposta> notas, SentidoDoMotivo sentido,
+        JulgamentoDeRecurso? anterior = null)
     {
         await using AsyncServiceScope escopo = host.Services.CreateAsyncScope();
         IServiceProvider servicos = escopo.ServiceProvider;
@@ -43,7 +44,7 @@ internal static class DecisaoDeRecursoSobreNotaDeTeste
         MotivoDeDecisao motivo = await GravarMotivoAsync(servicos, sentido);
         DecisaoContestada contestada = DecisaoContestada.Criar(LugarDaDecisao.DaFase(FaseDoResultadoDeTeste.Fase.TipoFaseOrigemId),
             TipoMotivoDeDecisao.Classificacao, alvo: null, chamadaId: null);
-        JulgamentoDeRecurso julgamento = JulgamentoDeRecurso.Abrir(processo, inscricao, contestada, agora);
+        JulgamentoDeRecurso julgamento = anterior?.AbrirSeguinte(agora) ?? JulgamentoDeRecurso.Abrir(processo, inscricao, contestada, agora);
         return Decidir(julgamento, ato, lugares, agora, new(notas), contexto, motivo);
     }
 
