@@ -37,21 +37,31 @@ public sealed class LeitorDaEvidenciaDoRetornoDoInep(UniPlusDbContext context, I
     {
         int edicao = EdicaoDoEnemDaNota.De(resumo.EdicaoCodigo).Ano;
         SituacaoDaConsultaDaEdicao situacao = ConsultaDoInepDaEdicao.Situar(resumo, pedido.PeriodoDaInscricao);
-        HashSet<Guid> indicadas = (await InscritosDaEdicaoDoEnem.DaEdicao(context, pedido.ProcessoSeletivoId, resumo.EdicaoCodigo)
-            .Select(i => i.Id).ToListAsync(cancellationToken).ConfigureAwait(false)).ToHashSet();
+        IQueryable<Guid> daEdicao = InscritosDaEdicaoDoEnem.DaEdicao(context, pedido.ProcessoSeletivoId, resumo.EdicaoCodigo).Select(i => i.Id);
+        HashSet<Guid> indicadas = await SoAsPedidasAsync(daEdicao, pedido, cancellationToken).ConfigureAwait(false);
         Guid? envioId = resumo.UltimoEnvio?.Id;
-        HashSet<Guid> enviadas = (await context.Set<InscricaoNaParteDoEnvio>().AsNoTracking()
-            .Where(i => i.GeracaoDeEnvioId == envioId).Select(i => i.InscricaoId).ToListAsync(cancellationToken).ConfigureAwait(false)).ToHashSet();
-        Dictionary<Guid, bool> presencas = await PresencasAsync(envioId, cancellationToken).ConfigureAwait(false);
+        IQueryable<Guid> doEnvio = context.Set<InscricaoNaParteDoEnvio>().AsNoTracking().Where(i => i.GeracaoDeEnvioId == envioId).Select(i => i.InscricaoId);
+        HashSet<Guid> enviadas = await SoAsPedidasAsync(doEnvio, pedido, cancellationToken).ConfigureAwait(false);
+        Dictionary<Guid, bool> presencas = await PresencasAsync(envioId, pedido.InscricaoIds, cancellationToken).ConfigureAwait(false);
         var dados = new DadosDaEdicao(edicao, pedido.PeriodoDaInscricao.Encerrou(pedido.Instante), resumo, situacao, indicadas, enviadas, presencas);
         return [.. ids.Select(id => (id, dados.EvidenciaDe(id)))];
     }
 
-    private async Task<Dictionary<Guid, bool>> PresencasAsync(Guid? envioId, CancellationToken cancellationToken)
+    // Quem pede poucas inscrições não carrega as do processo inteiro.
+    private static async Task<HashSet<Guid>> SoAsPedidasAsync(
+        IQueryable<Guid> inscricoes, PedidoDaEvidenciaDoRetornoDoInep pedido, CancellationToken cancellationToken)
+    {
+        if (pedido.InscricaoIds is { } pedidas) inscricoes = inscricoes.Where(id => pedidas.Contains(id));
+        return await inscricoes.ToHashSetAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<Dictionary<Guid, bool>> PresencasAsync(Guid? envioId, IReadOnlyCollection<Guid>? pedidas, CancellationToken cancellationToken)
     {
         IQueryable<Guid> importacoes = context.RecebimentosDePartesDoEnvio.AsNoTracking().Where(r => r.GeracaoDeEnvioId == envioId).Select(r => r.ImportacaoId);
         IQueryable<LoteDeNotasDoEnem> lotes = context.LotesDeNotasDoEnem.AsNoTracking().Where(l => importacoes.Contains(l.Id));
-        List<PresencaNoLote> presencas = await VigenciaDasNotasDoEnem.InscricoesVigentes(context, lotes).ToListAsync(cancellationToken).ConfigureAwait(false);
+        IQueryable<PresencaNoLote> vigentes = VigenciaDasNotasDoEnem.InscricoesVigentes(context, lotes);
+        if (pedidas is not null) vigentes = vigentes.Where(p => pedidas.Contains(p.InscricaoId));
+        List<PresencaNoLote> presencas = await vigentes.ToListAsync(cancellationToken).ConfigureAwait(false);
         return presencas.ToDictionary(static p => p.InscricaoId, static p => p.Conflito);
     }
 
