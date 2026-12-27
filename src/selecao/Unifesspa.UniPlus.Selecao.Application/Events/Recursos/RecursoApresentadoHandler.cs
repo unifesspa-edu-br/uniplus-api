@@ -32,7 +32,8 @@ public static class RecursoApresentadoHandler
         await processos.TravarParaLeituraAsync(recebido.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false);
         IReadOnlyList<JulgamentoDeRecurso> emCurso = await abertura
             .AbrirAsync(recebido.ProcessoSeletivoId, recebido.RecursoId, cancellationToken).ConfigureAwait(false);
-        await encaminhamento.EncaminharAsync(recebido.ProcessoSeletivoId, emCurso, cancellationToken).ConfigureAwait(false);
+        IReadOnlyList<RecursoEmEspera> esperas = await encaminhamento.EncaminharAsync(recebido.ProcessoSeletivoId, emCurso, cancellationToken).ConfigureAwait(false);
+        encaminhamento.RegistrarEsperas(esperas);
         await unitOfWork.SalvarAlteracoesAsync(cancellationToken).ConfigureAwait(false);
     }
 }

@@ -98,6 +98,8 @@ internal sealed class CenarioDoEncaminhamento
 
     internal LoggerCapturadoDeTeste<EncaminhamentoDosRecursos> Logger { get; } = new();
 
+    internal EncaminhamentoDosRecursos Encaminhamento => _encaminhamento;
+
     internal JulgamentoDeRecurso Aberto() => JulgamentoDeRecurso.Abrir(
         Guid.CreateVersion7(), Guid.CreateVersion7(), RecursoContraAClassificacaoDoPsr.DecisaoDaClassificacao, Relogio.GetUtcNow());
 
@@ -137,8 +139,11 @@ internal sealed class CenarioDoEncaminhamento
         return versao;
     }
 
-    internal Task EncaminharAsync(params JulgamentoDeRecurso[] julgamentos) =>
-        _encaminhamento.EncaminharAsync(julgamentos[0].ProcessoSeletivoId, julgamentos, CancellationToken.None);
+    internal async Task EncaminharAsync(params JulgamentoDeRecurso[] julgamentos)
+    {
+        IReadOnlyList<RecursoEmEspera> esperas = await _encaminhamento.EncaminharAsync(julgamentos[0].ProcessoSeletivoId, julgamentos, CancellationToken.None);
+        _encaminhamento.RegistrarEsperas(esperas);
+    }
 
     /// <summary>Entrega ao consumidor a mensagem do recurso que contesta as decisões informadas.</summary>
     internal Task ConsumirAsync(Guid processoId, params DecisaoContestadaNoRecurso[] semJulgamento)

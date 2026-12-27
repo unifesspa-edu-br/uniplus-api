@@ -31,24 +31,31 @@ internal sealed class RecursoSemBancaPeloEndpoint(
 {
     internal Guid ProcessoId => processo.ProcessoId;
     internal Guid JulgamentoId => julgamento.Id;
+    internal Guid VersaoDaChamadaId => processo.VersaoId;
     // As bancas só de recurso julgam no lugar das que avaliaram.
     internal Guid BancaId => formas.BancaDeRecursos;
     internal Guid OutraBancaId => formas.OutraBancaDeRecursos!.Value;
     internal Guid BancaDeOutraAnaliseId => formas.PrimeiraDocumental;
     internal string Conta => conta;
 
-    internal static async Task<RecursoSemBancaPeloEndpoint> CriarAsync(CascadingFixture fixture)
+    internal static async Task<RecursoSemBancaPeloEndpoint> CriarAsync(CascadingFixture fixture, bool comBancasCompostas = true)
     {
         HttpClient cliente = fixture.Factory.CreateClient();
         CenarioDasFormasDeEncaminhamento formas = await CenarioDasFormasDeEncaminhamento.CriarAsync(fixture, cliente, duasBancasDeRecurso: true);
         CenarioDeDesignacaoParaAutorizacao processo = await CenarioDeDesignacaoParaAutorizacao.SobrePublicadoAsync(
             formas.CriarContexto(), formas.ProcessoId, 3650);
-        await ComporAsync(processo, formas.BancaDeRecursos);
-        await ComporAsync(processo, formas.OutraBancaDeRecursos!.Value);
+        if (comBancasCompostas)
+        {
+            await ComporAsync(processo, formas.BancaDeRecursos);
+            await ComporAsync(processo, formas.OutraBancaDeRecursos!.Value);
+        }
+
         JulgamentoDeRecurso julgamento = await AbrirJulgamentoAsync(fixture, processo);
         string conta = await formas.ContaComAsync(PermissaoSelecao.BancasIndicar);
         return new(cliente, formas, processo, julgamento, conta);
     }
+
+    internal Task ComporBancaAsync() => ComporAsync(processo, BancaId);
 
     private static async Task ComporAsync(CenarioDeDesignacaoParaAutorizacao processo, Guid bancaId)
     {
@@ -72,6 +79,8 @@ internal sealed class RecursoSemBancaPeloEndpoint(
         await processo.Contexto.SaveChangesAsync();
         return julgamento;
     }
+
+    internal Task RetificarAsync() => formas.RetificarAsync();
 
     internal Task DefinirModoAsync(FormaDeEncaminhamento modo) => formas.DefinirNoBancoAsync(modo);
 

@@ -4,6 +4,7 @@ using JasperFx;
 using JasperFx.CodeGeneration;
 
 using Unifesspa.UniPlus.Selecao.Application.Commands.Convocacoes;
+using Unifesspa.UniPlus.Selecao.Application.Commands.Recursos;
 
 using Wolverine.Configuration;
 using Wolverine.ErrorHandling;
@@ -18,7 +19,8 @@ internal sealed class ReentregaDoEncaminhamentoAsBancas : IHandlerPolicy
     public void Apply(IReadOnlyList<HandlerChain> chains, GenerationRules rules, IServiceContainer container)
     {
         ArgumentNullException.ThrowIfNull(chains);
-        foreach (HandlerChain chain in chains.Where(static c => c.MessageType == typeof(EncaminharConvocacaoAsBancas)))
+        foreach (HandlerChain chain in chains.Where(static c => c.MessageType == typeof(EncaminharConvocacaoAsBancas)
+            || c.MessageType == typeof(EncaminharRecursoSemBanca)))
         {
             chain.OnException<Exception>()
                 .RetryWithCooldown(TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(15))
