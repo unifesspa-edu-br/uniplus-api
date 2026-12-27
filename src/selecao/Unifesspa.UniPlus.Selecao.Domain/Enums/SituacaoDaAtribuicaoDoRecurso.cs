@@ -13,7 +13,11 @@ public enum SituacaoDaAtribuicaoDoRecurso
     [CodigoDeContrato("COM_VOCE", "Com você")]
     ComQuemConsulta,
 
-    /// <summary>O recurso está com outra pessoa, esteja ela ou não em exercício na banca.</summary>
+    /// <summary>O recurso está com outra pessoa em exercício na banca ou já foi decidido.</summary>
     [CodigoDeContrato("COM_OUTRA_PESSOA", "Com outra pessoa")]
     ComOutraPessoa,
+
+    /// <summary>Quem está com o recurso ainda não decidido deixou de estar em exercício na banca.</summary>
+    [CodigoDeContrato("AGUARDA_NOVA_ATRIBUICAO", "Aguarda nova atribuição")]
+    AguardaNovaAtribuicao,
 }

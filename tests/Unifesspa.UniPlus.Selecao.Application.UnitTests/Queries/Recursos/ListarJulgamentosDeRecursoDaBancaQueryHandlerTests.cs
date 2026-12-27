@@ -145,6 +145,20 @@ public sealed class ListarJulgamentosDeRecursoDaBancaQueryHandlerTests
         await ConferirAtribuicaoAsync("COM_VOCE");
     }
 
+    [Fact]
+    public async Task Listar_PessoaSubstituida_InformaQueAguardaNovaAtribuicao()
+    {
+        _cenario = CenarioDaBancaQueJulga.DeUmaSoPessoa();
+        _cenario.Entregar(_cenario.Integrante);
+        DesignacaoNaBanca suplente = _cenario.Banca.Suplente("suplente");
+        _cenario.Banca.Substituir(_cenario.Integrante, suplente, 1, 4);
+        _prazoDasDecisoes[_cenario.Julgamento.Recursos[0].DecisaoRecorridaId] = new(Fim, Fim, _cenario.VersaoRegente.Id);
+        NaBanca(_cenario.Julgamento);
+
+        await ConferirAtribuicaoAsync("AGUARDA_NOVA_ATRIBUICAO");
+        await _cenario.Composicoes.Received(1).ObterDaBancaAsync(CenarioDaBancaQueJulga.BancaId, Arg.Any<CancellationToken>());
+    }
+
     [Fact(DisplayName = "A versão que rege vários julgamentos da página é lida uma só vez")]
     public async Task VersaoRegente_LidaUmaVezPorPagina()
     {

@@ -121,22 +121,29 @@ public sealed class MontagemDaAtuacaoNoJulgamento(ConfiguracaoVigenteDoProcesso 
         BancaDeclarada banca, QuemAvaliou? avaliadores, CancellationToken cancellationToken)
     {
         CriterioDeAtribuicaoDoRecurso? criterio = banca.CriterioDeAtribuicaoDoRecurso;
-        bool chamada = decisao.Julgamento.ChamadaId is not null;
-        ParecerDaDecisaoContestada parecer = criterio == CriterioDeAtribuicaoDoRecurso.QuemAvaliou || (criterio is null && chamada)
-            ? (await quemAvaliou.UltimoParecerAsync([decisao], cancellationToken).ConfigureAwait(false))[decisao.Julgamento.Id]
-            : ParecerDaDecisaoContestada.Desconhecido;
-        if (criterio == CriterioDeAtribuicaoDoRecurso.SomenteOutroAvaliador && avaliadores is null)
-        {
-            avaliadores = (await quemAvaliou.ObterAsync([decisao], cancellationToken).ConfigureAwait(false))[decisao.Julgamento.Id];
-        }
+        ParecerDaDecisaoContestada parecer = await LerParecerDaReservaAsync(decisao, criterio, cancellationToken).ConfigureAwait(false);
         return atuacao with
         {
             Criterio = criterio,
             PresidenciaPodeRedesignarRecurso = banca.PresidenciaPodeRedesignarRecurso,
-            QuemAvaliou = avaliadores ?? QuemAvaliou.Desconhecido,
-            Reserva = ReservaDoRecurso.Calcular(criterio, chamada, banca.Id, parecer, atuacao.NaVotacao.Lugares)
+            QuemAvaliou = avaliadores ?? await LerQuemExcluirAsync(decisao, criterio, cancellationToken).ConfigureAwait(false),
+            Reserva = ReservaDoRecurso.Calcular(
+                criterio, decisao.Julgamento.ChamadaId is not null, banca.Id, parecer, atuacao.NaVotacao.Lugares),
         };
     }
+
+    // Só o critério de quem avaliou, ou a falta dele na chamada, faz a reserva depender do parecer.
+    private async Task<ParecerDaDecisaoContestada> LerParecerDaReservaAsync(
+        DecisaoAConferir decisao, CriterioDeAtribuicaoDoRecurso? criterio, CancellationToken cancellationToken) =>
+        criterio == CriterioDeAtribuicaoDoRecurso.QuemAvaliou || (criterio is null && decisao.Julgamento.ChamadaId is not null)
+            ? (await quemAvaliou.UltimoParecerAsync([decisao], cancellationToken).ConfigureAwait(false))[decisao.Julgamento.Id]
+            : ParecerDaDecisaoContestada.Desconhecido;
+
+    private async Task<QuemAvaliou> LerQuemExcluirAsync(
+        DecisaoAConferir decisao, CriterioDeAtribuicaoDoRecurso? criterio, CancellationToken cancellationToken) =>
+        criterio == CriterioDeAtribuicaoDoRecurso.SomenteOutroAvaliador
+            ? (await quemAvaliou.ObterAsync([decisao], cancellationToken).ConfigureAwait(false))[decisao.Julgamento.Id]
+            : QuemAvaliou.Desconhecido;
 
     private static EncaminhamentoDoRecurso EncaminhamentoDe(JulgamentoDeRecurso julgamento) =>
         julgamento.EncaminhamentoAtual
@@ -191,7 +198,7 @@ public sealed class MontagemDaAtuacaoNoJulgamento(ConfiguracaoVigenteDoProcesso 
             : atuacao;
     }
 
-    private async Task<LugaresDaBanca> LerLugaresAsync(Guid bancaId, DateTimeOffset instante, CancellationToken cancellationToken) =>
+    internal async Task<LugaresDaBanca> LerLugaresAsync(Guid bancaId, DateTimeOffset instante, CancellationToken cancellationToken) =>
         LugaresDaBanca.Em(await composicoes.ObterDaBancaAsync(bancaId, cancellationToken).ConfigureAwait(false), instante);
 
     /// <summary>A banca com a regra de deliberação que o sistema sabe aplicar; fica de fora a que a versão regente não tem.</summary>

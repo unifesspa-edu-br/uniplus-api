@@ -36,12 +36,46 @@ public sealed class AtribuicaoDoRecursoTests
     [Fact]
     public void SituacaoDaAtribuicao_DizSeEstaLivreComQuemConsultaOuComOutraPessoa()
     {
-        _teste.Julgamento.SituacaoDaAtribuicaoPara(_teste.Integrante.Id).Should().Be(SituacaoDaAtribuicaoDoRecurso.Livre);
+        _teste.Julgamento.SituacaoDaAtribuicaoPara(_teste.Integrante.Id, _teste.Banca.LugaresNoDia(2)).Should().Be(SituacaoDaAtribuicaoDoRecurso.Livre);
         _teste.Assumir(_teste.Integrante);
 
-        _teste.Julgamento.SituacaoDaAtribuicaoPara(_teste.Integrante.Id).Should().Be(SituacaoDaAtribuicaoDoRecurso.ComQuemConsulta);
-        _teste.Julgamento.SituacaoDaAtribuicaoPara(_teste.Vice.Id).Should().Be(SituacaoDaAtribuicaoDoRecurso.ComOutraPessoa);
-        _teste.Julgamento.SituacaoDaAtribuicaoPara(null).Should().Be(SituacaoDaAtribuicaoDoRecurso.ComOutraPessoa);
+        _teste.Julgamento.SituacaoDaAtribuicaoPara(_teste.Integrante.Id, _teste.Banca.LugaresNoDia(2)).Should().Be(SituacaoDaAtribuicaoDoRecurso.ComQuemConsulta);
+        _teste.Julgamento.SituacaoDaAtribuicaoPara(_teste.Vice.Id, _teste.Banca.LugaresNoDia(2)).Should().Be(SituacaoDaAtribuicaoDoRecurso.ComOutraPessoa);
+        _teste.Julgamento.SituacaoDaAtribuicaoPara(null, _teste.Banca.LugaresNoDia(2)).Should().Be(SituacaoDaAtribuicaoDoRecurso.ComOutraPessoa);
+    }
+
+    [Fact]
+    public void SituacaoDaAtribuicao_SubstituicaoEncerrada_VoltaAQuemEstaEmExercicio()
+    {
+        _teste.Assumir(_teste.Integrante);
+        _teste.Banca.Substituir(_teste.Integrante, _teste.Suplente, 3, 5);
+
+        _teste.Julgamento.SituacaoDaAtribuicaoPara(_teste.Suplente.Id, _teste.Banca.LugaresNoDia(4))
+            .Should().Be(SituacaoDaAtribuicaoDoRecurso.AguardaNovaAtribuicao);
+        _teste.Julgamento.SituacaoDaAtribuicaoPara(_teste.Integrante.Id, _teste.Banca.LugaresNoDia(6))
+            .Should().Be(SituacaoDaAtribuicaoDoRecurso.ComQuemConsulta);
+    }
+
+    [Fact]
+    public void SituacaoDaAtribuicao_PessoaSaiuSemSubstituto_AguardaNovaAtribuicao()
+    {
+        _teste.Assumir(_teste.Integrante);
+        _teste.Banca.Revogar(_teste.Integrante, 3);
+
+        _teste.Julgamento.SituacaoDaAtribuicaoPara(_teste.Vice.Id, _teste.Banca.LugaresNoDia(4))
+            .Should().Be(SituacaoDaAtribuicaoDoRecurso.AguardaNovaAtribuicao);
+    }
+
+    [Fact]
+    public void SituacaoDaAtribuicao_DecididoEPessoaSubstituida_ContinuaComEla()
+    {
+        _teste.Assumir(_teste.Presidencia);
+        _teste.Propor();
+        Decidir(_teste);
+        _teste.Banca.Substituir(_teste.Presidencia, _teste.Suplente, 3, 5);
+
+        _teste.Julgamento.SituacaoDaAtribuicaoPara(_teste.Suplente.Id, _teste.Banca.LugaresNoDia(4))
+            .Should().Be(SituacaoDaAtribuicaoDoRecurso.ComOutraPessoa);
     }
 
     [Theory]

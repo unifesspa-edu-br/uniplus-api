@@ -31,7 +31,7 @@ internal static class ProjecaoDoJulgamento
 
     private static AtribuicaoNoJulgamentoDto Atribuicao(JulgamentoDeRecurso julgamento, AtuacaoNoJulgamento atuacao) =>
         new(julgamento.AtribuicaoVigente?.Id,
-            CodigoComRotulo<SituacaoDaAtribuicaoDoRecurso>.De(julgamento.SituacaoDaAtribuicaoPara(atuacao.DesignacaoDeQuemAtuaId)),
+            CodigoComRotulo<SituacaoDaAtribuicaoDoRecurso>.De(julgamento.SituacaoDaAtribuicaoPara(atuacao.DesignacaoDeQuemAtuaId, atuacao.NaVotacao.Lugares)),
             julgamento.PodeAssumir(atuacao));
 
     private static PropostaDoJulgamentoDto Proposta(PropostaDoJulgamento proposta) =>

@@ -69679,10 +69679,11 @@
         "enum": [
           "LIVRE",
           "COM_VOCE",
-          "COM_OUTRA_PESSOA"
+          "COM_OUTRA_PESSOA",
+          "AGUARDA_NOVA_ATRIBUICAO"
         ],
         "type": "string",
-        "description": "- \u0060LIVRE\u0060: Livre\n- \u0060COM_VOCE\u0060: Com voc\u00EA\n- \u0060COM_OUTRA_PESSOA\u0060: Com outra pessoa"
+        "description": "- \u0060LIVRE\u0060: Livre\n- \u0060COM_VOCE\u0060: Com voc\u00EA\n- \u0060COM_OUTRA_PESSOA\u0060: Com outra pessoa\n- \u0060AGUARDA_NOVA_ATRIBUICAO\u0060: Aguarda nova atribui\u00E7\u00E3o"
       },
       "SituacaoDaChamadaDoCandidato": {
         "required": [
