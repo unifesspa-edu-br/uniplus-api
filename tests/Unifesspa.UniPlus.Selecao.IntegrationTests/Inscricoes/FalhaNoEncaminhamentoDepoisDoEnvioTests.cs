@@ -41,15 +41,23 @@ public sealed class FalhaNoEncaminhamentoDepoisDoEnvioTests(CascadingFixture fix
     {
         await using CandidataInscritaDeTeste candidata = await InscreverAsync(nameof(Enviar_EncaminhamentoFalhaSempre_ConferenciaConclui));
         (ConvocadosParaAsBancasDeTeste bancas, Guid convocacao) = await ConvocarComBancaProntaAsync(candidata);
-        await using FalhaForcadaAoEncaminhar falha = await FalhaForcadaAoEncaminhar.ArmarAsync(bancas, convocacao, TentativasDoPedido);
+        // O mesmo pedido pode ser entregue mais de uma vez, por isso a falha não é contada.
+        await using FalhaForcadaAoEncaminhar falha = await FalhaForcadaAoEncaminhar.ArmarAsync(bancas, convocacao, falhas: int.MaxValue);
 
         await EnviarAceitoAsync(candidata, convocacao, await ETagAsync(candidata, convocacao));
         await AguardarFilaDeErrosAsync(bancas, convocacao);
 
-        (await falha.TentativasAsync()).Should().Be(TentativasDoPedido);
+        (await falha.TentativasAsync()).Should().BeGreaterThanOrEqualTo(TentativasDoPedido);
         (await bancas.EncaminhamentosAsync(convocacao)).Should().BeEmpty("nenhuma tentativa gravou");
         await ConferirEnvioGravadoAsync(candidata, convocacao);
 
+        await DesarmarFalhaEConcluirPelaConferenciaAsync(falha, bancas, candidata, convocacao);
+    }
+
+    private static async Task DesarmarFalhaEConcluirPelaConferenciaAsync(
+        FalhaForcadaAoEncaminhar falha, ConvocadosParaAsBancasDeTeste bancas, CandidataInscritaDeTeste candidata, Guid convocacao)
+    {
+        await falha.DesarmarAsync();
         await ConcluirPelaConferenciaAsync(bancas, convocacao);
         await ConferirEnvioGravadoAsync(candidata, convocacao);
     }
@@ -69,7 +77,7 @@ public sealed class FalhaNoEncaminhamentoDepoisDoEnvioTests(CascadingFixture fix
     }
 
     private static Task AguardarFilaDeErrosAsync(ConvocadosParaAsBancasDeTeste bancas, Guid convocacao) => EsperaPorCondicao.AguardarAsync(
-        async _ => await NaFilaDeErrosAsync(bancas, convocacao) == 1, LimiteDasTentativas,
+        async _ => await NaFilaDeErrosAsync(bancas, convocacao) >= 1, LimiteDasTentativas,
         () => Task.FromResult($"O pedido de encaminhamento não chegou à fila de erros em {LimiteDasTentativas}."));
 
     private static Task<int> NaFilaDeErrosAsync(ConvocadosParaAsBancasDeTeste bancas, Guid convocacao)
