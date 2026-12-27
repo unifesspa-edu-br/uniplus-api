@@ -7,19 +7,31 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.PreAnalise;
 /// <summary>Põe cada pedido de reenvio entregue no documento ou dado a que se refere.</summary>
 internal static class PedidosNaLeituraDaBanca
 {
-    /// <summary>O item que o leitor não pode ver não leva o pedido: a explicação fala do conteúdo dele.</summary>
+    /// <summary>Só os pedidos de item que o leitor pode ver: a explicação fala do conteúdo dele, e nem se decifra a dos outros.</summary>
+    internal static EntregaDaPreAnalise QueOLeitorPodeVer(
+        EntregaDaPreAnalise entrega, ConteudoDoCadastro conteudo, IReadOnlyList<SecaoDeclaradaDto> dados)
+    {
+        HashSet<ItemDoPedido> permitidos = [.. conteudo.Documentos.Lido.Documentos.Where(static documento => documento.AcessoPermitido)
+            .Select(static documento => new ItemDoPedido(documento.Exigencia.Id, null, documento.OcorrenciaId))];
+        foreach (SecaoDeclaradaDto secao in dados)
+        {
+            permitidos.UnionWith(secao.Itens.Where(static dado => !dado.SemAcesso).Select(static dado => new ItemDoPedido(null, dado.DadoCodigo, null)));
+            permitidos.UnionWith(secao.Grupos.SelectMany(static grupo => grupo.Ocorrencias).SelectMany(ocorrencia =>
+                ocorrencia.Itens.Where(static dado => !dado.SemAcesso).Select(dado => new ItemDoPedido(null, dado.DadoCodigo, ocorrencia.Id))));
+        }
+
+        IEnumerable<PedidoEntregue> pedidos = entrega.Pedidos.Select(pedido =>
+            pedido with { Itens = [.. pedido.Itens.Where(item => permitidos.Contains(item.Item))] });
+        return entrega with { Pedidos = [.. pedidos.Where(static pedido => pedido.Itens.Count > 0)] };
+    }
+
     internal static IReadOnlyList<ItemDoCadastroDto> NosDocumentos(
         ConteudoDoCadastro conteudo, ILookup<ItemDoPedido, PedidoDeReenvioDoItemDto> porItem)
     {
-        HashSet<ItemDoPedido> fechados =
-        [
-            .. conteudo.Documentos.Lido.Documentos.Where(static documento => documento.SemAcesso)
-                .Select(static documento => new ItemDoPedido(documento.Exigencia.Id, null, documento.OcorrenciaId)),
-        ];
         return [.. conteudo.Documentos.Itens.Select(item =>
         {
             ItemDoPedido chave = new(item.Exigencia.Id, null, item.Pessoa?.OcorrenciaId);
-            return porItem.Contains(chave) && !fechados.Contains(chave) ? item with { PedidosDeReenvio = [.. porItem[chave]] } : item;
+            return porItem.Contains(chave) ? item with { PedidosDeReenvio = [.. porItem[chave]] } : item;
         })];
     }
 
@@ -43,6 +55,6 @@ internal static class PedidosNaLeituraDaBanca
         DadoAnalisadoDto dado, string? ocorrenciaId, ILookup<ItemDoPedido, PedidoDeReenvioDoItemDto> porItem)
     {
         ItemDoPedido chave = new(null, dado.DadoCodigo, ocorrenciaId);
-        return porItem.Contains(chave) && !dado.SemAcesso ? dado with { PedidosDeReenvio = [.. porItem[chave]] } : dado;
+        return porItem.Contains(chave) ? dado with { PedidosDeReenvio = [.. porItem[chave]] } : dado;
     }
 }
