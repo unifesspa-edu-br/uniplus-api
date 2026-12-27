@@ -110,6 +110,21 @@ internal sealed class ArquivosDoCadastroDeTeste : IAsyncDisposable
             return laudo;
         });
 
+    internal static async Task<ArquivosDoCadastroDeTeste> CriarNaAnaliseDocumentalComOutroDocumentoAsync(
+        CascadingFixture fixture, Func<ProcessoSeletivo, DocumentoExigido, DocumentoExigido> completar)
+    {
+        DocumentoExigido outro = null!;
+        ArquivosDoCadastroDeTeste cadastros = await CriarAsync(fixture, TipoDeBanca.AnaliseDocumental, processo =>
+        {
+            PreAnaliseDeTeste.DeclararSoAAnaliseDocumental(processo);
+            DocumentoExigido laudo = ExigirNaEtapa(processo, processo.Etapas.Single(), null, PapelDoFormularioDeTeste.Habilitacao);
+            outro = completar(processo, laudo);
+            return laudo;
+        });
+        cadastros._outroDocumento = outro;
+        return cadastros;
+    }
+
     /// <summary>
     /// A análise documental, a heteroidentificação e a avaliação biopsicossocial ligadas à mesma pré-análise, com o laudo exigido na
     /// avaliação biopsicossocial e o cadastro na banca informada.
