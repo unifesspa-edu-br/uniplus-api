@@ -17,10 +17,16 @@ public sealed class EncaminhamentoDoRecurso : IForensicEntity
 
     public DateTimeOffset EncaminhadoEm { get; private init; }
 
+    /// <summary>Emissor de quem indicou a banca pela unidade; nulo quando o sistema a escolheu.</summary>
+    public string? IndicadoPorEmissor { get; private init; }
+
+    /// <summary>Conta de quem indicou a banca pela unidade; nula quando o sistema a escolheu.</summary>
+    public string? IndicadoPorContaId { get; private init; }
+
     private EncaminhamentoDoRecurso() { }
 
     public static EncaminhamentoDoRecurso Criar(JulgamentoDeRecurso julgamento, Guid bancaId, Guid versaoRegenteId, int numero,
-        DateTimeOffset instante)
+        DateTimeOffset instante, PessoaDaBanca? indicadoPor)
     {
         ArgumentNullException.ThrowIfNull(julgamento);
         ArgumentOutOfRangeException.ThrowIfEqual(bancaId, Guid.Empty);
@@ -33,6 +39,8 @@ public sealed class EncaminhamentoDoRecurso : IForensicEntity
             VersaoRegenteId = versaoRegenteId,
             Numero = numero,
             EncaminhadoEm = JanelaDeTempo.EmUtc(instante)!.Value,
+            IndicadoPorEmissor = indicadoPor?.Emissor,
+            IndicadoPorContaId = indicadoPor?.ContaId,
         };
     }
 }

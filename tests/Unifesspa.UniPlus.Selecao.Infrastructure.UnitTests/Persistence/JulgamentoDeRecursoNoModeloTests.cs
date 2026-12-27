@@ -14,6 +14,23 @@ public sealed class JulgamentoDeRecursoNoModeloTests
 {
     private const int MaximoDoNomeNoPostgres = 63;
 
+    [Theory]
+    [InlineData("indicado_por_emissor")]
+    [InlineData("indicado_por_conta_id")]
+    public void AutoriaDoEncaminhamento_ColunasOpcionaisEPessoais(string coluna)
+    {
+        IProperty propriedade = ModeloDaSelecao.PropriedadeDaColuna("encaminhamentos_do_recurso", coluna);
+
+        propriedade.GetMaxLength().Should().Be(255);
+        propriedade.IsNullable.Should().BeTrue();
+        Protecao("encaminhamentos_do_recurso", coluna).Should().Be(ClassificacaoDeProtecao.Pessoal);
+    }
+
+    [Fact]
+    public void AutoriaDoEncaminhamento_ExigeAsDuasColunasOuNenhuma() =>
+        ModeloDaSelecao.SqlDaRestricao(typeof(EncaminhamentoDoRecurso), "ck_encaminhamentos_do_recurso_autoria")
+            .Should().Be("num_nonnulls(indicado_por_emissor, indicado_por_conta_id) IN (0, 2)");
+
     public static TheoryData<Type, string> Tabelas => new()
     {
         { typeof(JulgamentoDeRecurso), "julgamentos_de_recurso" },

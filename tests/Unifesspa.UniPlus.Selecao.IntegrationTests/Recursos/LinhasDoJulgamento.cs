@@ -19,7 +19,7 @@ internal static class LinhasDoJulgamento
         ["recursos_do_julgamento"] = "id=gen_random_uuid(); julgamento_id={seguinte}; decisao_recorrida_id={outraDecisaoRecorrida}; "
             + "processo_seletivo_id={processo}; inscricao_id={inscricao}",
         ["encaminhamentos_do_recurso"] = "id=gen_random_uuid(); julgamento_id={julgamento}; processo_seletivo_id={processo}; banca_id={banca}; "
-            + "versao_configuracao_id={versao}; numero=2; encaminhado_em=now()",
+            + "versao_configuracao_id={versao}; numero=2; encaminhado_em=now(); indicado_por_emissor='emissor'; indicado_por_conta_id='conta'",
         ["propostas_do_julgamento"] = "id=gen_random_uuid(); julgamento_id={julgamento}; encaminhamento_id={encaminhamento}; numero=3; "
             + Cifra + "; registrada_por_conta='conta'; registrada_em=now()",
         ["votos_do_julgamento"] = "id=gen_random_uuid(); proposta_id={proposta}; lugar_id={designacao}; numero_no_lugar=2; designacao_de_quem_votou_id={designacao}; "

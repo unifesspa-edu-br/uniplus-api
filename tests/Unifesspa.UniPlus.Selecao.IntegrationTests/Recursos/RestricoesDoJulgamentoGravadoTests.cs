@@ -18,6 +18,8 @@ public sealed class RestricoesDoJulgamentoGravadoTests(InscricaoDbFixture fixtur
     [InlineData("julgamentos_de_recurso", "alvo='REDACAO'", "ck_julgamentos_de_recurso_alvo")]
     [InlineData("julgamentos_de_recurso", "id={seguinte}", "ck_julgamentos_de_recurso_anterior")]
     [InlineData("encaminhamentos_do_recurso", "numero=0", "ck_encaminhamentos_do_recurso_numero")]
+    [InlineData("encaminhamentos_do_recurso", "indicado_por_conta_id=NULL", "ck_encaminhamentos_do_recurso_autoria")]
+    [InlineData("encaminhamentos_do_recurso", "indicado_por_emissor=NULL", "ck_encaminhamentos_do_recurso_autoria")]
     [InlineData("propostas_do_julgamento", "numero=0", "ck_propostas_do_julgamento_numero")]
     [InlineData("votos_do_julgamento", "numero_no_lugar=0", "ck_votos_do_julgamento_numero")]
     [InlineData("votos_do_julgamento", "funcao_do_voto='OUTRA'", "ck_votos_do_julgamento_funcao")]
@@ -59,6 +61,8 @@ public sealed class RestricoesDoJulgamentoGravadoTests(InscricaoDbFixture fixtur
     [Theory(DisplayName = "O voto de quem deixou o lugar, a votação encerrada pelo último voto e a maior justificativa são aceitos")]
     [InlineData("votos_do_julgamento", "deixou_o_lugar=true; " + SemCifra)]
     [InlineData("votacoes_do_julgamento", "encerrada_por_emissor=NULL; encerrada_por_conta_id=NULL")]
+    [InlineData("encaminhamentos_do_recurso", "indicado_por_emissor=NULL; indicado_por_conta_id=NULL")]
+    [InlineData("encaminhamentos_do_recurso", "indicado_por_emissor='emissor'; indicado_por_conta_id='conta'")]
     [InlineData("decisoes_de_recurso", "justificativa_cifrada=decode(repeat('00', 10800), 'hex')")]
     public async Task FormaPermitida_Aceita(string tabela, string alteracoes)
     {

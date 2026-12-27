@@ -5,6 +5,7 @@ using AwesomeAssertions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos.Julgamento;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ComposicaoDasBancas;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 using static Unifesspa.UniPlus.Selecao.Domain.Enums.SentidoDoMotivo;
 
@@ -13,6 +14,42 @@ public sealed class JulgamentoDeRecursoTests
 {
     private static readonly Guid Banca = Guid.CreateVersion7();
     private static readonly Guid Versao = Guid.CreateVersion7();
+
+    [Fact]
+    public void Encaminhar_ComIndicacao_GuardaEmissorEConta()
+    {
+        JulgamentoDeRecurso julgamento = JulgamentoDeTeste.Aberto();
+        PessoaDaBanca pessoa = new("emissor", "conta");
+
+        EncaminhamentoDoRecurso encaminhamento = julgamento.Encaminhar(Banca, Versao, BancaDeTeste.Dia(1), pessoa).Value!;
+
+        (encaminhamento.IndicadoPorEmissor, encaminhamento.IndicadoPorContaId).Should().Be((pessoa.Emissor, pessoa.ContaId));
+    }
+
+    [Fact]
+    public void Encaminhar_SemIndicacao_NaoGuardaAutoria()
+    {
+        JulgamentoDeRecurso julgamento = JulgamentoDeTeste.Aberto();
+
+        EncaminhamentoDoRecurso encaminhamento = julgamento.Encaminhar(Banca, Versao, BancaDeTeste.Dia(1)).Value!;
+
+        encaminhamento.IndicadoPorEmissor.Should().BeNull();
+        encaminhamento.IndicadoPorContaId.Should().BeNull();
+    }
+
+    [Fact]
+    public void Encaminhar_MesmaBancaEVersaoComOutraPessoa_PreservaAutoriaOriginal()
+    {
+        JulgamentoDeRecurso julgamento = JulgamentoDeTeste.Aberto();
+        PessoaDaBanca primeira = new("emissor", "conta");
+        PessoaDaBanca outra = new("outro-emissor", "outra-conta");
+        EncaminhamentoDoRecurso original = julgamento.Encaminhar(Banca, Versao, BancaDeTeste.Dia(1), primeira).Value!;
+
+        EncaminhamentoDoRecurso repetido = julgamento.Encaminhar(Banca, Versao, BancaDeTeste.Dia(2), outra).Value!;
+
+        repetido.Should().BeSameAs(original);
+        (repetido.IndicadoPorEmissor, repetido.IndicadoPorContaId).Should().Be((primeira.Emissor, primeira.ContaId));
+    }
 
     [Fact]
     public void Abrir_NasceSemRecursoEncaminhamentoNemProposta()
