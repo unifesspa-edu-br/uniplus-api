@@ -24,10 +24,12 @@ public sealed class NomeDaFamiliaNoRecursoTests
             .PessoaDaFamilia.Should().Be(HabilitacaoDoRecurso.NomeInventado);
     }
 
-    [Fact]
-    public async Task Apresentar_NomeIdentificador_NaoIncluiONomeNaRecusa()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Apresentar_NomeInformado_NaoIncluiONomeNaRecusa(bool identificador)
     {
-        HabilitacaoDoRecurso habilitacao = new(nomeIdentificador: true);
+        HabilitacaoDoRecurso habilitacao = new(nomeIdentificador: identificador);
         CenarioDosDocumentosDoRecurso cenario = new(habilitacao: habilitacao);
 
         Result<RecursoRecebidoDto> resposta = await cenario.Recurso.Apresentar(CenarioDoRecurso.Pedido(decisoes: habilitacao.DecisaoDaAnalise));

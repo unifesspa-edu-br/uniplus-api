@@ -18,7 +18,7 @@ public sealed class IntegrantesDaFamiliaNaChamada(
 
     /// <summary>Os títulos das pessoas a que os documentos respondem; sem documento de pessoa da família, nada se lê.</summary>
     internal async Task<IReadOnlyDictionary<(string Grupo, string OcorrenciaId), string>> TitulosDosAsync(
-        ResultadoRecorrivel resultado, Guid inscricaoId, DocumentosRecusados recusados, VisaoDoComprovante visao, CancellationToken cancellationToken) =>
+        ResultadoRecorrivel resultado, Guid inscricaoId, DocumentosRecusados recusados, VisaoDoComprovante? visao, CancellationToken cancellationToken) =>
         recusados.Documentos.Any(static recusado => recusado.Documento.OcorrenciaId is not null)
             ? await TitulosAsync(inscricaoId, resultado.ChamadaId!.Value, recusados.VersaoDaChamada!, visao, cancellationToken).ConfigureAwait(false)
             : new Dictionary<(string Grupo, string OcorrenciaId), string>();
@@ -26,12 +26,12 @@ public sealed class IntegrantesDaFamiliaNaChamada(
     /// <param name="inscricaoId">A inscrição da própria pessoa.</param>
     /// <param name="chamadaId">A chamada do resultado contestado.</param>
     /// <param name="versao">A versão do edital que a chamada segue, onde estão os grupos da família.</param>
-    /// <param name="visao">Quem vai ler os títulos.</param>
+    /// <param name="visao">Quem vai ler os títulos; nulo para títulos numerados sem nomes.</param>
     /// <param name="cancellationToken">O cancelamento da leitura.</param>
     /// <param name="ate">O instante limite dos comprovantes; nulo para considerar todos.</param>
     /// <returns>O título de cada pessoa, pelo grupo e ocorrência; o da convocação vale sobre o da inscrição.</returns>
     internal async Task<IReadOnlyDictionary<(string Grupo, string OcorrenciaId), string>> TitulosAsync(
-        Guid inscricaoId, Guid chamadaId, ConfiguracaoVigente versao, VisaoDoComprovante visao, CancellationToken cancellationToken, DateTimeOffset? ate = null)
+        Guid inscricaoId, Guid chamadaId, ConfiguracaoVigente versao, VisaoDoComprovante? visao, CancellationToken cancellationToken, DateTimeOffset? ate = null)
     {
         IReadOnlyList<GrupoDoProcesso> grupos = DadosDaVersao.DosFormularios(versao.Lida, [.. versao.Configuracao.Coleta.Formularios]).Grupos;
         Dictionary<(string Grupo, string OcorrenciaId), string> titulos = [];
@@ -48,17 +48,26 @@ public sealed class IntegrantesDaFamiliaNaChamada(
 
     private static void AcrescentarTitulos(
         Dictionary<(string Grupo, string OcorrenciaId), string> titulos, IReadOnlyList<GrupoDoProcesso> grupos,
-        ComprovanteInscricao comprovante, VisaoDoComprovante visao)
+        ComprovanteInscricao comprovante, VisaoDoComprovante? visao)
     {
-        IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> gruposDoComprovante =
-            visao == VisaoDoComprovante.Titular ? comprovante.GruposComNumerosDeDocumento() : comprovante.Grupos;
-        FormaDoIdentificador forma = visao == VisaoDoComprovante.Titular ? FormaDoIdentificador.Completo : FormaDoIdentificador.Mascarado;
+        IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> respondidos =
+            ComprovanteLido.GruposPara(comprovante, visao ?? VisaoDoComprovante.Unidade);
+        Dictionary<(string Grupo, string OcorrenciaId), string> encontrados = visao is { } leitor
+            ? TitulosDasOcorrencias.Dos(grupos, respondidos, ComprovanteLido.FormaPara(leitor))
+            : TitulosNumerados(grupos, respondidos);
         foreach (((string Grupo, string OcorrenciaId) chave, string titulo) in
-            TitulosDasOcorrencias.Dos(grupos, gruposDoComprovante, forma))
+            encontrados)
         {
             titulos.TryAdd(chave, titulo);
         }
     }
+
+    private static Dictionary<(string Grupo, string OcorrenciaId), string> TitulosNumerados(
+        IReadOnlyList<GrupoDoProcesso> grupos, IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> respondidos) =>
+        grupos.Where(grupo => respondidos.ContainsKey(grupo.Codigo))
+            .SelectMany(grupo => TitulosDasOcorrencias.Do(grupo.IncluiCandidato, respondidos[grupo.Codigo], TitulosDasOcorrencias.DoCandidato)
+                .Select(pessoa => (Chave: (grupo.Codigo, pessoa.Ocorrencia.Id), pessoa.Titulo)))
+            .GroupBy(pessoa => pessoa.Chave).ToDictionary(grupo => grupo.Key, grupo => grupo.First().Titulo);
 
     private async Task<IReadOnlyList<Guid>> ComprovantesAsync(Guid inscricaoId, Guid chamadaId, DateTimeOffset? ate, CancellationToken cancellationToken)
     {
