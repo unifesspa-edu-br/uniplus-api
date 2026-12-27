@@ -48,6 +48,16 @@ public sealed class ConclusaoDaPreAnaliseTests
     }
 
     [Fact]
+    public void RecusaPorEstarConcluido_PreAnaliseConcluidaEReaberta_RecusaApenasEnquantoConcluida()
+    {
+        ConclusaoDaPreAnalise conclusao = Concluir(_designacao, [Guid.CreateVersion7()]).Value!;
+
+        _avaliacao.RecusaPorEstarConcluido()!.Code.Should().Be(PreAnaliseErrorCodes.JaConcluida);
+        _avaliacao.Reabrir(_designacao, conclusao, Instante);
+        _avaliacao.RecusaPorEstarConcluido().Should().BeNull();
+    }
+
+    [Fact]
     public void Concluir_CadastroDeOutraPessoa_Recusa()
     {
         Concluir(Designacao("outra"), [Guid.CreateVersion7()]).Error!.Code

@@ -95,17 +95,21 @@ public sealed class AvaliacaoDaConvocacao : IIdentificavel
         return TornarVigente(atribuicao);
     }
 
-    /// <summary>A recusa de atribuir o cadastro que já tem parecer, qualquer que seja o destino, ou nula quando ele não tem.</summary>
-    public DomainError? RecusaPorParecerRegistrado() => ParecerVigenteId is null ? null : AvaliacaoDaConvocacaoErrors.JaConcluida();
+    /// <summary>
+    /// A recusa de atribuir o cadastro que já tem parecer ou a pré-análise concluída, qualquer que seja o destino, ou nula quando o
+    /// trabalho nele está em aberto.
+    /// </summary>
+    public DomainError? RecusaPorEstarConcluido() =>
+        (ParecerVigenteId is null ? null : AvaliacaoDaConvocacaoErrors.JaConcluida()) ?? RecusaPorPreAnaliseConcluida();
 
     /// <summary>
-    /// A recusa de passar a outra pessoa o cadastro que já tem parecer, ou a quem já o tem; nula nos outros casos. Não altera a avaliação.
+    /// A recusa de passar a outra pessoa o cadastro que já tem parecer ou a pré-análise concluída, ou a quem já o tem; nula nos outros
+    /// casos. Não altera a avaliação.
     /// </summary>
     public DomainError? RecusaParaAtribuir(DesignacaoNaBanca destino)
     {
         ArgumentNullException.ThrowIfNull(destino);
-        return RecusaPorParecerRegistrado()
-            ?? RecusaPorPreAnaliseConcluida()
+        return RecusaPorEstarConcluido()
             ?? (DesignacaoId == destino.Id ? AvaliacaoDaConvocacaoErrors.JaComAPessoaEscolhida() : null);
     }
 

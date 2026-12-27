@@ -15,7 +15,7 @@ internal sealed record CadastrosConferidos(IReadOnlyList<AvaliacaoDaConvocacao> 
 /// <summary>
 /// Confere os cadastros do pedido, lidos depois dos bloqueios. O papel da banca e o limite são os da versão que a chamada de cada um segue.
 /// O cadastro não encontrado só deixa fora das demais conferências a si próprio; sem designação de destino, não se confere o que depende
-/// dela. O cadastro que já tem parecer é recusado com ou sem destino.
+/// dela. O cadastro que já tem parecer, ou a pré-análise concluída, é recusado com ou sem destino.
 /// </summary>
 public sealed class ConferenciaDosCadastros(ConfiguracaoVigenteDoProcesso configuracoes, IAvaliacoesDaConvocacaoRepository avaliacoes,
     InicioDaAnaliseDaConvocacao inicioDaAnalise)
@@ -38,7 +38,7 @@ public sealed class ConferenciaDosCadastros(ConfiguracaoVigenteDoProcesso config
         ];
         recusas.AddRange(await RecusasPeloInicioDaAnaliseAsync(command.ProcessoSeletivoId, encontrados, instante, cancellationToken).ConfigureAwait(false));
         recusas.AddRange(destino is null
-            ? RecusasPorParecerRegistrado(encontrados)
+            ? RecusasPorEstaremConcluidos(encontrados)
             : await RecusasPeloDestinoAsync(encontrados, destino, cancellationToken).ConfigureAwait(false));
 
         return new([.. encontrados.Select(static cadastro => cadastro.Avaliacao)], recusas);
@@ -87,9 +87,9 @@ public sealed class ConferenciaDosCadastros(ConfiguracaoVigenteDoProcesso config
               select cadastro.Pedido.Recusado(recusa);
     }
 
-    private static IEnumerable<FieldError> RecusasPorParecerRegistrado(List<Encontrado> encontrados) =>
+    private static IEnumerable<FieldError> RecusasPorEstaremConcluidos(List<Encontrado> encontrados) =>
         from cadastro in encontrados
-        let recusa = cadastro.Avaliacao.RecusaPorParecerRegistrado()
+        let recusa = cadastro.Avaliacao.RecusaPorEstarConcluido()
         where recusa is not null
         select cadastro.Pedido.Recusado(recusa);
 
