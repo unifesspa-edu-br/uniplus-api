@@ -10311,7 +10311,7 @@
           "ProcessoSeletivo"
         ],
         "summary": "Substitui as etapas e as bancas do processo",
-        "description": "Devolva faixaDeIntegrantes e temVicePresidente na regra de cada banca para preservar essas declara\u00E7\u00F5es; a omiss\u00E3o as retira. Devolva consequenciaDaAusencia em cada banca para preserv\u00E1-la; se omitida, ela \u00E9 apagada. Devolva limiteDeCadastrosPorAvaliador e formaDeAtribuicaoAosAvaliadores em cada banca para preserv\u00E1-los; a omiss\u00E3o os retira. Declare modalidadesDaConvocacao em cada banca; a lista \u00E9 obrigat\u00F3ria e, ausente, nula ou vazia, \u00E9 recusada (422). Devolva itensDeConferencia em cada banca para preservar os itens; omitir a lista retira todos os itens, a chave de cada item \u00E9 \u00FAnica na banca e mant\u00E9m a identidade dele, o texto tem at\u00E9 500 caracteres. Devolva formaDaSessao e declaracaoDeParticipacao em cada banca para preserv\u00E1-las; a omiss\u00E3o as retira. Devolva impedeQuemAvaliouDeJulgarORecurso em cada banca para preserv\u00E1-lo; a omiss\u00E3o o retira. Devolva formaDeAberturaDoRecurso em cada recurso da etapa para preserv\u00E1-la; a omiss\u00E3o a retira. Devolva regraDeDivisaoDeVotos em cada etapa para preserv\u00E1-la; a omiss\u00E3o a retira. Devolva faseProdutoraChave, etapaProdutoraChave e etapaDePreAnaliseChave em cada etapa para preservar os v\u00EDnculos da pr\u00E9-an\u00E1lise; a omiss\u00E3o os retira. Substitui as etapas e as bancas de cada etapa inteiras: o que o corpo n\u00E3o traz deixa de existir no processo. A regra de delibera\u00E7\u00E3o de uma banca \u00E9 opcional neste pedido, e a banca que a omite apaga a regra que j\u00E1 estava gravada. A obrigatoriedade da regra de delibera\u00E7\u00E3o \u00E9 conferida na publica\u00E7\u00E3o. Para preservar as chaves, devolva o id de cada etapa, item e banca que permanece e a chave de cada n\u00EDvel que permanece. A banca devolvida com id mant\u00E9m o UUID e a chave; a banca sem id \u00E9 nova, e a banca omitida \u00E9 retirada. As chaves novas v\u00EAm na releitura pelo GET.",
+        "description": "Devolva faixaDeIntegrantes e temVicePresidente na regra de cada banca para preservar essas declara\u00E7\u00F5es; a omiss\u00E3o as retira. Devolva consequenciaDaAusencia em cada banca para preserv\u00E1-la; se omitida, ela \u00E9 apagada. Devolva limiteDeCadastrosPorAvaliador e formaDeAtribuicaoAosAvaliadores em cada banca para preserv\u00E1-los; a omiss\u00E3o os retira. Declare modalidadesDaConvocacao em cada banca; a lista \u00E9 obrigat\u00F3ria e, ausente, nula ou vazia, \u00E9 recusada (422). Devolva itensDeConferencia em cada banca para preservar os itens; omitir a lista retira todos os itens, a chave de cada item \u00E9 \u00FAnica na banca e mant\u00E9m a identidade dele, o texto tem at\u00E9 500 caracteres. Devolva formaDaSessao e declaracaoDeParticipacao em cada banca para preserv\u00E1-las; a omiss\u00E3o as retira. Devolva impedeQuemAvaliouDeJulgarORecurso em cada banca para preserv\u00E1-lo; a omiss\u00E3o o retira. Em cada banca, criterioDeAtribuicaoDoRecurso, presidenciaPodeRedesignarAnalise, presidenciaPodeRedesignarRecurso e bancaQueJulgaORecurso s\u00E3o opcionais; os campos omitidos ficam sem declara\u00E7\u00E3o. Devolva formaDeAberturaDoRecurso em cada recurso da etapa para preserv\u00E1-la; a omiss\u00E3o a retira. Devolva regraDeDivisaoDeVotos em cada etapa para preserv\u00E1-la; a omiss\u00E3o a retira. Devolva faseProdutoraChave, etapaProdutoraChave e etapaDePreAnaliseChave em cada etapa para preservar os v\u00EDnculos da pr\u00E9-an\u00E1lise; a omiss\u00E3o os retira. Substitui as etapas e as bancas de cada etapa inteiras: o que o corpo n\u00E3o traz deixa de existir no processo. A regra de delibera\u00E7\u00E3o de uma banca \u00E9 opcional neste pedido, e a banca que a omite apaga a regra que j\u00E1 estava gravada. A obrigatoriedade da regra de delibera\u00E7\u00E3o \u00E9 conferida na publica\u00E7\u00E3o. Para preservar as chaves, devolva o id de cada etapa, item e banca que permanece e a chave de cada n\u00EDvel que permanece. A banca devolvida com id mant\u00E9m o UUID e a chave; a banca sem id \u00E9 nova, e a banca omitida \u00E9 retirada. As chaves novas v\u00EAm na releitura pelo GET.",
         "operationId": "DefinirEtapasDoProcesso",
         "parameters": [
           {
@@ -13344,7 +13344,7 @@
         "tags": [
           "ProcessoSeletivo"
         ],
-        "description": "Substitui o cronograma de fases do processo por inteiro: cada fase enviada toma o lugar da que existia, e a fase que n\u00E3o for enviada sai, junto com as etapas dela, os motivos de decis\u00E3o escolhidos na fase e nas etapas e os documentos exigidos nela, com as regras de comprova\u00E7\u00E3o que ficarem sem documento. A grava\u00E7\u00E3o \u00E9 recusada (422) quando a fase que sai \u00E9 usada como refer\u00EAncia por outra exig\u00EAncia, tem etapa usada na classifica\u00E7\u00E3o ou tem formul\u00E1rio configurado para ser respondido nela. Devolva faixaDeIntegrantes e temVicePresidente na regra de cada banca para preservar essas declara\u00E7\u00F5es; a omiss\u00E3o as retira. Devolva consequenciaDaAusencia em cada banca para preserv\u00E1-la; se omitida, ela \u00E9 apagada. Devolva limiteDeCadastrosPorAvaliador e formaDeAtribuicaoAosAvaliadores em cada banca para preserv\u00E1-los; a omiss\u00E3o os retira. Declare modalidadesDaConvocacao em cada banca; a lista \u00E9 obrigat\u00F3ria e, ausente, nula ou vazia, \u00E9 recusada (422). Devolva itensDeConferencia em cada banca para preservar os itens; omitir a lista retira todos os itens, a chave de cada item \u00E9 \u00FAnica na banca e mant\u00E9m a identidade dele, o texto tem at\u00E9 500 caracteres. Devolva formaDaSessao e declaracaoDeParticipacao em cada banca para preserv\u00E1-las; a omiss\u00E3o as retira. Devolva impedeQuemAvaliouDeJulgarORecurso em cada banca para preserv\u00E1-lo; a omiss\u00E3o o retira. Devolva formaDeAberturaDoRecurso na regra de recurso de cada fase para preserv\u00E1-la; a omiss\u00E3o a retira. Devolva a lista integral de assinantes de cada fase, como a consulta a trouxe, para preserv\u00E1-la; a omiss\u00E3o retira os assinantes da fase. Cada assinante \u00E9 o identificador da conta da pessoa; a que n\u00E3o consta do cadastro de assinantes \u00E9 recusada (422) no campo fases[n].assinantes[m]. Para preservar as chaves, devolva o tipo de cada fase e o id de cada banca que permanece. A banca devolvida com id mant\u00E9m o UUID e a chave; a banca sem id \u00E9 nova, e a banca omitida \u00E9 retirada. As chaves da fase e da banca novas v\u00EAm na releitura pelo GET.",
+        "description": "Substitui o cronograma de fases do processo por inteiro: cada fase enviada toma o lugar da que existia, e a fase que n\u00E3o for enviada sai, junto com as etapas dela, os motivos de decis\u00E3o escolhidos na fase e nas etapas e os documentos exigidos nela, com as regras de comprova\u00E7\u00E3o que ficarem sem documento. A grava\u00E7\u00E3o \u00E9 recusada (422) quando a fase que sai \u00E9 usada como refer\u00EAncia por outra exig\u00EAncia, tem etapa usada na classifica\u00E7\u00E3o ou tem formul\u00E1rio configurado para ser respondido nela. Devolva faixaDeIntegrantes e temVicePresidente na regra de cada banca para preservar essas declara\u00E7\u00F5es; a omiss\u00E3o as retira. Devolva consequenciaDaAusencia em cada banca para preserv\u00E1-la; se omitida, ela \u00E9 apagada. Devolva limiteDeCadastrosPorAvaliador e formaDeAtribuicaoAosAvaliadores em cada banca para preserv\u00E1-los; a omiss\u00E3o os retira. Declare modalidadesDaConvocacao em cada banca; a lista \u00E9 obrigat\u00F3ria e, ausente, nula ou vazia, \u00E9 recusada (422). Devolva itensDeConferencia em cada banca para preservar os itens; omitir a lista retira todos os itens, a chave de cada item \u00E9 \u00FAnica na banca e mant\u00E9m a identidade dele, o texto tem at\u00E9 500 caracteres. Devolva formaDaSessao e declaracaoDeParticipacao em cada banca para preserv\u00E1-las; a omiss\u00E3o as retira. Devolva impedeQuemAvaliouDeJulgarORecurso em cada banca para preserv\u00E1-lo; a omiss\u00E3o o retira. Em cada banca, criterioDeAtribuicaoDoRecurso, presidenciaPodeRedesignarAnalise, presidenciaPodeRedesignarRecurso e bancaQueJulgaORecurso s\u00E3o opcionais; os campos omitidos ficam sem declara\u00E7\u00E3o. Devolva formaDeAberturaDoRecurso na regra de recurso de cada fase para preserv\u00E1-la; a omiss\u00E3o a retira. Devolva a lista integral de assinantes de cada fase, como a consulta a trouxe, para preserv\u00E1-la; a omiss\u00E3o retira os assinantes da fase. Cada assinante \u00E9 o identificador da conta da pessoa; a que n\u00E3o consta do cadastro de assinantes \u00E9 recusada (422) no campo fases[n].assinantes[m]. Para preservar as chaves, devolva o tipo de cada fase e o id de cada banca que permanece. A banca devolvida com id mant\u00E9m o UUID e a chave; a banca sem id \u00E9 nova, e a banca omitida \u00E9 retirada. As chaves da fase e da banca novas v\u00EAm na releitura pelo GET.",
         "operationId": "DefinirCronogramaDeFases",
         "parameters": [
           {
@@ -20315,6 +20315,30 @@
               "null",
               "boolean"
             ]
+          },
+          "criterioDeAtribuicaoDoRecurso": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "presidenciaPodeRedesignarAnalise": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "presidenciaPodeRedesignarRecurso": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "bancaQueJulgaORecurso": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -20407,6 +20431,42 @@
             ],
             "description": "Declara se quem avaliou fica impedido de julgar o recurso. true e false s\u00E3o declara\u00E7\u00F5es do autor; omitir retira a declara\u00E7\u00E3o. S\u00F3 true impede."
           },
+          "criterioDeAtribuicaoDoRecurso": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CriterioDeAtribuicaoDoRecursoCodigo"
+              }
+            ],
+            "description": "Quem recebe o recurso quando uma s\u00F3 pessoa decide; ausente significa n\u00E3o declarado."
+          },
+          "presidenciaPodeRedesignarAnalise": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "Se a presid\u00EAncia pode redesignar an\u00E1lise j\u00E1 atribu\u00EDda. Designar an\u00E1lise livre \u00E9 sempre permitido; ausente significa n\u00E3o declarado."
+          },
+          "presidenciaPodeRedesignarRecurso": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "Se a presid\u00EAncia pode redesignar recurso j\u00E1 atribu\u00EDdo. Designar recurso livre \u00E9 sempre permitido; ausente significa n\u00E3o declarado."
+          },
+          "bancaQueJulgaORecurso": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/BancaQueJulgaORecursoCodigo"
+              }
+            ],
+            "description": "Quem julga o recurso contra a decis\u00E3o desta banca; ausente significa n\u00E3o declarado."
+          },
           "itensDeConferencia": {
             "type": [
               "null",
@@ -20439,6 +20499,14 @@
             "type": "string"
           }
         }
+      },
+      "BancaQueJulgaORecursoCodigo": {
+        "enum": [
+          "PROPRIA_BANCA",
+          "OUTRA_BANCA_DA_ANALISE"
+        ],
+        "type": "string",
+        "description": "- \u0060PROPRIA_BANCA\u0060: Pr\u00F3pria banca \u2014 A pr\u00F3pria banca julga o recurso.\n- \u0060OUTRA_BANCA_DA_ANALISE\u0060: Outra banca da an\u00E1lise \u2014 Outra banca da an\u00E1lise julga o recurso."
       },
       "BancaRequeridaDto": {
         "required": [
@@ -20579,6 +20647,30 @@
               "null",
               "boolean"
             ]
+          },
+          "criterioDeAtribuicaoDoRecurso": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "presidenciaPodeRedesignarAnalise": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "presidenciaPodeRedesignarRecurso": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "bancaQueJulgaORecurso": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -20678,6 +20770,42 @@
               "boolean"
             ],
             "description": "Declara se quem avaliou fica impedido de julgar o recurso. true e false s\u00E3o declara\u00E7\u00F5es do autor; omitir retira a declara\u00E7\u00E3o. S\u00F3 true impede."
+          },
+          "criterioDeAtribuicaoDoRecurso": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CriterioDeAtribuicaoDoRecursoCodigo"
+              }
+            ],
+            "description": "Quem recebe o recurso quando uma s\u00F3 pessoa decide; ausente significa n\u00E3o declarado."
+          },
+          "presidenciaPodeRedesignarAnalise": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "Se a presid\u00EAncia pode redesignar an\u00E1lise j\u00E1 atribu\u00EDda. Designar an\u00E1lise livre \u00E9 sempre permitido; ausente significa n\u00E3o declarado."
+          },
+          "presidenciaPodeRedesignarRecurso": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "Se a presid\u00EAncia pode redesignar recurso j\u00E1 atribu\u00EDdo. Designar recurso livre \u00E9 sempre permitido; ausente significa n\u00E3o declarado."
+          },
+          "bancaQueJulgaORecurso": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/BancaQueJulgaORecursoCodigo"
+              }
+            ],
+            "description": "Quem julga o recurso contra a decis\u00E3o desta banca; ausente significa n\u00E3o declarado."
           },
           "itensDeConferencia": {
             "type": [
@@ -22832,6 +22960,15 @@
           }
         }
       },
+      "CriterioDeAtribuicaoDoRecursoCodigo": {
+        "enum": [
+          "QUEM_AVALIOU",
+          "SOMENTE_OUTRO_AVALIADOR",
+          "SEM_PREFERENCIA"
+        ],
+        "type": "string",
+        "description": "- \u0060QUEM_AVALIOU\u0060: Quem avaliou \u2014 O recurso \u00E9 atribu\u00EDdo a quem avaliou.\n- \u0060SOMENTE_OUTRO_AVALIADOR\u0060: Somente outro avaliador \u2014 Quem avaliou n\u00E3o recebe o recurso.\n- \u0060SEM_PREFERENCIA\u0060: Sem prefer\u00EAncia \u2014 N\u00E3o h\u00E1 prefer\u00EAncia por quem avaliou."
+      },
       "CriterioDeDistincaoDasApresentacoes": {
         "required": [
           "codigo",
@@ -24800,6 +24937,41 @@
             "title": "Impedir quem avaliou de julgar o recurso",
             "description": "Opcional. Ausente, o autor n\u00E3o declarou. True e false s\u00E3o declara\u00E7\u00F5es do autor e a exporta\u00E7\u00E3o as devolve. S\u00F3 true ativa o impedimento. A declara\u00E7\u00E3o s\u00F3 tem efeito na banca que julga recurso de primeira inst\u00E2ncia. No PUT integral, omitir retira a declara\u00E7\u00E3o.",
             "type": "boolean"
+          },
+          "criterioDeAtribuicaoDoRecurso": {
+            "title": "Crit\u00E9rio de atribui\u00E7\u00E3o do recurso",
+            "description": "Quem recebe o recurso quando uma s\u00F3 pessoa decide. Ausente significa n\u00E3o declarado.",
+            "enum": [
+              "QUEM_AVALIOU",
+              "SOMENTE_OUTRO_AVALIADOR",
+              "SEM_PREFERENCIA",
+              null
+            ]
+          },
+          "presidenciaPodeRedesignarAnalise": {
+            "title": "Redesigna\u00E7\u00E3o da an\u00E1lise pela presid\u00EAncia",
+            "description": "Indica se a presid\u00EAncia pode redesignar uma an\u00E1lise que j\u00E1 est\u00E1 com algu\u00E9m. Designar uma an\u00E1lise livre \u00E9 sempre permitido. Ausente significa n\u00E3o declarado.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "presidenciaPodeRedesignarRecurso": {
+            "title": "Redesigna\u00E7\u00E3o do recurso pela presid\u00EAncia",
+            "description": "Indica se a presid\u00EAncia pode redesignar um recurso que j\u00E1 est\u00E1 com algu\u00E9m. Designar um recurso livre \u00E9 sempre permitido. Ausente significa n\u00E3o declarado.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "bancaQueJulgaORecurso": {
+            "title": "Banca que julga o recurso",
+            "description": "Na banca que avalia, indica quem julga o recurso contra sua decis\u00E3o. Ausente significa n\u00E3o declarado; vers\u00F5es publicadas seguem como hoje. Quando h\u00E1 banca somente de recurso para a an\u00E1lise, ela julga e este campo n\u00E3o \u00E9 declarado. A quantidade de bancas \u00E9 cadastro e n\u00E3o \u00E9 exigida no edital. A regra independe do tipo da an\u00E1lise.",
+            "enum": [
+              "PROPRIA_BANCA",
+              "OUTRA_BANCA_DA_ANALISE",
+              null
+            ]
           },
           "formaDaSessao": {
             "title": "Forma da sess\u00E3o",
@@ -28137,6 +28309,12 @@
             "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]\u002B)*$",
             "minLength": 3,
             "maxLength": 64
+          },
+          "tipoDeAtoDeReferenciaDaAnalise": {
+            "title": "Tipo de ato de refer\u00EAncia da an\u00E1lise",
+            "description": "Tipo de ato publicado usado como refer\u00EAncia pelas bancas das chamadas e pelos recursos contra suas decis\u00F5es. A classifica\u00E7\u00E3o e o recurso contra ela usam a vers\u00E3o do edital do c\u00E1lculo.",
+            "type": "string",
+            "maxLength": 128
           },
           "algoritmoContagemPrazo": {
             "title": "Conven\u00E7\u00E3o de contagem de prazo",

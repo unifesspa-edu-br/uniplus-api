@@ -100,7 +100,8 @@ public sealed class AtualizacaoDosProcessosPublicadosTests : IAsyncLifetime, IDi
         pendentes.Select(migracao => migracao[(migracao.IndexOf('_', StringComparison.Ordinal) + 1)..]).Should().Equal(MigracoesPendentes);
 
     private static string[] MigracoesPendentes => [.. MigracoesEsperadas, "AdicionaAUnidadeDasBancasDaEtapa", "AcrescentaAsRegrasDaSegundaOpcaoAoCatalogo",
-        "AcrescentaAIdadeNoEnvioDaHabilitacao"];
+        "AcrescentaAIdadeNoEnvioDaHabilitacao",
+        "AdicionaDeclaracoesDeAtribuicaoNasBancas"];
 
     public Task DisposeAsync() => _apoio.DisposeAsync();
     public void Dispose() => _apoio.Dispose();

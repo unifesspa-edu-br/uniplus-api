@@ -120,7 +120,7 @@ internal static class VocabularioDeDados
         HashSet<string> coletados = new(processo.DadosColetados.Select(static f => f.DadoCodigo), StringComparer.Ordinal);
         return new(
             coletados
-                .Concat(processo.DerivacoesEfetivas().Select(static r => r.CodigoDado))
+                .Concat(processo.Declaracao().DerivacoesEfetivas().Select(static r => r.CodigoDado))
                 .Concat(AgregadosSobreCamposDeGrupo(processo, dados))
                 .Concat(CalculadosEProduzidosQueOSistemaResolve(processo, dados, coletados)),
             StringComparer.Ordinal);
@@ -140,7 +140,7 @@ internal static class VocabularioDeDados
     /// </summary>
     private static IEnumerable<string> CalculadosEProduzidosQueOSistemaResolve(ProcessoSeletivo processo, IEnumerable<DadoCandidatoView> dados, IReadOnlySet<string> coletados)
     {
-        HashSet<string> resolvidos = new(DerivadosDoSistemaResolvidos(processo, coletados.Concat(processo.DerivacoesEfetivas().Select(static r => r.CodigoDado)).ToHashSet(StringComparer.Ordinal)), StringComparer.Ordinal);
+        HashSet<string> resolvidos = new(DerivadosDoSistemaResolvidos(processo, coletados.Concat(processo.Declaracao().DerivacoesEfetivas().Select(static r => r.CodigoDado)).ToHashSet(StringComparer.Ordinal)), StringComparer.Ordinal);
         return dados
             .Where(f => f.Binding is { } binding
                 && ((CalculadoDeAtributo(binding) && (!DerivadosDoSistema.Dependencias.ContainsKey(f.Codigo) || resolvidos.Contains(f.Codigo))) || ProduzidoPelaClassificacao(binding)))

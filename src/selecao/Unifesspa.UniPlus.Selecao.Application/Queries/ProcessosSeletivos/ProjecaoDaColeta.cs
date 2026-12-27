@@ -47,7 +47,7 @@ internal static class ProjecaoDaColeta
 
     internal static IReadOnlyList<ConfiguracaoDerivacaoDto> ProjetarDerivacoesDaOferta(
         ProcessoSeletivo processo, QuantidadesDosDadosCitados quantidades) =>
-        ProjetarDerivacoes(processo.DerivacoesEfetivas().ExceptBy(
+        ProjetarDerivacoes(processo.Declaracao().DerivacoesEfetivas().ExceptBy(
             processo.RegrasDerivacao.Select(static d => d.CodigoDado), static d => d.CodigoDado, StringComparer.Ordinal), quantidades);
 
     private static IReadOnlyList<ConfiguracaoDerivacaoDto> ProjetarDerivacoes(

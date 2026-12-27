@@ -15168,6 +15168,46 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.banca.banca_que_julga_o_recurso_divergente",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "Bancas do mesmo tipo que avaliam o mesmo item e atendem os mesmos candidatos declaram julgamentos diferentes."
+      ],
+      "comoResolver": [
+        "Informe a mesma declaração em todas essas bancas."
+      ],
+      "ondeAparece": [
+        "Publicação e retificação do processo seletivo"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.banca.banca_que_julga_o_recurso_invalida",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A banca que julga o recurso foi informada com um valor desconhecido."
+      ],
+      "comoResolver": [
+        "Informe PROPRIA_BANCA ou OUTRA_BANCA_DA_ANALISE, ou retire a declaração."
+      ],
+      "ondeAparece": [
+        "Publicação e retificação do processo seletivo",
+        "Painel de conformidade"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.banca.banca_que_julga_o_recurso_nao_se_aplica",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A declaração da banca que julga o recurso não se aplica à banca informada."
+      ],
+      "comoResolver": [
+        "Retire a declaração ou ajuste as bancas que avaliam e julgam o item."
+      ],
+      "ondeAparece": [
+        "Publicação e retificação do processo seletivo"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.banca.candidatos_atendidos_em_banca_de_recursos",
       "requisitos": [
         "UNI-REQ-0274",
@@ -15296,6 +15336,33 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.banca.criterio_de_atribuicao_do_recurso_invalido",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O critério de atribuição do recurso foi informado com um valor desconhecido."
+      ],
+      "comoResolver": [
+        "Informe QUEM_AVALIOU, SOMENTE_OUTRO_AVALIADOR ou SEM_PREFERENCIA, ou retire a declaração."
+      ],
+      "ondeAparece": [
+        "Publicação e retificação do processo seletivo",
+        "Painel de conformidade"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.banca.criterio_de_atribuicao_do_recurso_nao_se_aplica",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A banca não julga recurso, mas declara um critério de atribuição ligado a quem avaliou."
+      ],
+      "comoResolver": [
+        "Retire o critério ou declare sem preferência."
+      ],
+      "ondeAparece": [
+        "Publicação e retificação do processo seletivo"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.banca.criterio_obrigatorio",
       "requisitos": [
         "UNI-REQ-0275"
@@ -15311,6 +15378,19 @@
       "ondeAparece": [
         "Definição do cronograma de fases do processo seletivo",
         "Definição de etapas do processo seletivo"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.banca.criterios_de_atribuicao_do_recurso_diferentes",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "Bancas que julgam o mesmo item e atendem os mesmos candidatos declaram critérios de atribuição diferentes."
+      ],
+      "comoResolver": [
+        "Informe o mesmo critério em todas essas bancas."
+      ],
+      "ondeAparece": [
+        "Publicação e retificação do processo seletivo"
       ]
     },
     {
@@ -16038,6 +16118,45 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.banca.quem_avaliou_com_impedimento",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O critério atribui o recurso a quem avaliou, mas a banca declara que essa pessoa está impedida de julgá-lo."
+      ],
+      "comoResolver": [
+        "Altere o critério ou a declaração de impedimento conforme o edital."
+      ],
+      "ondeAparece": [
+        "Publicação e retificação do processo seletivo"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.banca.quem_avaliou_com_outra_banca",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O critério atribui o recurso a quem avaliou, mas a declaração prevê julgamento por outra banca da análise."
+      ],
+      "comoResolver": [
+        "Altere o critério ou a banca que julga o recurso conforme o edital."
+      ],
+      "ondeAparece": [
+        "Publicação e retificação do processo seletivo"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.banca.quem_avaliou_sem_decisao_de_uma_pessoa",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O critério atribui o recurso a quem avaliou, mas a decisão contestada foi tomada por votação."
+      ],
+      "comoResolver": [
+        "Escolha outro critério de atribuição para a banca."
+      ],
+      "ondeAparece": [
+        "Publicação e retificação do processo seletivo"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.banca.quorum_fora_do_intervalo",
       "requisitos": [
         "UNI-REQ-0399"
@@ -16073,6 +16192,19 @@
       "ondeAparece": [
         "Definição do cronograma de fases do processo seletivo",
         "Definição de etapas do processo seletivo"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.banca.redesignacao_de_recurso_nao_se_aplica",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A banca não julga recurso, mas permite à presidência redesigná-lo."
+      ],
+      "comoResolver": [
+        "Retire a permissão de redesignar recurso nessa banca."
+      ],
+      "ondeAparece": [
+        "Publicação e retificação do processo seletivo"
       ]
     },
     {
@@ -29036,7 +29168,8 @@
         "A recusa é **síncrona**: chega na própria resposta da publicação, antes de\nqualquer gravação. **Nada fica gravado**: nenhuma versão, nenhum ato,\nnenhuma divulgação. O rascunho é preservado, e a operação pode ser\nrepetida assim que o tipo tiver versão vigente.",
         "A recusa vale também para os **tipos de ato que o cronograma declara**. Ao\npublicar, e ao retificar com um tipo declarado pela primeira vez, a\nclassificação de cada tipo (se congela a configuração, se é único, se é\nresultado) é lida do catálogo na data de hoje e congelada na versão\npublicada. Tipo declarado sem versão vigente hoje não tem classificação a\ncongelar. O tipo que a versão atual do processo já congelou não é relido na\nretificação (UNI-REQ-0163). Para o tipo declarado no cronograma ou nas etapas, a recusa não traz nome nem código do tipo: o campo `/cronograma/fases/{i}/publicacoesPrevistas/{p}/atoCodigo` (fase) ou `/etapas/{i}/publicacoesPrevistas/{p}/atoCodigo` (etapa) aponta o item, e há uma recusa para cada item nessa condição, todas na mesma resposta.",
         "Na publicação de documento avulso, a recusa aponta o campo `tipoAtoCodigo`; na publicação de\nitem do edital, o tipo vem do item que a rota escolhe, e a recusa não tem campo.",
-        "Na publicação e na retificação do edital, a recusa do tipo do ato aponta o campo `ato.tipoAtoCodigo` e sai junto da recusa do documento do edital, quando ela também acontece no mesmo pedido."
+        "Na publicação e na retificação do edital, a recusa do tipo do ato aponta o campo `ato.tipoAtoCodigo` e sai junto da recusa do documento do edital, quando ela também acontece no mesmo pedido.",
+        "O tipo de ato de referência da análise também precisa ter versão vigente na publicação e quando é alterado na retificação. A recusa aponta `identificacao.tipoDeAtoDeReferenciaDaAnalise`."
       ],
       "comoResolver": [
         "Confirme, no catálogo de tipos de ato de Publicações, que o código tem uma\nversão vigente no dia da divulgação, que é hoje: tipos de ato têm vigência\nprópria. Cadastre uma versão vigente ou escolha outro tipo de ato. Para o\ntipo declarado no cronograma ou nas etapas pela primeira vez vale a mesma regra: vigente\nhoje, ou declare outro tipo. A mensagem desses itens não traz nome nem código; use o campo para achar o item.",
@@ -29073,6 +29206,20 @@
       ],
       "ondeAparece": [
         "Publicação inicial do processo seletivo",
+        "Retificação do processo seletivo"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.processo_seletivo.tipo_de_referencia_congelante_diferente",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O tipo de ato indicado como referência da análise congela a configuração, mas é diferente do tipo do ato que criou a primeira versão do processo."
+      ],
+      "comoResolver": [
+        "Escolha o tipo do ato de abertura ou um tipo vigente que não congele a configuração."
+      ],
+      "ondeAparece": [
+        "Publicação do processo seletivo",
         "Retificação do processo seletivo"
       ]
     },

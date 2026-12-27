@@ -92,10 +92,10 @@ public sealed class DistribuicaoNasBancasTests
         if (etapa)
         {
             BancaDaEtapa banca = BancaDaEtapa.Criar(chave, tipo);
-            return (banca.DeclararDistribuicaoDosCadastros, () => (banca.Distribuicao.LimiteDeCadastrosPorAvaliador, banca.Distribuicao.FormaDeAtribuicaoAosAvaliadores));
+            return ((limite, forma, nome) => banca.DeclararDistribuicaoDosCadastros(limite, forma, nome), () => (banca.Distribuicao.LimiteDeCadastrosPorAvaliador, banca.Distribuicao.FormaDeAtribuicaoAosAvaliadores));
         }
 
         BancaRequerida requerida = BancaRequerida.Criar(chave, tipo, []);
-        return (requerida.DeclararDistribuicaoDosCadastros, () => (requerida.Distribuicao.LimiteDeCadastrosPorAvaliador, requerida.Distribuicao.FormaDeAtribuicaoAosAvaliadores));
+        return ((limite, forma, nome) => requerida.DeclararDistribuicaoDosCadastros(limite, forma, nome), () => (requerida.Distribuicao.LimiteDeCadastrosPorAvaliador, requerida.Distribuicao.FormaDeAtribuicaoAosAvaliadores));
     }
 }

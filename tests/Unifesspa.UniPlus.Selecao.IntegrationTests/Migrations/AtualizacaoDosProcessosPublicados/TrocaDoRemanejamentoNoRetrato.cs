@@ -98,13 +98,35 @@ internal static class TrocaDoRemanejamentoNoRetrato
         JsonNode.Parse(conteudo)!["code"]!.GetValue<string>().Should().Be(codigo, conteudo);
     }
 
+    internal static async Task<VersaoConfiguracao[]> LerVersoesAsync(IServiceProvider servicos, Guid processo)
+    {
+        await using AsyncServiceScope escopo = servicos.CreateAsyncScope();
+        UniPlusDbContext banco = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
+        return await banco.VersoesConfiguracao.AsNoTracking().Where(item => item.ProcessoSeletivoId == processo)
+            .OrderBy(item => item.NumeroVersao).ToArrayAsync();
+    }
+
+    internal static async Task ConferirVersoesAnterioresAsync(IServiceProvider servicos, Guid processo, VersaoConfiguracao[] anteriores)
+    {
+        VersaoConfiguracao[] atuais = await LerVersoesAsync(servicos, processo);
+        anteriores.Should().NotBeEmpty();
+        atuais.Should().HaveCount(anteriores.Length + 1);
+        for (int i = 0; i < anteriores.Length; i++)
+        {
+            atuais[i].NumeroVersao.Should().Be(anteriores[i].NumeroVersao);
+            atuais[i].SchemaVersion.Should().Be(anteriores[i].SchemaVersion);
+            atuais[i].ConfiguracaoCongeladaCanonica.Should().Equal(anteriores[i].ConfiguracaoCongeladaCanonica);
+        }
+        atuais[^1].NumeroVersao.Should().Be(anteriores[^1].NumeroVersao + 1);
+    }
+
     internal static async Task ConferirVersaoAsync(IServiceProvider servicos, Guid processo)
     {
         await using AsyncServiceScope escopo = servicos.CreateAsyncScope();
         UniPlusDbContext banco = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         VersaoConfiguracao versao = await banco.VersoesConfiguracao.Where(item => item.ProcessoSeletivoId == processo)
             .OrderByDescending(item => item.NumeroVersao).FirstAsync();
-        versao.SchemaVersion.Should().Be("0.0.67");
+        versao.SchemaVersion.Should().Be("0.0.68");
         JsonNode preenchimento = JsonNode.Parse(versao.ConfiguracaoCongelada)!["preenchimentoDasVagas"]!;
         preenchimento["regraDeOcupacao"]!["codigo"]!.GetValue<string>().Should().Be(RegraDeOcupacaoDasVagas.Lei12711ComAmplaConcorrenciaEPessoaComDeficiencia.Codigo());
         preenchimento["regraDeOcupacao"]!["versao"]!.GetValue<string>().Should().Be("v2");

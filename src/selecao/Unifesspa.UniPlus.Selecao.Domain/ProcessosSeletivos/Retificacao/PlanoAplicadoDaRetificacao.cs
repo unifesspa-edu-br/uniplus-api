@@ -41,6 +41,7 @@ internal sealed record PlanoAplicadoDaRetificacao(
         RetificarAssinantesDasFases();
         RetificarRegrasDasBancas();
         RetificarImpedimentosDasBancas();
+        RetificarRecursosDasBancas();
         RetificarPeriodos();
         RetificarOrdensDasFases();
         RetificarFasesDasEtapas();
@@ -132,6 +133,31 @@ internal sealed record PlanoAplicadoDaRetificacao(
     private BancaRequerida? AcharBancaDaFase(string chaveDoLugar, ChaveLocal banca) =>
         Declaracao.Cronograma.CronogramaFases.SingleOrDefault(fase => fase.Chave.Valor == chaveDoLugar)?
             .BancasRequeridas.SingleOrDefault(existente => existente.Chave == banca);
+
+    private void RetificarRecursosDasBancas()
+    {
+        foreach (RecursoLidoDaBanca recurso in Plano.BancasMantidas?.Recursos ?? [])
+        {
+            if (recurso.Lugar == LugarDaBanca.Etapa) RetificarDeclaracoesDaBancaDaEtapa(recurso);
+            else RetificarDeclaracoesDaBancaDaFase(recurso);
+        }
+    }
+
+    private void RetificarDeclaracoesDaBancaDaEtapa(RecursoLidoDaBanca recurso)
+    {
+        if (AcharBancaDaEtapa(recurso.ChaveDoLugar, recurso.Banca) is not { } banca) return;
+        banca.DeclararDistribuicaoDosCadastros(banca.Distribuicao.ComCriterioDeAtribuicaoDoRecurso(recurso.Criterio));
+        banca.DeclararRedesignacao(recurso.RedesignarAnalise, recurso.RedesignarRecurso);
+        banca.DeclararBancaQueJulgaORecurso(recurso.Julgamento);
+    }
+
+    private void RetificarDeclaracoesDaBancaDaFase(RecursoLidoDaBanca recurso)
+    {
+        if (AcharBancaDaFase(recurso.ChaveDoLugar, recurso.Banca) is not { } banca) return;
+        banca.DeclararDistribuicaoDosCadastros(banca.Distribuicao.ComCriterioDeAtribuicaoDoRecurso(recurso.Criterio));
+        banca.DeclararRedesignacao(recurso.RedesignarAnalise, recurso.RedesignarRecurso);
+        banca.DeclararBancaQueJulgaORecurso(recurso.Julgamento);
+    }
 
     private BancaDaEtapa? AcharBancaDaEtapa(string chaveDoLugar, ChaveLocal banca) =>
         Declaracao.Avaliacao.Etapas.SingleOrDefault(etapa => etapa.Chave.Valor == chaveDoLugar)?

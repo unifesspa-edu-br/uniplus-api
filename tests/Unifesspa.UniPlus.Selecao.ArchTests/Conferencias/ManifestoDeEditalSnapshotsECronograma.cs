@@ -146,7 +146,7 @@ internal static class ManifestoDeEditalSnapshotsECronograma
             [("PublicacaoPrevistaId", "Vínculo interno."), ("Posicao", "Representada pela ordem da lista.")]),
 
         [typeof(BancaRequerida)] = (
-            ["Chave", "Tipo", "PosicaoNoTipo", "CandidatosAtendidos", "ConsequenciaDaAusencia", "RegraDeDeliberacao", "Distribuicao", "Sessao", "Liberacao", "ImpedeQuemAvaliouDeJulgarORecurso"],
+            ["Chave", "Tipo", "PosicaoNoTipo", "CandidatosAtendidos", "ConsequenciaDaAusencia", "RegraDeDeliberacao", "Distribuicao", "Sessao", "Liberacao", "ImpedeQuemAvaliouDeJulgarORecurso", "PresidenciaPodeRedesignarAnalise", "PresidenciaPodeRedesignarRecurso", "BancaQueJulgaORecurso"],
             [("FaseCronogramaId", "FK interna."),
              ("TipoDocumentoDoTermoCodigo", "Coluna de preparação, fora da escrita atual."),
              ("TipoDocumentoDoTermoOrigemId", "Coluna de preparação, fora da escrita atual.")]),
@@ -168,7 +168,7 @@ internal static class ManifestoDeEditalSnapshotsECronograma
              ("AtoIndividualSemVotacao", "Derivada do modo e da votação declarados; congelá-la duplicaria a fonte de verdade.")]),
 
         [typeof(FaixaDeIntegrantes)] = (["Minimo", "Maximo"], []),
-        [typeof(DistribuicaoDosCadastrosDaBanca)] = (["LimiteDeCadastrosPorAvaliador", "FormaDeAtribuicaoAosAvaliadores"], []),
+        [typeof(DistribuicaoDosCadastrosDaBanca)] = (["LimiteDeCadastrosPorAvaliador", "FormaDeAtribuicaoAosAvaliadores", "CriterioDeAtribuicaoDoRecurso"], []),
         [typeof(SessaoDaBanca)] = (["Forma", "Local", "EnderecoInstitucional"], []),
         [typeof(LiberacaoDaDeclaracaoDeParticipacao)] = (["Data"], []),
 

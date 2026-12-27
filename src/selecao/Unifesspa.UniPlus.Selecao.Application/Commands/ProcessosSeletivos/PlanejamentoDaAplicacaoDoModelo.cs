@@ -126,7 +126,7 @@ internal sealed class PlanejamentoDaAplicacaoDoModelo(
     }
 
     private HashSet<string> DadosDisponiveisNaAplicacao(ContextoDoCatalogo contexto, HashSet<string> coletados, DerivacoesEscolhidas escolhidas) =>
-        new(coletados.Concat(processo.DerivacoesEfetivas().Select(static r => r.CodigoDado))
+        new(coletados.Concat(processo.Declaracao().DerivacoesEfetivas().Select(static r => r.CodigoDado))
             .Concat(escolhidas.ACopiar.Select(static d => d.CodigoDado).OfType<string>())
             .Concat(contexto.DadosDeModalidadeSemConferenciaDeValor), StringComparer.Ordinal);
 

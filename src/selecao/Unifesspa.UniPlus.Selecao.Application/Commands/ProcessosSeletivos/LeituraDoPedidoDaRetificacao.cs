@@ -23,6 +23,11 @@ public sealed class LeituraDoPedidoDaRetificacao(
     IProcessoSeletivoRepository processos,
     LeituraDoInstanteDoComando instantes)
 {
+    internal static string? TipoDeReferenciaAlterado(RetificacaoPeloDocumento retificacao) =>
+        retificacao.Documento.Alteracoes.Itens.Any(item => item.Ponteiro == "/identificacao/tipoDeAtoDeReferenciaDaAnalise")
+            ? retificacao.Documento.Declaracoes.Identificacao.TipoDeAtoDeReferenciaDaAnalise
+            : null;
+
     internal Result<DocumentoLido> LerODocumento(string? configuracao) =>
         configuracao is null
             ? Result<DocumentoLido>.ValidationFailure([new FieldError("configuracao", new DomainError(

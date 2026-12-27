@@ -137,8 +137,7 @@ internal static class LeituraDoEnvelope
 
     private static BlocosDaPublicacao LerPublicacao(LeitorEnvelope leitor, JsonObject payload, BlocosDaConfiguracao configuracao)
     {
-        ConfiguracaoDivulgacao? divulgacao = LeituraDaDivulgacaoETaxa.LerDivulgacao(leitor, payload);
-        ConfiguracaoTaxaInscricao? taxa = LeituraDaDivulgacaoETaxa.LerTaxaInscricao(leitor, payload);
+        (ConfiguracaoDivulgacao? divulgacao, ConfiguracaoTaxaInscricao? taxa) = LerDivulgacaoETaxa(leitor, payload);
         (LocalidadeRegente? localidade, string? fusoHorario) = LeituraDoCalendario.LerLocalidade(leitor, payload);
         return new BlocosDaPublicacao
         {
@@ -150,8 +149,12 @@ internal static class LeituraDoEnvelope
             AlgoritmoContagemPrazo = LeituraDoCalendario.LerAlgoritmoContagemPrazo(leitor, payload),
             CalendarioDiasUteis = LeituraDoCalendario.LerCalendarioDiasUteis(leitor, payload, configuracao.CronogramaFases, configuracao.Etapas),
             IdentificadorLegivel = LeituraDoEdital.LerIdentificadorLegivel(leitor, payload),
+            TipoDeAtoDeReferenciaDaAnalise = LeituraDoEdital.LerTipoDeAtoDeReferenciaDaAnalise(leitor, payload),
         };
     }
+
+    private static (ConfiguracaoDivulgacao?, ConfiguracaoTaxaInscricao?) LerDivulgacaoETaxa(LeitorEnvelope leitor, JsonObject payload) =>
+        (LeituraDaDivulgacaoETaxa.LerDivulgacao(leitor, payload), LeituraDaDivulgacaoETaxa.LerTaxaInscricao(leitor, payload));
 
     private static BlocosDeColeta LerColeta(
         LeitorEnvelope leitor, JsonObject payload, BlocosDaConfiguracao configuracao, FormulariosDoDocumento formularios)

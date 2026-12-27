@@ -179,7 +179,7 @@ internal sealed class SelecaoDasDerivacoesDoModelo(
         contexto.Dados.TryGetValue(codigo, out DadoCandidatoView? dado) ? $"o dado '{dado.Nome}' ({descricao})" : semNome;
 
     private static Dictionary<string, ConfiguracaoDerivacaoDado> DerivadosDoProcesso(ProcessoSeletivo processo) =>
-        processo.DerivacoesEfetivas()
+        processo.Declaracao().DerivacoesEfetivas()
             .Where(r => CalculadosPelaOfertaDeVagas.Dados.Contains(r.CodigoDado)
                 || processo.RegrasDerivacao.Any(g => string.Equals(g.CodigoDado, r.CodigoDado, StringComparison.Ordinal)))
             .ToDictionary(static r => r.CodigoDado, StringComparer.Ordinal);

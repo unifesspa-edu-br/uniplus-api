@@ -1395,10 +1395,12 @@ selecao.bancas.id: Interno
 selecao.bancas.lugar: Interno
 selecao.bancas.processo_seletivo_id: Interno
 selecao.bancas.retirada_na_versao: Interno
+selecao.bancas_da_etapa.banca_que_julga_o_recurso: Interno
 selecao.bancas_da_etapa.chave_local: Interno
 selecao.bancas_da_etapa.codigo: Interno
 selecao.bancas_da_etapa.consequencia_da_ausencia: Publico
 selecao.bancas_da_etapa.created_at: Interno
+selecao.bancas_da_etapa.criterio_atribuicao_do_recurso: Interno
 selecao.bancas_da_etapa.data_de_liberacao_da_declaracao: Interno
 selecao.bancas_da_etapa.encerra_recurso_na_primeira_instancia: Interno
 selecao.bancas_da_etapa.endereco_institucional_da_sessao: Interno
@@ -1416,6 +1418,8 @@ selecao.bancas_da_etapa.minimo_de_integrantes: Interno
 selecao.bancas_da_etapa.nome: Interno
 selecao.bancas_da_etapa.papel: Interno
 selecao.bancas_da_etapa.posicao_no_tipo: Interno
+selecao.bancas_da_etapa.presidencia_pode_redesignar_analise: Interno
+selecao.bancas_da_etapa.presidencia_pode_redesignar_recurso: Interno
 selecao.bancas_da_etapa.processo_seletivo_id: Interno
 selecao.bancas_da_etapa.regra_deliberacao_criterio: Interno
 selecao.bancas_da_etapa.regra_deliberacao_desempate: Interno
@@ -1439,10 +1443,12 @@ selecao.bancas_da_publicacao_da_fase.banca_chave: Interno
 selecao.bancas_da_publicacao_da_fase.banca_id: Interno
 selecao.bancas_da_publicacao_da_fase.posicao: Interno
 selecao.bancas_da_publicacao_da_fase.publicacao_prevista_id: Interno
+selecao.bancas_requeridas.banca_que_julga_o_recurso: Interno
 selecao.bancas_requeridas.chave_local: Interno
 selecao.bancas_requeridas.codigo: Interno
 selecao.bancas_requeridas.consequencia_da_ausencia: Publico
 selecao.bancas_requeridas.created_at: Interno
+selecao.bancas_requeridas.criterio_atribuicao_do_recurso: Interno
 selecao.bancas_requeridas.data_de_liberacao_da_declaracao: Interno
 selecao.bancas_requeridas.encerra_recurso_na_primeira_instancia: Interno
 selecao.bancas_requeridas.endereco_institucional_da_sessao: Interno
@@ -1460,6 +1466,8 @@ selecao.bancas_requeridas.minimo_de_integrantes: Interno
 selecao.bancas_requeridas.nome: Interno
 selecao.bancas_requeridas.papel: Interno
 selecao.bancas_requeridas.posicao_no_tipo: Interno
+selecao.bancas_requeridas.presidencia_pode_redesignar_analise: Interno
+selecao.bancas_requeridas.presidencia_pode_redesignar_recurso: Interno
 selecao.bancas_requeridas.processo_seletivo_id: Interno
 selecao.bancas_requeridas.regra_deliberacao_criterio: Interno
 selecao.bancas_requeridas.regra_deliberacao_desempate: Interno
@@ -2301,6 +2309,7 @@ selecao.processos_seletivos.referencia_temporal_dados_fase_id: Interno
 selecao.processos_seletivos.referencia_temporal_dados_tipo: Interno
 selecao.processos_seletivos.situacao: Interno
 selecao.processos_seletivos.tem_prova_presencial: Publico
+selecao.processos_seletivos.tipo_ato_referencia_analise: Interno
 selecao.processos_seletivos.tipo_processo_codigo: Interno
 selecao.processos_seletivos.tipo_processo_nome: Interno
 selecao.processos_seletivos.tipo_processo_origem_id: Interno

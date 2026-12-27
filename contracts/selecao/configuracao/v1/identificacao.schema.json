@@ -86,6 +86,12 @@
       "minLength": 3,
       "maxLength": 64
     },
+    "tipoDeAtoDeReferenciaDaAnalise": {
+      "title": "Tipo de ato de referência da análise",
+      "description": "Tipo de ato publicado usado como referência pelas bancas das chamadas e pelos recursos contra suas decisões. A classificação e o recurso contra ela usam a versão do edital do cálculo.",
+      "type": "string",
+      "maxLength": 128
+    },
     "algoritmoContagemPrazo": {
       "title": "Convenção de contagem de prazo",
       "description": "Regra do catálogo que define como os prazos do processo são contados.",

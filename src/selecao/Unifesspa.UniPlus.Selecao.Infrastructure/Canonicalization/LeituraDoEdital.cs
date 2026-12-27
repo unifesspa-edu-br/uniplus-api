@@ -24,6 +24,10 @@ internal static class LeituraDoEdital
     internal static void LerNome(LeitorEnvelope leitor, JsonObject payload) =>
         leitor.TextoNaoVazio(payload, "nome", "$", LimitesDoEnvelope.NomeDoProcesso);
 
+    internal static string? LerTipoDeAtoDeReferenciaDaAnalise(LeitorEnvelope leitor, JsonObject payload) =>
+        VersoesDoEnvelope.GuardaAsDeclaracoesDaVersao0068(leitor.SchemaVersion)
+            ? leitor.TextoOpcional(payload, "tipoDeAtoDeReferenciaDaAnalise", "$", 128) : null;
+
     /// <summary>
     /// Lê e fecha a forma do tipo autocontido. O agregado vivo já carrega a
     /// mesma cópia por valor e a recanonicalização posterior prova a paridade;

@@ -36,11 +36,15 @@ public static class AlteracoesAceitasNaRetificacao
         || MudancaDaOrdemDeAlocacaoNaRetificacao.Aceita(alteracao, situacao)
         || MudancaDeFaseOuEtapaAceita(alteracao)
         || alteracao.Bloco == "/motivosDeDecisao"
-        || (manifestacaoPublicada is null && alteracao.Ponteiro == "/manifestacaoDeInteresse")
+        || MudancaDaIdentificacaoOuManifestacaoAceita(alteracao, manifestacaoPublicada)
         || MudancaDeBancaAceita(alteracao)
         || DocumentosExigidos(alteracao)
         || EnvioComOCadastroEmAnalise(alteracao)
         || FormulariosAceitosNaRetificacao.Aceita(alteracao, formulariosDaBase, fasesRetiradas);
+
+    private static bool MudancaDaIdentificacaoOuManifestacaoAceita(AlteracoesDoDocumento.Alteracao alteracao, ManifestacaoDeInteresse? manifestacaoPublicada) =>
+        alteracao.Ponteiro == "/identificacao/tipoDeAtoDeReferenciaDaAnalise"
+        || (manifestacaoPublicada is null && alteracao.Ponteiro == "/manifestacaoDeInteresse");
 
     private static bool MudancaDeFaseOuEtapaAceita(AlteracoesDoDocumento.Alteracao alteracao) =>
         PrazoDaParte(alteracao) || DeclaracaoDaFaseOuEtapa(alteracao) || ParteIncluida(alteracao) || ParteRetirada(alteracao) || AssinantesDaFase(alteracao);

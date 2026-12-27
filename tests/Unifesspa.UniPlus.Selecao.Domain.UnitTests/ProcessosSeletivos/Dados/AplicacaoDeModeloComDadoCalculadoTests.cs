@@ -74,11 +74,11 @@ public sealed class AplicacaoDeModeloComDadoCalculadoTests
     {
         ProcessoSeletivo processo = Processo(comResultado: true);
         DadoColetado[] itens = processo.DadosColetados.ToArray();
-        ConfiguracaoDerivacaoDado[] derivacoes = processo.DerivacoesEfetivas().ToArray();
+        ConfiguracaoDerivacaoDado[] derivacoes = processo.Declaracao().DerivacoesEfetivas().ToArray();
         FormularioProcesso[] formularios = processo.Formularios.ToArray();
         ConferirCitacoes(processo.Declaracao(), Copia(PapelDoFormularioDeTeste.Habilitacao), new HashSet<string>());
         processo.DadosColetados.Should().Equal(itens);
-        processo.DerivacoesEfetivas().Should().Equal(derivacoes);
+        processo.Declaracao().DerivacoesEfetivas().Should().Equal(derivacoes);
         processo.Formularios.Should().Equal(formularios);
     }
 

@@ -57,6 +57,8 @@ public sealed class AplicacaoDoDocumentoDaRetificacao(LeituraDasExigenciasDaReti
         {
             MotivosQueSaem = motivosQueSaem,
             NumeroDaVersaoNova = VersaoConfiguracao.NumeroDaSucessora(numeroDaVersaoBase),
+            MudaOTipoDeAtoDeReferenciaDaAnalise = documento.Alteracoes.Itens.Any(item => item.Ponteiro == "/identificacao/tipoDeAtoDeReferenciaDaAnalise"),
+            TipoDeAtoDeReferenciaDaAnalise = documento.Declaracoes.Identificacao.TipoDeAtoDeReferenciaDaAnalise,
             BancasRetiradas = documento.BancasRetiradas,
             Cronograma = new CronogramaRetificado(documento.Alteracoes, configuracao),
             BancasMantidas = BancasMantidasNaRetificacao.Ler(documento.Declaracoes, configuracao, documento.Alteracoes),

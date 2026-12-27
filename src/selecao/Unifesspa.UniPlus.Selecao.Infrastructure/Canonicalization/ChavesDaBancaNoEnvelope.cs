@@ -3,7 +3,9 @@ namespace Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
 /// <summary>Gramática das bancas por versão do envelope e lugar de declaração.</summary>
 internal static class ChavesDaBancaNoEnvelope
 {
-    internal static string[] DaEtapa(string versao) => VersoesDoEnvelope.GuardaAsDeclaracoesDaVersao0060(versao)
+    internal static string[] DaEtapa(string versao) => VersoesDoEnvelope.GuardaAsDeclaracoesDaVersao0068(versao)
+        ? [.. DaEtapa(VersoesDoEnvelope.Versao0067), "criterioDeAtribuicaoDoRecurso", "presidenciaPodeRedesignarAnalise", "presidenciaPodeRedesignarRecurso", "bancaQueJulgaORecurso"]
+        : VersoesDoEnvelope.GuardaAsDeclaracoesDaVersao0060(versao)
         ? [.. Comuns(), .. ChavesDaDistribuicao, .. SessaoELiberacaoDaBancaNoEnvelope.Chaves, .. ConferenciaDaBancaNoEnvelope.Chaves, ImpedimentoDeQuemAvaliouNoEnvelope.Chave]
         : Comuns();
 

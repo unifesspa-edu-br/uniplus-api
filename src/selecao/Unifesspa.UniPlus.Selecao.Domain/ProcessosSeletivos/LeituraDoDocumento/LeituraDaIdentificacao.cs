@@ -27,7 +27,10 @@ internal static class LeituraDaIdentificacao
         IdentificadorLegivel? identificador = Identificador(identificacao.IdentificadorLegivel, recusadas);
 
         return new(
-            new IdentidadeDoProcessoDeclarada(identificacao.Nome, identificacao.OrigemCandidatos, identificador, tipo, unidade?.Cadastro),
+            new IdentidadeDoProcessoDeclarada(identificacao.Nome, identificacao.OrigemCandidatos, identificador, tipo, unidade?.Cadastro)
+            {
+                TipoDeAtoDeReferenciaDaAnalise = identificacao.TipoDeAtoDeReferenciaDaAnalise,
+            },
             localidade,
             algoritmo,
             recusadas);

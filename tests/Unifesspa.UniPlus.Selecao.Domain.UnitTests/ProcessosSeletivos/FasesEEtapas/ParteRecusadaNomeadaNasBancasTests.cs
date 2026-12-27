@@ -22,6 +22,17 @@ public sealed class ParteRecusadaNomeadaNasBancasTests
     private static readonly CorretoresDasEtapas NenhumLido = new(new Dictionary<ReferenciaRegra, CorretoresDaRegra>());
 
     [Theory]
+    [InlineData("cronograma_quem_avaliou_com_impedimento")]
+    [InlineData("cronograma_quem_avaliou_com_outra_banca")]
+    public void Item_ComRecursoRecusadoEBancasLegiveis_ContinuaDeterminado(string codigo)
+    {
+        ApoioDaSegundaInstancia.Cenario cenario = ApoioDaSegundaInstancia.Montar([ApoioDaSegundaInstancia.FaseQueAdmite()], [], "fases[0].regraRecurso");
+        ItemConformidade item = ConferenciaDasBancas.Itens(null, cenario.Cronograma, cenario.Etapas, NenhumLido)
+            .Single(item => item.Codigo == codigo);
+        item.Ok.Should().BeTrue();
+    }
+
+    [Theory]
     [InlineData(null, "cronograma_homologacao_das_inscricoes_com_banca")]
     [InlineData(null, "cronograma_importacao_externa_com_banca_de_importacao_de_candidatos")]
     [InlineData(OrigemCandidatos.ImportacaoExterna, "cronograma_importacao_externa_com_banca_de_importacao_de_candidatos")]

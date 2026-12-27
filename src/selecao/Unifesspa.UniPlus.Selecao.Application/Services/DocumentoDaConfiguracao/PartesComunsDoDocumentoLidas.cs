@@ -16,7 +16,7 @@ using static LeituraDoJsonDoDocumento;
 /// </summary>
 internal static class PartesComunsDoDocumentoLidas
 {
-    internal static BancaNoDocumento Banca(int posicao, JsonObject banca) => new(
+    internal static BancaNoDocumento Banca(int posicao, JsonObject banca) => LerDeclaracoesDoRecurso(new(
         posicao,
         Texto(banca, "chave")!,
         Texto(banca, "tipoBancaCodigo")!,
@@ -28,8 +28,16 @@ internal static class PartesComunsDoDocumentoLidas
         banca["modalidadesDaConvocacao"] is JsonArray ? Textos(banca, "modalidadesDaConvocacao") : null,
         banca["itensDeConferencia"] is JsonArray ? [.. Itens(banca, "itensDeConferencia").Select(static item => ItemDeConferencia(item.Item))] : null,
         DeclaracoesDaBancaLidas.Sessao(banca),
-        DeclaracoesDaBancaLidas.Liberacao(banca),
-        Valor<bool>(banca, "impedeQuemAvaliouDeJulgarORecurso"));
+        DeclaracoesDaBancaLidas.Liberacao(banca)), banca);
+
+    private static BancaNoDocumento LerDeclaracoesDoRecurso(BancaNoDocumento declaracao, JsonObject banca) => declaracao with
+    {
+        ImpedeQuemAvaliouDeJulgarORecurso = Valor<bool>(banca, "impedeQuemAvaliouDeJulgarORecurso"),
+        CriterioDeAtribuicaoDoRecurso = Texto(banca, "criterioDeAtribuicaoDoRecurso"),
+        PresidenciaPodeRedesignarAnalise = Valor<bool>(banca, "presidenciaPodeRedesignarAnalise"),
+        PresidenciaPodeRedesignarRecurso = Valor<bool>(banca, "presidenciaPodeRedesignarRecurso"),
+        BancaQueJulgaORecurso = Texto(banca, "bancaQueJulgaORecurso"),
+    };
 
     private static ItemDeConferenciaDeclarado ItemDeConferencia(JsonObject item) => new(
         Texto(item, "chave"), Texto(item, "texto"), ExigenciasDoDocumentoLidas.CondicoesOuNulas(item["condicoes"]));

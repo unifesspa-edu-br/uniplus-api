@@ -28,6 +28,23 @@ using Unifesspa.UniPlus.Selecao.Domain.Errors;
 /// </remarks>
 public sealed class ConferenciaDoTipoDeAto(ITipoAtoPublicadoReader reader)
 {
+    internal async Task<IReadOnlyList<FieldError>> RecusasDaReferenciaAsync(
+        string? referencia, string? tipoDaAbertura, DateOnly dia, string campo, CancellationToken cancellationToken)
+    {
+        if (referencia is null) return [];
+        Result<TipoAtoPublicadoView> vigente = await VigenteAsync(referencia, dia, cancellationToken).ConfigureAwait(false);
+        if (vigente.IsFailure) return [.. vigente.Errors.Select(erro => erro with { Field = campo })];
+        return RecusasDaReferenciaVigente(referencia, tipoDaAbertura, vigente.Value!, campo);
+    }
+
+    internal static IReadOnlyList<FieldError> RecusasDaReferenciaVigente(
+        string referencia, string? tipoDaAbertura, TipoAtoPublicadoView vigente, string campo)
+    {
+        if (!vigente.CongelaConfiguracao || tipoDaAbertura is null || referencia == tipoDaAbertura) return [];
+        return [new FieldError(campo, new DomainError(ProcessoSeletivoErrorCodes.TipoDeReferenciaCongelanteDiferente,
+            "O tipo de ato de referência que congela a configuração deve ser o mesmo do ato de abertura."))];
+    }
+
     internal async Task<Result<TipoAtoPublicadoView>> CongelaConfiguracaoAsync(
         string tipoAtoCodigo,
         DateOnly diaDaPublicacao,

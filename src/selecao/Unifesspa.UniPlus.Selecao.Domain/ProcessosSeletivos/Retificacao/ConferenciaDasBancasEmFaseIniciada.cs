@@ -82,6 +82,7 @@ public static class ConferenciaDasBancasEmFaseIniciada
         AssuntoDaBancaMantida.RegraDeDeliberacao => "a regra de deliberação da banca não muda",
         AssuntoDaBancaMantida.ItensDeConferencia => "os itens de conferência da banca não mudam",
         AssuntoDaBancaMantida.ImpedimentoDeQuemAvaliou => "a declaração de impedimento de quem avaliou na banca não muda",
+        AssuntoDaBancaMantida.DeclaracoesDoRecurso => "a declaração da banca sobre o recurso não muda",
         _ => throw new ArgumentOutOfRangeException(nameof(assunto)),
     };
 

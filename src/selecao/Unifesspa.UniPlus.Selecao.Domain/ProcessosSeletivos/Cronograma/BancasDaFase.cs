@@ -15,6 +15,10 @@ public sealed record BancasDaFase
                 CandidatosAtendidos = [.. bancas[banca.Posicao].CandidatosAtendidos.Select(static categoria => categoria.Codigo)],
                 Chave = bancas[banca.Posicao].Chave,
                 Id = bancas[banca.Posicao].Id,
+                CriterioDeAtribuicaoDoRecurso = bancas[banca.Posicao].Distribuicao.CriterioDeAtribuicaoDoRecurso,
+                ImpedeQuemAvaliouDeJulgarORecurso = bancas[banca.Posicao].ImpedeQuemAvaliouDeJulgarORecurso,
+                PresidenciaPodeRedesignarRecurso = bancas[banca.Posicao].PresidenciaPodeRedesignarRecurso,
+                BancaQueJulgaORecurso = bancas[banca.Posicao].BancaQueJulgaORecurso,
             })];
 
         IReadOnlySet<TipoDeBanca> recusados = CandidatosAtendidosPelasBancas.TiposRecusados(bancas);

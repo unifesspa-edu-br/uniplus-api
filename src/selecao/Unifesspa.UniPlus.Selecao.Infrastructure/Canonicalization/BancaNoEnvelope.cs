@@ -36,14 +36,25 @@ internal sealed record BancaLida(ChaveLocal Chave, Guid Id, int PosicaoNoTipo, T
     private static DeclaracoesOpcionaisDaBancaLidas LerDeclaracoesOpcionais(LeitorEnvelope leitor, JsonObject item, string path) =>
         VersoesDoEnvelope.GuardaAsDeclaracoesDaVersao0060(leitor.SchemaVersion) && !leitor.Falhou
             ? new(LerDistribuicao(leitor, item, path), SessaoELiberacaoDaBancaNoEnvelope.Ler(leitor, item, path), ConferenciaDaBancaNoEnvelope.Ler(leitor, item, path), ImpedimentoDeQuemAvaliouNoEnvelope.Ler(leitor, item, path))
+            {
+                PresidenciaPodeRedesignarAnalise = LerBooleanoNovo(leitor, item, path, "presidenciaPodeRedesignarAnalise"),
+                PresidenciaPodeRedesignarRecurso = LerBooleanoNovo(leitor, item, path, "presidenciaPodeRedesignarRecurso"),
+                BancaQueJulgaORecurso = VersoesDoEnvelope.GuardaAsDeclaracoesDaVersao0068(leitor.SchemaVersion) ? leitor.CodigoDeContratoOpcional<BancaQueJulgaORecurso>(item, "bancaQueJulgaORecurso", path) : null,
+            }
             : DeclaracoesOpcionaisDaBancaLidas.Ausentes;
+
+    private static bool? LerBooleanoNovo(LeitorEnvelope leitor, JsonObject item, string path, string chave) =>
+        !VersoesDoEnvelope.GuardaAsDeclaracoesDaVersao0068(leitor.SchemaVersion) || leitor.Falhou || item[chave] is null ? null : leitor.Booleano(item, chave, path);
 
     private static DistribuicaoDosCadastrosDaBanca LerDistribuicao(LeitorEnvelope leitor, JsonObject item, string path)
     {
         int? limite = leitor.InteiroOpcional(item, "limiteDeCadastrosPorAvaliador", path);
         FormaDeAtribuicaoAosAvaliadores? forma = leitor.CodigoDeContratoOpcional<FormaDeAtribuicaoAosAvaliadores>(item, "formaDeAtribuicaoAosAvaliadores", path);
         if (leitor.Falhou) return DistribuicaoDosCadastrosDaBanca.NaoDeclarada;
-        Result<DistribuicaoDosCadastrosDaBanca> resultado = DistribuicaoDosCadastrosDaBanca.Criar(limite, forma?.Codigo(), path);
+        CriterioDeAtribuicaoDoRecurso? criterio = VersoesDoEnvelope.GuardaAsDeclaracoesDaVersao0068(leitor.SchemaVersion)
+            ? leitor.CodigoDeContratoOpcional<CriterioDeAtribuicaoDoRecurso>(item, "criterioDeAtribuicaoDoRecurso", path) : null;
+        if (leitor.Falhou) return DistribuicaoDosCadastrosDaBanca.NaoDeclarada;
+        Result<DistribuicaoDosCadastrosDaBanca> resultado = DistribuicaoDosCadastrosDaBanca.Criar(limite, forma?.Codigo(), path, criterio?.Codigo());
         if (resultado.Value is { } distribuicao) return distribuicao;
         FieldError erro = resultado.Errors[0];
         return leitor.Malformado<DistribuicaoDosCadastrosDaBanca>($"{path}.{erro.Field}", erro.Error.Message);
@@ -62,8 +73,16 @@ internal sealed record BancaLida(ChaveLocal Chave, Guid Id, int PosicaoNoTipo, T
 /// <summary>As declarações opcionais da banca como o envelope as guarda: a distribuição dos cadastros, a sessão, a liberação da declaração de participação, as modalidades atendidas e os itens de conferência.</summary>
 internal readonly record struct DeclaracoesOpcionaisDaBancaLidas(DistribuicaoDosCadastrosDaBanca Distribuicao, SessaoELiberacaoDaBanca SessaoELiberacao, ConferenciaDaBancaLida Conferencia, bool? ImpedeQuemAvaliouDeJulgarORecurso)
 {
+    internal bool? PresidenciaPodeRedesignarAnalise { get; init; }
+    internal bool? PresidenciaPodeRedesignarRecurso { get; init; }
+    internal BancaQueJulgaORecurso? BancaQueJulgaORecurso { get; init; }
     internal static DeclaracoesOpcionaisDaBancaLidas Ausentes => new(DistribuicaoDosCadastrosDaBanca.NaoDeclarada, new(null, null), ConferenciaDaBancaLida.Ausente, null);
 
     internal DeclaracoesOpcionaisDaBanca ParaBanca() => new(
-        Distribuicao, SessaoELiberacao, Conferencia.Modalidades.Declaradas, Conferencia.Itens, ImpedeQuemAvaliouDeJulgarORecurso);
+        Distribuicao, SessaoELiberacao, Conferencia.Modalidades.Declaradas, Conferencia.Itens, ImpedeQuemAvaliouDeJulgarORecurso)
+    {
+        PresidenciaPodeRedesignarAnalise = PresidenciaPodeRedesignarAnalise,
+        PresidenciaPodeRedesignarRecurso = PresidenciaPodeRedesignarRecurso,
+        BancaQueJulgaORecurso = BancaQueJulgaORecurso,
+    };
 }

@@ -57,7 +57,18 @@ internal sealed class EstadoDosProcessos(Dictionary<string, string[]> tabelas)
         foreach (string tabela in Tabelas)
             atual._tabelas[tabela].Should().Equal(_tabelas[tabela], $"os dados de {tabela} devem permanecer iguais");
         (await banco.ContarAsync(ConsultaDosAtosComMarcaDeContextoErrada)).Should().Be(0, "a marca do ato original deve ser calculada para os atos existentes");
+        (await banco.ContarAsync(ConsultaDasNovasColunasPreenchidas)).Should().Be(0, "as novas colunas devem permanecer nulas");
     }
+
+    private const string ConsultaDasNovasColunasPreenchidas = """
+        SELECT (SELECT count(*) FROM selecao.processos_seletivos WHERE tipo_ato_referencia_analise IS NOT NULL)
+            + (SELECT count(*) FROM selecao.bancas_requeridas WHERE criterio_atribuicao_do_recurso IS NOT NULL
+                OR presidencia_pode_redesignar_analise IS NOT NULL OR presidencia_pode_redesignar_recurso IS NOT NULL
+                OR banca_que_julga_o_recurso IS NOT NULL)
+            + (SELECT count(*) FROM selecao.bancas_da_etapa WHERE criterio_atribuicao_do_recurso IS NOT NULL
+                OR presidencia_pode_redesignar_analise IS NOT NULL OR presidencia_pode_redesignar_recurso IS NOT NULL
+                OR banca_que_julga_o_recurso IS NOT NULL)
+        """;
 
     private const string ConsultaDosAtosComMarcaDeContextoErrada = """
         SELECT count(*) FROM selecao.atos_do_processo
@@ -70,7 +81,8 @@ internal sealed class EstadoDosProcessos(Dictionary<string, string[]> tabelas)
             'forma_da_sessao', 'forma_de_atribuicao', 'limite_de_cadastros_por_avaliador', 'local_da_sessao',
             'maximo_de_integrantes', 'minimo_de_integrantes', 'tem_vice_presidente',
             'tipo_documento_do_termo_codigo', 'tipo_documento_do_termo_origem_id',
-            'impede_quem_avaliou_de_julgar_o_recurso']
+            'impede_quem_avaliou_de_julgar_o_recurso', 'criterio_atribuicao_do_recurso',
+            'presidencia_pode_redesignar_analise', 'presidencia_pode_redesignar_recurso', 'banca_que_julga_o_recurso']
         """;
 
     private static Task<string[]> LerTabelaAsync(BancoParadoNaMigrationAnterior banco, string tabela)
@@ -78,6 +90,7 @@ internal sealed class EstadoDosProcessos(Dictionary<string, string[]> tabelas)
         string linha = tabela switch
         {
             "bancas_requeridas" or "bancas_da_etapa" => $"to_jsonb(linha) - {ColunasNovasDasBancas}",
+            "processos_seletivos" => "to_jsonb(linha) - 'tipo_ato_referencia_analise'",
             "atos_do_processo" => "to_jsonb(linha) - 'aceita_identidade_com_contexto'",
             _ => "to_jsonb(linha)",
         };

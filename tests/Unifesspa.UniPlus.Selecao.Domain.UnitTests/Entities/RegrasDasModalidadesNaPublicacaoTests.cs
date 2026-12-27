@@ -156,7 +156,7 @@ public sealed class RegrasDasModalidadesNaPublicacaoTests
             Modalidade("AC", NaturezaLegalModalidade.Ampla, PredicadoDnf.SemClausula),
             Modalidade("LI_EP", NaturezaLegalModalidade.CotaReservada, Exige((OpcaoPelasCotasDaLei.Dado, true))));
 
-        processo.DerivacoesEfetivas().Should().Contain(d => d.CodigoDado == OrigemEscolar.DadoEgresso);
+        processo.Declaracao().DerivacoesEfetivas().Should().Contain(d => d.CodigoDado == OrigemEscolar.DadoEgresso);
         Item(processo, "derivacao_dados_citados_inexistentes").Ok.Should().BeTrue(
             "a regra do sistema que a oferta supre não é configuração do processo, e o candidato chega com a modalidade");
     }

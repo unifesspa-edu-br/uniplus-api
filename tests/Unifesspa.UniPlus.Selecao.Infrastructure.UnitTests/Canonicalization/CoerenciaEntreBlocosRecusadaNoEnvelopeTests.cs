@@ -120,6 +120,7 @@ public sealed class CoerenciaEntreBlocosRecusadaNoEnvelopeTests
     private static VersaoConfiguracao VersaoComTermo(JsonObject documento, EntradaCanonicalizacao entrada, SnapshotCanonico versaoPublicada, bool retificacao, string? schemaVersion = null)
     {
         Guid ato = Guid.NewGuid();
+        if (schemaVersion == "0.0.65") ApoioDasBancasCitadasNoEnvelope.RetirarDeclaracoesDaVersao0068(documento);
         if (retificacao)
             documento["retificacao"] = new JsonObject { ["editalRetificadoId"] = ato, ["motivo"] = "Correção", ["ciclosNovos"] = new JsonArray() };
         byte[] bytes = PerfilCanonicoV1.Instancia.Serializar(documento);

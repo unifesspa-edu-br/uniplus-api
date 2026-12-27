@@ -108,6 +108,26 @@
       "description": "Opcional. Ausente, o autor não declarou. True e false são declarações do autor e a exportação as devolve. Só true ativa o impedimento. A declaração só tem efeito na banca que julga recurso de primeira instância. No PUT integral, omitir retira a declaração.",
       "type": "boolean"
     },
+    "criterioDeAtribuicaoDoRecurso": {
+      "title": "Critério de atribuição do recurso",
+      "description": "Quem recebe o recurso quando uma só pessoa decide. Ausente significa não declarado.",
+      "enum": ["QUEM_AVALIOU", "SOMENTE_OUTRO_AVALIADOR", "SEM_PREFERENCIA", null]
+    },
+    "presidenciaPodeRedesignarAnalise": {
+      "title": "Redesignação da análise pela presidência",
+      "description": "Indica se a presidência pode redesignar uma análise que já está com alguém. Designar uma análise livre é sempre permitido. Ausente significa não declarado.",
+      "type": ["boolean", "null"]
+    },
+    "presidenciaPodeRedesignarRecurso": {
+      "title": "Redesignação do recurso pela presidência",
+      "description": "Indica se a presidência pode redesignar um recurso que já está com alguém. Designar um recurso livre é sempre permitido. Ausente significa não declarado.",
+      "type": ["boolean", "null"]
+    },
+    "bancaQueJulgaORecurso": {
+      "title": "Banca que julga o recurso",
+      "description": "Na banca que avalia, indica quem julga o recurso contra sua decisão. Ausente significa não declarado; versões publicadas seguem como hoje. Quando há banca somente de recurso para a análise, ela julga e este campo não é declarado. A quantidade de bancas é cadastro e não é exigida no edital. A regra independe do tipo da análise.",
+      "enum": ["PROPRIA_BANCA", "OUTRA_BANCA_DA_ANALISE", null]
+    },
     "formaDaSessao": {
       "title": "Forma da sessão",
       "description": "Como a banca faz a sessão; ausente quando não declarada. Na sessão presencial informe só o local; na videoconferência, só o endereço institucional HTTPS. Omitir o bloco retira a declaração.",
