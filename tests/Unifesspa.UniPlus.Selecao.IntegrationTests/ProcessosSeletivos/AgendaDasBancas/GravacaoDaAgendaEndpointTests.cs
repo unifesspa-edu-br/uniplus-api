@@ -104,8 +104,8 @@ public sealed class GravacaoDaAgendaEndpointTests(CascadingFixture fixture, Apis
         await ConferirRecusaAsync(resposta, HttpStatusCode.NotFound, "uniplus.selecao.sessao_da_banca.nao_encontrada");
     }
 
-    [Fact(DisplayName = "A gravação de quem agenda e indica fica no registro como agendamento, e não como indicação")]
-    public async Task Agendar_QuemAgendaEIndica_RegistraAPermissaoDeAgendar()
+    [Fact(DisplayName = "A gravação de quem agenda fica no registro como agendamento")]
+    public async Task Agendar_QuemSoAgenda_RegistraAPermissaoDeAgendar()
     {
         await using AgendaPelaRotaDeTeste agenda = await CriarComQuemAgendaAsync();
 
@@ -120,7 +120,7 @@ public sealed class GravacaoDaAgendaEndpointTests(CascadingFixture fixture, Apis
     private async Task<AgendaPelaRotaDeTeste> CriarComQuemAgendaAsync()
     {
         AgendaPelaRotaDeTeste agenda = await CriarAsync(apis, fixture);
-        await agenda.ConcederAsync(PermissaoSelecao.SessoesDaBancaAgendar, PermissaoSelecao.BancasIndicar);
+        await agenda.ConcederAsync(PermissaoSelecao.SessoesDaBancaAgendar);
         return agenda;
     }
 

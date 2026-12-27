@@ -117,20 +117,19 @@ public sealed class ListarSessoesDaBancaQueryHandlerTests
         ConferirRegistroAntesDaLeitura(cenario, vigentes);
     }
 
-    [Fact(DisplayName = "Quem agenda pela unidade e está designado à banca recebe o nome e as ações, com o acesso registrado pela banca")]
-    public async Task Handle_DaUnidadeEDaBanca_TrazONomeEAsAcoes()
+    [Fact(DisplayName = "Quem agenda pela unidade recebe o nome e as ações, com o acesso registrado pela permissão de agendar")]
+    public async Task Handle_PelaUnidade_TrazONomeEAsAcoes()
     {
-        CenarioDasConsultasDaAgenda cenario = new(PermissaoSelecao.SessoesDaBancaAgendar, outras: PermissaoSelecao.SessoesDaBancaConsultar);
+        CenarioDasConsultasDaAgenda cenario = new(PermissaoSelecao.SessoesDaBancaAgendar);
         SessaoNaAgenda item = cenario.Sessao(CenarioDaAgendaDeTeste.Presencial, ("2027000001", true));
         cenario.Mostrar(item);
-        cenario.LerPor(PermissaoSelecao.SessoesDaBancaConsultar);
         Guid inscricaoId = item.Participacoes[0].InscricaoId;
 
         SessaoAgendadaDto sessao = (await cenario.ListarAsync()).Itens.Single();
 
         sessao.Participantes.Single().Nome.Should().Be(CenarioDasConsultasDaAgenda.NomeDe(inscricaoId));
         sessao.Acoes.Should().NotBeNull();
-        await cenario.ConferirRegistroPorAsync(PermissaoSelecao.SessoesDaBancaConsultar.Codigo, ResourceTiposSelecao.Inscricao, true, inscricaoId);
+        await cenario.ConferirRegistroPorAsync(PermissaoSelecao.SessoesDaBancaAgendar.Codigo, ResourceTiposSelecao.Inscricao, true, inscricaoId);
     }
 
     [Fact]

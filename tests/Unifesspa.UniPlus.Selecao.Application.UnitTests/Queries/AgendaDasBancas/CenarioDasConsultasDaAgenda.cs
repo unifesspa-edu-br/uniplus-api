@@ -50,19 +50,12 @@ internal sealed class CenarioDasConsultasDaAgenda
 
     internal CenarioDaAgendaDeTeste Agenda { get; }
     internal CenarioDasPresencas Presencas { get; }
-    internal AcessoAAgendaDasBancas Acesso { get; private set; }
+    internal AcessoAAgendaDasBancas Acesso { get; }
     internal IAgendaDasBancasReader Reader { get; } = Substitute.For<IAgendaDasBancasReader>();
     internal IIntegracaoDasSalas Integracao { get; } = Substitute.For<IIntegracaoDasSalas>();
     internal ICadastrosDaBancaReader Cadastros { get; } = Substitute.For<ICadastrosDaBancaReader>();
     internal IIdentificacaoDasInscricoes Identificacao { get; } = Substitute.For<IIdentificacaoDasInscricoes>();
     internal IVerificadorDeAcesso Verificador => _acesso.Verificador;
-
-    /// <summary>Quem lê quem está na banca passa a ser a permissão dada, como o filtro faz com quem entrou só para marcar.</summary>
-    internal void LerPor(PermissaoSelecao permissao) => Acesso = Acesso with
-    {
-        DecisaoDaLeitura = (DecisaoPermitida)_acesso.Decidir(
-            permissao.Requisito, Agenda.Ato.Recurso(Agenda.Banca.ProcessoSeletivoId, permissao.Requisito.Sensibilidade).Value!),
-    };
 
     /// <summary>O nome de exibição que a leitura dos nomes devolve para a inscrição.</summary>
     internal static string NomeDe(Guid inscricaoId) => $"Pessoa de Exemplo {inscricaoId:N}";

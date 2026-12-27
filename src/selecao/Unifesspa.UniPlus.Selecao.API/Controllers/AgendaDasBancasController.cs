@@ -36,7 +36,7 @@ public sealed class AgendaDasBancasController(IQueryBus queryBus, IDomainErrorMa
             .ConfigureAwait(false));
 
     /// <summary>
-    /// Lista as sessões da banca, por início, para quem está designado à banca ou agenda pela unidade e indica a banca das pessoas convocadas.
+    /// Lista as sessões da banca, por início.
     /// O que se pode fazer com cada uma só vem para quem pode agendar.
     /// </summary>
     [HttpGet("sessoes")]
@@ -62,8 +62,7 @@ public sealed class AgendaDasBancasController(IQueryBus queryBus, IDomainErrorMa
         return await this.OkPaginatedAsync(pagina.Itens, pagina.Anterior, pagina.Proximo, page, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>Lista as convocações encaminhadas à banca que ainda não têm sessão, por número da inscrição; só para quem pode agendar e,
-    /// além disso, está designado à banca ou indica a banca das pessoas convocadas.</summary>
+    /// <summary>Lista as convocações encaminhadas à banca que ainda não têm sessão, por número da inscrição; só para quem pode agendar.</summary>
     [HttpGet("convocacoes-sem-sessao")]
     [EndpointName("ListarConvocacoesSemSessaoDaBanca")]
     [ExigeAgendaDasBancas(PermissaoSelecao.SessoesDaBancaConduzir, PermissaoSelecao.SessoesDaBancaAgendar)]

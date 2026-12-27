@@ -442,7 +442,7 @@ public enum PermissaoSelecao
     [Permissao(
         "selecao:sessoes-da-banca:agendar",
         "Agendar as sessões das bancas",
-        "Marca e altera as sessões em que as bancas recebem as pessoas convocadas, na unidade que cuida das bancas. Sozinha, não abre a agenda de nenhuma banca: é preciso também estar designado à banca ou ter a permissão de indicar a banca das pessoas convocadas, porque a agenda mostra quem está em cada banca. Não abre os links das salas.",
+        "Marca e altera as sessões em que as bancas recebem as pessoas convocadas, escolhe quem participa de cada uma e vê o número de inscrição e o nome de quem tem e de quem não tem sessão, na unidade que cuida das bancas. Não abre os links das salas.",
         ClassificacaoDeProtecao.Sensivel,
         BaseLegal = "Lei nº 13.709/2018 (LGPD), art. 11, II, a",
         EscopoNaBanca = EscopoNaBanca.Etapa)]

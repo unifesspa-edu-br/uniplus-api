@@ -12,6 +12,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.Rascunhos;
 
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.AgendaDasBancas.AgendaDasBancasNoBancoDeTeste;
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.AtribuicaoDosCadastros.DisputaDeCadastrosDeTeste;
@@ -19,6 +20,37 @@ using static Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.Atrib
 /// <summary>Duas pessoas mudam a agenda ao mesmo tempo: a segunda espera a primeira e decide pelo que ela gravou.</summary>
 public sealed class AgendaConcorrenteTests(ProcessoSeletivoDbFixture fixture) : IClassFixture<ProcessoSeletivoDbFixture>
 {
+    [Fact]
+    public async Task Agendar_PermissaoRetiradaDuranteAEspera_RecusaSemGravar()
+    {
+        await using AgendaDasBancasNoBancoDeTeste cenario = await CriarAsync(fixture);
+        ParticipantePedido pessoa = await cenario.NovaPessoaAsync();
+        Result<SessaoDaBancaGravadaDto> resultado = await AgendarComPermissaoRetiradaAsync(cenario, pessoa);
+
+        ConferirRecusas(resultado, (null, AtoDaBancaErrorCodes.DesignacaoMudou));
+        resultado.Errors.Single().Error.Message.Should().Be("O seu acesso a esta banca mudou antes de a operação ser registrada.");
+        (await cenario.ParticipacoesAsync(pessoa)).Should().BeEmpty();
+        (await cenario.Contexto.SessoesDaBanca.AsNoTracking().CountAsync(s => s.BancaId == cenario.Banca.BancaId)).Should().Be(0);
+    }
+
+    private async Task<Result<SessaoDaBancaGravadaDto>> AgendarComPermissaoRetiradaAsync(
+        AgendaDasBancasNoBancoDeTeste cenario, ParticipantePedido pessoa)
+    {
+        await using TransacaoQueRetemBloqueios retida = await TransacaoQueRetemBloqueios.IniciarAsync(fixture);
+        await using TransacaoQueRetemBloqueios espera = await TransacaoQueRetemBloqueios.IniciarAsync(fixture);
+        await ApoioDoBloqueioDaBanca.Repositorio(retida, ApoioDoBloqueioDaBanca.EsperaMaxima)
+            .TravarParaRetiradaAsync([cenario.Banca.BancaId], CancellationToken.None);
+        ComandosDaAgendaNaTransacao comandos = new(espera, cenario);
+        Task<Result<SessaoDaBancaGravadaDto>> pedido = comandos.AgendarAsync(Presencial, pessoa);
+        await ApoioDoBloqueioDaBanca.AguardarBloqueioAsync(fixture.ConnectionString, espera.Contexto,
+            pidBloqueador: ApoioDoBloqueioDaBanca.PidDoBackend(retida.Contexto));
+        comandos.RetirarPermissaoDeAgendar();
+        await retida.ConfirmarAsync();
+        Result<SessaoDaBancaGravadaDto> resultado = await pedido.WaitAsync(ApoioDoBloqueioDaBanca.EsperaMaxima);
+        await espera.ConfirmarAsync();
+        return resultado;
+    }
+
     [Fact]
     public async Task Agendar_AMesmaPessoaAoMesmoTempo_SoAPrimeiraSessaoVale()
     {
@@ -80,20 +112,16 @@ public sealed class AgendaConcorrenteTests(ProcessoSeletivoDbFixture fixture) : 
         await ConferirRevogacaoAsync(static async (cenario, comandos, sessao) => await comandos.IncluirAsync(sessao, 1, await cenario.NovaPessoaAsync()));
     }
 
-    [Fact(DisplayName = "Quem agenda pela unidade e lê a banca pela designação não grava se ela é revogada enquanto o pedido espera")]
-    public async Task Gravar_AgendaComDesignacaoRevogadaDuranteAEspera_Recusa()
+    [Fact(DisplayName = "Quem agenda pela unidade grava mesmo depois da revogação da designação")]
+    public async Task Gravar_AgendaComDesignacaoRevogada_Grava()
     {
-        await ConferirRevogacaoAsync(static async (cenario, comandos, _) => await comandos.AgendarAsync(Presencial, await cenario.NovaPessoaAsync()),
-            agendaPelaUnidade: true);
-        await ConferirRevogacaoAsync(static (_, comandos, sessao) => comandos.AlterarAsync(sessao, 1, Presencial with { Local = "Sala 4" }),
-            agendaPelaUnidade: true);
-        await ConferirRevogacaoAsync(static async (cenario, comandos, sessao) => await comandos.IncluirAsync(sessao, 1, await cenario.NovaPessoaAsync()),
-            agendaPelaUnidade: true);
+        await ConferirGravacaoDaUnidadeAsync(static async (cenario, comandos, _) => await comandos.AgendarAsync(Presencial, await cenario.NovaPessoaAsync()));
+        await ConferirGravacaoDaUnidadeAsync(static (_, comandos, sessao) => comandos.AlterarAsync(sessao, 1, Presencial with { Local = "Sala 4" }));
+        await ConferirGravacaoDaUnidadeAsync(static async (cenario, comandos, sessao) => await comandos.IncluirAsync(sessao, 1, await cenario.NovaPessoaAsync()));
     }
 
     private async Task ConferirRevogacaoAsync(
-        Func<AgendaDasBancasNoBancoDeTeste, ComandosDaAgendaNaTransacao, Guid, Task<Result<SessaoDaBancaGravadaDto>>> gravar,
-        bool agendaPelaUnidade = false)
+        Func<AgendaDasBancasNoBancoDeTeste, ComandosDaAgendaNaTransacao, Guid, Task<Result<SessaoDaBancaGravadaDto>>> gravar)
     {
         await using AgendaDasBancasNoBancoDeTeste cenario = await CriarAsync(fixture);
         PessoaDaBanca presidencia = new("emissor", "presidencia-da-etapa");
@@ -103,12 +131,27 @@ public sealed class AgendaConcorrenteTests(ProcessoSeletivoDbFixture fixture) : 
         Result<SessaoDaBancaGravadaDto> gravacao = await DisputarAsync(fixture,
             async transacao => (await ApoioDoBloqueioDaBanca.RevogarAsync(transacao, cenario.Designacoes, cenario.Vinculos, designacao.Id, TimeProvider.System))
                 .IsSuccess.Should().BeTrue(),
-            transacao => gravar(cenario, agendaPelaUnidade
-                ? new(transacao, cenario, quemConsulta: presidencia) : new(transacao, cenario, presidencia), sessao));
+            transacao => gravar(cenario, new(transacao, cenario, presidencia), sessao));
 
         ConferirRecusas(gravacao, (null, AtoDaBancaErrorCodes.DesignacaoMudou));
         (await cenario.Contexto.SessoesDaBanca.AsNoTracking().Where(gravada => gravada.BancaId == cenario.Banca.BancaId)
             .Select(gravada => gravada.VersaoDaSessao).ToListAsync()).Should().Equal(1);
+    }
+
+    private async Task ConferirGravacaoDaUnidadeAsync(
+        Func<AgendaDasBancasNoBancoDeTeste, ComandosDaAgendaNaTransacao, Guid, Task<Result<SessaoDaBancaGravadaDto>>> gravar)
+    {
+        await using AgendaDasBancasNoBancoDeTeste cenario = await CriarAsync(fixture);
+        PessoaDaBanca presidencia = new("emissor", "presidencia-da-etapa");
+        DesignacaoNaBanca designacao = await cenario.Designacoes.DesignarAsync(cenario.Vinculos, presidencia, FuncaoNaBanca.Presidencia);
+        (Guid sessao, _) = await cenario.AgendarAsync(Presencial, await cenario.NovaPessoaAsync());
+        await using TransacaoQueRetemBloqueios transacao = await TransacaoQueRetemBloqueios.IniciarAsync(fixture);
+        (await ApoioDoBloqueioDaBanca.RevogarAsync(transacao, cenario.Designacoes, cenario.Vinculos, designacao.Id, TimeProvider.System))
+            .IsSuccess.Should().BeTrue();
+        await transacao.ConfirmarAsync();
+        await using TransacaoQueRetemBloqueios gravacao = await TransacaoQueRetemBloqueios.IniciarAsync(fixture);
+        (await gravar(cenario, new(gravacao, cenario, quemConsulta: presidencia), sessao)).IsSuccess.Should().BeTrue();
+        await gravacao.ConfirmarAsync();
     }
 
     private Task<Result<SessaoDaBancaGravadaDto>> DisputarEntreComandosAsync(AgendaDasBancasNoBancoDeTeste cenario,

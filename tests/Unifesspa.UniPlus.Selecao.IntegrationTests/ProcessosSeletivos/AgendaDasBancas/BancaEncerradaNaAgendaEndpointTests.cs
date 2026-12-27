@@ -23,7 +23,7 @@ public sealed class BancaEncerradaNaAgendaEndpointTests(CascadingFixture fixture
     private const string BancaEncerrada = "uniplus.selecao.cadastro_de_bancas.banca_encerrada";
 
     [Theory(DisplayName = "A banca com sessão marcada e pessoa sem resultado não se encerra")]
-    [InlineData("indica")]
+    [InlineData("unidade")]
     [InlineData("designada")]
     public async Task Encerrar_ComSessaoMarcadaEPessoaSemResultado_Recusa(string situacao)
     {
@@ -38,7 +38,7 @@ public sealed class BancaEncerradaNaAgendaEndpointTests(CascadingFixture fixture
     }
 
     [Theory(DisplayName = "A banca encerrada não marca, não altera e não recebe pessoa na sessão")]
-    [InlineData("indica")]
+    [InlineData("unidade")]
     [InlineData("designada")]
     public async Task Gravar_BancaEncerrada_RecusaAsTres(string situacao)
     {
@@ -58,7 +58,7 @@ public sealed class BancaEncerradaNaAgendaEndpointTests(CascadingFixture fixture
     }
 
     [Theory(DisplayName = "A banca encerrada continua na lista de quem agenda, sem poder agendar, e as sessões não trazem ações")]
-    [InlineData("indica")]
+    [InlineData("unidade")]
     [InlineData("designada")]
     public async Task Consultar_BancaEncerrada_SemAcoes(string situacao)
     {
@@ -76,13 +76,9 @@ public sealed class BancaEncerradaNaAgendaEndpointTests(CascadingFixture fixture
     private async Task<AgendaPelaRotaDeTeste> CriarComQuemAgendaAsync(string situacao)
     {
         AgendaPelaRotaDeTeste agenda = await CriarAsync(apis, fixture);
-        if (situacao == "indica")
+        await agenda.ConcederAsync(PermissaoSelecao.SessoesDaBancaAgendar);
+        if (situacao == "designada")
         {
-            await agenda.ConcederAsync(PermissaoSelecao.SessoesDaBancaAgendar, PermissaoSelecao.BancasIndicar);
-        }
-        else
-        {
-            await agenda.ConcederAsync(PermissaoSelecao.SessoesDaBancaAgendar);
             await agenda.HabilitarParaConsultarAsync();
         }
         return agenda;

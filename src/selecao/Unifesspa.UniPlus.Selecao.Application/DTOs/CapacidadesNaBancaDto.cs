@@ -36,8 +36,7 @@ public sealed record CapacidadesNaBancaDto(
 {
     /// <summary>
     /// Bancas de etapa que marcam sessões com as pessoas convocadas e em cuja agenda a pessoa tem alguma permissão, na ordem das fases. A banca
-    /// em que ela não tem nenhuma não aparece. Quem só agenda pela unidade, sem estar designado à banca nem indicar a banca das
-    /// pessoas convocadas, não a vê aqui nem abre a agenda dela.
+    /// em que ela não tem nenhuma não aparece.
     /// </summary>
     public required IReadOnlyList<BancaComSessoesDto> BancasComSessoes { get; init; }
 }
@@ -48,8 +47,7 @@ public sealed record CapacidadesNaBancaDto(
 /// <param name="BancaId">Identificador da banca.</param>
 /// <param name="Nome">Citação da banca na configuração vigente.</param>
 /// <param name="PodeAgendar">
-/// Se a pessoa pode marcar e alterar as sessões: por conduzir a banca, ou por agendar pela unidade estando também designada a ela ou indicando a
-/// banca das pessoas convocadas; falso na banca encerrada.
+/// Se a pessoa pode marcar e alterar as sessões por conduzir a banca ou agendar pela unidade; falso na banca encerrada.
 /// </param>
 /// <param name="PodeAbrirLinks">Se a pessoa pode abrir os links das salas, por estar designada à banca.</param>
 /// <param name="Encerrada">Se a unidade encerrou a banca, que não aceita mais marcação, alteração nem inclusão de pessoa.</param>

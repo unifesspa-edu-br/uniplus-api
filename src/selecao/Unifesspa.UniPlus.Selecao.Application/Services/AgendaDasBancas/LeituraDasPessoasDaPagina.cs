@@ -36,7 +36,7 @@ public sealed class LeituraDasPessoasDaPagina(IVerificadorDeAcesso verificador, 
         DecisaoPermitida? daPresenca = await DecidirAsync(acesso, processoId, PermissaoSelecao.SessoesDaBancaRegistrarPresenca, cancellationToken).ConfigureAwait(false);
 
         // Um registro por inscrição, pela decisão do dado mais protegido que a linha mostra: a presença é dado sensível, e o nome, identificador.
-        await exibidas.RegistrarAsync(daPresenca ?? acesso.DecisaoDaLeitura, inscricoes, cancellationToken).ConfigureAwait(false);
+        await exibidas.RegistrarAsync(daPresenca ?? acesso.Decisao, inscricoes, cancellationToken).ConfigureAwait(false);
         return new(
             await NomesAsync(processoId, inscricoes, cancellationToken).ConfigureAwait(false),
             await reader.LerNumerosAsync(inscricoes, cancellationToken).ConfigureAwait(false),

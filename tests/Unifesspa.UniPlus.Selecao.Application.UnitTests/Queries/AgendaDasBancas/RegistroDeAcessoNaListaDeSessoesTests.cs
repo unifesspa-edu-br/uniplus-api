@@ -24,9 +24,9 @@ public sealed class RegistroDeAcessoNaListaDeSessoesTests
     [InlineData(Consultar, Registrar, Registrar, true, true)]
     [InlineData(Conduzir, Registrar, Registrar, true, true)]
     [InlineData(Consultar, null, Consultar, true, false)]
-    [InlineData(Agendar, Consultar, Consultar, true, false)]
+    [InlineData(Agendar, Consultar, Agendar, true, false)]
     [InlineData(Agendar, Registrar, Registrar, true, true)]
-    [InlineData(Agendar, null, Consultar, true, false)]
+    [InlineData(Agendar, null, Agendar, true, false)]
     public async Task Handle_InscricoesMostradas_RegistraCadaUmaUmaVez(
         PermissaoSelecao permissao, PermissaoSelecao? outra, PermissaoSelecao registrada, bool comNome, bool comPresenca)
     {
@@ -80,9 +80,7 @@ public sealed class RegistroDeAcessoNaListaDeSessoesTests
     private static (CenarioDasConsultasDaAgenda Cenario, SessaoNaAgenda[] Sessoes) Mostrar(PermissaoSelecao permissao, PermissaoSelecao? outra)
     {
         PermissaoSelecao[] outras = outra is { } tambem ? [tambem] : [];
-        if (permissao == Agendar && outra != Consultar) outras = [.. outras, Consultar];
         CenarioDasConsultasDaAgenda cenario = new(permissao, outras: outras);
-        if (permissao == Agendar) cenario.LerPor(Consultar);
         SessaoNaAgenda[] sessoes =
         [
             cenario.Sessao(CenarioDaAgendaDeTeste.Presencial, ("2027000001", true), ("2027000002", false)),

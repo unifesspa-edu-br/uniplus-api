@@ -19,8 +19,7 @@ using Unifesspa.UniPlus.Selecao.Domain.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
-/// <summary>Marcação e alteração das sessões de uma banca de etapa, por quem a conduz, ou pela unidade que cuida das bancas quando também
-/// está designado à banca ou indica a banca das pessoas convocadas, e registro da presença por quem a conduz.</summary>
+/// <summary>Marcação e alteração das sessões por quem conduz a banca ou agenda pela unidade, e registro da presença por quem a conduz.</summary>
 /// <remarks>As respostas trazem só o identificador e a versão da sessão: ficam guardadas para repetição, sem nova conferência de acesso.</remarks>
 [ApiController]
 [Authorize]

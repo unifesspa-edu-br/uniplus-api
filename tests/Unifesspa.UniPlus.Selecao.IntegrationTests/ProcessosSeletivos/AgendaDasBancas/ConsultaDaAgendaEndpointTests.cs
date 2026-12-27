@@ -26,7 +26,6 @@ public sealed class ConsultaDaAgendaEndpointTests(CascadingFixture fixture, Apis
     {
         await using AgendaPelaRotaDeTeste agenda = await CriarAsync(apis, fixture, porVideoconferencia: true);
         (ConvocacaoDaChamada convocacao, Guid id) = await AgendarComLinksAsync(agenda);
-        await agenda.ConcederAsync(PermissaoSelecao.BancasIndicar);
 
         JsonElement sessao = (await agenda.CorpoAsync(Sessoes, "sessao-da-banca")).EnumerateArray().Single();
 
@@ -98,10 +97,10 @@ public sealed class ConsultaDaAgendaEndpointTests(CascadingFixture fixture, Apis
         await agenda.CorpoAsync(Sessoes, "sessao-da-banca");
         await agenda.CorpoAsync(SemSessao, "convocacao-sem-sessao-da-banca");
 
-        string indicar = PermissaoSelecao.BancasIndicar.Codigo;
+        string agendar = PermissaoSelecao.SessoesDaBancaAgendar.Codigo;
         RegistroDecisaoAcesso[] deInscricao = [.. agenda.Registros.Where(static registro => registro.ResourceTipo == ResourceTiposSelecao.Inscricao)];
         deInscricao.Select(static registro => (registro.InscricaoId, registro.Permissao)).Should()
-            .Equal((comSessao.InscricaoId, indicar), (semSessao.InscricaoId, indicar));
+            .Equal((comSessao.InscricaoId, agendar), (semSessao.InscricaoId, agendar));
         JsonSerializer.Serialize(deInscricao).Should().NotContain(await NumeroAsync(agenda, comSessao)).And.NotContain(await NumeroAsync(agenda, semSessao));
     }
 
@@ -150,10 +149,10 @@ public sealed class ConsultaDaAgendaEndpointTests(CascadingFixture fixture, Apis
     }
 
     [Fact]
-    public async Task Capacidades_QuemAgendaEIndica_VeABancaSemPoderAbrirOsLinks()
+    public async Task Capacidades_QuemSoAgenda_VeABancaSemPoderAbrirOsLinks()
     {
         await using AgendaPelaRotaDeTeste agenda = await CriarAsync(apis, fixture);
-        await agenda.ConcederAsync(PermissaoSelecao.SessoesDaBancaAgendar, PermissaoSelecao.BancasIndicar);
+        await agenda.ConcederAsync(PermissaoSelecao.SessoesDaBancaAgendar);
 
         JsonElement banca = (await agenda.BancasComSessoesAsync()).Single();
 

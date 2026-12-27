@@ -126,13 +126,6 @@ internal sealed class CenarioDaAgendaDeTeste
     internal void EntrarPor(PermissaoSelecao permissao) => Acesso = new(Ato, (DecisaoPermitida)_permissoes.Decidir(
         permissao.Requisito, Ato.Recurso(Banca.ProcessoSeletivoId, permissao.Requisito.Sensibilidade).Value!));
 
-    /// <summary>Quem entrou só para marcar passa a ler quem está na banca pela permissão informada, como na segunda conferência da rota.</summary>
-    internal void LerPor(PermissaoSelecao permissao) => Acesso = Acesso with
-    {
-        DecisaoDaLeitura = (DecisaoPermitida)_permissoes.Decidir(
-            permissao.Requisito, Ato.Recurso(Banca.ProcessoSeletivoId, permissao.Requisito.Sensibilidade).Value!),
-    };
-
     /// <summary>Quem pede passa a estar designado à banca, com a permissão informada, sem ainda ter entrado por ela.</summary>
     internal void Conceder(PermissaoSelecao permissao) => _permissoes.DesignadaA(Banca.BancaId).Conceder(permissao);
 

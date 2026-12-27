@@ -101,13 +101,13 @@ public sealed class ResolvedorDoAtoDaAgendaDasBancasTests
         (await ConsultarAsync(acesso.Verificador)).Value!.Single().Nome.Should().Be(dadoPelaUnidade ?? citacao);
     }
 
-    [Fact(DisplayName = "Quem só agenda pela unidade, sem estar na banca nem indicá-la, não vê a banca")]
-    public async Task ConsultarAsync_SoComAgendar_OmiteABanca()
+    [Fact(DisplayName = "Quem só agenda pela unidade vê a banca e pode agendar")]
+    public async Task ConsultarAsync_SoComAgendar_PodeAgendar()
     {
         Publicar(comForma: true);
         DecisoesDeAcessoDeTeste acesso = new("servidora", PermissaoSelecao.SessoesDaBancaAgendar);
 
-        (await ConsultarAsync(acesso.Verificador)).Value.Should().BeEmpty();
+        (await ConsultarAsync(acesso.Verificador)).Value!.Single().PodeAgendar.Should().BeTrue();
     }
 
     [Fact(DisplayName = "Sem permissão, sem designação ou só com a permissão em outra unidade, a banca não aparece")]
