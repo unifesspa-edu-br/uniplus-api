@@ -4,7 +4,7 @@
   </PropertyGroup>
   <ItemGroup>
     <!-- Authentication -->
-    <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.12" />
+    <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.16" />
     <!--
       Microsoft.Bcl.Cryptography chega pelo JwtBearer via IdentityModel, que ainda pede a
       10.0.2, alcançada por GHSA-jhxf-6qff-p2jg. A referência direta, em Infrastructure.Core,
