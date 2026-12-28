@@ -7,6 +7,7 @@ using NSubstitute;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Publicacoes.Contracts;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
+using Unifesspa.UniPlus.Selecao.Application.Commands.AtosDoProcesso;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProdutosPrevistos;
 using Unifesspa.UniPlus.Selecao.Application.Services;
@@ -92,6 +93,7 @@ internal sealed class CenarioDosRecursosContraOsItens
                 new ListarProdutosPrevistosDoProcessoQuery(_publicacao.ProcessoId),
                 new CenarioDoAcessoAsPublicacoes(_publicacao.ProcessoId).QueAcompanhaOProcesso().Servico(),
                 _publicacao.Processos,
+                new CalculoDoPrazoDeRecurso(new ResolvedorFusoDeTeste()),
                 CancellationToken.None);
     }
 

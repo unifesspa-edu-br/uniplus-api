@@ -9,6 +9,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -146,17 +147,25 @@ internal static class ProjecaoDosProdutosPrevistos
             string? nomeDoTipo = Leitura.Vigente.TiposDeAto.GetValueOrDefault(produto.AtoCodigo)?.Nome ?? (ciclo.Publicacao ?? ciclo.PublicacaoSubstituida)?.TipoNome;
             ImpedimentoDoProdutoDto? impedimento = ImpedimentoParaPublicar(produto, ciclo, Leitura, nomeDoTipo);
             PublicacoesDoProduto publicacoes = PublicacoesDoItem(produto, ciclo, Leitura.Ciclos, Leitura.ProjetarAto);
-            return new ProdutoPrevistoDto(
+            return MontarProduto(produto, ciclo, nomeDoTipo, impedimento, publicacoes);
+        }
+
+        private ProdutoPrevistoDto MontarProduto(
+            Declarado produto, CicloVigenteDoItem ciclo, string? nomeDoTipo, ImpedimentoDoProdutoDto? impedimento, PublicacoesDoProduto publicacoes) =>
+            new ProdutoPrevistoDto(
                 produto.Id, produto.AtoCodigo, nomeDoTipo, ProjecaoDoPapelDaPublicacao.De(produto.Papel),
                 CodigoComRotulo<SituacaoDoProdutoPrevisto>.De(SituacaoDe(ciclo)), ciclo.Numero,
                 publicacoes.Ato, publicacoes.Anteriores, publicacoes.Correcoes,
-                PodePublicar: impedimento is null,
-                impedimento,
+                PodePublicar: impedimento is null, impedimento,
                 CicloNovoNaRetificacao(produto, this),
                 PrazoDeRecurso(ciclo, Leitura.Recursos.PrazosPorAto),
                 produto.DecideClassificacao, PublicadoComCalculo(produto, Leitura),
-                ciclo.EstaPublicado ? null : Leitura.AvisoAntesDePublicar(produto.Id));
-        }
+                ciclo.EstaPublicado ? null : Leitura.AvisoAntesDePublicar(produto.Id))
+            {
+                PrazoPrevistoDoRecurso = Leitura.PrazosPrevistos.GetValueOrDefault(produto.Id),
+                CabeRecurso = produto.Papel == PapelDaPublicacaoPrevista.Preliminar
+                    && PrazoDoResultadoPreliminar.Previsto(Leitura.Vigente.Configuracao, produto.Id) is not null,
+            };
     }
 
     private static List<EtapaComProdutosPrevistosDto> EtapasDaFase(string? faseCodigo, Contexto contexto, Func<Declarado, bool> alcancaOItem) =>
@@ -175,7 +184,8 @@ internal static class ProjecaoDosProdutosPrevistos
         return new(fase.Id, fase.Codigo, fase.Ordem,
             [.. fase.Produtos.Select(p => DeclaradoDaFase(fase, p)).Where(AlcancaOItem).Select(contexto.Produto)],
             [.. EtapasDaFase(fase.Codigo, contexto, AlcancaOItem).Where(e => contexto.Alcance.AlcancaAFase(fase.Id) || e.Produtos.Count > 0)],
-            ProjecaoDaFaseDoCronograma.ProjetarUnidadeResponsavel(fase.UnidadeResponsavel), contexto.Alcance.PodePublicarNaFase(fase.Id));
+            ProjecaoDaFaseDoCronograma.ProjetarUnidadeResponsavel(fase.UnidadeResponsavel), contexto.Alcance.PodePublicarNaFase(fase.Id))
+        { InicioDaFase = fase.Inicio };
     }
 
     /// <summary>

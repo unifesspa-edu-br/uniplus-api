@@ -91,6 +91,7 @@ public sealed class ConferenciaDoResultadoPreliminar(
             chamada.InscricoesConvocadas.Count, ContaPodeVerPessoas: false)
         {
             SemEnvio = contagens.SemEnvio,
+            InicioDaFase = chamada.Origem.InicioDaFase,
             Impedimentos = [],
             AguardamEncaminhamento = contagens.AguardamEncaminhamento,
         };

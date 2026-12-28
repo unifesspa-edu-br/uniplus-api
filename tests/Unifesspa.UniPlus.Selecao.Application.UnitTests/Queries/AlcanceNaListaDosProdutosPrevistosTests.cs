@@ -46,7 +46,8 @@ public sealed class AlcanceNaListaDosProdutosPrevistosTests
         Campos(resposta).Should().Equal("nomeDoProcesso", "numeroDaVersao", "politicaDeDivulgacao", "fases", "etapasSemFase");
         resposta["fases"]!.AsArray().Select(static f => f!["codigo"]!.GetValue<string>()).Should().Equal("INSCRICAO", "HABILITACAO", "MATRICULA");
         resposta["fases"]!.AsArray().Should().AllSatisfy(static f => Campos(f!.AsObject()).Should().Equal(
-            "id", "codigo", "ordem", "produtos", "etapas", "unidadeResponsavel", "temPermissaoParaPublicar"));
+            "id", "codigo", "ordem", "produtos", "etapas", "unidadeResponsavel", "temPermissaoParaPublicar", "inicioDaFase"));
+        resposta["fases"]!.AsArray().Should().AllSatisfy(static f => f!["inicioDaFase"]!.GetValue<DateTimeOffset>().Should().Be(Agora));
         JsonObject etapaSemFase = resposta["etapasSemFase"]!.AsArray().Should().ContainSingle().Subject!.AsObject();
         Campos(etapaSemFase).Should().Equal("id", "nome", "ordem", "produtos");
         Itens(resposta).Should().BeEquivalentTo([_itemDoCeps.Id, _itemDaCga.Id, _itemDaEtapaDaCga.Id, _itemDaEtapaSemFase.Id]);
@@ -60,9 +61,11 @@ public sealed class AlcanceNaListaDosProdutosPrevistosTests
         Campos(item).Should().Equal(
             "id", "tipoCodigo", "tipoNome", "papel", "situacao", "ciclo", "ato", "publicacoesAnteriores", "correcoes", "podePublicar", "impedimento",
             "cicloNovoNaRetificacao", "prazoDeRecurso", "decideClassificacao",
-            "publicadoComCalculo", "avisoAntesDePublicar");
+            "publicadoComCalculo", "avisoAntesDePublicar", "prazoPrevistoDoRecurso", "cabeRecurso");
         item["situacao"]!["codigo"]!.GetValue<string>().Should().Be("PUBLICADO");
         item["ato"]!["id"]!.GetValue<Guid>().Should().Be(_cenario.AtosDoProcesso.Single().Id);
+        item["prazoPrevistoDoRecurso"].Should().BeNull();
+        item["cabeRecurso"]!.GetValue<bool>().Should().BeFalse();
     }
 
     [Fact(DisplayName = "Quem só publica numa fase lê os documentos da cadeia dela, e não os das publicações das outras")]
