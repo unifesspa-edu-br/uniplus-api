@@ -49,6 +49,22 @@ public sealed class OpenApiEndpointTests
         await ContratoOpenApiGravado.ConferirAsync(client, "/openapi/selecao.json", BaselineRelativePath);
     }
 
+    [Theory]
+    [InlineData("FaseComProdutosPrevistosDto", "inicioDaFase", "vigente")]
+    [InlineData("ConferenciaDoResultadoPreliminarDto", "inicioDaFase", "vigente")]
+    [InlineData("ProdutoPrevistoDto", "prazoPrevistoDoRecurso", "prazo")]
+    [InlineData("ProdutoPrevistoDto", "cabeRecurso", "recurso")]
+    public async Task CamposDaConsulta_DescrevemOsDados(string schema, string campo, string trecho)
+    {
+        ArgumentNullException.ThrowIfNull(schema);
+        ArgumentNullException.ThrowIfNull(campo);
+        using JsonDocument spec = await LerSpecAsync();
+        JsonElement propriedade = spec.RootElement.GetProperty("components").GetProperty("schemas")
+            .GetProperty(schema).GetProperty("properties").GetProperty(campo);
+
+        propriedade.ToString().Should().Contain(trecho);
+    }
+
     [Theory(DisplayName = "Os POST de publicação declaram o header Location no 201")]
     [InlineData("/api/selecao/processos-seletivos/{processoSeletivoId}/atos")]
     [InlineData("/api/selecao/processos-seletivos/{processoSeletivoId}/produtos-previstos/{produtoId}/publicacoes")]

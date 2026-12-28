@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Queries.ProdutosPrevistos;
 
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
+using Unifesspa.UniPlus.Selecao.Application.DTOs.ResultadoDaChamada;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 
@@ -21,4 +22,7 @@ internal sealed record LeituraDosProdutosPrevistos(
     Func<AtoDoProcesso, AtoDoProcessoDto> ProjetarAto,
     RecursosContraOsPreliminares Recursos,
     IReadOnlySet<Guid> AtosComCalculo,
-    Func<Guid, string?> AvisoAntesDePublicar);
+    Func<Guid, string?> AvisoAntesDePublicar)
+{
+    public IReadOnlyDictionary<Guid, PrazoPrevistoDoRecursoDto> PrazosPrevistos { get; init; } = new Dictionary<Guid, PrazoPrevistoDoRecursoDto>();
+}

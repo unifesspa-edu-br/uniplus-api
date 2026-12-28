@@ -4,6 +4,7 @@ using System.ComponentModel;
 
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+using Unifesspa.UniPlus.Selecao.Application.DTOs.ResultadoDaChamada;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 
@@ -136,7 +137,16 @@ public sealed record ProdutoPrevistoDto(
     [property: Description("true: a publicação do ciclo vigente tem cálculo ligado. false: foi publicada sem cálculo ligado. Nulo: o item não decide a classificação, ou ainda não foi publicado no ciclo vigente.")]
     bool? PublicadoComCalculo,
     [property: Description("Aviso a mostrar a quem vai publicar o resultado, sem impedir a publicação: com a configuração vigente, ninguém conseguiria recorrer dele pelo sistema. Nulo quando não há o que avisar ou quando o item já foi publicado no ciclo.")]
-    string? AvisoAntesDePublicar);
+    string? AvisoAntesDePublicar)
+{
+    /// <summary>Prazo que a publicação do resultado abriria no instante da consulta.</summary>
+    [Description("Prazo que a publicação abriria no instante da consulta. Nulo para resultado definitivo, sem recurso, já publicado no ciclo vigente ou quando o calendário não cobre o prazo.")]
+    public PrazoPrevistoDoRecursoDto? PrazoPrevistoDoRecurso { get; init; }
+
+    /// <summary>Se a versão vigente declara recurso contra este resultado preliminar.</summary>
+    [Description("A versão vigente declara recurso contra este resultado preliminar. É falso para resultado definitivo e preliminar sem recurso. O valor continua verdadeiro após a publicação quando a versão vigente declara recurso.")]
+    public bool CabeRecurso { get; init; }
+}
 
 /// <summary>Os itens previstos de uma etapa.</summary>
 public sealed record EtapaComProdutosPrevistosDto(
@@ -162,7 +172,12 @@ public sealed record FaseComProdutosPrevistosDto(
     [property: Description("Unidade responsável pela fase na versão publicada vigente. Nula quando a versão não a declara.")]
     UnidadeResponsavelDto? UnidadeResponsavel,
     [property: Description("Se quem consulta tem a permissão de publicar os itens desta fase e das etapas dela. Se cada item pode ser publicado agora está em podePublicar.")]
-    bool TemPermissaoParaPublicar);
+    bool TemPermissaoParaPublicar)
+{
+    /// <summary>Início da fase no cronograma da versão vigente.</summary>
+    [Description("Início da fase no cronograma da versão vigente; nulo quando não há data declarada.")]
+    public DateTimeOffset? InicioDaFase { get; init; }
+}
 
 /// <summary>
 /// Os itens que a versão vigente do edital declara publicar, agrupados pela fase do cronograma. Quem só publica em algumas

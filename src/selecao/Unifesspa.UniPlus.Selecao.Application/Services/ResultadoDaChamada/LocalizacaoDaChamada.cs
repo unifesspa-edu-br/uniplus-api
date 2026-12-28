@@ -46,7 +46,7 @@ public sealed class LocalizacaoDaChamada(
         }
 
         ChamadasLidas lidas = await chamadas.LerAsync(processoId, instante, cancellationToken).ConfigureAwait(false);
-        OrigemDaConsulta origem = new(processoId, fase.Value!.Fase, fase.Value.SiglaDaUnidade, fase.Value.NumeroDaVersao, lidas.Versoes, instante);
+        OrigemDaConsulta origem = new(processoId, fase.Value!.Fase, fase.Value.SiglaDaUnidade, fase.Value.NumeroDaVersao, lidas.Versoes, instante, fase.Value.Inicio);
 
         return lidas.Chamadas.FirstOrDefault(lida => lida.ChamadaId == chamadaId && lida.FaseChave == fase.Value.Chave) is { } chamada
             ? await concluir(chamada, origem, cancellationToken).ConfigureAwait(false)
@@ -65,7 +65,7 @@ public sealed class LocalizacaoDaChamada(
         return vigente.Value!.Configuracao.Cronograma.CronogramaFases.FirstOrDefault(fase => fase.Id == faseId)
             is { UnidadeResponsavel: { } unidade } daRota
             ? Result<FaseNaVigente>.Success(
-                new(daRota.Chave.Valor, new UnidadeDaFase(faseId, unidade.OrigemId), unidade.Sigla, vigente.Value.NumeroDaVersao))
+                new(daRota.Chave.Valor, new UnidadeDaFase(faseId, unidade.OrigemId), unidade.Sigla, vigente.Value.NumeroDaVersao, daRota.Inicio))
             : NaoEncontrado<FaseNaVigente>();
     }
 
@@ -93,5 +93,5 @@ public sealed class LocalizacaoDaChamada(
 
     private static Result<T> NaoEncontrado<T>() => Result<T>.Failure(ResultadoDaChamadaErrors.NaoEncontrado());
 
-    private sealed record FaseNaVigente(string Chave, UnidadeDaFase Fase, string SiglaDaUnidade, int NumeroDaVersao);
+    private sealed record FaseNaVigente(string Chave, UnidadeDaFase Fase, string SiglaDaUnidade, int NumeroDaVersao, DateTimeOffset? Inicio);
 }

@@ -5,8 +5,10 @@ using System.Collections.Frozen;
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Publicacoes.Contracts;
+using Unifesspa.UniPlus.Selecao.Application.Commands.AtosDoProcesso;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
+using Unifesspa.UniPlus.Selecao.Application.DTOs.ResultadoDaChamada;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -31,7 +33,8 @@ public sealed class ListarProdutosPrevistosDoProcessoQueryHandler(
     LeituraDoInstanteDoComando instantes)
 {
     public async Task<Result<ProdutosPrevistosDoProcessoDto>> Handle(
-        ListarProdutosPrevistosDoProcessoQuery query, AcessoALeituraDasPublicacoes acesso, IProcessoSeletivoRepository processos, CancellationToken cancellationToken)
+        ListarProdutosPrevistosDoProcessoQuery query, AcessoALeituraDasPublicacoes acesso, IProcessoSeletivoRepository processos,
+        CalculoDoPrazoDeRecurso calculo, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
         ArgumentNullException.ThrowIfNull(acesso);
@@ -40,11 +43,11 @@ public sealed class ListarProdutosPrevistosDoProcessoQueryHandler(
         Result<AlcanceDasPublicacoes> alcance = await acesso.DosItensPrevistosAsync(query.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false);
         return alcance.IsFailure
             ? Result<ProdutosPrevistosDoProcessoDto>.Failure(alcance.Error!)
-            : await ListarAsync(query.ProcessoSeletivoId, alcance.Value!, processos, cancellationToken).ConfigureAwait(false);
+            : await ListarAsync(query.ProcessoSeletivoId, alcance.Value!, processos, calculo, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<Result<ProdutosPrevistosDoProcessoDto>> ListarAsync(
-        Guid processoSeletivoId, AlcanceDasPublicacoes alcance, IProcessoSeletivoRepository processos, CancellationToken cancellationToken)
+        Guid processoSeletivoId, AlcanceDasPublicacoes alcance, IProcessoSeletivoRepository processos, CalculoDoPrazoDeRecurso calculo, CancellationToken cancellationToken)
     {
         Result<InstanteDoComando> instante = instantes.Ler();
         if (instante.IsFailure)
@@ -53,21 +56,21 @@ public sealed class ListarProdutosPrevistosDoProcessoQueryHandler(
         }
 
         return await processos.ObterNomeAsync(processoSeletivoId, cancellationToken).ConfigureAwait(false) is { } nome
-            ? await LerEProjetarAsync((processoSeletivoId, nome), instante.Value, alcance, cancellationToken).ConfigureAwait(false)
+            ? await LerEProjetarAsync((processoSeletivoId, nome), instante.Value, alcance, calculo, cancellationToken).ConfigureAwait(false)
             : Result<ProdutosPrevistosDoProcessoDto>.Failure(AcessoAoProcesso.NaoEncontrado());
     }
 
     private async Task<Result<ProdutosPrevistosDoProcessoDto>> LerEProjetarAsync(
-        (Guid Id, string Nome) processo, InstanteDoComando instante, AlcanceDasPublicacoes alcance, CancellationToken cancellationToken)
+        (Guid Id, string Nome) processo, InstanteDoComando instante, AlcanceDasPublicacoes alcance, CalculoDoPrazoDeRecurso calculo, CancellationToken cancellationToken)
     {
         Result<ConfiguracaoVigente> vigente = await configuracoes.LerAsync(processo.Id, instante.Instante, cancellationToken).ConfigureAwait(false);
         return vigente.IsFailure
             ? Result<ProdutosPrevistosDoProcessoDto>.Failure(vigente.Error!)
-            : await ProjetarAsync(processo, vigente.Value!, instante, alcance, cancellationToken).ConfigureAwait(false);
+            : await ProjetarAsync(processo, vigente.Value!, instante, alcance, calculo, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<Result<ProdutosPrevistosDoProcessoDto>> ProjetarAsync(
-        (Guid Id, string Nome) processo, ConfiguracaoVigente vigente, InstanteDoComando instante, AlcanceDasPublicacoes alcance, CancellationToken cancellationToken)
+        (Guid Id, string Nome) processo, ConfiguracaoVigente vigente, InstanteDoComando instante, AlcanceDasPublicacoes alcance, CalculoDoPrazoDeRecurso calculo, CancellationToken cancellationToken)
     {
         Result<CiclosDosItensDoEdital> ciclos = await leituraDosCiclos.LerAsync(processo.Id, vigente.NumeroDaVersao, cancellationToken).ConfigureAwait(false);
         if (ciclos.IsFailure)
@@ -77,11 +80,20 @@ public sealed class ListarProdutosPrevistosDoProcessoQueryHandler(
 
         Result<RecursosContraOsPreliminares> doRecurso = await recursos
             .LerAsync(processo.Id, instante.Instante, vigente.Configuracao, ciclos.Value!, cancellationToken).ConfigureAwait(false);
-        return doRecurso.IsFailure
-            ? Result<ProdutosPrevistosDoProcessoDto>.Failure(doRecurso.Error!)
+        if (doRecurso.IsFailure) return Result<ProdutosPrevistosDoProcessoDto>.Failure(doRecurso.Error!);
+        LeituraDosProdutosPrevistos leitura = await LerOQueSeProjetaAsync(
+            processo, vigente, ciclos.Value!, doRecurso.Value!, instante.Dia, alcance, cancellationToken).ConfigureAwait(false);
+        return Projetar(leitura, alcance, calculo, instante.Instante);
+    }
+
+    private static Result<ProdutosPrevistosDoProcessoDto> Projetar(
+        LeituraDosProdutosPrevistos leitura, AlcanceDasPublicacoes alcance, CalculoDoPrazoDeRecurso calculo, DateTimeOffset instante)
+    {
+        Result<IReadOnlyDictionary<Guid, PrazoPrevistoDoRecursoDto>> prazos = PrazosPrevistosDosProdutos.Calcular(leitura, alcance, calculo, instante);
+        return prazos.IsFailure
+            ? Result<ProdutosPrevistosDoProcessoDto>.Failure(prazos.Error!)
             : Result<ProdutosPrevistosDoProcessoDto>.Success(ProjecaoDosProdutosPrevistos.Projetar(
-                await LerOQueSeProjetaAsync(processo, vigente, ciclos.Value!, doRecurso.Value!, instante.Dia, alcance, cancellationToken).ConfigureAwait(false),
-                alcance));
+                leitura with { PrazosPrevistos = prazos.Value! }, alcance));
     }
 
     private async Task<LeituraDosProdutosPrevistos> LerOQueSeProjetaAsync(

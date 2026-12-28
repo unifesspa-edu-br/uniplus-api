@@ -68,7 +68,7 @@ public sealed class LeituraDosItensPelaUnidadeDaFaseEndpointTests : IAsyncLifeti
         Campos(resposta).Should().BeEquivalentTo("nomeDoProcesso", "numeroDaVersao", "politicaDeDivulgacao", "fases", "etapasSemFase");
         JsonObject[] fases = Fases(resposta);
         fases.Should().HaveCount(2).And.AllSatisfy(static fase => Campos(fase).Should().BeEquivalentTo(
-            "id", "codigo", "ordem", "produtos", "etapas", "unidadeResponsavel", "temPermissaoParaPublicar"));
+            "id", "codigo", "ordem", "produtos", "etapas", "unidadeResponsavel", "temPermissaoParaPublicar", "inicioDaFase"));
         fases.Select(SiglaDaUnidade).Should().Equal(UnidadesDeTeste.Ceps.Sigla, UnidadesDeTeste.Cga.Sigla);
         fases.Should().OnlyContain(static fase => !fase["temPermissaoParaPublicar"]!.GetValue<bool>(), "acompanhar o processo não permite publicar");
         ItensDas(fases).Should().HaveCount(5).And.Contain(

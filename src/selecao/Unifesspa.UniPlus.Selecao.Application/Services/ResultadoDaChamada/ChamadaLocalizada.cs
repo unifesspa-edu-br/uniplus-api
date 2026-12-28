@@ -10,7 +10,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
 /// <param name="Versoes">As versões do edital já lidas, para o prazo de formulário que uma retificação tenha mudado.</param>
 internal sealed record OrigemDaConsulta(
     Guid ProcessoId, UnidadeDaFase Fase, string SiglaDaUnidade, int NumeroDaVersaoVigente, VersoesDoProcessoLidas Versoes,
-    DateTimeOffset Instante);
+    DateTimeOffset Instante, DateTimeOffset? InicioDaFase);
 
 /// <summary>O resultado definitivo de uma chamada e os dados necessários para montá-lo.</summary>
 internal sealed record ChamadaDoDefinitivoLocalizada(

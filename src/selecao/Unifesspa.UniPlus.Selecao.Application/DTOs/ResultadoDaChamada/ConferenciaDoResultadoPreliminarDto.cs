@@ -21,6 +21,10 @@ public sealed record ConferenciaDoResultadoPreliminarDto(
     [property: Description("Se a conta pode ver as análises de cada pessoa na unidade que conduz a fase.")]
     bool ContaPodeVerPessoas)
 {
+    /// <summary>Início da fase no cronograma da versão vigente.</summary>
+    [Description("Início da fase no cronograma da versão vigente; nulo quando não há data declarada.")]
+    public DateTimeOffset? InicioDaFase { get; init; }
+
     /// <summary>Quantas pessoas não concluíram o envio; só existe depois do fim dele.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     [Description("Quantas pessoas não enviaram todos os formulários obrigatórios da chamada. Quem os enviou em outra convocação não conta. Só vem depois do fim do envio.")]
