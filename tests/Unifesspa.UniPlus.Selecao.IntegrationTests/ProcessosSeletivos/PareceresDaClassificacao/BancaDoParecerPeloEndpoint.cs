@@ -22,6 +22,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>Os integrantes da banca do cenário, com a permissão e a designação que cada teste pede, e os pedidos deles à rota do parecer.</summary>
@@ -64,10 +65,12 @@ internal sealed class BancaDoParecerPeloEndpoint(
     {
         DateTimeOffset inicio = CenarioDeDesignacaoParaAutorizacao.Inicio;
         PessoaDaBanca pessoa = new(TestAuthHandler.DefaultIssuer, conta);
-        PortariaDeDesignacao portaria = PortariaDeDesignacao.Criar(cenario.ProcessoId, Guid.NewGuid().ToString("N")[..8]).Value!;
+        PortariaDeDesignacao portaria = await PortariasNoBancoDeTeste.CadastrarAsync(
+            cenario.Contexto, cenario.ProcessoId, Guid.NewGuid().ToString("N")[..8], cenario.BancaId);
+        await PortariasNoBancoDeTeste.IncluirAsync(cenario.Contexto, portaria.Id, pessoa);
         DesignacaoNaBanca designacao = DesignacaoNaBanca.Criar(cenario.BancaId, pessoa, TitularidadeNaBanca.Titular, funcao, inicio, inicio.AddDays(3650));
         designacao.Designar(portaria.Id, cenario.VersaoId, pessoa, inicio.AddDays(-1));
-        cenario.Contexto.AddRange(portaria, designacao);
+        cenario.Contexto.Add(designacao);
         await cenario.Contexto.SaveChangesAsync();
         return designacao;
     }

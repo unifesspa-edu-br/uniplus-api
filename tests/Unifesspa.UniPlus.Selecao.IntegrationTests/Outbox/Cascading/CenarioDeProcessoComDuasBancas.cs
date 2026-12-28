@@ -75,10 +75,11 @@ internal sealed class CenarioDeProcessoComDuasBancas(CascadingFixture fixture)
             Guid versao = (await VersoesEmOrdemAsync(fixture, processo))[^1].Id;
             PessoaDaBanca pessoa = new(Guid.CreateVersion7().ToString(), Guid.CreateVersion7().ToString());
             DateTimeOffset inicio = DateTimeOffset.UtcNow.AddDays(-1);
-            PortariaDeDesignacao portaria = PortariaDeDesignacao.Criar(processo, "1").Value!;
+            PortariaDeDesignacao portaria = await PortariasNoBancoDeTeste.CadastrarAsync(contexto, processo, "1", banca);
+            await PortariasNoBancoDeTeste.IncluirAsync(contexto, portaria.Id, pessoa);
             DesignacaoNaBanca designacao = CenarioDeDesignacaoEmBanca.NovaDesignacao(banca, FuncaoNaBanca.Presidencia, pessoa, inicio, inicio.AddDays(10));
             designacao.Designar(portaria.Id, versao, pessoa, inicio.AddDays(-1));
-            contexto.AddRange(portaria, designacao);
+            contexto.Add(designacao);
             await contexto.SaveChangesAsync();
         });
     }

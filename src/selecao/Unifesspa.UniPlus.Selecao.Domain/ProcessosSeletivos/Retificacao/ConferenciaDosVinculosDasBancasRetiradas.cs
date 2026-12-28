@@ -12,7 +12,13 @@ public static class ConferenciaDosVinculosDasBancasRetiradas
     {
         ArgumentNullException.ThrowIfNull(retiradas);
         ArgumentNullException.ThrowIfNull(dados);
-        return Conferir(retiradas, dados.BancasComDesignacaoRegistrada, dados.BancasComDesignacaoEmMontagem, dados.AtosDasBancas, cronograma, etapas);
+        BancaRetirada[] bancas = [.. retiradas];
+        return
+        [
+            .. Conferir(bancas, dados.BancasComDesignacaoRegistrada, dados.BancasComDesignacaoEmMontagem, dados.AtosDasBancas, cronograma, etapas),
+            .. bancas.SelectMany(banca => dados.PortariasComPessoasPorBanca.GetValueOrDefault(banca.Id, [])
+                .Select(numero => RecusaPorPortaria(banca, numero))).Distinct(),
+        ];
     }
 
     /// <remarks>
@@ -34,6 +40,10 @@ public static class ConferenciaDosVinculosDasBancasRetiradas
         if (registradas.Contains(banca.Id) || emMontagem.Contains(banca.Id)) yield return Recusa(banca, registradas, emMontagem);
         if (tiposDeAto.Count > 0) yield return RecusaPorAto(banca, tiposDeAto);
     }
+
+    private static FieldError RecusaPorPortaria(BancaRetirada banca, string numero) =>
+        new(banca.Ponteiro, new DomainError(RetificacaoErrorCodes.BancaComPessoasNaPortariaNaoSai,
+            $"A {banca.Citacao} não pode ser retirada, pois a portaria nº {numero} tem pessoas nesta análise e não se aplica a outra análise da mesma unidade."));
 
     private static FieldError RecusaPorAto(BancaRetirada banca, List<string> tipos) =>
         new(banca.Ponteiro, new DomainError(RetificacaoErrorCodes.BancaComAtoPraticadoNaoSai,

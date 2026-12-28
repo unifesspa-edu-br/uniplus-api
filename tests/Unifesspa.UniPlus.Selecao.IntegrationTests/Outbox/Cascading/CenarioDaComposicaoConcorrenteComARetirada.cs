@@ -7,6 +7,7 @@ using AwesomeAssertions;
 
 using Microsoft.EntityFrameworkCore;
 
+using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -30,25 +31,33 @@ internal sealed class CenarioDaComposicaoConcorrenteComARetirada : IAsyncDisposa
     internal HttpClient Cliente { get; }
     internal RetencaoDaConfirmacaoDaComposicao Retencao { get; } = new();
 
-    internal async Task PrepararComposicaoAsync(Guid processo, Guid banca)
+    /// <param name="outrasAnalises">As demais análises da portaria das linhas, além da análise da banca.</param>
+    internal async Task PrepararComposicaoAsync(Guid processo, Guid banca, params Guid[] outrasAnalises)
     {
         _conta = await ApoioDaComposicaoConcorrente.CriarContaComDesignacaoAsync(_fixture.Factory.Services);
         await EstadoDaRetificacaoNoBanco.ConsultarAsync(_fixture.Factory.Services, async contexto =>
         {
-            contexto.AddRange(CriarDesignacao(banca, FuncaoNaBanca.Presidencia), CriarDesignacao(banca, FuncaoNaBanca.Integrante),
-                CriarDesignacao(banca, FuncaoNaBanca.Integrante));
-            await contexto.SaveChangesAsync();
-            (await contexto.Set<PortariaDeDesignacao>().AnyAsync(portaria => portaria.ProcessoSeletivoId == processo && portaria.Numero == NumeroDaPortaria)).Should().BeFalse();
+            Guid portaria = (await PortariasNoBancoDeTeste.CadastrarAsync(contexto, processo, NumeroDaPortaria, [banca, .. outrasAnalises])).Id;
+            foreach (FuncaoNaBanca funcao in new[] { FuncaoNaBanca.Presidencia, FuncaoNaBanca.Integrante, FuncaoNaBanca.Integrante })
+            {
+                await IncluirEmMontagemAsync(contexto, portaria, banca, funcao);
+            }
         });
     }
 
-    private static DesignacaoNaBanca CriarDesignacao(Guid banca, FuncaoNaBanca funcao) =>
-        CenarioDeDesignacaoEmBanca.NovaDesignacao(banca, funcao, new PessoaDaBanca("emissor", Guid.NewGuid().ToString()), DateTimeOffset.UtcNow.AddDays(-1));
+    private static async Task IncluirEmMontagemAsync(UniPlusDbContext contexto, Guid portaria, Guid banca, FuncaoNaBanca funcao)
+    {
+        PessoaDaBanca pessoa = new("emissor", Guid.NewGuid().ToString());
+        await PortariasNoBancoDeTeste.IncluirNaAnaliseAsync(contexto, portaria, pessoa, banca);
+        DesignacaoNaBanca linha = CenarioDeDesignacaoEmBanca.NovaDesignacao(banca, funcao, pessoa, DateTimeOffset.UtcNow.AddDays(-1));
+        linha.EscolhidaNaPortaria(portaria);
+        contexto.Add(linha);
+        await contexto.SaveChangesAsync();
+    }
 
     internal Task<HttpResponseMessage> ConfirmarAsync(Guid processo, Guid fase, Guid banca) =>
         ApoioDaComposicaoConcorrente.EnviarAsync(Cliente, _conta,
-            $"/api/selecao/processos-seletivos/{processo}/fases/{fase}/bancas/{banca}/designacoes/confirmacao",
-            new { numeroDaPortaria = NumeroDaPortaria });
+            $"/api/selecao/processos-seletivos/{processo}/fases/{fase}/bancas/{banca}/designacoes/confirmacao", null);
 
     internal Task AguardarRetificacaoBloqueadaAsync(int sessaoDaComposicao, Task<HttpResponseMessage> retificacao) =>
         EsperaPorCondicao.AguardarAsync(token => RetificacaoBloqueadaAsync(sessaoDaComposicao, token),

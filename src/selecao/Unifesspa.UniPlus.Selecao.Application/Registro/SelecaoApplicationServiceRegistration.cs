@@ -15,6 +15,7 @@ using Services.ExportacaoDaVersaoPublicada;
 using Services.ManifestacoesDeInteresse;
 using Services.NotasDoEnem;
 using Services.PessoasDoCalculo;
+using Services.Portarias;
 using Services.Rascunhos;
 using Services.Rascunhos.Descricoes;
 using Services.Recursos;
@@ -421,6 +422,8 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<ReinclusoesDaRetificacao>();
         services.AddScoped<LeituraDasExigenciasDaRetificacao>();
         services.AddScoped<LeituraDasInclusoesDaRetificacao>();
+        services.AddScoped<AcessoAsPortarias>();
+        services.AddScoped<PortariasNaRetificacao>();
     }
 
     private static void AddConferenciasDoCongelamento(IServiceCollection services)

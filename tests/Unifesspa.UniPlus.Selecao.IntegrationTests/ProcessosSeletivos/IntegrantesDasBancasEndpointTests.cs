@@ -86,7 +86,7 @@ public sealed class IntegrantesDasBancasEndpointTests(CascadingFixture fixture)
     private static async Task DesignarUmaPessoaPorDocumentalAsync(CenarioDasFormasDeEncaminhamento cenario)
     {
         await using UniPlusDbContext contexto = cenario.CriarContexto();
-        (Guid portaria, Guid versao) = await PortariaEVersaoAsync(contexto, cenario.ProcessoId);
+        (Guid portaria, Guid versao) = await PortariaEVersaoAsync(contexto, cenario.ProcessoId, Pessoa("Zilda"));
         Guid[] bancas = await contexto.Set<BancaRequerida>().Where(banca => banca.FaseCronogramaId == cenario.FaseId
             && banca.Tipo.Codigo == TipoDeBanca.AnaliseDocumental).Select(static banca => banca.Id).ToArrayAsync();
         contexto.AddRange(bancas.Select(banca =>
@@ -98,7 +98,7 @@ public sealed class IntegrantesDasBancasEndpointTests(CascadingFixture fixture)
     private static async Task ComporAsync(CenarioDasFormasDeEncaminhamento cenario, bool comSuplente)
     {
         await using UniPlusDbContext contexto = cenario.CriarContexto();
-        (Guid portaria, Guid versao) = await PortariaEVersaoAsync(contexto, cenario.ProcessoId);
+        (Guid portaria, Guid versao) = await PortariaEVersaoAsync(contexto, cenario.ProcessoId, Presidencia, Vice, Suplente);
         (Guid, Guid, Guid) banca = (cenario.PrimeiraDocumental, portaria, versao);
         DesignacaoNaBanca presidencia = Designada(banca, Presidencia, TitularidadeNaBanca.Titular, FuncaoNaBanca.Presidencia);
         DesignacaoNaBanca vice = Designada(banca, Vice, TitularidadeNaBanca.Titular, FuncaoNaBanca.VicePresidencia);
@@ -108,11 +108,17 @@ public sealed class IntegrantesDasBancasEndpointTests(CascadingFixture fixture)
         await contexto.SaveChangesAsync();
     }
 
-    private static async Task<(Guid Portaria, Guid Versao)> PortariaEVersaoAsync(UniPlusDbContext contexto, Guid processoId)
+    private static async Task<(Guid Portaria, Guid Versao)> PortariaEVersaoAsync(
+        UniPlusDbContext contexto, Guid processoId, params PessoaDaBanca[] pessoas)
     {
-        PortariaDeDesignacao portaria = PortariaDeDesignacao.Criar(processoId, "1").Value!;
-        contexto.Add(portaria);
-        await contexto.SaveChangesAsync();
+        Guid[] analises = await contexto.Set<IdentidadeDaBanca>().Where(banca => banca.ProcessoSeletivoId == processoId)
+            .Select(static banca => banca.Id).ToArrayAsync();
+        PortariaDeDesignacao portaria = await PortariasNoBancoDeTeste.CadastrarAsync(contexto, processoId, "1", analises);
+        foreach (PessoaDaBanca pessoa in pessoas)
+        {
+            await PortariasNoBancoDeTeste.IncluirAsync(contexto, portaria.Id, pessoa);
+        }
+
         return (portaria.Id, await contexto.VersoesConfiguracao.Where(item => item.ProcessoSeletivoId == processoId).Select(static item => item.Id).SingleAsync());
     }
 

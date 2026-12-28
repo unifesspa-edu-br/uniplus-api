@@ -62,7 +62,7 @@ public sealed class RecusasDaComposicaoEndpointTests(CascadingFixture fixture)
 
     [Theory]
     [InlineData("{}")]
-    [InlineData("{\"emissor\":null,\"contaId\":null,\"titularidade\":null,\"funcao\":null}")]
+    [InlineData("{\"pessoaDaPortariaId\":null,\"titularidade\":null,\"funcao\":null}")]
     public async Task Incluir_CamposAusentesOuNulos_RespeitaAcessoEAcumulaRecusas(string json)
     {
         await using CenarioDeDesignacaoParaAutorizacao cenario = await CriarCenarioAsync();
@@ -73,7 +73,7 @@ public sealed class RecusasDaComposicaoEndpointTests(CascadingFixture fixture)
         using HttpResponseMessage permitida = await EnviarInclusaoInvalidaAsync(cliente, cenario, conta, json);
         permitida.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
         string corpo = await permitida.Content.ReadAsStringAsync();
-        foreach (string campo in new[] { "emissor", "contaId", "vigenteDe", "titularidade", "funcao" })
+        foreach (string campo in new[] { "pessoaDaPortariaId", "vigenteDe", "titularidade", "funcao" })
         { corpo.Should().Contain(campo); }
     }
 
@@ -132,7 +132,7 @@ public sealed class RecusasDaComposicaoEndpointTests(CascadingFixture fixture)
     private static void PrepararInclusao(HttpRequestMessage pedido)
     {
         pedido.Headers.TryAddWithoutValidation("Idempotency-Key", Guid.NewGuid().ToString());
-        pedido.Content = JsonContent.Create(new { emissor = "emissor", contaId = Guid.NewGuid().ToString(), nome = "Integrante", titularidade = "TITULAR", funcao = "INTEGRANTE", vigenteDe = DateTimeOffset.UtcNow, vigenteAte = (DateTimeOffset?)null });
+        pedido.Content = JsonContent.Create(new { pessoaDaPortariaId = Guid.NewGuid(), titularidade = "TITULAR", funcao = "INTEGRANTE", vigenteDe = DateTimeOffset.UtcNow, vigenteAte = (DateTimeOffset?)null });
     }
 
     private async Task<string> ConcederAsync(string operacao)

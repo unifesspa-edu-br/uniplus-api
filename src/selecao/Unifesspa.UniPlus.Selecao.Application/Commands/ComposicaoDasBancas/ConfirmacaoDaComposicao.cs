@@ -14,10 +14,10 @@ using BancaResolvida = Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas.Atua
 /// Confirma a composição da banca: confere as linhas em montagem e o que já está registrado contra o que a configuração
 /// publicada declara e, sem nenhuma recusa, designa todas pela mesma portaria, no mesmo instante e pela mesma versão.
 /// </summary>
-public sealed class ConfirmacaoDaComposicaoHandler(ComposicaoDaBancaSobTrava sobTrava, IComposicaoDaBancaRepository repositorio,
-    LeituraDaDesignacao leitura, AutoriaDoAto autoria, IUnitOfWork unidade)
+public sealed class ConfirmacaoDaComposicaoHandler(ComposicaoDaBancaSobTrava sobTrava,
+    LeituraDaDesignacao leitura, IPortariaDeDesignacaoRepository portarias, AutoriaDoAto autoria, IUnitOfWork unidade)
 {
-    private sealed record Preparada(PortariaDeDesignacao Portaria, Guid VersaoConfiguracaoId, DateTimeOffset Instante);
+    private sealed record Preparada(Guid VersaoConfiguracaoId, DateTimeOffset Instante);
 
     public async Task<Result> Handle(ConfirmarComposicaoDaBancaCommand comando, CancellationToken cancellationToken)
     {
@@ -32,21 +32,22 @@ public sealed class ConfirmacaoDaComposicaoHandler(ComposicaoDaBancaSobTrava sob
     private async Task<Result> ConfirmarAsync(ConfirmarComposicaoDaBancaCommand comando, ComposicaoDaBanca composicao,
         CancellationToken cancellationToken)
     {
+        // Todas as portarias das linhas antes da primeira designação, para duas transações não se esperarem em ordem cruzada.
+        await portarias.TravarParaConfirmarAsync(comando.ProcessoId,
+            [.. composicao.EmMontagem.Select(static linha => linha.PortariaId).OfType<Guid>().Distinct()], cancellationToken).ConfigureAwait(false);
         DateTimeOffset instante = autoria.Agora();
         Result<BancasPublicadas?> publicadas = await leitura.BancasPublicadasAsync(comando.ProcessoId, cancellationToken).ConfigureAwait(false);
         if (publicadas.IsFailure) { return Result.Failure(publicadas.Error!); }
         BancaResolvida? banca = publicadas.Value?.Bancas.ComComposicaoDeclarada(comando.BancaId);
-        Result<PortariaDeDesignacao> portaria = PortariaDeDesignacao.Criar(comando.ProcessoId, comando.NumeroDaPortaria);
         FatosDaConfirmacao fatos = await FatosAsync(comando, composicao, publicadas.Value, banca, cancellationToken).ConfigureAwait(false);
-        List<FieldError> erros = [.. ErrosDoEstadoEDaPortaria(banca, portaria), .. composicao.ConferirConfirmacao(fatos, instante)];
+        List<FieldError> erros = [.. ErrosDoEstado(banca), .. composicao.ConferirConfirmacao(fatos, instante)];
         return erros.Count > 0 ? Result.ValidationFailure(erros) :
-            await GravarAsync(composicao, new(portaria.Value!, publicadas.Value!.VersaoConfiguracaoId, instante), cancellationToken).ConfigureAwait(false);
+            await GravarAsync(composicao, new(publicadas.Value!.VersaoConfiguracaoId, instante), cancellationToken).ConfigureAwait(false);
     }
 
-    private static IEnumerable<FieldError> ErrosDoEstadoEDaPortaria(BancaResolvida? banca, Result<PortariaDeDesignacao> portaria)
+    private static IEnumerable<FieldError> ErrosDoEstado(BancaResolvida? banca)
     {
         if (banca is null) { yield return new(null, ComposicaoDaBancaErrors.ConfiguracaoNaoPublicada()); }
-        if (portaria.IsFailure) { yield return new("numeroDaPortaria", portaria.Error!); }
     }
 
     private async Task<FatosDaConfirmacao> FatosAsync(ConfirmarComposicaoDaBancaCommand comando, ComposicaoDaBanca composicao,
@@ -62,8 +63,7 @@ public sealed class ConfirmacaoDaComposicaoHandler(ComposicaoDaBancaSobTrava sob
 
     private async Task<Result> GravarAsync(ComposicaoDaBanca composicao, Preparada preparada, CancellationToken cancellationToken)
     {
-        Guid portariaId = await repositorio.GarantirPortariaAsync(preparada.Portaria, preparada.Instante, cancellationToken).ConfigureAwait(false);
-        composicao.Confirmar(portariaId, preparada.VersaoConfiguracaoId, autoria.Autora(), preparada.Instante);
+        composicao.Confirmar(preparada.VersaoConfiguracaoId, autoria.Autora(), preparada.Instante);
         return await SalvarAsync(cancellationToken).ConfigureAwait(false);
     }
 

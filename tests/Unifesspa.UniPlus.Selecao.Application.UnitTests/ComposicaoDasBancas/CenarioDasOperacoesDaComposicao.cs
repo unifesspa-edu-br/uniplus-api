@@ -10,6 +10,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Services.ComposicaoDasBancas;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.Portarias;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -41,11 +42,13 @@ internal sealed class CenarioDasOperacoesDaComposicao(Guid? banca = null)
     internal IComposicaoDaBancaRepository Repositorio { get; } = Substitute.For<IComposicaoDaBancaRepository>();
     internal ICadastroDaBancaRepository Cadastros { get; } = Substitute.For<ICadastroDaBancaRepository>();
     internal IUnitOfWork UnidadeDeTrabalho { get; } = Substitute.For<IUnitOfWork>();
+    internal PortariasDeTeste Portarias { get; } = new();
 
     private ComposicaoDaBancaSobTrava SobTrava => AberturaDaComposicaoDeTeste.Montar(Acesso, Fases, Repositorio, Cadastros);
 
     private IntegrantesNaComposicaoHandler Integrantes =>
-        new(SobTrava, Repositorio, Substitute.For<IInscricaoDoSujeitoNoProcesso>(), UnidadeDeTrabalho);
+        new(SobTrava, Repositorio, Substitute.For<IInscricaoDoSujeitoNoProcesso>(),
+            AberturaDaComposicaoDeTeste.LeituraSemDados(), Portarias.Escolhas, UnidadeDeTrabalho);
 
     internal static string NaoEncontradoDa(string operacao) => operacao switch
     {
@@ -122,11 +125,11 @@ internal sealed class CenarioDasOperacoesDaComposicao(Guid? banca = null)
     private static async Task<IReadOnlyList<FieldError>> ErrosDe<T>(Task<Result<T>> resultado) => (await resultado).Errors;
 
     private Task<Result<Guid>> Incluir(Guid? etapa) =>
-        Integrantes.Handle(new IncluirIntegranteNaComposicaoCommand(Processo, Fase, etapa, Banca, "emissor", "conta", null,
+        Integrantes.Handle(new IncluirIntegranteNaComposicaoCommand(Processo, Fase, etapa, Banca, PessoaEscolhida(),
             TitularidadeNaBanca.Titular, FuncaoNaBanca.Integrante, _agora, null), CancellationToken.None);
 
     private Task<Result<ComposicaoDaBancaDto>> Obter(Guid? etapa) => ObterComposicaoDaBancaQueryHandler.Handle(
-        new(Processo, Fase, etapa, Banca), Acesso, Fases, Repositorio, TimeProvider.System, CancellationToken.None);
+        new(Processo, Fase, etapa, Banca), Acesso, Fases, Repositorio, Portarias.Portarias, TimeProvider.System, CancellationToken.None);
 
     private Task<Result> Revogar(Guid? etapa) =>
         new RevogacaoDaDesignacaoNaBancaHandler(SobTrava, Usuario(), TimeProvider.System, UnidadeDeTrabalho)
@@ -137,8 +140,8 @@ internal sealed class CenarioDasOperacoesDaComposicao(Guid? banca = null)
             .Handle(new(Processo, Fase, etapa, Banca, _substituicao), CancellationToken.None);
 
     private Task<Result> Confirmar(Guid? etapa) =>
-        new ConfirmacaoDaComposicaoHandler(SobTrava, Repositorio, AberturaDaComposicaoDeTeste.LeituraSemDados(), Autoria(), UnidadeDeTrabalho)
-            .Handle(new(Processo, Fase, etapa, Banca, "portaria 01/2026"), CancellationToken.None);
+        new ConfirmacaoDaComposicaoHandler(SobTrava, AberturaDaComposicaoDeTeste.LeituraSemDados(), Portarias.Portarias, Autoria(), UnidadeDeTrabalho)
+            .Handle(new(Processo, Fase, etapa, Banca), CancellationToken.None);
 
     private Task<Result<Guid>> Substituir(Guid? etapa)
     {
@@ -147,11 +150,13 @@ internal sealed class CenarioDasOperacoesDaComposicao(Guid? banca = null)
         emOutrasBancas.ObterEmOutrasBancasAsync(default, default, default!, default!, default).ReturnsForAnyArgs([]);
         _cifrador.CifrarAsync(Arg.Any<TextoSensivel>(), Arg.Any<CancellationToken>()).Returns(TextoSensivelCifrado.Reidratar([1]));
         RegistroDaSubstituicaoNaBancaHandler handler = new(SobTrava, Repositorio,
-            new SubstituicaoComDesignacaoExistente(new(emOutrasBancas, leitura), _cifrador, Autoria()),
-            new SubstituicaoComSuplenteDaPortaria(Repositorio, leitura, Autoria(), _cifrador), UnidadeDeTrabalho);
+            new SubstituicaoComDesignacaoExistente(new(emOutrasBancas, leitura), _cifrador, Autoria(), Portarias.Escolhas),
+            new SubstituicaoComSuplenteDaPortaria(leitura, Autoria(), _cifrador, Portarias.Escolhas), UnidadeDeTrabalho);
         return handler.Handle(new RegistrarSubstituicaoNaBancaCommand(Processo, Fase, etapa, Banca, _substituida,
             new SubstitutaIndicada(_substituta, null), new DadosDaSubstituicao(_agora, _agora.AddDays(5), "motivo fictício")), CancellationToken.None);
     }
+
+    private Guid PessoaEscolhida() => Portarias.ComPessoa(Processo, "conta", [Guid.NewGuid()]).Pessoa.Id;
 
     private static AutoriaDoAto Autoria() => new(Usuario(), TimeProvider.System);
 
@@ -169,7 +174,8 @@ internal sealed class CenarioDasOperacoesDaComposicao(Guid? banca = null)
     private DesignacaoNaBanca Designada(FuncaoNaBanca funcao)
     {
         DesignacaoNaBanca designacao = EmMontagem(funcao);
-        designacao.Designar(Guid.NewGuid(), Guid.NewGuid(), Autora, _agora.AddDays(-1));
+        Guid portaria = Portarias.ComPessoa(Processo, funcao.ToString(), [Guid.NewGuid()]).Portaria.Id;
+        designacao.Designar(portaria, Guid.NewGuid(), Autora, _agora.AddDays(-1));
         return designacao;
     }
 

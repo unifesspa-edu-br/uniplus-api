@@ -5,6 +5,7 @@ using Unifesspa.UniPlus.Application.Abstractions.Messaging;
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Services.ComposicaoDasBancas;
+using Unifesspa.UniPlus.Selecao.Application.Services.Portarias;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -12,14 +13,14 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 public sealed record IncluirIntegranteNaComposicaoCommand(Guid ProcessoId, Guid FaseId, Guid? EtapaId, Guid BancaId,
-    string? Emissor, string? ContaId, string? Nome, TitularidadeNaBanca? Titularidade, FuncaoNaBanca? Funcao,
+    Guid? PessoaDaPortariaId, TitularidadeNaBanca? Titularidade, FuncaoNaBanca? Funcao,
     DateTimeOffset? VigenteDe, DateTimeOffset? VigenteAte) : ICommand<Result<Guid>>;
 
 public sealed record RetirarIntegranteDaComposicaoCommand(Guid ProcessoId, Guid FaseId, Guid? EtapaId, Guid BancaId,
     Guid DesignacaoId) : ICommand<Result>;
 
 public sealed class IntegrantesNaComposicaoHandler(ComposicaoDaBancaSobTrava sobTrava, IComposicaoDaBancaRepository repositorio,
-    IInscricaoDoSujeitoNoProcesso inscricoes, IUnitOfWork unidade)
+    IInscricaoDoSujeitoNoProcesso inscricoes, LeituraDaDesignacao leitura, EscolhaNaPortaria escolhas, IUnitOfWork unidade)
 {
     public async Task<Result<Guid>> Handle(IncluirIntegranteNaComposicaoCommand comando, CancellationToken cancellationToken)
     {
@@ -34,25 +35,45 @@ public sealed class IntegrantesNaComposicaoHandler(ComposicaoDaBancaSobTrava sob
     private async Task<Result<Guid>> IncluirAsync(IncluirIntegranteNaComposicaoCommand comando,
         ComposicaoDaBanca composicao, CancellationToken cancellationToken)
     {
-        bool identificacaoValida = PessoaDaBanca.IdentificadorValido(comando.Emissor) && PessoaDaBanca.IdentificadorValido(comando.ContaId);
-        PessoaDaBanca? pessoa = identificacaoValida ? new(comando.Emissor!, comando.ContaId!, comando.Nome) : null;
-        List<FieldError> erros = [.. ErrosDaIdentificacao(comando), .. ErrosDoInicio(comando),
+        Result<BancasPublicadas?> publicadas = await leitura.BancasPublicadasAsync(comando.ProcessoId, cancellationToken).ConfigureAwait(false);
+        if (publicadas.IsFailure)
+        {
+            return Result<Guid>.Failure(publicadas.Error!);
+        }
+
+        Escolha escolha = await escolhas.EscolherAsync(comando.ProcessoId, comando.PessoaDaPortariaId,
+            publicadas.Value?.AnaliseDaBanca(comando.BancaId), cancellationToken).ConfigureAwait(false);
+        List<FieldError> erros = await ErrosDaInclusaoAsync(comando, composicao, escolha, cancellationToken).ConfigureAwait(false);
+
+        return erros.Count > 0
+            ? Result<Guid>.ValidationFailure(erros)
+            : await GravarAsync(comando, composicao, escolha, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<List<FieldError>> ErrosDaInclusaoAsync(IncluirIntegranteNaComposicaoCommand comando,
+        ComposicaoDaBanca composicao, Escolha escolha, CancellationToken cancellationToken)
+    {
+        PessoaDaBanca? pessoa = escolha.Pessoa?.Pessoa;
+        List<FieldError> erros = [.. escolha.Recusas, .. ErrosDoInicio(comando),
             .. composicao.ConferirInclusao(pessoa, comando.Titularidade, comando.Funcao, comando.VigenteDe, comando.VigenteAte)];
         if (pessoa is not null && await inscricoes.TemInscricaoEnviadaAsync(pessoa.Emissor, pessoa.ContaId, comando.ProcessoId, cancellationToken).ConfigureAwait(false))
         {
             erros.Add(new(null, ComposicaoDaBancaErrors.ImpedidaPorInscricaoNoProcesso()));
         }
-        if (erros.Count > 0) { return Result<Guid>.ValidationFailure(erros); }
-        Result<DesignacaoNaBanca> resultado = composicao.Incluir(pessoa!, comando.Titularidade!.Value, comando.Funcao!.Value, comando.VigenteDe!.Value, comando.VigenteAte);
-        repositorio.Adicionar(resultado.Value!);
-        Result gravacao = await GravacaoDaComposicao.GravarAsync(unidade, cancellationToken).ConfigureAwait(false);
-        return gravacao.IsFailure ? Result<Guid>.Failure(gravacao.Error!) : Result<Guid>.Success(resultado.Value!.Id);
+
+        return erros;
     }
 
-    private static IEnumerable<FieldError> ErrosDaIdentificacao(IncluirIntegranteNaComposicaoCommand comando)
+    private async Task<Result<Guid>> GravarAsync(IncluirIntegranteNaComposicaoCommand comando, ComposicaoDaBanca composicao,
+        Escolha escolha, CancellationToken cancellationToken)
     {
-        if (!PessoaDaBanca.IdentificadorValido(comando.Emissor)) { yield return new("emissor", ComposicaoDaBancaErrors.IdentificacaoDaPessoaInvalida()); }
-        if (!PessoaDaBanca.IdentificadorValido(comando.ContaId)) { yield return new("contaId", ComposicaoDaBancaErrors.IdentificacaoDaPessoaInvalida()); }
+        DesignacaoNaBanca linha = composicao.Incluir(escolha.Pessoa!.Pessoa, comando.Titularidade!.Value, comando.Funcao!.Value,
+            comando.VigenteDe!.Value, comando.VigenteAte).Value!;
+        linha.EscolhidaNaPortaria(escolha.Portaria!.Id);
+        repositorio.Adicionar(linha);
+        Result gravacao = await GravacaoDaComposicao.GravarAsync(unidade, cancellationToken).ConfigureAwait(false);
+
+        return gravacao.IsFailure ? Result<Guid>.Failure(gravacao.Error!) : Result<Guid>.Success(linha.Id);
     }
 
     private static IEnumerable<FieldError> ErrosDoInicio(IncluirIntegranteNaComposicaoCommand comando)

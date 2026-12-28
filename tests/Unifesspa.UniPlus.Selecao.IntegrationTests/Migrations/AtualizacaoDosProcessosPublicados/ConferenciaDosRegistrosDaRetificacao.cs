@@ -29,7 +29,7 @@ internal static class ConferenciaDosRegistrosDaRetificacao
         registros.AddRange(await apoio.Banco.LerStringsAsync($"SELECT (({Registro("bancas_da_etapa", "r.id::text", "r")})::jsonb || jsonb_build_object('fase', e.fase_codigo, 'etapa', e.chave_local))::text FROM selecao.bancas_da_etapa r JOIN selecao.etapas_processo e ON e.id = r.etapa_processo_id WHERE r.processo_seletivo_id = '{processo}' ORDER BY r.id"));
         registros.AddRange(await LerHistoricoVinculadoAsync(apoio, processo));
         registros.AddRange(await ConferenciaDasLinhasDasBancas.LerOutrasAsync(apoio, processo));
-        registros.AddRange(await apoio.Banco.LerStringsAsync($"SELECT {Registro("termos_assinados_da_banca", "t.id::text", "t")} FROM selecao.termos_assinados_da_banca t JOIN selecao.designacoes_na_banca d ON d.id = t.designacao_id JOIN selecao.bancas b ON b.id = d.banca_id WHERE b.processo_seletivo_id = '{processo}' ORDER BY t.id"));
+        registros.AddRange(await apoio.Banco.LerStringsAsync($"SELECT {Registro("termos_assinados_da_banca", "t.id::text", "t")} FROM selecao.termos_assinados_da_banca t WHERE t.processo_seletivo_id = '{processo}' ORDER BY t.id"));
         registros.AddRange(await apoio.Banco.LerStringsAsync($"SELECT {Registro("portarias_de_designacao", "p.id::text", "p")} FROM selecao.portarias_de_designacao p WHERE EXISTS (SELECT 1 FROM selecao.designacoes_na_banca d JOIN selecao.bancas b ON b.id = d.banca_id WHERE d.portaria_id = p.id AND b.processo_seletivo_id = '{processo}') ORDER BY p.id"));
         return [.. registros];
     }

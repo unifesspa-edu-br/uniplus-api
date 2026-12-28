@@ -67,6 +67,13 @@ public static class SelecaoInfrastructureRegistration
         services.AddLeitoresDoAcompanhamentoDoProcesso();
     }
 
+    private static void AddPortariasDeDesignacao(this IServiceCollection services)
+    {
+        services.AddScoped<IContatoDaPessoaNoProcessoRepository, ContatoDaPessoaNoProcessoRepository>();
+        services.AddScoped<IPortariaDeDesignacaoRepository, PortariaDeDesignacaoRepository>();
+        services.AddScoped<ITermoAssinadoDaBancaRepository, TermoAssinadoDaBancaRepository>();
+    }
+
     // A unidade dona do processo e a que cuida das bancas, que decidem o acesso onde a unidade da fase não decide.
     private static void AddUnidadesDoProcessoEDasBancas(this IServiceCollection services)
     {
@@ -295,11 +302,13 @@ public static class SelecaoInfrastructureRegistration
         services.AddScoped<IArquivosAApagarRepository, ArquivosAApagarRepository>();
         services.AddScoped<IConfirmacaoDoEmailDaBancaRepository, ConfirmacaoDoEmailDaBancaRepository>();
         services.AddScoped<IResumoDoCodigoDoEmail, ResumoDoCodigoDoEmail>();
+        services.AddPortariasDeDesignacao();
     }
 
     private static void AddOpcoesDoModulo(this IServiceCollection services)
     {
         services.AddUniPlusArquivosVerificados();
+        services.AddUniPlusArmazenamentoDosTermosDaBanca();
         services.AddOpcoesDaTravaDoProcesso();
         services.AddLimiteDeConsultasDeConta();
     }

@@ -27,7 +27,6 @@ internal static class ErrosDaComposicaoDaBanca
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> MapeamentosDaConfirmacao() =>
     [
         new(ComposicaoDaBancaErrorCodes.ConfiguracaoNaoPublicada, new DomainErrorMapping(StatusCodes.Status409Conflict, "uniplus.selecao.banca.configuracao_nao_publicada", "A banca não consta na configuração publicada")),
-        new(ComposicaoDaBancaErrorCodes.PortariaInvalida, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.portaria_invalida", "O número da portaria é inválido")),
         new(ComposicaoDaBancaErrorCodes.SemDesignacaoEmMontagem, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.sem_designacao_em_montagem", "Não há designação em montagem para confirmar")),
         new(ComposicaoDaBancaErrorCodes.TitularesForaDoDeclarado, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.titulares_fora_do_declarado", "Os titulares não conferem com o declarado pela banca")),
         new(ComposicaoDaBancaErrorCodes.SuplentesAcimaDoDeclarado, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.suplentes_acima_do_declarado", "Os suplentes passam do máximo declarado pela banca")),
@@ -56,7 +55,6 @@ internal static class ErrosDaComposicaoDaBanca
         new(ComposicaoDaBancaErrorCodes.ComposicaoNaoEncontrada, new DomainErrorMapping(StatusCodes.Status404NotFound, "uniplus.selecao.banca.nao_encontrada", "A banca não foi encontrada")),
         new(ComposicaoDaBancaErrorCodes.TitularidadeDesconhecida, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.titularidade_desconhecida", "A titularidade informada não existe")),
         new(ComposicaoDaBancaErrorCodes.FuncaoDesconhecida, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.funcao_desconhecida", "A função informada não existe")),
-        new(ComposicaoDaBancaErrorCodes.IdentificacaoDaPessoaInvalida, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.identificacao_da_pessoa_invalida", "A identificação da pessoa é inválida")),
         new(ComposicaoDaBancaErrorCodes.InicioDaVigenciaObrigatorio, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.inicio_da_vigencia_obrigatorio", "O início da vigência é obrigatório")),
     ];
 }

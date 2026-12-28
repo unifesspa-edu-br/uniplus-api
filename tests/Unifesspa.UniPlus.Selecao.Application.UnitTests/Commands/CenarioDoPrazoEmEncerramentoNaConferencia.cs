@@ -62,7 +62,7 @@ internal sealed class CenarioDoPrazoEmEncerramentoNaConferencia
 
     public Task<CondicoesConferidas> ConferirComCicloNovoDeItemInexistenteAsync()
     {
-        ConferenciaDasCondicoesDaRetificacao conferencia = new(_servicos.DadosDaExecucao(), _servicos.Comparacao);
+        ConferenciaDasCondicoesDaRetificacao conferencia = new(_servicos.DadosDaExecucao(), _servicos.Comparacao, _servicos.Portarias());
         RetificacaoPeloDocumento origem = new(
             _base, ConfiguracaoDeTeste.SemAlteracoes, CiclosNovosDoPedido.Ler([new CicloNovoNoPedido("inexistente", null, "RESULTADO_PROVA", "PRELIMINAR")]).Value!);
 

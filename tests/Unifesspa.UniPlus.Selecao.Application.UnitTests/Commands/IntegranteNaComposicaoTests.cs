@@ -10,10 +10,12 @@ using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.ComposicaoDasBancas;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.Portarias;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.Portarias;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 public sealed class IntegranteNaComposicaoTests
@@ -72,34 +74,46 @@ public sealed class IntegranteNaComposicaoTests
     }
 
     [Fact]
-    public async Task Incluir_AcessoNegadoComEmissorVazio_RecusaPeloAcessoSemLer()
+    public async Task Incluir_AcessoNegadoComPessoaDesconhecida_RecusaPeloAcessoSemLer()
     {
         Cenario cenario = new();
         cenario.Acesso.ExigirAsync(default!, default, default).ReturnsForAnyArgs(ResultadoDoAcesso.Negado);
-        Result<Guid> resultado = await cenario.Incluir(emissor: "");
+        Result<Guid> resultado = await cenario.IncluirEscolhida(Guid.NewGuid());
         resultado.Errors.Should().ContainSingle().Which.Error.Code.Should().Be(ComposicaoDaBancaErrorCodes.ComposicaoNaoEncontrada);
         await cenario.Repositorio.DidNotReceiveWithAnyArgs().ObterParaAlterarComposicaoEmMontagemAsync(default, default, default, default, default);
     }
 
     [Fact]
-    public async Task Incluir_EmissorVazioEVigenciaInvalida_SomaAsDuasRecusasSemConsultarInscricao()
+    public async Task Incluir_PessoaForaDasPortariasEVigenciaInvalida_SomaAsDuasRecusasSemConsultarInscricao()
     {
         Cenario cenario = new();
-        Result<Guid> resultado = await cenario.Incluir(invalido: true, emissor: " ");
-        resultado.Errors.Select(e => e.Error.Code).Should().Equal(ComposicaoDaBancaErrorCodes.IdentificacaoDaPessoaInvalida,
+        Result<Guid> resultado = await cenario.IncluirEscolhida(Guid.NewGuid(), invalido: true);
+        resultado.Errors.Select(e => e.Error.Code).Should().Equal(PortariaErrorCodes.PessoaNaoEncontrada,
             ComposicaoDaBancaErrorCodes.FuncaoIncompativel, ComposicaoDaBancaErrorCodes.VigenciaInvalida);
+        resultado.Errors[0].Field.Should().Be("pessoaDaPortariaId");
         await cenario.Inscricoes.DidNotReceiveWithAnyArgs().TemInscricaoEnviadaAsync(default!, default!, default, default);
         cenario.Repositorio.DidNotReceiveWithAnyArgs().Adicionar(default!);
     }
 
     [Theory]
-    [InlineData("", "conta", "emissor")]
-    [InlineData("emissor", "con\0ta", "contaId")]
-    public async Task Incluir_IdentificacaoInvalida_IndicaOCampoSemLancar(string emissor, string conta, string campo)
+    [InlineData(SituacaoDoArquivoDoCandidato.Pendente, PortariaErrorCodes.TermoAusente)]
+    [InlineData(SituacaoDoArquivoDoCandidato.EmVerificacao, PortariaErrorCodes.TermoEmVerificacao)]
+    [InlineData(SituacaoDoArquivoDoCandidato.Recusado, PortariaErrorCodes.TermoRecusado)]
+    public async Task Incluir_TermoNaoVerificado_Recusa(SituacaoDoArquivoDoCandidato termo, string codigo)
     {
         Cenario cenario = new();
-        Result<Guid> resultado = await cenario.Incluir(emissor: emissor, conta: conta);
-        resultado.Errors.Should().ContainSingle().Which.Field.Should().Be(campo);
+        Result<Guid> resultado = await cenario.Incluir(termo: termo);
+        resultado.Errors.Should().ContainSingle().Which.Error.Code.Should().Be(codigo);
+        cenario.Repositorio.DidNotReceiveWithAnyArgs().Adicionar(default!);
+    }
+
+    [Fact]
+    public async Task Incluir_SemPessoaEscolhida_RecusaNoCampoDaEscolha()
+    {
+        Cenario cenario = new();
+        Result<Guid> resultado = await cenario.IncluirEscolhida(null);
+        resultado.Errors.Select(e => (e.Field, e.Error.Code))
+            .Should().Equal(("pessoaDaPortariaId", PortariaErrorCodes.PessoaNaoEscolhida));
     }
 
     [Fact]
@@ -128,8 +142,8 @@ public sealed class IntegranteNaComposicaoTests
     public async Task Incluir_CamposNulos_AcumulaRecusas()
     {
         Cenario cenario = new();
-        Result<Guid> resultado = await cenario.Incluir(emissor: null, conta: null, semInicio: true, codigosDesconhecidos: true);
-        resultado.Errors.Select(e => e.Field).Should().Equal("emissor", "contaId", "vigenteDe", "titularidade", "funcao");
+        Result<Guid> resultado = await cenario.IncluirEscolhida(null, semInicio: true, codigosDesconhecidos: true);
+        resultado.Errors.Select(e => e.Field).Should().Equal("pessoaDaPortariaId", "vigenteDe", "titularidade", "funcao");
     }
 
     [Fact]
@@ -137,7 +151,7 @@ public sealed class IntegranteNaComposicaoTests
     {
         Cenario cenario = new();
         cenario.Acesso.ExigirAsync(default!, default, default).ReturnsForAnyArgs(ResultadoDoAcesso.Negado);
-        Result<Guid> resultado = await cenario.Incluir(emissor: null, conta: null, semInicio: true, codigosDesconhecidos: true);
+        Result<Guid> resultado = await cenario.IncluirEscolhida(null, semInicio: true, codigosDesconhecidos: true);
         resultado.Errors.Should().ContainSingle().Which.Error.Code.Should().Be(ComposicaoDaBancaErrorCodes.ComposicaoNaoEncontrada);
     }
 
@@ -152,6 +166,7 @@ public sealed class IntegranteNaComposicaoTests
         public IComposicaoDaBancaRepository Repositorio { get; } = Substitute.For<IComposicaoDaBancaRepository>();
         public IInscricaoDoSujeitoNoProcesso Inscricoes { get; } = Substitute.For<IInscricaoDoSujeitoNoProcesso>();
         public IUnitOfWork Unidade { get; } = Substitute.For<IUnitOfWork>();
+        private readonly PortariasDeTeste _portarias = new();
         public Cenario()
         {
             _fases.DaFaseAsync(_processo, _fase, Arg.Any<CancellationToken>()).Returns(new UnidadeDaFase(_fase, Guid.NewGuid()));
@@ -159,13 +174,25 @@ public sealed class IntegranteNaComposicaoTests
             Repositorio.ObterParaAlterarComposicaoEmMontagemAsync(_processo, _fase, null, _banca, Arg.Any<CancellationToken>())
                 .Returns(new ComposicaoDaBanca(_banca, [], []));
         }
-        public Task<Unifesspa.UniPlus.Kernel.Results.Result<Guid>> Incluir(bool invalido = false, string? emissor = "emissor", string? conta = "conta", bool semInicio = false, bool codigosDesconhecidos = false)
+        /// <summary>Escolhe para a banca a pessoa da conta, posta numa portaria com o termo na situação informada.</summary>
+        public Task<Unifesspa.UniPlus.Kernel.Results.Result<Guid>> Incluir(bool invalido = false, string conta = "conta",
+            string emissor = "emissor", bool semInicio = false, bool codigosDesconhecidos = false,
+            SituacaoDoArquivoDoCandidato termo = SituacaoDoArquivoDoCandidato.Verificado) =>
+            IncluirEscolhida(_portarias.ComPessoa(_processo, conta, [Guid.NewGuid()], termo, emissor).Pessoa.Id,
+                invalido, semInicio, codigosDesconhecidos);
+
+        public Task<Unifesspa.UniPlus.Kernel.Results.Result<Guid>> IncluirEscolhida(
+            Guid? pessoaDaPortaria, bool invalido = false, bool semInicio = false, bool codigosDesconhecidos = false)
         {
             DateTimeOffset inicio = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
-            return new IntegrantesNaComposicaoHandler(AberturaDaComposicaoDeTeste.Montar(Acesso, _fases, Repositorio), Repositorio, Inscricoes, Unidade).Handle(
-                new IncluirIntegranteNaComposicaoCommand(_processo, _fase, null, _banca, emissor, conta, null,
-                    codigosDesconhecidos ? null : invalido ? TitularidadeNaBanca.Suplente : TitularidadeNaBanca.Titular,
-                    codigosDesconhecidos ? null : invalido ? FuncaoNaBanca.Presidencia : FuncaoNaBanca.Integrante, semInicio ? null : inicio, invalido ? inicio : null), CancellationToken.None);
+            IncluirIntegranteNaComposicaoCommand comando = new(_processo, _fase, null, _banca, pessoaDaPortaria,
+                codigosDesconhecidos ? null : invalido ? TitularidadeNaBanca.Suplente : TitularidadeNaBanca.Titular,
+                codigosDesconhecidos ? null : invalido ? FuncaoNaBanca.Presidencia : FuncaoNaBanca.Integrante,
+                semInicio ? null : inicio, invalido ? inicio : null);
+
+            return new IntegrantesNaComposicaoHandler(AberturaDaComposicaoDeTeste.Montar(Acesso, _fases, Repositorio), Repositorio,
+                Inscricoes, AberturaDaComposicaoDeTeste.LeituraSemDados(), _portarias.Escolhas, Unidade)
+                .Handle(comando, CancellationToken.None);
         }
     }
 }

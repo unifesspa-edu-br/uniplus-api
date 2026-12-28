@@ -360,6 +360,9 @@ services:
       # Credencial dos buckets do candidato; local, a root do MinIO.
       ArquivosDoCandidato__AccessKey: "${MINIO_ROOT_USER:?defina MINIO_ROOT_USER no docker/.env}"
       ArquivosDoCandidato__SecretKey: "${MINIO_ROOT_PASSWORD:?defina MINIO_ROOT_PASSWORD no docker/.env}"
+      # Credencial dos buckets dos termos das bancas; local, a root do MinIO.
+      TermosDaBanca__AccessKey: "${MINIO_ROOT_USER:?defina MINIO_ROOT_USER no docker/.env}"
+      TermosDaBanca__SecretKey: "${MINIO_ROOT_PASSWORD:?defina MINIO_ROOT_PASSWORD no docker/.env}"
       # Fila da verificação dos arquivos do candidato (serviço rabbitmq do docker-compose.yml).
       RabbitMq__Uri: "amqp://${RABBITMQ_USER:-uniplus}:${RABBITMQ_PASSWORD:-uniplus_dev}@rabbitmq:5672"
       # Realm `unifesspa` — o mesmo em que os frontends `*-web` autenticam. Para smoke

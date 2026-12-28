@@ -36,9 +36,9 @@ public sealed class ComposicaoDaBancaCadastradaEndpointTests(CascadingFixture fi
         string daEtapa = $"{RotaDaFase(cenario)}/etapas/{origem.EtapaId}/bancas";
         string rota = $"{daEtapa}/{await CadastrarAsync(cliente, conta, $"{daEtapa}/{origem.BancaId}")}";
 
-        string designacao = (await EnviarAsync(cliente, HttpMethod.Post, $"{rota}/designacoes", conta, Presidencia(), HttpStatusCode.Created)).GetString()!;
+        string designacao = (await EnviarAsync(cliente, HttpMethod.Post, $"{rota}/designacoes", conta, await PresidenciaAsync(cenario), HttpStatusCode.Created)).GetString()!;
         (await EstadosAsync(cliente, conta, rota)).Should().Equal("EM_MONTAGEM");
-        await EnviarAsync(cliente, HttpMethod.Post, $"{rota}/designacoes/confirmacao", conta, new { numeroDaPortaria = "portaria 77/2026" }, HttpStatusCode.NoContent);
+        await EnviarAsync(cliente, HttpMethod.Post, $"{rota}/designacoes/confirmacao", conta, null, HttpStatusCode.NoContent);
         (await EstadosAsync(cliente, conta, rota)).Should().Equal("DESIGNADA");
         await EnviarAsync(cliente, HttpMethod.Post, $"{rota}/designacoes/{designacao}/revogacao", conta, null, HttpStatusCode.NoContent);
 
@@ -65,7 +65,7 @@ public sealed class ComposicaoDaBancaCadastradaEndpointTests(CascadingFixture fi
         using HttpClient cliente = fixture.Factory.CreateClient();
         string rota = $"{RotaDaFase(cenario)}/bancas/{await CadastrarAsync(cliente, conta, $"{RotaDaFase(cenario)}/bancas/{cenario.Banca.BancaId}")}";
 
-        string designacao = (await EnviarAsync(cliente, HttpMethod.Post, $"{rota}/designacoes", conta, Presidencia(), HttpStatusCode.Created)).GetString()!;
+        string designacao = (await EnviarAsync(cliente, HttpMethod.Post, $"{rota}/designacoes", conta, await PresidenciaAsync(cenario), HttpStatusCode.Created)).GetString()!;
         (await EstadosAsync(cliente, conta, rota)).Should().Equal("EM_MONTAGEM");
         await EnviarAsync(cliente, HttpMethod.Delete, $"{rota}/designacoes/{designacao}", conta, null, HttpStatusCode.NoContent);
 
@@ -94,11 +94,9 @@ public sealed class ComposicaoDaBancaCadastradaEndpointTests(CascadingFixture fi
     private static string RotaDaFase(CenarioDeDesignacaoParaAutorizacao cenario) =>
         $"/api/selecao/processos-seletivos/{cenario.ProcessoId}/fases/{cenario.Banca.FaseId}";
 
-    private static object Presidencia() => new
+    private static async Task<object> PresidenciaAsync(CenarioDeDesignacaoParaAutorizacao cenario) => new
     {
-        emissor = "emissor",
-        contaId = Guid.NewGuid().ToString(),
-        nome = "Pessoa de Teste",
+        pessoaDaPortariaId = (await cenario.IncluirNaPortariaAsync(new("emissor", Guid.NewGuid().ToString(), "Pessoa de Teste"))).Id,
         titularidade = "TITULAR",
         funcao = "PRESIDENCIA",
         vigenteDe = DateTimeOffset.UtcNow.AddMinutes(-1),

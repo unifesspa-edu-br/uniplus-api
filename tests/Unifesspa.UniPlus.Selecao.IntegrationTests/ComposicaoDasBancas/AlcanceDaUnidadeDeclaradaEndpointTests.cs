@@ -42,9 +42,11 @@ public sealed class AlcanceDaUnidadeDeclaradaEndpointTests(CascadingFixture fixt
         Unidade abaixo = await CadastrarAsync(processo.Contexto, declarada.Id);
         await processo.DeclararUnidadeDasBancasAsync(new(declarada.Id, "DECLARADA", "DECLARADA", "Unidade fictícia"));
 
-        (await ConsultarEIncluirAsync(processo.ProcessoId, processo.Heteroidentificacao, acima.Id)).Should().Equal(HttpStatusCode.NotFound, HttpStatusCode.NotFound);
-        (await ConsultarEIncluirAsync(processo.ProcessoId, processo.Heteroidentificacao, abaixo.Id)).Should().Equal(HttpStatusCode.NotFound, HttpStatusCode.NotFound);
-        (await ConsultarEIncluirAsync(processo.ProcessoId, processo.Heteroidentificacao, declarada.Id)).Should().Equal(HttpStatusCode.OK, HttpStatusCode.Created);
+        InclusaoDeTeste inclusao = new(processo.Heteroidentificacao, await processo.NovaPessoaNaPortariaAsync());
+
+        (await ConsultarEIncluirAsync(processo.ProcessoId, inclusao, acima.Id)).Should().Equal(HttpStatusCode.NotFound, HttpStatusCode.NotFound);
+        (await ConsultarEIncluirAsync(processo.ProcessoId, inclusao, abaixo.Id)).Should().Equal(HttpStatusCode.NotFound, HttpStatusCode.NotFound);
+        (await ConsultarEIncluirAsync(processo.ProcessoId, inclusao, declarada.Id)).Should().Equal(HttpStatusCode.OK, HttpStatusCode.Created);
     }
 
     [Fact(DisplayName = "A banca de recurso da etapa segue a unidade que a etapa declara")]
@@ -52,12 +54,15 @@ public sealed class AlcanceDaUnidadeDeclaradaEndpointTests(CascadingFixture fixt
     {
         await using UniPlusDbContext contexto = ProcessoComUnidadeDasBancas.CriarContexto(fixture.ConnectionString);
         (Guid processoId, VinculosDaBanca deRecurso) = await PublicarComBancaDeRecursoAsync(contexto);
-        (await ConsultarEIncluirAsync(processoId, deRecurso, UnidadesDeTeste.Ceps.OrigemId)).Should().Equal(HttpStatusCode.OK, HttpStatusCode.Created);
+        PortariaDeDesignacao portaria = await PortariasNoBancoDeTeste.CadastrarAsync(contexto, processoId, "1", deRecurso.BancaId);
+        InclusaoDeTeste inclusao = new(deRecurso, (await PortariasNoBancoDeTeste.IncluirAsync(contexto, portaria.Id, new("emissor", "a"))).Id);
+        InclusaoDeTeste outraInclusao = new(deRecurso, (await PortariasNoBancoDeTeste.IncluirAsync(contexto, portaria.Id, new("emissor", "b"))).Id);
+        (await ConsultarEIncluirAsync(processoId, inclusao, UnidadesDeTeste.Ceps.OrigemId)).Should().Equal(HttpStatusCode.OK, HttpStatusCode.Created);
 
         await ProcessoComUnidadeDasBancas.DeclararUnidadeDasBancasAsync(contexto, processoId, UnidadesDeTeste.Cga);
 
-        (await ConsultarEIncluirAsync(processoId, deRecurso, UnidadesDeTeste.Ceps.OrigemId)).Should().Equal(HttpStatusCode.NotFound, HttpStatusCode.NotFound);
-        (await ConsultarEIncluirAsync(processoId, deRecurso, UnidadesDeTeste.Cga.OrigemId)).Should().Equal(HttpStatusCode.OK, HttpStatusCode.Created);
+        (await ConsultarEIncluirAsync(processoId, outraInclusao, UnidadesDeTeste.Ceps.OrigemId)).Should().Equal(HttpStatusCode.NotFound, HttpStatusCode.NotFound);
+        (await ConsultarEIncluirAsync(processoId, outraInclusao, UnidadesDeTeste.Cga.OrigemId)).Should().Equal(HttpStatusCode.OK, HttpStatusCode.Created);
     }
 
     [Fact(DisplayName = "A pessoa inscrita no processo continua impedida de integrar a banca, também na unidade declarada")]
@@ -70,24 +75,26 @@ public sealed class AlcanceDaUnidadeDeclaradaEndpointTests(CascadingFixture fixt
         await processo.Contexto.SaveChangesAsync();
         string conta = await NovaContaNaUnidadeAsync(fixture.Factory.Services, UnidadesDeTeste.Cga.OrigemId);
         using HttpClient cliente = fixture.Factory.CreateClient();
+        Guid pessoa = await processo.NovaPessoaNaPortariaAsync(new(inscricao.EmissorToken, inscricao.ContaId));
 
-        using HttpResponseMessage resposta = await EnviarAsync(
-            cliente, processo.ProcessoId, InclusaoNa(processo.Heteroidentificacao, inscricao.EmissorToken, inscricao.ContaId), conta);
+        using HttpResponseMessage resposta = await EnviarAsync(cliente, processo.ProcessoId, InclusaoNa(processo.Heteroidentificacao, pessoa), conta);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
         (await resposta.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString().Should().Be("uniplus.selecao.banca.impedida_por_inscricao_no_processo");
         (await processo.DesignacoesAsync(processo.Heteroidentificacao)).Should().HaveCount(3);
     }
 
-    private async Task<HttpStatusCode[]> ConsultarEIncluirAsync(Guid processoId, VinculosDaBanca banca, Guid unidade)
+    private sealed record InclusaoDeTeste(VinculosDaBanca Banca, Guid PessoaDaPortariaId);
+
+    private async Task<HttpStatusCode[]> ConsultarEIncluirAsync(Guid processoId, InclusaoDeTeste inclusao, Guid unidade)
     {
         string conta = await NovaContaNaUnidadeAsync(fixture.Factory.Services, unidade);
         using HttpClient cliente = fixture.Factory.CreateClient();
 
         return
         [
-            await SituacaoDaRespostaAsync(cliente, processoId, ConsultaDa(banca), conta),
-            await SituacaoDaRespostaAsync(cliente, processoId, InclusaoNa(banca), conta),
+            await SituacaoDaRespostaAsync(cliente, processoId, ConsultaDa(inclusao.Banca), conta),
+            await SituacaoDaRespostaAsync(cliente, processoId, InclusaoNa(inclusao.Banca, inclusao.PessoaDaPortariaId), conta),
         ];
     }
 

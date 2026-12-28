@@ -14,6 +14,7 @@ using Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.ComposicaoDasBancas;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.Portarias;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -95,7 +96,7 @@ public sealed class AnteciparFimDaSubstituicaoTests
         Cenario c = new();
         Result<ComposicaoDaBancaDto> resultado = await ObterComposicaoDaBancaQueryHandler.Handle(
             new(c.Comando.ProcessoId, c.Comando.FaseId, null, c.Comando.BancaId), c.Acesso, c.Fases,
-            c.Repositorio, TimeProvider.System, default);
+            c.Repositorio, new PortariasDeTeste().Portarias, TimeProvider.System, default);
         resultado.Value!.Substituicoes.Should().ContainSingle().Which.Id.Should().Be(c.Substituicao.Id);
     }
 

@@ -44,7 +44,6 @@ public sealed class ConfirmacaoDaComposicaoDaBancaTests
         await c.Repositorio.DidNotReceiveWithAnyArgs().TravarParaEncaminharAsync(default, default!, default);
         await c.Processos.DidNotReceiveWithAnyArgs().ObterVersaoAtualAsync(default, default);
         await c.Inscricoes.DidNotReceiveWithAnyArgs().TemInscricaoEnviadaAsync(default!, default!, default, default);
-        await c.Repositorio.DidNotReceiveWithAnyArgs().GarantirPortariaAsync(default!, default, default);
     }
 
     [Fact]
@@ -67,83 +66,48 @@ public sealed class ConfirmacaoDaComposicaoDaBancaTests
     }
 
     [Fact]
-    public async Task Confirmar_ComposicaoConforme_DesignaTudoPelaPortariaQueOBancoDevolve()
+    public async Task Confirmar_ComposicaoConforme_DesignaCadaLinhaPelaPortariaDela()
     {
         Cenario c = await Cenario.CriarAsync();
         (await c.Confirmar()).IsSuccess.Should().BeTrue();
         c.Linhas.Should().OnlyContain(l => l.PortariaId == c.PortariaId && l.VersaoConfiguracaoId == c.VersaoId && l.DesignadaEm == c.Agora);
         c.Linhas.Should().OnlyContain(l => l.DesignadaPorEmissor == "emissor" && l.DesignadaPorContaId == "conta");
-        await c.Repositorio.Received(1).GarantirPortariaAsync(Arg.Is<PortariaDeDesignacao>(p => p.Numero == "PORTARIA 01/2026"), c.Agora, Arg.Any<CancellationToken>());
         await c.Unidade.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
     [Fact]
-    public async Task Confirmar_PortariaJaExistenteNoProcesso_UsaOIdDela()
-    {
-        Cenario c = await Cenario.CriarAsync();
-        Guid existente = Guid.NewGuid();
-        c.Repositorio.GarantirPortariaAsync(default!, default, default).ReturnsForAnyArgs(existente);
-        (await c.Confirmar()).IsSuccess.Should().BeTrue();
-        c.Linhas.Should().OnlyContain(l => l.PortariaId == existente);
-    }
-
-    [Fact]
-    public async Task Confirmar_ComUmaRecusa_NaoGravaPortariaNemSalva()
+    public async Task Confirmar_ComUmaRecusa_NaoSalva()
     {
         Cenario c = await Cenario.CriarAsync(titulares: 2);
         (await c.Confirmar()).Errors.Select(e => e.Error.Code).Should().Equal(ComposicaoDaBancaErrorCodes.TitularesForaDoDeclarado);
-        await c.Repositorio.DidNotReceiveWithAnyArgs().GarantirPortariaAsync(default!, default, default);
         await c.Unidade.DidNotReceiveWithAnyArgs().SalvarAlteracoesAsync(default);
         c.Linhas.Should().OnlyContain(l => !l.FoiDesignada);
     }
 
     [Fact]
-    public async Task Confirmar_RepetidaSemLinhaEmMontagem_RecusaSemDesignacaoEmMontagemENaoGrava()
+    public async Task Confirmar_RepetidaSemLinhaEmMontagem_RecusaSemDesignacaoEmMontagem()
     {
         Cenario c = await Cenario.CriarAsync();
         (await c.Confirmar()).IsSuccess.Should().BeTrue();
         (await c.Confirmar()).Errors.Select(e => e.Error.Code).Should().Equal(ComposicaoDaBancaErrorCodes.SemDesignacaoEmMontagem);
-        await c.Repositorio.Received(1).GarantirPortariaAsync(Arg.Any<PortariaDeDesignacao>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>());
+        await c.Unidade.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
     [Fact]
-    public async Task Confirmar_SemVersaoPublicadaEPortariaInvalida_RecusaEstadoPortariaESemLinhas()
+    public async Task Confirmar_SemVersaoPublicada_RecusaEstadoESemLinhas()
     {
         Cenario c = await Cenario.CriarAsync(comVersao: false, titulares: 0);
-        c.Comando = c.Comando with { NumeroDaPortaria = "   " };
-        Result resultado = await c.Confirmar();
-        resultado.Errors.Select(e => e.Error.Code).Should().Equal(ComposicaoDaBancaErrorCodes.ConfiguracaoNaoPublicada,
-            ComposicaoDaBancaErrorCodes.PortariaInvalida, ComposicaoDaBancaErrorCodes.SemDesignacaoEmMontagem);
-        resultado.Errors[1].Field.Should().Be("numeroDaPortaria");
-    }
-
-    [Fact]
-    public async Task Confirmar_SemVersaoPublicada_CortaComposicaoEParalelasMasConfereAInscricao()
-    {
-        Cenario c = await Cenario.CriarAsync(comVersao: false, titulares: 2);
-        c.Inscricoes.TemInscricaoEnviadaAsync(default!, default!, default, default).ReturnsForAnyArgs(true);
-        (await c.Confirmar()).Errors.Select(e => e.Error.Code).Should().Equal(ComposicaoDaBancaErrorCodes.ConfiguracaoNaoPublicada,
-            ComposicaoDaBancaErrorCodes.ImpedidaPorInscricaoNoProcesso, ComposicaoDaBancaErrorCodes.ImpedidaPorInscricaoNoProcesso);
-        await c.Atuacoes.DidNotReceiveWithAnyArgs().ObterTitularesEmOutrasBancasAsync(default, default, default!, default);
-    }
-
-    [Fact]
-    public async Task Confirmar_ConfiguracaoLidaAntesEDepoisDoBloqueio_EAsOutrasBancasDeUmaVez()
-    {
-        Cenario c = await Cenario.CriarAsync();
-        (await c.Confirmar()).IsSuccess.Should().BeTrue();
-        await c.Processos.Received(2).ObterVersaoAtualAsync(c.Processo, Arg.Any<CancellationToken>());
-        await c.Atuacoes.Received(1).ObterTitularesEmOutrasBancasAsync(c.Processo, c.Banca, Arg.Is<IReadOnlyCollection<PessoaDaBanca>>(p => p.Count == 3), Arg.Any<CancellationToken>());
+        (await c.Confirmar()).Errors.Select(e => e.Error.Code).Should().Equal(
+            ComposicaoDaBancaErrorCodes.ConfiguracaoNaoPublicada, ComposicaoDaBancaErrorCodes.SemDesignacaoEmMontagem);
     }
 
     [Fact]
     public async Task Confirmar_TodasAsRecusas_AcumulaNaOrdemDaConferencia()
     {
         Cenario c = await Cenario.CriarAsync(titulares: 2, suplentes: 1, vices: 1, presidencia: false);
-        c.Comando = c.Comando with { NumeroDaPortaria = new string('9', 61) };
         c.Inscricoes.TemInscricaoEnviadaAsync(default!, "pessoa-1", default, default).ReturnsForAnyArgs(true);
         c.ComTitularEmBancaParalela(c.Linhas[1].Pessoa);
-        (await c.Confirmar()).Errors.Select(e => e.Error.Code).Should().Equal(ComposicaoDaBancaErrorCodes.PortariaInvalida,
+        (await c.Confirmar()).Errors.Select(e => e.Error.Code).Should().Equal(
             ComposicaoDaBancaErrorCodes.TitularesForaDoDeclarado, ComposicaoDaBancaErrorCodes.SuplentesAcimaDoDeclarado,
             ComposicaoDaBancaErrorCodes.PresidenciaForaDoDeclarado, ComposicaoDaBancaErrorCodes.ViceForaDoDeclarado,
             ComposicaoDaBancaErrorCodes.ImpedidaPorInscricaoNoProcesso, ComposicaoDaBancaErrorCodes.ImpedidaPorInscricaoNoProcesso,
@@ -190,6 +154,7 @@ public sealed class ConfirmacaoDaComposicaoDaBancaTests
             _ = c.Processos.ObterVersaoAtualAsync(c.Processo, Arg.Any<CancellationToken>());
             _ = c.Repositorio.TravarParaEncaminharAsync(c.Processo, Arg.Is<IReadOnlyCollection<Guid>>(b => b.SequenceEqual(new[] { c.Banca, c.OutraBanca })), Arg.Any<CancellationToken>());
             _ = c.Repositorio.ObterParaAlterarDesignacoesESubstituicoesAsync(c.Processo, c.Fase, null, c.Banca, Arg.Any<CancellationToken>());
+            _ = c.Portarias.TravarParaConfirmarAsync(c.Processo, Arg.Is<IReadOnlyCollection<Guid>>(p => p.SequenceEqual(new[] { c.PortariaId })), Arg.Any<CancellationToken>());
             _ = c.Processos.ObterVersaoAtualAsync(c.Processo, Arg.Any<CancellationToken>());
             _ = c.Atuacoes.ObterTitularesEmOutrasBancasAsync(c.Processo, c.Banca, Arg.Any<IReadOnlyCollection<PessoaDaBanca>>(), Arg.Any<CancellationToken>());
             _ = c.Cadastros.ListarParaLeituraAsync(c.Processo, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>());
@@ -249,7 +214,7 @@ public sealed class ConfirmacaoDaComposicaoDaBancaTests
         public Guid PortariaId { get; } = Guid.NewGuid();
         public DateTimeOffset Agora { get; } = new(2026, 3, 10, 12, 0, 0, TimeSpan.Zero);
         public List<DesignacaoNaBanca> Linhas { get; } = [];
-        public ConfirmarComposicaoDaBancaCommand Comando { get; set; } = null!;
+        public ConfirmarComposicaoDaBancaCommand Comando { get; private set; } = null!;
         public IVerificadorDeAcesso Acesso { get; } = Substitute.For<IVerificadorDeAcesso>();
         public IComposicaoDaBancaRepository Repositorio { get; } = Substitute.For<IComposicaoDaBancaRepository>();
         public IProcessoSeletivoRepository Processos { get; } = Substitute.For<IProcessoSeletivoRepository>();
@@ -257,6 +222,7 @@ public sealed class ConfirmacaoDaComposicaoDaBancaTests
         public IInscricaoDoSujeitoNoProcesso Inscricoes { get; } = Substitute.For<IInscricaoDoSujeitoNoProcesso>();
         public IAtuacoesDaPessoaNasBancas Atuacoes { get; } = Substitute.For<IAtuacoesDaPessoaNasBancas>();
         public ICadastroDaBancaRepository Cadastros { get; } = Substitute.For<ICadastroDaBancaRepository>();
+        public IPortariaDeDesignacaoRepository Portarias { get; } = Substitute.For<IPortariaDeDesignacaoRepository>();
         public IUnitOfWork Unidade { get; } = Substitute.For<IUnitOfWork>();
         private ConfirmacaoDaComposicaoHandler Servico { get; set; } = null!;
         private int _pessoas;
@@ -298,12 +264,11 @@ public sealed class ConfirmacaoDaComposicaoDaBancaTests
             IUnidadeDasBancasNaVersaoVigente fases = Substitute.For<IUnidadeDasBancasNaVersaoVigente>();
             fases.DaFaseAsync(Processo, Fase, Arg.Any<CancellationToken>()).Returns(new UnidadeDaFase(Fase, UnidadeDaFase));
             Acesso.ExigirAsync(default!, default, default).ReturnsForAnyArgs(ResultadoDoAcesso.Permitido);
-            Repositorio.GarantirPortariaAsync(default!, default, default).ReturnsForAnyArgs(PortariaId);
             Atuacoes.ObterTitularesEmOutrasBancasAsync(default, default, default!, default).ReturnsForAnyArgs([]);
-            Comando = new(Processo, Fase, null, Banca, "portaria 01/2026");
+            Comando = new(Processo, Fase, null, Banca);
             LeituraDaDesignacao leitura = new(Processos, Codecs, Inscricoes, Atuacoes, Cadastros);
-            Servico = new(AberturaDaComposicaoDeTeste.Montar(Acesso, fases, Repositorio, Cadastros, leitura), Repositorio, leitura,
-                new AutoriaDoAto(usuario, new RelogioFixo(Agora)), Unidade);
+            Servico = new(AberturaDaComposicaoDeTeste.Montar(Acesso, fases, Repositorio, Cadastros, leitura), leitura,
+                Portarias, new AutoriaDoAto(usuario, new RelogioFixo(Agora)), Unidade);
         }
 
         private void IncluirLinhas(int titulares, int suplentes, int vices, bool presidencia)
@@ -314,7 +279,12 @@ public sealed class ConfirmacaoDaComposicaoDaBancaTests
             Linhas.AddRange(Enumerable.Range(0, suplentes).Select(_ => Linha(TitularidadeNaBanca.Suplente, FuncaoNaBanca.Integrante)));
         }
 
-        private DesignacaoNaBanca Linha(TitularidadeNaBanca titularidade, FuncaoNaBanca funcao) =>
-            DesignacaoNaBanca.Criar(Banca, new PessoaDaBanca("emissor", $"pessoa-{++_pessoas}"), titularidade, funcao, Agora.AddDays(-1), Agora.AddDays(100));
+        private DesignacaoNaBanca Linha(TitularidadeNaBanca titularidade, FuncaoNaBanca funcao)
+        {
+            DesignacaoNaBanca linha = DesignacaoNaBanca.Criar(Banca, new PessoaDaBanca("emissor", $"pessoa-{++_pessoas}"),
+                titularidade, funcao, Agora.AddDays(-1), Agora.AddDays(100));
+            linha.EscolhidaNaPortaria(PortariaId);
+            return linha;
+        }
     }
 }

@@ -30,7 +30,8 @@ public sealed class IntegrantesNaComposicaoEndpointTests(CascadingFixture fixtur
         string conta = await ConcederAsync();
         using HttpClient cliente = fixture.Factory.CreateClient();
         string caminho = $"/api/selecao/processos-seletivos/{cenario.ProcessoId}/fases/{cenario.Banca.FaseId}/bancas/{cenario.Banca.BancaId}/designacoes";
-        Guid id = await IncluirAsync(cliente, caminho, conta);
+        Guid pessoa = (await cenario.IncluirNaPortariaAsync(new("emissor", Guid.NewGuid().ToString(), "Integrante"))).Id;
+        Guid id = await IncluirAsync(cliente, caminho, conta, pessoa);
         cenario.Contexto.ChangeTracker.Clear();
         (await cenario.Contexto.Set<DesignacaoNaBanca>().SingleAsync(d => d.Id == id)).DesignadaEm.Should().BeNull();
         using HttpRequestMessage retirada = CriarPedido(HttpMethod.Delete, $"{caminho}/{id}", conta);
@@ -48,11 +49,11 @@ public sealed class IntegrantesNaComposicaoEndpointTests(CascadingFixture fixtur
         return conta;
     }
 
-    private static async Task<Guid> IncluirAsync(HttpClient cliente, string caminho, string conta)
+    private static async Task<Guid> IncluirAsync(HttpClient cliente, string caminho, string conta, Guid pessoaDaPortariaId)
     {
         using HttpRequestMessage inclusao = CriarPedido(HttpMethod.Post, caminho, conta);
         inclusao.Headers.TryAddWithoutValidation("Idempotency-Key", Guid.NewGuid().ToString());
-        inclusao.Content = JsonContent.Create(new { emissor = "emissor", contaId = Guid.NewGuid().ToString(), nome = "Integrante", titularidade = "TITULAR", funcao = "INTEGRANTE", vigenteDe = DateTimeOffset.UtcNow, vigenteAte = (DateTimeOffset?)null });
+        inclusao.Content = JsonContent.Create(new { pessoaDaPortariaId, titularidade = "TITULAR", funcao = "INTEGRANTE", vigenteDe = DateTimeOffset.UtcNow, vigenteAte = (DateTimeOffset?)null });
         using HttpResponseMessage criada = await cliente.SendAsync(inclusao);
         criada.StatusCode.Should().Be(HttpStatusCode.Created, await criada.Content.ReadAsStringAsync());
         return await criada.Content.ReadFromJsonAsync<Guid>();

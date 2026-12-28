@@ -38,6 +38,22 @@ internal sealed class InstrucaoDeBloqueio
     public static InstrucaoDeBloqueio InscricaoExclusivaQueAceitaLinhasFilhas { get; } =
         new("SELECT 1 FROM selecao.inscricoes WHERE id = {1} FOR NO KEY UPDATE");
 
+    /// <summary>As linhas das portarias, na ordem do identificador: quem confirma uma composição que passa por elas.</summary>
+    public static InstrucaoDeBloqueio PortariasCompartilhadas { get; } =
+        new("SELECT 1 FROM selecao.portarias_de_designacao WHERE id = ANY({1}) AND processo_seletivo_id = {2} ORDER BY id FOR SHARE");
+
+    /// <summary>A linha da portaria, exclusiva: quem muda a portaria ou as pessoas dela.</summary>
+    public static InstrucaoDeBloqueio PortariaExclusiva { get; } =
+        new("SELECT 1 FROM selecao.portarias_de_designacao WHERE id = {1} AND processo_seletivo_id = {2} FOR UPDATE");
+
+    /// <summary>A linha da portaria em que a pessoa consta, compartilhada: quem escolhe a pessoa para uma banca.</summary>
+    public static InstrucaoDeBloqueio PortariaDaPessoaCompartilhada { get; } =
+        new("SELECT 1 FROM selecao.portarias_de_designacao WHERE id = (SELECT portaria_id FROM selecao.pessoas_da_portaria WHERE id = {1}) AND processo_seletivo_id = {2} FOR SHARE");
+
+    /// <summary>A numeração das portarias do processo, que não é de linha: o número conferido como livre ainda não está gravado.</summary>
+    public static InstrucaoDeBloqueio NumeracaoDasPortarias { get; } =
+        new("SELECT pg_advisory_xact_lock(hashtextextended('selecao.numero_da_portaria:' || {1}::text, 0))");
+
     /// <summary>A linha da banca, compartilhada: quem altera sua composição em montagem.</summary>
     public static InstrucaoDeBloqueio BancaCompartilhada { get; } =
         new("SELECT 1 FROM selecao.bancas WHERE id = {1} AND processo_seletivo_id = {2} FOR SHARE");

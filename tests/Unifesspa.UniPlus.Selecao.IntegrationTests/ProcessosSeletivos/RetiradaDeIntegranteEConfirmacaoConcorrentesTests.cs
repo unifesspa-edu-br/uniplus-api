@@ -15,7 +15,7 @@ using static Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.Apoio
 public sealed class RetiradaDeIntegranteEConfirmacaoConcorrentesTests(ProcessoSeletivoDbFixture fixture) : IClassFixture<ProcessoSeletivoDbFixture>
 {
     [Fact]
-    public async Task Retirar_ConfirmacaoCriaPortaria_RecusaAposEsperar()
+    public async Task Retirar_ConfirmacaoRetemTrava_RecusaAposEsperar()
     {
         await using CenarioDeDesignacaoParaAutorizacao c = await CenarioDeDesignacaoParaAutorizacao.CriarAsync(fixture);
         VinculosDaBanca banca = await c.BancaDaEtapaAsync();
@@ -27,8 +27,7 @@ public sealed class RetiradaDeIntegranteEConfirmacaoConcorrentesTests(ProcessoSe
         await AguardarBloqueioAsync(fixture.ConnectionString, retirada.Contexto);
         await confirmacao.ConfirmarAsync();
         (await espera.WaitAsync(EsperaMaxima)).IsFailure.Should().BeTrue();
-        (await c.DesignacoesDaBancaAsync(banca.BancaId)).Single().PortariaId.Should().NotBeNull();
-        (await c.PortariasComNumeroAsync("PORTARIA CONCORRENTE")).Should().Be(1);
+        (await c.DesignacoesDaBancaAsync(banca.BancaId)).Single().DesignadaEm.Should().NotBeNull();
     }
 
     private static Task<Result> RetirarAsync(TransacaoQueRetemBloqueios t, CenarioDeDesignacaoParaAutorizacao c, VinculosDaBanca b, Guid id) =>

@@ -203,13 +203,8 @@ internal sealed class ConvocadosParaAsBancasDeTeste(CascadingFixture fixture, Pr
     /// <param name="revogadaEm">O instante em que ela é revogada, quando é.</param>
     internal Task DesignarAsync(DesignacaoNaBanca designacao, DateTimeOffset? revogadaEm = null) => NoBancoAsync(async db =>
     {
-        if (_portaria is null)
-        {
-            PortariaDeDesignacao portaria = PortariaDeDesignacao.Criar(processo.Id, "1").Value!;
-            db.Set<PortariaDeDesignacao>().Add(portaria);
-            _portaria = portaria.Id;
-        }
-
+        _portaria ??= (await PortariasNoBancoDeTeste.CadastrarAsync(db, processo.Id, "1", designacao.BancaId)).Id;
+        await PortariasNoBancoDeTeste.IncluirAsync(db, _portaria.Value, designacao.Pessoa);
         PessoaDaBanca autora = new("emissor", "autora");
         designacao.Designar(_portaria.Value, await VersaoAsync(db), autora, Designacao);
         if (revogadaEm is { } instante) designacao.Revogar(autora, instante);

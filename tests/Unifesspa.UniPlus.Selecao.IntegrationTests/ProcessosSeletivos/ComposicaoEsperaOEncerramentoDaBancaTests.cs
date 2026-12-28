@@ -23,8 +23,10 @@ public sealed class ComposicaoEsperaOEncerramentoDaBancaTests(ProcessoSeletivoDb
     {
         await using CenarioDeBancasDaMesmaAnalise c = await CenarioDeBancasDaMesmaAnalise.CriarAsync(fixture);
         VinculosDaBanca banca = await c.CadastrarAsync();
+        Guid pessoa = (await c.Processo.IncluirNaPortariaAsync(new("emissor", "nova"))).Id;
 
-        IReadOnlyList<string> recusas = await TentarDuranteOEncerramentoAsync(c, banca, async inclusao => (await IncluirAsync(inclusao, c, banca)).Errors);
+        IReadOnlyList<string> recusas = await TentarDuranteOEncerramentoAsync(
+            c, banca, async inclusao => (await IncluirAsync(inclusao, c, banca, pessoa)).Errors);
 
         recusas.Should().Equal(CadastroDaBancaErrorCodes.BancaEncerrada);
         (await c.Processo.DesignacoesDaBancaAsync(banca.BancaId)).Should().BeEmpty();
@@ -69,7 +71,7 @@ public sealed class ComposicaoEsperaOEncerramentoDaBancaTests(ProcessoSeletivoDb
         await encerramento.Contexto.SaveChangesAsync();
     }
 
-    private static Task<Result<Guid>> IncluirAsync(TransacaoQueRetemBloqueios t, CenarioDeBancasDaMesmaAnalise c, VinculosDaBanca b) =>
-        MontarIntegrantes(t, b).Handle(new IncluirIntegranteNaComposicaoCommand(c.Processo.ProcessoId, b.FaseId, b.EtapaId, b.BancaId,
-            "emissor", "nova", null, TitularidadeNaBanca.Titular, FuncaoNaBanca.Integrante, CenarioDeDesignacaoParaAutorizacao.Inicio, null), default);
+    private static Task<Result<Guid>> IncluirAsync(TransacaoQueRetemBloqueios t, CenarioDeBancasDaMesmaAnalise c, VinculosDaBanca b,
+        Guid pessoa) => MontarIntegrantes(t, b).Handle(new IncluirIntegranteNaComposicaoCommand(c.Processo.ProcessoId, b.FaseId, b.EtapaId,
+            b.BancaId, pessoa, TitularidadeNaBanca.Titular, FuncaoNaBanca.Integrante, CenarioDeDesignacaoParaAutorizacao.Inicio, null), default);
 }

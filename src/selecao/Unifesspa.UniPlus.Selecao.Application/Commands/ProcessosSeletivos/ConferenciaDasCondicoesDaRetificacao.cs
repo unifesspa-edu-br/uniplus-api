@@ -13,6 +13,7 @@ using Kernel.Results;
 
 using Services;
 using Services.DocumentoDaConfiguracao;
+using Services.Portarias;
 using Services.Retificacao;
 
 /// <summary>
@@ -31,7 +32,8 @@ internal sealed record CondicoesConferidas(IReadOnlyList<FieldError> Alteracoes,
     public static CondicoesConferidas Nenhuma { get; } = new([], [], []);
 }
 
-public sealed class ConferenciaDasCondicoesDaRetificacao(LeituraDosDadosDaExecucao dados, ComparacaoComAVersaoBase comparacao)
+public sealed class ConferenciaDasCondicoesDaRetificacao(
+    LeituraDosDadosDaExecucao dados, ComparacaoComAVersaoBase comparacao, PortariasNaRetificacao portarias)
 {
     internal async Task<CondicoesConferidas> ConferirAsync(
         ProcessoSeletivo processo, RetificacaoPeloDocumento origem, InstanteDoComando instante, CancellationToken cancellationToken)
@@ -55,7 +57,9 @@ public sealed class ConferenciaDasCondicoesDaRetificacao(LeituraDosDadosDaExecuc
         ProcessoSeletivo processo, RetificacaoPeloDocumento origem, InstanteDoComando instante, CancellationToken cancellationToken)
     {
         ConfiguracaoPublicada daBase = origem.Base.VersaoReidratada.Value!.Configuracao;
-        DadosDaExecucao lidos = await dados.LerAsync(processo.Id, daBase, instante.Instante, origem.Documento.IdentificadoresDasBancasRetiradas, cancellationToken).ConfigureAwait(false);
+        Guid[] retiradas = origem.Documento.IdentificadoresDasBancasRetiradas;
+        DadosDaExecucao lidos = await dados.LerAsync(processo.Id, daBase, instante.Instante, retiradas, cancellationToken).ConfigureAwait(false);
+        lidos = lidos with { PortariasComPessoasPorBanca = await portarias.ComPessoasPorBancaAsync(processo.Id, retiradas, cancellationToken).ConfigureAwait(false) };
         return ConferirContraAVersao(processo, origem, daBase, lidos);
     }
 

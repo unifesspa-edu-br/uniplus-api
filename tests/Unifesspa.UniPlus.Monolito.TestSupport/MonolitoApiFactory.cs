@@ -86,6 +86,8 @@ public class MonolitoApiFactory : ApiFactoryBase<HostAssemblyMarker>
             ["SchemaRegistry:Url"] = "http://localhost:8081/apis/ccompat/v7",
             ["ArquivosDoCandidato:AccessKey"] = "teste",
             ["ArquivosDoCandidato:SecretKey"] = "teste",
+            ["TermosDaBanca:AccessKey"] = "teste",
+            ["TermosDaBanca:SecretKey"] = "teste",
             ["RabbitMq:Uri"] = Environment.GetEnvironmentVariable("RabbitMq__Uri") is { Length: > 0 } uri ? uri : "amqp://guest:guest@localhost:5672",
             ["Auth:Authority"] = "http://localhost/test-realm",
             ["Auth:Audience"] = "uniplus",

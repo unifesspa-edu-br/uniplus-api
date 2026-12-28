@@ -6,6 +6,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 public sealed class RemocaoDeArquivosPendentesVencidos(
     IDocumentoAPublicarRepository documentosAPublicar,
     IDocumentoDaInscricaoRepository documentosDaInscricao,
+    ITermoAssinadoDaBancaRepository termosDasBancas,
     RemocaoDeEnviosPendentesVencidos remocaoDeEnvios,
     RemocaoDosArquivosAApagar remocaoDosArquivos)
 {
@@ -15,6 +16,7 @@ public sealed class RemocaoDeArquivosPendentesVencidos(
         [
             new(documentosAPublicar),
             new(documentosDaInscricao),
+            new(termosDasBancas),
         ];
         int removidos = await remocaoDeEnvios.RemoverAsync(fontes, cancellationToken).ConfigureAwait(false);
         await remocaoDosArquivos.RemoverAsync(cancellationToken).ConfigureAwait(false);

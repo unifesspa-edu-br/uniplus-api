@@ -58,6 +58,7 @@ public sealed class VocabularioDaDecisaoTests
                 [SituacaoDaBuscaDeConta.SemContaDisponivel] = "SEM_CONTA_DISPONIVEL",
                 [SituacaoDaBuscaDeConta.BuscaNaoExecutada] = "BUSCA_NAO_EXECUTADA",
                 [SituacaoDaBuscaDeConta.FalhaNaBusca] = "FALHA_NA_BUSCA",
+                [SituacaoDaBuscaDeConta.ContaSemEmailInstitucional] = "CONTA_SEM_EMAIL_INSTITUCIONAL",
             });
 
     [Fact(DisplayName = "Cada momento da consulta de conta tem um código estável em maiúsculas")]

@@ -8,7 +8,6 @@ public static class ComposicaoDaBancaErrors
 
     public static DomainError MotivoInvalido() => new(ComposicaoDaBancaErrorCodes.MotivoInvalido, "Informe um motivo com até 500 caracteres.");
     public static DomainError FuncaoIncompativel() => new(ComposicaoDaBancaErrorCodes.FuncaoIncompativel, "A função exige titularidade válida.");
-    public static DomainError IdentificacaoDaPessoaInvalida() => new(ComposicaoDaBancaErrorCodes.IdentificacaoDaPessoaInvalida, "A identificação da pessoa é obrigatória, com até 255 caracteres válidos.");
     public static DomainError InicioDaVigenciaObrigatorio() => new(ComposicaoDaBancaErrorCodes.InicioDaVigenciaObrigatorio, "Informe o início da vigência.");
     public static DomainError ComposicaoNaoEncontrada(Guid bancaId) => new(ComposicaoDaBancaErrorCodes.ComposicaoNaoEncontrada, $"A banca {bancaId} não foi encontrada.");
     public static DomainError TitularidadeDesconhecida() => new(ComposicaoDaBancaErrorCodes.TitularidadeDesconhecida, "A titularidade informada não existe.");
@@ -35,7 +34,6 @@ public static class ComposicaoDaBancaErrors
     public static DomainError SubstituicaoNaoEncontrada(Guid id) => new(ComposicaoDaBancaErrorCodes.SubstituicaoNaoEncontrada, $"A substituição {id} não foi encontrada.");
     public static DomainError PessoaRepetidaNaComposicao() => new(ComposicaoDaBancaErrorCodes.PessoaRepetidaNaComposicao, "A pessoa já consta na composição em período sobreposto.");
     public static DomainError ConfiguracaoNaoPublicada() => new(ComposicaoDaBancaErrorCodes.ConfiguracaoNaoPublicada, "A banca não consta na configuração publicada do processo.");
-    public static DomainError PortariaInvalida() => new(ComposicaoDaBancaErrorCodes.PortariaInvalida, "Informe o número da portaria com 1 a 60 caracteres válidos.");
     public static DomainError SemDesignacaoEmMontagem() => new(ComposicaoDaBancaErrorCodes.SemDesignacaoEmMontagem, "A banca não tem designação em montagem para confirmar.");
     public static DomainError TitularesForaDoDeclarado(int titulares, int minimo, int maximo) => new(ComposicaoDaBancaErrorCodes.TitularesForaDoDeclarado,
         $"O maior número de titulares ao mesmo tempo na composição é {titulares}, e a banca declara {Declarado(minimo, maximo)}.");

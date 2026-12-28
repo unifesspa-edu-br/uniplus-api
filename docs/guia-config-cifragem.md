@@ -85,6 +85,8 @@ O cadastro de assinantes usa estas três chaves:
 - `uniplus-configuracao-identificadores-hmac`: cria o índice que localiza o CPF sem decifrá-lo.
 - `uniplus-configuracao-contatos-aesgcm`: cifra o e-mail e o telefone.
 
+As portarias das bancas usam a chave `uniplus-selecao-contatos-aesgcm`, que cifra o telefone e o e-mail de contato de cada pessoa. Crie a chave no cofre e inclua os caminhos `encrypt` e `decrypt` dela na política `uniplus-api-host` antes de subir a versão que a usa.
+
 A API sobe mesmo que falte uma chave no cofre ou que a política não permita usá-la. A falta aparece em `/health` (ver [Verificação das chaves do Vault](#verificação-das-chaves-do-vault)), e a operação que depende da chave falha: no cadastro de assinantes, o cadastro ou o aceite de convite. Antes de subir a versão nova, siga o [roteiro de conferência das chaves do cofre](../scripts/implantacao/conferencia-das-chaves-do-cofre/roteiro.md).
 
 Enquanto o Transit não está disponível em um environment, o provider default `local` permanece adequado para dev/CI desde que a chave esteja presente.

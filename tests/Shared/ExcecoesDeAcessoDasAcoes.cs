@@ -21,6 +21,7 @@ using Unifesspa.UniPlus.Selecao.Application.Commands.CadastroDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Commands.FormasDeEncaminhamento;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ListaDeConferenciaDaAnalise;
+using Unifesspa.UniPlus.Selecao.Application.Commands.Portarias;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.Commands.Rascunhos;
 using Unifesspa.UniPlus.Selecao.Application.Queries.AtosDoProcesso;
@@ -30,6 +31,7 @@ using Unifesspa.UniPlus.Selecao.Application.Queries.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Queries.DocumentosDaInscricao;
 using Unifesspa.UniPlus.Selecao.Application.Queries.FormasDeEncaminhamento;
 using Unifesspa.UniPlus.Selecao.Application.Queries.InscricoesDoProcesso;
+using Unifesspa.UniPlus.Selecao.Application.Queries.Portarias;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProdutosPrevistos;
 using Unifesspa.UniPlus.Selecao.Application.Queries.Rascunhos;
@@ -62,8 +64,8 @@ internal static class ExcecoesDeAcessoDasAcoes
         // A consulta e a alteração conferem a unidade da fase antes de carregar a composição, e a recusa responde o mesmo 404 do que não existe.
         // A consulta de conta só abre o corpo da requisição depois de o handler confirmar a permissão na unidade da banca;
         // por isso a decisão fica no handler, e a recusa responde o mesmo 404 de banca que não existe.
-        [Acao(typeof(ConsultaDeContaDaBancaController), nameof(ConsultaDeContaDaBancaController.ConsultarNaFase))] = typeof(ConsultarContaParaDesignacaoQuery),
-        [Acao(typeof(ConsultaDeContaDaBancaController), nameof(ConsultaDeContaDaBancaController.ConsultarNaEtapa))] = typeof(ConsultarContaParaDesignacaoQuery),
+        // A consulta de conta da portaria lê o corpo só depois de o handler confirmar a permissão numa análise da portaria.
+        [Acao(typeof(ConsultaDeContaDaPortariaController), nameof(ConsultaDeContaDaPortariaController.Consultar))] = typeof(ConsultarContaParaPortariaQuery),
         [Acao(typeof(DesignacoesDaBancaController), nameof(DesignacoesDaBancaController.ObterNaFase))] = typeof(ObterComposicaoDaBancaQuery),
         [Acao(typeof(DesignacoesDaBancaController), nameof(DesignacoesDaBancaController.ObterNaEtapa))] = typeof(ObterComposicaoDaBancaQuery),
         [Acao(typeof(FormasDeEncaminhamentoController), nameof(FormasDeEncaminhamentoController.Listar))] = typeof(ListarAnalisesComBancasQuery),
@@ -157,6 +159,17 @@ internal static class ExcecoesDeAcessoDasAcoes
         // é decidida no handler, que fica com o único DbContext da Configuração.
         [Acao(typeof(ProtecaoDoCatalogoController), nameof(ProtecaoDoCatalogoController.Solicitar))] = typeof(SolicitarAprovacaoDaProtecaoCommand),
         [Acao(typeof(ProtecaoDoCatalogoController), nameof(ProtecaoDoCatalogoController.Listar))] = typeof(ListarProtecaoDoCatalogoQuery),
+        // As portarias valem para análises de uma ou mais unidades: o handler decide em cada análise que a portaria alcança.
+        [Acao(typeof(PortariasController), nameof(PortariasController.Listar))] = typeof(ListarPortariasQuery),
+        [Acao(typeof(PortariasController), nameof(PortariasController.Obter))] = typeof(ObterPortariaQuery),
+        [Acao(typeof(PortariasController), nameof(PortariasController.Cadastrar))] = typeof(CadastrarPortariaCommand),
+        [Acao(typeof(PortariasController), nameof(PortariasController.Alterar))] = typeof(AlterarPortariaCommand),
+        [Acao(typeof(PortariasController), nameof(PortariasController.IniciarEnvioDoTermo))] = typeof(IniciarEnvioDoTermoCommand),
+        [Acao(typeof(PessoasDaPortariaController), nameof(PessoasDaPortariaController.Incluir))] = typeof(IncluirPessoaNaPortariaCommand),
+        [Acao(typeof(PessoasDaPortariaController), nameof(PessoasDaPortariaController.TrocarTermo))] = typeof(TrocarTermoDaPessoaCommand),
+        [Acao(typeof(PessoasDaPortariaController), nameof(PessoasDaPortariaController.AlterarContato))] = typeof(AlterarContatoDaPessoaCommand),
+        [Acao(typeof(PessoasDaPortariaController), nameof(PessoasDaPortariaController.ObterTermo))] = typeof(ObterTermoDaPessoaQuery),
+        [Acao(typeof(PessoasDaPortariaController), nameof(PessoasDaPortariaController.Retirar))] = typeof(RetirarPessoaDaPortariaCommand),
     };
 
     /// <summary>

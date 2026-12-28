@@ -50,7 +50,9 @@ public sealed class ComposicaoNaUnidadeDeclaradaEndpointTests(CascadingFixture f
     {
         await using ProcessoComUnidadeDasBancas processo = await ProcessoComUnidadeDasBancas.CriarAsync(fixture);
         await processo.DeclararUnidadeDasBancasAsync(UnidadesDeTeste.Cga);
-        PedidoSobreABanca pedido = acao == Consultar ? ConsultaDa(processo.BancaDaFase) : InclusaoNa(processo.BancaDaFase);
+        PedidoSobreABanca pedido = acao == Consultar
+            ? ConsultaDa(processo.BancaDaFase)
+            : InclusaoNa(processo.BancaDaFase, await processo.NovaPessoaNaPortariaAsync());
 
         await ConferirNaoEncontradaAsync(processo, pedido, UnidadesDeTeste.Cga.OrigemId);
         await ConferirPraticadaAsync(processo, pedido, UnidadesDeTeste.Ceps.OrigemId);

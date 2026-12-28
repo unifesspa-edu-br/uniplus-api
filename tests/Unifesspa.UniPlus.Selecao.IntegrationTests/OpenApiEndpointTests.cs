@@ -128,8 +128,8 @@ public sealed class OpenApiEndpointTests
 
         DeclaracoesDeRetryAfter(spec).Should().BeEquivalentTo(
         [
-            "post /api/selecao/processos-seletivos/{processoId}/fases/{faseId}/bancas/{bancaId}/consulta-de-conta 429",
-            "post /api/selecao/processos-seletivos/{processoId}/fases/{faseId}/etapas/{etapaId}/bancas/{bancaId}/consulta-de-conta 429",
+            "post /api/selecao/processos-seletivos/{processoSeletivoId}/portarias/{portariaId}/consulta-de-conta 429",
+            "post /api/selecao/processos-seletivos/{processoSeletivoId}/portarias/{portariaId}/pessoas 429",
             "post /api/selecao/processos-seletivos/{id}/inscricao/convocacoes/{convocacaoId}/formularios/{codigo}/confirmacao-do-email/codigo 429",
         ]);
     }

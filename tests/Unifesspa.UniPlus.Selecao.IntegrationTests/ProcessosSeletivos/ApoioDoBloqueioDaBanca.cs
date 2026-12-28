@@ -18,6 +18,7 @@ using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Services.ComposicaoDasBancas;
+using Unifesspa.UniPlus.Selecao.Application.Services.Portarias;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -50,8 +51,9 @@ internal static class ApoioDoBloqueioDaBanca
         ComposicaoDaBancaRepository repositorio = new(t.Contexto, Options.Create(new TravaDoProcessoOptions { EsperaMaxima = EsperaMaxima }));
         AutoriaDoAto autoria = new(usuario, new FakeTimeProvider(CenarioDeDesignacaoParaAutorizacao.Inicio.AddDays(1)));
         CifradorDeTextoSensivel cifrador = new(cifra);
-        return new(MontarAbertura(t, acesso ?? acessoPadrao, fases), repositorio, new(atuacoes, cifrador, autoria),
-            new(repositorio, leitura, autoria, cifrador), unidade);
+        EscolhaNaPortaria escolhas = MontarEscolha(t);
+        return new(MontarAbertura(t, acesso ?? acessoPadrao, fases), repositorio, new(atuacoes, cifrador, autoria, escolhas),
+            new(leitura, autoria, cifrador, escolhas), unidade);
     }
 
     internal static Task<Result> ConfirmarAsync(TransacaoQueRetemBloqueios t, CenarioDeDesignacaoParaAutorizacao c, VinculosDaBanca b, DateTimeOffset instante,
@@ -59,11 +61,14 @@ internal static class ApoioDoBloqueioDaBanca
     {
         (IVerificadorDeAcesso acessoPadrao, IUnidadeDasBancasNaVersaoVigente fases, IUserContext usuario, IUnitOfWork unidade) = Colaboradores(t, b);
         LeituraDaDesignacao leitura = MontarLeituraDaDesignacao(t);
-        ComposicaoDaBancaRepository repositorio = Repositorio(t, EsperaMaxima);
-        ConfirmacaoDaComposicaoHandler handler = new(MontarAbertura(t, acesso ?? acessoPadrao, fases), repositorio, leitura,
+        ConfirmacaoDaComposicaoHandler handler = new(MontarAbertura(t, acesso ?? acessoPadrao, fases), leitura,
+            new PortariaDeDesignacaoRepository(t.Contexto, Options.Create(new TravaDoProcessoOptions())),
             new AutoriaDoAto(usuario, new FakeTimeProvider(instante)), unidade);
-        return handler.Handle(new(c.ProcessoId, b.FaseId, b.EtapaId, b.BancaId, "portaria concorrente"), default);
+        return handler.Handle(new(c.ProcessoId, b.FaseId, b.EtapaId, b.BancaId), default);
     }
+
+    internal static EscolhaNaPortaria MontarEscolha(TransacaoQueRetemBloqueios t) =>
+        new(new PortariaDeDesignacaoRepository(t.Contexto, Options.Create(new TravaDoProcessoOptions())), new TermoAssinadoDaBancaRepository(t.Contexto));
 
     internal static ComposicaoDaBancaSobTrava MontarAbertura(TransacaoQueRetemBloqueios t, IVerificadorDeAcesso acesso, IUnidadeDasBancasNaVersaoVigente fases)
     {
@@ -109,7 +114,8 @@ internal static class ApoioDoBloqueioDaBanca
     internal static IntegrantesNaComposicaoHandler MontarIntegrantes(TransacaoQueRetemBloqueios t, VinculosDaBanca b)
     {
         (IVerificadorDeAcesso acesso, IUnidadeDasBancasNaVersaoVigente fases, _, IUnitOfWork unidade) = Colaboradores(t, b);
-        return new(MontarAbertura(t, acesso, fases), Repositorio(t, EsperaMaxima), Substitute.For<IInscricaoDoSujeitoNoProcesso>(), unidade);
+        return new(MontarAbertura(t, acesso, fases), Repositorio(t, EsperaMaxima), Substitute.For<IInscricaoDoSujeitoNoProcesso>(),
+            MontarLeituraDaDesignacao(t), MontarEscolha(t), unidade);
     }
 
     internal static (IVerificadorDeAcesso, IUnidadeDasBancasNaVersaoVigente, IUserContext, IUnitOfWork) Colaboradores(TransacaoQueRetemBloqueios t, VinculosDaBanca b)

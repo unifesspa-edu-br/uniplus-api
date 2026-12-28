@@ -58,13 +58,13 @@ public sealed class LeiturasComAsBancasDaUnidadeTests
         DasEtapas(lida.Value!.Configuracao).Should().Equal(outra.Id);
     }
 
-    [Fact(DisplayName = "A composição acha a cadastrada, com a unidade da fase da origem")]
+    [Fact(DisplayName = "A composição acha a cadastrada, na fase da origem")]
     public async Task BancasPublicadas_AchaACadastrada()
     {
         BancasPublicadas publicadas = (await BancasPublicadasDoProcesso.LerAsync(
             _cenario.Processos, _cenario.Codecs, _cenario.ProcessoId, CancellationToken.None)).Value!;
 
-        publicadas.DaBanca(publicadas.Bancas.Buscar(_cadastrada)!).Should().NotBeNull().And.Be(publicadas.DaBanca(publicadas.Bancas.Buscar(_origem.Id)!));
+        publicadas.Bancas.Buscar(_cadastrada)!.FaseId.Should().Be(publicadas.Bancas.Buscar(_origem.Id)!.FaseId);
     }
 
     [Fact(DisplayName = "As versões lidas para a convocação trazem a cadastrada, com uma só leitura do cadastro")]

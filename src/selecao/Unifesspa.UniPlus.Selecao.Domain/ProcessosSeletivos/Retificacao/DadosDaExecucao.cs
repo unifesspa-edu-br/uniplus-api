@@ -33,6 +33,13 @@ public sealed record DadosDaExecucao
     public AtosDasBancas AtosDasBancas { get; init; } = AtosDasBancas.Nenhum;
 
     /// <summary>
+    /// Por banca, os números das portarias que têm pessoas da análise dela e não se aplicam a outra análise da mesma unidade
+    /// que continue.
+    /// </summary>
+    public IReadOnlyDictionary<Guid, IReadOnlyList<string>> PortariasComPessoasPorBanca { get; init; } =
+        new Dictionary<Guid, IReadOnlyList<string>>();
+
+    /// <summary>
     /// Por oferta de curso (pela origem), as modalidades de concorrência (pela origem) em que alguma inscrição
     /// enviada concorre, na primeira e na segunda opção. O rascunho não conta.
     /// </summary>

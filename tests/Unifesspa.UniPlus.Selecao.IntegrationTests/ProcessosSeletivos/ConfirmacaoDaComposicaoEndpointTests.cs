@@ -2,7 +2,6 @@ namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
 
 using System.Net;
 using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using System.Text.Json;
 
 using AwesomeAssertions;
@@ -23,48 +22,45 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
-/// <summary>Confirmação da composição: designa as pessoas em montagem por uma portaria única no processo (UNI-REQ-0276).</summary>
+/// <summary>Confirmação da composição: designa as pessoas em montagem pela portaria de que cada uma foi escolhida (UNI-REQ-0276).</summary>
 [Collection(CascadingCollection.Name)]
 public sealed class ConfirmacaoDaComposicaoEndpointTests(CascadingFixture fixture)
 {
-    private const string Portaria = "portaria  21/2026";
-    private const string PortariaNormalizada = "PORTARIA 21/2026";
-
     [Fact]
-    public async Task Confirmar_BancaDaEtapaConforme_DesignaAsLinhasEGravaUmaPortaria()
+    public async Task Confirmar_BancaDaEtapaConforme_DesignaAsLinhasPelaPortariaDaPessoa()
     {
         await using EtapaPreparada e = await PrepararEtapaComPresidenciaAsync();
         CenarioDeDesignacaoParaAutorizacao c = e.Cenario;
         VinculosDaBanca banca = e.Banca;
         string conta = e.Conta;
-        using HttpResponseMessage resposta = await ConfirmarNaEtapaAsync(c, banca, conta, Portaria, Guid.NewGuid().ToString());
+        using HttpResponseMessage resposta = await ConfirmarNaEtapaAsync(c, banca, conta, Guid.NewGuid().ToString());
         resposta.StatusCode.Should().Be(HttpStatusCode.NoContent, await resposta.Content.ReadAsStringAsync());
-        (await c.DesignacoesDaBancaAsync(banca.BancaId)).Should().OnlyContain(d => d.PortariaId != null && d.VersaoConfiguracaoId == c.VersaoId);
-        (await c.PortariasComNumeroAsync(PortariaNormalizada)).Should().Be(1);
+        (await c.DesignacoesDaBancaAsync(banca.BancaId)).Should()
+            .OnlyContain(d => d.PortariaId == c.PortariaId && d.DesignadaEm != null && d.VersaoConfiguracaoId == c.VersaoId);
     }
 
     [Fact]
-    public async Task Confirmar_BancaDaFaseSemLinhaEmMontagem_Recusa422SemGravarPortaria()
+    public async Task Confirmar_BancaDaFaseSemLinhaEmMontagem_Recusa422()
     {
         await using CenarioDeDesignacaoParaAutorizacao c = await CriarCenarioAsync();
         string conta = await ConcederAsync();
-        using HttpResponseMessage resposta = await ConfirmarNaFaseAsync(c, c.Banca.BancaId, conta, Portaria, Guid.NewGuid().ToString());
+        using HttpResponseMessage resposta = await ConfirmarNaFaseAsync(c, c.Banca.BancaId, conta, Guid.NewGuid().ToString());
         resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
         (await resposta.Content.ReadAsStringAsync()).Should().Contain("sem_designacao_em_montagem");
-        (await c.PortariasComNumeroAsync(PortariaNormalizada)).Should().Be(0);
     }
 
     [Fact]
-    public async Task Confirmar_NumeroDePortariaVazio_Recusa422NoCampoDoNumero()
+    public async Task Confirmar_LinhaSemPortaria_Recusa422SemDesignar()
     {
-        await using EtapaPreparada e = await PrepararEtapaComPresidenciaAsync();
-        CenarioDeDesignacaoParaAutorizacao c = e.Cenario;
-        VinculosDaBanca banca = e.Banca;
-        string conta = e.Conta;
-        using HttpResponseMessage resposta = await ConfirmarNaEtapaAsync(c, banca, conta, "   ", Guid.NewGuid().ToString());
+        await using CenarioDeDesignacaoParaAutorizacao c = await CriarCenarioAsync();
+        VinculosDaBanca banca = await c.BancaDaEtapaAsync();
+        c.Contexto.Add(CenarioDeDesignacaoEmBanca.NovaDesignacao(
+            banca.BancaId, FuncaoNaBanca.Presidencia, inicio: CenarioDeDesignacaoParaAutorizacao.Inicio));
+        await c.Contexto.SaveChangesAsync();
+        using HttpResponseMessage resposta = await ConfirmarNaEtapaAsync(c, banca, await ConcederAsync(), Guid.NewGuid().ToString());
         resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
-        (await resposta.Content.ReadAsStringAsync()).Should().Contain("portaria_invalida").And.Contain("numeroDaPortaria");
-        (await c.DesignacoesDaBancaAsync(banca.BancaId)).Should().OnlyContain(d => d.PortariaId == null);
+        (await resposta.Content.ReadAsStringAsync()).Should().Contain("uniplus.selecao.portaria.designacao_sem_portaria");
+        (await c.DesignacoesDaBancaAsync(banca.BancaId)).Should().OnlyContain(d => d.DesignadaEm == null);
     }
 
     [Fact]
@@ -73,9 +69,9 @@ public sealed class ConfirmacaoDaComposicaoEndpointTests(CascadingFixture fixtur
         await using EtapaPreparada e = await PrepararEtapaComPresidenciaAsync();
         CenarioDeDesignacaoParaAutorizacao c = e.Cenario;
         VinculosDaBanca banca = e.Banca;
-        using HttpResponseMessage resposta = await ConfirmarNaEtapaAsync(c, banca, Guid.NewGuid().ToString(), Portaria, Guid.NewGuid().ToString());
+        using HttpResponseMessage resposta = await ConfirmarNaEtapaAsync(c, banca, Guid.NewGuid().ToString(), Guid.NewGuid().ToString());
         resposta.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        (await c.DesignacoesDaBancaAsync(banca.BancaId)).Should().OnlyContain(d => d.PortariaId == null);
+        (await c.DesignacoesDaBancaAsync(banca.BancaId)).Should().OnlyContain(d => d.DesignadaEm == null);
     }
 
     [Fact]
@@ -84,12 +80,11 @@ public sealed class ConfirmacaoDaComposicaoEndpointTests(CascadingFixture fixtur
         await using CenarioDeDesignacaoParaAutorizacao c = await CriarCenarioAsync();
         await using CenarioDeDesignacaoParaAutorizacao outro = await CriarCenarioAsync();
         string conta = await ConcederAsync();
-        using HttpResponseMessage deOutro = await ConfirmarNaFaseAsync(c, outro.Banca.BancaId, conta, Portaria, Guid.NewGuid().ToString());
-        using HttpResponseMessage inexistente = await ConfirmarNaFaseAsync(c, Guid.NewGuid(), conta, Portaria, Guid.NewGuid().ToString());
+        using HttpResponseMessage deOutro = await ConfirmarNaFaseAsync(c, outro.Banca.BancaId, conta, Guid.NewGuid().ToString());
+        using HttpResponseMessage inexistente = await ConfirmarNaFaseAsync(c, Guid.NewGuid(), conta, Guid.NewGuid().ToString());
         deOutro.StatusCode.Should().Be(HttpStatusCode.NotFound);
         inexistente.StatusCode.Should().Be(deOutro.StatusCode);
         (await CodigoETituloAsync(inexistente)).Should().Be(await CodigoETituloAsync(deOutro));
-        (await outro.PortariasComNumeroAsync(PortariaNormalizada)).Should().Be(0);
     }
 
     [Fact]
@@ -100,11 +95,10 @@ public sealed class ConfirmacaoDaComposicaoEndpointTests(CascadingFixture fixtur
         VinculosDaBanca banca = e.Banca;
         string conta = e.Conta;
         string chave = Guid.NewGuid().ToString();
-        using HttpResponseMessage primeira = await ConfirmarNaEtapaAsync(c, banca, conta, Portaria, chave);
-        using HttpResponseMessage repetida = await ConfirmarNaEtapaAsync(c, banca, conta, Portaria, chave);
+        using HttpResponseMessage primeira = await ConfirmarNaEtapaAsync(c, banca, conta, chave);
+        using HttpResponseMessage repetida = await ConfirmarNaEtapaAsync(c, banca, conta, chave);
         repetida.StatusCode.Should().Be(primeira.StatusCode).And.Be(HttpStatusCode.NoContent);
-        (await c.PortariasComNumeroAsync(PortariaNormalizada)).Should().Be(1);
-        (await c.DesignacoesDaBancaAsync(banca.BancaId)).Should().ContainSingle();
+        (await c.DesignacoesDaBancaAsync(banca.BancaId)).Should().ContainSingle().Which.DesignadaEm.Should().NotBeNull();
     }
 
     [Fact]
@@ -114,8 +108,8 @@ public sealed class ConfirmacaoDaComposicaoEndpointTests(CascadingFixture fixtur
         CenarioDeDesignacaoParaAutorizacao c = e.Cenario;
         VinculosDaBanca banca = e.Banca;
         string conta = e.Conta;
-        using HttpResponseMessage primeira = await ConfirmarNaEtapaAsync(c, banca, conta, Portaria, Guid.NewGuid().ToString());
-        using HttpResponseMessage segunda = await ConfirmarNaEtapaAsync(c, banca, conta, Portaria, Guid.NewGuid().ToString());
+        using HttpResponseMessage primeira = await ConfirmarNaEtapaAsync(c, banca, conta, Guid.NewGuid().ToString());
+        using HttpResponseMessage segunda = await ConfirmarNaEtapaAsync(c, banca, conta, Guid.NewGuid().ToString());
         primeira.StatusCode.Should().Be(HttpStatusCode.NoContent);
         segunda.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
         (await segunda.Content.ReadAsStringAsync()).Should().Contain("sem_designacao_em_montagem");
@@ -140,20 +134,19 @@ public sealed class ConfirmacaoDaComposicaoEndpointTests(CascadingFixture fixtur
         return corpo.RootElement.GetProperty("code").GetString() + "|" + corpo.RootElement.GetProperty("title").GetString();
     }
 
-    private Task<HttpResponseMessage> ConfirmarNaFaseAsync(CenarioDeDesignacaoParaAutorizacao c, Guid bancaId, string conta, string numero, string chave) =>
-        EnviarAsync(c, $"bancas/{bancaId}/designacoes/confirmacao", conta, numero, chave);
+    private Task<HttpResponseMessage> ConfirmarNaFaseAsync(CenarioDeDesignacaoParaAutorizacao c, Guid bancaId, string conta, string chave) =>
+        EnviarAsync(c, $"bancas/{bancaId}/designacoes/confirmacao", conta, chave);
 
-    private Task<HttpResponseMessage> ConfirmarNaEtapaAsync(CenarioDeDesignacaoParaAutorizacao c, VinculosDaBanca banca, string conta, string numero, string chave) =>
-        EnviarAsync(c, $"etapas/{banca.EtapaId}/bancas/{banca.BancaId}/designacoes/confirmacao", conta, numero, chave);
+    private Task<HttpResponseMessage> ConfirmarNaEtapaAsync(CenarioDeDesignacaoParaAutorizacao c, VinculosDaBanca banca, string conta, string chave) =>
+        EnviarAsync(c, $"etapas/{banca.EtapaId}/bancas/{banca.BancaId}/designacoes/confirmacao", conta, chave);
 
-    private async Task<HttpResponseMessage> EnviarAsync(CenarioDeDesignacaoParaAutorizacao c, string caminho, string conta, string numero, string chave)
+    private async Task<HttpResponseMessage> EnviarAsync(CenarioDeDesignacaoParaAutorizacao c, string caminho, string conta, string chave)
     {
         using HttpClient cliente = fixture.Factory.CreateClient();
         using HttpRequestMessage pedido = new(HttpMethod.Post, new Uri($"/api/selecao/processos-seletivos/{c.ProcessoId}/fases/{c.Banca.FaseId}/{caminho}", UriKind.Relative));
         pedido.Headers.Authorization = new AuthenticationHeaderValue(TestAuthHandler.AuthorizationScheme, TestAuthHandler.TokenValue);
         pedido.Headers.TryAddWithoutValidation(TestAuthHandler.UserIdHeader, conta);
         pedido.Headers.TryAddWithoutValidation("Idempotency-Key", chave);
-        pedido.Content = JsonContent.Create(new { numeroDaPortaria = numero });
         return await cliente.SendAsync(pedido);
     }
 

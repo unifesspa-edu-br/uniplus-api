@@ -30,7 +30,8 @@ internal static class ConferenciaDaRetiradaDeBancaDeTeste
     /// <param name="daUnidade">As bancas que a unidade cadastrou no processo.</param>
     internal static Task<CondicoesConferidas> ConferirAsync(CenarioDoCicloNovoNaConferencia cenario, params IdentidadeDaBanca[] daUnidade)
     {
-        ConferenciaDasCondicoesDaRetificacao conferencia = new(cenario.Servicos.DadosDaExecucao(), cenario.Servicos.Comparacao);
+        ConferenciaDasCondicoesDaRetificacao conferencia = new(
+            cenario.Servicos.DadosDaExecucao(), cenario.Servicos.Comparacao, cenario.Servicos.Portarias());
         return conferencia.ConferirAsync(cenario.Processo, SemAsBancasDaFase(cenario, daUnidade),
             new InstanteDoComando(DateTimeOffset.UtcNow, DateOnly.FromDateTime(DateTime.UtcNow)), CancellationToken.None);
     }

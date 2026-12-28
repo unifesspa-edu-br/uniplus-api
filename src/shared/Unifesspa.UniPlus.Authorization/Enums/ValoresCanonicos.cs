@@ -89,6 +89,7 @@ public static class ValoresCanonicos
         SituacaoDaBuscaDeConta.SemContaDisponivel => "SEM_CONTA_DISPONIVEL",
         SituacaoDaBuscaDeConta.BuscaNaoExecutada => "BUSCA_NAO_EXECUTADA",
         SituacaoDaBuscaDeConta.FalhaNaBusca => "FALHA_NA_BUSCA",
+        SituacaoDaBuscaDeConta.ContaSemEmailInstitucional => "CONTA_SEM_EMAIL_INSTITUCIONAL",
         _ => throw new InvalidEnumArgumentException(nameof(situacao), (int)situacao, typeof(SituacaoDaBuscaDeConta)),
     };
 

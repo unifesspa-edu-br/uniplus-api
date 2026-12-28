@@ -5,6 +5,7 @@ using JasperFx.CodeGeneration;
 
 using Unifesspa.UniPlus.Selecao.Application.Commands.DocumentosAPublicar;
 using Unifesspa.UniPlus.Selecao.Application.Commands.DocumentosDaInscricao;
+using Unifesspa.UniPlus.Selecao.Application.Commands.Portarias;
 using Unifesspa.UniPlus.Verificador.Contratos;
 
 using Wolverine.Configuration;
@@ -34,5 +35,6 @@ internal sealed class ReentregaDoResultadoDaVerificacao : IHandlerPolicy
     internal static bool EhCadeiaDoResultadoDaVerificacao(HandlerChain chain) =>
         chain.MessageType == typeof(ResultadoDaVerificacaoDeArquivo)
         && chain.Handlers.Any(h => h.HandlerType == typeof(RegistrarResultadoDaVerificacaoDoArquivoHandler)
-            || h.HandlerType == typeof(RegistrarResultadoDaVerificacaoDoDocumentoAPublicarHandler));
+            || h.HandlerType == typeof(RegistrarResultadoDaVerificacaoDoDocumentoAPublicarHandler)
+            || h.HandlerType == typeof(RegistrarResultadoDaVerificacaoDoTermoHandler));
 }

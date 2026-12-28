@@ -7,6 +7,7 @@ using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Portarias;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -30,6 +31,7 @@ public sealed class ConfirmacaoDaComposicaoTests
         PessoaDaBanca pessoa = new("emissor", $"pessoa-{++_pessoas}");
         DesignacaoNaBanca linha = DesignacaoNaBanca.Criar(_banca, pessoa, titularidade, funcao, Inicio, fim is null ? null : Inicio.AddDays(fim.Value));
         if (registrada) { linha.Designar(Guid.NewGuid(), Guid.NewGuid(), Autora, Inicio); }
+        else { linha.EscolhidaNaPortaria(Guid.NewGuid()); }
         return linha;
     }
 
@@ -197,16 +199,17 @@ public sealed class ConfirmacaoDaComposicaoTests
             ComposicaoDaBancaErrorCodes.SuplentesAcimaDoDeclarado, ComposicaoDaBancaErrorCodes.PresidenciaForaDoDeclarado, ComposicaoDaBancaErrorCodes.ViceForaDoDeclarado);
 
     [Fact]
-    public void Confirmar_DesignaTodasAsLinhasNoMesmoInstantePelaMesmaPortariaEVersao()
+    public void Confirmar_DesignaCadaLinhaPelaPortariaDela_NoMesmoInstanteEVersao()
     {
         DesignacaoNaBanca[] linhas = [.. TresTitularesComPresidencia()];
         ComposicaoDaBanca composicao = new(_banca, linhas, []);
-        Guid portaria = Guid.NewGuid();
+        Guid?[] portarias = [.. linhas.Select(l => l.PortariaId)];
         Guid versao = Guid.NewGuid();
 
-        composicao.Confirmar(portaria, versao, Autora, Inicio.AddDays(3));
+        composicao.Confirmar(versao, Autora, Inicio.AddDays(3));
 
-        linhas.Should().OnlyContain(l => l.PortariaId == portaria && l.VersaoConfiguracaoId == versao && l.DesignadaEm == Inicio.AddDays(3));
+        linhas.Select(l => l.PortariaId).Should().Equal(portarias);
+        linhas.Should().OnlyContain(l => l.VersaoConfiguracaoId == versao && l.DesignadaEm == Inicio.AddDays(3));
         linhas.Should().OnlyContain(l => l.DesignadaPorEmissor == "emissor" && l.DesignadaPorContaId == "autora");
     }
 
@@ -215,14 +218,22 @@ public sealed class ConfirmacaoDaComposicaoTests
     {
         DesignacaoNaBanca[] linhas = [.. TresTitularesComPresidencia()];
         ComposicaoDaBanca composicao = new(_banca, linhas, []);
-        composicao.Confirmar(Guid.NewGuid(), Guid.NewGuid(), Autora, Inicio);
-        Guid portaria = linhas[0].PortariaId!.Value;
+        composicao.Confirmar(Guid.NewGuid(), Autora, Inicio);
 
-        composicao.Confirmar(Guid.NewGuid(), Guid.NewGuid(), Autora, Inicio.AddDays(9));
+        composicao.Confirmar(Guid.NewGuid(), Autora, Inicio.AddDays(9));
 
-        linhas.Should().OnlyContain(l => l.PortariaId == portaria && l.DesignadaEm == Inicio);
+        linhas.Should().OnlyContain(l => l.DesignadaEm == Inicio);
         composicao.ConferirConfirmacao(new(Exatos(3), new HashSet<Guid>(), null), Inicio.AddDays(9)).Select(e => e.Error.Code)
             .Should().Equal(ComposicaoDaBancaErrorCodes.SemDesignacaoEmMontagem);
+    }
+
+    [Fact]
+    public void ConferirConfirmacao_LinhaSemPortaria_Recusa()
+    {
+        DesignacaoNaBanca semPortaria = DesignacaoNaBanca.Criar(
+            _banca, new("emissor", "sem-portaria"), TitularidadeNaBanca.Titular, FuncaoNaBanca.Integrante, Inicio);
+
+        Codigos([semPortaria], declarada: null).Should().Equal(PortariaErrorCodes.DesignacaoSemPortaria);
     }
 
     [Fact]

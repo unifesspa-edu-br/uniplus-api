@@ -20,4 +20,7 @@ public enum SituacaoDaBuscaDeConta
 
     /// <summary>A busca foi enviada ao emissor, que não confirmou nem a existência nem a ausência da conta.</summary>
     FalhaNaBusca = 3,
+
+    /// <summary>A conta existe, mas o e-mail dela não é institucional: ela não recebe perfil.</summary>
+    ContaSemEmailInstitucional = 4,
 }

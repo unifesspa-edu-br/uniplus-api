@@ -41,7 +41,7 @@ internal sealed class CenarioDaRetificacaoConcorrenteComAComposicao : IAsyncDisp
         string conta = await ApoioDaComposicaoConcorrente.CriarContaComDesignacaoAsync(_fixture.Factory.Services);
         return await ApoioDaComposicaoConcorrente.EnviarAsync(Cliente, conta,
             $"/api/selecao/processos-seletivos/{processo}/fases/{fase}/bancas/{banca}/designacoes",
-            new { emissor = "emissor", contaId = Guid.NewGuid().ToString(), nome = "Integrante", titularidade = "TITULAR", funcao = "INTEGRANTE", vigenteDe = DateTimeOffset.UtcNow, vigenteAte = (DateTimeOffset?)null });
+            new { pessoaDaPortariaId = Guid.NewGuid(), titularidade = "TITULAR", funcao = "INTEGRANTE", vigenteDe = DateTimeOffset.UtcNow, vigenteAte = (DateTimeOffset?)null });
     }
 
     internal async Task AguardarComposicaoBloqueadaAsync(int sessao)
@@ -49,6 +49,14 @@ internal sealed class CenarioDaRetificacaoConcorrenteComAComposicao : IAsyncDisp
         using CancellationTokenSource prazo = new(TimeSpan.FromSeconds(20));
         await EsperaPorCondicao.AguardarAsync(async token => await EstadoDaRetificacaoNoBanco.SessoesEsperandoAsync(
             _fixture.Factory.Services, sessao, "%selecao.bancas%FOR SHARE%", null, false, false, token) > 0, prazo.Token);
+    }
+
+    /// <summary>Espera o banco registrar quem confirma parado na linha da portaria que a retificação segura.</summary>
+    internal async Task AguardarEsperaPelaPortariaAsync(int sessaoDaRetificacao)
+    {
+        using CancellationTokenSource prazo = new(TimeSpan.FromSeconds(20));
+        await EsperaPorCondicao.AguardarAsync(async token => await EstadoDaRetificacaoNoBanco.SessoesEsperandoAsync(
+            _fixture.Factory.Services, sessaoDaRetificacao, "%portarias_de_designacao%FOR SHARE%", null, true, false, token) > 0, prazo.Token);
     }
 
     internal async Task ConferirSemBloqueadoresAsync(int sessao)

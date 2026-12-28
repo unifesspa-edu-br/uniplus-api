@@ -99,7 +99,7 @@ public sealed class DesignacoesDaBancaController(ICommandBus comandos, IQueryBus
     public Task<IActionResult> RetirarNaEtapa(Guid processoId, Guid faseId, Guid etapaId, Guid bancaId, Guid designacaoId,
         CancellationToken cancellationToken) => RetirarAsync(new(processoId, faseId, etapaId, bancaId, designacaoId), cancellationToken);
 
-    /// <summary>Confirma a composição da banca da fase, designando as pessoas em montagem pela portaria informada.</summary>
+    /// <summary>Confirma a composição da banca da fase, designando as pessoas em montagem pelas portarias escolhidas.</summary>
     [HttpPost("bancas/{bancaId:guid}/designacoes/confirmacao")]
     [EndpointName("ConfirmarComposicaoDaBancaDaFase")]
     [RequiresIdempotencyKey]
@@ -108,14 +108,11 @@ public sealed class DesignacoesDaBancaController(ICommandBus comandos, IQueryBus
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
-    public Task<IActionResult> ConfirmarNaFase(Guid processoId, Guid faseId, Guid bancaId, PedidoDeConfirmacaoDaComposicao pedido,
-        CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(pedido);
-        return ConfirmarAsync(new(processoId, faseId, null, bancaId, pedido.NumeroDaPortaria), cancellationToken);
-    }
+    public Task<IActionResult> ConfirmarNaFase(Guid processoId, Guid faseId, Guid bancaId,
+        CancellationToken cancellationToken) =>
+        ConfirmarAsync(new(processoId, faseId, null, bancaId), cancellationToken);
 
-    /// <summary>Confirma a composição da banca da etapa, designando as pessoas em montagem pela portaria informada.</summary>
+    /// <summary>Confirma a composição da banca da etapa, designando as pessoas em montagem pelas portarias escolhidas.</summary>
     [HttpPost("etapas/{etapaId:guid}/bancas/{bancaId:guid}/designacoes/confirmacao")]
     [EndpointName("ConfirmarComposicaoDaBancaDaEtapa")]
     [RequiresIdempotencyKey]
@@ -124,12 +121,9 @@ public sealed class DesignacoesDaBancaController(ICommandBus comandos, IQueryBus
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
-    public Task<IActionResult> ConfirmarNaEtapa(Guid processoId, Guid faseId, Guid etapaId, Guid bancaId, PedidoDeConfirmacaoDaComposicao pedido,
-        CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(pedido);
-        return ConfirmarAsync(new(processoId, faseId, etapaId, bancaId, pedido.NumeroDaPortaria), cancellationToken);
-    }
+    public Task<IActionResult> ConfirmarNaEtapa(Guid processoId, Guid faseId, Guid etapaId, Guid bancaId,
+        CancellationToken cancellationToken) =>
+        ConfirmarAsync(new(processoId, faseId, etapaId, bancaId), cancellationToken);
 
     private async Task<IActionResult> ConfirmarAsync(ConfirmarComposicaoDaBancaCommand comando, CancellationToken cancellationToken)
     {
@@ -143,7 +137,7 @@ public sealed class DesignacoesDaBancaController(ICommandBus comandos, IQueryBus
         TitularidadeNaBanca? titularidade = CatalogoDe<TitularidadeNaBanca>.TentarObter(pedido.Titularidade, out TitularidadeNaBanca t) ? t : null;
         FuncaoNaBanca? funcao = CatalogoDe<FuncaoNaBanca>.TentarObter(pedido.Funcao, out FuncaoNaBanca f) ? f : null;
         Result<Guid> resultado = await comandos.Send(new IncluirIntegranteNaComposicaoCommand(processoId, faseId, etapaId,
-            bancaId, pedido.Emissor, pedido.ContaId, pedido.Nome, titularidade, funcao,
+            bancaId, pedido.PessoaDaPortariaId, titularidade, funcao,
             pedido.VigenteDe, pedido.VigenteAte), cancellationToken).ConfigureAwait(false);
         return resultado.IsSuccess ? StatusCode(StatusCodes.Status201Created, resultado.Value) : resultado.ToActionResult(mapper);
     }
@@ -187,12 +181,8 @@ public sealed class DesignacoesDaBancaController(ICommandBus comandos, IQueryBus
     }
 }
 
-/// <summary>Dados da pessoa a incluir na composição.</summary>
-/// <param name="Nome">Nome informado pela unidade para exibição na lista; não é conferido contra a conta e não entra em nenhuma decisão. A pessoa é identificada por emissor e conta.</param>
-public sealed record PedidoDeIntegrante(string? Emissor, string? ContaId, string? Nome,
+/// <summary>Quem a unidade escolhe na portaria para a banca.</summary>
+/// <param name="PessoaDaPortariaId">A pessoa como consta na portaria de designação.</param>
+public sealed record PedidoDeIntegrante(Guid? PessoaDaPortariaId,
     [property: AceitaCodigosDe<TitularidadeNaBanca>] string? Titularidade,
     [property: AceitaCodigosDe<FuncaoNaBanca>] string? Funcao, DateTimeOffset? VigenteDe, DateTimeOffset? VigenteAte);
-
-/// <summary>Portaria que fundamenta a designação das pessoas em montagem.</summary>
-/// <param name="NumeroDaPortaria">Número da portaria, com 1 a 60 caracteres; maiúsculas e espaços repetidos são normalizados.</param>
-public sealed record PedidoDeConfirmacaoDaComposicao(string? NumeroDaPortaria);

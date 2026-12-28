@@ -9,16 +9,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
-/// <summary>
-/// A pessoa que só consta na portaria geral e passa a substituir: o emissor, a conta e o nome informado pela unidade, e a
-/// portaria que a fundamenta.
-/// </summary>
-public sealed record SuplenteDaPortaria(string Emissor, string ContaId, string? Nome, string? NumeroDaPortaria)
-{
-    public override string ToString() => nameof(SuplenteDaPortaria);
-}
-
-public sealed record SubstitutaIndicada(Guid? DesignacaoId, SuplenteDaPortaria? SuplenteDaPortaria);
+public sealed record SubstitutaIndicada(Guid? DesignacaoId, Guid? PessoaDaPortariaId);
 
 public sealed record DadosDaSubstituicao(DateTimeOffset Inicio, DateTimeOffset Fim, string? Motivo)
 {
@@ -45,8 +36,8 @@ public sealed class RegistroDaSubstituicaoNaBancaHandler(ComposicaoDaBancaSobTra
             new(comando.ProcessoId, comando.FaseId, comando.EtapaId, comando.BancaId),
             ComposicaoDaBancaErrors.ComposicaoNaoEncontrada(comando.BancaId), cancellationToken).ConfigureAwait(false);
         if (aberta.IsFailure) { return Result<Guid>.Failure(aberta.Error!); }
-        if ((comando.Substituta.DesignacaoId is null) == (comando.Substituta.SuplenteDaPortaria is null)) { return FormaDoPedidoRecusada(comando); }
-        return await (comando.Substituta.SuplenteDaPortaria is null ? RegistrarComDesignacaoExistenteAsync(comando, aberta.Value!, cancellationToken) :
+        if ((comando.Substituta.DesignacaoId is null) == (comando.Substituta.PessoaDaPortariaId is null)) { return FormaDoPedidoRecusada(comando); }
+        return await (comando.Substituta.PessoaDaPortariaId is null ? RegistrarComDesignacaoExistenteAsync(comando, aberta.Value!, cancellationToken) :
             RegistrarComSuplenteDaPortariaAsync(comando, aberta.Value!, cancellationToken)).ConfigureAwait(false);
     }
 

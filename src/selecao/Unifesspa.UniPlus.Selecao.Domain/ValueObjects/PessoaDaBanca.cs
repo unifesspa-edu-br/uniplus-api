@@ -29,6 +29,8 @@ public sealed record PessoaDaBanca
     public override string ToString() => nameof(PessoaDaBanca);
 
     // A pessoa é a conta no emissor. O nome fica fora: a mesma conta pode chegar com grafias diferentes.
-    internal bool EhAMesmaPessoaQue(PessoaDaBanca outra) =>
-        string.Equals(Emissor, outra.Emissor, StringComparison.Ordinal) && string.Equals(ContaId, outra.ContaId, StringComparison.Ordinal);
+    internal bool EhAMesmaPessoaQue(PessoaDaBanca outra) => EhAConta(outra.Emissor, outra.ContaId);
+
+    internal bool EhAConta(string? emissor, string? contaId) =>
+        string.Equals(Emissor, emissor, StringComparison.Ordinal) && string.Equals(ContaId, contaId, StringComparison.Ordinal);
 }
