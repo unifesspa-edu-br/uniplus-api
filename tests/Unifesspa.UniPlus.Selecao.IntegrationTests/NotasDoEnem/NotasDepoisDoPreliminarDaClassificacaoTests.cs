@@ -9,7 +9,6 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
-using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
 
 using Outbox.Cascading;
@@ -19,9 +18,6 @@ using Unifesspa.UniPlus.Host;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Monolito.Persistencia;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
-using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
-using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
-using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 
@@ -102,7 +98,7 @@ public sealed class NotasDepoisDoPreliminarDaClassificacaoTests(CascadingFixture
         using HttpClient cliente = host.CreateClient();
         await DecidirAceitandoAsync(cliente, cenario, ocorrencia, 1, "Primeira escolha.");
         await PublicarPreliminarAsync(cliente, cenario);
-        await RetificarAsync(cenario);
+        await new ApoioDaRetificacaoParaNotas(fixture).RetificarAsync(cenario);
 
         await DecidirAceitandoAsync(cliente, cenario, ocorrencia, 2, "Troca no ciclo novo.");
         await ImportarCriandoAsync(cliente, cenario, OutraNota("800"));
@@ -222,35 +218,4 @@ public sealed class NotasDepoisDoPreliminarDaClassificacaoTests(CascadingFixture
             .OrderBy(static decisao => decisao.DecididoEm).Select(static decisao => decisao.Id).ToListAsync();
     }
 
-    private async Task RetificarAsync(Cenario cenario)
-    {
-        Guid processoId = cenario.Processo.ProcessoId;
-        await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
-        UniPlusDbContext banco = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
-        await PublicarRetificacaoComOProcessoTravadoAsync(banco, processoId);
-        VersaoConfiguracao retificada = await banco.VersoesConfiguracao.AsNoTracking().Where(v => v.ProcessoSeletivoId == processoId)
-            .OrderByDescending(v => v.NumeroVersao).FirstAsync();
-        await RegistrarAtoDaRetificacaoAsync(banco, retificada, await DocumentoAsync(cenario));
-        await AguardarVigenciaAsync(retificada.VigenteAPartirDe);
-    }
-
-    // A mesma trava do comando de retificação, que ordena a gravação com a cópia dos documentos do preliminar ao acervo.
-    private static async Task PublicarRetificacaoComOProcessoTravadoAsync(UniPlusDbContext banco, Guid processoId)
-    {
-        await using IDbContextTransaction transacao = await banco.Database.BeginTransactionAsync();
-        ProcessoSeletivo processo = (await ProcessoSeletivoRepositoryDeTeste.Criar(banco).ObterParaRetificacaoAsync(processoId))!;
-        CertameDivulgado certame = (await new CertameDivulgadoRepository(banco).ObterParaMutacaoAsync(processoId, CancellationToken.None))!;
-        DadosEdital dados = DadosEdital.Criar(certame.Numero!, certame.InscricoesDe, certame.InscricoesAte, Guid.CreateVersion7()).Value!;
-        await PublicacaoDoProcessoDeTeste.PublicarRetificacaoAsync(banco, processoId, processo, dados);
-        await transacao.CommitAsync();
-    }
-
-    // A retificação de teste cria a versão sem o ato que a registra: ele é gravado aqui, para a leitura dos ciclos saber quando ela foi feita.
-    private static async Task RegistrarAtoDaRetificacaoAsync(UniPlusDbContext banco, VersaoConfiguracao retificada, Guid documento)
-    {
-        banco.AtosDoProcesso.Add(AtoDoProcesso.Registrar(new NovoAtoDoProcesso(
-            retificada.AtoCriadorId, retificada.ProcessoSeletivoId, DadosDoAtoDeTeste.TipoRetificacao, "Retificação de teste", "1/2027",
-            new DateOnly(2027, 1, 20), "Diretor do CEPS", "ceps", "ps-ficticio", documento, []), DateTimeOffset.UtcNow).Value!);
-        await banco.SaveChangesAsync();
-    }
 }

@@ -150,7 +150,7 @@ public sealed class ClassificacaoDoProcessoTests
         EdicaoDoEnemNaOferta nota = ComNota(valor);
         AvaliacaoVigente avaliacao = new(Identidade(pessoa), CursoA, "GRUPO", nota.Edicao, SituacaoDaAvaliacao.Apurada, nota.Media, nota.Areas, corrigida);
         EvidenciaDoRetornoDoInep retorno = comResultado ? EvidenciaDoRetornoDoInep.ComResultado(2025) : EvidenciaDoRetornoDoInep.SemResultado(2025);
-        return new NotasDaInscricaoNaEdicao(Identidade(pessoa), nota.Edicao, retorno, new Dictionary<Guid, AvaliacaoVigente?> { [CursoA] = avaliacao }, []).Na(CursoA);
+        return new NotasDaInscricaoNaEdicao(Identidade(pessoa), nota.Edicao, retorno, new Dictionary<Guid, AvaliacaoVigente?> { [CursoA] = avaliacao }, [], []).Na(CursoA);
     }
 
     private static IEnumerable<(int Pessoa, int Opcao, decimal Nota, int Edicao)> NaOrdem(ClassificacaoDaOferta oferta) => oferta.Participacoes
