@@ -138,7 +138,7 @@ public abstract class ApiFactoryBase<TEntryPoint> : WebApplicationFactory<TEntry
     private static void CapturarMarcacoesDaApi(IServiceCollection services)
     {
         List<LazyServiceLocationVariableSource> marcacoesDaApi = [];
-        services.AddSingleton(marcacoesDaApi);
+        services.AdicionarServicoDeTeste(ServiceDescriptor.Singleton(marcacoesDaApi));
         services.ConfigureWolverine(options =>
             marcacoesDaApi.AddRange(options.CodeGeneration.Sources.OfType<LazyServiceLocationVariableSource>()));
     }
