@@ -36,6 +36,7 @@ public sealed class LeituraDosRecursosParaConsultaTests
         lido.Bancas.Should().NotBeNull();
         lido.Bancas!.GrupoDeVagasDaConvocacao.Should().NotBeNull();
         lido.Aptidao.Should().BeNull();
+        OpcoesDoRecursoSemBanca.DaChamada(lido, new HashSet<Guid>()).PodeIndicar.Should().BeFalse();
         ConferenciaDoEncaminhamentoPelaUnidade.Indicar(lido, bancaId, new HashSet<Guid>()).IsFailure.Should().BeTrue();
     }
 
