@@ -55,7 +55,7 @@ public sealed class BancasDoRecursoDaChamada(IConvocacaoReader convocacoes, Conf
         if (primeira is { } bancaId) { paraTravar.Add(bancaId); }
         return new(convocacao.VersaoConfiguracaoId, EscolhaDaBancaDoRecurso.QueAtendemAPessoa(
             configuracao.Cronograma, configuracao.Avaliacao, convocacao.GrupoDeVagasDeOrigem.ModalidadeCodigo, julgadoras), paraTravar, primeira)
-        { Configuracao = configuracao };
+        { Configuracao = configuracao, GrupoDeVagasDaConvocacao = convocacao.GrupoDeVagasDeOrigem };
     }
 
     private static Guid? PrimeiraBancaDaAnalise(ConfiguracaoPublicada configuracao, ConvocacaoView convocacao, JulgamentoDeRecurso julgamento)
