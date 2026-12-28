@@ -8,13 +8,33 @@ public sealed class ValidadorDasOpcoesTests
 {
     private static VerificadorOptions Valida() => new()
     {
-        Armazenamento = { Endpoint = "minio:9000", AccessKey = "a", SecretKey = "s", BucketEnvios = "envios", BucketArquivos = "arquivos" },
+        Armazenamento =
+        {
+            Endpoint = "minio:9000", AccessKey = "a", SecretKey = "s", BucketEnvios = "envios", BucketArquivos = "arquivos",
+        },
         RabbitMq = { Host = "rabbit" },
+    };
+
+    private static VerificadorOptions ComTodasAsSecoesInvalidas() => new()
+    {
+        TamanhoMaximoBytes = 0,
+        Paralelismo = 0,
+        Clamd = { TimeoutSegundos = 0, Port = 0 },
+        Armazenamento = { BucketEnviosDosTermos = string.Empty, BucketArquivosDosTermos = string.Empty }
     };
 
     [Fact(DisplayName = "A configuração válida sobe")]
     public void ConfiguracaoValida_Sobe() =>
         new ValidadorDasOpcoes().Validate(null, Valida()).Succeeded.Should().BeTrue();
+
+    [Fact(DisplayName = "Sem os buckets dos termos informados, os nomes padrão tornam a configuração válida")]
+    public void Validate_BucketsDosTermosOmitidos_UsaOsPadroes()
+    {
+        VerificadorOptions opcoes = Valida();
+        opcoes.Armazenamento.BucketEnviosDosTermos.Should().Be("uniplus-banca-termos-envio");
+        opcoes.Armazenamento.BucketArquivosDosTermos.Should().Be("uniplus-banca-termos-definitivo");
+        new ValidadorDasOpcoes().Validate(null, opcoes).Succeeded.Should().BeTrue();
+    }
 
     [Fact(DisplayName = "O tamanho máximo no StreamMaxLength do clamd ou acima dele falha a subida")]
     public void TamanhoMaximoNoLimiteDoClamd_FalhaASubida()
@@ -49,8 +69,7 @@ public sealed class ValidadorDasOpcoesTests
     [Fact(DisplayName = "A configuração com todas as seções inválidas devolve todas as mensagens, na ordem das seções")]
     public void Validate_TodasAsSecoesInvalidas_DevolveAsMensagensNaOrdemDasSecoes()
     {
-        VerificadorOptions opcoes = new() { TamanhoMaximoBytes = 0, Paralelismo = 0, Clamd = { TimeoutSegundos = 0, Port = 0 } };
-
+        VerificadorOptions opcoes = ComTodasAsSecoesInvalidas();
         new ValidadorDasOpcoes().Validate(null, opcoes).Failures.Should().Equal(
             "O tamanho máximo do arquivo deve ser maior que zero.",
             "O paralelismo deve ser de pelo menos 1.",
@@ -61,6 +80,7 @@ public sealed class ValidadorDasOpcoesTests
             "A chave secreta do MinIO é obrigatória.",
             "O bucket de envio é obrigatório.",
             "O bucket definitivo é obrigatório.",
+            "O bucket de envio dos termos das bancas é obrigatório.", "O bucket definitivo dos termos das bancas é obrigatório.",
             "O endereço do RabbitMQ é obrigatório.");
     }
 

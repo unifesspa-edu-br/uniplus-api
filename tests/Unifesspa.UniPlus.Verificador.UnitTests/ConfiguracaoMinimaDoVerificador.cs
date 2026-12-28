@@ -15,6 +15,8 @@ internal static class ConfiguracaoMinimaDoVerificador
         "--Verificador:Armazenamento:SecretKey=segredo-de-teste",
         "--Verificador:Armazenamento:BucketEnvios=envios",
         "--Verificador:Armazenamento:BucketArquivos=arquivos",
+        "--Verificador:Armazenamento:BucketEnviosDosTermos=envios-dos-termos",
+        "--Verificador:Armazenamento:BucketArquivosDosTermos=arquivos-dos-termos",
         "--Verificador:RabbitMq:Host=rabbit",
     ];
 

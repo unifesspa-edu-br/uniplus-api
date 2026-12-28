@@ -11,6 +11,7 @@ using Unifesspa.UniPlus.Verificador.Contratos;
 public sealed class ArmazenamentoMinioPorDestino : IArmazenamentoPorDestino
 {
     private readonly ArmazenamentoMinio _padrao;
+    private readonly ArmazenamentoMinio _termosDaBanca;
 
     public ArmazenamentoMinioPorDestino(IMinioClient minio, IOptions<VerificadorOptions> options)
     {
@@ -19,7 +20,10 @@ public sealed class ArmazenamentoMinioPorDestino : IArmazenamentoPorDestino
 
         ArmazenamentoOptions armazenamento = options.Value.Armazenamento;
         _padrao = new ArmazenamentoMinio(minio, new ParDeBuckets(armazenamento.BucketEnvios, armazenamento.BucketArquivos));
+        _termosDaBanca = new ArmazenamentoMinio(
+            minio, new ParDeBuckets(armazenamento.BucketEnviosDosTermos, armazenamento.BucketArquivosDosTermos));
     }
 
-    public IArmazenamentoDeArquivos De(DestinoDoResultado destino) => _padrao;
+    public IArmazenamentoDeArquivos De(DestinoDoResultado destino) =>
+        destino == DestinoDoResultado.TermosDaBanca ? _termosDaBanca : _padrao;
 }

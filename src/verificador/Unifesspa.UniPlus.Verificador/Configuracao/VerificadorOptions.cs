@@ -48,6 +48,12 @@ public sealed class ArmazenamentoOptions
     public string BucketEnvios { get; set; } = string.Empty;
 
     public string BucketArquivos { get; set; } = string.Empty;
+
+    /// <summary>Bucket de envio dos termos assinados das bancas.</summary>
+    public string BucketEnviosDosTermos { get; set; } = "uniplus-banca-termos-envio";
+
+    /// <summary>Bucket definitivo dos termos assinados das bancas.</summary>
+    public string BucketArquivosDosTermos { get; set; } = "uniplus-banca-termos-definitivo";
 }
 
 public sealed class RabbitMqOptions

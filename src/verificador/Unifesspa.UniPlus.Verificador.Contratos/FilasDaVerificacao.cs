@@ -18,6 +18,9 @@ public static class FilasDaVerificacao
     /// <summary>Os resultados dos documentos a publicar.</summary>
     public const string ResultadosDocumentosAPublicar = "verificacao-de-arquivos.resultados.documentos-a-publicar";
 
+    /// <summary>Os resultados dos termos assinados das bancas.</summary>
+    public const string ResultadosTermosDaBanca = "verificacao-de-arquivos.resultados.termos-da-banca";
+
     /// <summary>A fila de resultados do <paramref name="destino"/>.</summary>
     public static string ResultadosDe(DestinoDoResultado destino) => destino switch
     {
@@ -25,6 +28,7 @@ public static class FilasDaVerificacao
         DestinoDoResultado.Autorizacao => ResultadosAutorizacao,
         DestinoDoResultado.Configuracao => ResultadosConfiguracao,
         DestinoDoResultado.DocumentosAPublicar => ResultadosDocumentosAPublicar,
+        DestinoDoResultado.TermosDaBanca => ResultadosTermosDaBanca,
         _ => throw new ArgumentOutOfRangeException(nameof(destino), destino, "Destino de resultado desconhecido."),
     };
 }

@@ -104,15 +104,18 @@ public sealed partial class VerificarArquivoHandler
     private ResultadoDaVerificacaoDeArquivo RecusarPorFalhaPermanente(PedidoDeVerificacaoDeArquivo pedido, OrigemDoErro origem, Exception falha)
     {
         _metricas.RegistrarErro(origem);
-        LogFalhaPermanente(_logger, pedido.ArquivoId, falha);
+        LogFalhaPermanente(_logger, pedido.ArquivoId, DestinoDoArmazenamento(pedido), falha.GetType().Name);
         return Recusa(pedido, MotivoDaRecusa.NaoPassouNaVerificacaoDeSeguranca);
     }
 
     private void RegistrarFalhaTransitoria(PedidoDeVerificacaoDeArquivo pedido, OrigemDoErro origem, Exception falha)
     {
         _metricas.RegistrarErro(origem);
-        LogFalhaTransitoria(_logger, pedido.ArquivoId, origem, falha);
+        LogFalhaTransitoria(_logger, pedido.ArquivoId, origem, DestinoDoArmazenamento(pedido), falha.GetType().Name);
     }
+
+    private static string DestinoDoArmazenamento(PedidoDeVerificacaoDeArquivo pedido) =>
+        pedido.Destino == DestinoDoResultado.TermosDaBanca ? "termos da banca" : "padrão";
 
     private async Task<ResultadoDaVerificacaoDeArquivo> VerificarAsync(PedidoDeVerificacaoDeArquivo pedido, CancellationToken cancellationToken)
     {
@@ -319,11 +322,11 @@ public sealed partial class VerificarArquivoHandler
     [LoggerMessage(Level = LogLevel.Warning, Message = "Arquivo {ArquivoId} recusado pelo antivírus: assinatura {Assinatura}")]
     private static partial void LogAmeaca(ILogger logger, Guid arquivoId, string? assinatura);
 
-    [LoggerMessage(Level = LogLevel.Error, Message = "Arquivo {ArquivoId} não verificado: falha transitória ({Origem})")]
-    private static partial void LogFalhaTransitoria(ILogger logger, Guid arquivoId, OrigemDoErro origem, Exception exception);
+    [LoggerMessage(Level = LogLevel.Error, Message = "Arquivo {ArquivoId} não verificado: falha transitória ({Origem}), destino {Destino}, tipo {TipoDaFalha}")]
+    private static partial void LogFalhaTransitoria(ILogger logger, Guid arquivoId, OrigemDoErro origem, string destino, string tipoDaFalha);
 
-    [LoggerMessage(Level = LogLevel.Error, Message = "Arquivo {ArquivoId} recusado por falha permanente da verificação")]
-    private static partial void LogFalhaPermanente(ILogger logger, Guid arquivoId, Exception exception);
+    [LoggerMessage(Level = LogLevel.Error, Message = "Arquivo {ArquivoId} recusado por falha permanente da verificação, destino {Destino}, tipo {TipoDaFalha}")]
+    private static partial void LogFalhaPermanente(ILogger logger, Guid arquivoId, string destino, string tipoDaFalha);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Arquivo {ArquivoId} promovido, mas o envio não foi removido da quarentena")]
     private static partial void LogFalhaNaLimpezaDoEnvio(ILogger logger, Guid arquivoId, Exception exception);

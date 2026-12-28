@@ -185,6 +185,8 @@ public sealed class AcessoEIsolamentoDaInstalacaoTests : InstalacaoTestBase
                 SecretKey = MinioContainerFixture.SecretKey,
                 BucketEnvios = MonolitoDaInstalacaoFixture.BucketDeEnvio,
                 BucketArquivos = MonolitoDaInstalacaoFixture.BucketDefinitivo,
+                BucketEnviosDosTermos = "uniplus-banca-termos-envio",
+                BucketArquivosDosTermos = "uniplus-banca-termos-definitivo",
             },
         };
 

@@ -17,4 +17,7 @@ public enum DestinoDoResultado
 
     /// <summary>Os documentos a publicar da Seleção.</summary>
     DocumentosAPublicar = 3,
+
+    /// <summary>Os termos de confidencialidade assinados das bancas, guardados em buckets próprios.</summary>
+    TermosDaBanca = 4,
 }

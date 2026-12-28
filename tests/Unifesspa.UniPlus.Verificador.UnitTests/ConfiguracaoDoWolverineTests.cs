@@ -39,6 +39,7 @@ public sealed class ConfiguracaoDoWolverineTests
     [InlineData(FilasDaVerificacao.ResultadosAutorizacao)]
     [InlineData(FilasDaVerificacao.ResultadosConfiguracao)]
     [InlineData(FilasDaVerificacao.ResultadosDocumentosAPublicar)]
+    [InlineData(FilasDaVerificacao.ResultadosTermosDaBanca)]
     public void FilasDeResultados_SaoQuorumComEnvioInline(string nome)
     {
         using IHost host = Host.CreateDefaultBuilder()
