@@ -45,6 +45,7 @@
 
   <!-- Os comandos SQL que cada semente grava, um por linha, comparados um a um. -->
   <ItemGroup>
+    <None Include="../../scripts/implantacao/dado-do-email-da-banca/conferir.sql" Link="Migracoes/conferir-email-banca.sql" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Sementes/Fixtures/*.sql" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Migracoes/Fixtures/*.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../src/configuracao/Unifesspa.UniPlus.Configuracao.Infrastructure/Persistence/Scripts/006_semente_dos_tipos_de_conceito.sql" Link="Sementes/Scripts/006_semente_dos_tipos_de_conceito.sql" CopyToOutputDirectory="PreserveNewest" />

@@ -119,6 +119,7 @@ public sealed class DadoCandidatoSementeDosEixosTests
         ("IDENTIDADE_MILITAR_ORGAO_EMISSOR", "082", TipoDoDado.Opcao, OrigemDado.Declarado, QuantidadeDeValores.ValorUnico, "CAMPO_FORMULARIO:IDENTIDADE_MILITAR_ORGAO_EMISSOR", "INSCRICAO"),
         ("VINCULO_ATIVO_GRADUACAO_UNIFESSPA", "086", TipoDoDado.SimOuNao, OrigemDado.Integracao, QuantidadeDeValores.ValorUnico, "INTEGRACAO:VINCULO_ATIVO_GRADUACAO_UNIFESSPA", "HABILITACAO"),
         ("IDADE_NO_ENVIO_DA_HABILITACAO", "087", TipoDoDado.Numerico, OrigemDado.Calculado, QuantidadeDeValores.ValorUnico, "ATRIBUTO_CANDIDATO:IDADE_NO_ENVIO_DA_HABILITACAO", "HABILITACAO"),
+        ("EMAIL_GOOGLE_BANCA", "097", TipoDoDado.Texto, OrigemDado.Declarado, QuantidadeDeValores.ValorUnico, "CAMPO_FORMULARIO:EMAIL_GOOGLE_BANCA", "HABILITACAO"),
     ];
 
     private readonly ConfiguracaoDbFixture _fixture;
@@ -188,11 +189,12 @@ public sealed class DadoCandidatoSementeDosEixosTests
 
         List<DadoCandidato> dados = await ctx.DadosCandidato.AsNoTracking().Where(static f => f.SemeadoPeloSistema).ToListAsync();
 
-        dados.Where(static f => f.Codigo is not "MODALIDADE_CONVOCACAO" and not "RENDA_ATE_UM_SALARIO_MINIMO_E_MEIO" and not "VINCULO_ATIVO_GRADUACAO_UNIFESSPA" and not "IDADE_NO_ENVIO_DA_HABILITACAO").Should().OnlyContain(static f => f.PontoResolucao == "INSCRICAO");
+        dados.Where(static f => f.Codigo is not "MODALIDADE_CONVOCACAO" and not "RENDA_ATE_UM_SALARIO_MINIMO_E_MEIO" and not "VINCULO_ATIVO_GRADUACAO_UNIFESSPA" and not "IDADE_NO_ENVIO_DA_HABILITACAO" and not "EMAIL_GOOGLE_BANCA").Should().OnlyContain(static f => f.PontoResolucao == "INSCRICAO");
         dados.Single(static f => f.Codigo == "MODALIDADE_CONVOCACAO").PontoResolucao.Should().Be("RESULTADO_FINAL");
         dados.Single(static f => f.Codigo == "RENDA_ATE_UM_SALARIO_MINIMO_E_MEIO").PontoResolucao.Should().Be("SOLICITACAO_ISENCAO");
         dados.Single(static f => f.Codigo == "VINCULO_ATIVO_GRADUACAO_UNIFESSPA").PontoResolucao.Should().Be("HABILITACAO");
         dados.Single(static f => f.Codigo == "IDADE_NO_ENVIO_DA_HABILITACAO").PontoResolucao.Should().Be("HABILITACAO");
+        dados.Single(static f => f.Codigo == "EMAIL_GOOGLE_BANCA").PontoResolucao.Should().Be("HABILITACAO");
     }
 
     [Fact(DisplayName = "Cardinalidade: categoria de renda do membro, condição de atendimento, edições do ENEM, modalidades, recurso de acessibilidade e tipo de deficiência são multivalorados; os demais escalares")]

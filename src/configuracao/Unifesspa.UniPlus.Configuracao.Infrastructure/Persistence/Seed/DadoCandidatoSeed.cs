@@ -337,6 +337,12 @@ public static class DadoCandidatoSeed
             PontoResolucaoHabilitacao, "INTEGRACAO:VINCULO_ATIVO_GRADUACAO_UNIFESSPA",
             ClassificacaoDeProtecao.Pessoal, FinalidadeVinculoComAUnifesspa),
 
+        new(SeedId(97), "EMAIL_GOOGLE_BANCA", "E-mail Google para a banca por videoconferência",
+            "Endereço do Gmail, terminado em @gmail.com, usado para enviar o convite da sala da banca por videoconferência.",
+            TipoDoDado.Texto, OrigemDado.Declarado, QuantidadeDeValores.ValorUnico, null,
+            PontoResolucaoHabilitacao, "CAMPO_FORMULARIO:EMAIL_GOOGLE_BANCA",
+            ClassificacaoDeProtecao.Pessoal, "Enviar o convite da sala restrita da banca por videoconferência.", Formato: FormatoTexto.Email),
+
         // A idade no dia da inscrição não serve ao documento que se exige de quem tem a idade no ato da habilitação.
         new(SeedId(87), "IDADE_NO_ENVIO_DA_HABILITACAO", "Idade no envio da habilitação", "Idade em anos completos do candidato no dia do primeiro envio aceito do formulário da habilitação de cada convocação, no fuso institucional, calculada pelo sistema a partir da data de nascimento. Até o envio, vale o dia da leitura; nos envios seguintes, vale o dia do primeiro envio.",
             TipoDoDado.Numerico, OrigemDado.Calculado, QuantidadeDeValores.ValorUnico, null,
