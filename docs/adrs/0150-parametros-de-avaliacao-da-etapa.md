@@ -142,7 +142,7 @@ Quando a unidade escolhe a lista da análise, a marcação guarda qual escolha f
 
 **Consequências.** O resultado de uma banca é distinguível do resultado definitivo. A publicação e o julgamento dos recursos obedecem à ADR-0158. A trilha interna conserva a autoria e a evidência usadas na decisão. A publicação da fundamentação individual não depende de promessa no documento de configuração, conforme a Emenda 6 da ADR-0158.
 
-**Referências e alcance.** Rege o registro da [api#3715](https://github.com/unifesspa-edu-br/uniplus-api/issues/3715) e a fundamentação publicada na [api#3716](https://github.com/unifesspa-edu-br/uniplus-api/issues/3716). UNI-REQ-0277, 0289, 0652, 0653 e 0657. ADRs-0149, 0153 e 0158. [Decisão sobre fundamentação e autoria](/home/jeferson/Projects/workspaces/uniplus/planos/cga-psr-2027/decisao-pre-analise-e-bancas-documentais.md:133)
+**Referências e alcance.** Rege o registro da [api#3715](https://github.com/unifesspa-edu-br/uniplus-api/issues/3715) e a fundamentação publicada na [api#3716](https://github.com/unifesspa-edu-br/uniplus-api/issues/3716). UNI-REQ-0277, 0289, 0652, 0653 e 0657. ADRs-0149, 0153 e 0158. Decisão sobre fundamentação e autoria
 
 ## Emenda 6 (2026-12-24) — nova votação depois da devolução do cadastro
 

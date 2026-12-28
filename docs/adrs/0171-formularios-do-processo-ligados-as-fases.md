@@ -177,7 +177,7 @@ O início e o fim próprios podem ser declarados separadamente. O limite omitido
 
 **Consequências.** Formulários da mesma fase podem ter origens e fins distintos. A exportação devolve os limites declarados, preservando a diferença entre prazo próprio e herdado. A conferência de vínculo entra na família de referências do formulário. A conferência do prazo usa os limites resolvidos e a ordem da Emenda 4.
 
-**Referências e alcance.** Rege o vínculo de formulário da [api#3701](https://github.com/unifesspa-edu-br/uniplus-api/issues/3701) e a fonte do prazo na [api#3713](https://github.com/unifesspa-edu-br/uniplus-api/issues/3713). UNI-REQ-0144, 0344, 0642 e 0643. ADRs-0172, 0175 e 0187. [Identidade e fase no esquema do formulário](/home/jeferson/Projects/workspaces/uniplus/repositories/uniplus-api/contracts/selecao/configuracao/v1/formulario.schema.json:12)
+**Referências e alcance.** Rege o vínculo de formulário da [api#3701](https://github.com/unifesspa-edu-br/uniplus-api/issues/3701) e a fonte do prazo na [api#3713](https://github.com/unifesspa-edu-br/uniplus-api/issues/3713). UNI-REQ-0144, 0344, 0642 e 0643. ADRs-0172, 0175 e 0187. [Identidade e fase no esquema do formulário](../../contracts/selecao/configuracao/v1/formulario.schema.json#L12)
 
 ## Emenda 10 (2026-12-15) — envio com o cadastro em análise
 
