@@ -13130,6 +13130,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnName("local_anterior")
                         .HasComment("Local da sessão presencial antes da alteração, vazio na videoconferência.");
 
+                    b.Property<byte[]>("MotivoDaRemarcacao")
+                        .HasColumnType("bytea")
+                        .HasColumnName("motivo_da_remarcacao_cifrado")
+                        .HasComment("Motivo da remarcação com presença já registrada, guardado cifrado, vazio quando ninguém a tinha.");
+
                     b.Property<int>("Numero")
                         .HasColumnType("integer")
                         .HasColumnName("numero")
@@ -13161,6 +13166,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             t.HasCheckConstraint("ck_alteracoes_da_sessao_link_da_discussao", "octet_length(link_da_discussao_anterior_cifrado) > 0 AND octet_length(link_da_discussao_anterior_cifrado) <= 8300");
 
                             t.HasCheckConstraint("ck_alteracoes_da_sessao_link_da_entrevista", "octet_length(link_da_entrevista_anterior_cifrado) > 0 AND octet_length(link_da_entrevista_anterior_cifrado) <= 8300");
+
+                            t.HasCheckConstraint("ck_alteracoes_da_sessao_motivo_cifra", "octet_length(motivo_da_remarcacao_cifrado) > 0 AND octet_length(motivo_da_remarcacao_cifrado) <= 2800");
 
                             t.HasCheckConstraint("ck_alteracoes_da_sessao_numero", "numero >= 1");
 
@@ -22017,6 +22024,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnName("incluida_por_emissor")
                         .HasComment("Emissor da conta de quem incluiu a pessoa na sessão.");
 
+                    b.Property<byte[]>("MotivoDaRemarcacao")
+                        .HasColumnType("bytea")
+                        .HasColumnName("motivo_da_remarcacao_cifrado")
+                        .HasComment("Motivo de a pessoa com presença registrada sair da sessão anterior, guardado cifrado, vazio nas demais.");
+
                     b.Property<Guid?>("ParticipacaoAnteriorId")
                         .HasColumnType("uuid")
                         .HasColumnName("participacao_anterior_id")
@@ -22054,6 +22066,10 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             t.HasComment("Participações das pessoas convocadas nas sessões das bancas, na ordem em que foram incluídas. Só recebe inclusão.");
 
                             t.HasCheckConstraint("ck_participantes_da_sessao_anterior", "participacao_anterior_id <> id");
+
+                            t.HasCheckConstraint("ck_participantes_da_sessao_motivo", "motivo_da_remarcacao_cifrado IS NULL OR participacao_anterior_id IS NOT NULL");
+
+                            t.HasCheckConstraint("ck_participantes_da_sessao_motivo_cifra", "octet_length(motivo_da_remarcacao_cifrado) > 0 AND octet_length(motivo_da_remarcacao_cifrado) <= 2800");
                         });
                 });
 
@@ -22418,6 +22434,87 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.ToTable("preenchimentos_das_vagas", "selecao", t =>
                         {
                             t.HasComment("Preenchimento das vagas do processo seletivo.");
+                        });
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.PresencaNaSessao", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasComment("Identificador do registro.");
+
+                    b.Property<byte[]>("Justificativa")
+                        .HasColumnType("bytea")
+                        .HasColumnName("justificativa_cifrada")
+                        .HasComment("Justificativa da correção, guardada cifrada, vazia quando o registro não corrige outro.");
+
+                    b.Property<Guid?>("MotivoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("motivo_id")
+                        .HasComment("Motivo da falta, entre os que o edital da chamada admite, vazio na presença. Sem chave estrangeira.");
+
+                    b.Property<int>("Numero")
+                        .HasColumnType("integer")
+                        .HasColumnName("numero")
+                        .HasComment("Ordem do registro entre os da mesma participação, a partir de 1.");
+
+                    b.Property<int>("NumeroDaAlteracao")
+                        .HasColumnType("integer")
+                        .HasColumnName("numero_da_alteracao")
+                        .HasComment("Última alteração da sessão quando o registro foi feito, zero sem nenhuma. O registro vale enquanto ela for a última.");
+
+                    b.Property<Guid>("ParticipacaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("participacao_id")
+                        .HasComment("Participação da pessoa que compareceu ou faltou.");
+
+                    b.Property<DateTimeOffset>("RegistradaEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("registrada_em")
+                        .HasComment("Instante do registro.");
+
+                    b.Property<string>("RegistradaPorContaId")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("registrada_por_conta_id")
+                        .HasComment("Conta de quem registrou.");
+
+                    b.Property<string>("RegistradaPorEmissor")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("registrada_por_emissor")
+                        .HasComment("Emissor da conta de quem registrou.");
+
+                    b.Property<string>("Situacao")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .HasColumnName("situacao")
+                        .HasComment("Se a pessoa compareceu ou faltou. Códigos: PRESENTE, FALTA.");
+
+                    b.HasKey("Id")
+                        .HasName("pk_presencas_na_sessao");
+
+                    b.HasIndex("ParticipacaoId", "Numero")
+                        .IsUnique()
+                        .HasDatabaseName("ux_presencas_na_sessao_numero");
+
+                    b.ToTable("presencas_na_sessao", "selecao", t =>
+                        {
+                            t.HasComment("Registros de presença e de falta das pessoas nas sessões das bancas. A correção é outro registro. Só recebe inclusão.");
+
+                            t.HasCheckConstraint("ck_presencas_na_sessao_cifra", "octet_length(justificativa_cifrada) > 0 AND octet_length(justificativa_cifrada) <= 2800");
+
+                            t.HasCheckConstraint("ck_presencas_na_sessao_justificativa", "justificativa_cifrada IS NULL OR numero > 1");
+
+                            t.HasCheckConstraint("ck_presencas_na_sessao_motivo", "(situacao = 'FALTA') = (motivo_id IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_presencas_na_sessao_numeros", "numero >= 1 AND numero_da_alteracao >= 0");
+
+                            t.HasCheckConstraint("ck_presencas_na_sessao_situacao", "situacao IN ('PRESENTE', 'FALTA')");
                         });
                 });
 
@@ -24431,7 +24528,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.Property<int>("VersaoDaSessao")
                         .HasColumnType("integer")
                         .HasColumnName("versao_da_sessao")
-                        .HasComment("Cresce a cada alteração, entrada ou saída de participante.");
+                        .HasComment("Cresce a cada alteração, entrada ou saída de participante e registro de presença.");
 
                     b.Property<uint>("Version")
                         .IsConcurrencyToken()
@@ -34460,6 +34557,16 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                     b.Navigation("RegraDoQuadro")
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.PresencaNaSessao", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.ParticipanteDaSessao", null)
+                        .WithMany()
+                        .HasForeignKey("ParticipacaoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_presencas_na_sessao_participacao");
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ProcessoSeletivo", b =>
