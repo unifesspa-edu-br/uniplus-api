@@ -5640,6 +5640,27 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         },
                         new
                         {
+                            Id = new Guid("fa700000-0000-7000-8000-000000000097"),
+                            Ativo = true,
+                            Binding = "CAMPO_FORMULARIO:EMAIL_GOOGLE_BANCA",
+                            Cardinalidade = "VALOR_UNICO",
+                            ClassificacaoProtecao = "PESSOAL",
+                            Codigo = "EMAIL_GOOGLE_BANCA",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Descricao = "Endereço do Gmail, terminado em @gmail.com, usado para enviar o convite da sala da banca por videoconferência.",
+                            Dominio = "TEXTO",
+                            Escopo = "CANDIDATO",
+                            FinalidadeTratamento = "Enviar o convite da sala restrita da banca por videoconferência.",
+                            Formato = "EMAIL",
+                            HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
+                            Nome = "E-mail Google para a banca por videoconferência",
+                            Origem = "DECLARADO",
+                            PontoResolucao = "HABILITACAO",
+                            RegrasPadrao = "[]",
+                            SemeadoPeloSistema = true
+                        },
+                        new
+                        {
                             Id = new Guid("fa700000-0000-7000-8000-000000000087"),
                             Ativo = true,
                             Binding = "ATRIBUTO_CANDIDATO:IDADE_NO_ENVIO_DA_HABILITACAO",
@@ -16131,6 +16152,99 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             t.HasComment("Confirmações de que a importação das notas do ENEM de uma etapa terminou. Só recebe linhas: confirmar de novo cria outra.");
 
                             t.HasCheckConstraint("ck_confirmacoes_das_notas_do_enem_resumo", "resumo_das_entradas ~ '^[0-9a-f]{64}$'");
+                        });
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ConfirmacaoDoEmailDaBanca", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasComment("Distingue este pedido de código dos demais.");
+
+                    b.Property<byte[]>("CodigoResumo")
+                        .HasColumnType("bytea")
+                        .HasColumnName("codigo_resumo")
+                        .HasComment("O resumo com chave do código; apagado no acerto, no fim das tentativas, no pedido seguinte ou depois do vencimento.");
+
+                    b.Property<DateTimeOffset?>("ConfirmadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("confirmado_em")
+                        .HasComment("Quando o endereço foi confirmado com este código.");
+
+                    b.Property<Guid>("ConvocacaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("convocacao_id")
+                        .HasComment("A convocação, do módulo Ingresso; sem chave estrangeira.");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasComment("Data e hora de criação do registro.");
+
+                    b.Property<string>("Endereco")
+                        .IsRequired()
+                        .HasMaxLength(320)
+                        .HasColumnType("character varying(320)")
+                        .HasColumnName("endereco")
+                        .HasComment("O endereço que recebeu o código.");
+
+                    b.Property<DateTimeOffset>("EnviadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("enviado_em")
+                        .HasComment("Quando o código foi pedido.");
+
+                    b.Property<Guid>("InscricaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("inscricao_id")
+                        .HasComment("A inscrição de quem pediu o código.");
+
+                    b.Property<int>("Numero")
+                        .HasColumnType("integer")
+                        .HasColumnName("numero")
+                        .HasComment("A ordem do pedido na convocação.");
+
+                    b.Property<Guid>("PedidoDeEmailId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("pedido_de_email_id")
+                        .HasComment("O pedido de e-mail que leva o código.");
+
+                    b.Property<int>("TentativasRestantes")
+                        .HasColumnType("integer")
+                        .HasColumnName("tentativas_restantes")
+                        .HasComment("Quantas vezes o código ainda pode ser digitado errado.");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasComment("Data e hora da última alteração, quando houver.");
+
+                    b.Property<DateTimeOffset>("VenceEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("vence_em")
+                        .HasComment("Até quando o código pode ser digitado.");
+
+                    b.HasKey("Id")
+                        .HasName("pk_confirmacoes_do_email_da_banca");
+
+                    b.HasIndex("InscricaoId")
+                        .HasDatabaseName("ix_confirmacoes_do_email_da_banca_inscricao_id");
+
+                    b.HasIndex("ConvocacaoId", "Numero")
+                        .IsUnique()
+                        .HasDatabaseName("ux_confirmacoes_do_email_da_banca_convocacao_numero");
+
+                    b.ToTable("confirmacoes_do_email_da_banca", "selecao", t =>
+                        {
+                            t.HasComment("Os códigos enviados para confirmar o endereço da entrevista por videoconferência. Só o último de cada convocação pode ser digitado.");
+
+                            t.HasCheckConstraint("ck_confirmacoes_do_email_da_banca_numero", "numero >= 1");
+
+                            t.HasCheckConstraint("ck_confirmacoes_do_email_da_banca_resumo_apagado", "confirmado_em IS NULL OR codigo_resumo IS NULL");
+
+                            t.HasCheckConstraint("ck_confirmacoes_do_email_da_banca_tentativas", "tentativas_restantes >= 0");
+
+                            t.HasCheckConstraint("ck_confirmacoes_do_email_da_banca_vencimento", "vence_em > enviado_em");
                         });
                 });
 
@@ -28031,6 +28145,14 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 },
                                 new
                                 {
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000097"),
+                                    Ciclo = 1,
+                                    ManifestacaoDesfavoravelVigente = false,
+                                    ManifestacoesNoCiclo = 0,
+                                    Situacao = "PENDENTE"
+                                },
+                                new
+                                {
                                     DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000087"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
@@ -31872,6 +31994,16 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_confirmacoes_das_notas_do_enem_versao");
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ConfirmacaoDoEmailDaBanca", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records.InscricaoRecord", null)
+                        .WithMany()
+                        .HasForeignKey("InscricaoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_confirmacoes_do_email_da_banca_inscricoes");
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.CriterioDesempate", b =>
