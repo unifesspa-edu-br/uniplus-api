@@ -108,6 +108,5 @@ public sealed class ComposicaoDaBancaEncerradaTests
         _cenario.Repositorio.DidNotReceiveWithAnyArgs().Adicionar(default!);
         _cenario.Repositorio.DidNotReceiveWithAnyArgs().AdicionarSubstituicao(default!);
         _cenario.Repositorio.DidNotReceiveWithAnyArgs().Remover(default!);
-        _ = _cenario.Repositorio.DidNotReceiveWithAnyArgs().GarantirPortariaAsync(default!, default, default);
     }
 }

@@ -45,13 +45,13 @@ internal static class ApoioDaComposicaoConcorrente
         return conta;
     }
 
-    internal static async Task<HttpResponseMessage> EnviarAsync(HttpClient cliente, string conta, string rota, object corpo)
+    internal static async Task<HttpResponseMessage> EnviarAsync(HttpClient cliente, string conta, string rota, object? corpo)
     {
         using HttpRequestMessage pedido = new(HttpMethod.Post, new Uri(rota, UriKind.Relative));
         pedido.Headers.Authorization = new AuthenticationHeaderValue(TestAuthHandler.AuthorizationScheme, TestAuthHandler.TokenValue);
         pedido.Headers.TryAddWithoutValidation(TestAuthHandler.UserIdHeader, conta);
         pedido.Headers.TryAddWithoutValidation("Idempotency-Key", Guid.NewGuid().ToString());
-        pedido.Content = JsonContent.Create(corpo);
+        pedido.Content = corpo is null ? null : JsonContent.Create(corpo);
         return await cliente.SendAsync(pedido);
     }
 

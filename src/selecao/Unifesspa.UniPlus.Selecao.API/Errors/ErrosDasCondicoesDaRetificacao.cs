@@ -47,6 +47,7 @@ internal static class ErrosDasCondicoesDaRetificacao
         new(RetificacaoErrorCodes.BancaNovaEmFaseConcluida, Recusa("banca_nova_em_fase_concluida", "Banca nova em fase já concluída")),
         new(RetificacaoErrorCodes.BancaComDesignacaoNaoSai, Recusa("banca_com_designacao_nao_sai", "A banca tem designação de pessoa e não pode ser retirada.")),
         new(RetificacaoErrorCodes.BancaComAtoPraticadoNaoSai, Recusa("banca_com_ato_praticado_nao_sai", "A banca já praticou ato e não pode ser retirada.")),
+        new(RetificacaoErrorCodes.BancaComPessoasNaPortariaNaoSai, Recusa("banca_com_pessoas_na_portaria_nao_sai", "A análise da banca tem pessoas numa portaria, e a banca não pode ser retirada.")),
     ];
 
     private static DomainErrorMapping Recusa(string codigo, string titulo) =>

@@ -16,6 +16,7 @@ using Unifesspa.UniPlus.Selecao.Application.Commands.DocumentosAPublicar;
 using Unifesspa.UniPlus.Selecao.Application.Commands.DocumentosDaInscricao;
 using Unifesspa.UniPlus.Selecao.Application.Commands.DocumentosDoResultado;
 using Unifesspa.UniPlus.Selecao.Application.Commands.NotasDoEnem;
+using Unifesspa.UniPlus.Selecao.Application.Commands.Portarias;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.Commands.Rascunhos;
 using Unifesspa.UniPlus.Selecao.Application.Commands.Recursos;
@@ -49,6 +50,7 @@ public static partial class SelecaoMessagingRegistration
 {
     /// <summary>Fila da reconferência dos documentos a publicar.</summary>
     public const string FilaDeReconferenciaDoDocumento = "selecao-reconferencia-documento";
+    public const string FilaDeReconferenciaDoTermo = "selecao-reconferencia-termo-da-banca";
 
     /// <summary>Fila do encaminhamento dos convocados às bancas.</summary>
     public const string FilaDoEncaminhamentoAsBancas = "selecao-encaminhamento-as-bancas";
@@ -120,6 +122,7 @@ public static partial class SelecaoMessagingRegistration
         ConfigurarFilaDosEventosDoProcesso(opts);
         ConfigurarFilaDaCopiaAoAcervo(opts);
         ConfigurarFilaDaRemocaoDosDocumentosRemovidos(opts);
+        ConfigurarFilaDaRemocaoDosTermosDaBanca(opts);
         ConfigurarFilaDoEncaminhamentoAsBancas(opts);
         ConfigurarFilaDoCalculoDaClassificacao(opts);
         ConfigurarFilaDoDocumentoDoResultado(opts, configuration);
@@ -173,7 +176,16 @@ public static partial class SelecaoMessagingRegistration
             .ToPostgresqlQueue("selecao-remocao-arquivos-rascunho")
             .CustomizeOutgoing(static envelope => envelope.ScheduleDelayed(RemoverArquivosDosDocumentosRemovidos.Atraso));
         opts.ListenToPostgresqlQueue("selecao-remocao-arquivos-rascunho");
-        opts.Policies.Add<ReentregaDaRemocaoDosArquivosDosDocumentosRemovidos>();
+        opts.Policies.Add<ReentregaDaRemocaoDeArquivos>();
+    }
+
+    // O verificador ainda pode gravar a cópia definitiva: a remoção sai pelo outbox e espera, como a dos documentos.
+    private static void ConfigurarFilaDaRemocaoDosTermosDaBanca(WolverineOptions opts)
+    {
+        opts.PublishMessage<RemoverArquivosDosTermosDaBanca>()
+            .ToPostgresqlQueue("selecao-remocao-termos-da-banca")
+            .CustomizeOutgoing(static envelope => envelope.ScheduleDelayed(RemoverArquivosDosTermosDaBanca.Atraso));
+        opts.ListenToPostgresqlQueue("selecao-remocao-termos-da-banca");
     }
 
     /// <summary>
@@ -272,7 +284,16 @@ public static partial class SelecaoMessagingRegistration
 
         ConfigurarReconferenciaDoDocumentoAPublicar(opts);
         opts.Policies.Add<TransacaoDaConfirmacaoDoDocumentoAPublicar>();
+        ConfigurarVerificacaoDoTermoDaBanca(opts);
         opts.Policies.Add<ReentregaDoResultadoDaVerificacao>();
+    }
+
+    private static void ConfigurarVerificacaoDoTermoDaBanca(WolverineOptions opts)
+    {
+        opts.ListenToRabbitQueue(FilasDaVerificacao.ResultadosTermosDaBanca, fila => fila.QueueType = QueueType.quorum)
+            .AddStickyHandler(typeof(RegistrarResultadoDaVerificacaoDoTermoHandler));
+        ConfigurarReconferenciaDoTermo(opts);
+        opts.Policies.Add<TransacaoDoTermoDaBanca>();
     }
 
     private static void ConfigurarReconferenciaDoDocumentoAPublicar(WolverineOptions opts)
@@ -281,6 +302,14 @@ public static partial class SelecaoMessagingRegistration
             .ToPostgresqlQueue(FilaDeReconferenciaDoDocumento)
             .CustomizeOutgoing(static envelope => envelope.ScheduleDelayed(ReconferenciaDaVerificacao.Atraso));
         opts.ListenToPostgresqlQueue(FilaDeReconferenciaDoDocumento);
+    }
+
+    private static void ConfigurarReconferenciaDoTermo(WolverineOptions opts)
+    {
+        opts.PublishMessage<ConferirVerificacaoDoTermo>()
+            .ToPostgresqlQueue(FilaDeReconferenciaDoTermo)
+            .CustomizeOutgoing(static envelope => envelope.ScheduleDelayed(ReconferenciaDaVerificacao.Atraso));
+        opts.ListenToPostgresqlQueue(FilaDeReconferenciaDoTermo);
     }
 
     private static Uri UriDoRabbitMq(IConfiguration configuration)

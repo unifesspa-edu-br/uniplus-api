@@ -10,6 +10,8 @@ using Domain.ValueObjects;
 
 using Kernel.Results;
 
+using Services.Portarias;
+
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Application.Abstractions.Persistence;
 using Unifesspa.UniPlus.Publicacoes.Contracts;
@@ -19,7 +21,8 @@ public sealed class GravacaoDaVersaoCongelada(
     IAtoDoProcessoRepository atos,
     IRegistroDeAtoNormativo registroCentralDeAtos,
     MontagemDaDivulgacao divulgacao,
-    IUnitOfWork unitOfWork)
+    IUnitOfWork unitOfWork,
+    PortariasNaRetificacao portarias)
 {
     private const string IndiceDoIdentificadorLegivelDivulgado = "ux_certames_divulgados_identificador_legivel";
 
@@ -65,6 +68,7 @@ public sealed class GravacaoDaVersaoCongelada(
         CancellationToken cancellationToken)
     {
         await processos.AdicionarVersaoConfiguracaoAsync(versao, cancellationToken).ConfigureAwait(false);
+        await portarias.AcompanharAsync(processo.Id, versao, cancellationToken).ConfigureAwait(false);
         await atos.AdicionarAsync(registroDoAto, cancellationToken).ConfigureAwait(false);
 
         Result aceito = await registroCentralDeAtos.RegistrarAsync(publicado, cancellationToken).ConfigureAwait(false);

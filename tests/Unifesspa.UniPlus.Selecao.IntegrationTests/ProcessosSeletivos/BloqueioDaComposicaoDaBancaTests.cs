@@ -92,8 +92,8 @@ public sealed class BloqueioDaComposicaoDaBancaTests(ProcessoSeletivoDbFixture f
         ComposicaoDaBancaRepository repositorio = Repositorio(gravacao, EsperaMaxima);
         (await repositorio.ObterParaAlterarDesignacoesESubstituicoesAsync(processo.Id, processo.CronogramaFases.Single().Id, null,
             CenarioDeDesignacaoEmBanca.Banca(processo), default).WaitAsync(EsperaMaxima)).Should().NotBeNull();
-        PortariaDeDesignacao portaria = PortariaDeDesignacao.Criar(processo.Id, "PORTARIA RETIFICACAO").Value!;
-        await repositorio.GarantirPortariaAsync(portaria, DateTimeOffset.UtcNow, default).WaitAsync(EsperaMaxima);
+        await PortariasNoBancoDeTeste.CadastrarAsync(gravacao.Contexto, processo.Id, "PORTARIA RETIFICACAO", CenarioDeDesignacaoEmBanca.Banca(processo))
+            .WaitAsync(EsperaMaxima);
         Task espera = Repositorio(retificacao, EsperaMaxima).TravarParaRetiradaAsync([CenarioDeDesignacaoEmBanca.Banca(processo)], default);
         await AguardarBloqueioAsync(fixture.ConnectionString, retificacao.Contexto);
         await gravacao.ConfirmarAsync();

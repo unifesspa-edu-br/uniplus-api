@@ -67,6 +67,52 @@ internal sealed class AtuacoesDaPessoaNasBancas(UniPlusDbContext contexto) : IAt
     private Task<List<TitularLido>> QuemAtuaAsync(IQueryable<DesignacaoNaBanca> designacoes, CancellationToken cancellationToken) =>
         TitularesDe(designacoes).Concat(SubstitutasDe(designacoes)).ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<DesignacaoAtualDaPessoa>> ListarDesignacoesAtuaisAsync(
+        Guid processoId, IReadOnlyCollection<PessoaDaBanca> pessoas, DateTimeOffset instante, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(pessoas);
+        if (pessoas.Count == 0) { return []; }
+
+        IQueryable<DesignacaoNaBanca> designacoes = DasPessoas(processoId, pessoas);
+        List<DesignacaoLida> lidas = await Ler(designacoes.Where(DesignacaoNaBanca.EmMontagem), emMontagem: true)
+            .Concat(Ler(designacoes.Where(DesignacaoNaBanca.RegistradaVigenteOuFutura(instante)), emMontagem: false))
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        return [.. lidas.Where(lida => pessoas.Any(p => p.Emissor == lida.Emissor && p.ContaId == lida.ContaId))
+            .Select(static lida => new DesignacaoAtualDaPessoa(
+                lida.Emissor, lida.ContaId, lida.BancaId, lida.PortariaId, lida.Titularidade, lida.Funcao, lida.EmMontagem))];
+    }
+
+    public Task<bool> ConstaEmDesignacaoDaPortariaAsync(Guid portariaId, PessoaDaBanca pessoa, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(pessoa);
+        return contexto.Set<DesignacaoNaBanca>().AnyAsync(
+            d => d.PortariaId == portariaId && d.Pessoa.Emissor == pessoa.Emissor && d.Pessoa.ContaId == pessoa.ContaId,
+            cancellationToken);
+    }
+
+    // O filtro por emissor e por conta em separado traz no máximo o cruzamento deles: quem chama confere o par.
+    private IQueryable<DesignacaoNaBanca> DasPessoas(Guid processoId, IReadOnlyCollection<PessoaDaBanca> pessoas)
+    {
+        string[] emissores = [.. pessoas.Select(p => p.Emissor).Distinct(StringComparer.Ordinal)];
+        string[] contas = [.. pessoas.Select(p => p.ContaId).Distinct(StringComparer.Ordinal)];
+
+        return contexto.Set<DesignacaoNaBanca>().AsNoTracking().Where(d =>
+            emissores.Contains(d.Pessoa.Emissor) && contas.Contains(d.Pessoa.ContaId)
+            && contexto.Set<IdentidadeDaBanca>().Any(i => i.Id == d.BancaId && i.ProcessoSeletivoId == processoId));
+    }
+
+    private static IQueryable<DesignacaoLida> Ler(IQueryable<DesignacaoNaBanca> designacoes, bool emMontagem) =>
+        designacoes.Select(d => new DesignacaoLida
+        {
+            Emissor = d.Pessoa.Emissor,
+            ContaId = d.Pessoa.ContaId,
+            BancaId = d.BancaId,
+            PortariaId = d.PortariaId,
+            Titularidade = d.Titularidade,
+            Funcao = d.FuncaoNaBanca,
+            EmMontagem = emMontagem,
+        });
+
     private static IQueryable<TitularLido> TitularesDe(IQueryable<DesignacaoNaBanca> designacoes) =>
         designacoes.Where(d => d.Titularidade == TitularidadeNaBanca.Titular)
             .Select(d => new TitularLido { Emissor = d.Pessoa.Emissor, ContaId = d.Pessoa.ContaId, BancaId = d.BancaId, Inicio = d.VigenteDe, Fim = d.VigenteAte });
@@ -81,6 +127,17 @@ internal sealed class AtuacoesDaPessoaNasBancas(UniPlusDbContext contexto) : IAt
         contexto.Set<DesignacaoNaBanca>().AsNoTracking().Where(d => d.DesignadaEm != null && d.RevogadaEm == null &&
             contexto.Set<IdentidadeDaBanca>().Any(i => i.Id == d.BancaId && i.ProcessoSeletivoId == processoId) &&
             !contexto.Set<CadastroDaBanca>().Any(c => c.Id == d.BancaId && c.EncerradaEm != null));
+
+    private sealed class DesignacaoLida
+    {
+        public string Emissor { get; init; } = null!;
+        public string ContaId { get; init; } = null!;
+        public Guid BancaId { get; init; }
+        public Guid? PortariaId { get; init; }
+        public TitularidadeNaBanca Titularidade { get; init; }
+        public FuncaoNaBanca Funcao { get; init; }
+        public bool EmMontagem { get; init; }
+    }
 
     private sealed class TitularLido
     {

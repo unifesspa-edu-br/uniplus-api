@@ -82,7 +82,7 @@ public sealed class MotivosNaConferenciaDaRetificacaoTests
         IProjecaoDaVersaoPublicada projecao = Substitute.For<IProjecaoDaVersaoPublicada>();
         JsonObject documento = JsonNode.Parse("""{"motivosDeDecisao":[{"faseChave":"fase","tipoDeDecisaoCodigo":"TIPO","codigo":"A","justificativaDaInclusao":"antes"}]}""")!.AsObject();
         projecao.Projetar(Arg.Any<VersaoPublicada>()).Returns(Result<JsonObject>.Success(documento));
-        return new(cenario.Servicos.DadosDaExecucao(), new(projecao, ServicosDoCongelamentoDeTeste.EsquemaVazio()));
+        return new(cenario.Servicos.DadosDaExecucao(), new(projecao, ServicosDoCongelamentoDeTeste.EsquemaVazio()), cenario.Servicos.Portarias());
     }
 
     private static RetificacaoPeloDocumento OrigemComMotivos(RetificacaoPeloDocumento origem)

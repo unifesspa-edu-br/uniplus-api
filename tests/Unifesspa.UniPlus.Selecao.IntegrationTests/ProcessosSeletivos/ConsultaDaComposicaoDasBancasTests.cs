@@ -27,12 +27,17 @@ public sealed class ConsultaDaComposicaoDasBancasTests(ProcessoSeletivoDbFixture
 
     private static DesignacaoNaBanca Registrada(CenarioDeDesignacaoParaAutorizacao cenario, DesignacaoNaBanca linha, DateTimeOffset instanteDoAto)
     {
-        linha.Designar(cenario.Presidencia.PortariaId!.Value, cenario.VersaoId, Presidente, instanteDoAto);
+        linha.Designar(cenario.PortariaId, cenario.VersaoId, Presidente, instanteDoAto);
         return linha;
     }
 
     private static async Task GravarAsync(CenarioDeDesignacaoParaAutorizacao cenario, params DesignacaoNaBanca[] linhas)
     {
+        foreach (DesignacaoNaBanca registrada in linhas.Where(static linha => linha.PortariaId is not null))
+        {
+            await cenario.IncluirNaPortariaAsync(registrada.Pessoa);
+        }
+
         cenario.Contexto.AddRange(linhas);
         await cenario.Contexto.SaveChangesAsync();
     }

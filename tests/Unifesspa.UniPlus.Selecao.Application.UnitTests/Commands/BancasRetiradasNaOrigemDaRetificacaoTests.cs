@@ -30,7 +30,8 @@ public sealed class BancasRetiradasNaOrigemDaRetificacaoTests
         aplicada.IsSuccess.Should().BeTrue();
         RetificacaoPeloDocumento aplicadaComoRetificacao = (RetificacaoPeloDocumento)aplicada.Value!;
         aplicadaComoRetificacao.Documento.BancasRetiradas.Should().ContainSingle(retirada => retirada.Id == cenarioDoDocumento.Banca.Id);
-        CondicoesConferidas conferidas = await new ConferenciaDasCondicoesDaRetificacao(cenario.Servicos.DadosDaExecucao(), cenario.Servicos.Comparacao)
+        CondicoesConferidas conferidas = await new ConferenciaDasCondicoesDaRetificacao(
+            cenario.Servicos.DadosDaExecucao(), cenario.Servicos.Comparacao, cenario.Servicos.Portarias())
             .ConferirAsync(cenario.Processo, aplicadaComoRetificacao, instante, CancellationToken.None);
         conferidas.Alteracoes.Should().Contain(erro => erro.Error.Code == RetificacaoErrorCodes.BancaComDesignacaoNaoSai);
     }

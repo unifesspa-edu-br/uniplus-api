@@ -103,6 +103,10 @@ internal sealed class ProcessoComUnidadeDasBancas : IAsyncDisposable
         return substituicao.Id;
     }
 
+    /// <summary>Uma pessoa da portaria do processo, com o termo verificado; sem informar a conta, é uma pessoa nova.</summary>
+    internal async Task<Guid> NovaPessoaNaPortariaAsync(PessoaDaBanca? pessoa = null) =>
+        (await _cenario.IncluirNaPortariaAsync(pessoa ?? NovaPessoa())).Id;
+
     internal Task<DesignacaoNaBanca[]> DesignacoesAsync(VinculosDaBanca banca) => _cenario.DesignacoesDaBancaAsync(banca.BancaId);
 
     internal static UniPlusDbContext CriarContexto(string conexao)

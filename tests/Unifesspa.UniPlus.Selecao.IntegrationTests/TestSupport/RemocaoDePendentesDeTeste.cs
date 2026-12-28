@@ -22,6 +22,7 @@ internal static class RemocaoDePendentesDeTeste
         RemocaoDeArquivosPendentesVencidos remocao = new(
             new DocumentoAPublicarRepository(contexto),
             inscricoes,
+            new TermoAssinadoDaBancaRepository(contexto),
             new RemocaoDeEnviosPendentesVencidos(relogio, NullLogger<RemocaoDeEnviosPendentesVencidos>.Instance),
             new RemocaoDosArquivosAApagar(new ArquivosAApagarRepository(contexto), Substitute.For<IArquivoDoCandidatoStorage>(), relogio,
                 NullLogger<RemocaoDosArquivosAApagar>.Instance));

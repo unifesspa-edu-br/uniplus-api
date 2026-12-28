@@ -55,6 +55,8 @@ data:
   ApiAcademica__OAuth__Scope: {{ .Values.apiAcademica.oauthScope | quote }}
   ArquivosDoCandidato__BucketDeEnvio: {{ .Values.arquivosDoCandidato.bucketDeEnvio | quote }}
   ArquivosDoCandidato__BucketDefinitivo: {{ .Values.arquivosDoCandidato.bucketDefinitivo | quote }}
+  TermosDaBanca__BucketDeEnvio: {{ .Values.termosDaBanca.bucketDeEnvio | quote }}
+  TermosDaBanca__BucketDefinitivo: {{ .Values.termosDaBanca.bucketDefinitivo | quote }}
   Email__Smtp__Host: {{ .Values.email.smtp.host | quote }}
   Email__Smtp__Porta: {{ .Values.email.smtp.porta | quote }}
   Email__Smtp__Seguranca: {{ .Values.email.smtp.seguranca | quote }}

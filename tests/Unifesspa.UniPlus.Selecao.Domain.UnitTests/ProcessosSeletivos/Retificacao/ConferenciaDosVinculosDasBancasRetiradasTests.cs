@@ -222,6 +222,22 @@ public sealed class ConferenciaDosVinculosDasBancasRetiradasTests
         recusas.Select(r => (r.Error.Code, r.Field)).Should().Equal((RetificacaoErrorCodes.BancaComAtoPraticadoNaoSai, segunda.Ponteiro));
     }
 
+    [Fact]
+    public void Conferir_AnaliseComPessoasNaPortaria_RecusaComONumeroDaPortaria()
+    {
+        BancaRetirada banca = Retirada("avaliacao");
+        DadosDaExecucao dados = Dados(banca.Id, false, false) with
+        {
+            PortariasComPessoasPorBanca = new Dictionary<Guid, IReadOnlyList<string>> { [banca.Id] = ["12/2026"] },
+        };
+
+        FieldError recusa = ConferenciaDosVinculosDasBancasRetiradas.Conferir([banca], dados).Should().ContainSingle().Subject;
+
+        recusa.Field.Should().Be(banca.Ponteiro);
+        recusa.Error.Code.Should().Be(RetificacaoErrorCodes.BancaComPessoasNaPortariaNaoSai);
+        recusa.Error.Message.Should().Contain("portaria nº 12/2026");
+    }
+
     private static AtosDasBancas Atos(Guid id) => AtosDasBancas.Nenhum with { ComPublicacao = new HashSet<Guid> { id } };
 
     private static BancaRetirada Retirada(string chave) =>

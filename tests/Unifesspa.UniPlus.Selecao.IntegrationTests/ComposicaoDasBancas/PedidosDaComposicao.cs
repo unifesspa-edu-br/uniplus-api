@@ -25,9 +25,9 @@ internal static class PedidosDaComposicao
     internal static async Task<PedidoSobreABanca> DaAcaoAsync(ProcessoComUnidadeDasBancas processo, string acao) => acao switch
     {
         Consultar => ConsultaDa(processo.Heteroidentificacao),
-        Incluir => InclusaoNa(processo.Heteroidentificacao),
+        Incluir => InclusaoNa(processo.Heteroidentificacao, await processo.NovaPessoaNaPortariaAsync()),
         "retirar" => new(HttpMethod.Delete, processo.Heteroidentificacao, $"designacoes/{processo.EmMontagem.Id}"),
-        "confirmar" => new(HttpMethod.Post, processo.Entrevista, "designacoes/confirmacao", new { numeroDaPortaria = "portaria 61/2026" }),
+        "confirmar" => new(HttpMethod.Post, processo.Entrevista, "designacoes/confirmacao"),
         "substituir" => new(HttpMethod.Post, processo.Heteroidentificacao, "substituicoes", Substituicao(processo)),
         "antecipar o fim" => new(HttpMethod.Post, processo.Heteroidentificacao,
             $"substituicoes/{await processo.RegistrarSubstituicaoEmCursoAsync()}/antecipacao-do-fim"),
@@ -37,12 +37,10 @@ internal static class PedidosDaComposicao
 
     internal static PedidoSobreABanca ConsultaDa(VinculosDaBanca banca) => new(HttpMethod.Get, banca, "composicao");
 
-    internal static PedidoSobreABanca InclusaoNa(VinculosDaBanca banca, string? emissor = null, string? conta = null) =>
+    internal static PedidoSobreABanca InclusaoNa(VinculosDaBanca banca, Guid pessoaDaPortariaId) =>
         new(HttpMethod.Post, banca, "designacoes", new
         {
-            emissor = emissor ?? "emissor",
-            contaId = conta ?? Guid.NewGuid().ToString(),
-            nome = "Integrante",
+            pessoaDaPortariaId,
             titularidade = "TITULAR",
             funcao = "INTEGRANTE",
             vigenteDe = DateTimeOffset.UtcNow,

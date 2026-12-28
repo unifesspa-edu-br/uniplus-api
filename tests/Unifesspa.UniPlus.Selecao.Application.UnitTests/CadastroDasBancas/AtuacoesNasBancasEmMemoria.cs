@@ -28,6 +28,13 @@ internal sealed class AtuacoesNasBancasEmMemoria(List<string> roteiro) : IAtuaco
             [.. _atuacoes.Where(atuacao => atuacao.Atuacao.BancaId != bancaAtualId && pessoas.Any(atuacao.Pessoa.EhAMesmaPessoaQue))]);
     }
 
+    public Task<IReadOnlyList<DesignacaoAtualDaPessoa>> ListarDesignacoesAtuaisAsync(
+        Guid processoId, IReadOnlyCollection<PessoaDaBanca> pessoas, DateTimeOffset instante, CancellationToken cancellationToken) =>
+        throw new NotSupportedException("O cadastro das bancas não lê as designações por pessoa.");
+
+    public Task<bool> ConstaEmDesignacaoDaPortariaAsync(Guid portariaId, PessoaDaBanca pessoa, CancellationToken cancellationToken) =>
+        throw new NotSupportedException("O cadastro das bancas não retira pessoa de portaria.");
+
     public Task<IReadOnlyList<AtuacaoDaPessoaEmBanca>> ObterEmOutrasBancasAsync(
         Guid processoId, Guid bancaAtualId, PessoaDaBanca pessoa, PeriodoDaSubstituicao periodo, CancellationToken cancellationToken) =>
         throw new NotSupportedException("O cadastro das bancas não registra substituição.");

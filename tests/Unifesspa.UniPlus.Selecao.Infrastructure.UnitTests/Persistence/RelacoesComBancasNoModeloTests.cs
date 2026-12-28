@@ -29,7 +29,6 @@ public sealed class RelacoesComBancasNoModeloTests
 
     [Theory]
     [InlineData("designacoes_na_banca", "versao_configuracao_id")]
-    [InlineData("termos_assinados_da_banca", "designacao_id")]
     public void Modelo_DaChaveEstrangeira_PossuiIndiceSemFiltro(string tabela, string coluna)
     {
         string nome = $"ix_{tabela}_{coluna}";

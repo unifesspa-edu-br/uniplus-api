@@ -10,6 +10,7 @@ using Unifesspa.UniPlus.Host.IntegrationTests.Infrastructure;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Selecao.Application.Commands.DocumentosDoResultado;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ObrigatoriedadesLegais;
+using Unifesspa.UniPlus.Selecao.Application.Commands.Portarias;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.Queries.CadastrosDaBanca;
 using Unifesspa.UniPlus.Selecao.Application.Queries.CampoDaInscricao;
@@ -50,6 +51,12 @@ public sealed class ParticipacaoNaTransacaoDosHandlersTests
         typeof(LerProcessoSeletivoQuery),
         typeof(LerSnapshotVigenteQuery),
         typeof(PedirDocumentoDoResultadoCommand),
+        typeof(CadastrarPortariaCommand),
+        typeof(AlterarPortariaCommand),
+        typeof(IncluirPessoaNaPortariaCommand),
+        typeof(TrocarTermoDaPessoaCommand),
+        typeof(RetirarPessoaDaPortariaCommand),
+        typeof(AlterarContatoDaPessoaCommand),
     ];
 
     private static readonly Type[] MensagensForaDaTransacao =

@@ -35,6 +35,10 @@ internal sealed class CenarioDeDesignacaoParaAutorizacao(UniPlusDbContext contex
         new(new ConfiguracaoVigenteDoProcesso(ProcessoSeletivoRepositoryDeTeste.Criar(Contexto), ExemploDeProcessoSeletivo.Registro));
     internal Guid ProcessoId { get; private set; }
     internal Guid VersaoId { get; private set; }
+
+    /// <summary>A portaria de todas as bancas do processo; quem é designado consta nela, com o termo verificado.</summary>
+    internal Guid PortariaId { get; private set; }
+
     internal VinculosDaBanca Banca { get; private set; } = null!;
     internal DesignacaoNaBanca Presidencia { get; private set; } = null!;
     internal DesignacaoNaBanca VicePresidencia { get; private set; } = null!;
@@ -134,18 +138,28 @@ internal sealed class CenarioDeDesignacaoParaAutorizacao(UniPlusDbContext contex
     {
         FaseCronograma fase = await FaseDaBancaAsync(TipoDeBanca.HomologacaoDasInscricoes);
         Banca = VinculosDaBanca.From(fase.Id, fase.BancasRequeridas.Single(b => b.Tipo.Codigo == TipoDeBanca.HomologacaoDasInscricoes).Id).Value!;
-        PortariaDeDesignacao portaria = PortariaDeDesignacao.Criar(ProcessoId, "1").Value!;
-        Contexto.Set<PortariaDeDesignacao>().Add(portaria);
-        Presidencia = CriarDesignacao(Presidente, FuncaoNaBanca.Presidencia, portaria.Id, diasDeVigencia);
-        VicePresidencia = CriarDesignacao(Vice, FuncaoNaBanca.VicePresidencia, portaria.Id, diasDeVigencia);
+        await CadastrarPortariaAsync();
+        Presidencia = CriarDesignacao(Presidente, FuncaoNaBanca.Presidencia, diasDeVigencia);
+        VicePresidencia = CriarDesignacao(Vice, FuncaoNaBanca.VicePresidencia, diasDeVigencia);
         Contexto.AddRange(Presidencia, VicePresidencia);
         await Contexto.SaveChangesAsync();
     }
 
-    private DesignacaoNaBanca CriarDesignacao(PessoaDaBanca pessoa, FuncaoNaBanca funcao, Guid portariaId, int diasDeVigencia)
+    private async Task CadastrarPortariaAsync()
+    {
+        Guid[] analises = await Contexto.Set<IdentidadeDaBanca>().Where(b => b.ProcessoSeletivoId == ProcessoId).Select(b => b.Id).ToArrayAsync();
+        PortariaId = (await PortariasNoBancoDeTeste.CadastrarAsync(Contexto, ProcessoId, "PORTARIA 1/2025", analises)).Id;
+        await IncluirNaPortariaAsync(Presidente);
+        await IncluirNaPortariaAsync(Vice);
+    }
+
+    internal Task<PessoaDaPortaria> IncluirNaPortariaAsync(PessoaDaBanca pessoa) =>
+        PortariasNoBancoDeTeste.IncluirAsync(Contexto, PortariaId, pessoa);
+
+    private DesignacaoNaBanca CriarDesignacao(PessoaDaBanca pessoa, FuncaoNaBanca funcao, int diasDeVigencia)
     {
         DesignacaoNaBanca designacao = DesignacaoNaBanca.Criar(Banca.BancaId, pessoa, TitularidadeNaBanca.Titular, funcao, Inicio, Inicio.AddDays(diasDeVigencia));
-        designacao.Designar(portariaId, VersaoId, Presidente, Inicio.AddDays(-1));
+        designacao.Designar(PortariaId, VersaoId, Presidente, Inicio.AddDays(-1));
         return designacao;
     }
 
@@ -177,7 +191,7 @@ internal sealed class CenarioDeDesignacaoParaAutorizacao(UniPlusDbContext contex
         VinculosDaBanca banca = await BancaDaEtapaAsync();
         DesignacaoNaBanca designacao = DesignacaoNaBanca.Criar(banca.BancaId, new PessoaDaBanca(Presidente.Emissor, Presidente.ContaId),
             TitularidadeNaBanca.Titular, FuncaoNaBanca.Integrante, Inicio, Inicio.AddDays(10));
-        designacao.Designar(Presidencia.PortariaId!.Value, VersaoId, Presidente, Inicio.AddDays(-1));
+        designacao.Designar(PortariaId, VersaoId, Presidente, Inicio.AddDays(-1));
         Contexto.Add(designacao);
         await Contexto.SaveChangesAsync();
         return banca;
@@ -186,7 +200,9 @@ internal sealed class CenarioDeDesignacaoParaAutorizacao(UniPlusDbContext contex
     internal async Task<DesignacaoNaBanca> IncluirEmMontagemAsync(VinculosDaBanca banca, PessoaDaBanca pessoa, FuncaoNaBanca funcao,
         TitularidadeNaBanca titularidade = TitularidadeNaBanca.Titular)
     {
+        await IncluirNaPortariaAsync(pessoa);
         DesignacaoNaBanca linha = DesignacaoNaBanca.Criar(banca.BancaId, pessoa, titularidade, funcao, Inicio, null);
+        linha.EscolhidaNaPortaria(PortariaId);
         Contexto.Add(linha);
         await Contexto.SaveChangesAsync();
         return linha;
@@ -196,7 +212,7 @@ internal sealed class CenarioDeDesignacaoParaAutorizacao(UniPlusDbContext contex
         TitularidadeNaBanca titularidade = TitularidadeNaBanca.Titular)
     {
         DesignacaoNaBanca linha = await IncluirEmMontagemAsync(banca, pessoa, funcao, titularidade);
-        linha.Designar(Presidencia.PortariaId!.Value, VersaoId, Presidente, Inicio.AddDays(-1));
+        linha.Designar(PortariaId, VersaoId, Presidente, Inicio.AddDays(-1));
         await Contexto.SaveChangesAsync();
         return linha;
     }
@@ -218,19 +234,6 @@ internal sealed class CenarioDeDesignacaoParaAutorizacao(UniPlusDbContext contex
     {
         Contexto.ChangeTracker.Clear();
         return await Contexto.Set<DesignacaoNaBanca>().Where(d => d.BancaId == bancaId).OrderBy(d => d.Id).ToArrayAsync();
-    }
-
-    internal async Task<int> PortariasComNumeroAsync(string numeroNormalizado)
-    {
-        Contexto.ChangeTracker.Clear();
-        return await Contexto.Set<PortariaDeDesignacao>().CountAsync(p => p.ProcessoSeletivoId == ProcessoId && p.Numero == numeroNormalizado);
-    }
-
-    internal async Task<Guid?> PortariaIdAsync(string numeroNormalizado)
-    {
-        Contexto.ChangeTracker.Clear();
-        return await Contexto.Set<PortariaDeDesignacao>().Where(p => p.ProcessoSeletivoId == ProcessoId && p.Numero == numeroNormalizado)
-            .Select(p => (Guid?)p.Id).SingleOrDefaultAsync();
     }
 
     internal async Task<SubstituicaoNaBanca?> SubstituicaoAsync(Guid id)

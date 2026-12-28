@@ -61,8 +61,8 @@ public sealed class BloqueiosParaDecisaoDaHomologacaoTests(ProcessoSeletivoDbFix
         await using TransacaoQueRetemBloqueios retida = await TransacaoQueRetemBloqueios.IniciarAsync(fixture);
         await Processos(retida, EsperaMaxima).TravarSemImpedirLinhasFilhasAsync(processo.Id);
         await using TransacaoQueRetemBloqueios gravacao = await TransacaoQueRetemBloqueios.IniciarAsync(fixture);
-        PortariaDeDesignacao portaria = PortariaDeDesignacao.Criar(processo.Id, "PORTARIA DECISAO").Value!;
-        await Repositorio(gravacao, EsperaMaxima).GarantirPortariaAsync(portaria, DateTimeOffset.UtcNow, default).WaitAsync(EsperaMaxima);
+        await PortariasNoBancoDeTeste.CadastrarAsync(gravacao.Contexto, processo.Id, "PORTARIA DECISAO", CenarioDeDesignacaoEmBanca.Banca(processo))
+            .WaitAsync(EsperaMaxima);
     }
 
     [Theory]

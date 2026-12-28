@@ -4,6 +4,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 using Minio;
@@ -32,7 +33,7 @@ using Unifesspa.UniPlus.Application.Abstractions.Storage;
 /// (correlation id, user context) sem mudança de contrato.
 /// </para>
 /// </remarks>
-public static class StorageServiceCollectionExtensions
+public static partial class StorageServiceCollectionExtensions
 {
     /// <summary>
     /// Registra <see cref="StorageOptions"/>, <see cref="IMinioClient"/> e
@@ -141,6 +142,32 @@ public static class StorageServiceCollectionExtensions
         IStorageService storage = CriarStorageComCredencialPropria(provider, opcoes.Value.AccessKey, opcoes.Value.SecretKey);
         return new ArmazenamentoDosArquivosVerificados(storage, opcoes);
     }
+
+    /// <summary>Registra o armazenamento dos termos das bancas.</summary>
+    public static IServiceCollection AddUniPlusArmazenamentoDosTermosDaBanca(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        services.AddOptions<ArquivosVerificadosOptions>(ArmazenamentoDosTermosDaBanca.SectionName)
+            .BindConfiguration(ArmazenamentoDosTermosDaBanca.SectionName);
+        services.TryAddSingleton<IArmazenamentoDosTermosDaBanca>(CriarArmazenamentoDosTermosDaBanca);
+        return services;
+    }
+
+    private static IArmazenamentoDosTermosDaBanca CriarArmazenamentoDosTermosDaBanca(IServiceProvider provider)
+    {
+        ArquivosVerificadosOptions opcoes = provider.GetRequiredService<IOptionsMonitor<ArquivosVerificadosOptions>>()
+            .Get(ArmazenamentoDosTermosDaBanca.SectionName);
+        if (!ArquivosVerificadosOptions.SaoValidas(opcoes))
+        {
+            AvisarArmazenamentoIndisponivel(provider.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(StorageServiceCollectionExtensions)));
+            return new ArmazenamentoDosTermosDaBancaIndisponivel();
+        }
+
+        return new ArmazenamentoDosTermosDaBanca(CriarStorageComCredencialPropria(provider, opcoes.AccessKey, opcoes.SecretKey), opcoes);
+    }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "O armazenamento dos termos da banca está indisponível por configuração incompleta.")]
+    private static partial void AvisarArmazenamentoIndisponivel(ILogger logger);
 
     private sealed class RegistroDasOpcoesDosArquivosVerificados;
 

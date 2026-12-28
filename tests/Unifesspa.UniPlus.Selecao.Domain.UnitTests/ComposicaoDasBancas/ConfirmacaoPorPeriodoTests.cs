@@ -40,6 +40,10 @@ public sealed class ConfirmacaoPorPeriodoTests
         {
             linha.Designar(Guid.NewGuid(), Guid.NewGuid(), new PessoaDaBanca("emissor", "autora"), Inicio);
         }
+        else
+        {
+            linha.EscolhidaNaPortaria(Guid.NewGuid());
+        }
 
         return linha;
     }

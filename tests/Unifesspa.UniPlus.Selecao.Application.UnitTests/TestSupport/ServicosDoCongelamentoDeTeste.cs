@@ -4,6 +4,7 @@ using NSubstitute;
 
 using Unifesspa.UniPlus.Application.Abstractions.Authentication;
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
+using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Configuracao.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Publicacoes.Contracts;
@@ -15,6 +16,7 @@ using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Services.DocumentoDaConfiguracao;
 using Unifesspa.UniPlus.Selecao.Application.Services.ExportacaoDaVersaoPublicada;
+using Unifesspa.UniPlus.Selecao.Application.Services.Portarias;
 using Unifesspa.UniPlus.Selecao.Application.Services.Retificacao;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -334,7 +336,16 @@ internal sealed class ServicosDoCongelamentoDeTeste
         return atos;
     }
 
-    public ConferenciaDaOperacaoAoCongelar Operacao() => new(DocumentosDaOperacao(), new ConferenciaDasCondicoesDaRetificacao(DadosDaExecucao(), Comparacao));
+    /// <summary>As portarias do processo, que aqui não tem nenhuma.</summary>
+    public PortariasNaRetificacao Portarias()
+    {
+        IPortariaDeDesignacaoRepository portarias = Substitute.For<IPortariaDeDesignacaoRepository>();
+        AcessoAsPortarias acesso = new(Substitute.For<IVerificadorDeAcesso>(), Substitute.For<IUnidadeDasBancasNaVersaoVigente>(),
+            new ConfiguracaoVigenteDoProcesso(Repositorio, Codecs), portarias, TimeProvider.System);
+        return new(portarias, acesso, Codecs);
+    }
+
+    public ConferenciaDaOperacaoAoCongelar Operacao() => new(DocumentosDaOperacao(), new ConferenciaDasCondicoesDaRetificacao(DadosDaExecucao(), Comparacao, Portarias()));
 
     private static IFasesIniciadasDoProcesso FasesIniciadasSemNenhuma()
     {
@@ -358,7 +369,7 @@ internal sealed class ServicosDoCongelamentoDeTeste
 
     public MontagemDaDivulgacao Divulgacao() => new(Certames, EnderecoNoAcervo());
 
-    public GravacaoDaVersaoCongelada Gravacao() => new(Repositorio, Atos, Registro, Divulgacao(), UnitOfWork);
+    public GravacaoDaVersaoCongelada Gravacao() => new(Repositorio, Atos, Registro, Divulgacao(), UnitOfWork, Portarias());
 
     public CongelamentoDaVersao Congelamento() => new(AtoEDocumento(), Conferencia(), Montagem(), Gravacao(), Aplicacao(), UnitOfWork, MotivosEscolhidos);
 

@@ -265,6 +265,7 @@ public sealed class DocumentoDaInscricaoIntegrationTests : IClassFixture<Inscric
 
     private RemocaoDeArquivosPendentesVencidos Rotina(ArquivoPendenteDaInscricao pendente) => new(
         new DocumentoAPublicarRepository(pendente.Context), pendente.Repositorio,
+        new TermoAssinadoDaBancaRepository(pendente.Context),
         new RemocaoDeEnviosPendentesVencidos(new RelogioFixo(DateTimeOffset.UtcNow), NullLogger<RemocaoDeEnviosPendentesVencidos>.Instance),
         new RemocaoDosArquivosAApagar(new ArquivosAApagarRepository(pendente.Context), _storage, new RelogioFixo(DateTimeOffset.UtcNow),
             NullLogger<RemocaoDosArquivosAApagar>.Instance));

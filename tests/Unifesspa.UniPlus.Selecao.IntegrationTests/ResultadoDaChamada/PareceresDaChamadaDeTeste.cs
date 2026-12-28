@@ -20,6 +20,7 @@ using Unifesspa.UniPlus.Selecao.Domain.VotacaoNasBancas;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.ApuracaoDaHomologacao;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes.ProcessoComHabilitacaoDeTeste;
@@ -48,11 +49,12 @@ internal sealed class PareceresDaChamadaDeTeste(
         string? nomeDaAvaliadora = null)
     {
         Chamada chamada = convocados.Chamada;
-        PortariaDeDesignacao portaria = PortariaDeDesignacao.Criar(chamada.ProcessoSeletivoId, $"{chamada.Numero}").Value!;
+        PortariaDeDesignacao portaria = await PortariasNoBancoDeTeste.CadastrarAsync(db, chamada.ProcessoSeletivoId, $"{chamada.Numero}", banca.Id);
         PessoaDaBanca pessoa = new("emissor", $"{ContaDaAvaliadora}-{chamada.Numero}", nomeDaAvaliadora);
+        await PortariasNoBancoDeTeste.IncluirAsync(db, portaria.Id, pessoa);
         DesignacaoNaBanca avaliadora = DesignacaoNaBanca.Criar(banca.Id, pessoa, TitularidadeNaBanca.Titular, FuncaoNaBanca.Integrante, InicioDoEnvio);
         avaliadora.Designar(portaria.Id, chamada.VersaoConfiguracaoId, pessoa, InicioDoEnvio);
-        db.AddRange(portaria, avaliadora);
+        db.Add(avaliadora);
         await db.SaveChangesAsync();
         return new(db, cifrador, convocados, avaliadora, await EscolherMotivoAsync(db, chamada.ProcessoSeletivoId, tipoFaseOrigemId));
     }
@@ -65,6 +67,7 @@ internal sealed class PareceresDaChamadaDeTeste(
     {
         AvaliacaoDaConvocacao avaliacao = await convocados.EncaminharAsync(convocado, avaliadora.BancaId);
         DesignacaoNaBanca presidencia = CriarPresidencia();
+        await PortariasNoBancoDeTeste.IncluirAsync(db, avaliadora.PortariaId!.Value, presidencia.Pessoa);
         db.Add(presidencia);
         await ComprovanteDeTeste.InserirAsync(db, [convocado.InscricaoId]);
         Guid comprovante = await db.Database.SqlQuery<Guid>(

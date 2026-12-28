@@ -31,6 +31,7 @@ internal static class RegistroDasBancasNaApplication
     {
         AddComposicaoDasBancas(services);
         AddCadastroDasBancas(services);
+        AddPortarias(services);
         AddEncaminhamentoAsBancas(services);
         AddIndicacaoDaBanca(services);
         AddConvocadosDaBiopsicossocial(services);
@@ -39,6 +40,21 @@ internal static class RegistroDasBancasNaApplication
         services.AddAgendaDasBancas();
         AddConsultaDosCadastros(services);
         AddPreAnalise(services);
+    }
+
+    private static void AddPortarias(IServiceCollection services)
+    {
+        services.AddScoped<Services.Portarias.AcessoAsPortarias>();
+        services.AddScoped<Services.Portarias.EscolhaNaPortaria>();
+        services.AddScoped<Services.ContasPorCpf.BuscaDeContaRegistrada>();
+        services.AddScoped<Services.Portarias.AcessoDaConsultaPorPortaria>();
+        services.AddScoped<Services.Portarias.TermoAproveitavel>();
+        services.AddScoped<Services.Portarias.BuscaDaPessoaAIncluir>();
+        services.AddScoped<Services.Portarias.ConferenciaDaInclusao>();
+        services.AddScoped<Services.Portarias.GravacaoDaInclusao>();
+        services.AddScoped<Services.Portarias.BancasDasPessoasDaPortaria>();
+        services.AddScoped<Services.Portarias.RetiradaDaPessoa>();
+        services.AddScoped<Services.Portarias.DetalheDaPortaria>();
     }
 
     private static void AddCadastroDasBancas(IServiceCollection services)
@@ -219,7 +235,6 @@ internal static class RegistroDasBancasNaApplication
         services.AddScoped<AutoriaDoAto>();
         services.AddScoped<SubstituicaoComSuplenteDaPortaria>();
         services.AddScoped<SubstituicaoComDesignacaoExistente>();
-        services.AddScoped<AcessoDaConsultaDeConta>();
         services.AddScoped<LugarDaBancaNaVersao>();
         services.AddScoped<AnalisesNaVersaoVigente>();
         services.AddScoped<AcessoAsAnalisesDaFase>();

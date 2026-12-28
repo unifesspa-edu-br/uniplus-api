@@ -28,6 +28,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Vagas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>
@@ -125,27 +126,31 @@ internal static partial class ProcessoDoEnemPublicadoDeTeste
         TitularidadeNaBanca titularidade = TitularidadeNaBanca.Titular, DateTimeOffset? de = null, DateTimeOffset? ate = null)
     {
         await using AsyncServiceScope scope = fixture.Factory.Services.CreateAsyncScope();
-        PortariaDeDesignacao portaria = PortariaDeDesignacao.Criar(contexto.ProcessoId, Guid.CreateVersion7().ToString("N")).Value!;
+        UniPlusDbContext db = scope.ServiceProvider.GetRequiredService<UniPlusDbContext>();
+        Guid portaria = await PortariaComAPessoaAsync(db, contexto, pessoa);
         DesignacaoNaBanca designacao = Designada(contexto.Ato, portaria, (pessoa, funcao, titularidade), de, ate);
-        await GravarAsync(scope.ServiceProvider.GetRequiredService<UniPlusDbContext>(), portaria, designacao);
+        db.Set<DesignacaoNaBanca>().Add(designacao);
+        await db.SaveChangesAsync();
         return designacao;
     }
 
-    private static async Task GravarAsync(UniPlusDbContext db, PortariaDeDesignacao portaria, DesignacaoNaBanca designacao)
+    private static async Task<Guid> PortariaComAPessoaAsync(
+        UniPlusDbContext db, (Guid ProcessoId, AtoAutorizadoDaBanca Ato) contexto, PessoaDaBanca pessoa)
     {
-        db.Set<PortariaDeDesignacao>().Add(portaria);
-        db.Set<DesignacaoNaBanca>().Add(designacao);
-        await db.SaveChangesAsync();
+        PortariaDeDesignacao portaria = await PortariasNoBancoDeTeste.CadastrarAsync(
+            db, contexto.ProcessoId, Guid.CreateVersion7().ToString("N"), contexto.Ato.Vinculos.BancaId);
+        await PortariasNoBancoDeTeste.IncluirAsync(db, portaria.Id, pessoa);
+        return portaria.Id;
     }
 
     private static DesignacaoNaBanca Designada(
-        AtoAutorizadoDaBanca ato, PortariaDeDesignacao portaria, (PessoaDaBanca Pessoa, FuncaoNaBanca Funcao, TitularidadeNaBanca Titularidade) quem,
+        AtoAutorizadoDaBanca ato, Guid portariaId, (PessoaDaBanca Pessoa, FuncaoNaBanca Funcao, TitularidadeNaBanca Titularidade) quem,
         DateTimeOffset? de, DateTimeOffset? ate)
     {
         DateTimeOffset agora = DateTimeOffset.UtcNow;
         DesignacaoNaBanca designacao = DesignacaoNaBanca.Criar(
             ato.Vinculos.BancaId, quem.Pessoa, quem.Titularidade, quem.Funcao, de ?? agora.AddDays(-1), ate ?? agora.AddDays(30));
-        designacao.Designar(portaria.Id, ato.VersaoConfiguracaoId, AutoraDaPortaria, agora.AddDays(-2));
+        designacao.Designar(portariaId, ato.VersaoConfiguracaoId, AutoraDaPortaria, agora.AddDays(-2));
         return designacao;
     }
 

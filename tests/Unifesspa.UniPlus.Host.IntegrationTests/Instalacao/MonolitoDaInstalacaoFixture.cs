@@ -143,6 +143,12 @@ public sealed class MonolitoDaInstalacaoApiFactory : MonolitoApiFactory
         new("Email:Smtp:Porta", _portaSmtp.ToString(System.Globalization.CultureInfo.InvariantCulture)),
         new("Email:Smtp:Seguranca", "Nenhuma"),
         new("Email:Smtp:Remetente", "nao-responda@uniplus.local"),
+        .. OpcoesDoArmazenamento(),
+        new("Autorizacao:Instalacao:DominiosInstitucionais:0", DominioInstitucional),
+    ];
+
+    private IEnumerable<KeyValuePair<string, string?>> OpcoesDoArmazenamento() =>
+    [
         new("Storage:Endpoint", _endpointDoMinio),
         new("Storage:AccessKey", MinioContainerFixture.AccessKey),
         new("Storage:SecretKey", MinioContainerFixture.SecretKey),
@@ -150,6 +156,7 @@ public sealed class MonolitoDaInstalacaoApiFactory : MonolitoApiFactory
         new("ArquivosDoCandidato:SecretKey", MinioContainerFixture.SecretKey),
         new("ArquivosDoCandidato:BucketDeEnvio", MonolitoDaInstalacaoFixture.BucketDeEnvio),
         new("ArquivosDoCandidato:BucketDefinitivo", MonolitoDaInstalacaoFixture.BucketDefinitivo),
-        new("Autorizacao:Instalacao:DominiosInstitucionais:0", DominioInstitucional),
+        new("TermosDaBanca:AccessKey", MinioContainerFixture.AccessKey),
+        new("TermosDaBanca:SecretKey", MinioContainerFixture.SecretKey),
     ];
 }

@@ -4,7 +4,6 @@ public static class ComposicaoDaBancaErrorCodes
 {
     public const string MotivoInvalido = "Banca.MotivoInvalido";
     public const string FuncaoIncompativel = "Banca.FuncaoIncompativel";
-    public const string IdentificacaoDaPessoaInvalida = "Banca.IdentificacaoDaPessoaInvalida";
     public const string InicioDaVigenciaObrigatorio = "Banca.InicioDaVigenciaObrigatorio";
     public const string ComposicaoNaoEncontrada = "Banca.NaoEncontrada";
     public const string TitularidadeDesconhecida = "Banca.TitularidadeDesconhecida";
@@ -28,7 +27,6 @@ public static class ComposicaoDaBancaErrorCodes
     public const string SubstituicaoNaoEncontrada = "Banca.SubstituicaoNaoEncontrada";
     public const string ConflitoDeConcorrencia = "Banca.ConflitoDeConcorrencia";
     public const string ConfiguracaoNaoPublicada = "Banca.ConfiguracaoNaoPublicada";
-    public const string PortariaInvalida = "Banca.PortariaInvalida";
     public const string SemDesignacaoEmMontagem = "Banca.SemDesignacaoEmMontagem";
     public const string TitularesForaDoDeclarado = "Banca.TitularesForaDoDeclarado";
     public const string SuplentesAcimaDoDeclarado = "Banca.SuplentesAcimaDoDeclarado";

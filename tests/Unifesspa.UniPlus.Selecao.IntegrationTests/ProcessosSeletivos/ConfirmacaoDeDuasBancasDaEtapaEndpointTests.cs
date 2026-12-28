@@ -2,7 +2,6 @@ namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
 
 using System.Net;
 using System.Net.Http.Headers;
-using System.Net.Http.Json;
 
 using AwesomeAssertions;
 
@@ -24,8 +23,8 @@ using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>
-/// Duas bancas da mesma etapa, de tipos diferentes e com a composição que a configuração declara, confirmadas pela mesma
-/// portaria do processo (UNI-REQ-0276): uma só portaria, designações registradas e acesso concedido pela consulta de autorização.
+/// Duas bancas da mesma etapa, de tipos diferentes e com a composição que a configuração declara, com as pessoas escolhidas na mesma
+/// portaria do processo (UNI-REQ-0276): designações registradas por ela e acesso concedido pela consulta de autorização.
 /// </summary>
 [Collection(CascadingCollection.Name)]
 public sealed class ConfirmacaoDeDuasBancasDaEtapaEndpointTests(CascadingFixture fixture)
@@ -35,11 +34,9 @@ public sealed class ConfirmacaoDeDuasBancasDaEtapaEndpointTests(CascadingFixture
     private const FuncaoNaBanca Integrante = FuncaoNaBanca.Integrante;
     private const TitularidadeNaBanca Titular = TitularidadeNaBanca.Titular;
     private const TitularidadeNaBanca Suplente = TitularidadeNaBanca.Suplente;
-    private const string Portaria = "portaria  51/2026";
-    private const string PortariaNormalizada = "PORTARIA 51/2026";
 
     [Fact]
-    public async Task Confirmar_DuasBancasConformesComAMesmaPortaria_GravaUmaPortariaEDesignaAsDuas()
+    public async Task Confirmar_DuasBancasConformesComPessoasDaMesmaPortaria_DesignaAsDuasPorEla()
     {
         await using CenarioDeDesignacaoParaAutorizacao c = await CenarioDeDesignacaoParaAutorizacao.CriarAsync(CriarContexto, 3650, comSegundaBancaDeEtapa: true);
         (VinculosDaBanca Banca, PessoaDaBanca[] Pessoas) entrevista = await MontarAsync(c, TipoDeBanca.Entrevista, [(Presidencia, Titular)]);
@@ -56,7 +53,7 @@ public sealed class ConfirmacaoDeDuasBancasDaEtapaEndpointTests(CascadingFixture
         DateTimeOffset antes = DateTimeOffset.UtcNow;
         await ConfirmarAsync(c, entrevista.Banca, conta);
         await ConfirmarAsync(c, hetero.Banca, conta);
-        await ConferirPortariaUnicaEAutoriaAsync(c, [entrevista.Banca, hetero.Banca], (conta, antes));
+        await ConferirPortariaEAutoriaAsync(c, [entrevista.Banca, hetero.Banca], (conta, antes));
         await ConferirAcessoAsync(c, entrevista.Banca, entrevista.Pessoas);
         await ConferirAcessoAsync(c, hetero.Banca, hetero.Pessoas[..^1]);
         await ConferirSemAcessoAsync(c, hetero.Banca, hetero.Pessoas[^1..]);
@@ -95,20 +92,17 @@ public sealed class ConfirmacaoDeDuasBancasDaEtapaEndpointTests(CascadingFixture
         pedido.Headers.Authorization = new AuthenticationHeaderValue(TestAuthHandler.AuthorizationScheme, TestAuthHandler.TokenValue);
         pedido.Headers.TryAddWithoutValidation(TestAuthHandler.UserIdHeader, conta);
         pedido.Headers.TryAddWithoutValidation("Idempotency-Key", Guid.NewGuid().ToString());
-        pedido.Content = JsonContent.Create(new { numeroDaPortaria = Portaria });
         using HttpResponseMessage resposta = await cliente.SendAsync(pedido);
         resposta.StatusCode.Should().Be(HttpStatusCode.NoContent, await resposta.Content.ReadAsStringAsync());
     }
 
-    private static async Task ConferirPortariaUnicaEAutoriaAsync(CenarioDeDesignacaoParaAutorizacao c, VinculosDaBanca[] bancas,
+    private static async Task ConferirPortariaEAutoriaAsync(CenarioDeDesignacaoParaAutorizacao c, VinculosDaBanca[] bancas,
         (string Conta, DateTimeOffset Antes) autoria)
     {
-        (await c.PortariasComNumeroAsync(PortariaNormalizada)).Should().Be(1);
-        Guid portaria = (await c.PortariaIdAsync(PortariaNormalizada))!.Value;
         foreach (VinculosDaBanca banca in bancas)
         {
             DesignacaoNaBanca[] linhas = await c.DesignacoesDaBancaAsync(banca.BancaId);
-            linhas.Should().NotBeEmpty().And.OnlyContain(l => l.PortariaId == portaria && l.VersaoConfiguracaoId == c.VersaoId);
+            linhas.Should().NotBeEmpty().And.OnlyContain(l => l.PortariaId == c.PortariaId && l.VersaoConfiguracaoId == c.VersaoId);
             linhas.Should().OnlyContain(l => l.DesignadaPorContaId == autoria.Conta && l.DesignadaEm >= autoria.Antes.AddSeconds(-1) && l.DesignadaEm <= DateTimeOffset.UtcNow);
         }
     }

@@ -2,100 +2,116 @@ namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
 
 using AwesomeAssertions;
 
-using Microsoft.Extensions.Time.Testing;
-
 using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Portarias;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 public sealed class TermoAssinadoDaBancaTests
 {
     private static readonly DateTimeOffset Agora = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
-    private static TermoAssinadoDaBanca Criar() => TermoAssinadoDaBanca.Criar(Guid.NewGuid(), 100, Agora.AddHours(1));
-    private static FakeTimeProvider Relogio() => new(Agora);
+    private static readonly PessoaDaBanca Pessoa = new("https://emissor", "conta-1", "Fernanda Drumond");
+    private static readonly string Resumo = new('a', 64);
+
+    private readonly Guid _processo = Guid.NewGuid();
+    private readonly Guid _portaria = Guid.NewGuid();
 
     [Fact]
-    public void Criar_ComDadosValidos_IniciaPendente()
+    public void IniciarPendente_DadosValidos_GuardaAsChavesDoObjeto()
     {
-        TermoAssinadoDaBanca termo = Criar();
+        TermoAssinadoDaBanca termo = Pendente();
+
         termo.Situacao.Should().Be(SituacaoDoArquivoDoCandidato.Pendente);
-        termo.ExpiraEm.Should().Be(Agora.AddHours(1));
+        termo.ObjectKey.Should().Be($"selecao/termos-da-banca/{_processo:D}/{termo.Id:D}.pdf");
+        termo.ChaveDefinitivaPrevista.Should().Be($"selecao/termos-da-banca/{_processo:D}/{termo.Id:D}/confirmado.pdf");
+        termo.TipoDeMidia.Should().Be("application/pdf");
     }
 
-    [Fact]
-    public void Criar_TamanhoZero_Recusa()
-    {
-        FluentActions.Invoking(() => TermoAssinadoDaBanca.Criar(Guid.NewGuid(), 0, null)).Should().Throw<ArgumentOutOfRangeException>();
-    }
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    [InlineData(TermoAssinadoDaBanca.TamanhoMaximoBytes + 1)]
+    public void IniciarPendente_TamanhoForaDoLimite_Recusa(long tamanho) =>
+        TermoAssinadoDaBanca.IniciarPendente(Pedido(tamanho)).Error!.Code.Should().Be(PortariaErrorCodes.TermoInvalido);
 
     [Fact]
-    public void MarcarEmVerificacao_Pendente_RegistraEnvioERepublicacao()
+    public void EnviarParaVerificacao_DaPortariaENoPrazo_LigaOTermoAConta()
     {
-        TermoAssinadoDaBanca termo = Criar();
-        termo.MarcarEmVerificacao("etiqueta", Relogio()).Should().BeTrue();
+        TermoAssinadoDaBanca termo = Pendente();
+
+        termo.EnviarParaVerificacao(_portaria, Pessoa, "etiqueta", Agora).IsSuccess.Should().BeTrue();
+
         termo.Situacao.Should().Be(SituacaoDoArquivoDoCandidato.EmVerificacao);
-        termo.EnviadoEm.Should().Be(Agora);
-        termo.Publicacoes.Should().Be(1);
-        termo.ProximaPublicacaoEm.Should().Be(Agora.AddMinutes(10));
+        (termo.Emissor, termo.ContaId, termo.ETag, termo.EnviadoEm).Should().Be((Pessoa.Emissor, Pessoa.ContaId, "etiqueta", Agora));
     }
 
     [Fact]
-    public void MarcarEmVerificacao_JaEmVerificacao_Recusa()
+    public void EnviarParaVerificacao_DeOutraPortariaVencidoJaEnviadoOuSemEtiqueta_Recusa()
     {
-        TermoAssinadoDaBanca termo = Criar();
-        termo.MarcarEmVerificacao("etiqueta", Relogio());
-        termo.MarcarEmVerificacao("outra", Relogio()).Should().BeFalse();
+        Pendente().EnviarParaVerificacao(Guid.NewGuid(), Pessoa, "etiqueta", Agora).IsFailure.Should().BeTrue();
+        Pendente().EnviarParaVerificacao(_portaria, Pessoa, "etiqueta", Agora.AddHours(1)).IsFailure.Should().BeTrue();
+        Pendente().EnviarParaVerificacao(_portaria, Pessoa, " ", Agora).IsFailure.Should().BeTrue();
+        EmVerificacao().EnviarParaVerificacao(_portaria, Pessoa, "outra", Agora).IsFailure.Should().BeTrue();
     }
 
     [Fact]
-    public void RegistrarPublicacao_EmVerificacao_AtualizaPrazo()
+    public void RegistrarVerificado_EmVerificacao_GuardaACopiaConferida()
     {
-        TermoAssinadoDaBanca termo = Criar();
-        termo.MarcarEmVerificacao("etiqueta", Relogio());
-        termo.RegistrarPublicacao(Relogio());
-        termo.Publicacoes.Should().Be(2);
-        termo.ProximaPublicacaoEm.Should().Be(Agora.AddMinutes(20));
-    }
+        TermoAssinadoDaBanca termo = EmVerificacao();
 
-    [Fact]
-    public void Verificar_EmVerificacao_RegistraResumoEInstante()
-    {
-        TermoAssinadoDaBanca termo = Criar();
-        termo.MarcarEmVerificacao("etiqueta", Relogio());
-        termo.Verificar(100, new string('a', 64), Relogio()).Should().BeTrue();
+        termo.RegistrarVerificado(100, Resumo, Agora, termo.ChaveDefinitivaPrevista).Should().BeTrue();
+
         termo.Situacao.Should().Be(SituacaoDoArquivoDoCandidato.Verificado);
-        termo.HashSha256.Should().Be(new string('a', 64));
-        termo.VerificadoEm.Should().Be(Agora);
+        (termo.TamanhoBytes, termo.HashSha256, termo.ObjectKeyConfirmado).Should().Be((100L, Resumo, termo.ChaveDefinitivaPrevista));
+        termo.PodeSerSubstituido.Should().BeFalse();
     }
 
     [Fact]
-    public void Verificar_ResumoInvalido_Recusa()
+    public void Resultado_ForaDaVerificacao_NaoMudaOTermo()
     {
-        TermoAssinadoDaBanca termo = Criar();
-        FluentActions.Invoking(() => termo.Verificar(1, "invalido", Relogio())).Should().Throw<ArgumentException>();
+        TermoAssinadoDaBanca termo = Pendente();
+
+        termo.RegistrarVerificado(100, Resumo, Agora, termo.ChaveDefinitivaPrevista).Should().BeFalse();
+        termo.RegistrarRecusa(MotivoDeRecusaDoArquivo.PdfComSenha, Agora).Should().BeFalse();
+        termo.RegistrarReenvioNecessario().Should().BeFalse();
+        termo.Situacao.Should().Be(SituacaoDoArquivoDoCandidato.Pendente);
     }
 
     [Fact]
-    public void Verificar_Pendente_NaoAlteraSituacao()
+    public void RecusaEReenvio_DeixamOTermoSerSubstituido()
     {
-        TermoAssinadoDaBanca termo = Criar();
-        termo.Verificar(1, new string('a', 64), Relogio()).Should().BeFalse();
+        TermoAssinadoDaBanca recusado = EmVerificacao();
+        TermoAssinadoDaBanca perdido = EmVerificacao();
+
+        recusado.RegistrarRecusa(MotivoDeRecusaDoArquivo.PdfComSenha, Agora).Should().BeTrue();
+        perdido.RegistrarReenvioNecessario().Should().BeTrue();
+
+        recusado.PodeSerSubstituido.Should().BeTrue();
+        perdido.PodeSerSubstituido.Should().BeTrue();
     }
 
     [Fact]
-    public void Recusar_EmVerificacao_RegistraMotivoEInstante()
+    public void PodeSerAproveitado_SomenteVerificadoDaMesmaContaNoMesmoProcesso()
     {
-        TermoAssinadoDaBanca termo = Criar();
-        termo.MarcarEmVerificacao("etiqueta", Relogio());
-        termo.Recusar(MotivoDeRecusaDoArquivo.PdfComSenha, Relogio()).Should().BeTrue();
-        termo.Situacao.Should().Be(SituacaoDoArquivoDoCandidato.Recusado);
-        termo.MotivoDaRecusa.Should().Be(MotivoDeRecusaDoArquivo.PdfComSenha);
-        termo.RecusadoEm.Should().Be(Agora);
+        TermoAssinadoDaBanca termo = EmVerificacao();
+        termo.PodeSerAproveitado(_processo, Pessoa).Should().BeFalse();
+
+        termo.RegistrarVerificado(100, Resumo, Agora, termo.ChaveDefinitivaPrevista);
+
+        termo.PodeSerAproveitado(_processo, Pessoa).Should().BeTrue();
+        termo.PodeSerAproveitado(Guid.NewGuid(), Pessoa).Should().BeFalse();
+        termo.PodeSerAproveitado(_processo, new PessoaDaBanca(Pessoa.Emissor, "conta-2")).Should().BeFalse();
     }
 
-    [Fact]
-    public void Recusar_Pendente_NaoAlteraSituacao()
+    private PedidoDeEnvioDoTermo Pedido(long tamanho) => new(_processo, _portaria, tamanho, Agora.AddHours(1), Pessoa);
+
+    private TermoAssinadoDaBanca Pendente() => TermoAssinadoDaBanca.IniciarPendente(Pedido(100)).Value!;
+
+    private TermoAssinadoDaBanca EmVerificacao()
     {
-        Criar().Recusar(MotivoDeRecusaDoArquivo.PdfComSenha, Relogio()).Should().BeFalse();
+        TermoAssinadoDaBanca termo = Pendente();
+        termo.EnviarParaVerificacao(_portaria, Pessoa, "etiqueta", Agora);
+        return termo;
     }
 }

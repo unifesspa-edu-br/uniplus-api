@@ -19,14 +19,18 @@ public sealed record RevisaoDoRegistro(long Numero)
     /// <returns>
     /// Falha quando a unidade não disse que revisão leu, ou aceita qualquer uma, e quando a revisão que ela leu já não é esta.
     /// </returns>
-    public Result Conferir(PrecondicaoIfMatch lida)
+    public Result Conferir(PrecondicaoIfMatch lida) =>
+        Conferir(lida, CadastroDaBancaErrors.RevisaoNaoInformada(), CadastroDaBancaErrors.Desatualizado());
+
+    /// <summary>A mesma conferência, com as recusas de quem guarda o registro.</summary>
+    public Result Conferir(PrecondicaoIfMatch lida, DomainError naoInformada, DomainError desatualizada)
     {
         ArgumentNullException.ThrowIfNull(lida);
         if (lida is not { Presente: true, EhCuringa: false })
         {
-            return Result.Failure(CadastroDaBancaErrors.RevisaoNaoInformada());
+            return Result.Failure(naoInformada);
         }
 
-        return lida.Casa(ETag) ? Result.Success() : Result.Failure(CadastroDaBancaErrors.Desatualizado());
+        return lida.Casa(ETag) ? Result.Success() : Result.Failure(desatualizada);
     }
 }

@@ -24,34 +24,33 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
-/// <summary>Suplente que só consta na portaria geral: uma recusa desfaz a designação, a substituição e a portaria (UNI-REQ-0276).</summary>
+/// <summary>Suplente que só consta na portaria: uma recusa não grava a designação nem a substituição (UNI-REQ-0276).</summary>
 [Collection(CascadingCollection.Name)]
 public sealed class SuplenteDaPortariaNaSubstituicaoEndpointTests(CascadingFixture fixture)
 {
-    private const string PortariaNormalizada = "PORTARIA 31/2026";
-
     [Fact]
-    public async Task Substituir_SuplenteAcimaDoDeclarado_RecusaSemGravarDesignacaoSubstituicaoNemPortaria()
+    public async Task Substituir_SuplenteAcimaDoDeclarado_RecusaSemGravarDesignacaoNemSubstituicao()
     {
         await using CenarioDeDesignacaoParaAutorizacao c = await CriarCenarioAsync();
         VinculosDaBanca banca = await c.DesignarNaEtapaAsync();
         Guid substituida = (await c.DesignacoesDaBancaAsync(banca.BancaId)).Single().Id;
         int antes = (await c.DesignacoesDaBancaAsync(banca.BancaId)).Length;
-        using HttpResponseMessage resposta = await SubstituirAsync(c, banca, await ConcederAsync(), PedidoComSuplente(substituida, "portaria 31/2026"));
+        Guid pessoa = (await c.IncluirNaPortariaAsync(NovaPessoa())).Id;
+        using HttpResponseMessage resposta = await SubstituirAsync(c, banca, await ConcederAsync(), PedidoComSuplente(substituida, pessoa));
         resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
         (await resposta.Content.ReadAsStringAsync()).Should().Contain("suplentes_acima_do_declarado");
         await ConferirNadaGravadoAsync(c, banca, antes);
     }
 
     [Fact]
-    public async Task Substituir_PortariaInvalidaDoSuplente_RecusaSemGravarNada()
+    public async Task Substituir_SuplenteQueNaoConstaNaPortaria_RecusaSemGravarNada()
     {
         await using CenarioDeDesignacaoParaAutorizacao c = await CriarCenarioAsync();
         VinculosDaBanca banca = await c.DesignarNaEtapaAsync();
         Guid substituida = (await c.DesignacoesDaBancaAsync(banca.BancaId)).Single().Id;
-        using HttpResponseMessage resposta = await SubstituirAsync(c, banca, await ConcederAsync(), PedidoComSuplente(substituida, "   "));
-        resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
-        (await resposta.Content.ReadAsStringAsync()).Should().Contain("portaria_invalida");
+        using HttpResponseMessage resposta = await SubstituirAsync(c, banca, await ConcederAsync(), PedidoComSuplente(substituida, Guid.NewGuid()));
+        resposta.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await resposta.Content.ReadAsStringAsync()).Should().Contain("uniplus.selecao.portaria.pessoa_nao_encontrada");
         await ConferirNadaGravadoAsync(c, banca, 1);
     }
 
@@ -61,7 +60,8 @@ public sealed class SuplenteDaPortariaNaSubstituicaoEndpointTests(CascadingFixtu
         await using CenarioDeDesignacaoParaAutorizacao c = await CriarCenarioAsync(comSegundaBancaDeEtapa: true);
         VinculosDaBanca banca = await c.BancaDaEtapaAsync(TipoDeBanca.Heteroidentificacao);
         DesignacaoNaBanca substituida = await DesignarComposicaoCompletaAsync(c, banca);
-        using HttpResponseMessage resposta = await SubstituirAsync(c, banca, await ConcederAsync(), PedidoComSuplente(substituida.Id, "portaria  32/2026"));
+        Guid pessoa = (await c.IncluirNaPortariaAsync(NovaPessoa())).Id;
+        using HttpResponseMessage resposta = await SubstituirAsync(c, banca, await ConcederAsync(), PedidoComSuplente(substituida.Id, pessoa));
         resposta.StatusCode.Should().Be(HttpStatusCode.Created, await resposta.Content.ReadAsStringAsync());
         Guid id = JsonSerializer.Deserialize<Guid>(await resposta.Content.ReadAsStringAsync());
         await ConferirOsTresEfeitosAsync(c, banca, id, substituida.Id);
@@ -80,7 +80,7 @@ public sealed class SuplenteDaPortariaNaSubstituicaoEndpointTests(CascadingFixtu
     {
         DesignacaoNaBanca suplente = (await c.DesignacoesDaBancaAsync(banca.BancaId)).Single(d => d.Titularidade == TitularidadeNaBanca.Suplente);
         suplente.DesignadaEm.Should().NotBeNull();
-        suplente.PortariaId.Should().Be(await c.PortariaIdAsync("PORTARIA 32/2026")).And.NotBeNull();
+        suplente.PortariaId.Should().Be(c.PortariaId);
         SubstituicaoNaBanca? substituicao = await c.SubstituicaoAsync(substituicaoId);
         substituicao.Should().NotBeNull();
         (substituicao!.DesignacaoSubstituidaId, substituicao.DesignacaoSubstitutaId).Should().Be((substituidaId, suplente.Id));
@@ -90,17 +90,16 @@ public sealed class SuplenteDaPortariaNaSubstituicaoEndpointTests(CascadingFixtu
     {
         (await c.DesignacoesDaBancaAsync(banca.BancaId)).Should().HaveCount(designacoesAntes);
         (await c.SubstituicoesDaBancaAsync(banca.BancaId)).Should().Be(0);
-        (await c.PortariasComNumeroAsync(PortariaNormalizada)).Should().Be(0);
     }
 
-    private static object PedidoComSuplente(Guid substituida, string numeroDaPortaria) => new
+    private static object PedidoComSuplente(Guid substituida, Guid pessoaDaPortariaId) => new
     {
         designacaoSubstituidaId = substituida,
         designacaoSubstitutaId = (Guid?)null,
         inicio = DateTimeOffset.UtcNow.AddMinutes(-1),
         fim = DateTimeOffset.UtcNow.AddHours(1),
         motivo = "motivo reservado",
-        suplenteDaPortaria = new { emissor = "emissor", contaId = Guid.NewGuid().ToString(), nome = "Suplente", numeroDaPortaria },
+        pessoaDaPortariaId,
     };
 
     private async Task<HttpResponseMessage> SubstituirAsync(CenarioDeDesignacaoParaAutorizacao c, VinculosDaBanca banca, string conta, object corpo)

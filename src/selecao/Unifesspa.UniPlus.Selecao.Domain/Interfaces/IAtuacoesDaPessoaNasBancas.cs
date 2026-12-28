@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
@@ -12,8 +13,25 @@ public sealed record AtuacaoDaPessoaEmBanca(Guid BancaId, DateTimeOffset Inicio,
 public sealed record AtuacaoDeTitularEmBanca(PessoaDaBanca Pessoa, AtuacaoDaPessoaEmBanca Atuacao);
 
 /// <summary>Lê o que uma pessoa faz nas bancas de um processo seletivo. A banca encerrada fica de fora: nela ninguém mais atua.</summary>
+/// <summary>Uma designação da pessoa que ainda vale: em montagem, vigente ou futura.</summary>
+public sealed record DesignacaoAtualDaPessoa(
+    string Emissor, string ContaId, Guid BancaId, Guid? PortariaId, TitularidadeNaBanca Titularidade, FuncaoNaBanca Funcao, bool EmMontagem)
+{
+    public override string ToString() => $"{nameof(DesignacaoAtualDaPessoa)} {{ BancaId = {BancaId} }}";
+}
+
 public interface IAtuacoesDaPessoaNasBancas
 {
+    /// <summary>As designações das pessoas nas bancas do processo, em montagem ou registradas vigentes ou futuras.</summary>
+    Task<IReadOnlyList<DesignacaoAtualDaPessoa>> ListarDesignacoesAtuaisAsync(
+        Guid processoId, IReadOnlyCollection<PessoaDaBanca> pessoas, DateTimeOffset instante, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Se a pessoa consta em alguma designação da portaria: registrada, mesmo que depois revogada, ou em montagem, como a
+    /// que fica na banca encerrada.
+    /// </summary>
+    Task<bool> ConstaEmDesignacaoDaPortariaAsync(Guid portariaId, PessoaDaBanca pessoa, CancellationToken cancellationToken);
+
     /// <summary>
     /// As atuações da pessoa, como titular ou como substituta, nas bancas do processo diferentes da informada, que se
     /// sobrepõem ao período dado. Uma única consulta por pessoa.

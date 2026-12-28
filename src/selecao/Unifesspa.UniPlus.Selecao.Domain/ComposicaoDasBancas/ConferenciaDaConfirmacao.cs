@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Portarias;
 
 /// <summary>
 /// O que a confirmação sabe, fora da composição, para conferir as linhas em montagem: a composição que a banca declara, as
@@ -23,6 +24,8 @@ internal static class ConferenciaDaConfirmacao
         IReadOnlyList<DesignacaoNaBanca> montagem = designacoes.EmMontagem;
         List<FieldError> erros = [];
         if (montagem.Count == 0) { erros.Add(new(null, ComposicaoDaBancaErrors.SemDesignacaoEmMontagem())); }
+        erros.AddRange(montagem.Where(static linha => linha.PortariaId is null)
+            .Select(static _ => new FieldError(null, PortariaErrors.DesignacaoSemPortaria())));
         if (fatos.Declarada is { } declarada) { erros.AddRange(ConferenciaDaComposicaoDeclarada.Erros(declarada, designacoes.Conjunto(instante), montagem, instante)); }
         erros.AddRange(ImpedidasPorInscricao(montagem, fatos));
         erros.AddRange(TitularesEmParalela(montagem, fatos.Titulares));

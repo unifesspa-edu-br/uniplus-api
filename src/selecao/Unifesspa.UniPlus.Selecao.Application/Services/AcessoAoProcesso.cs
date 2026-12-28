@@ -90,19 +90,6 @@ public static class AcessoAoProcesso
             VinculosDaBanca.From(fase.FaseId, bancaId, etapaId, versaoConfiguracaoId));
     }
 
-    /// <summary>
-    /// O recurso da banca cujo lugar a versão publicada não resolve: leva só o processo, sem unidade nem banca, e o ponto de
-    /// decisão o nega por falta do escopo, o que deixa a recusa registrada com quem a pediu. Com o processo vazio, que o recurso
-    /// não aceita, devolve nulo, e o ponto de decisão avalia sem recurso e nega do mesmo modo.
-    /// </summary>
-    public static ResourceContext? BancaDaFaseSemLugar(Guid processoId)
-    {
-        Result<ResourceContext> semLugar = ResourceContext.From(
-            ResourceTiposSelecao.BancaDaFase, ClassificacaoDeProtecao.Interno, processoId: processoId);
-
-        return semLugar.IsSuccess ? semLugar.Value : null;
-    }
-
     /// <summary>Os atos da banca sobre a fase quando o alvo é uma inscrição: o mesmo tipo, com a inscrição e sensibilidade pessoal.</summary>
     public static Result<ResourceContext> BancaDaFaseNaInscricao(UnidadeDaFase fase, Guid processoId, Guid bancaId, Guid inscricaoId)
     {
@@ -187,6 +174,16 @@ public static class AcessoAoProcesso
         Guid? unidade = await unidades.DoProcessoAsync(processoId, cancellationToken).ConfigureAwait(false);
         return await ExigirNaUnidadeAsync(verificador, unidade, permissao, resource, cancellationToken).ConfigureAwait(false);
     }
+
+    /// <summary>
+    /// O resource da portaria consultada. Sem análise alcançada não leva unidade nem portaria, e o ponto de decisão o nega
+    /// por falta do escopo.
+    /// </summary>
+    public static Result<ResourceContext> PortariaDaConsulta(Guid processoId, Guid portariaId, Guid? unidadeId) =>
+        unidadeId is { } unidade
+            ? ResourceContext.From(
+                ResourceTiposSelecao.PortariaDeDesignacao, ClassificacaoDeProtecao.Interno, unidade, processoId, resourceId: portariaId)
+            : ResourceContext.From(ResourceTiposSelecao.PortariaDeDesignacao, ClassificacaoDeProtecao.Interno, processoId: processoId);
 
     /// <summary>
     /// O resource da ação interna de uma fase, na unidade que conduz a fase. Leva sempre o processo: sem ele o

@@ -37,7 +37,8 @@ public sealed class DesignacaoParaAutorizacaoTests(ProcessoSeletivoDbFixture fix
         await using CenarioDeDesignacaoParaAutorizacao cenario = await CriarAsync(fixture);
         PessoaDaBanca pessoa = new("emissor", "integrante");
         DesignacaoNaBanca designacao = DesignacaoNaBanca.Criar(cenario.Banca.BancaId, pessoa, TitularidadeNaBanca.Titular, FuncaoNaBanca.Integrante, Inicio);
-        designacao.Designar(cenario.Presidencia.PortariaId!.Value, cenario.VersaoId, Presidente, Inicio.AddDays(2));
+        await cenario.IncluirNaPortariaAsync(pessoa);
+        designacao.Designar(cenario.PortariaId, cenario.VersaoId, Presidente, Inicio.AddDays(2));
         cenario.Contexto.Add(designacao);
         await cenario.Contexto.SaveChangesAsync();
         (await cenario.TemDesignacaoAsync(pessoa, Inicio.AddDays(1))).Should().BeFalse();

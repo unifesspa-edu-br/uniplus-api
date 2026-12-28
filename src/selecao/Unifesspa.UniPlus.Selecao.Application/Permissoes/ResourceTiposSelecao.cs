@@ -42,4 +42,10 @@ public static class ResourceTiposSelecao
 
     /// <summary>Tipo <c>documento-a-publicar</c>, que só identifica o arquivo no registro de acesso: nenhuma concessão se restringe a ele.</summary>
     public const string DocumentoAPublicar = "documento-a-publicar";
+
+    /// <summary>Tipo <c>portaria-de-designacao</c>.</summary>
+    public const string PortariaDeDesignacao = "portaria-de-designacao";
+
+    /// <summary>Tipo <c>pessoa-da-portaria</c>.</summary>
+    public const string PessoaDaPortaria = "pessoa-da-portaria";
 }

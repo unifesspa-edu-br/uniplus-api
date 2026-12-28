@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
 
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Application.Services.Portarias;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -15,18 +16,18 @@ using Contexto = Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas.AtuacaoEmB
 /// registra a substituição com as mesmas conferências da confirmação que valem para o suplente. Nada é gravado aqui: quem
 /// chama grava tudo junto ou nada.
 /// </summary>
-public sealed class SubstituicaoComSuplenteDaPortaria(IComposicaoDaBancaRepository repositorio, LeituraDaDesignacao leitura,
-    AutoriaDoAto autoria, ICifradorDeTextoSensivel cifrador)
+public sealed class SubstituicaoComSuplenteDaPortaria(LeituraDaDesignacao leitura,
+    AutoriaDoAto autoria, ICifradorDeTextoSensivel cifrador, EscolhaNaPortaria escolhas)
 {
     /// <summary>A designação do suplente e a substituição, prontas para gravar.</summary>
     internal sealed record Preparada(DesignacaoNaBanca Suplente, SubstituicaoNaBanca Substituicao);
 
     private sealed record Entrada(BancasPublicadas? Publicadas, BancaResolvida? Banca, PessoaDaBanca? Pessoa,
-        PortariaDeDesignacao? Portaria, DateTimeOffset Instante)
+        Guid? PortariaId, DateTimeOffset Instante)
     {
         /// <summary>Os identificadores do ato; quando a portaria ou a configuração faltam, valem só para conferir, nunca para gravar.</summary>
         internal (Guid PortariaId, Guid VersaoConfiguracaoId) Ato { get; } =
-            (Portaria?.Id ?? Guid.CreateVersion7(), Publicadas?.VersaoConfiguracaoId ?? Guid.CreateVersion7());
+            (PortariaId ?? Guid.CreateVersion7(), Publicadas?.VersaoConfiguracaoId ?? Guid.CreateVersion7());
     }
 
     internal async Task<Result<Preparada>> PrepararAsync(RegistrarSubstituicaoNaBancaCommand comando, ComposicaoDaBanca composicao,
@@ -45,34 +46,30 @@ public sealed class SubstituicaoComSuplenteDaPortaria(IComposicaoDaBancaReposito
     private async Task<Entrada> ConferirEntradaAsync(RegistrarSubstituicaoNaBancaCommand comando, BancasPublicadas? publicadas,
         List<FieldError> erros, CancellationToken cancellationToken)
     {
-        SuplenteDaPortaria novo = comando.Substituta.SuplenteDaPortaria!;
         BancaResolvida? banca = publicadas?.Bancas.ComComposicaoDeclarada(comando.BancaId);
-        Result<PortariaDeDesignacao> portaria = await PortariaAsync(comando, novo, cancellationToken).ConfigureAwait(false);
-        PessoaDaBanca? pessoa = PessoaDe(novo);
-        erros.AddRange(ErrosDaEntrada(novo, banca, portaria));
-        if (pessoa is not null && await leitura.TemInscricaoEnviadaAsync(pessoa, comando.ProcessoId, cancellationToken).ConfigureAwait(false))
-        { erros.Add(new(null, ComposicaoDaBancaErrors.ImpedidaPorInscricaoNoProcesso())); }
-        return new Entrada(publicadas, banca, pessoa, portaria.IsSuccess ? portaria.Value : null, autoria.Agora());
+        if (banca is null)
+        {
+            erros.Add(new(null, ComposicaoDaBancaErrors.ConfiguracaoNaoPublicada()));
+        }
+
+        Escolha escolha = await ConferirPessoaAsync(comando, publicadas?.AnaliseDaBanca(comando.BancaId), erros, cancellationToken).ConfigureAwait(false);
+
+        return new Entrada(publicadas, banca, escolha.Pessoa?.Pessoa, escolha.Portaria?.Id, autoria.Agora());
     }
 
-    private async Task<Result<PortariaDeDesignacao>> PortariaAsync(RegistrarSubstituicaoNaBancaCommand comando, SuplenteDaPortaria novo,
-        CancellationToken cancellationToken)
+    private async Task<Escolha> ConferirPessoaAsync(RegistrarSubstituicaoNaBancaCommand comando, Guid? analiseId,
+        List<FieldError> erros, CancellationToken cancellationToken)
     {
-        Result<PortariaDeDesignacao> candidata = PortariaDeDesignacao.Criar(comando.ProcessoId, novo.NumeroDaPortaria);
-        if (candidata.IsFailure) { return candidata; }
-        PortariaDeDesignacao? existente = await repositorio.ObterPortariaAsync(comando.ProcessoId, candidata.Value!.Numero, cancellationToken).ConfigureAwait(false);
-        return existente is null ? candidata : Result<PortariaDeDesignacao>.Success(existente);
-    }
+        Escolha escolha = await escolhas.EscolherAsync(
+            comando.ProcessoId, comando.Substituta.PessoaDaPortariaId, analiseId, cancellationToken).ConfigureAwait(false);
+        erros.AddRange(escolha.Recusas);
+        if (escolha.Pessoa is { } escolhida
+            && await leitura.TemInscricaoEnviadaAsync(escolhida.Pessoa, comando.ProcessoId, cancellationToken).ConfigureAwait(false))
+        {
+            erros.Add(new(null, ComposicaoDaBancaErrors.ImpedidaPorInscricaoNoProcesso()));
+        }
 
-    private static PessoaDaBanca? PessoaDe(SuplenteDaPortaria novo) =>
-        PessoaDaBanca.IdentificadorValido(novo.Emissor) && PessoaDaBanca.IdentificadorValido(novo.ContaId) ? new(novo.Emissor, novo.ContaId, novo.Nome) : null;
-
-    private static IEnumerable<FieldError> ErrosDaEntrada(SuplenteDaPortaria novo, BancaResolvida? banca, Result<PortariaDeDesignacao> portaria)
-    {
-        if (banca is null) { yield return new(null, ComposicaoDaBancaErrors.ConfiguracaoNaoPublicada()); }
-        if (portaria.IsFailure) { yield return new("suplenteDaPortaria.numeroDaPortaria", portaria.Error!); }
-        if (!PessoaDaBanca.IdentificadorValido(novo.Emissor)) { yield return new("suplenteDaPortaria.emissor", ComposicaoDaBancaErrors.IdentificacaoDaPessoaInvalida()); }
-        if (!PessoaDaBanca.IdentificadorValido(novo.ContaId)) { yield return new("suplenteDaPortaria.contaId", ComposicaoDaBancaErrors.IdentificacaoDaPessoaInvalida()); }
+        return escolha;
     }
 
     private async Task<(List<FieldError> Erros, DesignacaoNaBanca? Suplente)> ConferirComposicaoAsync(RegistrarSubstituicaoNaBancaCommand comando,
@@ -136,9 +133,8 @@ public sealed class SubstituicaoComSuplenteDaPortaria(IComposicaoDaBancaReposito
         TextoSensivelCifrado motivo = await cifrador.CifrarAsync(TextoSensivel.Criar(comando.Dados.Motivo), cancellationToken).ConfigureAwait(false);
         Result<SubstituicaoNaBanca> substituicao = composicao.RegistrarSubstituicao(comando.SubstituidaId, conferida.Suplente.Id,
             PeriodoDaSubstituicao.Criar(comando.Dados.Inicio, comando.Dados.Fim), autoria.Autora(), motivo, conferida.Entrada.Instante);
-        if (substituicao.IsFailure) { return Result<Preparada>.ValidationFailure(substituicao.Errors); }
-        Guid portariaId = await repositorio.GarantirPortariaAsync(conferida.Entrada.Portaria!, conferida.Entrada.Instante, cancellationToken).ConfigureAwait(false);
-        return portariaId == conferida.Entrada.Portaria!.Id ? Result<Preparada>.Success(new(conferida.Suplente, substituicao.Value!)) :
-            Result<Preparada>.Failure(ComposicaoDaBancaErrors.ConflitoDeConcorrencia());
+        return substituicao.IsFailure
+            ? Result<Preparada>.ValidationFailure(substituicao.Errors)
+            : Result<Preparada>.Success(new(conferida.Suplente, substituicao.Value!));
     }
 }

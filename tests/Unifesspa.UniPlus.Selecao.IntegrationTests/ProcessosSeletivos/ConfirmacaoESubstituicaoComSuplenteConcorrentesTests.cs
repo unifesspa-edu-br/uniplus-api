@@ -23,17 +23,17 @@ public sealed class ConfirmacaoESubstituicaoComSuplenteConcorrentesTests(Process
         await using CenarioDeDesignacaoParaAutorizacao c = await CenarioDeDesignacaoParaAutorizacao.CriarAsync(fixture.CreateDbContext, 10, true);
         VinculosDaBanca banca = await c.BancaDaEtapaAsync(TipoDeBanca.Heteroidentificacao);
         DesignacaoNaBanca integrante = await PrepararComposicaoAsync(c, banca);
+        Guid suplente = (await c.IncluirNaPortariaAsync(new("emissor", "suplente-etapa"))).Id;
         await using TransacaoQueRetemBloqueios confirmacao = await TransacaoQueRetemBloqueios.IniciarAsync(fixture);
         (await ConfirmarAsync(confirmacao, c, banca, CenarioDeDesignacaoParaAutorizacao.Inicio.AddDays(1))).IsSuccess.Should().BeTrue();
         await using TransacaoQueRetemBloqueios registro = await TransacaoQueRetemBloqueios.IniciarAsync(fixture);
-        Task<Result<Guid>> espera = RegistrarAsync(registro, c, banca, integrante.Id);
+        Task<Result<Guid>> espera = RegistrarAsync(registro, c, banca, (integrante.Id, suplente));
         await AguardarBloqueioAsync(fixture.ConnectionString, registro.Contexto);
         await confirmacao.ConfirmarAsync();
-        Result<Guid> resultado = await espera.WaitAsync(EsperaMaxima);
-        resultado.IsSuccess.Should().BeTrue();
+        (await espera.WaitAsync(EsperaMaxima)).IsSuccess.Should().BeTrue();
         await registro.ConfirmarAsync();
         (await c.SubstituicoesDaBancaAsync(banca.BancaId)).Should().Be(1);
-        (await c.PortariasComNumeroAsync("PORTARIA CONCORRENTE")).Should().Be(1);
+        (await c.DesignacoesDaBancaAsync(banca.BancaId)).Should().HaveCount(4).And.OnlyContain(d => d.DesignadaEm != null);
     }
 
     private static async Task<DesignacaoNaBanca> PrepararComposicaoAsync(CenarioDeDesignacaoParaAutorizacao c, VinculosDaBanca banca)
@@ -43,10 +43,11 @@ public sealed class ConfirmacaoESubstituicaoComSuplenteConcorrentesTests(Process
         return await c.IncluirEmMontagemAsync(banca, new PessoaDaBanca("emissor", "integrante-etapa"), FuncaoNaBanca.Integrante);
     }
 
-    private static Task<Result<Guid>> RegistrarAsync(TransacaoQueRetemBloqueios t, CenarioDeDesignacaoParaAutorizacao c, VinculosDaBanca b, Guid id)
+    private static Task<Result<Guid>> RegistrarAsync(TransacaoQueRetemBloqueios t, CenarioDeDesignacaoParaAutorizacao c, VinculosDaBanca b,
+        (Guid Substituida, Guid SuplenteDaPortaria) ids)
     {
-        RegistrarSubstituicaoNaBancaCommand comando = new(c.ProcessoId, b.FaseId, b.EtapaId, b.BancaId, id,
-            new(null, new("emissor", "suplente-etapa", null, "portaria concorrente")),
+        RegistrarSubstituicaoNaBancaCommand comando = new(c.ProcessoId, b.FaseId, b.EtapaId, b.BancaId, ids.Substituida,
+            new(null, ids.SuplenteDaPortaria),
             new(CenarioDeDesignacaoParaAutorizacao.Inicio.AddDays(2), CenarioDeDesignacaoParaAutorizacao.Inicio.AddDays(4), "motivo"));
         return MontarRegistro(t, comando, Cifra()).Handle(comando, default);
     }

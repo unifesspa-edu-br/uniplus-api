@@ -27,7 +27,7 @@ public sealed class RegrasDeComprovacaoNaConferenciaDaRetificacaoTests
         JsonObject documento = (JsonObject)JsonNode.Parse("""{"documentosExigidos":{"regrasDeComprovacao":[{"forma":"DOCUMENTO","exigenciaChave":"a"}]}}""")!;
         projecao.Projetar(Arg.Any<VersaoPublicada>()).Returns(Result<JsonObject>.Success(documento));
         ComparacaoComAVersaoBase comparacao = new(projecao, ServicosDoCongelamentoDeTeste.EsquemaVazio());
-        ConferenciaDasCondicoesDaRetificacao conferencia = new(cenario.Servicos.DadosDaExecucao(), comparacao);
+        ConferenciaDasCondicoesDaRetificacao conferencia = new(cenario.Servicos.DadosDaExecucao(), comparacao, cenario.Servicos.Portarias());
         RetificacaoPeloDocumento origem = OrigemComRegraAlterada(cenario.OrigemCom());
         CondicoesConferidas resultado = await conferencia.ConferirAsync(cenario.Processo, origem,
             new InstanteDoComando(DateTimeOffset.UtcNow, DateOnly.FromDateTime(DateTime.UtcNow)), CancellationToken.None);

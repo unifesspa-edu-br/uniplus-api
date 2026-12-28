@@ -115,9 +115,9 @@ public sealed class ComposicaoDaBanca
         ConferenciaDaConfirmacao.Erros(_designacoes, fatos, instante);
 
     /// <summary>Designa, no mesmo instante e pela mesma portaria e versão, todas as linhas em montagem.</summary>
-    internal void Confirmar(Guid portariaId, Guid versaoConfiguracaoId, PessoaDaBanca autora, DateTimeOffset instante)
+    internal void Confirmar(Guid versaoConfiguracaoId, PessoaDaBanca autora, DateTimeOffset instante)
     {
-        foreach (DesignacaoNaBanca linha in _designacoes.EmMontagem) { linha.Designar(portariaId, versaoConfiguracaoId, autora, instante); }
+        foreach (DesignacaoNaBanca linha in _designacoes.EmMontagem) { linha.Designar(linha.PortariaId!.Value, versaoConfiguracaoId, autora, instante); }
     }
 
     /// <summary>Inclui como suplente, já designada, a pessoa que só constava na portaria geral, pelo período da substituição.</summary>

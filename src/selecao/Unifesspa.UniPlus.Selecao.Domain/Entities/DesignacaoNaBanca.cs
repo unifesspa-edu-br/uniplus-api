@@ -47,6 +47,18 @@ public sealed class DesignacaoNaBanca : EntityBase
         };
     }
 
+    /// <summary>Liga a linha em montagem à portaria de que a pessoa foi escolhida.</summary>
+    public void EscolhidaNaPortaria(Guid portariaId)
+    {
+        ArgumentOutOfRangeException.ThrowIfEqual(portariaId, Guid.Empty);
+        if (FoiDesignada)
+        {
+            throw new InvalidOperationException("A designação já foi registrada.");
+        }
+
+        PortariaId = portariaId;
+    }
+
     public void Designar(Guid portariaId, Guid versaoConfiguracaoId, PessoaDaBanca autora, DateTimeOffset instanteDoAto)
     {
         ArgumentOutOfRangeException.ThrowIfEqual(portariaId, Guid.Empty);

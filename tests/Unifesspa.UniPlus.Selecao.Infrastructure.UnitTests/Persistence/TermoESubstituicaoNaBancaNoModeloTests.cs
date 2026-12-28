@@ -16,17 +16,18 @@ public sealed class TermoESubstituicaoNaBancaNoModeloTests
     public void Modelo_DoTermo_MapeiaSituacaoEConcorrencia()
     {
         ModeloDaSelecao.Colunas("termos_assinados_da_banca").Select(coluna => coluna.Nome)
-            .Should().Contain(["designacao_id", "situacao", "hash_sha256", "xmin"]);
+            .Should().Contain(["portaria_id", "situacao", "hash_sha256", "xmin"]);
         ModeloDaSelecao.Propriedade(typeof(TermoAssinadoDaBanca), "Version").IsConcurrencyToken.Should().BeTrue();
     }
 
     [Fact]
-    public void Modelo_DoTermo_ExigeUnicoVigentePorDesignacao()
+    public void Modelo_DoTermo_VinculaPortariaDoMesmoProcesso()
     {
-        IndiceDoModelo indice = ModeloDaSelecao.Indice("termos_assinados_da_banca", "ux_termos_assinados_da_banca_vigente");
-        indice.Unico.Should().BeTrue();
-        indice.Colunas.Should().Equal("designacao_id");
-        indice.Filtro.Should().Be("situacao IN ('PENDENTE', 'EM_VERIFICACAO', 'VERIFICADO')");
+        IForeignKey chave = ModeloDaSelecao.Entidade(typeof(TermoAssinadoDaBanca)).GetForeignKeys().Should().ContainSingle().Subject;
+        chave.GetConstraintName().Should().Be("fk_termos_assinados_da_banca_portaria");
+        chave.Properties.Select(item => item.GetColumnName()).Should().Equal("portaria_id", "processo_seletivo_id");
+        chave.PrincipalKey.Properties.Select(item => item.GetColumnName()).Should().Equal("id", "processo_seletivo_id");
+        chave.DeleteBehavior.Should().Be(DeleteBehavior.Restrict);
     }
 
     [Theory]

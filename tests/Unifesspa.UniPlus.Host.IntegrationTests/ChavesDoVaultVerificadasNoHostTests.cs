@@ -24,6 +24,7 @@ public sealed class ChavesDoVaultVerificadasNoHostTests(MonolitoPostgresFixture 
         new("uniplus-email-aesgcm", UsoDaChaveDoVault.CifrarEDecifrar),
         new("uniplus-selecao-identificadores-aesgcm", UsoDaChaveDoVault.CifrarEDecifrar),
         new("uniplus-selecao-sensiveis-aesgcm", UsoDaChaveDoVault.CifrarEDecifrar),
+        new("uniplus-selecao-contatos-aesgcm", UsoDaChaveDoVault.CifrarEDecifrar),
         new("uniplus-configuracao-identificadores-aesgcm", UsoDaChaveDoVault.CifrarEDecifrar),
         new("uniplus-configuracao-contatos-aesgcm", UsoDaChaveDoVault.CifrarEDecifrar),
         new("uniplus-discentes-identificadores-aesgcm", UsoDaChaveDoVault.CifrarEDecifrar),
