@@ -20,12 +20,4 @@ public static class EmailDaPessoa
             : null;
     }
 
-    /// <summary>O domínio do e-mail é um dos institucionais.</summary>
-    public static bool Institucional(string email, IDominiosInstitucionais dominios)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(email);
-        ArgumentNullException.ThrowIfNull(dominios);
-
-        return dominios.Contem(email[(email.LastIndexOf('@') + 1)..]);
-    }
 }

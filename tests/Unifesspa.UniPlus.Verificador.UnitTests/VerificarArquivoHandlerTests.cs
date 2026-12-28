@@ -44,6 +44,21 @@ public sealed class VerificarArquivoHandlerTests
         armazenamento.Remocoes.Should().Be(1);
     }
 
+    [Theory(DisplayName = "A verificação usa o armazenamento do destino do pedido")]
+    [InlineData(DestinoDoResultado.Selecao)]
+    [InlineData(DestinoDoResultado.Autorizacao)]
+    [InlineData(DestinoDoResultado.Configuracao)]
+    [InlineData(DestinoDoResultado.DocumentosAPublicar)]
+    public async Task Verificar_PedidoComDestino_UsaOArmazenamentoDele(DestinoDoResultado destino)
+    {
+        ArmazenamentoFalso armazenamento = new() { Envio = Cenario.EnvioComETag(Cenario.ETag), Conteudo = Cenario.Fixture("sem-senha.pdf") };
+        UmArmazenamentoParaTodos porDestino = new(armazenamento);
+
+        await Cenario.Handler(porDestino, new ClamdFalso()).Verificar(Cenario.Pedido() with { Destino = destino }, CancellationToken.None);
+
+        porDestino.Pedidos.Should().NotBeEmpty().And.OnlyContain(pedido => pedido == destino);
+    }
+
     [Fact(DisplayName = "Reentrega de arquivo já promovido devolve o mesmo veredicto sem copiar de novo")]
     public async Task ReentregaJaPromovida_DevolveVerificadoSemPromoverDeNovo()
     {

@@ -52,8 +52,7 @@ public sealed class PromocaoNoMinioTests : IAsyncLifetime
             .WithEndpoint(_minioDeTeste.Endpoint)
             .WithCredentials(MinioContainerFixture.AccessKey, MinioContainerFixture.SecretKey)
             .Build();
-        VerificadorOptions opcoes = new() { Armazenamento = { BucketEnvios = BucketDosEnvios, BucketArquivos = BucketDosArquivos } };
-        _armazenamento = new ArmazenamentoMinio(_minio, Options.Create(opcoes));
+        _armazenamento = new ArmazenamentoMinio(_minio, new ParDeBuckets(BucketDosEnvios, BucketDosArquivos));
 
         await CriarBucketAsync(BucketDosEnvios);
         await CriarBucketAsync(BucketDosArquivos);
@@ -145,7 +144,10 @@ public sealed class PromocaoNoMinioTests : IAsyncLifetime
     }
 
     private VerificarArquivoHandler Handler(MetricasDoVerificador metricas) =>
-        new(_armazenamento, new ClamdQueAprova(), metricas, Options.Create(new VerificadorOptions()), NullLogger<VerificarArquivoHandler>.Instance);
+        new(new ArmazenamentoMinioPorDestino(_minio, Options.Create(new VerificadorOptions
+        {
+            Armazenamento = { BucketEnvios = BucketDosEnvios, BucketArquivos = BucketDosArquivos },
+        })), new ClamdQueAprova(), metricas, Options.Create(new VerificadorOptions()), NullLogger<VerificarArquivoHandler>.Instance);
 
     private static string ChaveNova(string prefixo) => $"{prefixo}/{Guid.NewGuid():N}";
 

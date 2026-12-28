@@ -9,6 +9,7 @@ using Unifesspa.UniPlus.Autorizacao.Domain.Entities;
 using Unifesspa.UniPlus.Autorizacao.Domain.Enums;
 using Unifesspa.UniPlus.Autorizacao.Domain.Interfaces;
 using Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Kernel.Domain.Interfaces;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 
@@ -112,7 +113,7 @@ public sealed class EnvioDoCodigoDeConfirmacao
 
         Result<Email> email = Email.Criar(executor.Email);
 
-        return email.IsSuccess && EmailDaPessoa.Institucional(email.Value!.Valor, _dominios) ? email.Value : null;
+        return email.IsSuccess && EmailInstitucional.Pertence(email.Value!.Valor, _dominios) ? email.Value : null;
     }
 
     private static (Result<InstalacaoDto> Resposta, IEnumerable<object> Mensagens) Recusa(DomainError erro) =>

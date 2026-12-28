@@ -1,8 +1,9 @@
 namespace Unifesspa.UniPlus.Autorizacao.Domain.Entities;
 
 using Unifesspa.UniPlus.Autorizacao.Domain.Errors;
-using Unifesspa.UniPlus.Autorizacao.Domain.Interfaces;
 using Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Kernel.Domain.Interfaces;
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>
@@ -47,7 +48,7 @@ public static class GestoresDesignados
         ArgumentNullException.ThrowIfNull(informados);
         ArgumentNullException.ThrowIfNull(dominios);
 
-        return informados.Any(i => EmailDaPessoa.Normalizar(i.Email) is { } email && !EmailDaPessoa.Institucional(email, dominios));
+        return informados.Any(i => EmailDaPessoa.Normalizar(i.Email) is { } email && !EmailInstitucional.Pertence(email, dominios));
     }
 
     private static Result<IReadOnlyList<GestorDaInstalacao>> Recusa(string codigo, string mensagem) =>

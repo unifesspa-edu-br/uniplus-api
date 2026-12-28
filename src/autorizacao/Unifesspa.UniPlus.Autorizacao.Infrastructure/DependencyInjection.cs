@@ -14,6 +14,7 @@ using Unifesspa.UniPlus.Autorizacao.Infrastructure.Seguranca;
 using Unifesspa.UniPlus.Governance.Contracts;
 using Unifesspa.UniPlus.Infrastructure.Core.DependencyInjection;
 using Unifesspa.UniPlus.Infrastructure.Core.Storage;
+using Unifesspa.UniPlus.Kernel.Domain.Interfaces;
 
 /// <summary>
 /// Registra a infraestrutura do módulo Autorização: o interceptador da trilha de contenção, os repositórios e a porta do

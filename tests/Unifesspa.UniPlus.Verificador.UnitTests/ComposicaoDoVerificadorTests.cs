@@ -9,6 +9,7 @@ using Microsoft.Extensions.Options;
 using Unifesspa.UniPlus.Kernel.Tempo;
 using Unifesspa.UniPlus.Verificador.Antivirus;
 using Unifesspa.UniPlus.Verificador.Armazenamento;
+using Unifesspa.UniPlus.Verificador.Contratos;
 using Unifesspa.UniPlus.Verificador.Hosting;
 using Unifesspa.UniPlus.Verificador.Observabilidade;
 
@@ -22,7 +23,7 @@ public sealed class ComposicaoDoVerificadorTests
         using IHost host = ConfiguracaoMinimaDoVerificador.Construir();
 
         IServiceProvider servicos = host.Services;
-        servicos.GetRequiredService<IArmazenamentoDeArquivos>().Should().BeOfType<ArmazenamentoMinio>();
+        servicos.GetRequiredService<IArmazenamentoPorDestino>().De(DestinoDoResultado.Selecao).Should().BeOfType<ArmazenamentoMinio>();
         servicos.GetRequiredService<IClamd>().Should().BeOfType<ClamdClient>();
         servicos.GetRequiredService<MetricasDoVerificador>().Should().NotBeNull();
         servicos.GetRequiredService<TimeProvider>().Should().NotBeNull();
