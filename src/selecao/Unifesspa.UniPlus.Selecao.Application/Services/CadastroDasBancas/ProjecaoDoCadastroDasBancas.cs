@@ -59,7 +59,7 @@ internal static class ProjecaoDoCadastroDasBancas
     private static CodigoComRotulo<ConsequenciaDoDescumprimento>? Consequencia(ConsequenciaDoDescumprimento? declarada) =>
         declarada is { } consequencia ? CodigoComRotulo<ConsequenciaDoDescumprimento>.De(consequencia) : null;
 
-    private static IReadOnlyList<PeriodoDeTrabalhoDaBancaDto> PeriodosDeTrabalho(CadastroNaRevisao? lido) =>
+    internal static IReadOnlyList<PeriodoDeTrabalhoDaBancaDto> PeriodosDeTrabalho(CadastroNaRevisao? lido) =>
         [.. (lido?.Cadastro.PeriodosDeTrabalho ?? [])
             .Select(static periodo => new PeriodoDeTrabalhoDaBancaDto(periodo.NumeroDaChamada, periodo.IniciaEm, periodo.TerminaEm))];
 

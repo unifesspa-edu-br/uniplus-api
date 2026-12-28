@@ -1,6 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services.Recursos;
 
-internal enum QuemEscolheABancaDoRecurso { Sistema, Unidade }
+using Unifesspa.UniPlus.Selecao.Application.DTOs.Recursos;
 
 internal sealed record OpcoesDoRecursoSemBanca(
     QuemEscolheABancaDoRecurso? QuemEscolheABanca, bool PodeEncaminhar, bool PodeIndicar, IReadOnlySet<Guid> BancasQuePodemReceber)
