@@ -25,14 +25,25 @@ internal static class HostDaConsultaDosPareceresDeTeste
     internal static WebApplicationFactory<HostAssemblyMarker> Criar(CascadingFixture fixture) =>
         fixture.Factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(servicos =>
         {
-            servicos.TrocarServicoDeTeste(ServiceDescriptor.Scoped<IRegistroCodecsEnvelope>(static _ => new CodecPeloEnem()));
+            servicos.AddSingleton<ContagemDeLeituras>();
+            servicos.TrocarServicoDeTeste(ServiceDescriptor.Scoped<IRegistroCodecsEnvelope>(
+                static escopo => new CodecPeloEnem(escopo.GetRequiredService<ContagemDeLeituras>())));
             servicos.ConfigureWolverine(static opcoes =>
             {
                 opcoes.CodeGeneration.AlwaysUseServiceLocationFor<IRegistroCodecsEnvelope>();
             });
         }));
 
-    private sealed class CodecPeloEnem : IRegistroCodecsEnvelope
+    internal sealed class ContagemDeLeituras
+    {
+        private int _quantidade;
+
+        internal int Quantidade => Volatile.Read(ref _quantidade);
+
+        internal void Registrar() => Interlocked.Increment(ref _quantidade);
+    }
+
+    private sealed class CodecPeloEnem(ContagemDeLeituras contagem) : IRegistroCodecsEnvelope
     {
         private readonly EnvelopeCodec _publicado = new();
 
@@ -40,6 +51,7 @@ internal static class HostDaConsultaDosPareceresDeTeste
 
         public Result<EnvelopeReidratado> Reidratar(VersaoConfiguracao versao)
         {
+            contagem.Registrar();
             Result<EnvelopeReidratado> lido = _publicado.Reidratar(versao);
             return lido.Value is { } registro
                 ? Result<EnvelopeReidratado>.Success(new(

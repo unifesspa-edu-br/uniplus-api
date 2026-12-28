@@ -19,6 +19,20 @@ public sealed class ConsultaDosPareceresEndpointTests(CascadingFixture fixture)
 {
     private const string Texto = "Fundamentação fictícia reservada da banca";
 
+    [Fact]
+    public async Task Listar_ComInscricoes_LeAConfiguracaoPeloCodecDaConsulta()
+    {
+        await using BancaDoParecerPeloEndpoint banca = await BancaDoParecerPeloEndpoint.CriarParaConsultaAsync(fixture);
+        CalculoDaClassificacao calculo = await banca.Cenario.CalcularAsync(await banca.Cenario.InscreverAsync(6));
+        string conta = await banca.IntegranteAsync();
+        int leiturasAntes = banca.LeiturasDoCodec;
+
+        JsonElement lista = await LerAsync(banca, conta, $"?calculoId={calculo.Id}");
+
+        lista.GetArrayLength().Should().Be(6);
+        banca.LeiturasDoCodec.Should().BeGreaterThan(leiturasAntes);
+    }
+
     [Fact(DisplayName = "A banca vê a situação, dá o parecer a um grupo de causas inteiro e vê os totais mudarem")]
     public async Task Consultar_DaSituacaoAoParecerDoGrupo_AtualizaOsTotais()
     {
