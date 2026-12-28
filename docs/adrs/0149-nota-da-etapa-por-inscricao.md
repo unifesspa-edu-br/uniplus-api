@@ -178,3 +178,18 @@ A decisão permanece: a nota é apurada por inscrição a partir dos lançamento
 **Consequências.** Há tabelas novas para as linhas, as avaliações por linha e curso e as decisões por curso, com migration própria. A leitura da classificação recebe, por curso, a linha decidida. O código de erro novo `uniplus.selecao.notas_do_enem.linha_eliminada_no_curso` recusa a escolha de linha eliminada no curso, além dos listados na issue.
 
 **Referências.** [api#2614](https://github.com/unifesspa-edu-br/uniplus-api/issues/2614), [api#2256](https://github.com/unifesspa-edu-br/uniplus-api/issues/2256), [api#2615](https://github.com/unifesspa-edu-br/uniplus-api/issues/2615).
+
+## Emenda 8 (2026-12-28) — notas e causa registradas quando todas as linhas do INEP são eliminadas no curso
+
+**Contexto.** Pela Emenda 7, a linha atingida por regra de eliminação num curso não concorre nesse curso. Quando isso acontece com todas as linhas da pessoa numa edição do ENEM, aquela edição não vale para ela nesse curso. A [ADR-0196](0196-o-calculo-da-classificacao-e-feito-por-processo-inteiro-e-fica-registrado-sem-mudar.md) (itens 7 e 10) inclui os eliminados no resultado e registra a causa de cada eliminação. Falta dizer de qual linha saem as notas e a causa.
+
+**Decisão.**
+
+- **(a) Linha de onde saem as notas e a causa.** É a linha que a banca já tinha escolhido para o curso, antes de a linha ser eliminada. Sem escolha, é a que a indicação da Emenda 7 aponta, aplicada a todas as linhas eliminadas.
+- **(b) Empate na indicação.** Se a indicação não aponta uma só entre as linhas eliminadas, o sistema compara as empatadas pelas notas das demais áreas do ENEM, nesta ordem: Redação, Ciências da Natureza, Ciências Humanas, Linguagens e Matemática. Se o empate continua, compara a presença na prova de cada área, na mesma ordem, e fica a linha em que a pessoa esteve presente. O número da linha nunca desempata. Linhas que ainda empatam são iguais em notas e em presença, e qualquer uma delas dá o mesmo registro. Entre linhas que concorrem, o empate continua com a banca (Emenda 7).
+
+**O que não muda.** Essa linha não concorre no curso. Se a pessoa tem outra edição válida, concorre com ela. Se não tem, aparece eliminada nesse curso no resultado preliminar, com o motivo cadastrado. O curso continua sem pendência para a banca, e a escolha de linha eliminada continua recusada (Emenda 7).
+
+**Consequências.** O cálculo grava as notas das áreas, o valor daquela edição e as causas da eliminação. O curso deixa de ser pendência do cálculo: saem do contrato a causa `LINHAS_DO_INEP_ELIMINADAS` e a recusa `uniplus.selecao.notas_do_enem.linhas_do_inep_eliminadas`. Não há migration.
+
+**Referências.** [api#4000](https://github.com/unifesspa-edu-br/uniplus-api/issues/4000), [api#3930](https://github.com/unifesspa-edu-br/uniplus-api/issues/3930).
