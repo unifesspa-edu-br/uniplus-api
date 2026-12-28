@@ -23044,6 +23044,68 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.ToTable("recursos_ofertados", "selecao");
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ReenvioDaDecisaoSobreNota", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasComment("Identificador do reenvio.");
+
+                    b.Property<string>("Causa")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("causa")
+                        .HasComment("Causa de não aplicar a decisão. Códigos: CONFLITO_DO_INEP, APLICACAO_NAO_CONFIRMADA, CONFIGURACAO_INDISPONIVEL, FALHA_TECNICA.");
+
+                    b.Property<Guid>("DecisaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("decisao_id")
+                        .HasComment("Decisão reenviada.");
+
+                    b.Property<DateTimeOffset>("ReenviadaEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reenviada_em")
+                        .HasComment("Instante do reenvio.");
+
+                    b.Property<string>("ReenviadaPorContaId")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("reenviada_por_conta_id")
+                        .HasComment("Conta de quem reenviou.");
+
+                    b.Property<string>("ReenviadaPorEmissor")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("reenviada_por_emissor")
+                        .HasComment("Emissor da conta de quem reenviou.");
+
+                    b.Property<string>("Resultado")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("resultado")
+                        .HasComment("Resultado do reenvio. Códigos: APLICADA, JA_APLICADA, IMPEDIDA, FALHOU.");
+
+                    b.HasKey("Id")
+                        .HasName("pk_reenvios_da_decisao_sobre_nota");
+
+                    b.HasIndex("DecisaoId", "ReenviadaEm")
+                        .HasDatabaseName("ix_reenvios_da_decisao_sobre_nota_decisao");
+
+                    b.ToTable("reenvios_da_decisao_sobre_nota", "selecao", t =>
+                        {
+                            t.HasComment("Reenvios de decisões de recurso e seus resultados. Só recebe inclusão.");
+
+                            t.HasCheckConstraint("ck_reenvios_da_decisao_sobre_nota_causa", "causa IS NULL OR causa IN ('CONFLITO_DO_INEP', 'APLICACAO_NAO_CONFIRMADA', 'CONFIGURACAO_INDISPONIVEL', 'FALHA_TECNICA')");
+
+                            t.HasCheckConstraint("ck_reenvios_da_decisao_sobre_nota_causa_resultado", "(resultado IN ('IMPEDIDA', 'FALHOU')) = (causa IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_reenvios_da_decisao_sobre_nota_resultado", "resultado IN ('APLICADA', 'JA_APLICADA', 'IMPEDIDA', 'FALHOU')");
+                        });
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ReexameDeDocumento", b =>
                 {
                     b.Property<Guid>("Id")
@@ -35123,6 +35185,16 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_recursos_ofertados_atendimento_especializado");
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ReenvioDaDecisaoSobreNota", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.DecisaoDeRecurso", null)
+                        .WithMany()
+                        .HasForeignKey("DecisaoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_reenvios_da_decisao_sobre_nota_decisao");
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ReexameDeDocumento", b =>
