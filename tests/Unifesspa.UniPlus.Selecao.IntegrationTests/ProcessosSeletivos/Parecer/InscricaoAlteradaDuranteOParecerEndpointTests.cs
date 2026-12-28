@@ -5,8 +5,6 @@ using System.Text.Json;
 
 using AwesomeAssertions;
 
-using JasperFx.CodeGeneration;
-
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
@@ -24,8 +22,6 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
-
-using Wolverine;
 
 /// <summary>
 /// O parecer da banca quando uma inscrição muda depois de lida: o conflito só aparece depois de salvas as decisões, e a transação do pedido
@@ -122,13 +118,11 @@ public sealed class InscricaoAlteradaDuranteOParecerEndpointTests(CascadingFixtu
         return await banco.Inscricoes.Where(i => ids.Contains(i.Id)).Select(static i => i.Revisao).ToListAsync();
     }
 
-    // O código que o Wolverine compila antes, com o Host, já cria os serviços originais: aqui ele é gerado de novo, com o trocado.
     private WebApplicationFactory<HostAssemblyMarker> HostComRevisoesLidas(Dictionary<Guid, int> revisoes) =>
         fixture.Factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(servicos =>
         {
             servicos.TrocarServicoDeTeste(ServiceDescriptor.Scoped<IGravacaoDosDadosCalculados>(
                 escopo => new GravacaoComRevisoesLidas(ActivatorUtilities.CreateInstance<GravacaoDosDadosCalculados>(escopo), revisoes)));
-            servicos.ConfigureWolverine(static opcoes => opcoes.CodeGeneration.TypeLoadMode = TypeLoadMode.Dynamic);
         }));
 
     private UniPlusDbContext CriarContexto()

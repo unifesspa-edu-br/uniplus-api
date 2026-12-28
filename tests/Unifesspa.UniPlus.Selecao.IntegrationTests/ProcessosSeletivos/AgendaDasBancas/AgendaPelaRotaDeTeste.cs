@@ -7,8 +7,6 @@ using System.Text.Json;
 
 using AwesomeAssertions;
 
-using JasperFx.CodeGeneration;
-
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -74,10 +72,8 @@ internal sealed class AgendaPelaRotaDeTeste(
     {
         servicos.TrocarServicoDeTeste(ServiceDescriptor.Singleton<IChamadasPublicadasReader>(
             new EnvioTerminadoNaVespera(() => AssuncaoPelaRotaDeTeste.CriarContexto(fixture))));
-        // O código já gerado cria o leitor original: aqui ele é gerado de novo, para usar o trocado.
         servicos.ConfigureWolverine(static opcoes =>
         {
-            opcoes.CodeGeneration.TypeLoadMode = TypeLoadMode.Dynamic;
             opcoes.CodeGeneration.AlwaysUseServiceLocationFor<IChamadasPublicadasReader>();
         });
         if (registroForaDoAr) servicos.TrocarServicoDeTeste(ServiceDescriptor.Singleton<IRegistroOperacionalRestrito, RegistroQueFalha>());

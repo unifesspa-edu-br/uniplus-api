@@ -1,7 +1,5 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.PareceresDaClassificacao;
 
-using JasperFx.CodeGeneration;
-
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
@@ -30,7 +28,6 @@ internal static class HostDaConsultaDosPareceresDeTeste
             servicos.TrocarServicoDeTeste(ServiceDescriptor.Scoped<IRegistroCodecsEnvelope>(static _ => new CodecPeloEnem()));
             servicos.ConfigureWolverine(static opcoes =>
             {
-                opcoes.CodeGeneration.TypeLoadMode = TypeLoadMode.Dynamic;
                 opcoes.CodeGeneration.AlwaysUseServiceLocationFor<IRegistroCodecsEnvelope>();
             });
         }));
