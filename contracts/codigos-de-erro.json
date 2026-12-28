@@ -9847,6 +9847,16 @@
       "titulo": "Sem permissão para configurar processos na unidade informada"
     },
     {
+      "codigo": "uniplus.selecao.recurso.analise_automatica",
+      "status": 409,
+      "titulo": "O sistema escolhe a banca nesta análise"
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.analise_manual",
+      "status": 409,
+      "titulo": "A unidade indica a banca nesta análise"
+    },
+    {
       "codigo": "uniplus.selecao.recurso.arquivo_em_verificacao",
       "status": 409,
       "titulo": "O arquivo ainda está em verificação"
@@ -9865,6 +9875,16 @@
       "codigo": "uniplus.selecao.recurso.banca_com_votacao",
       "status": 422,
       "titulo": "Banca com votação"
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.banca_encerrada",
+      "status": 409,
+      "titulo": "A banca indicada foi encerrada"
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.banca_nao_apta",
+      "status": 422,
+      "titulo": "A banca indicada não pode julgar o recurso"
     },
     {
       "codigo": "uniplus.selecao.recurso.banca_sem_votacao",
@@ -9917,6 +9937,11 @@
       "titulo": "Forma de decisão ainda não disponível"
     },
     {
+      "codigo": "uniplus.selecao.recurso.destino_nao_definido",
+      "status": 422,
+      "titulo": "O recurso ainda não tem banca definida"
+    },
+    {
       "codigo": "uniplus.selecao.recurso.documento_em_verificacao",
       "status": 409,
       "titulo": "O arquivo ainda está em verificação"
@@ -9955,6 +9980,11 @@
       "codigo": "uniplus.selecao.recurso.ja_atribuido",
       "status": 409,
       "titulo": "Recurso já atribuído"
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.ja_encaminhado",
+      "status": 409,
+      "titulo": "O recurso já tem banca"
     },
     {
       "codigo": "uniplus.selecao.recurso.julgamento_concluido",
@@ -10110,6 +10140,11 @@
       "codigo": "uniplus.selecao.recurso.resultado_nao_desfavoravel",
       "status": 422,
       "titulo": "Este resultado não admite o seu recurso"
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.sem_banca_apta",
+      "status": 422,
+      "titulo": "Nenhuma banca pode julgar o recurso"
     },
     {
       "codigo": "uniplus.selecao.recurso.sem_decisao_contestada",
