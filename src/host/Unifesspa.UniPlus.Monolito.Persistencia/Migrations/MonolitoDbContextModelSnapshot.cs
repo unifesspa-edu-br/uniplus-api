@@ -18255,6 +18255,18 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnName("encaminhado_em")
                         .HasComment("Instante do encaminhamento.");
 
+                    b.Property<string>("IndicadoPorContaId")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("indicado_por_conta_id")
+                        .HasComment("Conta de quem indicou a banca; nula quando o sistema a escolheu.");
+
+                    b.Property<string>("IndicadoPorEmissor")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("indicado_por_emissor")
+                        .HasComment("Emissor da conta de quem indicou a banca; nulo quando o sistema a escolheu.");
+
                     b.Property<Guid>("JulgamentoId")
                         .HasColumnType("uuid")
                         .HasColumnName("julgamento_id")
@@ -18294,6 +18306,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.ToTable("encaminhamentos_do_recurso", "selecao", t =>
                         {
                             t.HasComment("Banca que julga o recurso e versão que rege o julgamento. Vale o de maior número; a linha nunca é alterada nem apagada.");
+
+                            t.HasCheckConstraint("ck_encaminhamentos_do_recurso_autoria", "num_nonnulls(indicado_por_emissor, indicado_por_conta_id) IN (0, 2)");
 
                             t.HasCheckConstraint("ck_encaminhamentos_do_recurso_numero", "numero >= 1");
                         });
