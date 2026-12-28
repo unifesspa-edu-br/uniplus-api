@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.Abstractions;
 
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -11,6 +12,10 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </summary>
 public interface IJulgamentosDeRecurso
 {
+    /// <summary>Julgamentos ainda sem decisão ou encaminhamento nos lugares informados, em ordem de identificador.</summary>
+    Task<IReadOnlyList<RecursoQueAguardaBanca>> ListarQueAguardamBancaAsync(
+        Guid processoSeletivoId, IReadOnlyCollection<LugarDaDecisao> lugares, CancellationToken cancellationToken = default);
+
     /// <summary>Julgamentos de chamada sem banca e sem decisão, em ordem de identificador, sem rastrear nem decifrar.</summary>
     Task<IReadOnlyList<RecursoSemBanca>> ListarSemBancaAsync(Guid? depoisDe, int limite, CancellationToken cancellationToken = default);
 

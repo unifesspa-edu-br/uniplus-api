@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 
+using System.Linq.Expressions;
+
 using Microsoft.EntityFrameworkCore;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
@@ -18,6 +20,46 @@ internal sealed class JulgamentosDeRecursoRepository(
     UniPlusDbContext context, IUniPlusEncryptionService encryption, IUniPlusBlindIndexService blindIndex) : IJulgamentosDeRecurso
 {
     private readonly ResultadoGuardadoDoJulgamento _resultado = new(encryption, blindIndex);
+
+    public async Task<IReadOnlyList<RecursoQueAguardaBanca>> ListarQueAguardamBancaAsync(
+        Guid processoSeletivoId, IReadOnlyCollection<LugarDaDecisao> lugares, CancellationToken cancellationToken = default)
+    {
+        if (lugares.Count == 0) { return []; }
+        Guid?[] fases = lugares.Where(static lugar => lugar.TipoFaseOrigemId != null).Select(static lugar => lugar.TipoFaseOrigemId).ToArray();
+        Guid?[] etapas = lugares.Where(static lugar => lugar.EtapaProcessoId != null).Select(static lugar => lugar.EtapaProcessoId).ToArray();
+        IQueryable<JulgamentoDeRecurso> filtrados = context.JulgamentosDeRecurso.AsNoTracking()
+            .Where(julgamento => julgamento.ProcessoSeletivoId == processoSeletivoId && julgamento.Decisao == null && !julgamento.Encaminhamentos.Any())
+            .Where(julgamento => fases.Contains(julgamento.TipoFaseOrigemId) || etapas.Contains(julgamento.EtapaProcessoId));
+        return await filtrados.Select(DadosDoRecurso()).OrderBy(static item => item.JulgamentoId)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    private sealed record ApresentacaoReunida
+    {
+        public required Guid JulgamentoId { get; init; }
+
+        public required DateTimeOffset ApresentadoEm { get; init; }
+    }
+
+    private Expression<Func<JulgamentoDeRecurso, RecursoQueAguardaBanca>> DadosDoRecurso()
+    {
+        IQueryable<ApresentacaoReunida> apresentacoes =
+            from reunido in context.RecursosDoJulgamento
+            join decisao in context.DecisoesRecorridas on reunido.DecisaoRecorridaId equals decisao.Id
+            join recurso in context.RecursosApresentados on decisao.RecursoId equals recurso.Id
+            select new ApresentacaoReunida { JulgamentoId = reunido.JulgamentoId, ApresentadoEm = recurso.ApresentadoEm };
+        return julgamento => new RecursoQueAguardaBanca
+        {
+            JulgamentoId = julgamento.Id,
+            InscricaoId = julgamento.InscricaoId,
+            ChamadaId = julgamento.ChamadaId,
+            TipoFaseOrigemId = julgamento.TipoFaseOrigemId,
+            EtapaProcessoId = julgamento.EtapaProcessoId,
+            TipoDeDecisao = julgamento.TipoDeDecisao,
+            ApresentadoEm = apresentacoes.Where(apresentacao => apresentacao.JulgamentoId == julgamento.Id)
+                .Select(static apresentacao => (DateTimeOffset?)apresentacao.ApresentadoEm).Min() ?? julgamento.AbertoEm,
+        };
+    }
 
     public async Task<IReadOnlyList<RecursoSemBanca>> ListarSemBancaAsync(Guid? depoisDe, int limite, CancellationToken cancellationToken = default) =>
         await context.JulgamentosDeRecurso.AsNoTracking()
