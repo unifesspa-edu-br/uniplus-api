@@ -119,7 +119,7 @@ public sealed class ResumoDasEntradasTests
     {
         AvaliacaoVigente avaliacao = new(Identidade(Helena), CursoA, "GRUPO", nota.Edicao, SituacaoDaAvaliacao.Apurada, nota.Media, nota.Areas, corrigida);
         EvidenciaDoRetornoDoInep retorno = comResultado ? EvidenciaDoRetornoDoInep.ComResultado(2025) : EvidenciaDoRetornoDoInep.SemResultado(2025);
-        return new NotasDaInscricaoNaEdicao(Identidade(Helena), nota.Edicao, retorno, new Dictionary<Guid, AvaliacaoVigente?> { [CursoA] = avaliacao }, []).Na(CursoA);
+        return new NotasDaInscricaoNaEdicao(Identidade(Helena), nota.Edicao, retorno, new Dictionary<Guid, AvaliacaoVigente?> { [CursoA] = avaliacao }, [], []).Na(CursoA);
     }
 
     private static string De(params PessoaNoCalculo[] pessoas) => ResumoDasEntradas.De(Versao, pessoas);

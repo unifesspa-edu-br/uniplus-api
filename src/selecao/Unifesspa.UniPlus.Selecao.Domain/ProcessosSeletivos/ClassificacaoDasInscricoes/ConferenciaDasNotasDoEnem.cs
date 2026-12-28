@@ -38,13 +38,14 @@ internal static class ConferenciaDasNotasDoEnem
             .SelectMany(static item => item.Evidencias.Select(evidencia => (item.InscricaoId, Evidencia: evidencia)))
             .ToDictionary(static par => (par.InscricaoId, par.Evidencia.EdicaoDoExame), static par => par.Evidencia);
         ILookup<(Guid, int), Guid> semLinha = notas.CursosSemLinhaConcorrente.ToLookup(static item => (item.InscricaoId, item.Edicao.Ano), static item => item.OfertaCursoOrigemId);
+        ILookup<(Guid, int), Guid> aguardando = notas.CursosAguardandoDecisao.ToLookup(static item => (item.InscricaoId, item.Edicao.Ano), static item => item.OfertaCursoOrigemId);
         return from inscricao in inscricoes
                from edicao in inscricao.Edicoes
                let chave = (inscricao.InscricaoId, edicao.Ano)
                select new NotasDaInscricaoNaEdicao(inscricao.InscricaoId, edicao,
                    retornos.TryGetValue(chave, out EvidenciaDoRetornoDoInep? retorno) ? retorno
                        : throw new InvalidOperationException($"Falta a resposta do INEP para a inscrição {inscricao.InscricaoId} na edição {edicao.Codigo}."),
-                   inscricao.OfertasEscolhidas().ToDictionary(static oferta => oferta, oferta => avaliacoes[chave].SingleOrDefault(nota => nota.OfertaCursoId == oferta)), [.. semLinha[chave]]);
+                   inscricao.OfertasEscolhidas().ToDictionary(static oferta => oferta, oferta => avaliacoes[chave].SingleOrDefault(nota => nota.OfertaCursoId == oferta)), [.. semLinha[chave]], [.. aguardando[chave]]);
     }
 
     private static PendenciasDasNotas Pendencias(IReadOnlyList<NotasDaInscricaoNaEdicao> itens, EditalParaApuracaoDaNota edital) => new(

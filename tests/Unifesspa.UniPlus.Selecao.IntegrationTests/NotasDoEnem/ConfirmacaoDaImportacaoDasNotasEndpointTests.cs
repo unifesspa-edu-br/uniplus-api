@@ -36,11 +36,10 @@ using Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 
 using Wolverine;
-using Wolverine.Runtime;
-using Wolverine.Transports;
 
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem.ApoioDaImportacaoDeNotasDeTeste;
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem.ApoioDoCalculoPelaRota;
+using static Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem.EsperaPeloConsumoDaConfirmacao;
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem.ProcessoDoEnemPublicadoDeTeste;
 
 /// <summary>
@@ -52,7 +51,6 @@ using static Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem.ProcessoDoEn
 public sealed partial class ConfirmacaoDaImportacaoDasNotasEndpointTests(CascadingFixture fixture) : IAsyncLifetime
 {
     private const string NaoConfirmada = "uniplus.selecao.notas_do_enem.importacao_das_notas_nao_confirmada";
-    private static readonly Uri FilaDoCalculo = new("postgresql://selecao_calculo_da_classificacao/");
     private readonly WebApplicationFactory<HostAssemblyMarker> _host = HostComCalculoDeTeste.Criar(fixture, umaOpcao: true);
     private readonly ApoioDoCalculoPelaRota _apoio = new(fixture);
 
@@ -313,10 +311,6 @@ public sealed partial class ConfirmacaoDaImportacaoDasNotasEndpointTests(Cascadi
         await RetificarAsync(cenario, novoFim);
         await AguardarVigenciaAsync(novoFim);
     }
-
-    private static IListeningAgent ConsumidorDe(WebApplicationFactory<HostAssemblyMarker> host) =>
-        host.Services.GetRequiredService<IWolverineRuntime>().Endpoints.FindListeningAgent(FilaDoCalculo)
-            ?? throw new InvalidOperationException("O consumidor da fila do cálculo não foi encontrado.");
 
     // Todo teste que confirma espera o cálculo: a mensagem que sobra na fila seria consumida pelo host do teste seguinte.
     private Task AguardarCalculoAsync(Cenario cenario, int quantos = 1) => EsperaPorCondicao.AguardarAsync(

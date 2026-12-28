@@ -36,6 +36,26 @@ internal static class HostComCalculoDeTeste
 
     internal static ProdutoDaFase Definitivo => FaseDoResultadoDeTeste.Definitivo;
 
+    internal static WebApplicationFactory<HostAssemblyMarker> CriarComCicloNovo(CascadingFixture fixture) =>
+        Criar(fixture, umaOpcao: true).WithWebHostBuilder(builder => builder.ConfigureTestServices(servicos =>
+            servicos.TrocarServicoDeTeste(ServiceDescriptor.Scoped<IRegistroCodecsEnvelope>(static _ => new CodecComCicloNovo()))));
+
+    private sealed class CodecComCicloNovo : IRegistroCodecsEnvelope
+    {
+        private readonly CodecComCalculo _codec = new(true, null, false, false);
+
+        public bool LeAVersao(string schemaVersion) => _codec.LeAVersao(schemaVersion);
+
+        public Result<EnvelopeReidratado> Reidratar(VersaoConfiguracao versao)
+        {
+            Result<EnvelopeReidratado> lido = _codec.Reidratar(versao);
+            return lido.Value is { } registro
+                ? Result<EnvelopeReidratado>.Success(new(registro.Configuracao, registro.Dados, registro.HashDocumento, registro.FusoHorario,
+                    HostComResultadoDaClassificacaoDeTeste.ComOCicloNovo(registro.Retificacao), registro.Conformidade, registro.DadosDeCatalogo))
+                : lido;
+        }
+    }
+
     /// <param name="umaOpcao">Se o processo passa a ter uma única opção de curso, e então o cálculo pode ser gravado.</param>
     /// <param name="antesDeGravar">O que acontece depois da leitura das inscrições e antes da gravação do cálculo.</param>
     /// <param name="antesDeAvancarAsRevisoes">O que acontece depois de salvo o cálculo, ainda sem confirmar, e antes de avançar as revisões.</param>

@@ -31,6 +31,10 @@ internal static class HostComResultadoDaClassificacaoDeTeste
 
     internal static IdentidadeDoItemDoEdital Item => IdentidadeDoItemDoEdital.Dos([FaseDoResultadoDeTeste.Fase], [])[Resultado.Id];
 
+    // A retificação de teste não declara ciclo novo; a que existir passa a declarar o do resultado acrescentado.
+    internal static RetificacaoDoEdital? ComOCicloNovo(RetificacaoDoEdital? retificacao) =>
+        retificacao is null ? null : retificacao with { CiclosNovos = [Item] };
+
     // O código que o Wolverine compila antes, com o Host, já cria os serviços originais: aqui ele é gerado de novo, com os trocados.
     internal static WebApplicationFactory<HostAssemblyMarker> Criar(CascadingFixture fixture) =>
         fixture.Factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(servicos =>
@@ -59,10 +63,6 @@ internal static class HostComResultadoDaClassificacaoDeTeste
                     registro.FusoHorario, ComOCicloNovo(registro.Retificacao), registro.Conformidade, ComOTipoDoResultado(registro.DadosDeCatalogo)))
                 : lido;
         }
-
-        // A retificação de teste não declara ciclo novo; a que existir passa a declarar o do resultado acrescentado.
-        private static RetificacaoDoEdital? ComOCicloNovo(RetificacaoDoEdital? retificacao) =>
-            retificacao is null ? null : retificacao with { CiclosNovos = [Item] };
 
         private static ConfiguracaoPublicada ComOResultado(ConfiguracaoPublicada publicada) => new(
             new CronogramaDeclarado(publicada.Cronograma.Localidade, publicada.Cronograma.AlgoritmoContagemPrazo,

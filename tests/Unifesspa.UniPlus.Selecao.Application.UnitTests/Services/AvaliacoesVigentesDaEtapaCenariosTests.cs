@@ -42,6 +42,45 @@ public sealed class AvaliacoesVigentesDaEtapaTestsCenarios
         resultado.Avaliacoes.Should().ContainSingle().Which.Should().BeSameAs(recurso);
     }
 
+    [Fact(DisplayName = "O conflito sem decisão permanece nos dois cursos com notas corrigidas")]
+    public async Task ListarAsync_DoisCursosCorrigidosComConflito_MantemAsPendencias()
+    {
+        Guid cursoA = Guid.NewGuid(), cursoB = Guid.NewGuid();
+        ConflitoDoRetornoDoInep conflito = ConflitoComDecisaoEmCadaCurso(cursoA, cursoB) with { Decisoes = [] };
+        AvaliacaoVigente[] recursos = [Avaliacao(conflito.Inscricao.Id, cursoA, "2024") with { VeioDeRecurso = true },
+            Avaliacao(conflito.Inscricao.Id, cursoB, "2024") with { VeioDeRecurso = true }];
+        _avaliacoes.ListarAsync(Arg.Any<Guid>(), Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(new AvaliacoesDaEtapaLidas(recursos, [new(conflito.Inscricao.Id, recursos[0].Edicao)]));
+        _conflitos.ListarAsync(_processo, _etapa, "2024", Arg.Any<CancellationToken>()).Returns([conflito]);
+        AvaliacoesVigentesLidas resultado = await new AvaliacoesVigentesDaEtapa(_avaliacoes, _conflitos)
+            .ListarAsync(Configuracao(0), _processo, _etapa, [conflito.Inscricao.Id]);
+        resultado.Avaliacoes.Should().BeEquivalentTo(recursos);
+        resultado.CursosAguardandoDecisao.Select(static curso => curso.OfertaCursoOrigemId).Should().BeEquivalentTo(new[] { cursoA, cursoB });
+    }
+
+    [Fact(DisplayName = "O conflito permanece no curso em conflito e no curso com nota corrigida")]
+    public async Task ListarAsync_CursoEmConflitoEOutroCorrigido_MantemAsDuasPendencias()
+    {
+        Guid cursoA = Guid.NewGuid(), cursoB = Guid.NewGuid();
+        ConflitoDoRetornoDoInep conflito = ConflitoComDecisaoEmCadaCurso(cursoA, cursoB) with { Decisoes = [] };
+        AvaliacaoVigente recurso = Avaliacao(conflito.Inscricao.Id, cursoB, "2024") with { VeioDeRecurso = true };
+        _avaliacoes.ListarAsync(Arg.Any<Guid>(), Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(new AvaliacoesDaEtapaLidas([recurso], [new(conflito.Inscricao.Id, recurso.Edicao)]));
+        _conflitos.ListarAsync(_processo, _etapa, "2024", Arg.Any<CancellationToken>()).Returns([conflito]);
+        AvaliacoesVigentesLidas resultado = await new AvaliacoesVigentesDaEtapa(_avaliacoes, _conflitos)
+            .ListarAsync(Configuracao(0), _processo, _etapa, [conflito.Inscricao.Id]);
+        resultado.Avaliacoes.Single(a => a.OfertaCursoId == cursoA).Situacao.Should().Be(SituacaoDaAvaliacao.EmConflito);
+        resultado.CursosAguardandoDecisao.Select(static curso => curso.OfertaCursoOrigemId).Should().BeEquivalentTo(new[] { cursoA, cursoB });
+    }
+
+    [Fact(DisplayName = "O conflito decidido não é apontado como pendente")]
+    public async Task ListarAsync_ConflitoDecidido_NaoApontaPendencia()
+    {
+        ConflitoDoRetornoDoInep conflito = CriarConflito(100, 500, 2);
+        AvaliacoesVigentesLidas resultado = await ListarAsync(conflito, Configuracao(400));
+        resultado.CursosAguardandoDecisao.Should().BeEmpty();
+    }
+
     [Fact]
     public async Task ListarAsync_RecursoSemImportacao_RetornaRecurso()
     {

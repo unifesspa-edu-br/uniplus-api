@@ -13,7 +13,7 @@ using static PessoasDeTeste;
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.OrdemDosCandidatos.CandidatosDeTeste;
 
 /// <summary>Dois cursos, um de cada grupo de área: no tecnológico, matemática pesa 4; no humanístico, ciências humanas pesa 4.</summary>
-public sealed class ConferenciaDasNotasDoEnemTests
+public sealed partial class ConferenciaDasNotasDoEnemTests
 {
     private static readonly Guid CursoA = Identidade(1);
     private static readonly Guid CursoB = Identidade(2);
@@ -288,9 +288,9 @@ public sealed class ConferenciaDasNotasDoEnemTests
     [Fact(DisplayName = "A representação em texto não mostra nota")]
     public void ToString_NaoMostraNota()
     {
-        NotasDoEnemLidas lidas = new([Nota(Helena, CursoA)], [], []);
+        NotasDoEnemLidas lidas = new([Nota(Helena, CursoA)], [], [], []);
         NotasDaInscricaoNaEdicao naEdicao = new(Identidade(Helena), Edicao(2025), EvidenciaDoRetornoDoInep.ComResultado(2025),
-            new Dictionary<Guid, AvaliacaoVigente?> { [CursoA] = Nota(Helena, CursoA) }, []);
+            new Dictionary<Guid, AvaliacaoVigente?> { [CursoA] = Nota(Helena, CursoA) }, [], []);
 
         lidas.ToString().Should().Be("NotasDoEnemLidas: 1 avaliações");
         naEdicao.ToString().Should().Be($"Inscrição {Identidade(Helena)}, ENEM 2025");
@@ -300,7 +300,7 @@ public sealed class ConferenciaDasNotasDoEnemTests
         DadosDaInscricaoNoCalculo[] inscricoes, AvaliacaoVigente[] notas, (int Pessoa, EvidenciaDoRetornoDoInep Retorno)[] retornos,
         params PendenciaNoCurso[] semLinhaConcorrente) =>
         ConferenciaDasNotasDoEnem.Conferir(inscricoes, new(notas, [.. retornos.GroupBy(static item => item.Pessoa)
-            .Select(static grupo => new EvidenciasDaInscricaoDoInep(Identidade(grupo.Key), [.. grupo.Select(static item => item.Retorno)]))], semLinhaConcorrente), Edital());
+            .Select(static grupo => new EvidenciasDaInscricaoDoInep(Identidade(grupo.Key), [.. grupo.Select(static item => item.Retorno)]))], semLinhaConcorrente, []), Edital());
 
     private static PendenciasDasNotas Pendencias(
         DadosDaInscricaoNoCalculo[] inscricoes, AvaliacaoVigente[] notas, (int Pessoa, EvidenciaDoRetornoDoInep Retorno)[] retornos,

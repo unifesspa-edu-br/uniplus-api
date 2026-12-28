@@ -9,9 +9,10 @@ using Domain.ValueObjects;
 using Unifesspa.UniPlus.Regras.Services;
 
 /// <param name="CursosSemLinhaConcorrente">Os cursos em que o edital elimina todas as linhas divergentes do arquivo do INEP: não têm avaliação.</param>
+/// <param name="CursosAguardandoDecisao">Os cursos em que a banca ainda precisa decidir o conflito, mesmo quando há nota de recurso.</param>
 /// <param name="ConflitosPorAno">Os conflitos do retorno do INEP lidos em cada edição; a edição sem conflito vigente não aparece.</param>
 public sealed record AvaliacoesVigentesLidas(IReadOnlyList<AvaliacaoVigente> Avaliacoes, IReadOnlyList<PendenciaNoCurso> CursosSemLinhaConcorrente,
-    IReadOnlyDictionary<int, IReadOnlyList<ConflitoDoRetornoDoInep>> ConflitosPorAno);
+    IReadOnlyDictionary<int, IReadOnlyList<ConflitoDoRetornoDoInep>> ConflitosPorAno, IReadOnlyList<PendenciaNoCurso> CursosAguardandoDecisao);
 
 public sealed class AvaliacoesVigentesDaEtapa(
     IAvaliacoesDaEtapaReader avaliacoes, ILeitorDosConflitosDoRetornoDoInep conflitos)
@@ -30,8 +31,10 @@ public sealed class AvaliacoesVigentesDaEtapa(
         IEnumerable<AvaliacaoVigente> dosConflitos = cursos.Where(static curso => curso.Linha.Destino is DestinoDaLinhaNoCurso.Vale or DestinoDaLinhaNoCurso.AguardaDecisao).Select(Criar);
         IEnumerable<PendenciaNoCurso> pendencias = cursos.Where(static curso => curso.Linha.Destino == DestinoDaLinhaNoCurso.NenhumaConcorre)
             .Select(static curso => new PendenciaNoCurso(curso.Conflito.Inscricao.Id, curso.CursoId, curso.Edicao));
+        PendenciaNoCurso[] aguardando = [.. cursos.Where(static curso => curso.Linha.Destino == DestinoDaLinhaNoCurso.AguardaDecisao)
+            .Select(static curso => new PendenciaNoCurso(curso.Conflito.Inscricao.Id, curso.CursoId, curso.Edicao))];
         (IReadOnlyList<AvaliacaoVigente> Avaliacoes, IReadOnlyList<PendenciaNoCurso> Pendencias) escolhidas = lidas.AplicarPrecedenciaDoRecurso(dosConflitos, pendencias);
-        return new(EmOrdem(escolhidas.Avaliacoes), escolhidas.Pendencias, conflitosPorAno);
+        return new(EmOrdem(escolhidas.Avaliacoes), escolhidas.Pendencias, conflitosPorAno, aguardando);
     }
 
     private static AvaliacaoVigente[] EmOrdem(IEnumerable<AvaliacaoVigente> avaliacoes) =>

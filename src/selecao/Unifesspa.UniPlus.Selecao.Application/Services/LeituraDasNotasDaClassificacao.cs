@@ -34,6 +34,6 @@ public sealed class LeituraDasNotasDaClassificacao(
         AvaliacoesVigentesLidas notas = await avaliacoes.ListarAsync(
             configuracao, processoSeletivoId, etapa, [.. inscricoes.Select(static inscricao => inscricao.InscricaoId)], cancellationToken).ConfigureAwait(false);
         IReadOnlyList<EvidenciasDaInscricaoDoInep> confirmadas = ConfirmacaoDoConflitoPendente.Confirmar(lidas, configuracao, etapa, notas.ConflitosPorAno);
-        return ConferenciaDasNotasDoEnem.Conferir(inscricoes, new(notas.Avaliacoes, confirmadas, notas.CursosSemLinhaConcorrente), EditalParaApuracaoDaNota.De(configuracao));
+        return ConferenciaDasNotasDoEnem.Conferir(inscricoes, new(notas.Avaliacoes, confirmadas, notas.CursosSemLinhaConcorrente, notas.CursosAguardandoDecisao), EditalParaApuracaoDaNota.De(configuracao));
     }
 }

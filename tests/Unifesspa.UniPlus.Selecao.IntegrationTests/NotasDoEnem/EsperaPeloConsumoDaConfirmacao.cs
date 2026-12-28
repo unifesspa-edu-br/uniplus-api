@@ -9,7 +9,9 @@ using Microsoft.Extensions.Hosting;
 using Unifesspa.UniPlus.Host;
 using Unifesspa.UniPlus.Selecao.Application.Commands.NotasDoEnem;
 
+using Wolverine.Runtime;
 using Wolverine.Tracking;
+using Wolverine.Transports;
 
 /// <summary>
 /// Espera o host terminar de consumir, sem falha, a mensagem da confirmação do processo, inclusive quando o consumo não grava cálculo e
@@ -17,7 +19,13 @@ using Wolverine.Tracking;
 /// </summary>
 internal static class EsperaPeloConsumoDaConfirmacao
 {
+    private static readonly Uri FilaDoCalculo = new("postgresql://selecao_calculo_da_classificacao/");
     private static readonly TimeSpan Limite = TimeSpan.FromSeconds(60);
+
+    /// <summary>O consumidor da fila do cálculo no servidor, para parar o de um servidor que concorre com o do teste.</summary>
+    internal static IListeningAgent ConsumidorDe(WebApplicationFactory<HostAssemblyMarker> host) =>
+        host.Services.GetRequiredService<IWolverineRuntime>().Endpoints.FindListeningAgent(FilaDoCalculo)
+            ?? throw new InvalidOperationException("O consumidor da fila do cálculo não foi encontrado.");
 
     /// <param name="acao">O que leva a mensagem a ser entregue.</param>
     internal static async Task ConsumindoAsync(WebApplicationFactory<HostAssemblyMarker> host, Guid processoId, Func<Task> acao)
