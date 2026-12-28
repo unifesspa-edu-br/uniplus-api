@@ -16579,10 +16579,10 @@
       "codigo": "uniplus.selecao.banca.forma_da_substituta_invalida",
       "requisitos": [],
       "oQueAconteceu": [
-        "O pedido de substituição deve indicar a pessoa substituta de uma só forma: a designação de suplente já registrada ou os dados de um suplente novo da portaria. Foram informadas as duas formas ou nenhuma delas."
+        "O pedido de substituição deve indicar a pessoa substituta de uma só forma: a designação de suplente já registrada ou a pessoa da portaria que não está na banca. Foram informadas as duas formas ou nenhuma delas."
       ],
       "comoResolver": [
-        "Informe apenas uma das formas: a designação de suplente já registrada ou os dados do suplente novo."
+        "Informe apenas uma das formas: a designação de suplente já registrada ou a pessoa da portaria."
       ],
       "ondeAparece": [
         "Ao registrar a substituição na banca"
@@ -16656,20 +16656,6 @@
       ],
       "ondeAparece": [
         "- Definição do cronograma de fases do processo seletivo\n- Gravação das bancas da fase e da etapa"
-      ]
-    },
-    {
-      "codigo": "uniplus.selecao.banca.identificacao_da_pessoa_invalida",
-      "requisitos": [],
-      "oQueAconteceu": [
-        "O emissor ou a conta da pessoa está em branco, passa de 255 caracteres ou tem caractere inválido."
-      ],
-      "comoResolver": [
-        "Informe o emissor e a conta da pessoa com até 255 caracteres, sem caracteres de controle."
-      ],
-      "ondeAparece": [
-        "Ao incluir uma pessoa na composição da banca",
-        "Ao registrar a substituição na banca"
       ]
     },
     {
@@ -17034,20 +17020,6 @@
       ]
     },
     {
-      "codigo": "uniplus.selecao.banca.portaria_invalida",
-      "requisitos": [],
-      "oQueAconteceu": [
-        "O número da portaria está vazio, tem mais de 60 caracteres ou contém caractere inválido. O número é conferido sem diferenciar maiúsculas de minúsculas e sem espaços repetidos, e a mesma portaria vale para as bancas do mesmo processo seletivo."
-      ],
-      "comoResolver": [
-        "Informe o número completo da portaria, com 1 a 60 caracteres."
-      ],
-      "ondeAparece": [
-        "Ao confirmar a composição da banca",
-        "Ao registrar a substituição na banca"
-      ]
-    },
-    {
       "codigo": "uniplus.selecao.banca.presidencia_fora_do_declarado",
       "requisitos": [
         "UNI-REQ-0276"
@@ -17265,11 +17237,11 @@
       "requisitos": [],
       "oQueAconteceu": [
         "Quando a pessoa substituída é titular e não é a presidência, a designação substituta deve ser a de um suplente da mesma banca, registrada e não revogada.",
-        "Também sai quando o pedido não informa a designação substituta nem os dados do suplente da portaria, ou informa os dois: informe só um deles."
+        "Também sai quando o pedido não informa a designação substituta nem a pessoa da portaria, ou informa as duas: informe só uma delas."
       ],
       "comoResolver": [
         "Escolha a designação de um suplente registrado e vigente da banca.",
-        "Informe a designação substituta, ou então os dados do suplente que só consta na portaria geral."
+        "Informe a designação substituta, ou então a pessoa da portaria."
       ],
       "ondeAparece": [
         "Ao registrar a substituição na banca"
@@ -29482,6 +29454,419 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.portaria.analise_em_uso",
+      "requisitos": [
+        "UNI-REQ-0650"
+      ],
+      "oQueAconteceu": [
+        "A análise que sairia tem pessoas da portaria em banca, ou tem pessoas e a portaria não fica com outra análise da mesma unidade."
+      ],
+      "comoResolver": [
+        "Mantenha a análise na portaria, ou antes retire as pessoas dela."
+      ],
+      "ondeAparece": [
+        "Ao alterar a portaria de designação das bancas"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.portaria.analise_invalida",
+      "requisitos": [
+        "UNI-REQ-0650"
+      ],
+      "oQueAconteceu": [
+        "A lista de análises está vazia, repete uma análise ou traz uma que não consta na versão publicada vigente do processo."
+      ],
+      "comoResolver": [
+        "Escolha ao menos uma análise do processo, sem repetir."
+      ],
+      "ondeAparece": [
+        "Ao cadastrar ou alterar a portaria de designação das bancas"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.portaria.armazenamento_dos_termos_indisponivel",
+      "requisitos": [
+        "UNI-REQ-0650"
+      ],
+      "oQueAconteceu": [
+        "O envio e a leitura do termo assinado estão indisponíveis neste momento."
+      ],
+      "comoResolver": [
+        "Tente mais tarde."
+      ],
+      "ondeAparece": [
+        "Ao iniciar o envio ou abrir o termo de uma pessoa da portaria"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.portaria.conta_sem_email_institucional",
+      "requisitos": [
+        "UNI-REQ-0650"
+      ],
+      "oQueAconteceu": [
+        "A conta da pessoa não tem e-mail institucional e por isso não recebe perfil no Uni+. A resposta não mostra o e-mail da conta."
+      ],
+      "comoResolver": [
+        "Peça à pessoa que use uma conta com o e-mail institucional."
+      ],
+      "ondeAparece": [
+        "Ao consultar a conta pelo CPF ou incluir a pessoa na portaria"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.portaria.data_invalida",
+      "requisitos": [
+        "UNI-REQ-0650"
+      ],
+      "oQueAconteceu": [
+        "A data da portaria não foi informada ou é posterior ao dia de hoje."
+      ],
+      "comoResolver": [
+        "Informe a data que consta na portaria."
+      ],
+      "ondeAparece": [
+        "Ao cadastrar ou alterar a portaria de designação das bancas"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.portaria.desatualizada",
+      "requisitos": [
+        "UNI-REQ-0650"
+      ],
+      "oQueAconteceu": [
+        "A portaria mudou depois da leitura que o pedido informa."
+      ],
+      "comoResolver": [
+        "Leia a portaria de novo, confira o que mudou e repita a alteração."
+      ],
+      "ondeAparece": [
+        "Ao alterar a portaria de designação das bancas"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.portaria.designacao_sem_portaria",
+      "requisitos": [
+        "UNI-REQ-0650"
+      ],
+      "oQueAconteceu": [
+        "Há integrante em montagem registrado sem portaria."
+      ],
+      "comoResolver": [
+        "Retire o integrante da composição e inclua-o de novo com a pessoa da portaria."
+      ],
+      "ondeAparece": [
+        "Ao confirmar a composição da banca"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.portaria.email_de_contato_invalido",
+      "requisitos": [
+        "UNI-REQ-0650"
+      ],
+      "oQueAconteceu": [
+        "O e-mail de contato não foi informado ou não é um e-mail válido."
+      ],
+      "comoResolver": [
+        "Informe um e-mail válido. Ele não muda o e-mail da conta da pessoa."
+      ],
+      "ondeAparece": [
+        "Ao incluir uma pessoa na portaria ou alterar o contato dela"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.portaria.nao_encontrada",
+      "requisitos": [
+        "UNI-REQ-0650"
+      ],
+      "oQueAconteceu": [
+        "A portaria não existe no processo, ou se aplica somente a análises de outra unidade."
+      ],
+      "comoResolver": [
+        "Confira a lista de portarias do processo. Portaria de outra unidade é tratada por quem cuida das bancas dela."
+      ],
+      "ondeAparece": [
+        "Ao abrir ou alterar a portaria de designação das bancas"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.portaria.nao_se_aplica_a_analise",
+      "requisitos": [
+        "UNI-REQ-0650"
+      ],
+      "oQueAconteceu": [
+        "A portaria em que a pessoa consta não se aplica à análise desta banca."
+      ],
+      "comoResolver": [
+        "Acrescente a análise à portaria, ou escolha uma pessoa de outra portaria."
+      ],
+      "ondeAparece": [
+        "Ao incluir uma pessoa da portaria na banca ou registrar uma substituição",
+        "Ao incluir uma pessoa na portaria de designação das bancas"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.portaria.numero_e_data_nao_mudam",
+      "requisitos": [
+        "UNI-REQ-0650"
+      ],
+      "oQueAconteceu": [
+        "Já há uma banca confirmada com esta portaria, e por isso o número e a data dela não mudam. As análises continuam podendo ser acrescentadas."
+      ],
+      "comoResolver": [
+        "Mantenha o número e a data. Se forem de outro ato, cadastre outra portaria."
+      ],
+      "ondeAparece": [
+        "Ao alterar a portaria de designação das bancas"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.portaria.numero_invalido",
+      "requisitos": [
+        "UNI-REQ-0650"
+      ],
+      "oQueAconteceu": [
+        "O número da portaria está vazio, tem mais de 60 caracteres ou contém caractere inválido."
+      ],
+      "comoResolver": [
+        "Informe o número completo da portaria, com 1 a 60 caracteres."
+      ],
+      "ondeAparece": [
+        "Ao cadastrar ou alterar a portaria de designação das bancas"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.portaria.numero_repetido",
+      "requisitos": [
+        "UNI-REQ-0650"
+      ],
+      "oQueAconteceu": [
+        "Outra portaria do mesmo processo já usa este número. O número é conferido sem diferenciar maiúsculas de minúsculas e sem espaços repetidos."
+      ],
+      "comoResolver": [
+        "Use a portaria que já está cadastrada, ou confira o número."
+      ],
+      "ondeAparece": [
+        "Ao cadastrar ou alterar a portaria de designação das bancas"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.portaria.pessoa_em_banca_nao_encerrada",
+      "requisitos": [
+        "UNI-REQ-0650"
+      ],
+      "oQueAconteceu": [
+        "A pessoa não pode ser retirada da portaria enquanto está em uma banca que não foi encerrada. A recusa traz o nome de cada banca."
+      ],
+      "comoResolver": [
+        "Retire a pessoa da banca, ou espere o encerramento dela."
+      ],
+      "ondeAparece": [
+        "Ao retirar uma pessoa da portaria"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.portaria.pessoa_ja_consta",
+      "requisitos": [
+        "UNI-REQ-0650"
+      ],
+      "oQueAconteceu": [
+        "A pessoa já consta nesta portaria."
+      ],
+      "comoResolver": [
+        "Use o registro que já existe."
+      ],
+      "ondeAparece": [
+        "Ao incluir uma pessoa na portaria de designação das bancas"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.portaria.pessoa_nao_encontrada",
+      "requisitos": [
+        "UNI-REQ-0650"
+      ],
+      "oQueAconteceu": [
+        "A pessoa não consta nesta portaria, ou foi incluída por uma análise de outra unidade."
+      ],
+      "comoResolver": [
+        "Confira as pessoas da portaria."
+      ],
+      "ondeAparece": [
+        "Ao incluir uma pessoa da portaria na banca ou registrar uma substituição",
+        "Ao consultar ou alterar uma pessoa da portaria"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.portaria.pessoa_nao_escolhida",
+      "requisitos": [
+        "UNI-REQ-0650"
+      ],
+      "oQueAconteceu": [
+        "O pedido não informa qual pessoa da portaria entra na banca."
+      ],
+      "comoResolver": [
+        "Escolha a pessoa na portaria."
+      ],
+      "ondeAparece": [
+        "Ao incluir uma pessoa da portaria na banca"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.portaria.pessoa_retirada",
+      "requisitos": [
+        "UNI-REQ-0650"
+      ],
+      "oQueAconteceu": [
+        "A pessoa foi retirada desta portaria."
+      ],
+      "comoResolver": [
+        "Para designá-la de novo, inclua a pessoa outra vez na portaria."
+      ],
+      "ondeAparece": [
+        "Ao incluir uma pessoa da portaria na banca ou registrar uma substituição",
+        "Ao alterar uma pessoa da portaria"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.portaria.pessoa_sem_conta",
+      "requisitos": [
+        "UNI-REQ-0650",
+        "UNI-REQ-0676"
+      ],
+      "oQueAconteceu": [
+        "O CPF informado não tem uma conta ativa e única no Uni+. A resposta não traz o CPF."
+      ],
+      "comoResolver": [
+        "Peça à pessoa que acesse o Uni+ e tente novamente. Se ela já acessou e a conta continuar indisponível, procure o suporte institucional."
+      ],
+      "ondeAparece": [
+        "Ao consultar a conta pelo CPF ou incluir a pessoa na portaria"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.portaria.revisao_nao_informada",
+      "requisitos": [
+        "UNI-REQ-0650"
+      ],
+      "oQueAconteceu": [
+        "O pedido de alteração não diz qual versão da portaria foi lida."
+      ],
+      "comoResolver": [
+        "Leia a portaria e envie o valor do cabeçalho `ETag` em `If-Match`."
+      ],
+      "ondeAparece": [
+        "Ao alterar a portaria de designação das bancas"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.portaria.telefone_invalido",
+      "requisitos": [
+        "UNI-REQ-0650"
+      ],
+      "oQueAconteceu": [
+        "O telefone de contato não foi informado ou não é um telefone válido."
+      ],
+      "comoResolver": [
+        "Informe o telefone com o DDD."
+      ],
+      "ondeAparece": [
+        "Ao incluir uma pessoa na portaria ou alterar o contato dela"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.portaria.termo_ausente",
+      "requisitos": [
+        "UNI-REQ-0650"
+      ],
+      "oQueAconteceu": [
+        "A pessoa consta na portaria sem o termo de confidencialidade."
+      ],
+      "comoResolver": [
+        "Anexe o termo assinado na portaria antes de designá-la."
+      ],
+      "ondeAparece": [
+        "Ao incluir uma pessoa da portaria na banca ou registrar uma substituição",
+        "Ao abrir o termo de uma pessoa da portaria"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.portaria.termo_em_verificacao",
+      "requisitos": [
+        "UNI-REQ-0650"
+      ],
+      "oQueAconteceu": [
+        "O arquivo do termo da pessoa ainda está em verificação."
+      ],
+      "comoResolver": [
+        "Espere o resultado e tente de novo."
+      ],
+      "ondeAparece": [
+        "Ao incluir uma pessoa da portaria na banca ou registrar uma substituição",
+        "Ao abrir o termo de uma pessoa da portaria"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.portaria.termo_invalido",
+      "requisitos": [
+        "UNI-REQ-0650"
+      ],
+      "oQueAconteceu": [
+        "O arquivo não pode ser usado: o envio é de outra portaria, já foi usado, expirou, não confere com o informado ou o tamanho está fora do limite de 20 MB."
+      ],
+      "comoResolver": [
+        "Envie o arquivo de novo."
+      ],
+      "ondeAparece": [
+        "Ao pedir o endereço de envio do termo",
+        "Ao incluir uma pessoa na portaria ou trocar o termo dela"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.portaria.termo_nao_substituivel",
+      "requisitos": [
+        "UNI-REQ-0650"
+      ],
+      "oQueAconteceu": [
+        "O termo da pessoa está em verificação ou já foi verificado."
+      ],
+      "comoResolver": [
+        "Espere o resultado da verificação. Para trocar um termo já verificado, retire a pessoa e inclua-a de novo."
+      ],
+      "ondeAparece": [
+        "Ao trocar o termo de uma pessoa da portaria"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.portaria.termo_obrigatorio",
+      "requisitos": [
+        "UNI-REQ-0650"
+      ],
+      "oQueAconteceu": [
+        "Não veio o PDF do termo de confidencialidade assinado, e a pessoa não tem um termo verificado que sirva a esta portaria."
+      ],
+      "comoResolver": [
+        "Anexe o termo assinado pela pessoa no gov.br."
+      ],
+      "ondeAparece": [
+        "Ao incluir uma pessoa na portaria de designação das bancas"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.portaria.termo_recusado",
+      "requisitos": [
+        "UNI-REQ-0650"
+      ],
+      "oQueAconteceu": [
+        "O arquivo do termo da pessoa foi recusado na verificação."
+      ],
+      "comoResolver": [
+        "Anexe outro arquivo na portaria."
+      ],
+      "ondeAparece": [
+        "Ao incluir uma pessoa da portaria na banca ou registrar uma substituição",
+        "Ao abrir o termo de uma pessoa da portaria"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.prazo_de_emissao.detalhes_sem_prazo",
       "requisitos": [],
       "oQueAconteceu": [
@@ -35223,6 +35608,21 @@
       ],
       "comoResolver": [
         "Desfaça a designação antes de retirar a banca, ou mantenha a banca no documento."
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.retificacao.banca_com_pessoas_na_portaria_nao_sai",
+      "requisitos": [
+        "UNI-REQ-0650"
+      ],
+      "oQueAconteceu": [
+        "A banca que sairia identifica uma análise com pessoas numa portaria, e a portaria não se aplica a outra análise da mesma unidade. O texto da recusa traz o número da portaria."
+      ],
+      "comoResolver": [
+        "Mantenha a banca, ou antes acrescente à portaria outra análise da mesma unidade ou retire as pessoas dela."
+      ],
+      "ondeAparece": [
+        "Ao retificar o processo seletivo"
       ]
     },
     {

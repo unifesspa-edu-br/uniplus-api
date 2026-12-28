@@ -5137,11 +5137,6 @@
       "titulo": "Duas bancas da mesma fase ou etapa têm o mesmo identificador"
     },
     {
-      "codigo": "uniplus.selecao.banca.identificacao_da_pessoa_invalida",
-      "status": 422,
-      "titulo": "A identificação da pessoa é inválida"
-    },
-    {
       "codigo": "uniplus.selecao.banca.impedida_por_inscricao_no_processo",
       "status": 422,
       "titulo": "A pessoa tem inscrição enviada no processo"
@@ -5250,11 +5245,6 @@
       "codigo": "uniplus.selecao.banca.pessoa_repetida_na_composicao",
       "status": 422,
       "titulo": "A pessoa já consta na composição"
-    },
-    {
-      "codigo": "uniplus.selecao.banca.portaria_invalida",
-      "status": 422,
-      "titulo": "O número da portaria é inválido"
     },
     {
       "codigo": "uniplus.selecao.banca.presidencia_fora_do_declarado",
@@ -8867,6 +8857,141 @@
       "titulo": "Texto do pedido inválido"
     },
     {
+      "codigo": "uniplus.selecao.portaria.analise_em_uso",
+      "status": 422,
+      "titulo": "A análise está em uso na portaria"
+    },
+    {
+      "codigo": "uniplus.selecao.portaria.analise_invalida",
+      "status": 422,
+      "titulo": "As análises da portaria são inválidas"
+    },
+    {
+      "codigo": "uniplus.selecao.portaria.armazenamento_dos_termos_indisponivel",
+      "status": 503,
+      "titulo": "Envio e leitura do termo indisponíveis"
+    },
+    {
+      "codigo": "uniplus.selecao.portaria.conta_sem_email_institucional",
+      "status": 422,
+      "titulo": "A conta não tem e-mail institucional"
+    },
+    {
+      "codigo": "uniplus.selecao.portaria.data_invalida",
+      "status": 422,
+      "titulo": "A data da portaria é inválida"
+    },
+    {
+      "codigo": "uniplus.selecao.portaria.desatualizada",
+      "status": 412,
+      "titulo": "A portaria mudou depois da leitura"
+    },
+    {
+      "codigo": "uniplus.selecao.portaria.designacao_sem_portaria",
+      "status": 422,
+      "titulo": "Integrante sem portaria"
+    },
+    {
+      "codigo": "uniplus.selecao.portaria.email_de_contato_invalido",
+      "status": 422,
+      "titulo": "O e-mail de contato é inválido"
+    },
+    {
+      "codigo": "uniplus.selecao.portaria.nao_encontrada",
+      "status": 404,
+      "titulo": "A portaria não foi encontrada"
+    },
+    {
+      "codigo": "uniplus.selecao.portaria.nao_se_aplica_a_analise",
+      "status": 422,
+      "titulo": "A portaria não se aplica à análise da banca"
+    },
+    {
+      "codigo": "uniplus.selecao.portaria.numero_e_data_nao_mudam",
+      "status": 422,
+      "titulo": "O número e a data da portaria não mudam mais"
+    },
+    {
+      "codigo": "uniplus.selecao.portaria.numero_invalido",
+      "status": 422,
+      "titulo": "O número da portaria é inválido"
+    },
+    {
+      "codigo": "uniplus.selecao.portaria.numero_repetido",
+      "status": 422,
+      "titulo": "O número da portaria já existe no processo"
+    },
+    {
+      "codigo": "uniplus.selecao.portaria.pessoa_em_banca_nao_encerrada",
+      "status": 422,
+      "titulo": "A pessoa está em banca não encerrada"
+    },
+    {
+      "codigo": "uniplus.selecao.portaria.pessoa_ja_consta",
+      "status": 422,
+      "titulo": "A pessoa já consta na portaria"
+    },
+    {
+      "codigo": "uniplus.selecao.portaria.pessoa_nao_encontrada",
+      "status": 404,
+      "titulo": "A pessoa não consta na portaria"
+    },
+    {
+      "codigo": "uniplus.selecao.portaria.pessoa_nao_escolhida",
+      "status": 422,
+      "titulo": "Escolha a pessoa na portaria"
+    },
+    {
+      "codigo": "uniplus.selecao.portaria.pessoa_retirada",
+      "status": 422,
+      "titulo": "A pessoa foi retirada da portaria"
+    },
+    {
+      "codigo": "uniplus.selecao.portaria.pessoa_sem_conta",
+      "status": 422,
+      "titulo": "O CPF não tem conta"
+    },
+    {
+      "codigo": "uniplus.selecao.portaria.revisao_nao_informada",
+      "status": 428,
+      "titulo": "Falta informar a versão lida da portaria"
+    },
+    {
+      "codigo": "uniplus.selecao.portaria.telefone_invalido",
+      "status": 422,
+      "titulo": "O telefone de contato é inválido"
+    },
+    {
+      "codigo": "uniplus.selecao.portaria.termo_ausente",
+      "status": 422,
+      "titulo": "Falta o termo assinado da pessoa"
+    },
+    {
+      "codigo": "uniplus.selecao.portaria.termo_em_verificacao",
+      "status": 422,
+      "titulo": "O termo ainda está em verificação"
+    },
+    {
+      "codigo": "uniplus.selecao.portaria.termo_invalido",
+      "status": 422,
+      "titulo": "O termo enviado não serve"
+    },
+    {
+      "codigo": "uniplus.selecao.portaria.termo_nao_substituivel",
+      "status": 422,
+      "titulo": "O termo não pode ser trocado"
+    },
+    {
+      "codigo": "uniplus.selecao.portaria.termo_obrigatorio",
+      "status": 422,
+      "titulo": "Falta o termo assinado"
+    },
+    {
+      "codigo": "uniplus.selecao.portaria.termo_recusado",
+      "status": 422,
+      "titulo": "O termo foi recusado"
+    },
+    {
       "codigo": "uniplus.selecao.prazo_de_emissao.detalhes_sem_prazo",
       "status": 422,
       "titulo": "Detalhes informados sem prazo de emissão"
@@ -10615,6 +10740,11 @@
       "codigo": "uniplus.selecao.retificacao.banca_com_designacao_nao_sai",
       "status": 422,
       "titulo": "A banca tem designação de pessoa e não pode ser retirada."
+    },
+    {
+      "codigo": "uniplus.selecao.retificacao.banca_com_pessoas_na_portaria_nao_sai",
+      "status": 422,
+      "titulo": "A análise da banca tem pessoas numa portaria, e a banca não pode ser retirada."
     },
     {
       "codigo": "uniplus.selecao.retificacao.banca_nova_em_fase_concluida",
