@@ -130,6 +130,16 @@ internal sealed class JulgamentosDeRecursoRepository(
         ComDadosParaEncaminhar(context.JulgamentosDeRecurso.AsTracking())
             .SingleOrDefaultAsync(julgamento => julgamento.ProcessoSeletivoId == processoSeletivoId && julgamento.Id == julgamentoId, cancellationToken);
 
+    public async Task<IReadOnlyList<JulgamentoDeRecurso>> ListarParaEncaminharAsync(
+        Guid processoSeletivoId, IReadOnlyCollection<Guid> julgamentoIds, CancellationToken cancellationToken = default)
+    {
+        if (julgamentoIds.Count == 0) { return []; }
+        return await ComDadosParaEncaminhar(context.JulgamentosDeRecurso.AsNoTracking())
+            .Where(julgamento => julgamento.ProcessoSeletivoId == processoSeletivoId && julgamentoIds.Contains(julgamento.Id))
+            .Where(static julgamento => julgamento.Decisao == null && !julgamento.Encaminhamentos.Any())
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+    }
+
     private static IQueryable<JulgamentoDeRecurso> ComDadosParaEncaminhar(IQueryable<JulgamentoDeRecurso> julgamentos) =>
         julgamentos.Include(static julgamento => julgamento.Recursos)
             .Include(static julgamento => julgamento.Encaminhamentos)
