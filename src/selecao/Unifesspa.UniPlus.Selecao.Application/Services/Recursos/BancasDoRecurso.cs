@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services.Recursos;
 
+using Unifesspa.UniPlus.Ingresso.Contracts;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -16,6 +17,9 @@ public sealed record BancasDoRecurso(Guid VersaoConfiguracaoId, IReadOnlyList<Ba
 {
     /// <summary>A configuração da versão da convocação.</summary>
     public required ConfiguracaoPublicada Configuracao { get; init; }
+
+    /// <summary>A modalidade em que a pessoa foi convocada.</summary>
+    public GrupoDeVagasDeOrigemView? GrupoDeVagasDaConvocacao { get; init; }
 
     /// <summary>Se todas são dedicadas a julgar recurso em 1ª instância.</summary>
     internal bool Dedicadas => QueAtendem.Count > 0 && QueAtendem.All(static banca => banca.Tipo.JulgaAPrimeiraInstancia);
