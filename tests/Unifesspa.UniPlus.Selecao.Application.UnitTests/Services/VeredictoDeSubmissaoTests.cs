@@ -21,9 +21,8 @@ using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.ApoioDoVer
 /// O resultado da submissão considera: a ausência de resposta a um item obrigatório, um
 /// impedimento, um grupo fora do mínimo/máximo ou sem o candidato, e um termo obrigatório não
 /// aceito (ou aceito com versão/hash diferente) recusam a submissão — nada disso é tolerado no
-/// rascunho. Cada teste constrói a <see cref="AvaliacaoFormulario"/> diretamente, sem passar pelo
-/// avaliador real: o que se prova aqui é SÓ a regra de aceitação/recusa sobre uma avaliação já
-/// pronta, não a avaliação em si (coberta à parte, em <c>AvaliadorFormularioTests</c>).
+/// rascunho. Os testes de grupo vazio, incompleto e completo usam o avaliador de formulário;
+/// os demais verificam o resultado da submissão sobre uma avaliação pronta.
 /// </summary>
 public sealed class VeredictoDeSubmissaoTests
 {
@@ -184,6 +183,82 @@ public sealed class VeredictoDeSubmissaoTests
 
         recusas.Should().Contain(r => r.Field == "COMPOSICAO_FAMILIAR" && r.Error.Code == "Inscricao.GrupoContagemInvalida");
         recusas.Should().Contain(r => r.Field == "COMPOSICAO_FAMILIAR" && r.Error.Code == "Inscricao.GrupoCandidatoAusente");
+    }
+
+    [Fact]
+    public void Avaliar_GrupoObrigatorioSemItens_InformaAusencia()
+    {
+        AvaliacaoFormulario avaliacao = AvaliarGrupo(null);
+
+        IReadOnlyList<FieldError> recusas = VeredictoDeSubmissao.Avaliar(avaliacao, SemTermos, SemAceites, DiaDoEnvio);
+
+        avaliacao.Grupos.Single().Estado.Should().Be(EstadoDado.Indeterminado);
+        recusas.Select(static r => (r.Field, r.Error.Code, r.Error.Message)).Should().Equal(
+            ("GRUPO", "Inscricao.ItemObrigatorioAusente", "O grupo 'GRUPO' é obrigatório e ainda não tem ninguém informado."));
+    }
+
+    [Fact]
+    public void Avaliar_GrupoObrigatorioComItemIncompleto_InformaPendencia()
+    {
+        AvaliacaoFormulario avaliacao = AvaliarGrupo([new OcorrenciaRespondida("1", new Dictionary<string, JsonElement>(StringComparer.Ordinal))]);
+
+        IReadOnlyList<FieldError> recusas = VeredictoDeSubmissao.Avaliar(avaliacao, SemTermos, SemAceites, DiaDoEnvio);
+
+        avaliacao.Grupos.Single().Estado.Should().Be(EstadoDado.Indeterminado);
+        recusas.Select(static r => (r.Field, r.Error.Code, r.Error.Message)).Should().Equal(
+            ("GRUPO", "Inscricao.ItemObrigatorioAusente", "Há pessoa com informação pendente no grupo 'GRUPO'."),
+            ("GRUPO.1.CAMPO", "Inscricao.ItemObrigatorioAusente", "O item 'CAMPO' é obrigatório e está sem resposta."));
+    }
+
+    [Fact]
+    public void Avaliar_GrupoObrigatorioComContagemInvalidaEItemCompleto_InformaGrupoIncompleto()
+    {
+        AvaliacaoOcorrencia item = new("1", [], SemValor(), EstadoDado.Resolvido);
+        AvaliacaoGrupo grupo = new("GRUPO", "DADOS", Ternario.Verdadeiro, Ternario.Verdadeiro, EstadoDado.Indeterminado, false, true, [item]);
+        AvaliacaoFormulario avaliacao = AvaliacaoCom(SemValor(), grupos: [grupo]);
+
+        IReadOnlyList<FieldError> recusas = VeredictoDeSubmissao.Avaliar(avaliacao, SemTermos, SemAceites, DiaDoEnvio);
+
+        recusas.Select(static r => (r.Field, r.Error.Code, r.Error.Message)).Should().Equal(
+            ("GRUPO", "Inscricao.GrupoContagemInvalida", "O número de ocorrências do grupo não respeita o mínimo ou o máximo exigido."),
+            ("GRUPO", "Inscricao.ItemObrigatorioAusente", "O grupo 'GRUPO' é obrigatório e está incompleto."));
+    }
+
+    [Fact]
+    public void Avaliar_GrupoComItemIncompletoSemPerguntaObrigatoria_InformaPendencia()
+    {
+        AvaliacaoItem pergunta = new("CAMPO", "DADOS", Ternario.Indeterminado, Ternario.Indeterminado, [], Ternario.Falso);
+        AvaliacaoOcorrencia item = new("1", [pergunta], SemValor("CAMPO"), EstadoDado.Indeterminado);
+        AvaliacaoGrupo grupo = new("GRUPO", "DADOS", Ternario.Verdadeiro, Ternario.Verdadeiro, EstadoDado.Indeterminado, true, true, [item]);
+        AvaliacaoFormulario avaliacao = AvaliacaoCom(SemValor(), grupos: [grupo]);
+
+        IReadOnlyList<FieldError> recusas = VeredictoDeSubmissao.Avaliar(avaliacao, SemTermos, SemAceites, DiaDoEnvio);
+
+        recusas.Select(static r => (r.Field, r.Error.Code, r.Error.Message)).Should().Equal(
+            ("GRUPO", "Inscricao.ItemObrigatorioAusente", "Há pessoa com informação pendente no grupo 'GRUPO'."));
+    }
+
+    [Fact]
+    public void Avaliar_GrupoObrigatorioCompleto_NaoRecusaGrupo()
+    {
+        Dictionary<string, JsonElement> respostas = new(StringComparer.Ordinal) { ["CAMPO"] = JsonSerializer.SerializeToElement("Resposta") };
+        AvaliacaoFormulario avaliacao = AvaliarGrupo([new OcorrenciaRespondida("1", respostas)]);
+
+        IReadOnlyList<FieldError> recusas = VeredictoDeSubmissao.Avaliar(avaliacao, SemTermos, SemAceites, DiaDoEnvio);
+
+        avaliacao.Grupos.Single().Estado.Should().Be(EstadoDado.Resolvido);
+        recusas.Should().BeEmpty();
+    }
+
+    private static AvaliacaoFormulario AvaliarGrupo(IReadOnlyList<OcorrenciaRespondida>? ocorrencias)
+    {
+        DefinicaoItem item = new("CAMPO", null, Obrigatoriedade.Sempre, []);
+        DefinicaoGrupo grupo = new("GRUPO", null, Obrigatoriedade.Sempre, 0, null, [item], false);
+        DefinicaoFormulario formulario = new([new DefinicaoPagina("DADOS", null, [], [grupo])], [], []);
+        EntradaAvaliacaoFormulario entrada = EntradaAvaliacaoFormulario.SoComRespostas(new Dictionary<string, JsonElement>(StringComparer.Ordinal));
+        if (ocorrencias is not null)
+            entrada = entrada with { RespostasDosGrupos = new Dictionary<string, IReadOnlyList<OcorrenciaRespondida>>(StringComparer.Ordinal) { ["GRUPO"] = ocorrencias } };
+        return AvaliadorFormulario.Avaliar(formulario, entrada);
     }
 
     [Fact(DisplayName = "Item obrigatório sem resposta dentro de uma ocorrência de grupo também recusa")]
