@@ -31,6 +31,7 @@ internal sealed class RecursoSemBancaPeloEndpoint(
 {
     internal Guid ProcessoId => processo.ProcessoId;
     internal Guid JulgamentoId => julgamento.Id;
+    internal JulgamentoDeRecurso Julgamento => julgamento;
     internal Guid VersaoDaChamadaId => processo.VersaoId;
     // As bancas só de recurso julgam no lugar das que avaliaram.
     internal Guid BancaId => formas.BancaDeRecursos;
