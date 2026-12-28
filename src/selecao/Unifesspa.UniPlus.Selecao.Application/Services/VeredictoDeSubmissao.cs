@@ -92,8 +92,14 @@ public static class VeredictoDeSubmissao
         if (!grupo.OcorrenciaDoCandidatoValida)
             yield return Independente(Recusa(grupo.Codigo, InscricaoErrorCodes.GrupoCandidatoAusente, "O grupo inclui o candidato, mas nenhuma ocorrência o representa."));
         if (grupo.Obrigatorio == Ternario.Verdadeiro && grupo.Estado == EstadoDado.Indeterminado)
-            yield return Independente(Recusa(grupo.Codigo, InscricaoErrorCodes.ItemObrigatorioAusente, $"O grupo '{grupo.Codigo}' é obrigatório e não tem ocorrência nenhuma."));
+            yield return Independente(Recusa(grupo.Codigo, InscricaoErrorCodes.ItemObrigatorioAusente, MensagemDoGrupoIncompleto(grupo)));
     }
+
+    private static string MensagemDoGrupoIncompleto(AvaliacaoGrupo grupo) => grupo.Ocorrencias.Count == 0
+        ? $"O grupo '{grupo.Codigo}' é obrigatório e ainda não tem ninguém informado."
+        : grupo.Ocorrencias.Any(static ocorrencia => ocorrencia.Estado != EstadoDado.Resolvido)
+            ? $"Há pessoa com informação pendente no grupo '{grupo.Codigo}'."
+            : $"O grupo '{grupo.Codigo}' é obrigatório e está incompleto.";
 
     private static IEnumerable<RecusaDaSubmissao> RecusasDasOcorrencias(
         AvaliacaoGrupo grupo, DateOnly diaDoEnvio, ClassificadorDoGeo classificador)

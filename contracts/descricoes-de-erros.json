@@ -26186,7 +26186,7 @@
         "UNI-REQ-0145"
       ],
       "oQueAconteceu": [
-        "Para enviar a inscrição, todo campo que aparece para o candidato e é\nobrigatório precisa ter resposta, e todo grupo obrigatório precisa ter ao\nmenos uma ocorrência (UNI-REQ-0023, UNI-REQ-0145). Se o campo é obrigatório\ndepende das respostas anteriores. A recusa indica cada campo sem resposta, e\ntodas vêm juntas com as demais recusas do envio. O rascunho pode ser salvo com\ncampos em branco; a recusa vem no envio.",
+        "Para enviar a inscrição, todo campo que aparece para o candidato e é\nobrigatório precisa ter resposta, e todo grupo obrigatório precisa ter ao\nmenos uma pessoa informada (UNI-REQ-0023, UNI-REQ-0145). A recusa do grupo\nindica se ainda não há ninguém informado ou se há pessoa com informação\npendente. Se o campo é obrigatório depende das respostas anteriores. A recusa\nindica cada campo sem resposta, e todas vêm juntas com as demais recusas do\nenvio. O rascunho pode ser salvo com campos em branco; a recusa vem no envio.",
         "O mesmo vale no envio do formulário de uma convocação, para o que esse formulário e a fase da chamada pedem, dentro do prazo de envio da convocação."
       ],
       "comoResolver": [
