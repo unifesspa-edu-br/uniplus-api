@@ -24,7 +24,7 @@ internal static class HostDaConsultaDosPareceresDeTeste
     internal static WebApplicationFactory<HostAssemblyMarker> Criar(CascadingFixture fixture) =>
         fixture.Factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(servicos =>
         {
-            servicos.AddSingleton<ContagemDeLeituras>();
+            servicos.AdicionarServicoDeTeste(ServiceDescriptor.Singleton<ContagemDeLeituras, ContagemDeLeituras>());
             servicos.TrocarServicoDeTeste(ServiceDescriptor.Scoped<IRegistroCodecsEnvelope>(
                 static escopo => new CodecPeloEnem(escopo.GetRequiredService<ContagemDeLeituras>())));
             servicos.ConfigureWolverine(static opcoes =>
