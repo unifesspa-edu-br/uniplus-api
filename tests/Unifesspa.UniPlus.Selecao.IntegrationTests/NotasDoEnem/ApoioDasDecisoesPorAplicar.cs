@@ -19,8 +19,18 @@ using static Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem.ApoioDoCalcu
 
 internal static class ApoioDasDecisoesPorAplicar
 {
+    internal const string CalculoDefasado = "uniplus.selecao.classificacao.calculo_defasado";
+
     internal static string Rota(Cenario cenario) =>
         $"{RotaDosCalculos(cenario)}/decisoes-de-recurso-por-aplicar";
+
+    internal static async Task<string?[]> ImpedimentosDoDefinitivoAsync(WebApplicationFactory<HostAssemblyMarker> host, Cenario cenario)
+    {
+        string rota = $"/api/selecao/processos-seletivos/{cenario.Processo.ProcessoId}/produtos-previstos/{HostComCalculoDeTeste.Definitivo.Id}/impedimentos-da-publicacao";
+        JsonElement resposta = await CorpoAsync(await ConsultarAsync(host, rota), HttpStatusCode.OK);
+        return [.. resposta.GetProperty("impedimentosDaPrimeiraPublicacao").EnumerateArray()
+            .Select(static impedimento => impedimento.GetProperty("codigo").GetString())];
+    }
 
     internal static async Task<JsonElement> ListarAsync(WebApplicationFactory<HostAssemblyMarker> host, Cenario cenario) =>
         await CorpoAsync(await ConsultarAsync(host, Rota(cenario)), HttpStatusCode.OK);

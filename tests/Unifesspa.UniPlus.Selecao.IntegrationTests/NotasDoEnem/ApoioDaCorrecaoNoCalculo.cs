@@ -23,15 +23,18 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Events;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos.Julgamento;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.DocumentosDoResultado;
 
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem.ApoioDaImportacaoDeNotasDeTeste;
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem.ApoioDoCalculoPelaRota;
 
 internal static class ApoioDaCorrecaoNoCalculo
 {
-    internal static async Task<Guid> PublicarPreliminarAsync(CascadingFixture fixture, WebApplicationFactory<HostAssemblyMarker> host, Cenario cenario)
+    internal static async Task<Guid> PublicarPreliminarAsync(CascadingFixture fixture, WebApplicationFactory<HostAssemblyMarker> host, Cenario cenario,
+        bool comPareceres = false)
     {
-        await CorpoAsync(await PedirAsync(host, cenario), HttpStatusCode.Created);
+        JsonElement calculo = await CorpoAsync(await PedirAsync(host, cenario), HttpStatusCode.Created);
+        if (comPareceres) await DocumentoPelaRotaDeTeste.DarPareceresAsync(fixture, calculo.GetProperty("id").GetGuid());
         using HttpClient cliente = host.CreateClient();
         Guid documento = await PublicarAtoAvulsoEndpointTests.SemearDocumentoAsync(fixture.Factory, cenario.Processo.ProcessoId,
             TiposDeMidiaDeArquivo.Pdf, "lista-ficticia.pdf");
