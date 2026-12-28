@@ -38,6 +38,8 @@ public sealed class PromocaoNoMinioTests : IAsyncLifetime
     private const string Sha256 = "abc123";
 
     private readonly MinioContainerFixture _minioDeTeste;
+    private readonly string _enviosDosTermos = $"termos-envio-{Guid.NewGuid():N}";
+    private readonly string _arquivosDosTermos = $"termos-definitivo-{Guid.NewGuid():N}";
     private IMinioClient _minio = null!;
     private ArmazenamentoMinio _armazenamento = null!;
 
@@ -143,10 +145,26 @@ public sealed class PromocaoNoMinioTests : IAsyncLifetime
         { InicioEsperado = esperado };
     }
 
+    [Fact(DisplayName = "Sem os buckets dos termos, o documento da pessoa candidata é verificado e o termo falha")]
+    public async Task Verificar_SemBucketsDosTermos_VerificaDocumentoEIdentificaFalhaDoTermo()
+    {
+        (await _minio.BucketExistsAsync(new BucketExistsArgs().WithBucket(_enviosDosTermos))).Should().BeFalse();
+        (await _minio.BucketExistsAsync(new BucketExistsArgs().WithBucket(_arquivosDosTermos))).Should().BeFalse();
+        PedidoDeVerificacaoDeArquivo pedido = await PedidoDoEnvioAsync("%PDF-1.7\nconteudo", new(0, new string('a', 64)));
+        pedido = pedido with { InicioEsperado = null };
+        using MetricasDoVerificador metricas = new(TimeProvider.System);
+        VerificarArquivoHandler handler = Handler(metricas);
+        (await handler.Verificar(pedido, CancellationToken.None)).Veredicto.Should().Be(VeredictoDaVerificacao.Verificado);
+        (await _armazenamento.ConsultarDefinitivoAsync(pedido.ChaveDefinitiva, CancellationToken.None)).Should().NotBeNull();
+        Func<Task> verificarTermo = () => handler.Verificar(pedido with { Destino = DestinoDoResultado.TermosDaBanca }, CancellationToken.None);
+        (await verificarTermo.Should().ThrowAsync<ArmazenamentoException>()).Which.ToString().Should().Contain(_arquivosDosTermos);
+    }
+
     private VerificarArquivoHandler Handler(MetricasDoVerificador metricas) =>
         new(new ArmazenamentoMinioPorDestino(_minio, Options.Create(new VerificadorOptions
         {
-            Armazenamento = { BucketEnvios = BucketDosEnvios, BucketArquivos = BucketDosArquivos },
+            Armazenamento = { BucketEnvios = BucketDosEnvios, BucketArquivos = BucketDosArquivos,
+                BucketEnviosDosTermos = _enviosDosTermos, BucketArquivosDosTermos = _arquivosDosTermos },
         })), new ClamdQueAprova(), metricas, Options.Create(new VerificadorOptions()), NullLogger<VerificarArquivoHandler>.Instance);
 
     private static string ChaveNova(string prefixo) => $"{prefixo}/{Guid.NewGuid():N}";

@@ -17,6 +17,8 @@ data:
   Verificador__Armazenamento__UsarSsl: {{ .Values.minio.usarSsl | quote }}
   Verificador__Armazenamento__BucketEnvios: {{ required "minio.bucketEnvios e obrigatorio" .Values.minio.bucketEnvios | quote }}
   Verificador__Armazenamento__BucketArquivos: {{ required "minio.bucketArquivos e obrigatorio" .Values.minio.bucketArquivos | quote }}
+  Verificador__Armazenamento__BucketEnviosDosTermos: {{ required "minio.bucketEnviosDosTermos e obrigatorio" .Values.minio.bucketEnviosDosTermos | quote }}
+  Verificador__Armazenamento__BucketArquivosDosTermos: {{ required "minio.bucketArquivosDosTermos e obrigatorio" .Values.minio.bucketArquivosDosTermos | quote }}
   {{- if .Values.otel.endpoint }}
   OTEL_EXPORTER_OTLP_ENDPOINT: {{ .Values.otel.endpoint | quote }}
   {{- end }}

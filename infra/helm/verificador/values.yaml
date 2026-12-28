@@ -50,6 +50,9 @@ minio:
   usarSsl: false
   bucketEnvios: uniplus-candidato-envio
   bucketArquivos: uniplus-candidato-definitivo
+  # Termos assinados das bancas; os mesmos buckets de termosDaBanca no chart da API.
+  bucketEnviosDosTermos: uniplus-banca-termos-envio
+  bucketArquivosDosTermos: uniplus-banca-termos-definitivo
   # Secret com MINIO_ACCESS_KEY e MINIO_SECRET_KEY; com externalSecrets.enabled o chart o cria do Vault.
   secretName: ""
 

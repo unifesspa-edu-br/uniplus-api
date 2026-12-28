@@ -141,6 +141,9 @@ services:
         mc mb --ignore-existing local/uniplus-candidato-envio &&
         (mc ilm rule list local/uniplus-candidato-envio | grep -q . || mc ilm rule add --expire-days 1 local/uniplus-candidato-envio) &&
         mc mb --ignore-existing local/uniplus-candidato-definitivo &&
+        mc mb --ignore-existing local/uniplus-banca-termos-envio &&
+        (mc ilm rule list local/uniplus-banca-termos-envio | grep -q . || mc ilm rule add --expire-days 1 local/uniplus-banca-termos-envio) &&
+        mc mb --ignore-existing local/uniplus-banca-termos-definitivo &&
         mc mb --ignore-existing local/uniplus-acervo-publico &&
         mc anonymous set-json /politicas/acervo-publico.policy.json local/uniplus-acervo-publico
 
@@ -283,6 +286,8 @@ services:
       Verificador__Armazenamento__SecretKey: "${MINIO_ROOT_PASSWORD:?defina MINIO_ROOT_PASSWORD no docker/.env}"
       Verificador__Armazenamento__BucketEnvios: "uniplus-candidato-envio"
       Verificador__Armazenamento__BucketArquivos: "uniplus-candidato-definitivo"
+      Verificador__Armazenamento__BucketEnviosDosTermos: "uniplus-banca-termos-envio"
+      Verificador__Armazenamento__BucketArquivosDosTermos: "uniplus-banca-termos-definitivo"
       Verificador__RabbitMq__Uri: "amqp://${RABBITMQ_USER:-uniplus}:${RABBITMQ_PASSWORD:-uniplus_dev}@rabbitmq:5672"
     depends_on:
       clamd-verificador:

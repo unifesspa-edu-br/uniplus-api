@@ -68,7 +68,9 @@ public sealed class ValidadorDasOpcoes : IValidateOptions<VerificadorOptions>
             .Concat(FalhaSeVazio(armazenamento.AccessKey, "A chave de acesso do MinIO é obrigatória."))
             .Concat(FalhaSeVazio(armazenamento.SecretKey, "A chave secreta do MinIO é obrigatória."))
             .Concat(FalhaSeVazio(armazenamento.BucketEnvios, "O bucket de envio é obrigatório."))
-            .Concat(FalhaSeVazio(armazenamento.BucketArquivos, "O bucket definitivo é obrigatório."));
+            .Concat(FalhaSeVazio(armazenamento.BucketArquivos, "O bucket definitivo é obrigatório."))
+            .Concat(FalhaSeVazio(armazenamento.BucketEnviosDosTermos, "O bucket de envio dos termos das bancas é obrigatório."))
+            .Concat(FalhaSeVazio(armazenamento.BucketArquivosDosTermos, "O bucket definitivo dos termos das bancas é obrigatório."));
 
     private static IEnumerable<string> FalhasDoRabbitMq(RabbitMqOptions rabbit)
     {
