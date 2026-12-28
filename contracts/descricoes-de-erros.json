@@ -32704,6 +32704,36 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.recurso.analise_automatica",
+      "requisitos": [
+        "UNI-REQ-0651"
+      ],
+      "oQueAconteceu": [
+        "O sistema escolhe a banca deste recurso, e há banca que pode julgá-lo agora. Por isso, a indicação não foi aceita."
+      ],
+      "comoResolver": [
+        "Encaminhe o recurso, e o sistema escolhe a banca. Para a unidade passar a escolher, mude o modo de distribuição da análise para manual."
+      ],
+      "ondeAparece": [
+        "Indicação da banca do recurso (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/julgamentos-de-recurso/{julgamentoId}/indicacoes-de-banca`)"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.analise_manual",
+      "requisitos": [
+        "UNI-REQ-0651"
+      ],
+      "oQueAconteceu": [
+        "Nesta análise, é a unidade que escolhe a banca de cada pessoa, porque escolheu o modo manual ou ainda não definiu o modo de distribuição. O sistema não escolhe a banca do recurso."
+      ],
+      "comoResolver": [
+        "Indique a banca que vai julgar o recurso. Para o sistema passar a escolher, mude o modo de distribuição da análise para automático."
+      ],
+      "ondeAparece": [
+        "Encaminhamento do recurso à banca (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/julgamentos-de-recurso/{julgamentoId}/encaminhamentos`)"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.recurso.arquivo_em_verificacao",
       "requisitos": [
         "UNI-REQ-0633"
@@ -32759,6 +32789,37 @@
       "ondeAparece": [
         "Assunção do recurso por quem julga (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/assuncao`)",
         "Atribuição do recurso por quem conduz a banca (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/atribuicoes`)"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.banca_encerrada",
+      "requisitos": [
+        "UNI-REQ-0474"
+      ],
+      "oQueAconteceu": [
+        "A banca indicada foi encerrada pela unidade e não recebe mais recursos."
+      ],
+      "comoResolver": [
+        "Indique outra banca da mesma análise que esteja aberta."
+      ],
+      "ondeAparece": [
+        "Indicação da banca do recurso (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/julgamentos-de-recurso/{julgamentoId}/indicacoes-de-banca`)"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.banca_nao_apta",
+      "requisitos": [
+        "UNI-REQ-0474",
+        "UNI-REQ-0477"
+      ],
+      "oQueAconteceu": [
+        "A banca indicada não pode julgar este recurso. Ela pode ser de outra análise, não atender a modalidade da pessoa, estar sem todos os integrantes ou não poder julgar pelas regras do edital. O sistema não informa qual é o caso."
+      ],
+      "comoResolver": [
+        "Escolha entre as bancas que a relação dos recursos mostra como aptas a receber este recurso. Se nenhuma puder, confira a composição e a situação das bancas da análise."
+      ],
+      "ondeAparece": [
+        "Indicação da banca do recurso (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/julgamentos-de-recurso/{julgamentoId}/indicacoes-de-banca`)"
       ]
     },
     {
@@ -32935,6 +32996,21 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.recurso.destino_nao_definido",
+      "requisitos": [
+        "UNI-REQ-0474"
+      ],
+      "oQueAconteceu": [
+        "Mais de uma banca pode julgar o recurso, e as regras do edital não bastam para o sistema escolher uma. O recurso continua recebido."
+      ],
+      "comoResolver": [
+        "Se a relação dos recursos que aguardam banca oferecer a indicação para este recurso, indique a banca que vai julgá-lo. Se ela não oferecer nenhuma ação, não é preciso fazer nada agora: o recurso aguarda a definição da banca."
+      ],
+      "ondeAparece": [
+        "Encaminhamento do recurso à banca (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/julgamentos-de-recurso/{julgamentoId}/encaminhamentos`)"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.recurso.documento_em_verificacao",
       "requisitos": [
         "UNI-REQ-0272"
@@ -33060,6 +33136,22 @@
       "ondeAparece": [
         "Assunção do recurso por quem julga (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/assuncao`)",
         "Atribuição do recurso por quem conduz a banca (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/atribuicoes`)"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.ja_encaminhado",
+      "requisitos": [
+        "UNI-REQ-0474"
+      ],
+      "oQueAconteceu": [
+        "O recurso já tem banca. Outra pessoa da unidade ou o próprio sistema pode tê-lo encaminhado enquanto a página estava aberta. Nada foi mudado."
+      ],
+      "comoResolver": [
+        "Atualize a lista dos recursos que aguardam banca. Não é preciso encaminhar de novo."
+      ],
+      "ondeAparece": [
+        "Encaminhamento do recurso à banca (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/julgamentos-de-recurso/{julgamentoId}/encaminhamentos`)",
+        "Indicação da banca do recurso (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/julgamentos-de-recurso/{julgamentoId}/indicacoes-de-banca`)"
       ]
     },
     {
@@ -33528,6 +33620,22 @@
         "Alteração do recurso (`PUT /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}`)",
         "Consulta do formulário do recurso",
         "Início do envio de documento do recurso (`POST /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}/documentos/envios`)"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.sem_banca_apta",
+      "requisitos": [
+        "UNI-REQ-0474",
+        "UNI-REQ-0477"
+      ],
+      "oQueAconteceu": [
+        "Nenhuma banca pode julgar o recurso agora. A banca pode estar encerrada, sem todos os integrantes ou impedida pelas regras do edital. O recurso continua recebido e não perde o prazo."
+      ],
+      "comoResolver": [
+        "Confira a composição e a situação das bancas da análise. Depois de regularizar, encaminhe o recurso de novo."
+      ],
+      "ondeAparece": [
+        "Encaminhamento do recurso à banca (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/julgamentos-de-recurso/{julgamentoId}/encaminhamentos`)"
       ]
     },
     {
