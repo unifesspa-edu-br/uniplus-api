@@ -75,14 +75,14 @@ local antes de interpretar erros NuGet como falha funcional do spike").
 adicionar ao feed `vendors/nuget-local/`:
 
 ```bash
-dotnet pack /home/jeferson/Projects/workspaces/wolverine-fork/src/Persistence/Wolverine.Postgresql/Wolverine.Postgresql.csproj \
+dotnet pack ../wolverine-fork/src/Persistence/Wolverine.Postgresql/Wolverine.Postgresql.csproj \
   -c Release \
   -p:Version=5.32.1-pr2586 \
   -p:PackageVersion=5.32.1-pr2586 \
   -o /tmp/wolverine-pack
 
 cp /tmp/wolverine-pack/WolverineFx.Postgresql.5.32.1-pr2586.nupkg \
-   /home/jeferson/Projects/workspaces/uniplus/repositories/uniplus-api/vendors/nuget-local/
+   vendors/nuget-local/
 ```
 
 E mapear `WolverineFx.Postgresql` ao package source `wolverine-pr2586` no
@@ -242,7 +242,7 @@ viabilidade do `WolverineFx.Kafka` 5.32.1-pr2586.
   `vendors/nuget-local/`.
 - **Pacote oficial introduzido nesta fase:** nenhum.
 - **Pacote local gerado nesta fase:** `WolverineFx.Postgresql.5.32.1-pr2586.nupkg`
-  a partir de `/home/jeferson/Projects/workspaces/wolverine-fork` na branch
+  a partir de `../wolverine-fork` na branch
   `fix/domain-event-scraper-materialize-before-publish` (`cd6a2ee`).
 - **`Testcontainers.PostgreSql`:** 4.11.0.
 - **Postgres do spike:** imagem `postgres:18-alpine` em container efêmero.

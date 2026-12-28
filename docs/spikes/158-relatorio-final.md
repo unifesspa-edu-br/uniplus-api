@@ -229,7 +229,7 @@ Cada branch tem seu próprio relatório em `docs/spikes/158-s{N}-relatorio.md`.
 ## Histórico de pacotes locais gerados
 
 Em `vendors/nuget-local/`, todos compilados a partir de
-`/home/jeferson/Projects/workspaces/wolverine-fork` na branch
+`../wolverine-fork` na branch
 `fix/domain-event-scraper-materialize-before-publish` (commit `cd6a2ee`):
 
 ```

@@ -69,7 +69,7 @@ exige `WolverineFx >= 5.32.1`, que falha contra o fork prerelease 5.32.1-pr2586.
 fork e adicionar ao feed local:
 
 ```bash
-dotnet pack /home/jeferson/Projects/workspaces/wolverine-fork/src/Transports/Kafka/Wolverine.Kafka/Wolverine.Kafka.csproj \
+dotnet pack ../wolverine-fork/src/Transports/Kafka/Wolverine.Kafka/Wolverine.Kafka.csproj \
   -c Release \
   -p:Version=5.32.1-pr2586 \
   -p:PackageVersion=5.32.1-pr2586 \
