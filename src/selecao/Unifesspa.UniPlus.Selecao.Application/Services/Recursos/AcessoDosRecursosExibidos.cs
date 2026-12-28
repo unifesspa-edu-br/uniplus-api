@@ -7,7 +7,7 @@ using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
-internal sealed class AcessoDosRecursosExibidos(AcessoAsInscricoesExibidas exibidas)
+public sealed class AcessoDosRecursosExibidos(AcessoAsInscricoesExibidas exibidas)
 {
     internal async Task<Result> RegistrarAsync(FaseComRecursosSemBanca fase,
         IReadOnlyList<RecursoQueAguardaBanca> recursos, CancellationToken cancellationToken)

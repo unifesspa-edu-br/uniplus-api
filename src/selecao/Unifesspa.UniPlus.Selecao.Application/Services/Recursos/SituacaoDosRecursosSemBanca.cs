@@ -8,7 +8,13 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 internal sealed record RecursoComSituacao(RecursoQueAguardaBanca Recurso, OpcoesDoRecursoSemBanca Opcoes,
-    BancasDoRecurso? BancasDaChamada, IReadOnlyList<BancaDeclarada> BancasForaDeChamada, Guid? BancaDoParecerId);
+    BancasDoRecurso? BancasDaChamada, IReadOnlyList<BancaDeclarada> BancasForaDeChamada, Guid? BancaDoParecerId)
+{
+    internal ConfiguracaoPublicada? ConfiguracaoForaDeChamada { get; init; }
+
+    // Traz a banca do parecer: não sai na impressão padrão.
+    public override string ToString() => nameof(RecursoComSituacao);
+}
 
 /// <summary>Reúne as opções de encaminhamento dos recursos ainda sem banca em uma página.</summary>
 public sealed class SituacaoDosRecursosSemBanca(
@@ -29,7 +35,7 @@ public sealed class SituacaoDosRecursosSemBanca(
         Dictionary<JulgamentoDeRecurso, (IReadOnlyList<Guid> Possiveis, IReadOnlyList<BancaDeclarada> Bancas)> outras =
             fora.ToDictionary(static julgamento => julgamento, julgamento => BancasFora(julgamento, vigente));
         HashSet<Guid> encerradas = await LerEncerradasAsync(processo, chamadas, outras, cancellationToken).ConfigureAwait(false);
-        return MontarPagina(daPagina, lidos, chamadas, outras, encerradas);
+        return MontarPagina(daPagina, lidos, chamadas, outras, encerradas, vigente);
     }
 
     private static (IReadOnlyList<Guid> Possiveis, IReadOnlyList<BancaDeclarada> Bancas) BancasFora(
@@ -56,7 +62,7 @@ public sealed class SituacaoDosRecursosSemBanca(
     private static List<RecursoComSituacao> MontarPagina(IReadOnlyList<RecursoQueAguardaBanca> pagina,
         IReadOnlyList<JulgamentoDeRecurso> lidos, Dictionary<JulgamentoDeRecurso, RecursoDeChamadaParaAUnidade> chamadas,
         Dictionary<JulgamentoDeRecurso, (IReadOnlyList<Guid> Possiveis, IReadOnlyList<BancaDeclarada> Bancas)> outras,
-        HashSet<Guid> encerradas)
+        HashSet<Guid> encerradas, ConfiguracaoPublicada? vigente)
     {
         Dictionary<Guid, JulgamentoDeRecurso> porId = lidos.ToDictionary(static julgamento => julgamento.Id);
         List<RecursoComSituacao> resultado = [];
@@ -66,7 +72,8 @@ public sealed class SituacaoDosRecursosSemBanca(
             resultado.Add(chamadas.TryGetValue(julgamento, out RecursoDeChamadaParaAUnidade? chamada)
                 ? DaChamada(recurso, chamada, encerradas)
                 : new(recurso, OpcoesDoRecursoSemBanca.ForaDeChamada(outras[julgamento].Possiveis, encerradas),
-                    null, outras[julgamento].Bancas, null));
+                    null, outras[julgamento].Bancas, null)
+                { ConfiguracaoForaDeChamada = vigente });
         }
         return resultado;
     }

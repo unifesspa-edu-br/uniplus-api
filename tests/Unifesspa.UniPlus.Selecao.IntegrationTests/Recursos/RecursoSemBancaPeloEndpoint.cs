@@ -30,6 +30,7 @@ internal sealed class RecursoSemBancaPeloEndpoint(
     CenarioDeDesignacaoParaAutorizacao processo, JulgamentoDeRecurso julgamento, string conta) : IAsyncDisposable
 {
     internal Guid ProcessoId => processo.ProcessoId;
+    internal Guid FaseId => formas.FaseId;
     internal Guid JulgamentoId => julgamento.Id;
     internal JulgamentoDeRecurso Julgamento => julgamento;
     internal Guid VersaoDaChamadaId => processo.VersaoId;
@@ -82,6 +83,11 @@ internal sealed class RecursoSemBancaPeloEndpoint(
     }
 
     internal Task RetificarAsync() => formas.RetificarAsync();
+
+    internal Task<HttpResponseMessage> ListarAsync(Guid? faseId = null, string? por = null) => formas.ConsultarAsync(
+        $"/api/selecao/processos-seletivos/{ProcessoId}/fases/{faseId ?? FaseId}/recursos-sem-banca?include_total=true", por ?? Conta);
+
+    internal Task<string> ContaDeOutraUnidadeAsync() => formas.ContaNaUnidadeAsync(UnidadesDeTeste.Cga, PermissaoSelecao.BancasIndicar);
 
     internal Task DefinirModoAsync(FormaDeEncaminhamento modo) => formas.DefinirNoBancoAsync(modo);
 

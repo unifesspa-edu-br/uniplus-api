@@ -23,6 +23,7 @@ internal sealed record DadosDaLinhaDoRecurso
     internal string? Nome { get; init; }
     internal int? NumeroChamada { get; init; }
     internal required IReadOnlyDictionary<Guid, CadastroNaRevisao> Cadastros { get; init; }
+    internal required IReadOnlyDictionary<Guid, int> NumerosDasBancas { get; init; }
 
     public override string ToString() => nameof(DadosDaLinhaDoRecurso);
 }
@@ -31,15 +32,24 @@ internal static class LinhaDoRecursoSemBanca
 {
     internal static RecursoSemBancaDto Montar(DadosDaLinhaDoRecurso dados) => new()
     {
-        ProcessoId = dados.ProcessoId, JulgamentoId = dados.Recurso.JulgamentoId,
-        NumeroInscricao = dados.NumeroInscricao, Nome = dados.Nome,
-        Modalidade = Modalidade(dados), Chamada = Chamada(dados),
-        ApresentadoEm = dados.Recurso.ApresentadoEm, FaseNome = dados.Lugar.FaseNome,
-        EtapaNome = dados.Recurso.EtapaProcessoId is null ? null : dados.Lugar.EtapaNome,
-        TipoDeDecisao = CodigoComRotulo<TipoMotivoDeDecisao>.De(dados.Recurso.TipoDeDecisao),
-        QuemEscolheABanca = QuemEscolhe(dados.Opcoes), Acoes = Acoes(dados.Opcoes),
-        BancaDoParecer = Parecer(dados), Bancas = Bancas(dados),
+        ProcessoId = dados.ProcessoId,
+        JulgamentoId = dados.Recurso.JulgamentoId,
+        NumeroInscricao = dados.NumeroInscricao,
+        Nome = dados.Nome,
+        Modalidade = Modalidade(dados),
+        Chamada = Chamada(dados),
+        RecebidoEm = dados.Recurso.ApresentadoEm,
+        Contestado = Contestado(dados),
+        QuemEscolheABanca = QuemEscolhe(dados.Opcoes),
+        Acoes = Acoes(dados.Opcoes),
+        BancaDoParecer = Parecer(dados),
+        Bancas = Bancas(dados),
     };
+
+    private static ContestacaoDoRecursoDto Contestado(DadosDaLinhaDoRecurso dados) => new(
+        dados.Recurso.EtapaProcessoId is null ? new(dados.Lugar.FaseId, dados.Lugar.FaseNome) : null,
+        dados.Recurso.EtapaProcessoId is Guid id ? new(id, dados.Lugar.EtapaNome!) : null,
+        CodigoComRotulo<TipoMotivoDeDecisao>.De(dados.Recurso.TipoDeDecisao));
 
     private static ModalidadeNaAnaliseDto? Modalidade(DadosDaLinhaDoRecurso dados) =>
         dados.Recurso.ChamadaId is not null && dados.BancasDaChamada?.GrupoDeVagasDaConvocacao is GrupoDeVagasDeOrigemView grupo
@@ -64,7 +74,7 @@ internal static class LinhaDoRecursoSemBanca
     {
         if (dados.Recurso.ChamadaId is null || dados.BancasDaChamada is not { Dedicadas: false } bancas) return null;
         BancaDeclarada? banca = bancas.QueAtendem.FirstOrDefault(item => item.Id == dados.BancaDoParecerId);
-        return banca is null ? null : new(banca.Id, banca.PosicaoNoTipo, CodigoComRotulo<TipoDeBanca>.De(banca.Tipo.Codigo),
+        return banca is null ? null : new(banca.Id, dados.NumerosDasBancas[banca.Id],
             dados.Cadastros.GetValueOrDefault(banca.Id)?.Cadastro.Nome);
     }
 
@@ -79,7 +89,7 @@ internal static class LinhaDoRecursoSemBanca
     {
         bool podeReceber = dados.Opcoes.BancasQuePodemReceber.Contains(banca.Id);
         CadastroNaRevisao? cadastro = dados.Cadastros.GetValueOrDefault(banca.Id);
-        return new(banca.Id, banca.PosicaoNoTipo, CodigoComRotulo<TipoDeBanca>.De(banca.Tipo.Codigo), cadastro?.Cadastro.Nome,
+        return new(banca.Id, dados.NumerosDasBancas[banca.Id], cadastro?.Cadastro.Nome,
             podeReceber, podeReceber ? ProjecaoDoCadastroDasBancas.PeriodosDeTrabalho(cadastro) : null);
     }
 }

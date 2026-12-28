@@ -393,7 +393,7 @@ public enum PermissaoSelecao
     [Permissao(
         "selecao:bancas:indicar",
         "Indicar a banca das pessoas convocadas",
-        "Consulta as pessoas convocadas de cada análise, com o nome, a situação e, na avaliação biopsicossocial, o tipo de deficiência, e indica a banca de cada uma, na unidade que cuida das bancas.",
+        "Consulta as pessoas convocadas de cada análise, com o nome, a situação e, na avaliação biopsicossocial, o tipo de deficiência, e indica a banca de cada uma, na unidade que cuida das bancas. Consulta também os recursos que aguardam banca, sem o que a pessoa escreveu nem quem a avaliou, e os encaminha ou indica a banca deles.",
         ClassificacaoDeProtecao.Sensivel,
         BaseLegal = "Lei nº 13.709/2018 (LGPD), art. 11, II, a",
         EscopoContextoObrigatorio = [CamposDeContexto.UnidadeProprietariaId])]
