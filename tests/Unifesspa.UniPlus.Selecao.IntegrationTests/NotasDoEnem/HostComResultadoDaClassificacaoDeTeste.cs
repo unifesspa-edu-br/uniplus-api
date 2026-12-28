@@ -1,7 +1,5 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem;
 
-using JasperFx.CodeGeneration;
-
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
@@ -44,7 +42,6 @@ internal static class HostComResultadoDaClassificacaoDeTeste
                 static escopo => new UnidadesComAFaseAcrescentada(ActivatorUtilities.CreateInstance<UnidadeDaFaseNaVersaoVigente>(escopo), FaseDoResultadoDeTeste.Fase)));
             servicos.ConfigureWolverine(static opcoes =>
             {
-                opcoes.CodeGeneration.TypeLoadMode = TypeLoadMode.Dynamic;
                 opcoes.CodeGeneration.AlwaysUseServiceLocationFor<IRegistroCodecsEnvelope>();
             });
         }));

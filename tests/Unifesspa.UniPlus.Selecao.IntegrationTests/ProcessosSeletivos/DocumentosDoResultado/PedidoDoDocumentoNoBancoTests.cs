@@ -4,6 +4,8 @@ using System.Net;
 
 using AwesomeAssertions;
 
+using JasperFx.CodeGeneration;
+
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
@@ -98,7 +100,12 @@ public sealed class PedidoDoDocumentoNoBancoTests(CascadingFixture fixture) : IA
         {
             servicos.TrocarServicoDeTeste(ServiceDescriptor.Singleton<IAssinanteReader>(new AssinantesDoResultadoDeTeste()));
             servicos.TrocarServicoDeTeste(ServiceDescriptor.Scoped(_ => usuario));
-            servicos.ConfigureWolverine(static opcoes => opcoes.CodeGeneration.AlwaysUseServiceLocationFor<IUserContext>());
+            servicos.ConfigureWolverine(static opcoes =>
+            {
+                // O código gerado cria o contexto original; a troca exige gerar o código de novo.
+                opcoes.CodeGeneration.TypeLoadMode = TypeLoadMode.Dynamic;
+                opcoes.CodeGeneration.AlwaysUseServiceLocationFor<IUserContext>();
+            });
         }));
     }
 

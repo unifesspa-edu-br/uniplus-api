@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem;
 
+using JasperFx.CodeGeneration;
+
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
@@ -13,6 +15,8 @@ using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Monolito.Persistencia;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Readers;
+
+using Wolverine;
 
 /// <summary>O host em que o cálculo pode ser gravado, com o cronômetro ligado ao contexto e à leitura do último cálculo.</summary>
 internal sealed class HostMedido : IAsyncDisposable
@@ -46,6 +50,8 @@ internal sealed class HostMedido : IAsyncDisposable
     {
         servicos.TrocarServicoDeTeste(ServiceDescriptor.Scoped<ILeitorDoUltimoCalculoDaClassificacao>(provedor =>
             new CronometroDoCalculo.Leitor(new LeitorDoUltimoCalculoDaClassificacao(provedor.GetRequiredService<UniPlusDbContext>()), cronometro)));
+        // O código gerado cria o leitor original; a medição exige gerar o código de novo.
+        servicos.ConfigureWolverine(static opcoes => opcoes.CodeGeneration.TypeLoadMode = TypeLoadMode.Dynamic);
         servicos.ConfigureDbContext<MonolitoDbContext>(opcoes => opcoes.AddInterceptors(cronometro.Interceptadores));
     }
 }

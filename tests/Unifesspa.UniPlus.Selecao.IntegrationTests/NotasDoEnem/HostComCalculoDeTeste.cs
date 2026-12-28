@@ -62,7 +62,7 @@ internal static class HostComCalculoDeTeste
     /// <param name="ajustar">O que o teste muda na configuração que o cálculo lê, além do que ele já atende.</param>
     /// <param name="comBancaDaClassificacao">Se a fase do resultado tem a banca avaliadora da classificação.</param>
     /// <param name="comRecurso">Se a fase do resultado admite recurso contra o preliminar.</param>
-    // O código que o Wolverine compila antes, com o Host, já cria os serviços originais: aqui ele é gerado de novo, com os trocados.
+    // O código gerado cria o leitor original; a troca exige gerar o código de novo.
     internal static WebApplicationFactory<HostAssemblyMarker> Criar(CascadingFixture fixture, bool umaOpcao = false,
         Func<Guid, Task>? antesDeGravar = null, Func<Task>? antesDeAvancarAsRevisoes = null, Func<ConfiguracaoPublicada, ConfiguracaoPublicada>? ajustar = null,
         bool comBancaDaClassificacao = false, bool comRecurso = false) =>
@@ -73,9 +73,9 @@ internal static class HostComCalculoDeTeste
                 new UnidadesComAFaseAcrescentada(ActivatorUtilities.CreateInstance<UnidadeDaFaseNaVersaoVigente>(escopo), FaseDoResultadoDeTeste.Fase)));
             if (antesDeGravar is not null) TrocarLeitorDoUltimoCalculo(servicos, antesDeGravar);
             if (antesDeAvancarAsRevisoes is not null) TrocarGravacaoDosDadosCalculados(servicos, antesDeAvancarAsRevisoes);
-            servicos.ConfigureWolverine(static opcoes =>
+            servicos.ConfigureWolverine(opcoes =>
             {
-                opcoes.CodeGeneration.TypeLoadMode = TypeLoadMode.Dynamic;
+                opcoes.CodeGeneration.TypeLoadMode = antesDeGravar is null ? TypeLoadMode.Auto : TypeLoadMode.Dynamic;
                 opcoes.CodeGeneration.AlwaysUseServiceLocationFor<IRegistroCodecsEnvelope>();
                 opcoes.CodeGeneration.AlwaysUseServiceLocationFor<ILeitorDoUltimoCalculoDaClassificacao>();
             });
