@@ -21,7 +21,6 @@ using Wolverine;
 /// </summary>
 internal static class HostDaConsultaDosPareceresDeTeste
 {
-    // O código que o Wolverine compila antes, com o Host, já cria os serviços originais: aqui ele é gerado de novo, com o trocado.
     internal static WebApplicationFactory<HostAssemblyMarker> Criar(CascadingFixture fixture) =>
         fixture.Factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(servicos =>
         {
