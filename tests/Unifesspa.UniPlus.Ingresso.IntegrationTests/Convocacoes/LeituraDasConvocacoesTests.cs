@@ -18,6 +18,22 @@ using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 public sealed class LeituraDasConvocacoesTests(MonolitoPostgresFixture fixture)
 {
     [Fact]
+    public async Task DasInscricoes_ComDuasConvocacoesEUmaInscricaoSemConvocacao_DevolveAsConvocacoesPedidas()
+    {
+        Guid inscricao = Guid.NewGuid();
+        Chamada primeira = new ChamadaDeTeste().Construir();
+        Chamada segunda = new ChamadaDeTeste { Numero = 2 }.Construir();
+        Convocacao naPrimeira = Convocar(primeira, inscricao, new GrupoDeVagasDeOrigemDeTeste().Construir());
+        Convocacao naSegunda = Convocar(segunda, inscricao, new GrupoDeVagasDeOrigemDeTeste().Construir());
+        Convocar(primeira, Guid.NewGuid(), new GrupoDeVagasDeOrigemDeTeste().Construir());
+        await GravarAsync(primeira, segunda);
+
+        IReadOnlyList<ConvocacaoView> lidas = await LerAsync(leitor => leitor.DasInscricoesAsync([inscricao, Guid.NewGuid()], CancellationToken.None));
+
+        lidas.Should().Equal(Esperada(primeira, naPrimeira), Esperada(segunda, naSegunda));
+    }
+
+    [Fact]
     public async Task DaInscricao_DuasChamadas_DevolveAsDuasComOQueAChamadaDefine()
     {
         Guid inscricaoId = Guid.NewGuid();

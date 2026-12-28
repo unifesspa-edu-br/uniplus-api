@@ -180,12 +180,18 @@ public sealed class EscolhaDaBancaDoRecursoDeChamadaTests
         Convocar(versao.Id);
     }
 
-    private void Convocar(Guid versao) => _cenario.Convocacoes.DaInscricaoAsync(_inscricao, Arg.Any<CancellationToken>()).Returns(
-    [
-        new ConvocacaoView(Guid.CreateVersion7(), _chamada, _inscricao, 1, _processo, HabilitacaoComRecursoDeTeste.ChaveDaFase, versao,
-            new(RecursoContraAClassificacaoDoPsr.PublicadoEm.AddDays(-5), RecursoContraAClassificacaoDoPsr.PublicadoEm.AddDays(-3)),
-            new(Guid.CreateVersion7(), "LB_PPI", "Modalidade de teste")),
-    ]);
+    private void Convocar(Guid versao)
+    {
+        ConvocacaoView[] convocacoes =
+        [
+            new(Guid.CreateVersion7(), _chamada, _inscricao, 1, _processo, HabilitacaoComRecursoDeTeste.ChaveDaFase, versao,
+                new(RecursoContraAClassificacaoDoPsr.PublicadoEm.AddDays(-5), RecursoContraAClassificacaoDoPsr.PublicadoEm.AddDays(-3)),
+                new(Guid.CreateVersion7(), "LB_PPI", "Modalidade de teste")),
+        ];
+        _cenario.Convocacoes.DaInscricaoAsync(_inscricao, Arg.Any<CancellationToken>()).Returns(convocacoes);
+        _cenario.Convocacoes.DasInscricoesAsync(Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(_inscricao)),
+            Arg.Any<CancellationToken>()).Returns(convocacoes);
+    }
 
     private JulgamentoDeRecurso Abrir()
     {

@@ -33,10 +33,15 @@ public sealed class ConvocacaoReader(UniPlusDbContext contexto, TimeProvider rel
         convocacao.GrupoDeVagasDeOrigem.Modalidade.Codigo,
         convocacao.GrupoDeVagasDeOrigem.Modalidade.Nome);
 
-    public async Task<IReadOnlyList<ConvocacaoView>> DaInscricaoAsync(Guid inscricaoId, CancellationToken cancellationToken)
+    public Task<IReadOnlyList<ConvocacaoView>> DaInscricaoAsync(Guid inscricaoId, CancellationToken cancellationToken) =>
+        DasInscricoesAsync([inscricaoId], cancellationToken);
+
+    public async Task<IReadOnlyList<ConvocacaoView>> DasInscricoesAsync(IReadOnlyCollection<Guid> inscricaoIds, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(inscricaoIds);
+        if (inscricaoIds.Count == 0) { return []; }
         DateTimeOffset agora = relogio.GetUtcNow();
-        List<ConvocacaoLida> lidas = await LerAsync(chamada => chamada.DataPublicacao <= agora, convocacao => convocacao.InscricaoId == inscricaoId, cancellationToken)
+        List<ConvocacaoLida> lidas = await LerAsync(chamada => chamada.DataPublicacao <= agora, convocacao => inscricaoIds.Contains(convocacao.InscricaoId), cancellationToken)
             .ConfigureAwait(false);
 
         return [.. lidas.OrderBy(static lida => lida.DataPublicacao).ThenBy(static lida => lida.NumeroDaChamada).Select(ParaView)];

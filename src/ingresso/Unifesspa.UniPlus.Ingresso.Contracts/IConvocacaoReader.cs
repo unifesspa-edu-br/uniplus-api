@@ -12,6 +12,9 @@ public interface IConvocacaoReader
     /// </summary>
     Task<IReadOnlyList<ConvocacaoView>> DaInscricaoAsync(Guid inscricaoId, CancellationToken cancellationToken);
 
+    /// <summary>As convocações das inscrições informadas, com os mesmos dados, exclusões e ordem de publicação da leitura de uma inscrição.</summary>
+    Task<IReadOnlyList<ConvocacaoView>> DasInscricoesAsync(IReadOnlyCollection<Guid> inscricaoIds, CancellationToken cancellationToken);
+
     /// <summary>
     /// Todas as convocações de uma chamada, sem paginação e sem ordem definida: quem precisa de ordem ordena. Chamada que
     /// não existe ou foi excluída não tem convocação; a de publicação futura tem.

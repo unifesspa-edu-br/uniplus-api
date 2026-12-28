@@ -32,6 +32,8 @@ internal sealed class CenarioDoRecursoDeUmaChamada
     {
         Cenario.ModoAutomatico();
         Cenario.Convocacoes.DaInscricaoAsync(Inscricao, Arg.Any<CancellationToken>()).Returns(_convocacoes);
+        Cenario.Convocacoes.DasInscricoesAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(chamada => _convocacoes.Where(convocacao => chamada.ArgAt<IReadOnlyCollection<Guid>>(0).Contains(convocacao.InscricaoId)).ToArray());
     }
 
     internal Guid Convocar(Guid chamada, ConfiguracaoPublicada configuracao)
