@@ -30,6 +30,8 @@ internal sealed class BancaDoParecerPeloEndpoint(
 {
     internal CenarioDoParecerSobreOCalculo Cenario => cenario;
 
+    internal int LeiturasDoCodec => api.Services.GetRequiredService<HostDaConsultaDosPareceresDeTeste.ContagemDeLeituras>().Quantidade;
+
     internal static async Task<BancaDoParecerPeloEndpoint> CriarAsync(CascadingFixture fixture, DateTimeOffset? inicioDaFase = null) =>
         new(fixture, await CenarioDoParecerSobreOCalculo.CriarAsync(() => CriarContexto(fixture), inicioDaFase), fixture.Factory);
 
