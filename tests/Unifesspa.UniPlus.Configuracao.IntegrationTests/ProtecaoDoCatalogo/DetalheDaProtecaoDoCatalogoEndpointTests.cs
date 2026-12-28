@@ -14,6 +14,7 @@ using Unifesspa.UniPlus.Autorizacao.Domain.Enums;
 using Unifesspa.UniPlus.Configuracao.Application.Permissoes;
 using Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Configuracao.IntegrationTests.Infrastructure;
+using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 /// <summary>
@@ -52,7 +53,19 @@ public sealed class DetalheDaProtecaoDoCatalogoEndpointTests : ProtecaoDoCatalog
         await TornarCarolineRepresentanteAsync();
         using HttpClient client = Fixture.Factory.CreateClient();
         JsonElement original = await ObterDadoAsync(client, IdDeQuilombola);
-        (await EnviarAsync(client, HttpMethod.Put, $"{Dados}/{IdDeQuilombola}/definicao", DefinicaoDe(original))).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        try
+        {
+            await MudarSituacaoDeQuilombolaAsync("PENDENTE");
+            await AceitarRecomendacaoAsync(client);
+        }
+        finally
+        {
+            await RestaurarQuilombolaAsync(client, original);
+        }
+    }
+
+    private static async Task AceitarRecomendacaoAsync(HttpClient client)
+    {
         (await SolicitarAsync(client, "DADO_DO_CANDIDATO", IdDeQuilombola)).StatusCode.Should().Be(HttpStatusCode.OK);
 
         (await DecidirAsync(client, "DADO_DO_CANDIDATO", IdDeQuilombola, "AJUSTE_RECOMENDADO", "PESSOAL")).StatusCode.Should().Be(HttpStatusCode.NoContent);
@@ -61,7 +74,27 @@ public sealed class DetalheDaProtecaoDoCatalogoEndpointTests : ProtecaoDoCatalog
         JsonElement aceito = await ObterDadoAsync(client, IdDeQuilombola);
         (aceito.GetProperty("codigo").GetString(), ProtecaoDoDado(aceito).GetProperty("classificacao").GetProperty("codigo").GetString(), ProtecaoDoDado(aceito).GetProperty("aprovacao").GetProperty("situacao").GetProperty("codigo").GetString())
             .Should().Be(("QUILOMBOLA", "PESSOAL", "APROVADA"));
-        (await EnviarAsync(client, HttpMethod.Put, $"{Dados}/{IdDeQuilombola}/definicao", DefinicaoDe(original))).StatusCode.Should().Be(HttpStatusCode.NoContent);
+    }
+
+    private async Task RestaurarQuilombolaAsync(HttpClient client, JsonElement original)
+    {
+        try
+        {
+            (await EnviarAsync(client, HttpMethod.Put, $"{Dados}/{IdDeQuilombola}/definicao", DefinicaoDe(original))).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        }
+        finally
+        {
+            await MudarSituacaoDeQuilombolaAsync("APROVADA");
+        }
+    }
+
+    // A preparação comum deixa o catálogo semeado aprovado; este teste precisa solicitá-lo e devolvê-lo aprovado.
+    private async Task MudarSituacaoDeQuilombolaAsync(string situacao)
+    {
+        await using AsyncServiceScope escopo = Fixture.Factory.Services.CreateAsyncScope();
+        UniPlusDbContext contexto = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
+        await contexto.Database.ExecuteSqlInterpolatedAsync(
+            $"UPDATE configuracao.dados_do_candidato SET protecao_situacao = {situacao} WHERE id = {IdDeQuilombola}");
     }
 
     [Fact(DisplayName = "O detalhe do dado traz o que ele é, no tipo de mídia do detalhe")]
