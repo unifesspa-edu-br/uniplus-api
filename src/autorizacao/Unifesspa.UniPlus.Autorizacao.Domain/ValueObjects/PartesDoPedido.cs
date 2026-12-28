@@ -1,7 +1,8 @@
 namespace Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
 
 using Unifesspa.UniPlus.Autorizacao.Domain.Errors;
-using Unifesspa.UniPlus.Autorizacao.Domain.Interfaces;
+using Unifesspa.UniPlus.Kernel.Domain.Interfaces;
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>Quem pede e a quem o pedido se destina, como chegam à criação.</summary>
@@ -24,7 +25,7 @@ public sealed record PartesDoPedido(PessoaNoToken Solicitante, string? EmailDoBe
     {
         ArgumentNullException.ThrowIfNull(pessoa);
 
-        return pessoa.EmailVerificadoNormalizado is { } email && EmailDaPessoa.Institucional(email, dominios);
+        return pessoa.EmailVerificadoNormalizado is { } email && EmailInstitucional.Pertence(email, dominios);
     }
 
     internal DomainError? RecusaDoSolicitante(IDominiosInstitucionais dominios) =>
@@ -41,7 +42,7 @@ public sealed record PartesDoPedido(PessoaNoToken Solicitante, string? EmailDoBe
     private string? ResolverParaSiMesmo(IDominiosInstitucionais dominios, List<FieldError> erros)
     {
         string? doToken = Solicitante.EmailVerificadoNormalizado;
-        string? aceito = doToken is not null && EmailDaPessoa.Institucional(doToken, dominios) ? doToken : null;
+        string? aceito = doToken is not null && EmailInstitucional.Pertence(doToken, dominios) ? doToken : null;
         if (aceito is null)
         {
             erros.Add(new("beneficiarioEmail", new DomainError(
@@ -65,7 +66,7 @@ public sealed record PartesDoPedido(PessoaNoToken Solicitante, string? EmailDoBe
     private string? ResolverParaOutraPessoa(IDominiosInstitucionais dominios, List<FieldError> erros)
     {
         string? informado = EmailDaPessoa.Normalizar(EmailDoBeneficiario);
-        string? aceito = informado is not null && EmailDaPessoa.Institucional(informado, dominios) ? informado : null;
+        string? aceito = informado is not null && EmailInstitucional.Pertence(informado, dominios) ? informado : null;
         if (aceito is null)
         {
             erros.Add(new("beneficiarioEmail", new DomainError(

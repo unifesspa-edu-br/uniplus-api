@@ -21,26 +21,26 @@ using Wolverine;
 /// </summary>
 public sealed partial class VerificarArquivoHandler
 {
-    private readonly IArmazenamentoDeArquivos _armazenamento;
+    private readonly IArmazenamentoPorDestino _armazenamentos;
     private readonly IClamd _clamd;
     private readonly MetricasDoVerificador _metricas;
     private readonly VerificadorOptions _options;
     private readonly ILogger<VerificarArquivoHandler> _logger;
 
     public VerificarArquivoHandler(
-        IArmazenamentoDeArquivos armazenamento,
+        IArmazenamentoPorDestino armazenamentos,
         IClamd clamd,
         MetricasDoVerificador metricas,
         IOptions<VerificadorOptions> options,
         ILogger<VerificarArquivoHandler> logger)
     {
-        ArgumentNullException.ThrowIfNull(armazenamento);
+        ArgumentNullException.ThrowIfNull(armazenamentos);
         ArgumentNullException.ThrowIfNull(clamd);
         ArgumentNullException.ThrowIfNull(metricas);
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(logger);
 
-        _armazenamento = armazenamento;
+        _armazenamentos = armazenamentos;
         _clamd = clamd;
         _metricas = metricas;
         _options = options.Value;
@@ -121,7 +121,7 @@ public sealed partial class VerificarArquivoHandler
             return promovido;
         }
 
-        ObjetoArmazenado? envio = await _armazenamento.ConsultarEnvioAsync(pedido.ChaveDeEnvio, cancellationToken).ConfigureAwait(false);
+        ObjetoArmazenado? envio = await Armazenamento(pedido).ConsultarEnvioAsync(pedido.ChaveDeEnvio, cancellationToken).ConfigureAwait(false);
         return envio is null || !ArmazenamentoMinio.MesmoETag(envio.ETag, pedido.ETag)
             ? await PromovidoOuReenvioAsync(pedido, cancellationToken).ConfigureAwait(false)
             : await VerificarEnvioAsync(pedido, envio, cancellationToken).ConfigureAwait(false);
@@ -140,11 +140,13 @@ public sealed partial class VerificarArquivoHandler
         FileStream temporario = AbrirTemporario();
         await using (temporario.ConfigureAwait(false))
         {
-            return await _armazenamento.LerEnvioAsync(pedido.ChaveDeEnvio, pedido.ETag, temporario, cancellationToken).ConfigureAwait(false)
+            return await Armazenamento(pedido).LerEnvioAsync(pedido.ChaveDeEnvio, pedido.ETag, temporario, cancellationToken).ConfigureAwait(false)
                 ? await VerificarConteudoAsync(pedido, temporario, cancellationToken).ConfigureAwait(false)
                 : await PromovidoOuReenvioAsync(pedido, cancellationToken).ConfigureAwait(false);
         }
     }
+
+    private IArmazenamentoDeArquivos Armazenamento(PedidoDeVerificacaoDeArquivo pedido) => _armazenamentos.De(pedido.Destino);
 
     // O arquivo temporário vive só durante esta verificação: DeleteOnClose o apaga ao fim, mesmo na falha.
     private FileStream AbrirTemporario()
@@ -230,7 +232,7 @@ public sealed partial class VerificarArquivoHandler
         conteudo.Position = 0;
         string sha256 = Convert.ToHexStringLower(await SHA256.HashDataAsync(conteudo, cancellationToken).ConfigureAwait(false));
 
-        await _armazenamento.PromoverAsync(
+        await Armazenamento(pedido).PromoverAsync(
             pedido.ChaveDeEnvio, pedido.ETag, pedido.ChaveDefinitiva, ContentTypeDe(pedido.FormatoDeclarado), sha256, pedido.InicioEsperado, cancellationToken).ConfigureAwait(false);
 
         await LimparEnvioAsync(pedido, cancellationToken).ConfigureAwait(false);
@@ -256,7 +258,7 @@ public sealed partial class VerificarArquivoHandler
     {
         try
         {
-            await _armazenamento.RemoverEnvioAsync(pedido.ChaveDeEnvio, pedido.ETag, cancellationToken).ConfigureAwait(false);
+            await Armazenamento(pedido).RemoverEnvioAsync(pedido.ChaveDeEnvio, pedido.ETag, cancellationToken).ConfigureAwait(false);
         }
         catch (ArmazenamentoException ex)
         {
@@ -271,7 +273,7 @@ public sealed partial class VerificarArquivoHandler
 
     private async Task<ResultadoDaVerificacaoDeArquivo?> ResultadoJaPromovidoAsync(PedidoDeVerificacaoDeArquivo pedido, CancellationToken cancellationToken)
     {
-        ObjetoArmazenado? definitivo = await _armazenamento.ConsultarDefinitivoAsync(pedido.ChaveDefinitiva, cancellationToken).ConfigureAwait(false);
+        ObjetoArmazenado? definitivo = await Armazenamento(pedido).ConsultarDefinitivoAsync(pedido.ChaveDefinitiva, cancellationToken).ConfigureAwait(false);
         return definitivo is null
             ? null
             : await ResultadoDoDefinitivoAsync(pedido, definitivo, cancellationToken).ConfigureAwait(false);

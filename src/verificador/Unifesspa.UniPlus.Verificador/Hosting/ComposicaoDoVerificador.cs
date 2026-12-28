@@ -75,7 +75,7 @@ public static class ComposicaoDoVerificador
     private static void RegistrarArmazenamentoEAntivirus(IServiceCollection servicos)
     {
         servicos.AddSingleton<IMinioClient>(ClienteDoMinio);
-        servicos.AddSingleton<IArmazenamentoDeArquivos, ArmazenamentoMinio>();
+        servicos.AddSingleton<IArmazenamentoPorDestino, ArmazenamentoMinioPorDestino>();
         servicos.AddSingleton<IClamd, ClamdClient>();
     }
 

@@ -13,6 +13,7 @@ using Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Host.IntegrationTests.Instalacao;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
+using Unifesspa.UniPlus.Kernel.Domain.Interfaces;
 
 /// <summary>
 /// O pedido cujo perfil passou a exigir o termo depois da criação, e que por isso não tem versão fixada, é devolvido na

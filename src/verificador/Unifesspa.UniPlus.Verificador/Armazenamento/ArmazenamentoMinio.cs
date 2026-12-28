@@ -2,14 +2,11 @@ namespace Unifesspa.UniPlus.Verificador.Armazenamento;
 
 using System.Globalization;
 
-using Microsoft.Extensions.Options;
-
 using Minio;
 using Minio.DataModel;
 using Minio.DataModel.Args;
 using Minio.Exceptions;
 
-using Unifesspa.UniPlus.Verificador.Configuracao;
 using Unifesspa.UniPlus.Verificador.Contratos;
 
 /// <summary>
@@ -24,22 +21,22 @@ public sealed class ArmazenamentoMinio : IArmazenamentoDeArquivos
     private const string MetadadoDoSha256DoInicio = "inicio-sha256";
 
     private readonly IMinioClient _minio;
-    private readonly ArmazenamentoOptions _options;
+    private readonly ParDeBuckets _buckets;
 
-    public ArmazenamentoMinio(IMinioClient minio, IOptions<VerificadorOptions> options)
+    public ArmazenamentoMinio(IMinioClient minio, ParDeBuckets buckets)
     {
         ArgumentNullException.ThrowIfNull(minio);
-        ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(buckets);
 
         _minio = minio;
-        _options = options.Value.Armazenamento;
+        _buckets = buckets;
     }
 
     public Task<ObjetoArmazenado?> ConsultarDefinitivoAsync(string chave, CancellationToken cancellationToken) =>
-        ConsultarAsync(_options.BucketArquivos, chave, cancellationToken);
+        ConsultarAsync(_buckets.Arquivos, chave, cancellationToken);
 
     public Task<ObjetoArmazenado?> ConsultarEnvioAsync(string chave, CancellationToken cancellationToken) =>
-        ConsultarAsync(_options.BucketEnvios, chave, cancellationToken);
+        ConsultarAsync(_buckets.Envios, chave, cancellationToken);
 
     public async Task<bool> LerEnvioAsync(string chave, string etag, Stream destino, CancellationToken cancellationToken)
     {
@@ -89,7 +86,7 @@ public sealed class ArmazenamentoMinio : IArmazenamentoDeArquivos
 
         try
         {
-            await _minio.RemoveObjectAsync(new RemoveObjectArgs().WithBucket(_options.BucketEnvios).WithObject(chave), cancellationToken).ConfigureAwait(false);
+            await _minio.RemoveObjectAsync(new RemoveObjectArgs().WithBucket(_buckets.Envios).WithObject(chave), cancellationToken).ConfigureAwait(false);
         }
         catch (Exception ex) when (EhFalhaDoArmazenamento(ex, cancellationToken))
         {
@@ -147,7 +144,7 @@ public sealed class ArmazenamentoMinio : IArmazenamentoDeArquivos
 
     private GetObjectArgs ArgumentosDaLeitura(string chave, string etag, Stream destino) =>
         new GetObjectArgs()
-            .WithBucket(_options.BucketEnvios)
+            .WithBucket(_buckets.Envios)
             .WithObject(chave)
             .WithMatchETag(etag)
             .WithCallbackStream((origem, ct) => origem.CopyToAsync(destino, ct));
@@ -162,12 +159,12 @@ public sealed class ArmazenamentoMinio : IArmazenamentoDeArquivos
     /// </summary>
     private CopyObjectArgs ArgumentosDaPromocao(string chaveDeEnvio, string etag, string chaveDefinitiva, Dictionary<string, string> cabecalhos) =>
         new CopyObjectArgs()
-            .WithBucket(_options.BucketArquivos)
+            .WithBucket(_buckets.Arquivos)
             .WithObject(chaveDefinitiva)
             .WithReplaceMetadataDirective(true)
             .WithHeaders(cabecalhos)
             .WithCopyObjectSource(new CopySourceObjectArgs()
-                .WithBucket(_options.BucketEnvios)
+                .WithBucket(_buckets.Envios)
                 .WithObject(chaveDeEnvio)
                 .WithMatchETag(etag));
 

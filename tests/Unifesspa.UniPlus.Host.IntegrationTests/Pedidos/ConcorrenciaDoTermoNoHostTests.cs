@@ -14,6 +14,7 @@ using Unifesspa.UniPlus.Host.IntegrationTests.Instalacao;
 using Unifesspa.UniPlus.Host.IntegrationTests.Perfis;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
+using Unifesspa.UniPlus.Kernel.Domain.Interfaces;
 
 /// <summary>
 /// A vigência do termo entre a publicação e a criação de pedido protegido, com transações reais sobrepostas (ADR-0162): a

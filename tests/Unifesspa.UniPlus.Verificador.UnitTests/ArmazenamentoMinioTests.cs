@@ -2,8 +2,6 @@ namespace Unifesspa.UniPlus.Verificador.UnitTests;
 
 using AwesomeAssertions;
 
-using Microsoft.Extensions.Options;
-
 using Minio;
 using Minio.DataModel;
 using Minio.DataModel.Args;
@@ -12,7 +10,6 @@ using Minio.Exceptions;
 using NSubstitute;
 
 using Unifesspa.UniPlus.Verificador.Armazenamento;
-using Unifesspa.UniPlus.Verificador.Configuracao;
 using Unifesspa.UniPlus.Verificador.Contratos;
 
 public sealed class ArmazenamentoMinioTests
@@ -30,7 +27,7 @@ public sealed class ArmazenamentoMinioTests
     {
         IMinioClient minio = Substitute.For<IMinioClient>();
         minio.StatObjectAsync(Arg.Any<StatObjectArgs>(), Arg.Any<CancellationToken>()).Returns(Task.FromException<ObjectStat>(falha));
-        ArmazenamentoMinio armazenamento = new(minio, Options.Create(new VerificadorOptions()));
+        ArmazenamentoMinio armazenamento = new(minio, new ParDeBuckets(string.Empty, string.Empty));
 
         Func<Task> acao = () => armazenamento.ConsultarEnvioAsync("chave", CancellationToken.None);
 
@@ -46,7 +43,7 @@ public sealed class ArmazenamentoMinioTests
         using Minio.DataModel.Result.ResponseResult resultado = new(requisicao, resposta);
         ErrorResponseException semChave = new(new ErrorResponse { Code = "NoSuchKey" }, resultado);
         minio.StatObjectAsync(Arg.Any<StatObjectArgs>(), Arg.Any<CancellationToken>()).Returns(Task.FromException<ObjectStat>(semChave));
-        ArmazenamentoMinio armazenamento = new(minio, Options.Create(new VerificadorOptions()));
+        ArmazenamentoMinio armazenamento = new(minio, new ParDeBuckets(string.Empty, string.Empty));
 
         (await armazenamento.ConsultarDefinitivoAsync("chave", CancellationToken.None)).Should().BeNull();
     }
@@ -61,7 +58,7 @@ public sealed class ArmazenamentoMinioTests
         IMinioClient minio = Substitute.For<IMinioClient>();
         ObjectStat consulta = ObjectStat.FromResponseHeaders("chave", CabecalhosDoDefinitivo(tamanho, resumo));
         minio.StatObjectAsync(Arg.Any<StatObjectArgs>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult(consulta));
-        ArmazenamentoMinio armazenamento = new(minio, Options.Create(new VerificadorOptions()));
+        ArmazenamentoMinio armazenamento = new(minio, new ParDeBuckets(string.Empty, string.Empty));
 
         ObjetoArmazenado? definitivo = await armazenamento.ConsultarDefinitivoAsync("chave", CancellationToken.None);
 
@@ -106,7 +103,7 @@ public sealed class ArmazenamentoMinioTests
     public async Task Operacao_FalhaDeRede_LancaArmazenamentoExceptionComAMensagemDaAcao(string operacao, string mensagem)
     {
         IMinioClient minio = MinioComFalhaDeRede(operacao);
-        ArmazenamentoMinio armazenamento = new(minio, Options.Create(new VerificadorOptions()));
+        ArmazenamentoMinio armazenamento = new(minio, new ParDeBuckets(string.Empty, string.Empty));
 
         Func<Task> acao = () => Executar(armazenamento, operacao);
 
@@ -120,7 +117,7 @@ public sealed class ArmazenamentoMinioTests
     {
         IMinioClient minio = Substitute.For<IMinioClient>();
         minio.GetObjectAsync(Arg.Any<GetObjectArgs>(), Arg.Any<CancellationToken>()).Returns(Task.FromException<ObjectStat>(RespostaDeErro(codigo)));
-        ArmazenamentoMinio armazenamento = new(minio, Options.Create(new VerificadorOptions()));
+        ArmazenamentoMinio armazenamento = new(minio, new ParDeBuckets(string.Empty, string.Empty));
 
         (await armazenamento.LerEnvioAsync("chave", "etag", Stream.Null, CancellationToken.None)).Should().BeFalse();
     }
@@ -130,7 +127,7 @@ public sealed class ArmazenamentoMinioTests
     {
         IMinioClient minio = Substitute.For<IMinioClient>();
         minio.StatObjectAsync(Arg.Any<StatObjectArgs>(), Arg.Any<CancellationToken>()).Returns(Task.FromException<ObjectStat>(RespostaDeErro("PreconditionFailed")));
-        ArmazenamentoMinio armazenamento = new(minio, Options.Create(new VerificadorOptions()));
+        ArmazenamentoMinio armazenamento = new(minio, new ParDeBuckets(string.Empty, string.Empty));
 
         Func<Task> acao = () => armazenamento.ConsultarEnvioAsync("chave", CancellationToken.None);
 

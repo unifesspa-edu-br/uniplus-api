@@ -11,6 +11,7 @@ using Unifesspa.UniPlus.Autorizacao.Domain.Enums;
 using Unifesspa.UniPlus.Autorizacao.Domain.Interfaces;
 using Unifesspa.UniPlus.Autorizacao.Domain.UnitTests;
 using Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Kernel.Domain.Interfaces;
 
 using static Unifesspa.UniPlus.Autorizacao.Application.UnitTests.DoublesDeAvisos;
 using static Unifesspa.UniPlus.Autorizacao.Application.UnitTests.DoublesDePerfis;

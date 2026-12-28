@@ -120,10 +120,26 @@ internal static class Cenario
     public static VerificarArquivoHandler Handler(IArmazenamentoDeArquivos armazenamento, ClamdFalso clamd) =>
         Handler(armazenamento, clamd, new MetricasDoVerificador(TimeProvider.System), new VerificadorOptions());
 
+    public static VerificarArquivoHandler Handler(IArmazenamentoPorDestino porDestino, ClamdFalso clamd) =>
+        new(porDestino, clamd, new MetricasDoVerificador(TimeProvider.System), Options.Create(new VerificadorOptions()),
+            NullLogger<VerificarArquivoHandler>.Instance);
+
     public static VerificarArquivoHandler Handler(
         IArmazenamentoDeArquivos armazenamento,
         ClamdFalso clamd,
         MetricasDoVerificador metricas,
         VerificadorOptions opcoes) =>
-        new(armazenamento, clamd, metricas, Options.Create(opcoes), NullLogger<VerificarArquivoHandler>.Instance);
+        new(new UmArmazenamentoParaTodos(armazenamento), clamd, metricas, Options.Create(opcoes), NullLogger<VerificarArquivoHandler>.Instance);
+}
+
+/// <summary>Responde o mesmo armazenamento a todo destino e guarda os destinos pedidos.</summary>
+internal sealed class UmArmazenamentoParaTodos(IArmazenamentoDeArquivos armazenamento) : IArmazenamentoPorDestino
+{
+    public List<DestinoDoResultado> Pedidos { get; } = [];
+
+    public IArmazenamentoDeArquivos De(DestinoDoResultado destino)
+    {
+        Pedidos.Add(destino);
+        return armazenamento;
+    }
 }

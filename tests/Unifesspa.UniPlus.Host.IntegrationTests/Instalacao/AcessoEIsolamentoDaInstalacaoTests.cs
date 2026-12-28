@@ -199,7 +199,7 @@ public sealed class AcessoEIsolamentoDaInstalacaoTests : InstalacaoTestBase
                 .WithCredentials(opcoes.Armazenamento.AccessKey, opcoes.Armazenamento.SecretKey)
                 .Build();
         }));
-        services.AdicionarServicoDeTeste(ServiceDescriptor.Singleton<IArmazenamentoDeArquivos, ArmazenamentoMinio>());
+        services.AdicionarServicoDeTeste(ServiceDescriptor.Singleton<IArmazenamentoPorDestino, ArmazenamentoMinioPorDestino>());
         services.AdicionarServicoDeTeste(ServiceDescriptor.Singleton<IClamd, ClamdQueNadaAcusa>());
         services.AdicionarServicoDeTeste(ServiceDescriptor.Singleton(TimeProvider.System));
         services.AdicionarServicoDeTeste(ServiceDescriptor.Singleton<MetricasDoVerificador, MetricasDoVerificador>());
