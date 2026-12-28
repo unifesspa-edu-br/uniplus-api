@@ -48,6 +48,7 @@ public sealed class AcessoAosRecursosSemBancaTests
         else lugar.Lugar.TipoFaseOrigemId.Should().NotBeNull();
         lugar.Unidade.UnidadeId.Should().Be((naEtapa ? DaEtapa : DaFase).OrigemId);
         lugar.FaseNome.Should().Be(fase.TipoFaseNome);
+        lugar.FaseId.Should().Be(_cenario.FaseId);
         lugar.EtapaNome.Should().Be(naEtapa ? etapa.Nome : null);
     }
 

@@ -9,7 +9,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
-public sealed record LugarAlcancado(LugarDaDecisao Lugar, UnidadeDaFase Unidade, string FaseNome, string? EtapaNome);
+public sealed record LugarAlcancado(LugarDaDecisao Lugar, UnidadeDaFase Unidade, Guid FaseId, string FaseNome, string? EtapaNome);
 
 public sealed record FaseComRecursosSemBanca(Guid ProcessoSeletivoId, Guid FaseId, IReadOnlyList<LugarAlcancado> Lugares);
 
@@ -48,18 +48,18 @@ public sealed class AcessoAosRecursosSemBanca(ConfiguracaoVigenteDoProcesso vers
     private static List<LugarAlcancado> LugaresDaFase(ConfiguracaoPublicada configuracao, FaseCronograma fase)
     {
         List<LugarAlcancado> lugares = [];
-        Adicionar(lugares, configuracao, LugarDaDecisao.DaFase(fase.TipoFaseOrigemId), fase.TipoFaseNome, null);
+        Adicionar(lugares, configuracao, LugarDaDecisao.DaFase(fase.TipoFaseOrigemId), fase, null);
         foreach (EtapaProcesso etapa in configuracao.Avaliacao.Etapas.Where(item => string.Equals(item.FaseCodigo, fase.Codigo, StringComparison.Ordinal)))
         {
-            Adicionar(lugares, configuracao, LugarDaDecisao.DaEtapa(etapa.Id), fase.TipoFaseNome, etapa.Nome);
+            Adicionar(lugares, configuracao, LugarDaDecisao.DaEtapa(etapa.Id), fase, etapa.Nome);
         }
         return lugares;
     }
 
     private static void Adicionar(List<LugarAlcancado> lugares, ConfiguracaoPublicada configuracao,
-        LugarDaDecisao lugar, string faseNome, string? etapaNome)
+        LugarDaDecisao lugar, FaseCronograma fase, string? etapaNome)
     {
         UnidadeDaFase? unidade = AcessoAoEncaminhamentoDoRecurso.UnidadeDoLugar(configuracao, lugar);
-        if (unidade is not null) lugares.Add(new(lugar, unidade, faseNome, etapaNome));
+        if (unidade is not null) lugares.Add(new(lugar, unidade, fase.Id, fase.TipoFaseNome, etapaNome));
     }
 }

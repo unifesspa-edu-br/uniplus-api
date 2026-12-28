@@ -33,13 +33,10 @@ public sealed record RecursoSemBancaDto
     public ChamadaDaConvocacaoDto? Chamada { get; init; }
 
     /// <summary>Quando a pessoa apresentou o primeiro dos recursos contra a mesma decisão.</summary>
-    public required DateTimeOffset ApresentadoEm { get; init; }
-    public required string FaseNome { get; init; }
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public string? EtapaNome { get; init; }
-    public required CodigoComRotulo<TipoMotivoDeDecisao> TipoDeDecisao { get; init; }
+    public required DateTimeOffset RecebidoEm { get; init; }
+    public required ContestacaoDoRecursoDto Contestado { get; init; }
 
-    /// <summary>Ausente quando a convocação ou a análise da pessoa não foi identificada.</summary>
+    /// <summary>Ausente quando o recurso ainda não tem banca definida; nesse caso, também não há ação.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public CodigoComRotulo<QuemEscolheABancaDoRecurso>? QuemEscolheABanca { get; init; }
 
@@ -56,10 +53,19 @@ public sealed record RecursoSemBancaDto
 }
 
 /// <summary>Uma banca ligada à decisão contestada.</summary>
-public sealed record BancaDoRecursoDto(Guid BancaId, int Numero, CodigoComRotulo<TipoDeBanca> Tipo,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Nome);
+public sealed record BancaDoRecursoDto(Guid BancaId, int Numero,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.Never)] string? Nome);
 
 /// <summary>Uma banca e sua disponibilidade para receber o recurso.</summary>
-public sealed record BancaParaORecursoDto(Guid BancaId, int Numero, CodigoComRotulo<TipoDeBanca> Tipo,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Nome, bool PodeReceber,
+public sealed record BancaParaORecursoDto(Guid BancaId, int Numero,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.Never)] string? Nome, bool PodeReceber,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<PeriodoDeTrabalhoDaBancaDto>? PeriodosDeTrabalho);
+
+/// <summary>A fase ou a etapa que tomou a decisão contestada.</summary>
+public sealed record LugarContestadoDto(Guid Id, string Nome);
+
+/// <summary>O que a pessoa contesta: a decisão da fase ou a da etapa, uma das duas, e o tipo dela.</summary>
+public sealed record ContestacaoDoRecursoDto(
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] LugarContestadoDto? Fase,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] LugarContestadoDto? Etapa,
+    CodigoComRotulo<TipoMotivoDeDecisao> TipoDeDecisao);

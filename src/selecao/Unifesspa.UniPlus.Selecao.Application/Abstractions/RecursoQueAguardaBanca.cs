@@ -3,8 +3,10 @@ namespace Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Regras.Enums;
 
 /// <summary>Um julgamento sem decisão e sem banca, com o que a relação para a unidade precisa. Não traz o que a pessoa escreveu.</summary>
-public sealed record RecursoQueAguardaBanca
+public sealed record RecursoQueAguardaBanca : ILinhaIdentificada
 {
+    public Guid IdDaLinha => JulgamentoId;
+
     public required Guid JulgamentoId { get; init; }
 
     public required Guid InscricaoId { get; init; }

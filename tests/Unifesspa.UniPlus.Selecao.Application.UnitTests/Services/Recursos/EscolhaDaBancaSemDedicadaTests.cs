@@ -181,6 +181,16 @@ internal sealed class CenarioSemBancaDedicada
         return (await distribuicao.DecidirAsync(_processo, reunidas, CancellationToken.None))[_julgamento];
     }
 
+    internal void Modo(FormaDeEncaminhamento forma) => _cenario.Modo(new FormaEmVigor(forma, 1));
+
+    /// <summary>A situação do recurso como a relação dos que aguardam banca a lê.</summary>
+    internal async Task<RecursoDeChamadaParaAUnidade> LerParaConsultaAsync()
+    {
+        BancasDoRecursoDaChamada leitura = new(_cenario.Convocacoes, new ConfiguracaoVigenteDoProcesso(_cenario.Processos, _cenario.LeitorDaChamada));
+        DistribuicaoDoRecursoDeChamada distribuicao = new(leitura, _cenario.Formas, _cenario.Aptidao);
+        return (await distribuicao.LerParaConsultaAsync(_processo, [_julgamento], CancellationToken.None))[_julgamento];
+    }
+
     internal Guid? Escolhida() => _julgamento.EncaminhamentoAtual?.BancaId;
 
     internal void Aguardar(string motivo)
