@@ -17,6 +17,16 @@ public sealed class BancasDoRecursoDaChamada(IConvocacaoReader convocacoes, Conf
     private readonly Dictionary<Guid, IReadOnlyList<ConvocacaoView>> _convocacoesPorInscricao = [];
     private readonly Dictionary<Guid, ConfiguracaoPublicada> _configuracoesPorVersao = [];
 
+    internal async Task CarregarConvocacoesAsync(IEnumerable<JulgamentoDeRecurso> julgamentos, CancellationToken cancellationToken)
+    {
+        Guid[] inscricoes = [.. julgamentos.Select(static julgamento => julgamento.InscricaoId)
+            .Distinct().Where(id => !_convocacoesPorInscricao.ContainsKey(id))];
+        if (inscricoes.Length == 0) { return; }
+        IReadOnlyList<ConvocacaoView> lidas = await convocacoes.DasInscricoesAsync(inscricoes, cancellationToken).ConfigureAwait(false);
+        ILookup<Guid, ConvocacaoView> porInscricao = lidas.ToLookup(static convocacao => convocacao.InscricaoId);
+        foreach (Guid inscricao in inscricoes) { _convocacoesPorInscricao.Add(inscricao, [.. porInscricao[inscricao]]); }
+    }
+
     internal async Task<Dictionary<JulgamentoDeRecurso, BancasDoRecurso?>> RelerAsync(
         IEnumerable<JulgamentoDeRecurso> julgamentos, CancellationToken cancellationToken)
     {

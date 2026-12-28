@@ -250,8 +250,40 @@ public sealed class EncaminhamentoDoRecursoDeUmaChamadaTests
             _apoio.ComRecurso(_apoio.Habilitacao.Heteroidentificacao, TipoMotivoDeDecisao.Heteroidentificacao),
             _apoio.ComRecurso(_apoio.Habilitacao.Biopsicossocial, TipoMotivoDeDecisao.AvaliacaoBiopsicossocial));
 
-        await _apoio.Cenario.Convocacoes.Received(1).DaInscricaoAsync(_apoio.Inscricao, Arg.Any<CancellationToken>());
+        await _apoio.Cenario.Convocacoes.Received(1).DasInscricoesAsync(
+            Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Count == 1 && ids.Contains(_apoio.Inscricao)), Arg.Any<CancellationToken>());
+        await _apoio.Cenario.Convocacoes.DidNotReceive().DaInscricaoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
         await _apoio.Cenario.Processos.Received(2).ObterVersaoDoProcessoAsync(_apoio.Processo, versao, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Reunir_VariasInscricoesSemConvocacao_LeUmaVezSemRepetirInscricoes()
+    {
+        _apoio.Habilitacao.Publicar();
+        Guid outra = Guid.CreateVersion7();
+        JulgamentoDeRecurso primeiro = _apoio.ComRecurso(_apoio.Habilitacao.Documental, TipoMotivoDeDecisao.AnaliseDocumental);
+        JulgamentoDeRecurso repetido = _apoio.ComRecurso(_apoio.Habilitacao.Heteroidentificacao, TipoMotivoDeDecisao.Heteroidentificacao);
+        JulgamentoDeRecurso segundo = JulgamentoDeRecurso.Abrir(_apoio.Processo, outra, primeiro.Contestada, _apoio.Cenario.Relogio.GetUtcNow());
+        DistribuicaoDoRecursoDeChamada distribuicao = Distribuicao();
+
+        Dictionary<JulgamentoDeRecurso, BancasDoRecurso?> resultado = await distribuicao.ReunirAsync([primeiro, repetido, segundo], CancellationToken.None);
+        await distribuicao.ReunirAsync([segundo, primeiro], CancellationToken.None);
+
+        resultado.Should().HaveCount(3);
+        resultado.Values.Should().OnlyContain(static banca => banca == null);
+        await LeuUmaVezAsync(_apoio.Inscricao, outra);
+    }
+
+    private DistribuicaoDoRecursoDeChamada Distribuicao() => new(
+        new BancasDoRecursoDaChamada(_apoio.Cenario.Convocacoes, new ConfiguracaoVigenteDoProcesso(_apoio.Cenario.Processos, _apoio.Cenario.LeitorDaChamada)),
+        _apoio.Cenario.Formas, _apoio.Cenario.Aptidao);
+
+    private async Task LeuUmaVezAsync(Guid primeira, Guid segunda)
+    {
+        await _apoio.Cenario.Convocacoes.Received(1).DasInscricoesAsync(
+            Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Count == 2 && ids.Contains(primeira) && ids.Contains(segunda)), Arg.Any<CancellationToken>());
+        await _apoio.Cenario.Convocacoes.Received(1).DasInscricoesAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>());
+        await _apoio.Cenario.Convocacoes.DidNotReceive().DaInscricaoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "Repetir a mensagem não cria outro encaminhamento nem lê a convocação de quem já tem banca")]
@@ -265,6 +297,7 @@ public sealed class EncaminhamentoDoRecursoDeUmaChamadaTests
         await _apoio.Cenario.EncaminharAsync(julgamento);
 
         julgamento.Encaminhamentos.Should().ContainSingle();
+        await _apoio.Cenario.Convocacoes.DidNotReceive().DasInscricoesAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>());
         await _apoio.Cenario.Convocacoes.DidNotReceive().DaInscricaoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
 

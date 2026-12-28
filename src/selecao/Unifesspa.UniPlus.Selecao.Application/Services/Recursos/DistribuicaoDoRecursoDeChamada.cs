@@ -13,8 +13,10 @@ public sealed class DistribuicaoDoRecursoDeChamada(
     internal async Task<Dictionary<JulgamentoDeRecurso, BancasDoRecurso?>> ReunirAsync(
         IReadOnlyList<JulgamentoDeRecurso> julgamentos, CancellationToken cancellationToken)
     {
+        JulgamentoDeRecurso[] pendentes = [.. julgamentos.Where(static j => j.ChamadaId is not null && j.EncaminhamentoAtual is null)];
+        await bancas.CarregarConvocacoesAsync(pendentes, cancellationToken).ConfigureAwait(false);
         Dictionary<JulgamentoDeRecurso, BancasDoRecurso?> reunidas = [];
-        foreach (JulgamentoDeRecurso julgamento in julgamentos.Where(static j => j.ChamadaId is not null && j.EncaminhamentoAtual is null))
+        foreach (JulgamentoDeRecurso julgamento in pendentes)
         {
             reunidas[julgamento] = await bancas.LerAsync(julgamento, cancellationToken).ConfigureAwait(false);
         }
