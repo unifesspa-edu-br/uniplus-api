@@ -13229,6 +13229,38 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.AnaliseDaPortaria", b =>
+                {
+                    b.Property<Guid>("PortariaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("portaria_id")
+                        .HasComment("Portaria que se aplica à análise.");
+
+                    b.Property<Guid>("AnaliseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("banca_id")
+                        .HasComment("Banca do edital que representa a análise.");
+
+                    b.Property<Guid>("ProcessoSeletivoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("processo_seletivo_id")
+                        .HasComment("Processo seletivo da portaria.");
+
+                    b.HasKey("PortariaId", "AnaliseId")
+                        .HasName("pk_analises_da_portaria");
+
+                    b.HasIndex("AnaliseId", "ProcessoSeletivoId")
+                        .HasDatabaseName("ix_analises_da_portaria_banca");
+
+                    b.HasIndex("PortariaId", "ProcessoSeletivoId")
+                        .HasDatabaseName("ix_analises_da_portaria_portaria_id_processo_seletivo_id");
+
+                    b.ToTable("analises_da_portaria", "selecao", t =>
+                        {
+                            t.HasComment("Análises a que cada portaria se aplica.");
+                        });
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.AnexoDoAtoDoProcesso", b =>
                 {
                     b.Property<Guid>("Id")
@@ -22210,6 +22242,101 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.PessoaDaPortaria", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasComment("Identifica a pessoa na portaria.");
+
+                    b.Property<Guid>("AnaliseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("banca_de_inclusao_id")
+                        .HasComment("Análise pela qual a unidade incluiu a pessoa.");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasComment("Data e hora de criação do registro.");
+
+                    b.Property<DateTimeOffset>("IncluidaEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("incluida_em")
+                        .HasComment("Data e hora da inclusão.");
+
+                    b.Property<string>("IncluidaPorContaId")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("incluida_por_conta_id")
+                        .HasComment("Conta de quem incluiu.");
+
+                    b.Property<string>("IncluidaPorEmissor")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("incluida_por_emissor")
+                        .HasComment("Emissor da conta de quem incluiu.");
+
+                    b.Property<Guid>("PortariaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("portaria_id")
+                        .HasComment("Portaria em que a pessoa consta.");
+
+                    b.Property<Guid>("ProcessoSeletivoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("processo_seletivo_id")
+                        .HasComment("Processo seletivo da portaria.");
+
+                    b.Property<DateTimeOffset?>("RetiradaEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("retirada_em")
+                        .HasComment("Data e hora da retirada, quando houver.");
+
+                    b.Property<string>("RetiradaPorContaId")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("retirada_por_conta_id")
+                        .HasComment("Conta de quem retirou.");
+
+                    b.Property<string>("RetiradaPorEmissor")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("retirada_por_emissor")
+                        .HasComment("Emissor da conta de quem retirou.");
+
+                    b.Property<Guid?>("TermoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("termo_id")
+                        .HasComment("Termo de confidencialidade da pessoa.");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasComment("Data e hora da última alteração, quando houver.");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin")
+                        .HasComment("Versão da linha mantida pelo PostgreSQL para controle de alterações concorrentes.");
+
+                    b.HasKey("Id")
+                        .HasName("pk_pessoas_da_portaria");
+
+                    b.HasIndex("TermoId")
+                        .HasDatabaseName("ix_pessoas_da_portaria_termo");
+
+                    b.HasIndex("PortariaId", "ProcessoSeletivoId")
+                        .HasDatabaseName("ix_pessoas_da_portaria_portaria_id_processo_seletivo_id");
+
+                    b.ToTable("pessoas_da_portaria", "selecao", t =>
+                        {
+                            t.HasComment("Pessoas que constam em cada portaria de designação.");
+
+                            t.HasCheckConstraint("ck_pessoas_da_portaria_retirada", "(retirada_em IS NULL) = (retirada_por_emissor IS NULL) AND (retirada_em IS NULL) = (retirada_por_conta_id IS NULL)");
+                        });
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.PortariaDeDesignacao", b =>
                 {
                     b.Property<Guid>("Id")
@@ -22221,6 +22348,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at")
                         .HasComment("Data e hora de criação do registro.");
+
+                    b.Property<DateOnly?>("Data")
+                        .HasColumnType("date")
+                        .HasColumnName("data_da_portaria")
+                        .HasComment("Data da portaria; vazia somente nas gravadas apenas com o número.");
 
                     b.Property<string>("Numero")
                         .IsRequired()
@@ -22239,8 +22371,18 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnName("updated_at")
                         .HasComment("Data e hora da última alteração, quando houver.");
 
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin")
+                        .HasComment("Versão da linha mantida pelo PostgreSQL para controle de alterações concorrentes.");
+
                     b.HasKey("Id")
                         .HasName("pk_portarias_de_designacao");
+
+                    b.HasAlternateKey("Id", "ProcessoSeletivoId")
+                        .HasName("uq_portarias_processo");
 
                     b.HasIndex("ProcessoSeletivoId", "Numero")
                         .IsUnique()
@@ -24730,17 +24872,18 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
                         .HasColumnName("id")
-                        .HasComment("Identifica o registro do termo de confidencialidade de uma pessoa designada.");
+                        .HasComment("Identifica o registro do termo de confidencialidade enviado.");
+
+                    b.Property<string>("ContaId")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("pessoa_conta_id")
+                        .HasComment("Conta da pessoa que assina o termo.");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at")
                         .HasComment("Data e hora de criação do registro.");
-
-                    b.Property<Guid>("DesignacaoId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("designacao_id")
-                        .HasComment("Designação à qual pertence o termo.");
 
                     b.Property<string>("ETag")
                         .HasMaxLength(256)
@@ -24748,12 +24891,32 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnName("etag")
                         .HasComment("Identificador da versão do objeto enviado.");
 
+                    b.Property<string>("Emissor")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("pessoa_emissor")
+                        .HasComment("Emissor da conta da pessoa que assina o termo.");
+
                     b.Property<DateTimeOffset?>("EnviadoEm")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("enviado_em")
                         .HasComment("Data e hora da confirmação do envio.");
 
-                    b.Property<DateTimeOffset?>("ExpiraEm")
+                    b.Property<string>("EnviadoPorContaId")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("enviado_por_conta_id")
+                        .HasComment("Conta de quem pediu o envio.");
+
+                    b.Property<string>("EnviadoPorEmissor")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("enviado_por_emissor")
+                        .HasComment("Emissor da conta de quem pediu o envio.");
+
+                    b.Property<DateTimeOffset>("ExpiraEm")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("expira_em")
                         .HasComment("Data e hora de expiração do envio pendente.");
@@ -24771,15 +24934,28 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasComment("Razão informada ao recusar o termo enviado. Códigos: TAMANHO_EXCEDIDO, FORMATO_NAO_CORRESPONDE, PDF_COM_SENHA, NAO_PASSOU_NA_VERIFICACAO_DE_SEGURANCA.")
                         .HasAnnotation("UniPlus:CodigosAdmitidos", "TAMANHO_EXCEDIDO,FORMATO_NAO_CORRESPONDE,PDF_COM_SENHA,NAO_PASSOU_NA_VERIFICACAO_DE_SEGURANCA");
 
-                    b.Property<DateTimeOffset?>("ProximaPublicacaoEm")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("proxima_publicacao_em")
-                        .HasComment("Data e hora da próxima publicação do pedido.");
+                    b.Property<string>("ObjectKey")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("object_key")
+                        .HasComment("Chave do arquivo enviado no armazenamento.");
 
-                    b.Property<int>("Publicacoes")
-                        .HasColumnType("integer")
-                        .HasColumnName("publicacoes")
-                        .HasComment("Número de publicações do pedido de verificação.");
+                    b.Property<string>("ObjectKeyConfirmado")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("object_key_confirmado")
+                        .HasComment("Chave da cópia verificada no armazenamento.");
+
+                    b.Property<Guid>("PortariaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("portaria_id")
+                        .HasComment("Portaria pela qual o arquivo foi enviado.");
+
+                    b.Property<Guid>("ProcessoSeletivoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("processo_seletivo_id")
+                        .HasComment("Processo seletivo do termo.");
 
                     b.Property<DateTimeOffset?>("RecusadoEm")
                         .HasColumnType("timestamp with time zone")
@@ -24823,31 +24999,28 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.HasKey("Id")
                         .HasName("pk_termos_assinados_da_banca");
 
-                    b.HasIndex("DesignacaoId")
-                        .IsUnique()
-                        .HasDatabaseName("ux_termos_assinados_da_banca_vigente")
-                        .HasFilter("situacao IN ('PENDENTE', 'EM_VERIFICACAO', 'VERIFICADO')");
+                    b.HasIndex("ExpiraEm")
+                        .HasDatabaseName("ix_termos_assinados_da_banca_pendentes")
+                        .HasFilter("situacao = 'PENDENTE'");
 
-                    b.HasIndex("ProximaPublicacaoEm")
-                        .HasDatabaseName("ix_termos_assinados_da_banca_verificacao")
-                        .HasFilter("situacao = 'EM_VERIFICACAO'");
-
-                    b.HasIndex(new[] { "DesignacaoId" }, "ix_termos_assinados_da_banca_designacao_id")
-                        .HasDatabaseName("ix_termos_assinados_da_banca_designacao_id");
+                    b.HasIndex("PortariaId", "ProcessoSeletivoId")
+                        .HasDatabaseName("ix_termos_assinados_da_banca_portaria_id_processo_seletivo_id");
 
                     b.ToTable("termos_assinados_da_banca", "selecao", t =>
                         {
-                            t.HasComment("Termo de confidencialidade assinado do integrante.");
+                            t.HasComment("Termos de confidencialidade assinados das pessoas que integram as bancas.");
+
+                            t.HasCheckConstraint("ck_termos_assinados_da_banca_conta", "situacao = 'PENDENTE' OR (pessoa_emissor IS NOT NULL AND pessoa_conta_id IS NOT NULL)");
 
                             t.HasCheckConstraint("ck_termos_assinados_da_banca_motivo", "motivo_da_recusa IN ('TAMANHO_EXCEDIDO', 'FORMATO_NAO_CORRESPONDE', 'PDF_COM_SENHA', 'NAO_PASSOU_NA_VERIFICACAO_DE_SEGURANCA')");
 
                             t.HasCheckConstraint("ck_termos_assinados_da_banca_recusado", "situacao <> 'RECUSADO' OR (motivo_da_recusa IS NOT NULL AND recusado_em IS NOT NULL)");
 
-                            t.HasCheckConstraint("ck_termos_assinados_da_banca_situacao", "situacao IN ('PENDENTE', 'EM_VERIFICACAO', 'VERIFICADO', 'RECUSADO')");
+                            t.HasCheckConstraint("ck_termos_assinados_da_banca_situacao", "situacao IN ('PENDENTE', 'EM_VERIFICACAO', 'VERIFICADO', 'RECUSADO', 'REENVIO_NECESSARIO')");
 
                             t.HasCheckConstraint("ck_termos_assinados_da_banca_tamanho", "tamanho_declarado_bytes > 0 AND (tamanho_bytes IS NULL OR tamanho_bytes > 0)");
 
-                            t.HasCheckConstraint("ck_termos_assinados_da_banca_verificado", "situacao <> 'VERIFICADO' OR (hash_sha256 IS NOT NULL AND tamanho_bytes IS NOT NULL AND verificado_em IS NOT NULL)");
+                            t.HasCheckConstraint("ck_termos_assinados_da_banca_verificado", "situacao <> 'VERIFICADO' OR (hash_sha256 IS NOT NULL AND tamanho_bytes IS NOT NULL AND verificado_em IS NOT NULL AND object_key_confirmado IS NOT NULL)");
                         });
                 });
 
@@ -25721,6 +25894,78 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             t.HasComment("Guarda, por inscrição e chamada, se a pessoa tem vínculo ativo de graduação na universidade. Só existe registro quando o sistema acadêmico respondeu.");
 
                             t.HasCheckConstraint("ck_consultas_de_vinculo_numero_da_chamada", "numero_da_chamada > 0");
+                        });
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records.ContatoParaPortariaRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasComment("Identifica o contato.");
+
+                    b.Property<DateTimeOffset?>("AtualizadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasComment("Data e hora da última atualização.");
+
+                    b.Property<string>("ContaId")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("pessoa_conta_id")
+                        .HasComment("Conta da pessoa.");
+
+                    b.Property<DateTimeOffset>("CriadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasComment("Data e hora de criação.");
+
+                    b.Property<byte[]>("EmailCifrado")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("email_cifrado")
+                        .HasComment("E-mail de contato, cifrado.");
+
+                    b.Property<string>("Emissor")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("pessoa_emissor")
+                        .HasComment("Emissor da conta da pessoa.");
+
+                    b.Property<Guid>("ProcessoSeletivoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("processo_seletivo_id")
+                        .HasComment("Processo seletivo do contato.");
+
+                    b.Property<byte[]>("TelefoneCifrado")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("telefone_cifrado")
+                        .HasComment("Telefone de contato, cifrado.");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin")
+                        .HasComment("Versão da linha mantida pelo PostgreSQL para controle de alterações concorrentes.");
+
+                    b.HasKey("Id")
+                        .HasName("pk_contatos_para_portarias");
+
+                    b.HasIndex("ProcessoSeletivoId", "Emissor", "ContaId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_contatos_para_portarias_pessoa");
+
+                    b.ToTable("contatos_para_portarias", "selecao", t =>
+                        {
+                            t.HasComment("Telefone e e-mail para falar com cada pessoa das portarias de um processo.");
+
+                            t.HasCheckConstraint("ck_contatos_para_portarias_email", "octet_length(email_cifrado) > 0 AND octet_length(email_cifrado) <= 2800");
+
+                            t.HasCheckConstraint("ck_contatos_para_portarias_telefone", "octet_length(telefone_cifrado) > 0 AND octet_length(telefone_cifrado) <= 2800");
                         });
                 });
 
@@ -30503,6 +30748,25 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasConstraintName("fk_alteracoes_da_sessao_sessao");
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.AnaliseDaPortaria", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.IdentidadeDaBanca", null)
+                        .WithMany()
+                        .HasForeignKey("AnaliseId", "ProcessoSeletivoId")
+                        .HasPrincipalKey("Id", "ProcessoSeletivoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_analises_da_portaria_banca");
+
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.PortariaDeDesignacao", null)
+                        .WithMany("Analises")
+                        .HasForeignKey("PortariaId", "ProcessoSeletivoId")
+                        .HasPrincipalKey("Id", "ProcessoSeletivoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_analises_da_portaria_portaria");
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.AnexoDoAtoDoProcesso", b =>
                 {
                     b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.AtoDoProcesso", null)
@@ -34434,6 +34698,55 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasConstraintName("fk_periodos_de_trabalho_da_banca_cadastro");
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.PessoaDaPortaria", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.PortariaDeDesignacao", null)
+                        .WithMany("Pessoas")
+                        .HasForeignKey("PortariaId", "ProcessoSeletivoId")
+                        .HasPrincipalKey("Id", "ProcessoSeletivoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_pessoas_da_portaria_portaria");
+
+                    b.OwnsOne("Unifesspa.UniPlus.Selecao.Domain.ValueObjects.PessoaDaBanca", "Pessoa", b1 =>
+                        {
+                            b1.Property<Guid>("PessoaDaPortariaId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("id");
+
+                            b1.Property<string>("ContaId")
+                                .IsRequired()
+                                .HasMaxLength(255)
+                                .HasColumnType("character varying(255)")
+                                .HasColumnName("pessoa_conta_id")
+                                .HasComment("Conta da pessoa.");
+
+                            b1.Property<string>("Emissor")
+                                .IsRequired()
+                                .HasMaxLength(255)
+                                .HasColumnType("character varying(255)")
+                                .HasColumnName("pessoa_emissor")
+                                .HasComment("Emissor da conta da pessoa.");
+
+                            b1.Property<string>("Nome")
+                                .HasMaxLength(255)
+                                .HasColumnType("character varying(255)")
+                                .HasColumnName("pessoa_nome")
+                                .HasComment("Nome da pessoa no momento da inclusão.");
+
+                            b1.HasKey("PessoaDaPortariaId");
+
+                            b1.ToTable("pessoas_da_portaria", "selecao");
+
+                            b1.WithOwner()
+                                .HasForeignKey("PessoaDaPortariaId")
+                                .HasConstraintName("fk_pessoas_da_portaria_pessoas_da_portaria_id");
+                        });
+
+                    b.Navigation("Pessoa")
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.PortariaDeDesignacao", b =>
                 {
                     b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.ProcessoSeletivo", null)
@@ -35890,12 +36203,13 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.TermoAssinadoDaBanca", b =>
                 {
-                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.DesignacaoNaBanca", null)
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.PortariaDeDesignacao", null)
                         .WithMany()
-                        .HasForeignKey("DesignacaoId")
+                        .HasForeignKey("PortariaId", "ProcessoSeletivoId")
+                        .HasPrincipalKey("Id", "ProcessoSeletivoId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_termos_assinados_da_banca_designacao");
+                        .HasConstraintName("fk_termos_assinados_da_banca_portaria");
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.TermoExigidoFormulario", b =>
@@ -36065,6 +36379,16 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_consultas_de_vinculo_inscricoes");
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records.ContatoParaPortariaRecord", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.ProcessoSeletivo", null)
+                        .WithMany()
+                        .HasForeignKey("ProcessoSeletivoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_contatos_para_portarias_processo");
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records.CorrecaoPendenteRecord", b =>
@@ -36502,6 +36826,13 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.PedidoDeReenvio", b =>
                 {
                     b.Navigation("Itens");
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.PortariaDeDesignacao", b =>
+                {
+                    b.Navigation("Analises");
+
+                    b.Navigation("Pessoas");
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.PreenchimentoDasVagas", b =>
