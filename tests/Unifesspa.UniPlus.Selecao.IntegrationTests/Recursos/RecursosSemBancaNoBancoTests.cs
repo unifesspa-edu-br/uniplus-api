@@ -14,6 +14,8 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 
+using IMessageBus = Wolverine.IMessageBus;
+
 [Collection(CascadingCollection.Name)]
 [Trait("Category", "Integration")]
 public sealed class RecursosSemBancaNoBancoTests(CascadingFixture fixture)
@@ -106,6 +108,35 @@ public sealed class RecursosSemBancaNoBancoTests(CascadingFixture fixture)
     {
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
         await escopo.ServiceProvider.GetRequiredService<ICommandBus>().Send(new ConferirRecursosSemBancaCommand(null));
+    }
+
+    [Fact(DisplayName = "A rotina e a unidade gravam um único encaminhamento")]
+    public async Task Encaminhar_RotinaEUnidadeAoMesmoTempo_GravaUmaVez()
+    {
+        await using RecursoSemBancaPeloEndpoint cenario = await RecursoSemBancaPeloEndpoint.CriarAsync(fixture);
+        await cenario.DefinirModoAsync(FormaDeEncaminhamento.Automatica);
+        await using SessaoQueRetemProcessoOuRascunho trava = await SessaoQueRetemProcessoOuRascunho.AbrirAsync(fixture.ConnectionString, cenario.ProcessoId);
+        await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
+        IMessageBus bus = escopo.ServiceProvider.GetRequiredService<IMessageBus>();
+        EncaminharRecursoSemBanca mensagem = new(cenario.ProcessoId, cenario.JulgamentoId);
+        Task rotina = bus.InvokeAsync(mensagem);
+        Task<HttpResponseMessage> unidade = cenario.EncaminharAsync();
+        await trava.AguardarOperacoesEsperandoAsync(2);
+        await trava.LiberarAsync();
+        await rotina;
+        using HttpResponseMessage resposta = await unidade;
+        await ConferirDisputaAsync(cenario, resposta, bus, mensagem);
+    }
+
+    private static async Task ConferirDisputaAsync(RecursoSemBancaPeloEndpoint cenario, HttpResponseMessage resposta,
+        IMessageBus bus, EncaminharRecursoSemBanca mensagem)
+    {
+        resposta.StatusCode.Should().BeOneOf(HttpStatusCode.NoContent, HttpStatusCode.Conflict);
+        if (resposta.StatusCode == HttpStatusCode.Conflict) { (await resposta.Content.ReadAsStringAsync()).Should().Contain("ja_encaminhado"); }
+        EncaminhamentoDoRecurso gravado = (await cenario.GravadoAsync()).Encaminhamentos.Should().ContainSingle().Subject;
+        await bus.InvokeAsync(mensagem);
+        EncaminhamentoDoRecurso depois = (await cenario.GravadoAsync()).Encaminhamentos.Should().ContainSingle().Subject;
+        (depois.Id, depois.BancaId, depois.VersaoRegenteId).Should().Be((gravado.Id, gravado.BancaId, gravado.VersaoRegenteId));
     }
 
     private async Task<IReadOnlyList<RecursoSemBanca>> ListarAsync(Guid? depoisDe, int limite)

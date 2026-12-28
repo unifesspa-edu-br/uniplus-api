@@ -99,6 +99,10 @@ public interface IJulgamentosDeRecurso
     Task<JulgamentoDeRecurso?> ObterParaEncaminharAsync(
         Guid processoSeletivoId, Guid julgamentoId, CancellationToken cancellationToken = default);
 
+    /// <summary>Lê os julgamentos informados que ainda não têm decisão ou encaminhamento, sem rastreamento.</summary>
+    Task<IReadOnlyList<JulgamentoDeRecurso>> ListarParaEncaminharAsync(
+        Guid processoSeletivoId, IReadOnlyCollection<Guid> julgamentoIds, CancellationToken cancellationToken = default);
+
     /// <summary>
     /// Quantos julgamentos do processo estão na banca, pelo último encaminhamento, ainda sem decisão. Nada é decifrado.
     /// </summary>
