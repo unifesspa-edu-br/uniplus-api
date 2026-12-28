@@ -126,7 +126,16 @@ public abstract class ApiFactoryBase<TEntryPoint> : WebApplicationFactory<TEntry
             configurationBuilder.AddInMemoryCollection(GetConfigurationOverrides());
         });
 
+        builder.ConfigureServices(CapturarMarcacoesDaApi);
         builder.ConfigureTestServices(ConfigureServicesForTests);
+    }
+
+    private static void CapturarMarcacoesDaApi(IServiceCollection services)
+    {
+        List<LazyServiceLocationVariableSource> marcacoesDaApi = [];
+        services.AddSingleton(marcacoesDaApi);
+        services.ConfigureWolverine(options =>
+            marcacoesDaApi.AddRange(options.CodeGeneration.Sources.OfType<LazyServiceLocationVariableSource>()));
     }
 
     protected override IHost CreateHost(IHostBuilder builder)
@@ -178,11 +187,8 @@ public abstract class ApiFactoryBase<TEntryPoint> : WebApplicationFactory<TEntry
 
     private static void ConfigurarWolverineParaTestes(IServiceCollection services)
     {
-        List<LazyServiceLocationVariableSource> marcacoesDaApi = [];
-        services.AddSingleton(marcacoesDaApi);
         services.ConfigureWolverine(options =>
         {
-            marcacoesDaApi.AddRange(options.CodeGeneration.Sources.OfType<LazyServiceLocationVariableSource>());
             options.CodeGeneration.TypeLoadMode = TypeLoadMode.Auto;
             options.CodeGeneration.SourceCodeWritingEnabled = false;
         });

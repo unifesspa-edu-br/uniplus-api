@@ -33,7 +33,6 @@ internal static class HostComResultadoDaClassificacaoDeTeste
     internal static RetificacaoDoEdital? ComOCicloNovo(RetificacaoDoEdital? retificacao) =>
         retificacao is null ? null : retificacao with { CiclosNovos = [Item] };
 
-    // O código que o Wolverine compila antes, com o Host, já cria os serviços originais: aqui ele é gerado de novo, com os trocados.
     internal static WebApplicationFactory<HostAssemblyMarker> Criar(CascadingFixture fixture) =>
         fixture.Factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(servicos =>
         {

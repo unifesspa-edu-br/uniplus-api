@@ -30,6 +30,20 @@ public sealed class ConferenciaDeTrocasTests
     }
 
     [Fact]
+    public void ConferirTrocas_MarcacaoEmConfigureServicesDaFabricaDerivadaEmAuto_RecusaTroca()
+    {
+        using InfraCoreApiFactory origem = new();
+        using WebApplicationFactory<HostAssemblyMarker> api = origem.WithWebHostBuilder(builder => builder.ConfigureServices(servicos =>
+        {
+            servicos.TrocarServicoDeTeste(ServiceDescriptor.Scoped<IObrigatoriedadeLegalRepository>(_ => throw new InvalidOperationException()));
+            servicos.ConfigureWolverine(opcoes => opcoes.CodeGeneration.AlwaysUseServiceLocationFor<IObrigatoriedadeLegalRepository>());
+        }));
+
+        InvalidOperationException erro = Assert.Throws<InvalidOperationException>(() => api.StartServer());
+        Assert.Contains(nameof(IObrigatoriedadeLegalRepository), erro.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void ConferirTrocas_MarcacaoSomenteDoTesteEmDynamic_AceitaTroca()
     {
         using InfraCoreApiFactory origem = new();
