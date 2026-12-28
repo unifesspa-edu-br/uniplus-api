@@ -105,6 +105,7 @@ public sealed class HistoricoDaProtecaoEndpointTests : HistoricoDaProtecaoTestBa
     [InlineData("admin/dados-candidato", "dado_candidato")]
     public async Task Atos_ItemInexistente_Retorna404(string rota, string assunto)
     {
+        await PrepararPersonasAsync();
         using HttpClient client = Fixture.Factory.CreateClient();
 
         using HttpResponseMessage resposta = await Enviar(client, HttpMethod.Get, $"/api/configuracao/{rota}/{Guid.NewGuid()}/protecao/atos", Isabella);
