@@ -148,26 +148,23 @@ public abstract class ApiFactoryBase<TEntryPoint> : WebApplicationFactory<TEntry
     private static void ConferirTrocas(IServiceProvider services)
     {
         WolverineOptions? options = services.GetService<WolverineOptions>();
+        IEnumerable<LazyServiceLocationVariableSource> marcacoes = options is { CodeGeneration: { TypeLoadMode: TypeLoadMode.Dynamic } geracao }
+            ? geracao.Sources.OfType<LazyServiceLocationVariableSource>() : services.GetRequiredService<List<LazyServiceLocationVariableSource>>();
         foreach (ServicosDeTesteExtensions.TrocaDeServico troca in services.GetServices<ServicosDeTesteExtensions.TrocaDeServico>())
         {
             bool singleton = troca.TemposOriginais.All(t => t == ServiceLifetime.Singleton)
                 && troca.TempoSubstituto == ServiceLifetime.Singleton;
-            bool localizado = options?.CodeGeneration.Sources.OfType<LazyServiceLocationVariableSource>()
-                .Any(source => source.Matches(troca.Tipo)) == true;
+            bool localizado = marcacoes.Any(source => source.Matches(troca.Tipo));
             if (!singleton && !localizado)
             {
-                throw new InvalidOperationException($"O serviço {troca.Tipo.FullName} foi trocado sem garantia de uso pelo código gerado. Registre o serviço e o substituto como singleton ou marque o tipo com AlwaysUseServiceLocationFor.");
+                throw new InvalidOperationException($"O serviço {troca.Tipo.FullName} foi trocado, mas o código gerado pode criar o serviço original. Use TypeLoadMode.Dynamic neste teste, registre AlwaysUseServiceLocationFor para o tipo na API ou registre o serviço e o substituto como singleton.");
             }
         }
     }
 
     private void ConfigureServicesForTests(IServiceCollection services)
     {
-        services.ConfigureWolverine(static options =>
-        {
-            options.CodeGeneration.TypeLoadMode = TypeLoadMode.Auto;
-            options.CodeGeneration.SourceCodeWritingEnabled = false;
-        });
+        ConfigurarWolverineParaTestes(services);
         ConfigureTestAuthentication(services);
         if (DisableWolverineRuntimeForTests)
         {
@@ -177,6 +174,18 @@ public abstract class ApiFactoryBase<TEntryPoint> : WebApplicationFactory<TEntry
         RemovePeriodicJobs(services);
         RemoveInfraHealthChecks(services);
         EncerrarUmaVezSo(services);
+    }
+
+    private static void ConfigurarWolverineParaTestes(IServiceCollection services)
+    {
+        List<LazyServiceLocationVariableSource> marcacoesDaApi = [];
+        services.AddSingleton(marcacoesDaApi);
+        services.ConfigureWolverine(options =>
+        {
+            marcacoesDaApi.AddRange(options.CodeGeneration.Sources.OfType<LazyServiceLocationVariableSource>());
+            options.CodeGeneration.TypeLoadMode = TypeLoadMode.Auto;
+            options.CodeGeneration.SourceCodeWritingEnabled = false;
+        });
     }
 
     // O teste e o Program resolvem a API deste mesmo registro; as fábricas de WithWebHostBuilder reaplicam a troca.
