@@ -226,6 +226,7 @@ public static class RegistroDasInscricoesNaApplication
         services.AddScoped<AberturaDoJulgamento>();
         services.AddScoped<BancasDoRecursoDaChamada>();
         services.AddScoped<DistribuicaoDoRecursoDeChamada>();
+        services.AddScoped<SituacaoDosRecursosSemBanca>();
         services.AddScoped<AptidaoDasBancasDoRecurso>();
         services.AddScoped<DestinoForaDeChamada>();
         services.AddScoped<EncaminhamentoDosRecursos>();
