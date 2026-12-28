@@ -41,6 +41,15 @@ public sealed class EmpateEntreLinhasEliminadasTests
         DeveEscolher(2, [AreaDoEnem.Matematica], naRedacao, naMatematica);
     }
 
+    [Fact(DisplayName = "Com média igual e empate na única área que o edital usa, decide a primeira das demais áreas")]
+    public void LinhaQueVale_EditalDesempataSoPelaRedacao_DecideCienciasDaNatureza()
+    {
+        LinhaDoConflito menorEmNatureza = Linha(1, Presente(380), Presente(500), Presente(500), Presente(500), Presente(500));
+        LinhaDoConflito maiorEmNatureza = Linha(2, Presente(380), Presente(520), Presente(480), Presente(500), Presente(500));
+
+        DeveEscolher(2, [AreaDoEnem.Redacao], menorEmNatureza, maiorEmNatureza);
+    }
+
     [Fact(DisplayName = "Com notas iguais, decide a presença na primeira área em que ela difere")]
     public void LinhaQueVale_NotasIguais_DecideAPresenca()
     {
