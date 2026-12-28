@@ -4822,6 +4822,11 @@
       "titulo": "O período de envio ainda não terminou"
     },
     {
+      "codigo": "uniplus.selecao.avaliacao.falta_registrada",
+      "status": 409,
+      "titulo": "A pessoa tem falta registrada"
+    },
+    {
       "codigo": "uniplus.selecao.avaliacao.filtro_de_situacao_invalido",
       "status": 400,
       "titulo": "Situação do filtro inválida"
@@ -4835,6 +4840,11 @@
       "codigo": "uniplus.selecao.avaliacao.ja_concluida",
       "status": 409,
       "titulo": "O cadastro já tem parecer"
+    },
+    {
+      "codigo": "uniplus.selecao.avaliacao.ja_tem_voto",
+      "status": 409,
+      "titulo": "Já há voto sobre esta pessoa"
     },
     {
       "codigo": "uniplus.selecao.avaliacao.justificativa_invalida",
@@ -10722,9 +10732,19 @@
       "titulo": "Local ou link da sala inválido"
     },
     {
+      "codigo": "uniplus.selecao.sessao_da_banca.ainda_nao_comecou",
+      "status": 409,
+      "titulo": "A sessão ainda não começou"
+    },
+    {
       "codigo": "uniplus.selecao.sessao_da_banca.antes_do_dia_permitido",
       "status": 422,
       "titulo": "Sessão antes do dia permitido"
+    },
+    {
+      "codigo": "uniplus.selecao.sessao_da_banca.falta_antes_da_tolerancia",
+      "status": 409,
+      "titulo": "A tolerância de atraso ainda não terminou"
     },
     {
       "codigo": "uniplus.selecao.sessao_da_banca.forma_nao_declarada",
@@ -10740,6 +10760,16 @@
       "codigo": "uniplus.selecao.sessao_da_banca.links_da_mesma_sala",
       "status": 422,
       "titulo": "Os dois links levam à mesma sala"
+    },
+    {
+      "codigo": "uniplus.selecao.sessao_da_banca.motivo_da_falta_invalido",
+      "status": 422,
+      "titulo": "Motivo da falta inválido"
+    },
+    {
+      "codigo": "uniplus.selecao.sessao_da_banca.motivo_da_remarcacao_invalido",
+      "status": 422,
+      "titulo": "Motivo da remarcação inválido"
     },
     {
       "codigo": "uniplus.selecao.sessao_da_banca.nao_encontrada",
@@ -10775,6 +10805,16 @@
       "codigo": "uniplus.selecao.sessao_da_banca.precondicao_requerida",
       "status": 428,
       "titulo": "Não foi possível conferir se a sessão está atualizada"
+    },
+    {
+      "codigo": "uniplus.selecao.sessao_da_banca.presenca_sem_alteracao",
+      "status": 422,
+      "titulo": "O registro da pessoa não mudou"
+    },
+    {
+      "codigo": "uniplus.selecao.sessao_da_banca.remarcacao_impedida",
+      "status": 409,
+      "titulo": "A pessoa não pode ser remarcada"
     },
     {
       "codigo": "uniplus.selecao.sessao_da_banca.sem_alteracao",
