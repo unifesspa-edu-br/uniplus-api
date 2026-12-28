@@ -12,6 +12,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 using Unifesspa.UniPlus.Application.Abstractions.Storage;
+using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Host;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
@@ -21,6 +22,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.DocumentosDoResultado;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem.ApoioDoCalculoPelaRota;
@@ -30,9 +32,63 @@ internal sealed class CenarioDoAssinadoPelaRota(CascadingFixture fixture, WebApp
     DocumentoPelaRotaDeTeste rotas, IArmazenamentoDosArquivosVerificados armazenamento)
 {
     private static readonly byte[] PdfGerado = [.. "%PDF-1.7 documento fictício"u8];
+    private static readonly byte[] PdfAssinado = [.. "%PDF-1.7 documento fictício assinado"u8];
     internal Guid DocumentoId { get; private set; }
     internal Guid ArquivoId { get; private set; }
     internal string Rota => $"{rotas.Rota}/{DocumentoId}/arquivos/{ArquivoId}/assinado";
+    internal sealed record ArquivoAssinado(Guid ArquivoId, Guid AssinadoId);
+
+    internal async Task<Guid[]> PartesAsync()
+    {
+        await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
+        DocumentoDoResultado documento = await escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>()
+            .Set<DocumentoDoResultado>().Include(item => item.Arquivos).SingleAsync(item => item.Id == DocumentoId);
+        return [.. documento.Arquivos.Where(static arquivo => arquivo.Formato == FormatoDeDocumento.Pdf)
+            .OrderBy(static arquivo => arquivo.Anexo).ThenBy(static arquivo => arquivo.Parte).Select(static arquivo => arquivo.Id)];
+    }
+
+    internal async Task<ArquivoAssinado[]> ReceberTodosAsync(Guid[] partes, ArmazenamentoVerificadoDeTeste verificados)
+    {
+        List<ArquivoAssinado> assinados = [];
+        foreach (Guid parte in partes) assinados.Add(new(parte, await ReceberAsync(parte, verificados)));
+        return [.. assinados];
+    }
+
+    internal async Task<Guid> ReceberAsync(Guid arquivoId, ArmazenamentoVerificadoDeTeste verificados)
+    {
+        string rota = $"{rotas.Rota}/{DocumentoId}/arquivos/{arquivoId}/assinado";
+        Guid id = (await CorpoAsync(await EnviarAsync(HttpMethod.Post, rota), HttpStatusCode.Created)).GetProperty("id").GetGuid();
+        await CorpoAsync(await EnviarAsync(HttpMethod.Post, $"{rota}/{id}/confirmacao", new { etag = "etag-de-teste" }), HttpStatusCode.OK);
+        await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
+        DocumentoAPublicar arquivo = await escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>().Set<DocumentoAPublicar>().SingleAsync(item => item.Id == id);
+        await verificados.GravarVerificadoAsync(arquivo.ChaveDefinitivaPrevista, PdfAssinado, "application/pdf");
+        await ConfirmarVerificacaoAsync(id, PdfAssinado);
+        return id;
+    }
+
+    internal Task<Guid> PrincipalAsync() => PublicarAtoAvulsoEndpointTests.SemearDocumentoAsync(
+        fixture.Factory, rotas.ProcessoId, TiposDeMidiaDeArquivo.Pdf, "ato-ficticio.pdf");
+
+    internal async Task<HttpResponseMessage> PublicarListaAsync(Guid principal, ArquivoAssinado[] assinados, string? assinante = null)
+    {
+        using HttpClient cliente = host.CreateClient();
+        using HttpRequestMessage pedido = PublicarAtoAvulsoEndpointTests.Autenticado(HttpMethod.Post,
+            $"/api/selecao/processos-seletivos/{rotas.ProcessoId}/produtos-previstos/{rotas.ItemId}/publicacoes");
+        pedido.Headers.TryAddWithoutValidation("Idempotency-Key", Guid.NewGuid().ToString());
+        pedido.Content = CorpoDaPublicacao(principal, assinados, assinante);
+        return await cliente.SendAsync(pedido);
+    }
+
+    private JsonContent CorpoDaPublicacao(Guid principal, ArquivoAssinado[] assinados, string? assinante) => JsonContent.Create(new
+    {
+        numero = "7/2026",
+        dataDoAto = PublicarAtoAvulsoEndpointTests.HojeEmTexto(),
+        documentoPrincipalId = principal,
+        assinante,
+        politicaDeDivulgacaoConfirmada = true,
+        documentoDoResultadoId = DocumentoId,
+        arquivosAssinados = assinados
+    });
 
     internal async Task PrepararAsync(DateTimeOffset geradoEm, string nomeDaEspera = "Resultado")
     {

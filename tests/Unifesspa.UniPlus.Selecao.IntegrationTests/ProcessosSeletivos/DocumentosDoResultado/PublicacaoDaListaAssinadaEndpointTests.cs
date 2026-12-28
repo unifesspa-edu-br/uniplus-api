@@ -1,7 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.DocumentosDoResultado;
 
 using System.Net;
-using System.Net.Http.Json;
 using System.Text.Json;
 
 using AwesomeAssertions;
@@ -35,6 +34,8 @@ using Unifesspa.UniPlus.Verificador.Contratos;
 
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem.ApoioDoCalculoPelaRota;
 
+using ArquivoAssinado = Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.DocumentosDoResultado.CenarioDoAssinadoPelaRota.ArquivoAssinado;
+
 /// <summary>Publicação do resultado com os arquivos assinados recebidos pelas rotas.</summary>
 [Trait("Category", "Integration")]
 [Collection(CascadingCollection.Name)]
@@ -60,13 +61,13 @@ public sealed class PublicacaoDaListaAssinadaEndpointTests(CascadingFixture fixt
     [Fact(DisplayName = "A publicação registra os assinantes da geração e os arquivos assinados na ordem das partes")]
     public async Task Publicar_ComAssinados_RegistraAssinantesEAnexos()
     {
-        (DocumentoPelaRotaDeTeste rotas, CenarioDoAssinadoPelaRota cenario) = await CriarAsync();
-        Guid[] partes = await PartesAsync(cenario.DocumentoId);
+        (_, CenarioDoAssinadoPelaRota cenario) = await CriarAsync();
+        Guid[] partes = await cenario.PartesAsync();
         partes.Should().HaveCount(2);
-        Par[] assinados = await ReceberTodosAsync(cenario, partes);
-        Guid principal = await PrincipalAsync(rotas.ProcessoId);
+        ArquivoAssinado[] assinados = await cenario.ReceberTodosAsync(partes, _armazenamento);
+        Guid principal = await cenario.PrincipalAsync();
 
-        Guid atoId = (await CorpoAsync(await PublicarListaAsync(rotas, cenario, principal, [.. assinados.Reverse()]), HttpStatusCode.Created))
+        Guid atoId = (await CorpoAsync(await cenario.PublicarListaAsync(principal, [.. assinados.Reverse()]), HttpStatusCode.Created))
             .GetProperty("atoId").GetGuid();
 
         await ConferirAtoAsync(atoId, cenario.DocumentoId, assinados);
@@ -75,10 +76,10 @@ public sealed class PublicacaoDaListaAssinadaEndpointTests(CascadingFixture fixt
     [Fact(DisplayName = "A publicação com documento e assinante informados é recusada")]
     public async Task Publicar_ComDocumentoEAssinante_Recusa()
     {
-        (DocumentoPelaRotaDeTeste rotas, CenarioDoAssinadoPelaRota cenario) = await CriarAsync();
-        Par[] assinados = await ReceberTodosAsync(cenario, await PartesAsync(cenario.DocumentoId));
-        Guid principal = await PrincipalAsync(rotas.ProcessoId);
-        JsonElement recusa = await CorpoAsync(await PublicarListaAsync(rotas, cenario, principal, assinados, "Responsável fictício"), HttpStatusCode.UnprocessableEntity);
+        (_, CenarioDoAssinadoPelaRota cenario) = await CriarAsync();
+        ArquivoAssinado[] assinados = await cenario.ReceberTodosAsync(await cenario.PartesAsync(), _armazenamento);
+        Guid principal = await cenario.PrincipalAsync();
+        JsonElement recusa = await CorpoAsync(await cenario.PublicarListaAsync(principal, assinados, "Responsável fictício"), HttpStatusCode.UnprocessableEntity);
         recusa.GetRawText().Should().Contain(PublicacaoDoResultadoErrorCodes.AssinanteDefinidoNaGeracao);
     }
 
@@ -86,11 +87,11 @@ public sealed class PublicacaoDaListaAssinadaEndpointTests(CascadingFixture fixt
     public async Task Publicar_DadosAlterados_RecusaEInformaImpedimento()
     {
         (DocumentoPelaRotaDeTeste rotas, CenarioDoAssinadoPelaRota cenario) = await CriarAsync();
-        Par[] assinados = await ReceberTodosAsync(cenario, await PartesAsync(cenario.DocumentoId));
-        Guid principal = await PrincipalAsync(rotas.ProcessoId);
+        ArquivoAssinado[] assinados = await cenario.ReceberTodosAsync(await cenario.PartesAsync(), _armazenamento);
+        Guid principal = await cenario.PrincipalAsync();
         await cenario.AlterarDadosAsync();
 
-        JsonElement recusa = await CorpoAsync(await PublicarListaAsync(rotas, cenario, principal, assinados), HttpStatusCode.UnprocessableEntity);
+        JsonElement recusa = await CorpoAsync(await cenario.PublicarListaAsync(principal, assinados), HttpStatusCode.UnprocessableEntity);
         JsonElement impedimentos = await ImpedimentosAsync(rotas);
 
         recusa.GetRawText().Should().Contain(PublicacaoDoResultadoErrorCodes.DocumentoDesatualizado);
@@ -100,13 +101,13 @@ public sealed class PublicacaoDaListaAssinadaEndpointTests(CascadingFixture fixt
     [Fact(DisplayName = "A publicação recusa o identificador de um assinado substituído")]
     public async Task Publicar_AssinadoSubstituido_RecusaIdentificadorAnterior()
     {
-        (DocumentoPelaRotaDeTeste rotas, CenarioDoAssinadoPelaRota cenario) = await CriarAsync();
-        Guid[] partes = await PartesAsync(cenario.DocumentoId);
-        Par[] assinados = await ReceberTodosAsync(cenario, partes);
-        await ReceberAsync(cenario, partes[0]);
-        Guid principal = await PrincipalAsync(rotas.ProcessoId);
+        (_, CenarioDoAssinadoPelaRota cenario) = await CriarAsync();
+        Guid[] partes = await cenario.PartesAsync();
+        ArquivoAssinado[] assinados = await cenario.ReceberTodosAsync(partes, _armazenamento);
+        await cenario.ReceberAsync(partes[0], _armazenamento);
+        Guid principal = await cenario.PrincipalAsync();
 
-        JsonElement recusa = await CorpoAsync(await PublicarListaAsync(rotas, cenario, principal, assinados), HttpStatusCode.UnprocessableEntity);
+        JsonElement recusa = await CorpoAsync(await cenario.PublicarListaAsync(principal, assinados), HttpStatusCode.UnprocessableEntity);
 
         recusa.GetRawText().Should().Contain(PublicacaoDoResultadoErrorCodes.ArquivoAssinadoSubstituido);
     }
@@ -115,9 +116,9 @@ public sealed class PublicacaoDaListaAssinadaEndpointTests(CascadingFixture fixt
     public async Task Publicar_SemAssinados_RecusaEInformaImpedimento()
     {
         (DocumentoPelaRotaDeTeste rotas, CenarioDoAssinadoPelaRota cenario) = await CriarAsync();
-        Guid principal = await PrincipalAsync(rotas.ProcessoId);
+        Guid principal = await cenario.PrincipalAsync();
 
-        JsonElement recusa = await CorpoAsync(await PublicarListaAsync(rotas, cenario, principal, []), HttpStatusCode.UnprocessableEntity);
+        JsonElement recusa = await CorpoAsync(await cenario.PublicarListaAsync(principal, []), HttpStatusCode.UnprocessableEntity);
         JsonElement impedimentos = await ImpedimentosAsync(rotas);
 
         recusa.GetRawText().Should().Contain(PublicacaoDoResultadoErrorCodes.SemArquivoAssinado);
@@ -133,10 +134,7 @@ public sealed class PublicacaoDaListaAssinadaEndpointTests(CascadingFixture fixt
         UniPlusDbContext banco = primeira.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         await using IDbContextTransaction transacao = await banco.Database.BeginTransactionAsync();
         await primeira.ServiceProvider.GetRequiredService<IProcessoSeletivoRepository>().TravarAsync(rotas.ProcessoId);
-        int pid = ((NpgsqlConnection)banco.Database.GetDbConnection()).ProcessID;
-        Task verificacao = RegistrarResultadoAsync(assinado);
-        await SessaoEsperandoBloqueio.AguardarBloqueadaPorAsync(fixture.Factory.Services, pid, "processos_seletivos");
-        verificacao.IsCompleted.Should().BeFalse();
+        Task verificacao = await IniciarEConferirQueEsperaAsync(banco, () => RegistrarResultadoAsync(assinado));
         await transacao.CommitAsync();
         await verificacao;
         await ConferirSituacaoAsync(assinado, StatusArquivoEnviado.Confirmado);
@@ -146,17 +144,14 @@ public sealed class PublicacaoDaListaAssinadaEndpointTests(CascadingFixture fixt
     public async Task Publicacao_ComVerificacaoNaoConfirmada_EsperaERecusaAssinadoAnterior()
     {
         (DocumentoPelaRotaDeTeste rotas, CenarioDoAssinadoPelaRota cenario) = await CriarAsync();
-        Par[] anteriores = await ReceberTodosAsync(cenario, await PartesAsync(cenario.DocumentoId));
+        ArquivoAssinado[] anteriores = await cenario.ReceberTodosAsync(await cenario.PartesAsync(), _armazenamento);
         Guid novo = await CriarEmVerificacaoAsync(anteriores[0].ArquivoId);
-        Guid principal = await PrincipalAsync(rotas.ProcessoId);
+        Guid principal = await cenario.PrincipalAsync();
         await using AsyncServiceScope primeira = fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext banco = primeira.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         await using IDbContextTransaction transacao = await banco.Database.BeginTransactionAsync();
         await RegistrarResultadoAsync(primeira.ServiceProvider, novo);
-        int pid = ((NpgsqlConnection)banco.Database.GetDbConnection()).ProcessID;
-        Task<HttpResponseMessage> publicacao = PublicarListaAsync(rotas, cenario, principal, anteriores);
-        await SessaoEsperandoBloqueio.AguardarBloqueadaPorAsync(fixture.Factory.Services, pid, "processos_seletivos");
-        publicacao.IsCompleted.Should().BeFalse();
+        Task<HttpResponseMessage> publicacao = await IniciarEConferirQueEsperaAsync(banco, () => cenario.PublicarListaAsync(principal, anteriores));
         await transacao.CommitAsync();
         JsonElement recusa = await CorpoAsync(await publicacao, HttpStatusCode.UnprocessableEntity);
         recusa.GetRawText().Should().Contain(PublicacaoDoResultadoErrorCodes.ArquivoAssinadoSubstituido);
@@ -174,6 +169,15 @@ public sealed class PublicacaoDaListaAssinadaEndpointTests(CascadingFixture fixt
         await RegistrarResultadoAsync(documento).WaitAsync(TimeSpan.FromSeconds(10));
         await ConferirSituacaoAsync(documento, StatusArquivoEnviado.Confirmado);
         await transacao.CommitAsync();
+    }
+
+    private async Task<TTarefa> IniciarEConferirQueEsperaAsync<TTarefa>(UniPlusDbContext banco, Func<TTarefa> iniciar) where TTarefa : Task
+    {
+        int pid = ((NpgsqlConnection)banco.Database.GetDbConnection()).ProcessID;
+        TTarefa tarefa = iniciar();
+        await SessaoEsperandoBloqueio.AguardarBloqueadaPorAsync(fixture.Factory.Services, pid, "processos_seletivos");
+        tarefa.IsCompleted.Should().BeFalse();
+        return tarefa;
     }
 
     private async Task<Guid> CriarEmVerificacaoAsync(Guid arquivoId)
@@ -233,64 +237,13 @@ public sealed class PublicacaoDaListaAssinadaEndpointTests(CascadingFixture fixt
         return (rotas, cenario);
     }
 
-    private async Task<Guid[]> PartesAsync(Guid documentoId)
-    {
-        await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
-        DocumentoDoResultado documento = await escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>()
-            .Set<DocumentoDoResultado>().Include(item => item.Arquivos).SingleAsync(item => item.Id == documentoId);
-        return [.. documento.Arquivos.Where(static arquivo => arquivo.Formato == FormatoDeDocumento.Pdf).OrderBy(static arquivo => arquivo.Anexo).ThenBy(static arquivo => arquivo.Parte).Select(static arquivo => arquivo.Id)];
-    }
-
-    private async Task<Par[]> ReceberTodosAsync(CenarioDoAssinadoPelaRota cenario, Guid[] partes)
-    {
-        List<Par> assinados = [];
-        foreach (Guid parte in partes)
-            assinados.Add(new(parte, await ReceberAsync(cenario, parte)));
-        return [.. assinados];
-    }
-
-    private async Task<Guid> ReceberAsync(CenarioDoAssinadoPelaRota cenario, Guid arquivoId)
-    {
-        string rota = $"{cenario.Rota[..cenario.Rota.IndexOf("/arquivos/", StringComparison.Ordinal)]}/arquivos/{arquivoId}/assinado";
-        Guid id = (await CorpoAsync(await cenario.EnviarAsync(HttpMethod.Post, rota), HttpStatusCode.Created)).GetProperty("id").GetGuid();
-        await CorpoAsync(await cenario.EnviarAsync(HttpMethod.Post, $"{rota}/{id}/confirmacao", new { etag = "etag-de-teste" }), HttpStatusCode.OK);
-        await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
-        DocumentoAPublicar arquivo = await escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>().Set<DocumentoAPublicar>().SingleAsync(item => item.Id == id);
-        await _armazenamento.GravarVerificadoAsync(arquivo.ChaveDefinitivaPrevista, Pdf, "application/pdf");
-        await cenario.ConfirmarVerificacaoAsync(id, Pdf);
-        return id;
-    }
-
-    private Task<Guid> PrincipalAsync(Guid processoId) => PublicarAtoAvulsoEndpointTests.SemearDocumentoAsync(
-        fixture.Factory, processoId, TiposDeMidiaDeArquivo.Pdf, "ato-ficticio.pdf");
-
-    private async Task<HttpResponseMessage> PublicarListaAsync(DocumentoPelaRotaDeTeste rotas, CenarioDoAssinadoPelaRota cenario,
-        Guid principal, Par[] assinados, string? assinante = null)
-    {
-        using HttpClient cliente = Host.CreateClient();
-        using HttpRequestMessage pedido = PublicarAtoAvulsoEndpointTests.Autenticado(HttpMethod.Post,
-            $"/api/selecao/processos-seletivos/{rotas.ProcessoId}/produtos-previstos/{HostComCalculoDeTeste.Resultado.Id}/publicacoes");
-        pedido.Headers.TryAddWithoutValidation("Idempotency-Key", Guid.NewGuid().ToString());
-        pedido.Content = JsonContent.Create(new
-        {
-            numero = "7/2026",
-            dataDoAto = PublicarAtoAvulsoEndpointTests.HojeEmTexto(),
-            documentoPrincipalId = principal,
-            assinante,
-            politicaDeDivulgacaoConfirmada = true,
-            documentoDoResultadoId = cenario.DocumentoId,
-            arquivosAssinados = assinados
-        });
-        return await cliente.SendAsync(pedido);
-    }
-
     private async Task<JsonElement> ImpedimentosAsync(DocumentoPelaRotaDeTeste rotas) => await CorpoAsync(await ConsultarAsync(Host,
         $"/api/selecao/processos-seletivos/{rotas.ProcessoId}/produtos-previstos/{HostComCalculoDeTeste.Resultado.Id}/impedimentos-da-publicacao"), HttpStatusCode.OK);
 
     private static string?[] Codigos(JsonElement resposta) => [.. resposta.GetProperty("impedimentosDaPrimeiraPublicacao").EnumerateArray()
         .Select(static impedimento => impedimento.GetProperty("codigo").GetString())];
 
-    private async Task ConferirAtoAsync(Guid atoId, Guid documentoId, Par[] assinados)
+    private async Task ConferirAtoAsync(Guid atoId, Guid documentoId, ArquivoAssinado[] assinados)
     {
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext banco = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
@@ -304,6 +257,4 @@ public sealed class PublicacaoDaListaAssinadaEndpointTests(CascadingFixture fixt
             .OrderBy(static arquivo => arquivo.Anexo).ThenBy(static arquivo => arquivo.Parte).Select(static arquivo => arquivo.DocumentoAPublicarId)];
         anexos.Should().Equal(assinados.Select(static par => par.AssinadoId).Concat(planilhas));
     }
-
-    private sealed record Par(Guid ArquivoId, Guid AssinadoId);
 }

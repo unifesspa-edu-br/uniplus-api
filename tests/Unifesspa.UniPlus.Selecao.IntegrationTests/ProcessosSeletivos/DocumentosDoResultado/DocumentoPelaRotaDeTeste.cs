@@ -51,16 +51,19 @@ internal sealed class DocumentoPelaRotaDeTeste
     private readonly Cenario _processo;
     private readonly Guid _calculoId;
     private readonly Guid _versaoId;
+    private readonly Guid _itemId;
 
     private DocumentoPelaRotaDeTeste(
-        CascadingFixture fixture, WebApplicationFactory<HostAssemblyMarker> host, Cenario processo, CalculoDaClassificacao calculo) =>
-        (_fixture, _host, _processo, _calculoId, _versaoId) = (fixture, host, processo, calculo.Id, calculo.VersaoConfiguracaoId);
+        CascadingFixture fixture, WebApplicationFactory<HostAssemblyMarker> host, Cenario processo, CalculoDaClassificacao calculo, Guid itemId) =>
+        (_fixture, _host, _processo, _calculoId, _versaoId, _itemId) = (fixture, host, processo, calculo.Id, calculo.VersaoConfiguracaoId, itemId);
 
     internal Guid ProcessoId => _processo.Processo.ProcessoId;
 
     internal Guid[] Inscricoes => [.. _processo.Inscricoes.Values];
 
-    internal string Rota => RotaDoItem(ProcessoId, HostComCalculoDeTeste.Resultado.Id);
+    internal Guid ItemId => _itemId;
+
+    internal string Rota => RotaDoItem(ProcessoId, _itemId);
 
     internal static string RotaDoItem(Guid processoId, Guid itemId) =>
         $"/api/selecao/processos-seletivos/{processoId}/produtos-previstos/{itemId}/documentos-do-resultado";
@@ -76,7 +79,15 @@ internal sealed class DocumentoPelaRotaDeTeste
         Guid calculoId = (await ApoioDoCalculoPelaRota.CorpoAsync(
             await ApoioDoCalculoPelaRota.PedirAsync(host, processo), HttpStatusCode.Created)).GetProperty("id").GetGuid();
         await ConcederAsync(fixture, Marlene, UnidadesDeTeste.Cga.OrigemId, PermissaoSelecao.DocumentosDaFasePublicar);
-        return new(fixture, host, processo, await DarPareceresAsync(fixture, calculoId));
+        return new(fixture, host, processo, await DarPareceresAsync(fixture, calculoId), HostComCalculoDeTeste.Resultado.Id);
+    }
+
+    internal static async Task<DocumentoPelaRotaDeTeste> CriarAsync(CascadingFixture fixture, WebApplicationFactory<HostAssemblyMarker> host,
+        Cenario processo, Guid calculoId, Guid itemId)
+    {
+        await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
+        CalculoDaClassificacao calculo = await CenarioDoCalculoDaClassificacao.LerAsync(escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>(), calculoId);
+        return new(fixture, host, processo, calculo, itemId);
     }
 
     internal static Task<Guid> ConcederAsync(CascadingFixture fixture, string conta, Guid unidade, params PermissaoSelecao[] permissoes) =>
@@ -172,7 +183,7 @@ internal sealed class DocumentoPelaRotaDeTeste
         return resposta.Value;
     }
 
-    private PedirDocumentoDoResultadoCommand Comando(Guid? itemId) => new(ProcessoId, new(itemId ?? HostComCalculoDeTeste.Resultado.Id, _versaoId,
+    private PedirDocumentoDoResultadoCommand Comando(Guid? itemId) => new(ProcessoId, new(itemId ?? _itemId, _versaoId,
         new(FaseDoResultadoDeTeste.Fase.Id, UnidadesDeTeste.Cga.OrigemId)));
 
     /// <summary>Termina o documento em geração na situação dada; o pronto tem todas as inscrições no arquivo da classificação.</summary>

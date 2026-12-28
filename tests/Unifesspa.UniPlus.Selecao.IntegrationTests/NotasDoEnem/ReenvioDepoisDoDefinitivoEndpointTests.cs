@@ -1,7 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem;
 
 using System.Net;
-using System.Text.Json;
 
 using AwesomeAssertions;
 
@@ -26,7 +25,6 @@ using static Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem.ApoioDoCalcu
 [Trait("Category", "Integration")]
 public sealed class ReenvioDepoisDoDefinitivoEndpointTests(CascadingFixture fixture) : IAsyncLifetime
 {
-    private const string CalculoDefasado = "uniplus.selecao.classificacao.calculo_defasado";
     private readonly ApoioDoCalculoPelaRota _apoio = new(fixture);
 
     public Task InitializeAsync() => ConcessoesDeTeste.RemoverDaPessoaAsync(fixture.Factory.Services, Marlene);
@@ -41,17 +39,9 @@ public sealed class ReenvioDepoisDoDefinitivoEndpointTests(CascadingFixture fixt
         await DocumentoPelaRotaDeTeste.ConcederAsync(fixture, Marlene, UnidadesDeTeste.Cga.OrigemId, PermissaoSelecao.DocumentosDaFasePublicar);
         await PublicarPreliminarAsync(fixture, host, cenario);
         await CorpoAsync(await PedirAsync(host, cenario, item: HostComCalculoDeTeste.Definitivo.Id), HttpStatusCode.Created);
-        (await ImpedimentosAsync(host, cenario)).Should().NotContain(CalculoDefasado);
+        (await ImpedimentosDoDefinitivoAsync(host, cenario)).Should().NotContain(CalculoDefasado);
         DecisaoDeRecursoSobreNotaEvent evento = await CriarDecisaoAsync(fixture, host, cenario, SentidoDoMotivo.Favoravel);
         ConferirResultado(await ReenviarAsync(host, cenario, evento.DecisaoId, Guid.NewGuid().ToString()), "APLICADA");
-        (await ImpedimentosAsync(host, cenario)).Should().Contain(CalculoDefasado);
-    }
-
-    private static async Task<string?[]> ImpedimentosAsync(WebApplicationFactory<HostAssemblyMarker> host, Cenario cenario)
-    {
-        string rota = $"/api/selecao/processos-seletivos/{cenario.Processo.ProcessoId}/produtos-previstos/{HostComCalculoDeTeste.Definitivo.Id}/impedimentos-da-publicacao";
-        JsonElement resposta = await CorpoAsync(await ConsultarAsync(host, rota), HttpStatusCode.OK);
-        return [.. resposta.GetProperty("impedimentosDaPrimeiraPublicacao").EnumerateArray()
-            .Select(static impedimento => impedimento.GetProperty("codigo").GetString())];
+        (await ImpedimentosDoDefinitivoAsync(host, cenario)).Should().Contain(CalculoDefasado);
     }
 }
