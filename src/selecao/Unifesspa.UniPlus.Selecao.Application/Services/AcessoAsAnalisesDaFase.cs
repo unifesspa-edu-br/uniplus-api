@@ -40,9 +40,9 @@ public sealed class AcessoAsAnalisesDaFase(AnalisesNaVersaoVigente analises)
         AnalisesDaFasePorUnidade? daFase = (await analises.PorUnidadeAsync(rota.ProcessoId, rota.FaseId, cancellationToken).ConfigureAwait(false))?.SoAsQue(contam);
         if (daFase is not { Unidades.Count: > 0 }) return new(ResultadoDoAcesso.Negado, null, []);
 
-        Dictionary<UnidadeDaFase, DecisaoDeAcesso> decisoes = await DecidirAsync(
+        Dictionary<UnidadeDaFase, DecisaoDeAcesso> decisoes = await AcessoPorUnidade.DecidirAsync(
             verificador, daFase.Unidades, permissao, resource, cancellationToken).ConfigureAwait(false);
-        return new(Desfecho([.. decisoes.Values]), daFase.FaseChave,
+        return new(AcessoPorUnidade.Desfecho([.. decisoes.Values]), daFase.FaseChave,
             [.. daFase.Analises.Where(analise => decisoes[analise.Unidade] is DecisaoPermitida)]);
     }
 
@@ -63,46 +63,9 @@ public sealed class AcessoAsAnalisesDaFase(AnalisesNaVersaoVigente analises)
         AnalisesDoProcessoPorUnidade? doProcesso = await analises.DoProcessoAsync(processoId, cancellationToken).ConfigureAwait(false);
         if (doProcesso is not { Unidades.Count: > 0 }) return new(ResultadoDoAcesso.Negado, null);
 
-        Dictionary<UnidadeDaFase, DecisaoDeAcesso> decisoes = await DecidirAsync(
+        Dictionary<UnidadeDaFase, DecisaoDeAcesso> decisoes = await AcessoPorUnidade.DecidirAsync(
             verificador, doProcesso.Unidades, permissao, resource, cancellationToken).ConfigureAwait(false);
         HashSet<Guid> permitidas = [.. decisoes.Where(static item => item.Value is DecisaoPermitida).Select(static item => item.Key.UnidadeId)];
-        return new(Desfecho([.. decisoes.Values]), doProcesso.SoDasUnidades(permitidas));
+        return new(AcessoPorUnidade.Desfecho([.. decisoes.Values]), doProcesso.SoDasUnidades(permitidas));
     }
-
-    private static async Task<Dictionary<UnidadeDaFase, DecisaoDeAcesso>> DecidirAsync(
-        IVerificadorDeAcesso verificador, IReadOnlyList<UnidadeDaFase> unidades, PermissaoSelecao permissao,
-        Func<UnidadeDaFase, ResourceContext> resource, CancellationToken cancellationToken)
-    {
-        Dictionary<UnidadeDaFase, DecisaoDeAcesso> decisoes = [];
-        foreach (UnidadeDaFase unidade in unidades)
-        {
-            decisoes[unidade] = await verificador.AvaliarAsync(permissao.Requisito, resource(unidade), cancellationToken).ConfigureAwait(false);
-        }
-
-        await RegistrarAsync(verificador, [.. decisoes.Values], cancellationToken).ConfigureAwait(false);
-        return decisoes;
-    }
-
-    // Numa chamada só, o registro de um pedido grava apenas a primeira das permitidas.
-    private static async Task RegistrarAsync(
-        IVerificadorDeAcesso verificador, IReadOnlyList<DecisaoDeAcesso> decisoes, CancellationToken cancellationToken)
-    {
-        DecisaoPermitida[] permitidas = [.. decisoes.OfType<DecisaoPermitida>()];
-        foreach (DecisaoPermitida permitida in permitidas)
-        {
-            await verificador.RegistrarDesfechoAsync([permitida], IntencaoDoRegistro.Pedido, cancellationToken).ConfigureAwait(false);
-        }
-
-        if (permitidas.Length == 0)
-        {
-            await verificador.RegistrarDesfechoAsync(decisoes, IntencaoDoRegistro.Pedido, cancellationToken).ConfigureAwait(false);
-        }
-    }
-
-    // Sem unidade que permita, a recusa que diz mais à pessoa vence a que só nega.
-    private static ResultadoDoAcesso Desfecho(IReadOnlyList<DecisaoDeAcesso> decisoes) =>
-        decisoes.Any(static decisao => decisao is DecisaoPermitida)
-            ? ResultadoDoAcesso.Permitido
-            : decisoes.Select(static decisao => decisao.Resultado)
-                .FirstOrDefault(static resultado => resultado != ResultadoDoAcesso.Negado, ResultadoDoAcesso.Negado);
 }
