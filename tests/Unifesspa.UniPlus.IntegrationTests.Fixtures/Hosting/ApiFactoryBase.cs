@@ -126,6 +126,11 @@ public abstract class ApiFactoryBase<TEntryPoint> : WebApplicationFactory<TEntry
             configurationBuilder.AddInMemoryCollection(GetConfigurationOverrides());
         });
 
+        ConfigurarServicosParaTestes(builder);
+    }
+
+    private void ConfigurarServicosParaTestes(IWebHostBuilder builder)
+    {
         builder.ConfigureServices(CapturarMarcacoesDaApi);
         builder.ConfigureTestServices(ConfigureServicesForTests);
     }
