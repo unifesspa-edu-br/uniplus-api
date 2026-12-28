@@ -135,7 +135,8 @@ public static class TabelasDoResultado
         null => NaoSeAplica,
         EliminacaoPorParecer { ItensDescumpridos.Count: 0 } parecer => parecer.Motivo,
         EliminacaoPorParecer parecer => $"{parecer.Motivo} (itens do edital: {string.Join("; ", parecer.ItensDescumpridos)})",
-        CausasDaEliminacaoNoCurso noCurso => string.Join("; ", noCurso.Causas),
+        CausasDaEliminacaoNoCurso noCurso => string.Join("; ", noCurso.Causas.Select((causa, indice) =>
+            indice == noCurso.Causas.Count - 1 ? causa : causa.TrimEnd('.'))),
         _ => throw new ArgumentOutOfRangeException(nameof(eliminacao), eliminacao.GetType().Name, "Explicação de eliminação desconhecida."),
     };
 
