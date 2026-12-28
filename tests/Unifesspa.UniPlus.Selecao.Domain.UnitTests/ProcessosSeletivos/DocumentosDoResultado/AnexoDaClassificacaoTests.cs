@@ -112,7 +112,7 @@ public sealed class AnexoDaClassificacaoTests
         documento.Classificacao(CursoA)[1].Situacao.Should().Be(SituacaoNoDocumento.EmListaDeEspera);
     }
 
-    [Fact(DisplayName = "A eliminada em um só curso traz nele as regras que a eliminaram, sem repetição e por posição")]
+    [Fact(DisplayName = "A falta à Redação mostra só a falta na mesma edição")]
     public void Montar_EliminadaEmUmCurso_TrazAsCausasNaOrdemDeApresentacao()
     {
         VagasDeclaradas vagas = Vagas(2, new Linha("AC", 1));
@@ -122,16 +122,25 @@ public sealed class AnexoDaClassificacaoTests
         documento.Classificacao(CursoA).Single().Eliminacao.Should().BeNull();
         documento.Classificacao(CursoB).Single().Situacao.Should().Be(SituacaoNoDocumento.Eliminada);
         documento.Classificacao(CursoB).Single().Eliminacao.Should().BeOfType<CausasDaEliminacaoNoCurso>().Which.Causas.Should().Equal(
-            "Falta em dia de prova do ENEM", "Nota abaixo de 400 em Redação");
+            "Faltou em pelo menos um dia de prova do ENEM.");
     }
 
-    [Fact(DisplayName = "A edição sem resultado e a eliminada dão as duas causas, com a regra primeiro e sem a nota da pessoa")]
-    public void Montar_EdicoesComCausasDiferentes_TrazAsDuas()
+    [Fact(DisplayName = "A falta em 2024 e a Redação abaixo do mínimo em 2025 mostram as duas causas")]
+    public void Montar_FaltaECorteEmEdicoesDiferentes_TrazAsDuasCausas()
+    {
+        VagasDeclaradas vagas = Vagas(2, new Linha("AC", 1));
+
+        CausasNoCursoB(Dados(EliminadaSoNoCursoB(vagas, FaltandoARedacao(2024), ComRedacao(380m, 900m, 2025)), vagas))
+            .Should().Equal("Faltou em pelo menos um dia de prova do ENEM.", "Obteve pontuação inferior a 400 na Redação do ENEM.");
+    }
+
+    [Fact(DisplayName = "A edição sem resultado não aparece quando outra tem resultado")]
+    public void Montar_EdicaoSemResultadoEOutraEliminada_MostraACausaDaEliminacao()
     {
         VagasDeclaradas vagas = Vagas(2, new Linha("AC", 1));
 
         CausasNoCursoB(Dados(EliminadaSoNoCursoB(vagas, SemResultado(2024), ComRedacao(380m, 900m)), vagas))
-            .Should().Equal("Nota abaixo de 400 em Redação", "Sem resultado no INEP").And.NotContain(static causa => causa.Contains("380"));
+            .Should().Equal("Obteve pontuação inferior a 400 na Redação do ENEM.").And.NotContain(static causa => causa.Contains("380"));
     }
 
     [Fact(DisplayName = "A eliminada em todos os cursos traz em cada um o motivo e os itens do parecer")]

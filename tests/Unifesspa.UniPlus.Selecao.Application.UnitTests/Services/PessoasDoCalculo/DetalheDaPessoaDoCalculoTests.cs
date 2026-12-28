@@ -84,6 +84,16 @@ public sealed class DetalheDaPessoaDoCalculoTests
             pessoa.Edicoes.Select(static edicao => edicao.Causas), static opcoes => opcoes.WithStrictOrdering());
     }
 
+    [Fact(DisplayName = "A consulta da equipe mantém o corte e a falta na edição sem Redação")]
+    public async Task ObterAsync_FaltaNaRedacao_MostraTodasAsCausasDaEdicao()
+    {
+        DetalheDaPessoaDoCalculoDto pessoa = await PessoaAsync(5);
+
+        pessoa.Edicoes[0].Causas.Select(static causa => causa.Descricao).Should().Equal(
+            "Falta em dia de prova do ENEM", "Nota abaixo de 400 em Redação");
+        pessoa.Edicoes[1].Causas.Single().Descricao.Should().Be("Sem resultado no INEP");
+    }
+
     [Fact(DisplayName = "Entre duas edições com a mesma nota, só a usada diz a área que decidiu, com o nome que o edital dá a ela")]
     public async Task ObterAsync_DesempatePorArea()
     {

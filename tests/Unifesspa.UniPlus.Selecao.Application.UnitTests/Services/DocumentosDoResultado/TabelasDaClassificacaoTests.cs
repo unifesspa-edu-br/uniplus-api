@@ -36,8 +36,8 @@ public sealed class TabelasDaClassificacaoTests
 
     [Fact(DisplayName = "Quem foi eliminado só num curso tem no motivo todas as causas, separadas por ponto e vírgula")]
     public void Da_EliminadaSoNumCurso_MostraAsCausas() =>
-        Tabela(Eliminada(new CausasDaEliminacaoNoCurso(["Nota abaixo de 400 em Redação", "Edição do ENEM sem resultado"]))).Linhas[0][Motivo]
-            .Should().Be("Nota abaixo de 400 em Redação; Edição do ENEM sem resultado");
+        Tabela(Eliminada(new CausasDaEliminacaoNoCurso(["Primeira causa.", "Segunda causa."]))).Linhas[0][Motivo]
+            .Should().Be("Primeira causa; Segunda causa.");
 
     [Theory(DisplayName = "Cada situação sai com o texto dela")]
     [InlineData(SituacaoNoDocumento.EmListaDeEspera)]

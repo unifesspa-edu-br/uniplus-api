@@ -3,7 +3,6 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ClassificacaoDasIn
 using System.Text.Json.Nodes;
 
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Eliminacao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.NotaDaOferta;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -27,9 +26,6 @@ public static class ResumoDaSituacaoDaInscricao
 {
     // Só aumenta quando mudam os campos do resumo ou a forma de escrevê-los.
     private const int VersaoDoFormato = 1;
-
-    // O máximo do tipo decimal: um mínimo declarado com mais casas que a nota não pode ser arredondado até ficar igual a outro.
-    private const int CasasDoMinimoDaRegra = 28;
 
     /// <returns>Um resumo por inscrição que participa de alguma oferta de curso.</returns>
     public static IReadOnlyDictionary<Guid, string> De(ClassificacaoCalculada resultado)
@@ -66,24 +62,6 @@ public static class ResumoDaSituacaoDaInscricao
         ["valorComparado"] = ResumoDoResultado.Nota(comparada.ValorComparado),
         ["faltouARedacao"] = comparada.FaltouARedacao,
         ["usada"] = usada?.EhDe(comparada) == true,
-        ["eliminacoes"] = new JsonArray([.. comparada.Eliminacoes.Select(Eliminacao).OrderBy(static item => item.ToJsonString(), StringComparer.Ordinal)]),
+        ["eliminacoes"] = new JsonArray([.. comparada.Eliminacoes.Select(RepresentacaoDaRegraDeEliminacao.De).OrderBy(static item => item.ToJsonString(), StringComparer.Ordinal)]),
     };
-
-    private static JsonObject Eliminacao(EliminacaoAtingida eliminacao) => new()
-    {
-        ["regra"] = eliminacao.Regra.Codigo,
-        ["versao"] = eliminacao.Regra.Versao,
-        ["parametros"] = Parametros(eliminacao.Parametros),
-    };
-
-    // O identificador da etapa pertence à versão publicada e não entra.
-    private static JsonObject Parametros(ParametrosRegraEliminacao parametros) => parametros switch
-    {
-        ParametrosEliminacaoPorNotaMinimaNaEtapa nota => new() { ["notaMinima"] = Minimo(nota.NotaMinima) },
-        ParametrosEliminacaoPorCorteEmAreaDoEnem corte => new() { ["area"] = corte.AreaCodigo, ["minimo"] = Minimo(corte.Minimo) },
-        ParametrosEliminacaoPorAusenciaNaEtapa or ParametrosEliminacaoPorZeroEmAreaDoEnem or ParametrosEliminacaoPorFaltaEmDiaDeProvaDoEnem => [],
-        _ => throw new InvalidOperationException("A regra de eliminação tem parâmetros que o resumo não conhece."),
-    };
-
-    private static string Minimo(decimal minimo) => HashCanonicalComputer.SerializeDecimalCanonical(minimo, CasasDoMinimoDaRegra);
 }

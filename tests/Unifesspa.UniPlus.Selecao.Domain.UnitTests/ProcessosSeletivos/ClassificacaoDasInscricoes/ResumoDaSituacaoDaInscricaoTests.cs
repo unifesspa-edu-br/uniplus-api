@@ -84,6 +84,21 @@ public sealed class ResumoDaSituacaoDaInscricaoTests
         De(Oferta).Should().Be(HashCanonicalComputer.ComputeSha256Hex(HashCanonicalComputer.ComputeSnapshotBytes(conteudo)));
     }
 
+    [Fact(DisplayName = "O resumo com todos os tipos de parâmetros mantém o mesmo SHA-256")]
+    public void De_TodosOsTiposDeParametros_MantemResumo()
+    {
+        EliminacaoAtingida[] eliminacoes =
+        [
+            PeloCorte,
+            PeloCorte with { Parametros = new ParametrosEliminacaoPorNotaMinimaNaEtapa(EtapaDoEnem.Id, 400m) },
+            PeloCorte with { Parametros = new ParametrosEliminacaoPorAusenciaNaEtapa(EtapaDoEnem.Id) },
+            PeloCorte with { Parametros = new ParametrosEliminacaoPorZeroEmAreaDoEnem() },
+            PeloCorte with { Parametros = new ParametrosEliminacaoPorFaltaEmDiaDeProvaDoEnem() },
+        ];
+
+        DasEliminacoes(eliminacoes).Should().Be("02f0f072885255aaa81f7aca2a08f0c8fcdd9ebff2edd460d87a66fb53c30064");
+    }
+
     [Fact(DisplayName = "Cada diferença na situação da pessoa muda o resumo")]
     public void De_CadaDiferencaNaSituacao_MudaOResumo()
     {
