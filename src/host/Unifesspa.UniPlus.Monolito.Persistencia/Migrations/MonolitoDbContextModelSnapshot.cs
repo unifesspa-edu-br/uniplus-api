@@ -13016,6 +13016,60 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.AgendaDasBancas.RevisaoDosConvitesDaSessao", b =>
+                {
+                    b.Property<Guid>("SessaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("sessao_id")
+                        .HasComment("Sessão da sala.");
+
+                    b.Property<int>("Finalidade")
+                        .HasColumnType("integer")
+                        .HasColumnName("finalidade")
+                        .HasComment("Finalidade da sala: entrevista ou discussão.");
+
+                    b.Property<long>("Numero")
+                        .HasColumnType("bigint")
+                        .HasColumnName("numero")
+                        .HasComment("Geração desejada, crescente na finalidade.");
+
+                    b.Property<int>("NumeroDaRemarcacao")
+                        .HasColumnType("integer")
+                        .HasColumnName("numero_da_remarcacao")
+                        .HasComment("Número da remarcação considerada para os convites.");
+
+                    b.Property<Guid?>("ParticipacaoDaEntrevistaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("participacao_da_entrevista_id")
+                        .HasComment("Identificador da participação considerada na sala de entrevista ativa.");
+
+                    b.Property<long>("RevisaoDosConvidados")
+                        .HasColumnType("bigint")
+                        .HasColumnName("revisao_dos_convidados")
+                        .HasComment("Revisão da origem dos convidados da finalidade.");
+
+                    b.Property<int>("Situacao")
+                        .HasColumnType("integer")
+                        .HasColumnName("situacao")
+                        .HasComment("Situação da sessão considerada para os convites.");
+
+                    b.HasKey("SessaoId", "Finalidade")
+                        .HasName("pk_revisoes_de_convites_da_sessao");
+
+                    b.ToTable("revisoes_de_convites_da_sessao", "selecao", t =>
+                        {
+                            t.HasComment("Estado desejado dos convites de cada sala da sessão.");
+
+                            t.HasCheckConstraint("ck_revisoes_de_convites_da_sessao_finalidade", "finalidade IN (1, 2)");
+
+                            t.HasCheckConstraint("ck_revisoes_de_convites_da_sessao_numeros", "numero > 0 AND revisao_dos_convidados >= 0 AND numero_da_remarcacao >= 0");
+
+                            t.HasCheckConstraint("ck_revisoes_de_convites_da_sessao_participacao", "participacao_da_entrevista_id IS NULL OR (finalidade = 1 AND situacao = 1)");
+
+                            t.HasCheckConstraint("ck_revisoes_de_convites_da_sessao_situacao", "situacao IN (1, 2, 3)");
+                        });
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.AlteracaoDaBanca", b =>
                 {
                     b.Property<Guid>("Id")
@@ -30417,6 +30471,16 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_vinculos_do_ato_com_entidade_ato");
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.AgendaDasBancas.RevisaoDosConvitesDaSessao", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.SessaoAgendada", null)
+                        .WithMany()
+                        .HasForeignKey("SessaoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_revisoes_de_convites_da_sessao_sessao");
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.AlteracaoDaBanca", b =>
