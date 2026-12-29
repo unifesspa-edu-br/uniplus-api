@@ -27,12 +27,12 @@ public sealed class ValidadorDasOpcoesTests
     public void ConfiguracaoValida_Sobe() =>
         new ValidadorDasOpcoes().Validate(null, Valida()).Succeeded.Should().BeTrue();
 
-    [Fact(DisplayName = "Sem os buckets dos termos informados, os nomes padrão tornam a configuração válida")]
-    public void Validate_BucketsDosTermosOmitidos_UsaOsPadroes()
+    [Fact(DisplayName = "Sem os buckets dos termos informados, a configuração dos documentos é válida")]
+    public void Validate_BucketsDosTermosOmitidos_MantemConfiguracaoValida()
     {
         VerificadorOptions opcoes = Valida();
-        opcoes.Armazenamento.BucketEnviosDosTermos.Should().Be("uniplus-banca-termos-envio");
-        opcoes.Armazenamento.BucketArquivosDosTermos.Should().Be("uniplus-banca-termos-definitivo");
+        opcoes.Armazenamento.BucketEnviosDosTermos.Should().BeEmpty();
+        opcoes.Armazenamento.BucketArquivosDosTermos.Should().BeEmpty();
         new ValidadorDasOpcoes().Validate(null, opcoes).Succeeded.Should().BeTrue();
     }
 

@@ -50,10 +50,10 @@ public sealed class ArmazenamentoOptions
     public string BucketArquivos { get; set; } = string.Empty;
 
     /// <summary>Bucket de envio dos termos assinados das bancas.</summary>
-    public string BucketEnviosDosTermos { get; set; } = "uniplus-banca-termos-envio";
+    public string BucketEnviosDosTermos { get; set; } = string.Empty;
 
     /// <summary>Bucket definitivo dos termos assinados das bancas.</summary>
-    public string BucketArquivosDosTermos { get; set; } = "uniplus-banca-termos-definitivo";
+    public string BucketArquivosDosTermos { get; set; } = string.Empty;
 
     public bool TermosConfigurados => !string.IsNullOrWhiteSpace(BucketEnviosDosTermos)
         && !string.IsNullOrWhiteSpace(BucketArquivosDosTermos);
