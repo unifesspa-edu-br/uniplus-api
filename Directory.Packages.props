@@ -4,7 +4,7 @@
   </PropertyGroup>
   <ItemGroup>
     <!-- Authentication -->
-    <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.12" />
+    <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.16" />
     <!--
       Microsoft.Bcl.Cryptography chega pelo JwtBearer via IdentityModel, que ainda pede a
       10.0.2, alcançada por GHSA-jhxf-6qff-p2jg. A referência direta, em Infrastructure.Core,
@@ -103,14 +103,14 @@
 
     <!-- Testing -->
     <PackageVersion Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="5.6.0" />
-    <PackageVersion Include="Markdig" Version="1.6.0" />
+    <PackageVersion Include="Markdig" Version="1.8.0" />
     <PackageVersion Include="xunit" Version="2.9.3" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="3.1.5" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.16" />
     <PackageVersion Include="AwesomeAssertions" Version="9.6.0" />
     <!-- Testes de propriedade com entradas geradas (BSD-3-Clause, ADR-0013); chamado dentro de [Fact], sem o adaptador do xUnit. -->
-    <PackageVersion Include="FsCheck" Version="3.6.0" />
+    <PackageVersion Include="FsCheck" Version="3.6.1" />
     <PackageVersion Include="NSubstitute" Version="5.3.0" />
     <!-- Validador de JSON Schema (MIT) dos testes de contrato das mensagens publicadas. -->
     <PackageVersion Include="JsonSchema.Net" Version="8.0.5" />
@@ -136,7 +136,7 @@
        Meziantou por comportamento e Roslynator por estilo, como sugestão na IDE. -->
   <ItemGroup>
     <GlobalPackageReference Include="SonarAnalyzer.CSharp" Version="10.35.0.4138" />
-    <GlobalPackageReference Include="Meziantou.Analyzer" Version="3.0.344" />
+    <GlobalPackageReference Include="Meziantou.Analyzer" Version="3.0.365" />
     <GlobalPackageReference Include="Roslynator.Analyzers" Version="5.0.1" />
   </ItemGroup>
 </Project>
