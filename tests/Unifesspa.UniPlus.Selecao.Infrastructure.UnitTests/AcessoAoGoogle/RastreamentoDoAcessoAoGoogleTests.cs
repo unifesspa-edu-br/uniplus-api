@@ -3,8 +3,11 @@ namespace Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests.AcessoAoGoogle;
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Net;
+using System.Text;
 
 using AwesomeAssertions;
+
+using Google.Protobuf;
 
 using Microsoft.Extensions.DependencyInjection;
 
@@ -28,6 +31,7 @@ public sealed class RastreamentoDoAcessoAoGoogleTests
         coletados.Atividades.Should().HaveCount(2).And.AllSatisfy(atividade => ConferirCorrelacao(atividade, operacao));
         Activity falha = coletados.Atividades.Should().ContainSingle(atividade => atividade.Status == ActivityStatusCode.Error).Which;
         ConferirMetadadosDaFalha(falha);
+        ConferirOtlp(cenario, operacao, coletados.Atividades);
     }
 
     [Fact]
@@ -42,6 +46,7 @@ public sealed class RastreamentoDoAcessoAoGoogleTests
         coletados.Atividades.Select(atividade => atividade.GetTagItem("uniplus.google.etapa")).Should().Equal(
             "TrocaDoTokenDoPod", "AssinaturaPelaContaDeServico", "TrocaDaAssinaturaPeloTokenDeAcesso");
         coletados.Atividades.Should().AllSatisfy(atividade => ConferirSucesso(atividade, operacao));
+        ConferirOtlp(cenario, operacao, coletados.Atividades);
     }
 
     [Fact]
@@ -59,6 +64,7 @@ public sealed class RastreamentoDoAcessoAoGoogleTests
         ConferirCorrelacao(falha, operacao);
         falha.Status.Should().Be(ActivityStatusCode.Error);
         falha.TagObjects.Should().ContainSingle().Which.Value.Should().Be("TrocaDoTokenDoPod");
+        ConferirOtlp(cenario, operacao, coletados.Atividades);
     }
 
     [Fact]
@@ -76,6 +82,7 @@ public sealed class RastreamentoDoAcessoAoGoogleTests
 
         Activity cancelada = coletados.Atividades.Should().ContainSingle().Which;
         ConferirCancelamento(cancelada, operacao);
+        ConferirOtlp(cenario, operacao, coletados.Atividades);
     }
 
     private static async Task<HttpResponseMessage> CancelarChamadaAsync(CancellationTokenSource cancelamento)
@@ -94,7 +101,8 @@ public sealed class RastreamentoDoAcessoAoGoogleTests
     private static Activity IniciarOperacao() => new Activity("operacao.de.teste")
         .SetIdFormat(ActivityIdFormat.W3C)
         .SetParentId(ActivityTraceId.CreateRandom(), ActivitySpanId.CreateRandom(), ActivityTraceFlags.Recorded)
-        .Start();
+        .Start()
+        .AddBaggage("contexto-de-teste", "segredo-do-contexto");
 
     private static void ConferirCorrelacao(Activity atividade, Activity operacao)
     {
@@ -131,6 +139,30 @@ public sealed class RastreamentoDoAcessoAoGoogleTests
             ["uniplus.google.etapa"] = "TrocaDoTokenDoPod",
             ["uniplus.google.cancelado"] = true,
         });
+    }
+
+    private static void ConferirOtlp(
+        CenarioDoAcessoAoGoogle cenario, Activity operacao, IReadOnlyCollection<Activity> observadas)
+    {
+        cenario.Provedores.GetRequiredService<TracerProvider>().ForceFlush(5000).Should().BeTrue();
+        ByteString traceId = ByteString.CopyFrom(Convert.FromHexString(operacao.TraceId.ToHexString()));
+        byte[][] corpos = [.. cenario.ExportacoesOtlp.CorposDeRastro.Where(corpo =>
+            SpanOtlp.LerExportacao(corpo).Any(span => span.TraceId.Equals(traceId)))];
+        SpanOtlp[] exportados = [.. corpos.SelectMany(SpanOtlp.LerExportacao)];
+
+        exportados.Should().BeEquivalentTo(observadas.Select(SpanOtlp.Esperado));
+        corpos.Should().AllSatisfy(ConferirPrivacidadeOtlp);
+    }
+
+    private static void ConferirPrivacidadeOtlp(byte[] corpo)
+    {
+        string texto = Encoding.Latin1.GetString(corpo);
+        texto.Should().NotContainAny(
+            CenarioDoAcessoAoGoogle.ContaDeServico, CenarioDoAcessoAoGoogle.ContaOrganizadora,
+            Uri.EscapeDataString(CenarioDoAcessoAoGoogle.ContaDeServico), CenarioDoAcessoAoGoogle.TokenDoPod,
+            GoogleFalso.TokenFederado, GoogleFalso.PedidoAssinado, GoogleFalso.TokenDeAcesso,
+            "url.full", "exception.message", "segredo-do-pedido", "segredo-da-rede",
+            "segredo-do-cancelamento", "segredo-do-contexto");
     }
 
     private sealed class RastrosColetados(ActivityTraceId traceId) : BaseExporter<Activity>
