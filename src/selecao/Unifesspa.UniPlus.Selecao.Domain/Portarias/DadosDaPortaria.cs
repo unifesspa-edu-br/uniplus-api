@@ -1,15 +1,13 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.Portarias;
 
 using Unifesspa.UniPlus.Kernel.Results;
-using Unifesspa.UniPlus.Selecao.Domain.Entities;
 
 /// <summary>Número, data e análises informados no cadastro ou na alteração de uma portaria.</summary>
 public sealed record DadosDaPortaria(string? Numero, DateOnly? Data, IReadOnlyList<Guid> Analises)
 {
     /// <summary>Confere os três juntos e devolve o número na forma em que é gravado.</summary>
-    internal Result<string> Conferir(DateOnly hoje)
+    internal Result<string> Conferir(DateOnly hoje, Result<string> numero)
     {
-        Result<string> numero = PortariaDeDesignacao.NormalizarNumero(Numero);
         List<FieldError> erros = [];
         if (numero.IsFailure) erros.Add(new("numero", PortariaErrors.NumeroInvalido()));
         if (Data is null || Data > hoje) erros.Add(new("data", PortariaErrors.DataInvalida()));
