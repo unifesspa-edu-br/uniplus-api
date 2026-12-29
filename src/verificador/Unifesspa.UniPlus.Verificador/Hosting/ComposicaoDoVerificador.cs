@@ -24,7 +24,7 @@ using Wolverine;
 /// Monta o host do verificador de arquivos: tudo que o executável registra, sem conectar a RabbitMQ, MinIO ou clamd, que
 /// só conectam quando o host é iniciado. O executável e os testes constroem o host por esta mesma operação.
 /// </summary>
-public static class ComposicaoDoVerificador
+public static partial class ComposicaoDoVerificador
 {
     private const string EnderecoDeMetricas = "OTEL_EXPORTER_OTLP_ENDPOINT";
 
@@ -41,8 +41,17 @@ public static class ComposicaoDoVerificador
         VerificadorOptions opcoes = OpcoesValidadas(builder.Configuration);
         RegistrarServicos(builder, opcoes);
 
-        return builder.Build();
+        IHost host = builder.Build();
+        if (!opcoes.Armazenamento.TermosConfigurados)
+        {
+            AvisarTermosIndisponiveis(host.Services.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(ComposicaoDoVerificador)));
+        }
+
+        return host;
     }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "O armazenamento dos termos da banca está indisponível por configuração incompleta.")]
+    private static partial void AvisarTermosIndisponiveis(ILogger logger);
 
     private static void RegistrarServicos(HostApplicationBuilder builder, VerificadorOptions opcoes)
     {

@@ -54,6 +54,9 @@ public sealed class ArmazenamentoOptions
 
     /// <summary>Bucket definitivo dos termos assinados das bancas.</summary>
     public string BucketArquivosDosTermos { get; set; } = "uniplus-banca-termos-definitivo";
+
+    public bool TermosConfigurados => !string.IsNullOrWhiteSpace(BucketEnviosDosTermos)
+        && !string.IsNullOrWhiteSpace(BucketArquivosDosTermos);
 }
 
 public sealed class RabbitMqOptions
