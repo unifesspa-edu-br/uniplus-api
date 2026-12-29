@@ -144,57 +144,72 @@ public sealed class AtuacoesDaPessoaNasBancasTests(ProcessoSeletivoDbFixture fix
         lidas.Should().BeEmpty();
     }
 
-    [Fact]
-    public async Task ListarDesignacoesAtuais_ParesCruzados_NaoDevolvePessoaNaoSolicitada()
+    [Theory]
+    [InlineData(true, 0)]
+    [InlineData(false, 0)]
+    [InlineData(false, -1)]
+    public async Task ListarDesignacoesAtuais_ParesCruzados_FiltraAntesDaMaterializacao(bool montagem, int diasDesdeInicio)
     {
         await using CenarioDeDesignacaoParaAutorizacao cenario = await CenarioDeDesignacaoParaAutorizacao.CriarAsync(fixture);
-        VinculosDaBanca banca = await cenario.BancaDaEtapaAsync();
-        await cenario.IncluirEmMontagemAsync(banca, new PessoaDaBanca("emissor-a", "conta-b"), FuncaoNaBanca.Integrante);
-        await cenario.IncluirEmMontagemAsync(banca, new PessoaDaBanca("emissor-a", "conta-a"), FuncaoNaBanca.Integrante);
-        AtuacoesDaPessoaNasBancas leitor = new(cenario.Contexto);
-
-        IReadOnlyList<DesignacaoAtualDaPessoa> lidas = await leitor.ListarDesignacoesAtuaisAsync(cenario.ProcessoId,
-            [new("emissor-a", "conta-a"), new("emissor-b", "conta-b")], [banca.BancaId], Inicio, CancellationToken.None);
-
-        lidas.Should().ContainSingle().Which.ContaId.Should().Be("conta-a");
+        VinculosDaBanca banca = await PrepararParesAsync(cenario, montagem);
+        ContadorDeLinhas contador = new();
+        await using MonolitoDbContext contexto = CriarContexto(contador);
+        AtuacoesDaPessoaNasBancas leitor = new(contexto);
+        DateTimeOffset instante = Inicio.AddDays(diasDesdeInicio);
+        await ConferirParesGravadosAsync(leitor, cenario.ProcessoId, banca.BancaId, instante, contador);
+        IReadOnlyList<DesignacaoAtualDaPessoa> lidas = await leitor.ListarDesignacoesAtuaisAsync(
+            cenario.ProcessoId, [new("emissor-a", "conta-a"), new("emissor-b", "conta-b")], [banca.BancaId], instante, CancellationToken.None);
+        DesignacaoAtualDaPessoa lida = lidas.Should().ContainSingle().Which;
+        (lida.Emissor, lida.ContaId).Should().Be(("emissor-a", "conta-a"));
+        contador.Linhas.Should().Be(1);
     }
 
-    [Theory]
-    [InlineData(0)]
-    [InlineData(-1)]
-    public async Task ListarDesignacoesAtuais_ParesCruzadosRegistrados_FiltraNoBanco(int diasDesdeInicio)
+    private static async Task<VinculosDaBanca> PrepararParesAsync(CenarioDeDesignacaoParaAutorizacao cenario, bool montagem)
     {
-        await using CenarioDeDesignacaoParaAutorizacao cenario = await CenarioDeDesignacaoParaAutorizacao.CriarAsync(fixture);
         VinculosDaBanca banca = await cenario.BancaDaEtapaAsync();
-        await cenario.DesignarAsync(banca, new PessoaDaBanca("emissor-a", "conta-b"), FuncaoNaBanca.Integrante);
-        await cenario.DesignarAsync(banca, new PessoaDaBanca("emissor-a", "conta-a"), FuncaoNaBanca.Integrante);
-        ConferenciaDoSql conferencia = new();
+        foreach (PessoaDaBanca pessoa in new PessoaDaBanca[] { new("emissor-a", "conta-a"), new("emissor-a", "conta-b") })
+        {
+            if (montagem)
+            {
+                await cenario.IncluirEmMontagemAsync(banca, pessoa, FuncaoNaBanca.Integrante);
+            }
+            else
+            {
+                await cenario.DesignarAsync(banca, pessoa, FuncaoNaBanca.Integrante);
+            }
+        }
+        return banca;
+    }
+
+    private MonolitoDbContext CriarContexto(ContadorDeLinhas contador)
+    {
         DbContextOptions<MonolitoDbContext> options = new DbContextOptionsBuilder<MonolitoDbContext>()
             .UseNpgsql(fixture.ConnectionString, ServidorDeBancosDeTeste.UsarOHistoricoDoModelo)
-            .UseSnakeCaseNamingConvention().AddInterceptors(conferencia).Options;
-        await using MonolitoDbContext contexto = new(options);
-        IReadOnlyList<DesignacaoAtualDaPessoa> lidas = await new AtuacoesDaPessoaNasBancas(contexto).ListarDesignacoesAtuaisAsync(
-            cenario.ProcessoId, [new("emissor-a", "conta-a"), new("emissor-b", "conta-b")], [banca.BancaId],
-            Inicio.AddDays(diasDesdeInicio), CancellationToken.None);
-        lidas.Should().ContainSingle().Which.ContaId.Should().Be("conta-a");
-        conferencia.Consultas.Should().Be(1);
-        conferencia.ParesParametrizados.Should().BeTrue();
+            .UseSnakeCaseNamingConvention().AddInterceptors(contador).Options;
+        return new MonolitoDbContext(options);
     }
 
-    private sealed class ConferenciaDoSql : DbCommandInterceptor
+    private static async Task ConferirParesGravadosAsync(
+        AtuacoesDaPessoaNasBancas leitor, Guid processoId, Guid bancaId, DateTimeOffset instante, ContadorDeLinhas contador)
     {
-        public int Consultas { get; private set; }
-        public bool ParesParametrizados { get; private set; }
+        IReadOnlyList<DesignacaoAtualDaPessoa> controle = await leitor.ListarDesignacoesAtuaisAsync(
+            processoId, [new("emissor-a", "conta-a"), new("emissor-a", "conta-b")], [bancaId], instante, CancellationToken.None);
+        controle.Select(d => (d.Emissor, d.ContaId)).Should().BeEquivalentTo(
+            new[] { ("emissor-a", "conta-a"), ("emissor-a", "conta-b") });
+        contador.Linhas.Should().Be(2);
+        contador.Reiniciar();
+    }
 
-        public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
-            DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
+    private sealed class ContadorDeLinhas : DbCommandInterceptor
+    {
+        public int Linhas { get; private set; }
+
+        public void Reiniciar() => Linhas = 0;
+
+        public override InterceptionResult DataReaderDisposing(DbCommand command, DataReaderDisposingEventData eventData, InterceptionResult result)
         {
-            Consultas++;
-            string sql = command.CommandText;
-            ParesParametrizados = sql.Contains("pessoa_emissor", StringComparison.Ordinal) && sql.Contains("pessoa_conta_id", StringComparison.Ordinal)
-                && sql.Contains(" OR ", StringComparison.Ordinal) && sql.Contains(" AND ", StringComparison.Ordinal)
-                && command.Parameters.Count >= 4 && !sql.Contains("emissor-a", StringComparison.Ordinal) && !sql.Contains("conta-a", StringComparison.Ordinal);
-            return base.ReaderExecutingAsync(command, eventData, result, cancellationToken);
+            Linhas += eventData.ReadCount;
+            return result;
         }
     }
 
