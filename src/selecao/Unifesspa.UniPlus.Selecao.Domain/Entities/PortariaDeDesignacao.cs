@@ -28,7 +28,7 @@ public sealed class PortariaDeDesignacao : EntityBase
     {
         ArgumentOutOfRangeException.ThrowIfEqual(processoSeletivoId, Guid.Empty);
         ArgumentNullException.ThrowIfNull(dados);
-        Result<string> numero = dados.Conferir(hoje);
+        Result<string> numero = dados.Conferir(hoje, NormalizarNumero(dados.Numero));
         if (numero.IsFailure)
         {
             return Result<PortariaDeDesignacao>.ValidationFailure(numero.Errors);
@@ -42,18 +42,25 @@ public sealed class PortariaDeDesignacao : EntityBase
     /// <summary>Substitui número, data e a lista de análises. A data ainda vazia pode ser preenchida mesmo com os dois já fixados.</summary>
     public Result Alterar(DadosDaPortaria dados, RestricoesDaAlteracao restricoes, DateOnly hoje)
     {
-        Result conferida = ConferirAlteracao(dados, restricoes, hoje);
-        return conferida.IsFailure ? conferida : Aplicar(dados.Conferir(hoje).Value!, dados, restricoes);
+        Result<string> conferida = ConferirDadosDaAlteracao(dados, restricoes, hoje);
+        return conferida.IsFailure ? Result.ValidationFailure(conferida.Errors) : Aplicar(conferida.Value!, dados, restricoes);
     }
 
     /// <summary>As recusas da alteração, sem mudar a portaria.</summary>
     public Result ConferirAlteracao(DadosDaPortaria dados, RestricoesDaAlteracao restricoes, DateOnly hoje)
     {
+        Result<string> conferida = ConferirDadosDaAlteracao(dados, restricoes, hoje);
+        return conferida.IsFailure ? Result.ValidationFailure(conferida.Errors) : Result.Success();
+    }
+
+    private Result<string> ConferirDadosDaAlteracao(DadosDaPortaria dados, RestricoesDaAlteracao restricoes, DateOnly hoje)
+    {
         ArgumentNullException.ThrowIfNull(dados);
         ArgumentNullException.ThrowIfNull(restricoes);
-        Result<string> numero = dados.Conferir(hoje);
-        List<FieldError> erros = [.. numero.Errors, .. RecusasDaAlteracao(numero.Value, dados, restricoes)];
-        return erros.Count > 0 ? Result.ValidationFailure(erros) : Result.Success();
+        Result<string> numero = NormalizarNumero(dados.Numero);
+        Result<string> dadosConferidos = dados.Conferir(hoje, numero);
+        List<FieldError> erros = [.. dadosConferidos.Errors, .. RecusasDaAlteracao(numero.Value, dados, restricoes)];
+        return erros.Count > 0 ? Result<string>.ValidationFailure(erros) : numero;
     }
 
     /// <summary>Leva o vínculo com as análises, e as pessoas delas, às bancas que as identificam na versão nova.</summary>

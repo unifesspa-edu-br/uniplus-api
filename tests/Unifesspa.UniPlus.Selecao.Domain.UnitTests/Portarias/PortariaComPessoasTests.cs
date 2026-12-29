@@ -69,6 +69,36 @@ public sealed class PortariaComPessoasTests
     }
 
     [Fact]
+    public void Alterar_ComDataFuturaNumeroFixoTrocadoEAnaliseEmUso_AcumulaRecusasSemAlterarPortaria()
+    {
+        PortariaDeDesignacao portaria = Portaria();
+        PessoaDaPortaria pessoa = portaria.Incluir(Inclusao(Guid.NewGuid())).Value!;
+        RestricoesDaAlteracao restricoes = new(true, new HashSet<Guid> { Analise }, new Dictionary<Guid, Guid> { [Analise] = OutraAnalise });
+
+        Result resultado = portaria.Alterar(new("13/2026", Hoje.AddDays(1), [OutraAnalise]), restricoes, Hoje);
+
+        resultado.Errors.Select(e => e.Error.Code).Should().Equal(
+            PortariaErrorCodes.DataInvalida, PortariaErrorCodes.NumeroEDataNaoMudam, PortariaErrorCodes.AnaliseEmUso);
+        (portaria.Numero, portaria.Data).Should().Be(("PORTARIA 12/2026", (DateOnly?)Hoje));
+        portaria.Analises.Select(a => a.AnaliseId).Should().Equal(Analise);
+        portaria.Pessoas.Should().ContainSingle().Which.Should().BeSameAs(pessoa);
+        pessoa.AnaliseId.Should().Be(Analise);
+    }
+
+    [Fact]
+    public void Alterar_ComNumeroInvalidoEDataFutura_NumeroFixoNaoGeraRecusaDeTroca()
+    {
+        PortariaDeDesignacao portaria = Portaria();
+
+        Result resultado = portaria.Alterar(new(" ", Hoje.AddDays(1), []), SemRestricao with { NumeroEDataFixos = true }, Hoje);
+
+        resultado.Errors.Select(e => e.Error.Code).Should().Equal(
+            PortariaErrorCodes.NumeroInvalido, PortariaErrorCodes.DataInvalida, PortariaErrorCodes.AnaliseInvalida);
+        (portaria.Numero, portaria.Data).Should().Be(("PORTARIA 12/2026", (DateOnly?)Hoje));
+        portaria.Analises.Select(a => a.AnaliseId).Should().Equal(Analise);
+    }
+
+    [Fact]
     public void Alterar_TrocandoAAnalise_PassaAsPessoasParaASubstituta()
     {
         PortariaDeDesignacao portaria = Portaria();
