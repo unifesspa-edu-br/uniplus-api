@@ -31,7 +31,7 @@ using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 /// </summary>
 internal static class ApoioDaPortariaConcorrente
 {
-    internal const string CpfFicticio = "529.982.247-25";
+    internal static string CpfFicticio => PersonasDeTeste.FernandaDrumond.Valor;
 
     internal static ContaEncontrada ContaDe(string contaId) =>
         new("emissor", contaId, "Maria de Souza Ficticia", "maria.ficticia@instituicao.test");
