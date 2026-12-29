@@ -1,7 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests.AcessoAoGoogle;
 
 using System.Diagnostics;
-using System.Net;
 
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -49,6 +48,8 @@ internal sealed class CenarioDoAcessoAoGoogle : IDisposable
     public bool RegistroDoClienteLigado { get; init; }
 
     public BaseProcessor<Activity>? ProcessadorDeRastros { get; init; }
+
+    public CapturaOtlpHttp ExportacoesOtlp { get; } = new();
 
     public FakeTimeProvider Relogio { get; } = new(new DateTimeOffset(2027, 1, 10, 12, 0, 0, TimeSpan.Zero));
 
@@ -114,27 +115,21 @@ internal sealed class CenarioDoAcessoAoGoogle : IDisposable
         return servicos.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
     }
 
-    private static void RegistrarObservabilidade(
+    private void RegistrarObservabilidade(
         IServiceCollection servicos, IConfiguration configuracao, BaseProcessor<Activity> processador)
     {
         IHostEnvironment ambiente = Substitute.For<IHostEnvironment>();
         ambiente.EnvironmentName.Returns(Environments.Development);
         servicos.AdicionarObservabilidade("uniplus", configuracao, ambiente);
         servicos.ConfigureOpenTelemetryTracerProvider(tracing => tracing.AddProcessor(processador));
-        servicos.Configure<OtlpExporterOptions>(static opcoes =>
+        servicos.Configure<OtlpExporterOptions>(opcoes =>
         {
             opcoes.Protocol = OtlpExportProtocol.HttpProtobuf;
-            opcoes.HttpClientFactory = static () => new HttpClient(new TransporteOtlpDeTeste());
+            opcoes.Compression = OtlpExportCompression.None;
+            // Uma requisição por span permite examinar só o rastro deste cenário em execução paralela.
+            opcoes.ExportProcessorType = ExportProcessorType.Simple;
+            opcoes.Endpoint = new Uri("http://otlp-ficticio.example/v1/traces");
+            opcoes.HttpClientFactory = ExportacoesOtlp.CriarCliente;
         });
-    }
-
-    // O pipeline central mantém seu exportador OTLP, mas os testes não dependem de um Collector.
-    private sealed class TransporteOtlpDeTeste : HttpMessageHandler
-    {
-        protected override HttpResponseMessage Send(HttpRequestMessage request, CancellationToken cancellationToken) =>
-            new(HttpStatusCode.OK);
-
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
-            Task.FromResult(Send(request, cancellationToken));
     }
 }
