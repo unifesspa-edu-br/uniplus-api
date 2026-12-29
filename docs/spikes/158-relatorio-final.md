@@ -240,10 +240,15 @@ WolverineFx.Postgresql.5.32.1-pr2586.nupkg               (S2 — esta sessão)
 WolverineFx.Kafka.5.32.1-pr2586.nupkg                    (S3 — esta sessão)
 ```
 
-Comando padrão de geração:
+Para reproduzir de qualquer diretório, use um checkout externo do fork na
+revisão histórica `cd6a2ee` e defina `WOLVERINE_FORK` com seu caminho absoluto.
+Defina `WOLVERINE_CSPROJ` com o caminho do projeto relativo a esse checkout;
+os relatórios S2 e S3 trazem os caminhos específicos. Confira a revisão antes
+de gerar o pacote:
 
 ```bash
-dotnet pack <csproj-path> \
+git -C "$WOLVERINE_FORK" rev-parse --short HEAD
+dotnet pack "$WOLVERINE_FORK/$WOLVERINE_CSPROJ" \
   -c Release \
   -p:Version=5.32.1-pr2586 \
   -p:PackageVersion=5.32.1-pr2586 \

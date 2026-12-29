@@ -68,12 +68,22 @@ exige `WolverineFx >= 5.32.1`, que falha contra o fork prerelease 5.32.1-pr2586.
 **Solução aplicada:** gerar `WolverineFx.Kafka.5.32.1-pr2586.nupkg` a partir do
 fork e adicionar ao feed local:
 
+Para reproduzir de qualquer diretório, tenha um checkout externo do fork na
+revisão histórica `cd6a2ee` da branch
+`fix/domain-event-scraper-materialize-before-publish` e defina `WOLVERINE_FORK`
+com seu caminho absoluto. Defina também `UNIPLUS_API` com o caminho absoluto do
+checkout deste repositório. Confira a revisão antes de empacotar:
+
 ```bash
-dotnet pack ../wolverine-fork/src/Transports/Kafka/Wolverine.Kafka/Wolverine.Kafka.csproj \
+git -C "$WOLVERINE_FORK" rev-parse --short HEAD
+dotnet pack "$WOLVERINE_FORK/src/Transports/Kafka/Wolverine.Kafka/Wolverine.Kafka.csproj" \
   -c Release \
   -p:Version=5.32.1-pr2586 \
   -p:PackageVersion=5.32.1-pr2586 \
   -o /tmp/wolverine-pack
+
+cp /tmp/wolverine-pack/WolverineFx.Kafka.5.32.1-pr2586.nupkg \
+   "$UNIPLUS_API/vendors/nuget-local/"
 ```
 
 Mapping do `wolverine-pr2586` em `nuget.config` agora cobre 4 pacotes:
