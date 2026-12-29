@@ -57,7 +57,7 @@ public sealed class DetalheDaPortaria(
             await contatos.ListarAsync(processoId, contas, cancellationToken).ConfigureAwait(false),
             await termos.ListarAsync([.. visiveis.Where(p => p.TermoId is not null).Select(p => p.TermoId!.Value)], cancellationToken)
                 .ConfigureAwait(false),
-            await bancas.ListarAsync(processoId, contas, aberta.Acesso.Todas, cancellationToken).ConfigureAwait(false));
+            await bancas.ListarAsync(processoId, contas, aberta.Acesso.Informadas(aberta.Acesso.Permitidas), cancellationToken).ConfigureAwait(false));
     }
 
     private static PessoaDaPortariaDto Projetar(
