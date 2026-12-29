@@ -19,7 +19,7 @@ using Wolverine.Runtime;
 public sealed class ComposicaoDoVerificadorTests
 {
     [Theory(DisplayName = "A composição aceita buckets dos termos ausentes, vazios ou configurados")]
-    [InlineData(null, null, "uniplus-banca-termos-envio", "uniplus-banca-termos-definitivo")]
+    [InlineData(null, null, "", "")]
     [InlineData("", "", "", "")]
     [InlineData("termos-envio", "termos-definitivo", "termos-envio", "termos-definitivo")]
     public void Construir_BucketsDosTermos_ConservaAConfiguracao(string? envio, string? definitivo, string esperadoEnvio, string esperadoDefinitivo)

@@ -118,7 +118,7 @@ arquivosDoCandidato:
 
 # Termos assinados das bancas (ADR-0146): documento administrativo, em par de buckets próprio, com as mesmas regras de
 # quarentena e promoção dos arquivos do candidato. Viram TermosDaBanca__BucketDeEnvio e TermosDaBanca__BucketDefinitivo;
-# a credencial própria vem do Vault, em secrets.termosDaBancaAccessKey / SecretKey.
+# a credencial própria vem do Secret externo, nas chaves TermosDaBanca__AccessKey e TermosDaBanca__SecretKey.
 termosDaBanca:
   bucketDeEnvio: uniplus-banca-termos-envio
   bucketDefinitivo: uniplus-banca-termos-definitivo
@@ -189,9 +189,6 @@ secrets:
   # (access_key, secret_key), pelo mesmo ExternalSecret das demais chaves deste Secret.
   arquivosDoCandidatoAccessKey: ""  # ArquivosDoCandidato__AccessKey
   arquivosDoCandidatoSecretKey: ""  # ArquivosDoCandidato__SecretKey
-  # Credencial própria dos buckets dos termos das bancas, do Vault pelo mesmo ExternalSecret.
-  termosDaBancaAccessKey: ""       # TermosDaBanca__AccessKey
-  termosDaBancaSecretKey: ""       # TermosDaBanca__SecretKey
   # Credencial do relay de e-mail, do Vault pelo mesmo ExternalSecret das demais chaves. Opcionais: sem
   # autenticacao no relay, ficam fora do Secret.
   emailSmtpUsuario: ""           # Email__Smtp__Usuario
