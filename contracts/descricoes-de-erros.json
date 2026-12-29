@@ -35846,7 +35846,7 @@
         "UNI-REQ-0662"
       ],
       "oQueAconteceu": [
-        "O que a banca já registrou sobre uma pessoa não permite remarcá-la. A pessoa não pode ser marcada em outra sessão, e a data, o horário e o local desta sessão não mudam. Nada foi gravado."
+        "O que a banca já registrou sobre uma pessoa impede que ela seja marcada em outra sessão ou que a data ou o horário desta sessão sejam alterados. Nada foi gravado."
       ],
       "comoResolver": [
         "Fale com a presidência ou a vice-presidência da banca. Um registro de presença ou de falta feito por engano é corrigido por elas, com justificativa."
