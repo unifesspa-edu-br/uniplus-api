@@ -59,7 +59,7 @@ public sealed class PortariaDeDesignacao : EntityBase
         ArgumentNullException.ThrowIfNull(restricoes);
         Result<string> numero = NormalizarNumero(dados.Numero);
         Result<string> dadosConferidos = dados.Conferir(hoje, numero);
-        List<FieldError> erros = [.. dadosConferidos.Errors, .. RecusasDaAlteracao(numero.Value, dados, restricoes)];
+        List<FieldError> erros = [.. dadosConferidos.Errors, .. RecusasDaAlteracao(numero.Value, dados, restricoes, dadosConferidos.Errors)];
         return erros.Count > 0 ? Result<string>.ValidationFailure(erros) : numero;
     }
 
@@ -203,10 +203,13 @@ public sealed class PortariaDeDesignacao : EntityBase
     }
 
     // Número e data fixos só se comparam quando os informados são válidos: o inválido já saiu recusado.
-    private List<FieldError> RecusasDaAlteracao(string? numero, DadosDaPortaria dados, RestricoesDaAlteracao restricoes)
+    private List<FieldError> RecusasDaAlteracao(
+        string? numero, DadosDaPortaria dados, RestricoesDaAlteracao restricoes, IReadOnlyList<FieldError> errosDosDados)
     {
         List<FieldError> erros = [];
-        if (numero is not null && restricoes.NumeroEDataFixos && (numero != Numero || (Data is not null && dados.Data != Data)))
+        bool numeroMudou = numero is not null && numero != Numero;
+        bool dataMudou = Data is not null && dados.Data != Data && !errosDosDados.Any(e => e.Error.Code == PortariaErrorCodes.DataInvalida);
+        if (restricoes.NumeroEDataFixos && (numeroMudou || dataMudou))
         {
             erros.Add(new("numero", PortariaErrors.NumeroEDataNaoMudam()));
         }
