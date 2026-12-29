@@ -229,6 +229,7 @@ npx markdownlint-cli2 'docs/adrs/**/*.md'
 | [0197](0197-a-selecao-recebe-a-manifestacao-de-interesse-na-lista-de-espera.md) | A Seleção recebe a manifestação de interesse na lista de espera, com o prazo de cada chamada registrado pela equipe | accepted | 2026-12-22 |
 | [0198](0198-consulta-do-vinculo-ativo-de-graduacao-na-api-academica.md) | O vínculo ativo de graduação é consultado pelo servidor e guardado por chamada | accepted | 2026-12-26 |
 | [0199](0199-a-unidade-cadastra-as-bancas-de-cada-analise.md) | A unidade cadastra as bancas de cada análise, fora da publicação do edital | accepted | 2026-12-24 |
+| [0200](0200-federacao-sem-chave-para-o-google-workspace.md) | A API usa federação sem chave para acessar o Google Workspace, com exceção de instrumentação restrita às trocas de credenciais | accepted | 2026-12-29 |
 
 > **Nota de numeração:** a sequência de `0001` a `0167` está completa. O número `0168` (migration inicial por módulo) foi usado e não se reaproveita; ao adicionar uma ADR nova, use o próximo número livre depois da maior da tabela.
 
