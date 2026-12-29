@@ -28,7 +28,7 @@ public sealed class ConcorrenciaDaPortariaComABancaTests(ProcessoSeletivoDbFixtu
     {
         await using CenarioDeDesignacaoParaAutorizacao c = await CenarioDeDesignacaoParaAutorizacao.CriarAsync(fixture);
         VinculosDaBanca banca = await c.BancaDaEtapaAsync();
-        PessoaDaPortaria pessoa = await c.IncluirNaPortariaAsync(new("emissor", "escolhida"));
+        PessoaDaPortaria pessoa = await c.IncluirNaPortariaAsync(new("emissor", "escolhida"), banca.BancaId);
         await using TransacaoQueRetemBloqueios escolha = await TransacaoQueRetemBloqueios.IniciarAsync(fixture);
         (await EscolherAsync(escolha, c, banca, pessoa.Id)).IsSuccess.Should().BeTrue();
         await using TransacaoQueRetemBloqueios retirada = await TransacaoQueRetemBloqueios.IniciarAsync(fixture);
@@ -47,7 +47,7 @@ public sealed class ConcorrenciaDaPortariaComABancaTests(ProcessoSeletivoDbFixtu
     {
         await using CenarioDeDesignacaoParaAutorizacao c = await CenarioDeDesignacaoParaAutorizacao.CriarAsync(fixture);
         VinculosDaBanca banca = await c.BancaDaEtapaAsync();
-        PessoaDaPortaria pessoa = await c.IncluirNaPortariaAsync(new("emissor", "retirada"));
+        PessoaDaPortaria pessoa = await c.IncluirNaPortariaAsync(new("emissor", "retirada"), banca.BancaId);
         await using TransacaoQueRetemBloqueios retirada = await TransacaoQueRetemBloqueios.IniciarAsync(fixture);
         (await RetirarAsync(retirada, c, pessoa.Id)).Resposta.IsSuccess.Should().BeTrue();
         await using TransacaoQueRetemBloqueios escolha = await TransacaoQueRetemBloqueios.IniciarAsync(fixture);

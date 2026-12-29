@@ -30,7 +30,7 @@ public sealed class IntegrantesNaComposicaoEndpointTests(CascadingFixture fixtur
         string conta = await ConcederAsync();
         using HttpClient cliente = fixture.Factory.CreateClient();
         string caminho = $"/api/selecao/processos-seletivos/{cenario.ProcessoId}/fases/{cenario.Banca.FaseId}/bancas/{cenario.Banca.BancaId}/designacoes";
-        Guid pessoa = (await cenario.IncluirNaPortariaAsync(new("emissor", Guid.NewGuid().ToString(), "Integrante"))).Id;
+        Guid pessoa = (await cenario.IncluirNaPortariaAsync(new("emissor", Guid.NewGuid().ToString(), "Integrante"), cenario.Banca.BancaId)).Id;
         Guid id = await IncluirAsync(cliente, caminho, conta, pessoa);
         cenario.Contexto.ChangeTracker.Clear();
         (await cenario.Contexto.Set<DesignacaoNaBanca>().SingleAsync(d => d.Id == id)).DesignadaEm.Should().BeNull();

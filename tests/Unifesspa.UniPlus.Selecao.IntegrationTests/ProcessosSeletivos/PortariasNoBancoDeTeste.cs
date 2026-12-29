@@ -25,7 +25,7 @@ internal static class PortariasNoBancoDeTeste
     /// Grava a pessoa na portaria, com o termo verificado, antes de qualquer designação dela: o banco recusa a linha com portaria
     /// de quem não consta nela. Quem já consta é devolvido como está.
     /// </summary>
-    internal static async Task<PessoaDaPortaria> IncluirAsync(UniPlusDbContext contexto, Guid portariaId, PessoaDaBanca pessoa)
+    internal static async Task<PessoaDaPortaria> IncluirAsync(UniPlusDbContext contexto, Guid portariaId, PessoaDaBanca pessoa, Guid? analiseId = null)
     {
         PortariaDeDesignacao portaria = await contexto.Set<PortariaDeDesignacao>().Include(p => p.Analises).Include(p => p.Pessoas)
             .SingleAsync(p => p.Id == portariaId);
@@ -34,7 +34,7 @@ internal static class PortariasNoBancoDeTeste
             return conhecida;
         }
 
-        return await GravarPessoaAsync(contexto, portaria, pessoa, portaria.Analises.First().AnaliseId);
+        return await GravarPessoaAsync(contexto, portaria, pessoa, analiseId ?? portaria.Analises.First().AnaliseId);
     }
 
     /// <summary>Grava a pessoa como incluída pela análise informada, numa portaria de mais de uma análise.</summary>

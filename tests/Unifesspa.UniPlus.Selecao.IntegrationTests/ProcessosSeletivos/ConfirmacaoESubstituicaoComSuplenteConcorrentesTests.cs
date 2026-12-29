@@ -23,7 +23,7 @@ public sealed class ConfirmacaoESubstituicaoComSuplenteConcorrentesTests(Process
         await using CenarioDeDesignacaoParaAutorizacao c = await CenarioDeDesignacaoParaAutorizacao.CriarAsync(fixture.CreateDbContext, 10, true);
         VinculosDaBanca banca = await c.BancaDaEtapaAsync(TipoDeBanca.Heteroidentificacao);
         DesignacaoNaBanca integrante = await PrepararComposicaoAsync(c, banca);
-        Guid suplente = (await c.IncluirNaPortariaAsync(new("emissor", "suplente-etapa"))).Id;
+        Guid suplente = (await c.IncluirNaPortariaAsync(new("emissor", "suplente-etapa"), banca.BancaId)).Id;
         await using TransacaoQueRetemBloqueios confirmacao = await TransacaoQueRetemBloqueios.IniciarAsync(fixture);
         (await ConfirmarAsync(confirmacao, c, banca, CenarioDeDesignacaoParaAutorizacao.Inicio.AddDays(1))).IsSuccess.Should().BeTrue();
         await using TransacaoQueRetemBloqueios registro = await TransacaoQueRetemBloqueios.IniciarAsync(fixture);
