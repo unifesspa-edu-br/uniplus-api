@@ -40,6 +40,11 @@ Componentes obrigatórios do `uniplus-api`:
 - **Sampling adaptativo** — head-based 10% para tráfego normal; tail-based 100% para erros e latência alta.
 - **Métricas Wolverine** — `wolverine_outgoing_envelopes`, `wolverine_dead_letters`, `wolverine_node_assignments` (ver ADR-0004).
 
+Em 29/12/2026, a [ADR-0200](0200-federacao-sem-chave-para-o-google-workspace.md)
+registrou uma exceção à auto-instrumentação HTTP para o cliente
+`google-acesso`, restrita às trocas federadas de credenciais. O cliente
+preserva a correlação interna e exclui a URI da conta dos sinais automáticos.
+
 SLOs declarados:
 
 - Latência API p95 < 2 s
