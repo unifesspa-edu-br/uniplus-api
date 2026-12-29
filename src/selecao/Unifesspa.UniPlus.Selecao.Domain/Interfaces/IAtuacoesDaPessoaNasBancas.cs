@@ -24,7 +24,7 @@ public interface IAtuacoesDaPessoaNasBancas
 {
     /// <summary>As designações das pessoas nas bancas do processo, em montagem ou registradas vigentes ou futuras.</summary>
     Task<IReadOnlyList<DesignacaoAtualDaPessoa>> ListarDesignacoesAtuaisAsync(
-        Guid processoId, IReadOnlyCollection<PessoaDaBanca> pessoas, DateTimeOffset instante, CancellationToken cancellationToken);
+        Guid processoId, IReadOnlyCollection<PessoaDaBanca> pessoas, IReadOnlyCollection<Guid> bancas, DateTimeOffset instante, CancellationToken cancellationToken);
 
     /// <summary>
     /// Se a pessoa consta em alguma designação da portaria: registrada, mesmo que depois revogada, ou em montagem, como a

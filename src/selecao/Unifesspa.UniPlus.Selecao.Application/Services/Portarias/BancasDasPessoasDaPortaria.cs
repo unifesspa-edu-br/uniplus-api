@@ -20,7 +20,7 @@ public sealed class BancasDasPessoasDaPortaria(
         CancellationToken cancellationToken)
     {
         IReadOnlyList<DesignacaoAtualDaPessoa> designacoes = await atuacoes
-            .ListarDesignacoesAtuaisAsync(processoId, pessoas, relogio.GetUtcNow(), cancellationToken).ConfigureAwait(false);
+            .ListarDesignacoesAtuaisAsync(processoId, pessoas, [.. analises.SelectMany(a => a.Bancas).Distinct()], relogio.GetUtcNow(), cancellationToken).ConfigureAwait(false);
         (DesignacaoAtualDaPessoa Designacao, AnaliseDoProcesso Analise)[] naConfiguracao = [.. NaConfiguracao(designacoes, analises)];
         IReadOnlyDictionary<Guid, CadastroNaRevisao> lidos = await cadastros
             .ListarParaLeituraAsync(processoId, [.. naConfiguracao.Select(par => par.Designacao.BancaId).Distinct()], cancellationToken)

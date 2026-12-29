@@ -145,7 +145,7 @@ internal sealed class CenarioDaConsultaPorPortaria
 
     /// <summary>A pessoa designada na banca da análise, por uma portaria.</summary>
     public void EmBanca(PessoaDaPortaria pessoa, Guid portariaId, bool emMontagem = false) =>
-        Atuacoes.ListarDesignacoesAtuaisAsync(default, default!, default, default).ReturnsForAnyArgs([
+        Atuacoes.ListarDesignacoesAtuaisAsync(default, default!, default!, default, default).ReturnsForAnyArgs([
             new DesignacaoAtualDaPessoa(pessoa.Pessoa.Emissor, pessoa.Pessoa.ContaId, Analise, portariaId,
                 TitularidadeNaBanca.Titular, FuncaoNaBanca.Integrante, emMontagem),
         ]);
@@ -236,7 +236,7 @@ internal sealed class CenarioDaConsultaPorPortaria
     private void MontarARetiradaEODetalhe(AcessoAsPortarias acesso)
     {
         BancasDasPessoasDaPortaria bancas = new(Atuacoes, Cadastros, TimeProvider.System);
-        Atuacoes.ListarDesignacoesAtuaisAsync(default, default!, default, default).ReturnsForAnyArgs([]);
+        Atuacoes.ListarDesignacoesAtuaisAsync(default, default!, default!, default, default).ReturnsForAnyArgs([]);
         Cadastros.ListarParaLeituraAsync(default, default!, default).ReturnsForAnyArgs(new Dictionary<Guid, CadastroNaRevisao>());
         Contatos.ListarAsync(default, default!, default).ReturnsForAnyArgs([]);
         Termos.ListarAsync(default!, default).ReturnsForAnyArgs([]);

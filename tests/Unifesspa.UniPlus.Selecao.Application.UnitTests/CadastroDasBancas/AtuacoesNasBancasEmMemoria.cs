@@ -29,7 +29,7 @@ internal sealed class AtuacoesNasBancasEmMemoria(List<string> roteiro) : IAtuaco
     }
 
     public Task<IReadOnlyList<DesignacaoAtualDaPessoa>> ListarDesignacoesAtuaisAsync(
-        Guid processoId, IReadOnlyCollection<PessoaDaBanca> pessoas, DateTimeOffset instante, CancellationToken cancellationToken) =>
+        Guid processoId, IReadOnlyCollection<PessoaDaBanca> pessoas, IReadOnlyCollection<Guid> bancas, DateTimeOffset instante, CancellationToken cancellationToken) =>
         throw new NotSupportedException("O cadastro das bancas não lê as designações por pessoa.");
 
     public Task<bool> ConstaEmDesignacaoDaPortariaAsync(Guid portariaId, PessoaDaBanca pessoa, CancellationToken cancellationToken) =>
