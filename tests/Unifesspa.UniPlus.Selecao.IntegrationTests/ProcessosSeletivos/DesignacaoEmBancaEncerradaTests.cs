@@ -8,6 +8,7 @@ using Npgsql;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.ApoioDoCadastroDasBancas;
 
@@ -34,12 +35,24 @@ public sealed class DesignacaoEmBancaEncerradaTests(ProcessoSeletivoDbFixture fi
     {
         ProcessoSeletivo processo = await CenarioDeDesignacaoEmBanca.SemearAsync(fixture);
         Guid banca = await CadastrarAsync(fixture, processo);
-        await DesignarAsync(banca, "primeira");
+        await PrepararDesignacaoComPortariaAsync(processo, banca);
         await EncerrarAsync(fixture, processo, banca);
 
         PostgresException recusa = await RecusaAsync(fixture, $"UPDATE selecao.designacoes_na_banca SET designada_em = now() WHERE banca_id = {banca}");
 
         recusa.ConstraintName.Should().Be(Restricao);
+    }
+
+    private async Task PrepararDesignacaoComPortariaAsync(ProcessoSeletivo processo, Guid banca)
+    {
+        await using UniPlusDbContext contexto = fixture.CreateDbContext();
+        PortariaDeDesignacao portaria = await PortariasNoBancoDeTeste.CadastrarAsync(contexto, processo.Id, "PORTARIA 1", CenarioDeDesignacaoEmBanca.Banca(processo));
+        PessoaDaBanca pessoa = new("emissor", "primeira");
+        await PortariasNoBancoDeTeste.IncluirAsync(contexto, portaria.Id, pessoa);
+        DesignacaoNaBanca designacao = CenarioDeDesignacaoEmBanca.NovaDesignacao(banca, pessoa: pessoa);
+        designacao.EscolhidaNaPortaria(portaria.Id);
+        contexto.Add(designacao);
+        await contexto.SaveChangesAsync();
     }
 
     private async Task DesignarAsync(Guid banca, string conta)
