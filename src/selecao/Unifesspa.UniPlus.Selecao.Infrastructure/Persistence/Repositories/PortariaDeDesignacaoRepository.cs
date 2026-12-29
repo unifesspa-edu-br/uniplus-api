@@ -47,22 +47,29 @@ public sealed class PortariaDeDesignacaoRepository(UniPlusDbContext contexto, IO
         Guid processoSeletivoId, IReadOnlyCollection<(Guid PortariaId, PessoaDaBanca Pessoa)> citacoes,
         CancellationToken cancellationToken)
     {
-        List<(Guid PortariaId, Guid Id, string Emissor, string ContaId)> lidas = [];
+        List<(Guid PortariaId, PessoaCitada Pessoa)> lidas = [];
         // Uma consulta por portaria e emissor: filtros soltos cruzariam a conta citada numa portaria com as outras.
         foreach (IGrouping<(Guid PortariaId, string Emissor), (Guid PortariaId, PessoaDaBanca Pessoa)> grupo in
             citacoes.GroupBy(c => (c.PortariaId, c.Pessoa.Emissor)))
         {
-            (Guid portariaId, string emissor) = grupo.Key;
-            string[] contas = [.. grupo.Select(c => c.Pessoa.ContaId).Distinct()];
-            var daPortaria = await contexto.Set<PessoaDaPortaria>().AsNoTracking()
-                .Where(x => x.ProcessoSeletivoId == processoSeletivoId && x.PortariaId == portariaId
-                    && x.Pessoa.Emissor == emissor && contas.Contains(x.Pessoa.ContaId))
-                .Select(x => new { x.Id, x.Pessoa.ContaId })
-                .ToListAsync(cancellationToken).ConfigureAwait(false);
-            lidas.AddRange(daPortaria.Select(x => (portariaId, x.Id, emissor, x.ContaId)));
+            lidas.AddRange(await PessoasDaPortariaAsync(processoSeletivoId, grupo, cancellationToken).ConfigureAwait(false));
         }
 
-        return lidas.ToLookup(x => x.PortariaId, x => new PessoaCitada(x.Id, new PessoaDaBanca(x.Emissor, x.ContaId)));
+        return lidas.ToLookup(x => x.PortariaId, x => x.Pessoa);
+    }
+
+    private async Task<IReadOnlyList<(Guid PortariaId, PessoaCitada Pessoa)>> PessoasDaPortariaAsync(
+        Guid processoSeletivoId, IGrouping<(Guid PortariaId, string Emissor), (Guid PortariaId, PessoaDaBanca Pessoa)> grupo,
+        CancellationToken cancellationToken)
+    {
+        (Guid portariaId, string emissor) = grupo.Key;
+        string[] contas = [.. grupo.Select(c => c.Pessoa.ContaId).Distinct()];
+        var lidas = await contexto.Set<PessoaDaPortaria>().AsNoTracking()
+            .Where(x => x.ProcessoSeletivoId == processoSeletivoId && x.PortariaId == portariaId
+                && x.Pessoa.Emissor == emissor && contas.Contains(x.Pessoa.ContaId))
+            .Select(x => new { x.Id, x.Pessoa.ContaId })
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        return [.. lidas.Select(x => (portariaId, new PessoaCitada(x.Id, new PessoaDaBanca(emissor, x.ContaId))))];
     }
 
     public async Task<IReadOnlyList<PortariaDeDesignacao>> ListarSemPessoasAsync(Guid processoSeletivoId, CancellationToken cancellationToken) =>

@@ -44,6 +44,14 @@ public sealed class ObterTermoDaPessoaQueryHandler(
 
     private async Task<Result<EnderecoDoTermoDto>> AssinarAsync(PessoaAberta aberta, CancellationToken cancellationToken)
     {
+        Result<string> chave = await ObterChaveConfirmadaAsync(aberta, cancellationToken).ConfigureAwait(false);
+        return chave.IsFailure
+            ? Result<EnderecoDoTermoDto>.Failure(chave.Error!)
+            : await EmitirUrlAsync(chave.Value!, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<Result<string>> ObterChaveConfirmadaAsync(PessoaAberta aberta, CancellationToken cancellationToken)
+    {
         PessoaDaPortaria pessoa = aberta.Pessoa;
         TermoAssinadoDaBanca? termo = pessoa.TermoId is Guid id
             ? await termos.ObterAsync(id, cancellationToken).ConfigureAwait(false)
@@ -51,9 +59,14 @@ public sealed class ObterTermoDaPessoaQueryHandler(
         DomainError? recusa = aberta.Portaria.RecusaDoTermoDe(pessoa.Pessoa, termo);
         if (recusa is not null || termo?.ObjectKeyConfirmado is not { } chave)
         {
-            return Result<EnderecoDoTermoDto>.Failure(recusa ?? PortariaErrors.TermoAusente());
+            return Result<string>.Failure(recusa ?? PortariaErrors.TermoAusente());
         }
 
+        return Result<string>.Success(chave);
+    }
+
+    private async Task<Result<EnderecoDoTermoDto>> EmitirUrlAsync(string chave, CancellationToken cancellationToken)
+    {
         if (!armazenamento.Disponivel)
         {
             return Result<EnderecoDoTermoDto>.Failure(PortariaErrors.ArmazenamentoDosTermosIndisponivel());
