@@ -5,13 +5,16 @@ using AwesomeAssertions;
 using NSubstitute;
 
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Commands.Portarias;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Queries.Portarias;
+using Unifesspa.UniPlus.Selecao.Application.Services.Portarias;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.Portarias;
 
 public sealed class RetiradaEDetalheDaPortariaTests
@@ -125,6 +128,39 @@ public sealed class RetiradaEDetalheDaPortariaTests
         await c.Verificador.Received(1).RegistrarParaCadaAsync(
             Arg.Any<Unifesspa.UniPlus.Authorization.Contracts.DecisaoPermitida>(), ResourceTiposSelecao.PessoaDaPortaria,
             Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Single() == pessoa.Id), false, Arg.Any<CancellationToken>());
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Obter_VinculoEmOutraUnidade_ProjetaSomenteQuandoAAnaliseEstaAutorizada(bool autorizada)
+    {
+        CenarioDaConsultaPorPortaria c = CenarioDaConsultaPorPortaria.Criar();
+        PessoaDaPortaria pessoa = c.ComPessoa(SituacaoDoArquivoDoCandidato.Verificado);
+        Guid outraAnalise = Guid.NewGuid();
+        Guid outraPortaria = Guid.NewGuid();
+        AnalisesComAcesso acesso = AnalisesParaDetalhe(c, pessoa, outraAnalise, outraPortaria, autorizada);
+        DetalheDaPortaria detalhe = new(c.Portarias, c.Contatos, c.Termos, new(c.Atuacoes, c.Cadastros, TimeProvider.System));
+
+        PortariaDto resposta = await detalhe.MontarAsync(new(c.Portaria, acesso), [pessoa], CancellationToken.None);
+
+        IReadOnlyList<BancaDaPessoaDto> bancas = resposta.Pessoas.Should().ContainSingle().Which.Bancas;
+        bancas.Select(b => b.PortariaId).Should().Equal(autorizada ? new Guid?[] { outraPortaria } : Array.Empty<Guid?>());
+    }
+
+    private static AnalisesComAcesso AnalisesParaDetalhe(
+        CenarioDaConsultaPorPortaria c, PessoaDaPortaria pessoa, Guid outraAnalise, Guid outraPortaria, bool autorizada)
+    {
+        AnaliseDoProcesso primeira = new(c.Analise, Guid.NewGuid(), null, "Análise A", TipoDeBanca.HomologacaoDasInscricoes, [c.Analise])
+            { Unidade = new(Guid.NewGuid(), Guid.NewGuid()) };
+        AnaliseDoProcesso segunda = new(outraAnalise, Guid.NewGuid(), null, "Análise B", TipoDeBanca.HomologacaoDasInscricoes, [outraAnalise])
+            { Unidade = new(Guid.NewGuid(), Guid.NewGuid()) };
+        c.Atuacoes.ListarDesignacoesAtuaisAsync(default, default!, default, default).ReturnsForAnyArgs([
+            new DesignacaoAtualDaPessoa(pessoa.Pessoa.Emissor, pessoa.Pessoa.ContaId, outraAnalise, outraPortaria,
+                TitularidadeNaBanca.Titular, FuncaoNaBanca.Integrante, false),
+        ]);
+        HashSet<Guid> permitidas = autorizada ? [c.Analise, outraAnalise] : [c.Analise];
+        return new([primeira, segunda], permitidas);
     }
 
     [Theory]
