@@ -61,6 +61,30 @@ public sealed class AgendaDasBancasQueryTests : IDisposable
         Agenda().RegistrosDasParticipacoes([Guid.CreateVersion7()]).ToQueryString().Should()
             .Contain("= ANY (").And.Contain("numero_da_remarcacao").And.Contain("situacao_cifrada");
 
+    [Fact]
+    public void IdentificarSessoes_Reconciliacao_TraduzEscopoEIncluiAsJaAcompanhadas()
+    {
+        string sql = Reconciliador().IdentificarSessoes(Guid.CreateVersion7(), Guid.CreateVersion7(),
+            [Guid.CreateVersion7()], DateTimeOffset.UtcNow).ToQueryString();
+
+        sql.Should().Contain("processo_seletivo_id = @").And.Contain("banca_id = @").And.Contain("id = ANY (");
+        sql.Should().Contain("selecao.revisoes_de_convites_da_sessao").And.Contain("termina_em > @").And.Contain("participacao_anterior_id");
+    }
+
+    [Fact]
+    public void LerSelecionadas_Reconciliacao_TraduzSituacaoSemTrazerLinks()
+    {
+        string sql = Reconciliador().LerSelecionadas(Guid.CreateVersion7(), Guid.CreateVersion7(),
+            [Guid.CreateVersion7()], DateTimeOffset.UtcNow).ToQueryString();
+
+        sql.Should().Contain("processo_seletivo_id = @").And.Contain("banca_id = @").And.Contain("CASE");
+        sql.Should().Contain("numero_da_remarcacao").And.Contain("versao_da_sessao").And.Contain("participacao_anterior_id");
+        sql.Should().NotContain("link_da_").And.NotContain("email");
+    }
+
+    private ReconciliacaoDosConvitesDaAgenda Reconciliador() =>
+        new(_contexto, new ComposicaoDaBancaRepository(_contexto, Options.Create(new TravaDoProcessoOptions())), Agenda(), TimeProvider.System);
+
     public void Dispose() => _contexto.Dispose();
 
     private AgendaDasBancasRepository Agenda() => new(_contexto, Options.Create(new TravaDoProcessoOptions()), ProtecaoDaAgendaDeTeste.Cifra, ProtecaoDaAgendaDeTeste.Indice);
