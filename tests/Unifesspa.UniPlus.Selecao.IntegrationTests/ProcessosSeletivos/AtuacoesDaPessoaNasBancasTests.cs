@@ -2,7 +2,13 @@ namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
 
 using AwesomeAssertions;
 
+using System.Data.Common;
+
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
+using Unifesspa.UniPlus.Monolito.Persistencia;
 
 using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -136,6 +142,60 @@ public sealed class AtuacoesDaPessoaNasBancasTests(ProcessoSeletivoDbFixture fix
             [CenarioDeDesignacaoParaAutorizacao.Presidente], [], Inicio, CancellationToken.None);
 
         lidas.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task ListarDesignacoesAtuais_ParesCruzados_NaoDevolvePessoaNaoSolicitada()
+    {
+        await using CenarioDeDesignacaoParaAutorizacao cenario = await CenarioDeDesignacaoParaAutorizacao.CriarAsync(fixture);
+        VinculosDaBanca banca = await cenario.BancaDaEtapaAsync();
+        await cenario.IncluirEmMontagemAsync(banca, new PessoaDaBanca("emissor-a", "conta-b"), FuncaoNaBanca.Integrante);
+        await cenario.IncluirEmMontagemAsync(banca, new PessoaDaBanca("emissor-a", "conta-a"), FuncaoNaBanca.Integrante);
+        AtuacoesDaPessoaNasBancas leitor = new(cenario.Contexto);
+
+        IReadOnlyList<DesignacaoAtualDaPessoa> lidas = await leitor.ListarDesignacoesAtuaisAsync(cenario.ProcessoId,
+            [new("emissor-a", "conta-a"), new("emissor-b", "conta-b")], [banca.BancaId], Inicio, CancellationToken.None);
+
+        lidas.Should().ContainSingle().Which.ContaId.Should().Be("conta-a");
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public async Task ListarDesignacoesAtuais_ParesCruzadosRegistrados_FiltraNoBanco(int diasDesdeInicio)
+    {
+        await using CenarioDeDesignacaoParaAutorizacao cenario = await CenarioDeDesignacaoParaAutorizacao.CriarAsync(fixture);
+        VinculosDaBanca banca = await cenario.BancaDaEtapaAsync();
+        await cenario.DesignarAsync(banca, new PessoaDaBanca("emissor-a", "conta-b"), FuncaoNaBanca.Integrante);
+        await cenario.DesignarAsync(banca, new PessoaDaBanca("emissor-a", "conta-a"), FuncaoNaBanca.Integrante);
+        ConferenciaDoSql conferencia = new();
+        DbContextOptions<MonolitoDbContext> options = new DbContextOptionsBuilder<MonolitoDbContext>()
+            .UseNpgsql(fixture.ConnectionString, ServidorDeBancosDeTeste.UsarOHistoricoDoModelo)
+            .UseSnakeCaseNamingConvention().AddInterceptors(conferencia).Options;
+        await using MonolitoDbContext contexto = new(options);
+        IReadOnlyList<DesignacaoAtualDaPessoa> lidas = await new AtuacoesDaPessoaNasBancas(contexto).ListarDesignacoesAtuaisAsync(
+            cenario.ProcessoId, [new("emissor-a", "conta-a"), new("emissor-b", "conta-b")], [banca.BancaId],
+            Inicio.AddDays(diasDesdeInicio), CancellationToken.None);
+        lidas.Should().ContainSingle().Which.ContaId.Should().Be("conta-a");
+        conferencia.Consultas.Should().Be(1);
+        conferencia.ParesParametrizados.Should().BeTrue();
+    }
+
+    private sealed class ConferenciaDoSql : DbCommandInterceptor
+    {
+        public int Consultas { get; private set; }
+        public bool ParesParametrizados { get; private set; }
+
+        public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+            DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
+        {
+            Consultas++;
+            string sql = command.CommandText;
+            ParesParametrizados = sql.Contains("pessoa_emissor", StringComparison.Ordinal) && sql.Contains("pessoa_conta_id", StringComparison.Ordinal)
+                && sql.Contains(" OR ", StringComparison.Ordinal) && sql.Contains(" AND ", StringComparison.Ordinal)
+                && command.Parameters.Count >= 4 && !sql.Contains("emissor-a", StringComparison.Ordinal) && !sql.Contains("conta-a", StringComparison.Ordinal);
+            return base.ReaderExecutingAsync(command, eventData, result, cancellationToken);
+        }
     }
 
     private static async Task EncerrarAsync(CenarioDeDesignacaoParaAutorizacao cenario, VinculosDaBanca banca)
