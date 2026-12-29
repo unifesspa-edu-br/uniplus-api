@@ -74,15 +74,22 @@ local antes de interpretar erros NuGet como falha funcional do spike").
 **Solução aplicada:** gerar `WolverineFx.Postgresql 5.32.1-pr2586` localmente e
 adicionar ao feed `vendors/nuget-local/`:
 
+Para reproduzir de qualquer diretório, tenha um checkout externo do fork na
+revisão histórica `cd6a2ee` da branch
+`fix/domain-event-scraper-materialize-before-publish` e defina `WOLVERINE_FORK`
+com seu caminho absoluto. Defina também `UNIPLUS_API` com o caminho absoluto do
+checkout deste repositório. Confira a revisão antes de empacotar:
+
 ```bash
-dotnet pack ../wolverine-fork/src/Persistence/Wolverine.Postgresql/Wolverine.Postgresql.csproj \
+git -C "$WOLVERINE_FORK" rev-parse --short HEAD
+dotnet pack "$WOLVERINE_FORK/src/Persistence/Wolverine.Postgresql/Wolverine.Postgresql.csproj" \
   -c Release \
   -p:Version=5.32.1-pr2586 \
   -p:PackageVersion=5.32.1-pr2586 \
   -o /tmp/wolverine-pack
 
 cp /tmp/wolverine-pack/WolverineFx.Postgresql.5.32.1-pr2586.nupkg \
-   vendors/nuget-local/
+   "$UNIPLUS_API/vendors/nuget-local/"
 ```
 
 E mapear `WolverineFx.Postgresql` ao package source `wolverine-pr2586` no
