@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests.AcessoAoGoogle;
 
+using System.Net;
 using System.Text.Json;
 
 using AwesomeAssertions;
@@ -53,6 +54,20 @@ public sealed class PassosDoAcessoAoGoogleTests
         JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(PedidoAAssinar(cenario.Google.Chamadas[1]))!
             .ToDictionary(static par => par.Key, static par => par.Value.ToString()).Should().BeEquivalentTo(
                 DeclaracoesEsperadas(agora, $"{CenarioDoAcessoAoGoogle.Escopo} https://escopo.example/sala"));
+    }
+
+    [Fact]
+    public async Task TokenFederadoValido_PreservaAlfabetoEPreenchimento()
+    {
+        using CenarioDoAcessoAoGoogle cenario = new();
+        const string token = "token-ficticio._~+/==";
+        string corpo = JsonSerializer.Serialize(new { access_token = token, expires_in = 3600 });
+        cenario.Google.Responder(GoogleFalso.TrocaDoTokenDoPod, HttpStatusCode.OK, corpo);
+
+        Result<string> resultado = await cenario.ObterTokenAsync();
+
+        resultado.IsSuccess.Should().BeTrue();
+        cenario.Google.Chamadas[1].Autorizacao.Should().Be($"Bearer {token}");
     }
 
     [Fact]

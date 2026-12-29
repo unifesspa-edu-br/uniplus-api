@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests.AcessoAoGoogle;
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Net;
+using System.Text.Json;
 
 using AwesomeAssertions;
 
@@ -69,6 +70,27 @@ public sealed class FalhaNoAcessoAoGoogleTests
         Result<string> resultado = await cenario.ObterTokenAsync();
 
         resultado.Error!.Code.Should().Be(AcessoAoGoogleErrorCodes.NaoObtido);
+        ConferirSigilo(cenario, resultado);
+    }
+
+    [Theory]
+    [InlineData("\nresto")]
+    [InlineData("\0resto")]
+    [InlineData("=invalido")]
+    [InlineData(" com-espaco")]
+    [InlineData(null)]
+    public async Task TokenFederadoInvalido_RecusaAntesDeChamarOIam(string? sufixo)
+    {
+        using CenarioDoAcessoAoGoogle cenario = new();
+        string? token = sufixo is null ? null : Segredo + sufixo;
+        string corpo = JsonSerializer.Serialize(new { access_token = token, expires_in = 3600 });
+        cenario.Google.Responder(GoogleFalso.TrocaDoTokenDoPod, HttpStatusCode.OK, corpo);
+
+        Result<string> resultado = await cenario.ObterTokenAsync();
+
+        resultado.IsFailure.Should().BeTrue();
+        resultado.Error!.Code.Should().Be(AcessoAoGoogleErrorCodes.NaoObtido);
+        cenario.Google.Chamadas.Should().ContainSingle().Which.Endereco.Host.Should().Be(GoogleFalso.TrocaDoTokenDoPod);
         ConferirSigilo(cenario, resultado);
     }
 

@@ -99,7 +99,7 @@ public sealed class IntegracaoDesligadaOuIncompletaTests
     public async Task HabilitacaoComEstruturaDeObjeto_SobeDesligadaERegistraONome()
     {
         using CenarioDoAcessoAoGoogle cenario = new();
-        cenario.Configuracao.Remove($"{Secao}Habilitada");
+        cenario.Configuracao.Remove($"{Secao}Enabled");
         cenario.Configuracao[$"{Secao}Enabled:item"] = "valor-ficticio";
 
         await cenario.SubirAsync();
