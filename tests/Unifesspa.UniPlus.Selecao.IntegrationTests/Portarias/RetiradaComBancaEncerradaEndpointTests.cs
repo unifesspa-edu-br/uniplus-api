@@ -58,7 +58,7 @@ public sealed class RetiradaComBancaEncerradaEndpointTests(CascadingFixture fixt
     private static async Task<Guid> IncluirPessoaEmMontagemAsync(CenarioDeDesignacaoParaAutorizacao c, VinculosDaBanca banca)
     {
         PessoaDaBanca pessoa = new("emissor", "montagem-da-encerrada");
-        Guid naPortaria = (await c.IncluirNaPortariaAsync(pessoa)).Id;
+        Guid naPortaria = (await c.IncluirNaPortariaAsync(pessoa, banca.BancaId)).Id;
         DesignacaoNaBanca linha = CenarioDeDesignacaoEmBanca.NovaDesignacao(banca.BancaId, FuncaoNaBanca.Integrante, pessoa, DateTimeOffset.UtcNow.AddDays(-1));
         linha.EscolhidaNaPortaria(c.PortariaId);
         c.Contexto.Add(linha);

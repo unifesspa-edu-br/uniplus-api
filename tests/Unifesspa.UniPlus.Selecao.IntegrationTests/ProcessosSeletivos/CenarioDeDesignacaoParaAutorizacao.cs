@@ -14,6 +14,7 @@ using Unifesspa.UniPlus.Monolito.Persistencia;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
+using Unifesspa.UniPlus.Selecao.Application.Services.Portarias;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
@@ -149,12 +150,53 @@ internal sealed class CenarioDeDesignacaoParaAutorizacao(UniPlusDbContext contex
     {
         Guid[] analises = await Contexto.Set<IdentidadeDaBanca>().Where(b => b.ProcessoSeletivoId == ProcessoId).Select(b => b.Id).ToArrayAsync();
         PortariaId = (await PortariasNoBancoDeTeste.CadastrarAsync(Contexto, ProcessoId, "PORTARIA 1/2025", analises)).Id;
-        await IncluirNaPortariaAsync(Presidente);
-        await IncluirNaPortariaAsync(Vice);
+        await IncluirNaPortariaAsync(Presidente, Banca.BancaId);
+        await IncluirNaPortariaAsync(Vice, Banca.BancaId);
     }
 
-    internal Task<PessoaDaPortaria> IncluirNaPortariaAsync(PessoaDaBanca pessoa) =>
-        PortariasNoBancoDeTeste.IncluirAsync(Contexto, PortariaId, pessoa);
+    internal async Task<PessoaDaPortaria> IncluirNaPortariaAsync(PessoaDaBanca pessoa, Guid? bancaId = null)
+    {
+        Guid? analiseId = bancaId is Guid banca ? await AnaliseDaBancaAsync(banca) : null;
+        return await PortariasNoBancoDeTeste.IncluirAsync(Contexto, PortariaId, pessoa, analiseId);
+    }
+
+    private async Task<Guid> AnaliseDaBancaAsync(Guid bancaId)
+    {
+        Guid declarada = await BancaDeclaradaAsync(bancaId);
+        Guid analiseId = await IdentificarAnaliseAsync(declarada);
+        if (!await Contexto.Set<PortariaDeDesignacao>().AnyAsync(p => p.Id == PortariaId && p.Analises.Any(a => a.AnaliseId == analiseId)))
+        {
+            throw new InvalidOperationException("A análise da banca não consta na portaria.");
+        }
+
+        return analiseId;
+    }
+
+    private async Task<Guid> BancaDeclaradaAsync(Guid bancaId)
+    {
+        Guid? declarada = await Contexto.Set<IdentidadeDaBanca>()
+            .Where(b => b.ProcessoSeletivoId == ProcessoId && b.Id == bancaId)
+            .Select(b => (Guid?)(b.BancaDeOrigemId ?? b.Id)).SingleOrDefaultAsync();
+        return declarada ?? throw new InvalidOperationException("A banca não foi encontrada no processo.");
+    }
+
+    private async Task<Guid> IdentificarAnaliseAsync(Guid bancaId)
+    {
+        ConfiguracaoVigenteDoProcesso leitor = new(ProcessoSeletivoRepositoryDeTeste.Criar(Contexto), ExemploDeProcessoSeletivo.Registro);
+        Result<ConfiguracaoVigente> vigente = await leitor.LerDaVersaoAsync(ProcessoId, VersaoId, default);
+        if (vigente.IsFailure)
+        {
+            throw new InvalidOperationException("Não foi possível ler a configuração da análise.");
+        }
+
+        AnaliseDoProcesso[] encontradas = [.. AcessoAsPortarias.DaConfiguracao(vigente.Value!.Configuracao).Where(a => a.TemABanca(bancaId))];
+        if (encontradas.Length != 1)
+        {
+            throw new InvalidOperationException("A banca deve pertencer a uma única análise.");
+        }
+
+        return encontradas[0].AnaliseId;
+    }
 
     private DesignacaoNaBanca CriarDesignacao(PessoaDaBanca pessoa, FuncaoNaBanca funcao, int diasDeVigencia)
     {
@@ -200,7 +242,7 @@ internal sealed class CenarioDeDesignacaoParaAutorizacao(UniPlusDbContext contex
     internal async Task<DesignacaoNaBanca> IncluirEmMontagemAsync(VinculosDaBanca banca, PessoaDaBanca pessoa, FuncaoNaBanca funcao,
         TitularidadeNaBanca titularidade = TitularidadeNaBanca.Titular)
     {
-        await IncluirNaPortariaAsync(pessoa);
+        await IncluirNaPortariaAsync(pessoa, banca.BancaId);
         DesignacaoNaBanca linha = DesignacaoNaBanca.Criar(banca.BancaId, pessoa, titularidade, funcao, Inicio, null);
         linha.EscolhidaNaPortaria(PortariaId);
         Contexto.Add(linha);

@@ -23,7 +23,7 @@ public sealed class HandlersDeComposicaoEsperamAMontagemTests(ProcessoSeletivoDb
         await using CenarioDeDesignacaoParaAutorizacao c = await CenarioDeDesignacaoParaAutorizacao.CriarAsync(fixture.CreateDbContext, 10, suplente);
         VinculosDaBanca b = suplente ? await c.BancaDaEtapaAsync(TipoDeBanca.Heteroidentificacao) : c.Banca;
         DesignacaoNaBanca titular = suplente ? await c.DesignarAsync(b, new PessoaDaBanca("emissor", "titular"), FuncaoNaBanca.Integrante) : c.Presidencia;
-        Guid? daPortaria = suplente ? (await c.IncluirNaPortariaAsync(new("emissor", "suplente"))).Id : null;
+        Guid? daPortaria = suplente ? (await c.IncluirNaPortariaAsync(new("emissor", "suplente"), b.BancaId)).Id : null;
         RegistrarSubstituicaoNaBancaCommand comando = new(c.ProcessoId, b.FaseId, b.EtapaId, b.BancaId, titular.Id, suplente ? new(null, daPortaria) : new(c.VicePresidencia.Id, null),
             new(CenarioDeDesignacaoParaAutorizacao.Inicio.AddDays(2), CenarioDeDesignacaoParaAutorizacao.Inicio.AddDays(4), "motivo"));
         await using TransacaoQueRetemBloqueios montagem = await ReterMontagemAsync(c, b);

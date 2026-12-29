@@ -35,7 +35,7 @@ public sealed class SuplenteDaPortariaNaSubstituicaoEndpointTests(CascadingFixtu
         VinculosDaBanca banca = await c.DesignarNaEtapaAsync();
         Guid substituida = (await c.DesignacoesDaBancaAsync(banca.BancaId)).Single().Id;
         int antes = (await c.DesignacoesDaBancaAsync(banca.BancaId)).Length;
-        Guid pessoa = (await c.IncluirNaPortariaAsync(NovaPessoa())).Id;
+        Guid pessoa = (await c.IncluirNaPortariaAsync(NovaPessoa(), banca.BancaId)).Id;
         using HttpResponseMessage resposta = await SubstituirAsync(c, banca, await ConcederAsync(), PedidoComSuplente(substituida, pessoa));
         resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
         (await resposta.Content.ReadAsStringAsync()).Should().Contain("suplentes_acima_do_declarado");
@@ -60,7 +60,7 @@ public sealed class SuplenteDaPortariaNaSubstituicaoEndpointTests(CascadingFixtu
         await using CenarioDeDesignacaoParaAutorizacao c = await CriarCenarioAsync(comSegundaBancaDeEtapa: true);
         VinculosDaBanca banca = await c.BancaDaEtapaAsync(TipoDeBanca.Heteroidentificacao);
         DesignacaoNaBanca substituida = await DesignarComposicaoCompletaAsync(c, banca);
-        Guid pessoa = (await c.IncluirNaPortariaAsync(NovaPessoa())).Id;
+        Guid pessoa = (await c.IncluirNaPortariaAsync(NovaPessoa(), banca.BancaId)).Id;
         using HttpResponseMessage resposta = await SubstituirAsync(c, banca, await ConcederAsync(), PedidoComSuplente(substituida.Id, pessoa));
         resposta.StatusCode.Should().Be(HttpStatusCode.Created, await resposta.Content.ReadAsStringAsync());
         Guid id = JsonSerializer.Deserialize<Guid>(await resposta.Content.ReadAsStringAsync());
