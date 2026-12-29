@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 
+using System.Linq.Expressions;
+
 using Microsoft.EntityFrameworkCore;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
@@ -78,8 +80,7 @@ internal sealed class AtuacoesDaPessoaNasBancas(UniPlusDbContext contexto) : IAt
         List<DesignacaoLida> lidas = await Ler(designacoes.Where(DesignacaoNaBanca.EmMontagem), emMontagem: true)
             .Concat(Ler(designacoes.Where(DesignacaoNaBanca.RegistradaVigenteOuFutura(instante)), emMontagem: false))
             .ToListAsync(cancellationToken).ConfigureAwait(false);
-        return [.. lidas.Where(lida => pessoas.Any(p => p.Emissor == lida.Emissor && p.ContaId == lida.ContaId))
-            .Select(static lida => new DesignacaoAtualDaPessoa(
+        return [.. lidas.Select(static lida => new DesignacaoAtualDaPessoa(
                 lida.Emissor, lida.ContaId, lida.BancaId, lida.PortariaId, lida.Titularidade, lida.Funcao, lida.EmMontagem))];
     }
 
@@ -91,15 +92,24 @@ internal sealed class AtuacoesDaPessoaNasBancas(UniPlusDbContext contexto) : IAt
             cancellationToken);
     }
 
-    // O filtro por emissor e por conta em separado traz no máximo o cruzamento deles: quem chama confere o par.
     private IQueryable<DesignacaoNaBanca> DasPessoas(Guid processoId, IReadOnlyCollection<PessoaDaBanca> pessoas)
     {
-        string[] emissores = [.. pessoas.Select(p => p.Emissor).Distinct(StringComparer.Ordinal)];
-        string[] contas = [.. pessoas.Select(p => p.ContaId).Distinct(StringComparer.Ordinal)];
+        ParameterExpression designacao = Expression.Parameter(typeof(DesignacaoNaBanca), "d");
+        Expression pares = Expression.Constant(false);
+        foreach (PessoaDaBanca pessoa in pessoas)
+        {
+            Expression<Func<DesignacaoNaBanca, bool>> par = d => d.Pessoa.Emissor == pessoa.Emissor && d.Pessoa.ContaId == pessoa.ContaId;
+            pares = Expression.OrElse(pares, new SubstituirParametro(par.Parameters[0], designacao).Visit(par.Body)!);
+        }
 
-        return contexto.Set<DesignacaoNaBanca>().AsNoTracking().Where(d =>
-            emissores.Contains(d.Pessoa.Emissor) && contas.Contains(d.Pessoa.ContaId)
-            && contexto.Set<IdentidadeDaBanca>().Any(i => i.Id == d.BancaId && i.ProcessoSeletivoId == processoId));
+        return contexto.Set<DesignacaoNaBanca>().AsNoTracking()
+            .Where(d => contexto.Set<IdentidadeDaBanca>().Any(i => i.Id == d.BancaId && i.ProcessoSeletivoId == processoId))
+            .Where(Expression.Lambda<Func<DesignacaoNaBanca, bool>>(pares, designacao));
+    }
+
+    private sealed class SubstituirParametro(ParameterExpression original, ParameterExpression substituto) : ExpressionVisitor
+    {
+        protected override Expression VisitParameter(ParameterExpression node) => node == original ? substituto : node;
     }
 
     private static IQueryable<DesignacaoLida> Ler(IQueryable<DesignacaoNaBanca> designacoes, bool emMontagem) =>
