@@ -156,7 +156,7 @@ internal sealed class CenarioDoCadastroDasBancas
 
     internal Task<Result> Encerrar(Guid banca, Guid? etapa = null) =>
         new EncerrarBancaCommandHandler(
-                Acesso, SobTrava, Avaliacoes, Julgamentos, Reexames, Agenda, CenarioDaFormaDeEncaminhamento.Autoria(), Processo.Unidade())
+                Acesso, SobTrava, new ConferenciaDasPendenciasDaBanca(Avaliacoes, Julgamentos, Reexames, Agenda, CenarioDaFormaDeEncaminhamento.Autoria()), CenarioDaFormaDeEncaminhamento.Autoria(), Processo.Unidade())
             .Handle(new(NoLugar(banca, etapa)), CancellationToken.None);
 
     /// <summary>A revisão do cadastro que a unidade leria agora.</summary>

@@ -8,11 +8,15 @@ using System.Text.Json;
 using AwesomeAssertions;
 
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
+using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
@@ -164,12 +168,18 @@ internal sealed class VotacaoPelaRotaDeTeste(CascadingFixture fixture, CenarioDe
                 1, 1, 0, 'emissor', 'quem-agenda', now(), now())
             """);
 
-    private Task<int> InserirFaltaAsync(Guid participacaoId) => Banco.Database.ExecuteSqlAsync($"""
-            INSERT INTO selecao.presencas_na_sessao
-                (id, participacao_id, numero, numero_da_alteracao, situacao, motivo_id, registrada_por_emissor,
-                 registrada_por_conta_id, registrada_em)
-            VALUES ({Guid.CreateVersion7()}, {participacaoId}, 1, 0, 'FALTA', {Guid.CreateVersion7()}, 'emissor', 'quem-registra', now())
-            """);
+    private async Task InserirFaltaAsync(Guid participacaoId)
+    {
+        PresencaNaSessao falta = PresencaNaSessao.Registrar(
+            new PresencaConferida(participacaoId, 1, SituacaoDaPresenca.Falta, MotivoDesfavoravel, false),
+            0, null, new PessoaDaBanca("emissor", "quem-registra"), DateTimeOffset.UtcNow);
+        using IServiceScope escopo = fixture.Factory.Services.CreateScope();
+        IServiceProvider servicos = escopo.ServiceProvider;
+        AgendaDasBancasRepository agenda = new(Banco, servicos.GetRequiredService<IOptions<TravaDoProcessoOptions>>(),
+            servicos.GetRequiredService<IUniPlusEncryptionService>(), servicos.GetRequiredService<IUniPlusBlindIndexService>());
+        await agenda.AdicionarPresencasAsync([falta], CancellationToken.None);
+        await Banco.SaveChangesAsync();
+    }
 
     public async ValueTask DisposeAsync()
     {

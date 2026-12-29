@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.API.Contracts.Requests;
 
+using System.ComponentModel;
+
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 
 /// <summary>Pedido para marcar uma sessão da banca. A forma da sessão não vai no pedido: é a que a banca declara no edital da chamada.</summary>
@@ -15,4 +17,9 @@ public sealed record AgendarSessaoDaBancaRequest(
     [property: ObrigatorioNoContrato] DateTimeOffset? Termino,
     string? Local,
     [property: ObrigatorioNoContrato] IReadOnlyList<ParticipanteDaSessaoRequest?>? Participantes,
-    string? MotivoDaRemarcacao = null);
+    [property: TamanhoMaximoNoContrato(500)]
+    [property: Description("Informe o motivo da remarcação se houver pessoa com presença registrada e sem voto ou parecer vigente. A falta impede a remarcação. Não envie o motivo quando ele não se aplicar. Limite de 500 caracteres.")]
+    string? MotivoDaRemarcacao = null)
+{
+    public override string ToString() => nameof(AgendarSessaoDaBancaRequest);
+}

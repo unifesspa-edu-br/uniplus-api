@@ -9,6 +9,7 @@ using NSubstitute;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Commands.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.AgendaDasBancas;
+using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Domain.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
@@ -119,6 +120,53 @@ public sealed class AlterarSessaoDaBancaCommandHandlerTests
     }
 
     [Fact]
+    public async Task Handle_InicioPassadoSemTermino_SomaCamposNaOrdem()
+    {
+        CenarioDaAgendaDeTeste cenario = new("VIDEOCONFERENCIA");
+        SessaoAgendada sessao = cenario.NovaSessao(Videoconferencia).Sessao;
+        await ConferirSemGravarAsync(cenario, await cenario.AlterarAsync(sessao, new(Instante.AddDays(-1), null, Local)),
+            ("inicio", SessaoDaBancaErrorCodes.PeriodoInvalido), ("termino", CodigosDeValidacao.Obrigatorio),
+            ("local", SessaoDaBancaErrorCodes.AcessoInvalido));
+    }
+
+    [Fact]
+    public async Task Handle_SemInicioComLocalEMotivoInvalidos_SomaCamposNaOrdem()
+    {
+        CenarioDaAgendaDeTeste cenario = new("VIDEOCONFERENCIA");
+        SessaoAgendada sessao = cenario.NovaSessao(Videoconferencia).Sessao;
+        cenario.MotivoDaRemarcacao = "motivo\0inválido";
+        await ConferirSemGravarAsync(cenario, await cenario.AlterarAsync(sessao, new(null, Termino, Local)),
+            ("inicio", CodigosDeValidacao.Obrigatorio), ("local", SessaoDaBancaErrorCodes.AcessoInvalido),
+            ("motivoDaRemarcacao", CodigosDeValidacao.Formato));
+    }
+
+    [Fact]
+    public async Task Handle_MotivoInvalidoEPrimeiroDia_SomaNaOrdem()
+    {
+        CenarioDaAgendaDeTeste cenario = new("VIDEOCONFERENCIA");
+        SessaoAgendada sessao = cenario.NovaSessao(Videoconferencia).Sessao;
+        cenario.MotivoDaRemarcacao = "motivo\0inválido";
+        DateTimeOffset antesDoDia = InstanteEmBelem.Em(2027, 2, 2, 9);
+        await ConferirSemGravarAsync(cenario, await cenario.AlterarAsync(sessao, new(antesDoDia, antesDoDia, Local)),
+            ("termino", SessaoDaBancaErrorCodes.PeriodoInvalido), ("local", SessaoDaBancaErrorCodes.AcessoInvalido),
+            ("motivoDaRemarcacao", CodigosDeValidacao.Formato), ("inicio", SessaoDaBancaErrorCodes.AntesDoDiaPermitido),
+            ("motivoDaRemarcacao", SessaoDaBancaErrorCodes.MotivoDaRemarcacaoInvalido));
+    }
+
+    [Fact]
+    public async Task Handle_MotivoInvalidoDuranteASessao_SomaCamposEEstado()
+    {
+        CenarioDaAgendaDeTeste cenario = new("VIDEOCONFERENCIA");
+        SessaoAgendada sessao = cenario.NovaSessao(Videoconferencia).Sessao;
+        cenario.PassarOTempoAte(Inicio);
+        cenario.MotivoDaRemarcacao = "motivo\0inválido";
+        await ConferirSemGravarAsync(cenario, await cenario.AlterarAsync(sessao, new(Inicio, Termino.AddHours(1), Local)),
+            ("inicio", SessaoDaBancaErrorCodes.PeriodoInvalido), ("local", SessaoDaBancaErrorCodes.AcessoInvalido),
+            ("motivoDaRemarcacao", CodigosDeValidacao.Formato), (null, SessaoDaBancaErrorCodes.JaIniciada),
+            ("motivoDaRemarcacao", SessaoDaBancaErrorCodes.MotivoDaRemarcacaoInvalido));
+    }
+
+    [Fact]
     public async Task Handle_NadaMuda_Recusa()
     {
         CenarioDaAgendaDeTeste cenario = new("VIDEOCONFERENCIA");
@@ -135,7 +183,44 @@ public sealed class AlterarSessaoDaBancaCommandHandlerTests
         cenario.PassarOTempoAte(Inicio);
 
         await ConferirSemGravarAsync(cenario, await cenario.AlterarAsync(sessao, Videoconferencia with { Termino = Termino.AddHours(1) }),
+            ("inicio", SessaoDaBancaErrorCodes.PeriodoInvalido), (null, SessaoDaBancaErrorCodes.JaIniciada));
+    }
+
+    [Fact]
+    public async Task Handle_SomenteLocalDuranteASessao_RecusaSemAcusarInicio()
+    {
+        CenarioDaAgendaDeTeste cenario = new();
+        SessaoAgendada sessao = cenario.NovaSessao().Sessao;
+        cenario.PassarOTempoAte(Inicio);
+
+        await ConferirSemGravarAsync(cenario, await cenario.AlterarAsync(sessao, Presencial with { Local = "Outra sala" }),
             (null, SessaoDaBancaErrorCodes.JaIniciada));
+    }
+
+    [Fact]
+    public async Task Handle_InicioAlteradoParaOPassadoDuranteASessao_SomaAsRecusas()
+    {
+        CenarioDaAgendaDeTeste cenario = new();
+        SessaoAgendada sessao = cenario.NovaSessao().Sessao;
+        cenario.PassarOTempoAte(Inicio);
+
+        await ConferirSemGravarAsync(cenario, await cenario.AlterarAsync(sessao, Presencial with { Inicio = Inicio.AddDays(-1) }),
+            ("inicio", SessaoDaBancaErrorCodes.PeriodoInvalido), (null, SessaoDaBancaErrorCodes.JaIniciada));
+    }
+
+    [Fact]
+    public async Task Handle_PresencaDuranteASessaoSemMotivo_SomaEstadoEExigencia()
+    {
+        CenarioDasPresencas presencas = new();
+        CenarioDaAgendaDeTeste cenario = presencas.Agenda;
+        (SessaoAgendada sessao, ParticipantePedido pessoa) = cenario.NovaSessao();
+        (await presencas.RegistrarAsync(sessao, CenarioDasPresencas.Presente(pessoa.ParticipacaoAnteriorId))).IsSuccess.Should().BeTrue();
+        cenario.EntrarPor(PermissaoSelecao.SessoesDaBancaAgendar);
+        cenario.Unidade.ClearReceivedCalls();
+
+        await ConferirSemGravarAsync(cenario, await cenario.AlterarAsync(sessao, Presencial with { Termino = Termino.AddHours(1) }),
+            ("inicio", SessaoDaBancaErrorCodes.PeriodoInvalido), (null, SessaoDaBancaErrorCodes.JaIniciada),
+            ("motivoDaRemarcacao", SessaoDaBancaErrorCodes.MotivoDaRemarcacaoInvalido));
     }
 
     [Fact]

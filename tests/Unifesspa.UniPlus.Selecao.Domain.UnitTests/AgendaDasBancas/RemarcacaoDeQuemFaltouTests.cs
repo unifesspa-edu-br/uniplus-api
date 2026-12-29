@@ -61,12 +61,12 @@ public sealed class RemarcacaoDeQuemFaltouTests
     }
 
     [Fact]
-    public void Alterar_ComVariasRecusas_ADaFaltaSaiPrimeiroESomaComAsDemais()
+    public void Alterar_ComVariasRecusas_SomaADaFaltaComAsDemais()
     {
         DateTimeOffset passado = Agora.AddDays(-1);
         Alterar(new SessaoAgendadaBuilder().Presencial("Sala\0 2").Das(passado, passado), DepoisDoTermino).Should().Equal(
-            (null, SessaoDaBancaErrorCodes.RemarcacaoImpedida), ("inicio", SessaoDaBancaErrorCodes.PeriodoInvalido),
-            ("termino", SessaoDaBancaErrorCodes.PeriodoInvalido), ("local", SessaoDaBancaErrorCodes.AcessoInvalido));
+            ("inicio", SessaoDaBancaErrorCodes.PeriodoInvalido), ("termino", SessaoDaBancaErrorCodes.PeriodoInvalido),
+            ("local", SessaoDaBancaErrorCodes.AcessoInvalido), (null, SessaoDaBancaErrorCodes.RemarcacaoImpedida));
     }
 
     [Fact]
@@ -75,13 +75,13 @@ public sealed class RemarcacaoDeQuemFaltouTests
         PresencasDeTeste presencas = new();
         SessaoPedida pedida = new SessaoAgendadaBuilder().Presencial("Sala 9").Das(Inicio.AddDays(1), Termino.AddDays(1)).Pedida();
         presencas.Sessao.ConferirAlteracao(pedida, PrimeiroDiaDepoisDe(Inicio.AddDays(1)), ComFalta, [], DepoisDoTermino).Errors
-            .Select(Resumo).Should().Equal((null, SessaoDaBancaErrorCodes.RemarcacaoImpedida), ("inicio", SessaoDaBancaErrorCodes.AntesDoDiaPermitido));
+            .Select(Resumo).Should().Equal(("inicio", SessaoDaBancaErrorCodes.AntesDoDiaPermitido), (null, SessaoDaBancaErrorCodes.RemarcacaoImpedida));
     }
 
     [Fact]
-    public void Alterar_PeriodoIncompleto_AindaTrazADaFalta() =>
+    public void Alterar_PeriodoIncompleto_NaoDecideSeHaRemarcacao() =>
         Alterar(new SessaoAgendadaBuilder().Presencial("Sala\0 2").Das(null, Termino), DepoisDoTermino)
-            .Should().Equal((null, SessaoDaBancaErrorCodes.RemarcacaoImpedida), ("local", SessaoDaBancaErrorCodes.AcessoInvalido));
+            .Should().Equal(("local", SessaoDaBancaErrorCodes.AcessoInvalido));
 
     [Fact]
     public void Alterar_SemMudancaOuDuranteASessao_InterrompeAntesDaFalta()
@@ -94,7 +94,8 @@ public sealed class RemarcacaoDeQuemFaltouTests
     public void Acoes_ComFalta_TrazAMensagemDaRecusa()
     {
         AcoesDaSessao acoes = _origem.Acoes([], PrimeiroDia, SituacaoParaRemarcar.Impedida, DepoisDoTermino);
-        acoes.AlterarDados.Motivo.Should().Be(SessaoDaBancaErrors.RemarcacaoDaSessaoImpedida().Message);
+        acoes.AlterarDados.Permitida.Should().BeTrue();
+        acoes.AlterarHorario.Motivo.Should().Be(SessaoDaBancaErrors.RemarcacaoDaSessaoImpedida().Message);
         acoes.PassarParticipantes.Permitida.Should().BeTrue();
         _origem.RemarcarPessoa(SituacaoParaRemarcar.Impedida, Inicio).Motivo.Should().Be(SessaoDaBancaErrors.RemarcacaoDaPessoaImpedida().Message);
         _origem.RemarcarPessoa(SituacaoParaRemarcar.Livre, Inicio).Motivo.Should().Be(SessaoDaBancaErrors.SessaoDeOrigemEmAndamento().Message);

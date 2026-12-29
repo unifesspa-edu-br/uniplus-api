@@ -2775,7 +2775,7 @@ selecao.presencas_na_sessao.id: Interno
 selecao.presencas_na_sessao.justificativa_cifrada: Identificador
 selecao.presencas_na_sessao.motivo_id: Sensivel
 selecao.presencas_na_sessao.numero: Interno
-selecao.presencas_na_sessao.numero_da_alteracao: Interno
+selecao.presencas_na_sessao.numero_da_remarcacao: Interno
 selecao.presencas_na_sessao.participacao_id: Interno
 selecao.presencas_na_sessao.registrada_em: Pessoal
 selecao.presencas_na_sessao.registrada_por_conta_id: Pessoal
@@ -3042,6 +3042,7 @@ selecao.sessoes_da_banca.inicia_em: Pessoal
 selecao.sessoes_da_banca.link_da_discussao_cifrado: Sensivel
 selecao.sessoes_da_banca.link_da_entrevista_cifrado: Sensivel
 selecao.sessoes_da_banca.local: Pessoal
+selecao.sessoes_da_banca.numero_da_remarcacao: Interno
 selecao.sessoes_da_banca.numero_da_ultima_alteracao: Interno
 selecao.sessoes_da_banca.numero_do_aviso: Interno
 selecao.sessoes_da_banca.processo_seletivo_id: Interno

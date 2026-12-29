@@ -3,13 +3,16 @@ namespace Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
+using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Selecao.Domain.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
-internal sealed class AgendaDasBancasRepository(UniPlusDbContext contexto, IOptions<TravaDoProcessoOptions> opcoes) : IAgendaDasBancasRepository
+internal sealed class AgendaDasBancasRepository(UniPlusDbContext contexto, IOptions<TravaDoProcessoOptions> opcoes, IUniPlusEncryptionService encryption, IUniPlusBlindIndexService blindIndex) : IAgendaDasBancasRepository
 {
+    private readonly SituacaoGuardadaDaPresenca _guarda = new(encryption, blindIndex);
     private readonly BloqueioDeLinhaComEsperaLimitada _bloqueio = new(contexto, opcoes.Value);
 
     public Task TravarSessoesAsync(IReadOnlyCollection<Guid> sessaoIds, Guid bancaId, CancellationToken cancellationToken) =>
@@ -62,6 +65,8 @@ internal sealed class AgendaDasBancasRepository(UniPlusDbContext contexto, IOpti
         Guid sessaoId, IReadOnlyCollection<Guid> participacaoIds, CancellationToken cancellationToken)
     {
         List<ParticipacaoComPresenca> lidas = await Presencas(sessaoId, participacaoIds).ToListAsync(cancellationToken).ConfigureAwait(false);
+        foreach (ParticipacaoComPresenca lida in lidas.Where(static x => x.Vigente is not null))
+            await _guarda.RestaurarAsync(lida.Vigente!, cancellationToken).ConfigureAwait(false);
         return [.. lidas.Select(static lida => new PresencaDaParticipacao(
             lida.ParticipacaoId, lida.UltimoNumero ?? 0, lida.Vigente, lida.TemVotoVigente, lida.TemParecerVigente))];
     }
@@ -74,11 +79,44 @@ internal sealed class AgendaDasBancasRepository(UniPlusDbContext contexto, IOpti
             .CountAsync(cancellationToken);
     }
 
-    public async Task<IReadOnlyList<RegistroDaBancaNaParticipacao>> ListarRegistrosDaSessaoAsync(Guid sessaoId, CancellationToken cancellationToken) =>
-        await RegistrosDaSessao(sessaoId).ToListAsync(cancellationToken).ConfigureAwait(false);
+    public async Task<IReadOnlyList<RegistroDaBancaNaParticipacao>> ListarRegistrosDaSessaoAsync(Guid sessaoId, CancellationToken cancellationToken)
+    {
+        List<RegistroDaBancaNaParticipacao> resultado = [];
+        int deslocamento = 0;
+        List<ParticipacaoComPresenca> bloco;
+        do
+        {
+            bloco = await RegistrosDaSessao(sessaoId)
+                .Skip(deslocamento).Take(100).ToListAsync(cancellationToken).ConfigureAwait(false);
+            resultado.AddRange(await RestaurarRegistrosAsync(bloco, cancellationToken).ConfigureAwait(false));
+            deslocamento += bloco.Count;
+        }
+        while (bloco.Count == 100);
+        return resultado;
+    }
 
-    public Task<bool> TemFaltaVigenteAsync(Guid avaliacaoId, CancellationToken cancellationToken) =>
-        FaltasDaAvaliacao(avaliacaoId).AnyAsync(cancellationToken);
+    public async Task<bool> TemFaltaVigenteAsync(Guid avaliacaoId, CancellationToken cancellationToken)
+    {
+        bool temFalta = false;
+        int deslocamento = 0;
+        List<PresencaNaSessao> presencas;
+        do
+        {
+            presencas = await FaltasDaAvaliacao(avaliacaoId).AsNoTracking().OrderBy(presenca => presenca.Id)
+                .Skip(deslocamento).Take(100).ToListAsync(cancellationToken).ConfigureAwait(false);
+            temFalta |= await RestaurarEConferirFaltasAsync(presencas, cancellationToken).ConfigureAwait(false);
+            deslocamento += presencas.Count;
+        }
+        while (presencas.Count == 100);
+        return temFalta;
+    }
+
+    private async Task<bool> RestaurarEConferirFaltasAsync(List<PresencaNaSessao> presencas, CancellationToken cancellationToken)
+    {
+        foreach (PresencaNaSessao presenca in presencas)
+            await _guarda.RestaurarAsync(presenca, cancellationToken).ConfigureAwait(false);
+        return presencas.Any(static presenca => presenca.Situacao == SituacaoDaPresenca.Falta);
+    }
 
     public Task<ChamadaNaBanca?> ObterChamadaAsync(BancaNaChamada banca, CancellationToken cancellationToken)
     {
@@ -110,10 +148,12 @@ internal sealed class AgendaDasBancasRepository(UniPlusDbContext contexto, IOpti
         contexto.ParticipantesDaSessao.AddRange(participantes);
     }
 
-    public void Adicionar(IReadOnlyCollection<PresencaNaSessao> presencas)
+    public async Task AdicionarPresencasAsync(IReadOnlyCollection<PresencaNaSessao> presencas, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(presencas);
-        contexto.PresencasNaSessao.AddRange(presencas);
+        foreach (PresencaNaSessao presenca in presencas)
+            await _guarda.GuardarAsync(presenca, cancellationToken).ConfigureAwait(false);
+        await contexto.PresencasNaSessao.AddRangeAsync(presencas, cancellationToken).ConfigureAwait(false);
     }
 
     internal IQueryable<ParticipacaoComPresenca> Presencas(Guid sessaoId, IReadOnlyCollection<Guid> participacaoIds)
@@ -130,19 +170,18 @@ internal sealed class AgendaDasBancasRepository(UniPlusDbContext contexto, IOpti
                    comVoto.Contains(participante.AvaliacaoId), comParecer.Contains(participante.AvaliacaoId));
     }
 
-    internal IQueryable<RegistroDaBancaNaParticipacao> RegistrosDaSessao(Guid sessaoId) =>
+    internal IQueryable<ParticipacaoComPresenca> RegistrosDaSessao(Guid sessaoId) =>
         RegistrosDaBanca.De(contexto,
             ParticipacaoVigente.Entre(contexto.ParticipantesDaSessao).Where(participante => participante.SessaoId == sessaoId));
 
-    internal IQueryable<RegistroDaBancaNaParticipacao> RegistrosDasParticipacoes(IReadOnlyCollection<Guid> participacaoIds) =>
+    internal IQueryable<ParticipacaoComPresenca> RegistrosDasParticipacoes(IReadOnlyCollection<Guid> participacaoIds) =>
         RegistrosDaBanca.DasParticipacoes(contexto, participacaoIds);
 
-    internal IQueryable<ParticipanteDaSessao> FaltasDaAvaliacao(Guid avaliacaoId)
-    {
-        IQueryable<PresencaNaSessao> faltas = PresencasVigentes.Faltas(contexto);
-        return ParticipacaoVigente.Entre(contexto.ParticipantesDaSessao)
-            .Where(participante => participante.AvaliacaoId == avaliacaoId && faltas.Any(falta => falta.ParticipacaoId == participante.Id));
-    }
+    internal IQueryable<PresencaNaSessao> FaltasDaAvaliacao(Guid avaliacaoId) =>
+        from participante in ParticipacaoVigente.Entre(contexto.ParticipantesDaSessao)
+        join presenca in PresencasVigentes.Todas(contexto) on participante.Id equals presenca.ParticipacaoId
+        where participante.AvaliacaoId == avaliacaoId
+        select presenca;
 
     internal IQueryable<AvaliacaoComParticipacao> NaAgenda(BancaNaChamada banca, IReadOnlyCollection<Guid> convocacaoIds)
     {
@@ -159,9 +198,21 @@ internal sealed class AgendaDasBancasRepository(UniPlusDbContext contexto, IOpti
         IReadOnlyList<AvaliacaoComParticipacao> lidas, CancellationToken cancellationToken)
     {
         Guid[] participacaoIds = [.. lidas.Select(static lida => lida.ParticipacaoId).OfType<Guid>()];
-        return await RegistrosDasParticipacoes(participacaoIds)
-            .ToDictionaryAsync(static registro => registro.ParticipacaoId, static registro => registro.ParaRemarcar, cancellationToken)
-            .ConfigureAwait(false);
+        List<ParticipacaoComPresenca> registros = await RegistrosDasParticipacoes(participacaoIds).ToListAsync(cancellationToken).ConfigureAwait(false);
+        List<RegistroDaBancaNaParticipacao> restaurados = await RestaurarRegistrosAsync(registros, cancellationToken).ConfigureAwait(false);
+        return restaurados.ToDictionary(static registro => registro.ParticipacaoId, static registro => registro.ParaRemarcar);
+    }
+
+    internal async Task<List<RegistroDaBancaNaParticipacao>> RestaurarRegistrosAsync(
+        IEnumerable<ParticipacaoComPresenca> registros, CancellationToken cancellationToken)
+    {
+        List<RegistroDaBancaNaParticipacao> resultado = [];
+        foreach (ParticipacaoComPresenca registro in registros)
+        {
+            await _guarda.RestaurarAsync(registro.Vigente!, cancellationToken).ConfigureAwait(false);
+            resultado.Add(new(registro.ParticipacaoId, registro.Vigente!.Situacao, registro.TemVotoVigente, registro.TemParecerVigente));
+        }
+        return resultado;
     }
 
     internal sealed record AvaliacaoComParticipacao(Guid AvaliacaoId, Guid ConvocacaoId, Guid? ParticipacaoId, SessaoAgendada? Sessao);

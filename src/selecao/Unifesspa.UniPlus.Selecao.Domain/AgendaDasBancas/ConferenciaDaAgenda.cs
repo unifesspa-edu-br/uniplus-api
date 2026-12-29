@@ -8,7 +8,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 
 /// <summary>
 /// A ordem das conferências de agendar, alterar e incluir. As que não dependem de dado recusado somam as recusas; o pedido que não
-/// altera nada e o momento da sessão interrompem as demais.
+/// altera nada e o momento da sessão são conferidos junto às demais recusas da alteração.
 /// </summary>
 internal static class ConferenciaDaAgenda
 {
@@ -27,24 +27,32 @@ internal static class ConferenciaDaAgenda
     ];
 
     /// <summary>
-    /// Quando falta um extremo do período, não se sabe o que o pedido muda, e só o local e o registro da banca são conferidos.
+    /// Quando falta um extremo do período, não se sabe se há remarcação.
     /// </summary>
     internal static IEnumerable<FieldError> DaAlteracao(SessaoAgendada sessao, SessaoPedida pedida, PrimeiroDiaPermitido primeiroDia,
-        RemarcacaoDaSessao remarcacao, DateTimeOffset agora)
+        RemarcacaoDaSessao remarcacao, IReadOnlyList<FieldError> recusasDoPedido, DateTimeOffset agora)
     {
-        IEnumerable<FieldError> doRegistro =
-        [
-            .. SemCampo(SessaoAgendada.RecusaParaRemarcarASessao(remarcacao.Situacao)),
-            .. ConferenciaDoMotivoDaRemarcacao.De([remarcacao.Situacao], remarcacao.MotivoInformado),
-        ];
         IEnumerable<FieldError> doLocal = ConferenciaDosDadosDaSessao.DoLocal(pedida.Local, sessao.Forma);
-        if (!pedida.Periodo.Completa) return [.. doRegistro, .. doLocal];
-        if (sessao.JaEstaComo(pedida)) return [new(null, SessaoDaBancaErrors.SemAlteracao())];
-        return sessao.RecusaParaAlterarDados(agora) is { } recusa
-            ? [new(null, recusa)]
-            : [.. doRegistro, .. ConferenciaDosDadosDaSessao.DoPeriodo(pedida.Periodo, agora), .. doLocal,
-                .. ConferenciaDosDadosDaSessao.DoPrimeiroDia(pedida.Periodo, primeiroDia, agora)];
+        bool mudouPeriodo = sessao.MudouOPeriodo(pedida);
+        bool conferirPeriodo = mudouPeriodo || !pedida.Periodo.Completa;
+        FieldError[] campos = [.. recusasDoPedido,
+            .. conferirPeriodo ? ConferenciaDosDadosDaSessao.DoPeriodo(pedida.Periodo, agora) : [], .. doLocal];
+        return [.. CamposNaOrdemDaTela(campos),
+            .. conferirPeriodo ? ConferenciaDosDadosDaSessao.DoPrimeiroDia(pedida.Periodo, primeiroDia, agora) : [],
+            .. SemCampo(sessao.RecusaParaAlterarDados(agora)),
+            .. pedida.Periodo.Completa && sessao.JaEstaComo(pedida) ? new[] { new FieldError(null, SessaoDaBancaErrors.SemAlteracao()) } : Array.Empty<FieldError>(),
+            .. mudouPeriodo ? SemCampo(SessaoAgendada.RecusaParaRemarcarASessao(remarcacao.Situacao)) : [],
+            .. mudouPeriodo ? ConferenciaDoMotivoDaRemarcacao.De([remarcacao.Situacao], remarcacao.MotivoInformado)
+                : pedida.Periodo.Completa ? ConferenciaDoMotivoDaRemarcacao.De([], remarcacao.MotivoInformado) : []];
     }
+
+    private static IEnumerable<FieldError> CamposNaOrdemDaTela(IReadOnlyList<FieldError> campos) =>
+    [
+        .. campos.Where(static erro => erro.Field == "inicio"),
+        .. campos.Where(static erro => erro.Field == "termino"),
+        .. campos.Where(static erro => erro.Field == "local"),
+        .. campos.Where(static erro => erro.Field != "inicio" && erro.Field != "termino" && erro.Field != "local"),
+    ];
 
     internal static IEnumerable<FieldError> DaInclusao(SessaoAgendada sessao, ConferenciaDosParticipantes participantes,
         PrimeiroDiaPermitido primeiroDia, IReadOnlyCollection<Guid> convocacoesQueJaParticiparam, bool motivoInformado, DateTimeOffset agora) =>

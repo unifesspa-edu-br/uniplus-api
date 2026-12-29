@@ -17,12 +17,14 @@ public sealed class VotoEFaltaPelaRotaTests(CascadingFixture fixture)
     {
         await using VotacaoPelaRotaDeTeste banca = await VotacaoPelaRotaDeTeste.CriarAsync(fixture);
         CadastroEmVotacao cadastro = await banca.NovoCadastroAsync();
+        JsonElement antesDaFalta = await VotacaoPelaRotaDeTeste.ConsultarAsync(banca.Integrante, cadastro);
         await banca.RegistrarFaltaNoBancoAsync(cadastro);
 
         JsonElement consulta = await VotacaoPelaRotaDeTeste.ConsultarAsync(banca.Integrante, cadastro);
         using HttpResponseMessage voto = await banca.VotarAsync(
             banca.Integrante, cadastro, await VotacaoPelaRotaDeTeste.ETagAsync(banca.Integrante, cadastro));
 
+        JsonElement.DeepEquals(consulta, antesDaFalta).Should().BeTrue();
         consulta.GetRawText().Should().NotContain("falta_registrada");
         await DisputaPelaRotaDeTeste.ConferirRecusaAsync(voto, HttpStatusCode.Conflict, "uniplus.selecao.avaliacao.falta_registrada");
         (await banca.VotosAsync(cadastro)).Should().Be(0);

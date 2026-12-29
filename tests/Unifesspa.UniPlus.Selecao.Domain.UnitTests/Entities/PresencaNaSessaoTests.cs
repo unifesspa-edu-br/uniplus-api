@@ -15,6 +15,18 @@ public sealed class PresencaNaSessaoTests
 {
     private readonly PresencasDeTeste _presencas = new(pessoas: 2);
 
+    [Theory]
+    [InlineData(SituacaoDaPresenca.Falta, false)]
+    [InlineData(SituacaoDaPresenca.Presente, true)]
+    [InlineData((SituacaoDaPresenca)0, false)]
+    public void RestaurarSituacao_CombinacaoInvalida_RecusaSemAlterarRegistro(SituacaoDaPresenca situacao, bool temMotivo)
+    {
+        PresencaNaSessao registro = _presencas.Registrar(_presencas.Presente()).Single();
+        Action restaurar = () => registro.RestaurarSituacao(situacao, temMotivo ? Guid.CreateVersion7() : null);
+        restaurar.Should().Throw<InvalidOperationException>();
+        (registro.Situacao, registro.MotivoId).Should().Be((SituacaoDaPresenca.Presente, null));
+    }
+
     [Fact]
     public void Registrar_PresencaEFalta_GuardaCadaUmaEQuemRegistrou()
     {
@@ -22,7 +34,7 @@ public sealed class PresencaNaSessaoTests
         registros.Select(registro => (registro.ParticipacaoId, registro.Situacao, registro.MotivoId)).Should().Equal(
             (_presencas.Participantes[0].Id, SituacaoDaPresenca.Presente, null),
             (_presencas.Participantes[1].Id, SituacaoDaPresenca.Falta, PresencasDeTeste.Motivo));
-        registros.Should().OnlyContain(registro => registro.Numero == 1 && registro.NumeroDaAlteracao == 0 && registro.Justificativa == null
+        registros.Should().OnlyContain(registro => registro.Numero == 1 && registro.NumeroDaRemarcacao == 0 && registro.Justificativa == null
             && registro.RegistradaPorEmissor == Autor.Emissor && registro.RegistradaPorContaId == Autor.ContaId && registro.RegistradaEm == Inicio);
     }
 
@@ -48,11 +60,34 @@ public sealed class PresencaNaSessaoTests
     {
         _presencas.Registrar(_presencas.Presente());
         SessaoPedida pedida = new SessaoAgendadaBuilder().Presencial().Das(Inicio.AddDays(1), Termino.AddDays(1)).Pedida();
-        _presencas.Sessao.Alterar(_presencas.Sessao.ConferirAlteracao(pedida, PrimeiroDia, SemRegistro, [], Agora).Value!, null, Autor);
+        RemarcacaoDaSessao comMotivo = new(SituacaoParaRemarcar.ExigeMotivo, true);
+        _presencas.Sessao.Alterar(_presencas.Sessao.ConferirAlteracao(pedida, PrimeiroDia, comMotivo, [], Agora).Value!, PresencasDeTeste.Justificativa, Autor);
         _presencas.Vigentes().Should().BeEmpty();
         PresencasConferidas conferidas = _presencas.Conferir([_presencas.Presente()], agora: Inicio.AddDays(1)).Value!;
         PresencaNaSessao nova = _presencas.Sessao.RegistrarPresencas(conferidas, justificativa: null, Autor).Single();
-        (nova.Numero, nova.NumeroDaAlteracao, nova.Justificativa).Should().Be((2, 1, null));
+        (nova.Numero, nova.NumeroDaRemarcacao, nova.Justificativa).Should().Be((2, 1, null));
+    }
+
+    [Fact]
+    public void Incluir_OutraPessoa_NaoAfetaAPresenca()
+    {
+        PresencaNaSessao registro = _presencas.Registrar(_presencas.Presente()).Single();
+        AvaliacaoNaAgenda pessoa = Avaliacao();
+        InclusaoConferida conferida = _presencas.Sessao.ConferirInclusao(SemMotivo([Pedido(pessoa)]), [pessoa], PrimeiroDia, [], [], Agora).Value!;
+        _presencas.Sessao.Incluir(conferida, null, Autor);
+        _presencas.Vigentes().Should().ContainSingle().Which.Should().BeSameAs(registro);
+    }
+
+    [Fact]
+    public void Passar_OutraPessoa_NaoAfetaAPresenca()
+    {
+        PresencaNaSessao registro = _presencas.Registrar(_presencas.Presente()).Single();
+        ParticipanteDaSessao outra = _presencas.Participantes[1];
+        AvaliacaoNaAgenda pessoa = Avaliacao() with { AvaliacaoId = outra.AvaliacaoId, ParticipacaoVigente = new(outra.Id, _presencas.Sessao) };
+        SessaoAgendada destino = new SessaoAgendadaBuilder().Presencial().Das(Inicio.AddDays(1), Termino.AddDays(1)).Build();
+        InclusaoConferida conferida = destino.ConferirInclusao(SemMotivo([Pedido(pessoa)]), [pessoa], PrimeiroDia, [], [], Termino.AddMinutes(1)).Value!;
+        destino.Incluir(conferida, null, Autor);
+        _presencas.Vigentes().Should().ContainSingle().Which.Should().BeSameAs(registro);
     }
 
     [Fact]

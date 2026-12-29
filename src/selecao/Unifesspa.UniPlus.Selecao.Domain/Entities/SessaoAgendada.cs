@@ -58,6 +58,9 @@ public sealed class SessaoAgendada : EntityBase
     /// <summary>Cresce a cada alteração; zero enquanto não há nenhuma.</summary>
     public int NumeroDaUltimaAlteracao { get; private set; }
 
+    /// <summary>Cresce quando o início ou o término da sessão muda.</summary>
+    public int NumeroDaRemarcacao { get; private set; }
+
     public string AgendadaPorEmissor { get; private init; } = null!;
     public string AgendadaPorContaId { get; private init; } = null!;
     public DateTimeOffset AgendadaEm { get; private init; }
@@ -118,7 +121,7 @@ public sealed class SessaoAgendada : EntityBase
     /// <param name="pedida">O período do pedido, mesmo quando não muda, e o local quando muda.</param>
     /// <param name="primeiroDia">O primeiro dia em que a banca pode se reunir.</param>
     /// <param name="remarcacao">O que o registro da banca permite, lido depois da última trava, e se o pedido traz o motivo.</param>
-    /// <param name="recusasDoPedido">As recusas já encontradas no pedido, que saem primeiro.</param>
+    /// <param name="recusasDoPedido">As recusas já encontradas nos campos do pedido.</param>
     /// <param name="agora">O instante lido depois da última trava.</param>
     public Result<AlteracaoConferida> ConferirAlteracao(SessaoPedida pedida, PrimeiroDiaPermitido primeiroDia, RemarcacaoDaSessao remarcacao,
         IReadOnlyList<FieldError> recusasDoPedido, DateTimeOffset agora)
@@ -127,8 +130,8 @@ public sealed class SessaoAgendada : EntityBase
         ArgumentNullException.ThrowIfNull(remarcacao);
         DateTimeOffset instante = EmUtc(agora);
         SessaoPedida alterada = pedida.MantendoOLocal(Local);
-        bool exigeMotivo = remarcacao.Situacao == SituacaoParaRemarcar.ExigeMotivo;
-        return Concluir<AlteracaoConferida>(recusasDoPedido, ConferenciaDaAgenda.DaAlteracao(this, alterada, primeiroDia, remarcacao, instante),
+        bool exigeMotivo = MudouOPeriodo(alterada) && remarcacao.Situacao == SituacaoParaRemarcar.ExigeMotivo;
+        return Concluir<AlteracaoConferida>([], ConferenciaDaAgenda.DaAlteracao(this, alterada, primeiroDia, remarcacao, recusasDoPedido, instante),
             () => new(this, Completa(alterada), exigeMotivo, instante));
     }
 
@@ -145,6 +148,7 @@ public sealed class SessaoAgendada : EntityBase
         ExigirAMesmaSessao(conferida.SessaoId, conferida.VersaoDaSessao);
         TextoSensivelCifrado? motivo = MotivoAGuardar(conferida.ExigeMotivo, motivoDaRemarcacao);
         AlteracaoDaSessao alteracao = AlteracaoDaSessao.Registrar(this, autor, conferida.Instante, motivo);
+        if (MudouOPeriodo(conferida.Pedida)) NumeroDaRemarcacao++;
         Gravar(conferida.Pedida);
         NumeroDaUltimaAlteracao = alteracao.Numero;
         NumeroDoAviso++;
@@ -268,7 +272,7 @@ public sealed class SessaoAgendada : EntityBase
         ExigirAMesmaSessao(conferidas.SessaoId, conferidas.VersaoDaSessao);
         VersaoDaSessao++;
         return [.. conferidas.Registros.Select(registro =>
-            PresencaNaSessao.Registrar(registro, NumeroDaUltimaAlteracao, justificativa, autor, conferidas.Instante))];
+            PresencaNaSessao.Registrar(registro, NumeroDaRemarcacao, justificativa, autor, conferidas.Instante))];
     }
 
     /// <summary>Se quem conduz a banca pode registrar ou corrigir agora a presença de alguém da sessão.</summary>
@@ -304,6 +308,7 @@ public sealed class SessaoAgendada : EntityBase
         int comMaisUma = convocacoesQueJaParticiparam.Distinct().Count() + 1;
         DomainError? daSala = ConferenciaDaAgenda.Comporta(Forma, comMaisUma) ? null : SessaoDaBancaErrors.SalaDeOutraPessoa();
         return new(
+            AcaoDaSessao.De(RecusaParaAlterarDados(instante)),
             AcaoDaSessao.DeRemarcacao(RecusaParaAlterarDados(instante) ?? RecusaParaRemarcarASessao(situacao), situacao),
             AcaoDaSessao.De(RecusaParaIncluirParticipantes(instante) ?? RecusaPeloPrimeiroDia(primeiroDia) ?? daSala),
             AcaoDaSessao.De(RecusaParaPassarParticipantes(instante)));
@@ -315,6 +320,8 @@ public sealed class SessaoAgendada : EntityBase
     /// <summary>Se a sessão já tem o início, o término e o local do pedido.</summary>
     internal bool JaEstaComo(SessaoPedida pedida) => pedida.Periodo == Periodo && string.Equals(pedida.Local, Local, StringComparison.Ordinal);
 
+    internal bool MudouOPeriodo(SessaoPedida pedida) => pedida.Periodo.Completa && pedida.Periodo != Periodo;
+
     internal DomainError? RecusaPeloPrimeiroDia(PrimeiroDiaPermitido primeiroDia)
     {
         ArgumentNullException.ThrowIfNull(primeiroDia);
@@ -323,7 +330,7 @@ public sealed class SessaoAgendada : EntityBase
 
     internal DomainError? RecusaParaAlterarDados(DateTimeOffset agora) => EstaEmAndamento(agora) ? SessaoDaBancaErrors.EmAndamento() : null;
 
-    /// <summary>A recusa de mudar a data, o horário ou o local quando alguém da sessão não pode ser remarcado.</summary>
+    /// <summary>A recusa de mudar a data ou o horário quando alguém da sessão não pode ser remarcado.</summary>
     internal static DomainError? RecusaParaRemarcarASessao(SituacaoParaRemarcar situacao) =>
         situacao == SituacaoParaRemarcar.Impedida ? SessaoDaBancaErrors.RemarcacaoDaSessaoImpedida() : null;
 

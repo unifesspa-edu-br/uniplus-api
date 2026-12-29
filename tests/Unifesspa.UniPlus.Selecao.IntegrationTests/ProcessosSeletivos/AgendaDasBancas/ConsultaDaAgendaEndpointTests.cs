@@ -34,7 +34,7 @@ public sealed class ConsultaDaAgendaEndpointTests(CascadingFixture fixture, Apis
             "linkDaEntrevistaInformado", "linkDaDiscussaoInformado", "precisaRemarcar", "participantes", "acoes");
         (sessao.GetProperty("id").GetGuid(), sessao.GetProperty("versaoDaSessao").GetInt32()).Should().Be((id, 1));
         LeituraPelaRotaDeTeste.Campos(sessao.GetProperty("acoes")).Should()
-            .Equal("alterarDados", "incluirParticipantes", "passarParticipantes");
+            .Equal("alterarDados", "alterarHorario", "incluirParticipantes", "passarParticipantes");
         (sessao.GetProperty("linkDaEntrevistaInformado").GetBoolean(), sessao.GetProperty("linkDaDiscussaoInformado").GetBoolean()).Should().Be((true, true));
         await ConferirParticipanteSemNomeAsync(agenda, sessao, convocacao);
         sessao.GetRawText().Should().NotContain("example.org").And.NotContain(convocacao.InscricaoId.ToString());

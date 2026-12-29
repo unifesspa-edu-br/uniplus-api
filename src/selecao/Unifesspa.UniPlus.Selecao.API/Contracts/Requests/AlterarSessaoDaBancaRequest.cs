@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.API.Contracts.Requests;
 
+using System.ComponentModel;
+
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 
 /// <summary>Pedido para alterar uma sessão da banca. O início e o término são sempre enviados, mesmo quando não mudam.</summary>
@@ -11,4 +13,9 @@ public sealed record AlterarSessaoDaBancaRequest(
     [property: ObrigatorioNoContrato] DateTimeOffset? Inicio,
     [property: ObrigatorioNoContrato] DateTimeOffset? Termino,
     string? Local,
-    string? MotivoDaRemarcacao = null);
+    [property: TamanhoMaximoNoContrato(500)]
+    [property: Description("Informe o motivo da remarcação se houver pessoa com presença registrada e sem voto ou parecer vigente. A falta impede a remarcação. Não envie o motivo quando ele não se aplicar. Limite de 500 caracteres. Se mudar apenas o local, omita o motivo.")]
+    string? MotivoDaRemarcacao = null)
+{
+    public override string ToString() => nameof(AlterarSessaoDaBancaRequest);
+}

@@ -17,13 +17,33 @@ public sealed class PresencaNaSessao : IForensicEntity
     /// <summary>A ordem do registro entre os da mesma participação, a partir de 1.</summary>
     public int Numero { get; private init; }
 
-    /// <summary>A última alteração que a sessão tinha quando o registro foi feito; zero quando não tinha nenhuma.</summary>
-    public int NumeroDaAlteracao { get; private init; }
+    /// <summary>A remarcação da sessão quando o registro foi feito; zero quando não houve nenhuma.</summary>
+    public int NumeroDaRemarcacao { get; private init; }
 
-    public SituacaoDaPresenca Situacao { get; private init; }
+    public SituacaoDaPresenca Situacao { get; private set; }
 
     /// <summary>O motivo do edital, que só a falta tem.</summary>
-    public Guid? MotivoId { get; private init; }
+    public Guid? MotivoId { get; private set; }
+
+    public byte[] SituacaoCifrada { get; private set; } = [];
+    public byte[] SituacaoHmac { get; private set; } = [];
+
+    public void GuardarSituacaoCifrada(byte[] cifrada, byte[] hmac)
+    {
+        SituacaoCifrada = cifrada ?? throw new ArgumentNullException(nameof(cifrada));
+        SituacaoHmac = hmac ?? throw new ArgumentNullException(nameof(hmac));
+    }
+
+    public void RestaurarSituacao(SituacaoDaPresenca situacao, Guid? motivoId)
+    {
+        if ((situacao, motivoId) is not ((SituacaoDaPresenca.Presente, null) or (SituacaoDaPresenca.Falta, not null)))
+        {
+            throw new InvalidOperationException("Conteúdo da presença inválido.");
+        }
+
+        Situacao = situacao;
+        MotivoId = motivoId;
+    }
 
     /// <summary>Por que o registro anterior foi corrigido; nula no primeiro registro da pessoa na data da sessão.</summary>
     public TextoSensivelCifrado? Justificativa { get; private init; }
@@ -36,19 +56,19 @@ public sealed class PresencaNaSessao : IForensicEntity
 
     /// <summary>Cria o registro de presença ou falta que passou pela conferência.</summary>
     /// <param name="conferida">Os dados conferidos do registro.</param>
-    /// <param name="numeroDaAlteracao">A última alteração da sessão no momento do registro.</param>
+    /// <param name="numeroDaRemarcacao">A remarcação da sessão no momento do registro.</param>
     /// <param name="justificativa">A justificativa cifrada, obrigatória para correção.</param>
     /// <param name="autor">A pessoa que registra a presença.</param>
     /// <param name="instante">O instante do registro.</param>
     /// <exception cref="ArgumentNullException">A conferência, o autor ou a justificativa obrigatória é nula.</exception>
     public static PresencaNaSessao Registrar(
-        PresencaConferida conferida, int numeroDaAlteracao, TextoSensivelCifrado? justificativa, PessoaDaBanca autor, DateTimeOffset instante) =>
+        PresencaConferida conferida, int numeroDaRemarcacao, TextoSensivelCifrado? justificativa, PessoaDaBanca autor, DateTimeOffset instante) =>
         new()
         {
             Id = Guid.CreateVersion7(),
             ParticipacaoId = (conferida ?? throw new ArgumentNullException(nameof(conferida))).ParticipacaoId,
             Numero = conferida.Numero,
-            NumeroDaAlteracao = numeroDaAlteracao,
+            NumeroDaRemarcacao = numeroDaRemarcacao,
             Situacao = conferida.Situacao,
             MotivoId = conferida.MotivoId,
             Justificativa = conferida.Corrige ? justificativa ?? throw new ArgumentNullException(nameof(justificativa)) : null,

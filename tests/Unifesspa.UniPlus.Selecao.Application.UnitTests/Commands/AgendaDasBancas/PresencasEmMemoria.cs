@@ -47,7 +47,8 @@ internal sealed class PresencasEmMemoria
 
     internal void Responder(IAgendaDasBancasRepository agenda)
     {
-        agenda.Adicionar(Arg.Do<IReadOnlyCollection<PresencaNaSessao>>(Registros.AddRange));
+        agenda.AdicionarPresencasAsync(Arg.Do<IReadOnlyCollection<PresencaNaSessao>>(Registros.AddRange), Arg.Any<CancellationToken>())
+            .Returns(Task.CompletedTask);
         agenda.ListarRegistrosDaSessaoAsync(default, default).ReturnsForAnyArgs(chamada =>
             [.. DaSessao(chamada.Arg<Guid>()).Select(participante => DaBanca(participante.Id)).OfType<RegistroDaBancaNaParticipacao>()]);
         agenda.ListarPresencasAsync(default, default!, default).ReturnsForAnyArgs(chamada =>

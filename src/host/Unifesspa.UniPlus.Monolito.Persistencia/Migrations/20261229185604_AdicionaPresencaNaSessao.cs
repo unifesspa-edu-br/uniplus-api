@@ -22,6 +22,15 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                 oldType: "integer",
                 oldComment: "Cresce a cada alteração, entrada ou saída de participante.");
 
+            migrationBuilder.AddColumn<int>(
+                name: "numero_da_remarcacao",
+                schema: "selecao",
+                table: "sessoes_da_banca",
+                type: "integer",
+                nullable: false,
+                defaultValue: 0,
+                comment: "Número da remarcação da sessão, zero enquanto não há nenhuma.");
+
             migrationBuilder.AddColumn<byte[]>(
                 name: "motivo_da_remarcacao_cifrado",
                 schema: "selecao",
@@ -46,9 +55,9 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     id = table.Column<Guid>(type: "uuid", nullable: false, comment: "Identificador do registro."),
                     participacao_id = table.Column<Guid>(type: "uuid", nullable: false, comment: "Participação da pessoa que compareceu ou faltou."),
                     numero = table.Column<int>(type: "integer", nullable: false, comment: "Ordem do registro entre os da mesma participação, a partir de 1."),
-                    numero_da_alteracao = table.Column<int>(type: "integer", nullable: false, comment: "Última alteração da sessão quando o registro foi feito, zero sem nenhuma. O registro vale enquanto ela for a última."),
-                    situacao = table.Column<string>(type: "character varying(8)", maxLength: 8, nullable: false, comment: "Se a pessoa compareceu ou faltou. Códigos: PRESENTE, FALTA."),
-                    motivo_id = table.Column<Guid>(type: "uuid", nullable: true, comment: "Motivo da falta, entre os que o edital da chamada admite, vazio na presença. Sem chave estrangeira."),
+                    numero_da_remarcacao = table.Column<int>(type: "integer", nullable: false, comment: "Remarcação da sessão quando o registro foi feito, zero sem nenhuma. O registro vale enquanto ela for a última."),
+                    situacao_cifrada = table.Column<byte[]>(type: "bytea", nullable: false, comment: "Situação e motivo cifrados."),
+                    situacao_hmac = table.Column<byte[]>(type: "bytea", nullable: false, comment: "Integridade da situação cifrada."),
                     justificativa_cifrada = table.Column<byte[]>(type: "bytea", nullable: true, comment: "Justificativa da correção, guardada cifrada, vazia quando o registro não corrige outro."),
                     registrada_por_emissor = table.Column<string>(type: "character varying(255)", maxLength: 255, nullable: false, comment: "Emissor da conta de quem registrou."),
                     registrada_por_conta_id = table.Column<string>(type: "character varying(255)", maxLength: 255, nullable: false, comment: "Conta de quem registrou."),
@@ -59,9 +68,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     table.PrimaryKey("pk_presencas_na_sessao", x => x.id);
                     table.CheckConstraint("ck_presencas_na_sessao_cifra", "octet_length(justificativa_cifrada) > 0 AND octet_length(justificativa_cifrada) <= 2800");
                     table.CheckConstraint("ck_presencas_na_sessao_justificativa", "justificativa_cifrada IS NULL OR numero > 1");
-                    table.CheckConstraint("ck_presencas_na_sessao_motivo", "(situacao = 'FALTA') = (motivo_id IS NOT NULL)");
-                    table.CheckConstraint("ck_presencas_na_sessao_numeros", "numero >= 1 AND numero_da_alteracao >= 0");
-                    table.CheckConstraint("ck_presencas_na_sessao_situacao", "situacao IN ('PRESENTE', 'FALTA')");
+                    table.CheckConstraint("ck_presencas_na_sessao_numeros", "numero >= 1 AND numero_da_remarcacao >= 0");
                     table.ForeignKey(
                         name: "fk_presencas_na_sessao_participacao",
                         column: x => x.participacao_id,
@@ -119,6 +126,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                 name: "ck_alteracoes_da_sessao_motivo_cifra",
                 schema: "selecao",
                 table: "alteracoes_da_sessao");
+
+            migrationBuilder.DropColumn(
+                name: "numero_da_remarcacao",
+                schema: "selecao",
+                table: "sessoes_da_banca");
 
             migrationBuilder.DropColumn(
                 name: "motivo_da_remarcacao_cifrado",

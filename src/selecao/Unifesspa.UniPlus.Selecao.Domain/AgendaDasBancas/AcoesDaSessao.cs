@@ -22,6 +22,7 @@ public sealed record AcaoDaSessao
 
 /// <summary>O que se pode fazer agora com a sessão, pelas mesmas regras que recusam o pedido.</summary>
 /// <param name="AlterarDados">Mudar o início, o término e o local.</param>
+/// <param name="AlterarHorario">Mudar o início ou o término da sessão.</param>
 /// <param name="IncluirParticipantes">Incluir uma pessoa que nunca esteve na sessão.</param>
 /// <param name="PassarParticipantes">Passar alguém desta sessão para outra, só pelo momento dela; <see cref="Entities.SessaoAgendada.RemarcarPessoa"/> responde por pessoa.</param>
-public sealed record AcoesDaSessao(AcaoDaSessao AlterarDados, AcaoDaSessao IncluirParticipantes, AcaoDaSessao PassarParticipantes);
+public sealed record AcoesDaSessao(AcaoDaSessao AlterarDados, AcaoDaSessao AlterarHorario, AcaoDaSessao IncluirParticipantes, AcaoDaSessao PassarParticipantes);

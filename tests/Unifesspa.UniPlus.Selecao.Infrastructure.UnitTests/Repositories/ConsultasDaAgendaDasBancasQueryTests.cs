@@ -54,22 +54,22 @@ public sealed class ConsultasDaAgendaDasBancasQueryTests : IDisposable
     {
         string sql = Reader().Presencas([Guid.CreateVersion7(), Guid.CreateVersion7()]).ToQueryString();
 
-        sql.Should().Contain("participacao_id = ANY (").And.MatchRegex(@"numero_da_alteracao = \w+\.numero_da_ultima_alteracao");
+        sql.Should().Contain("participacao_id = ANY (").And.MatchRegex(@"numero_da_remarcacao = \w+\.numero_da_remarcacao");
         sql.Should().MatchRegex(@"justificativa_cifrada IS NOT NULL").And.NotMatchRegex(@"justificativa_cifrada\s*(,|\n)");
     }
 
-    [Fact(DisplayName = "Para saber quem pode ser remarcado, não saem do banco o motivo da falta nem texto cifrado")]
+    [Fact(DisplayName = "Para saber quem pode ser remarcado, a situação sai cifrada do banco")]
     public void Registros_SoTrazOQueDecideARemarcacao()
     {
         string sql = Reader().Registros([Guid.CreateVersion7()]).ToQueryString();
 
         sql.Should().Contain("= ANY (").And.Contain("selecao.votos_da_avaliacao").And.Contain("parecer_vigente_id IS NOT NULL");
-        sql.Should().NotContain("motivo_id").And.NotContain("cifrad");
+        sql.Should().NotContain("motivo_id").And.Contain("situacao_cifrada").And.Contain("situacao_hmac");
     }
 
     public void Dispose() => _contexto.Dispose();
 
-    private AgendaDasBancasReader Reader() => new(_contexto);
+    private AgendaDasBancasReader Reader() => new(_contexto, ProtecaoDaAgendaDeTeste.Cifra, ProtecaoDaAgendaDeTeste.Indice);
 
     private sealed class Contexto(DbContextOptions<Contexto> options) : UniPlusDbContext(options)
     {

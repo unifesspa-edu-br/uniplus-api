@@ -79,6 +79,20 @@ public sealed class EncerrarBancaCommandHandlerTests
         recusa.Errors.Should().ContainSingle().Which.Error.Message.Should().Be(mensagem);
     }
 
+    [Fact]
+    public async Task Encerrar_ComTodasAsPendencias_RecusaSemGravar()
+    {
+        _cenario.DeixarSemResultado(_cenario.Documental, 1);
+        _cenario.DeixarSemDecisao(_cenario.Documental, 1);
+        _cenario.DeixarSemReexame(_cenario.Documental, 1);
+        _cenario.MarcarSessoes(_cenario.Documental, 1);
+        Result recusa = await _cenario.Encerrar(_cenario.Documental);
+        recusa.Errors.Should().ContainSingle().Which.Error.Code.Should().Be(CadastroDaBancaErrorCodes.BancaComPendencias);
+        recusa.Error!.Message.Should().Contain("1 pessoa").And.Contain("1 julgamento").And.Contain("1 reexame").And.Contain("1 sessão");
+        _cenario.Processo.Cadastros.Gravados.Should().BeEmpty();
+        _cenario.Processo.Roteiro.Should().NotContain("salva");
+    }
+
     [Fact(DisplayName = "A banca do edital também se encerra, com quem encerrou e quando, depois de bloqueada")]
     public async Task Encerrar_BancaDoEdital_Grava()
     {

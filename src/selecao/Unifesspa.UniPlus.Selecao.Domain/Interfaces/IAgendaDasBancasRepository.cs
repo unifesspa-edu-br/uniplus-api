@@ -66,5 +66,5 @@ public interface IAgendaDasBancasRepository
     void Adicionar(IReadOnlyCollection<ParticipanteDaSessao> participantes);
 
     /// <summary>Inclui os registros de presença na transação atual, sem confirmá-la.</summary>
-    void Adicionar(IReadOnlyCollection<PresencaNaSessao> presencas);
+    Task AdicionarPresencasAsync(IReadOnlyCollection<PresencaNaSessao> presencas, CancellationToken cancellationToken);
 }

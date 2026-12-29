@@ -13,7 +13,7 @@ using Unifesspa.UniPlus.Monolito.Persistencia;
 namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 {
     [DbContext(typeof(MonolitoDbContext))]
-    [Migration("20261228171939_AdicionaPresencaNaSessao")]
+    [Migration("20261229185604_AdicionaPresencaNaSessao")]
     partial class AdicionaPresencaNaSessao
     {
         /// <inheritdoc />
@@ -22452,20 +22452,15 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnName("justificativa_cifrada")
                         .HasComment("Justificativa da correção, guardada cifrada, vazia quando o registro não corrige outro.");
 
-                    b.Property<Guid?>("MotivoId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("motivo_id")
-                        .HasComment("Motivo da falta, entre os que o edital da chamada admite, vazio na presença. Sem chave estrangeira.");
-
                     b.Property<int>("Numero")
                         .HasColumnType("integer")
                         .HasColumnName("numero")
                         .HasComment("Ordem do registro entre os da mesma participação, a partir de 1.");
 
-                    b.Property<int>("NumeroDaAlteracao")
+                    b.Property<int>("NumeroDaRemarcacao")
                         .HasColumnType("integer")
-                        .HasColumnName("numero_da_alteracao")
-                        .HasComment("Última alteração da sessão quando o registro foi feito, zero sem nenhuma. O registro vale enquanto ela for a última.");
+                        .HasColumnName("numero_da_remarcacao")
+                        .HasComment("Remarcação da sessão quando o registro foi feito, zero sem nenhuma. O registro vale enquanto ela for a última.");
 
                     b.Property<Guid>("ParticipacaoId")
                         .HasColumnType("uuid")
@@ -22491,12 +22486,17 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnName("registrada_por_emissor")
                         .HasComment("Emissor da conta de quem registrou.");
 
-                    b.Property<string>("Situacao")
+                    b.Property<byte[]>("SituacaoCifrada")
                         .IsRequired()
-                        .HasMaxLength(8)
-                        .HasColumnType("character varying(8)")
-                        .HasColumnName("situacao")
-                        .HasComment("Se a pessoa compareceu ou faltou. Códigos: PRESENTE, FALTA.");
+                        .HasColumnType("bytea")
+                        .HasColumnName("situacao_cifrada")
+                        .HasComment("Situação e motivo cifrados.");
+
+                    b.Property<byte[]>("SituacaoHmac")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("situacao_hmac")
+                        .HasComment("Integridade da situação cifrada.");
 
                     b.HasKey("Id")
                         .HasName("pk_presencas_na_sessao");
@@ -22513,11 +22513,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_presencas_na_sessao_justificativa", "justificativa_cifrada IS NULL OR numero > 1");
 
-                            t.HasCheckConstraint("ck_presencas_na_sessao_motivo", "(situacao = 'FALTA') = (motivo_id IS NOT NULL)");
-
-                            t.HasCheckConstraint("ck_presencas_na_sessao_numeros", "numero >= 1 AND numero_da_alteracao >= 0");
-
-                            t.HasCheckConstraint("ck_presencas_na_sessao_situacao", "situacao IN ('PRESENTE', 'FALTA')");
+                            t.HasCheckConstraint("ck_presencas_na_sessao_numeros", "numero >= 1 AND numero_da_remarcacao >= 0");
                         });
                 });
 
@@ -24497,6 +24493,13 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnType("character varying(300)")
                         .HasColumnName("local")
                         .HasComment("Local da sessão presencial, vazio na videoconferência.");
+
+                    b.Property<int>("NumeroDaRemarcacao")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("numero_da_remarcacao")
+                        .HasComment("Número da remarcação da sessão, zero enquanto não há nenhuma.");
 
                     b.Property<int>("NumeroDaUltimaAlteracao")
                         .HasColumnType("integer")
