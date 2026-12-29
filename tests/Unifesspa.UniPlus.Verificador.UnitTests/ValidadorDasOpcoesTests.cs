@@ -80,7 +80,6 @@ public sealed class ValidadorDasOpcoesTests
             "A chave secreta do MinIO é obrigatória.",
             "O bucket de envio é obrigatório.",
             "O bucket definitivo é obrigatório.",
-            "O bucket de envio dos termos das bancas é obrigatório.", "O bucket definitivo dos termos das bancas é obrigatório.",
             "O endereço do RabbitMQ é obrigatório.");
     }
 

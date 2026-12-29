@@ -9,6 +9,7 @@ using Microsoft.Extensions.Options;
 using Unifesspa.UniPlus.Kernel.Tempo;
 using Unifesspa.UniPlus.Verificador.Antivirus;
 using Unifesspa.UniPlus.Verificador.Armazenamento;
+using Unifesspa.UniPlus.Verificador.Configuracao;
 using Unifesspa.UniPlus.Verificador.Contratos;
 using Unifesspa.UniPlus.Verificador.Hosting;
 using Unifesspa.UniPlus.Verificador.Observabilidade;
@@ -17,6 +18,47 @@ using Wolverine.Runtime;
 
 public sealed class ComposicaoDoVerificadorTests
 {
+    [Theory(DisplayName = "A composição aceita buckets dos termos ausentes, vazios ou configurados")]
+    [InlineData(null, null, "uniplus-banca-termos-envio", "uniplus-banca-termos-definitivo")]
+    [InlineData("", "", "", "")]
+    [InlineData("termos-envio", "termos-definitivo", "termos-envio", "termos-definitivo")]
+    public void Construir_BucketsDosTermos_ConservaAConfiguracao(string? envio, string? definitivo, string esperadoEnvio, string esperadoDefinitivo)
+    {
+        using IHost host = ConstruirComBucketsDosTermos(envio, definitivo);
+        ArmazenamentoOptions opcoes = host.Services.GetRequiredService<IOptions<VerificadorOptions>>().Value.Armazenamento;
+        opcoes.BucketEnviosDosTermos.Should().Be(esperadoEnvio);
+        opcoes.BucketArquivosDosTermos.Should().Be(esperadoDefinitivo);
+    }
+
+    [Theory(DisplayName = "Bucket de termo vazio deixa apenas o armazenamento de termos indisponível")]
+    [InlineData("", "")]
+    [InlineData(" ", "termos-definitivo")]
+    [InlineData("termos-envio", "")]
+    public void Construir_BucketDeTermoVazio_MantemArmazenamentoDosDocumentos(string envio, string definitivo)
+    {
+        using IHost host = ConstruirComBucketsDosTermos(envio, definitivo);
+        IArmazenamentoPorDestino armazenamento = host.Services.GetRequiredService<IArmazenamentoPorDestino>();
+        armazenamento.De(DestinoDoResultado.Selecao).Should().BeOfType<ArmazenamentoMinio>();
+        Action termos = () => armazenamento.De(DestinoDoResultado.TermosDaBanca);
+        termos.Should().Throw<ArmazenamentoException>().WithMessage("*configuração incompleta*");
+    }
+
+    private static IHost ConstruirComBucketsDosTermos(string? envio, string? definitivo)
+    {
+        string[] argumentos = [.. ConfiguracaoMinimaDoVerificador.Argumentos.Where(static a => !a.Contains("DosTermos=", StringComparison.Ordinal))];
+        if (envio is not null)
+        {
+            argumentos = [.. argumentos, $"--Verificador:Armazenamento:BucketEnviosDosTermos={envio}"];
+        }
+
+        if (definitivo is not null)
+        {
+            argumentos = [.. argumentos, $"--Verificador:Armazenamento:BucketArquivosDosTermos={definitivo}"];
+        }
+
+        return ComposicaoDoVerificador.Construir(argumentos, RelogioEmMicrossegundos.DoSistema);
+    }
+
     [Fact(DisplayName = "A configuração mínima válida constrói o host com os serviços do verificador, sem iniciá-lo")]
     public void Construir_ConfiguracaoMinima_ResolveOsServicosDoVerificador()
     {
