@@ -7,11 +7,14 @@ using System.Text.Json;
 using AwesomeAssertions;
 
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
@@ -69,11 +72,12 @@ public sealed class RemarcacaoComPresencaEndpointTests(CascadingFixture fixture,
             : marcada.Sessao;
 
         await ConferirSemMotivoAsync(agenda, pedido, destino, marcada);
+        DateTimeOffset antes = DateTimeOffset.UtcNow.AddSeconds(-1);
         using HttpResponseMessage gravada = await RemarcarAsync(agenda, pedido, destino, marcada, Motivo);
 
         gravada.StatusCode.Should().Be(HttpStatusCode.Created, await gravada.Content.ReadAsStringAsync());
         (await gravada.Content.ReadAsStringAsync()).Should().NotContain(Motivo);
-        await ConferirGravadoAsync(agenda, pedido, marcada);
+        await ConferirGravadoAsync(agenda, pedido, marcada, antes, DateTimeOffset.UtcNow.AddSeconds(1));
         (await agenda.CorpoAsync(Sessoes, "sessao-da-banca")).GetRawText().Should().NotContain(Motivo);
     }
 
@@ -140,15 +144,31 @@ public sealed class RemarcacaoComPresencaEndpointTests(CascadingFixture fixture,
         (await recusada.Content.ReadAsStringAsync()).Should().Contain("motivoDaRemarcacao");
     }
 
-    private static async Task ConferirGravadoAsync(AgendaPelaRotaDeTeste agenda, string pedido, Marcada marcada)
+    private static async Task ConferirGravadoAsync(
+        AgendaPelaRotaDeTeste agenda, string pedido, Marcada marcada, DateTimeOffset antes, DateTimeOffset depois)
     {
         UniPlusDbContext contexto = agenda.Cenario.Contexto;
-        TextoSensivelCifrado? guardado = pedido == "alteracoes"
-            ? (await contexto.AlteracoesDaSessao.AsNoTracking().SingleAsync(item => item.SessaoId == marcada.Sessao)).MotivoDaRemarcacao
-            : (await contexto.ParticipantesDaSessao.AsNoTracking()
-                .SingleAsync(item => item.ParticipacaoAnteriorId == marcada.Participacao)).MotivoDaRemarcacao;
-
-        Encoding.UTF8.GetString(guardado!.ParaBytes()).Should().NotContain(Motivo);
+        (TextoSensivelCifrado? motivo, string? emissor, string? conta, DateTimeOffset instante) = pedido == "alteracoes"
+            ? await LerAlteracaoAsync(contexto, marcada.Sessao)
+            : await LerParticipacaoAsync(contexto, marcada.Participacao);
+        (emissor, conta).Should().Be((TestAuthHandler.DefaultIssuer, agenda.Conta));
+        instante.Should().BeOnOrAfter(antes).And.BeOnOrBefore(depois);
+        Encoding.UTF8.GetString(motivo!.ParaBytes()).Should().NotContain(Motivo);
+        using IServiceScope escopo = agenda.Servicos.CreateScope();
+        ICifradorDeTextoSensivel cifrador = escopo.ServiceProvider.GetRequiredService<ICifradorDeTextoSensivel>();
+        (await cifrador.DecifrarAsync(motivo, CancellationToken.None)).ParaTexto().Should().Be(Motivo);
         (await contexto.PresencasNaSessao.AsNoTracking().CountAsync(item => item.ParticipacaoId == marcada.Participacao)).Should().Be(1);
+    }
+
+    private static async Task<(TextoSensivelCifrado?, string?, string?, DateTimeOffset)> LerAlteracaoAsync(UniPlusDbContext contexto, Guid sessao)
+    {
+        AlteracaoDaSessao item = await contexto.AlteracoesDaSessao.AsNoTracking().SingleAsync(item => item.SessaoId == sessao);
+        return (item.MotivoDaRemarcacao, item.AlteradaPorEmissor, item.AlteradaPorContaId, item.AlteradaEm);
+    }
+
+    private static async Task<(TextoSensivelCifrado?, string?, string?, DateTimeOffset)> LerParticipacaoAsync(UniPlusDbContext contexto, Guid anterior)
+    {
+        ParticipanteDaSessao item = await contexto.ParticipantesDaSessao.AsNoTracking().SingleAsync(item => item.ParticipacaoAnteriorId == anterior);
+        return (item.MotivoDaRemarcacao, item.IncluidaPorEmissor, item.IncluidaPorContaId, item.IncluidaEm);
     }
 }
