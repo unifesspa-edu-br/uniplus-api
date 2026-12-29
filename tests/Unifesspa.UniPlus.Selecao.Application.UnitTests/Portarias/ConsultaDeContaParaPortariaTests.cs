@@ -67,6 +67,33 @@ public sealed class ConsultaDeContaParaPortariaTests
         await RegistrouUmaVez(c, SituacaoDaBuscaDeConta.BuscaNaoExecutada);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Consultar_PermissaoNaUnidadeDaAnalise_AutorizaNaUnidadeCorrespondente(bool etapa)
+    {
+        CenarioDaConsultaPorPortaria c = CenarioDaConsultaPorPortaria.Criar(etapa);
+        Guid unidade = etapa ? c.UnidadeDaEtapa : c.UnidadeDaFase;
+        c.UnidadePermitida = unidade;
+        (await c.ConsultarAsync()).IsSuccess.Should().BeTrue();
+        await c.Verificador.Received().AvaliarAsync(Arg.Any<PermissionRequirement>(),
+            Arg.Is<ResourceContext>(r => r.ResourceId == c.Portaria.Id && r.UnidadeProprietariaId == unidade), Arg.Any<CancellationToken>());
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Consultar_PermissaoEmOutraUnidade_RecusaSemLeituraProtegida(bool etapa)
+    {
+        CenarioDaConsultaPorPortaria c = CenarioDaConsultaPorPortaria.Criar(etapa);
+        c.UnidadePermitida = etapa ? c.UnidadeDaFase : c.UnidadeDaEtapa;
+        (await c.ConsultarAsync()).IsFailure.Should().BeTrue();
+        c.LeiturasDoCorpo.Should().Be(0);
+        await c.Portarias.DidNotReceiveWithAnyArgs().ObterComPessoasDasAnalisesAsync(default, default, default!, default);
+        await c.Contas.DidNotReceiveWithAnyArgs().ObterAsync(default!, default);
+        await c.Limite.DidNotReceiveWithAnyArgs().ReservarAsync(default!, default!, default);
+    }
+
     [Fact]
     public async Task Consultar_PortariaQueNaoAlcancaAAnalisePermitida_NaoLeAsPessoas()
     {

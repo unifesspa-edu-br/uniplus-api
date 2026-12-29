@@ -76,6 +76,18 @@ public sealed class ConfirmacaoDaComposicaoDaBancaTests
     }
 
     [Fact]
+    public async Task Confirmar_ComPortariasDistintas_DesignaCadaLinhaPelaEscolhaCorrespondente()
+    {
+        Cenario c = await Cenario.CriarAsync();
+        Guid outraPortaria = Guid.NewGuid();
+        c.Linhas[1].EscolhidaNaPortaria(outraPortaria);
+        (await c.Confirmar()).IsSuccess.Should().BeTrue();
+        c.Linhas[0].PortariaId.Should().Be(c.PortariaId);
+        c.Linhas[1].PortariaId.Should().Be(outraPortaria);
+        c.Linhas[2].PortariaId.Should().Be(c.PortariaId);
+    }
+
+    [Fact]
     public async Task Confirmar_ComUmaRecusa_NaoSalva()
     {
         Cenario c = await Cenario.CriarAsync(titulares: 2);
