@@ -30,4 +30,11 @@ internal sealed record AnalisesComAcesso(IReadOnlyList<AnaliseDoProcesso> Todas,
         HashSet<Guid> procuradas = [.. ids];
         return [.. Todas.Where(analise => procuradas.Contains(analise.AnaliseId))];
     }
+
+    internal IReadOnlyList<AnaliseDoProcesso> AcrescentadasOuRetiradas(PortariaDeDesignacao portaria, IEnumerable<Guid> pedidas)
+    {
+        HashSet<Guid> mudadas = [.. portaria.Analises.Select(analise => analise.AnaliseId)];
+        mudadas.SymmetricExceptWith(pedidas);
+        return Informadas(mudadas);
+    }
 }

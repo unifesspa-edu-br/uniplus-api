@@ -42,8 +42,7 @@ public sealed class ComposicaoEmOutraBancaDuranteRetificacaoTests(CascadingFixtu
         await composicao.PrepararComposicaoAsync(processo, mantida, retirada);
         (Task<HttpResponseMessage> operacao, int sessao) = await retificacao.ReterRetificacaoAsync(processo, vigente);
         Task<HttpResponseMessage> confirmacao = composicao.ConfirmarAsync(processo, fase, mantida);
-        await retificacao.AguardarEsperaPelaPortariaAsync(sessao);
-        confirmacao.IsCompleted.Should().BeFalse();
+        await retificacao.ConferirConfirmacaoEsperandoPortariaAsync(sessao, confirmacao);
         retificacao.Retencao.Liberar();
         using HttpResponseMessage concluida = await operacao;
         using HttpResponseMessage confirmada = await confirmacao.WaitAsync(TimeSpan.FromSeconds(30));

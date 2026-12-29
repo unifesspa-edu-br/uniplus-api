@@ -43,12 +43,7 @@ public sealed class RetiradaComBancaEncerradaEndpointTests(CascadingFixture fixt
         await using CenarioDeDesignacaoParaAutorizacao c = await CenarioDeDesignacaoParaAutorizacao.CriarAsync(
             () => ProcessoComUnidadeDasBancas.CriarContexto(fixture.ConnectionString), diasDeVigencia: 3650);
         VinculosDaBanca banca = await c.BancaDaEtapaAsync();
-        PessoaDaBanca pessoa = new("emissor", "montagem-da-encerrada");
-        Guid naPortaria = (await c.IncluirNaPortariaAsync(pessoa)).Id;
-        DesignacaoNaBanca linha = CenarioDeDesignacaoEmBanca.NovaDesignacao(banca.BancaId, FuncaoNaBanca.Integrante, pessoa, DateTimeOffset.UtcNow.AddDays(-1));
-        linha.EscolhidaNaPortaria(c.PortariaId);
-        c.Contexto.Add(linha);
-        await c.Contexto.SaveChangesAsync();
+        Guid naPortaria = await IncluirPessoaEmMontagemAsync(c, banca);
         await EncerrarAsync(c, banca);
         await using PortariaNoHost host = new(fixture);
         string conta = await host.ContaNaUnidadeAsync(UnidadesDeTeste.Ceps.OrigemId);
@@ -58,6 +53,17 @@ public sealed class RetiradaComBancaEncerradaEndpointTests(CascadingFixture fixt
         retirada.StatusCode.Should().Be(HttpStatusCode.NoContent, await retirada.Content.ReadAsStringAsync());
         (await ApoioDaPortariaConcorrente.LerAsync(c.Contexto, c.PortariaId)).Pessoas.Single(p => p.Id == naPortaria)
             .Retirada.Should().BeTrue();
+    }
+
+    private static async Task<Guid> IncluirPessoaEmMontagemAsync(CenarioDeDesignacaoParaAutorizacao c, VinculosDaBanca banca)
+    {
+        PessoaDaBanca pessoa = new("emissor", "montagem-da-encerrada");
+        Guid naPortaria = (await c.IncluirNaPortariaAsync(pessoa)).Id;
+        DesignacaoNaBanca linha = CenarioDeDesignacaoEmBanca.NovaDesignacao(banca.BancaId, FuncaoNaBanca.Integrante, pessoa, DateTimeOffset.UtcNow.AddDays(-1));
+        linha.EscolhidaNaPortaria(c.PortariaId);
+        c.Contexto.Add(linha);
+        await c.Contexto.SaveChangesAsync();
+        return naPortaria;
     }
 
     private static async Task<(VinculosDaBanca Banca, Guid NaPortaria)> PresidenciaNaBancaAsync(CenarioDeDesignacaoParaAutorizacao c)

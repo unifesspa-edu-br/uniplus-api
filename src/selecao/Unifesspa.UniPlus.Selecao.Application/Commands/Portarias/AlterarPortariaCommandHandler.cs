@@ -60,10 +60,9 @@ public sealed class AlterarPortariaCommandHandler(
     private async Task<Result<RevisaoDoRegistro>> AutorizarAsync(
         AlterarPortariaCommand comando, AnalisesComAcesso aberto, PortariaDeDesignacao portaria, CancellationToken cancellationToken)
     {
-        HashSet<Guid> mudadas = [.. portaria.Analises.Select(a => a.AnaliseId)];
-        mudadas.SymmetricExceptWith(comando.Dados.Analises);
         Result permitido = await acesso
-            .ExigirAsync(comando.ProcessoId, aberto.Informadas(mudadas), PermissaoSelecao.BancasDesignar, cancellationToken)
+            .ExigirAsync(comando.ProcessoId, aberto.AcrescentadasOuRetiradas(portaria, comando.Dados.Analises),
+                PermissaoSelecao.BancasDesignar, cancellationToken)
             .ConfigureAwait(false);
         if (permitido.IsFailure)
         {
@@ -88,14 +87,18 @@ public sealed class AlterarPortariaCommandHandler(
         }
 
         DateOnly hoje = dia.Value;
-        bool repetido = PortariaDeDesignacao.NormalizarNumero(comando.Dados.Numero) is { IsSuccess: true } numero
-            && await portarias.ExisteNumeroAsync(comando.ProcessoId, numero.Value!, portaria.Id, cancellationToken).ConfigureAwait(false);
+        bool repetido = await NumeroRepetidoAsync(comando, portaria, cancellationToken).ConfigureAwait(false);
         FieldError[] recusas = RecusasDaPortaria.Juntar(
             portaria.ConferirAlteracao(comando.Dados, restricoes, hoje).Errors, aberto, comando.Dados, repetido);
         return recusas.Length > 0
             ? Result<RevisaoDoRegistro>.ValidationFailure(recusas)
             : await GravarAsync(comando, portaria, restricoes, hoje, cancellationToken).ConfigureAwait(false);
     }
+
+    private async Task<bool> NumeroRepetidoAsync(
+        AlterarPortariaCommand comando, PortariaDeDesignacao portaria, CancellationToken cancellationToken) =>
+        PortariaDeDesignacao.NormalizarNumero(comando.Dados.Numero) is { IsSuccess: true } numero
+        && await portarias.ExisteNumeroAsync(comando.ProcessoId, numero.Value!, portaria.Id, cancellationToken).ConfigureAwait(false);
 
     private async Task<RestricoesDaAlteracao> RestricoesAsync(
         AlterarPortariaCommand comando, AnalisesComAcesso aberto, PortariaDeDesignacao portaria, CancellationToken cancellationToken)

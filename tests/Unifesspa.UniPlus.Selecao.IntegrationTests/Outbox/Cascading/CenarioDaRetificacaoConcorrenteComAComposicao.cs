@@ -59,6 +59,12 @@ internal sealed class CenarioDaRetificacaoConcorrenteComAComposicao : IAsyncDisp
             _fixture.Factory.Services, sessaoDaRetificacao, "%portarias_de_designacao%FOR SHARE%", null, true, false, token) > 0, prazo.Token);
     }
 
+    internal async Task ConferirConfirmacaoEsperandoPortariaAsync(int sessaoDaRetificacao, Task<HttpResponseMessage> confirmacao)
+    {
+        await AguardarEsperaPelaPortariaAsync(sessaoDaRetificacao);
+        confirmacao.IsCompleted.Should().BeFalse();
+    }
+
     internal async Task ConferirSemBloqueadoresAsync(int sessao)
     {
         await EstadoDaRetificacaoNoBanco.ConsultarAsync(_fixture.Factory.Services, async contexto =>
