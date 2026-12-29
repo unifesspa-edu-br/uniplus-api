@@ -68,12 +68,13 @@ internal sealed class AtuacoesDaPessoaNasBancas(UniPlusDbContext contexto) : IAt
         TitularesDe(designacoes).Concat(SubstitutasDe(designacoes)).ToListAsync(cancellationToken);
 
     public async Task<IReadOnlyList<DesignacaoAtualDaPessoa>> ListarDesignacoesAtuaisAsync(
-        Guid processoId, IReadOnlyCollection<PessoaDaBanca> pessoas, DateTimeOffset instante, CancellationToken cancellationToken)
+        Guid processoId, IReadOnlyCollection<PessoaDaBanca> pessoas, IReadOnlyCollection<Guid> bancas, DateTimeOffset instante, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(pessoas);
-        if (pessoas.Count == 0) { return []; }
+        ArgumentNullException.ThrowIfNull(bancas);
+        if (pessoas.Count == 0 || bancas.Count == 0) { return []; }
 
-        IQueryable<DesignacaoNaBanca> designacoes = DasPessoas(processoId, pessoas);
+        IQueryable<DesignacaoNaBanca> designacoes = DasPessoas(processoId, pessoas).Where(d => bancas.Contains(d.BancaId));
         List<DesignacaoLida> lidas = await Ler(designacoes.Where(DesignacaoNaBanca.EmMontagem), emMontagem: true)
             .Concat(Ler(designacoes.Where(DesignacaoNaBanca.RegistradaVigenteOuFutura(instante)), emMontagem: false))
             .ToListAsync(cancellationToken).ConfigureAwait(false);

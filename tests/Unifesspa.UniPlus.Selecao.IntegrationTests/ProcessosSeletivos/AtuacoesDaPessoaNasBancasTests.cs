@@ -112,6 +112,32 @@ public sealed class AtuacoesDaPessoaNasBancasTests(ProcessoSeletivoDbFixture fix
         titulares.Should().BeEmpty();
     }
 
+    [Fact]
+    public async Task ListarDesignacoesAtuais_BancasPermitidas_DevolveSomenteDesignacoesPermitidas()
+    {
+        await using CenarioDeDesignacaoParaAutorizacao cenario = await CenarioDeDesignacaoParaAutorizacao.CriarAsync(fixture);
+        VinculosDaBanca outra = await cenario.DesignarNaEtapaAsync();
+        AtuacoesDaPessoaNasBancas leitor = new(cenario.Contexto);
+
+        IReadOnlyList<DesignacaoAtualDaPessoa> lidas = await leitor.ListarDesignacoesAtuaisAsync(cenario.ProcessoId,
+            [CenarioDeDesignacaoParaAutorizacao.Presidente], [outra.BancaId], Inicio, CancellationToken.None);
+
+        lidas.Should().ContainSingle().Which.BancaId.Should().Be(outra.BancaId);
+    }
+
+    [Fact]
+    public async Task ListarDesignacoesAtuais_SemBancas_NaoConsultaOBanco()
+    {
+        await using CenarioDeDesignacaoParaAutorizacao cenario = await CenarioDeDesignacaoParaAutorizacao.CriarAsync(fixture);
+        AtuacoesDaPessoaNasBancas leitor = new(cenario.Contexto);
+        await cenario.Contexto.DisposeAsync();
+
+        IReadOnlyList<DesignacaoAtualDaPessoa> lidas = await leitor.ListarDesignacoesAtuaisAsync(cenario.ProcessoId,
+            [CenarioDeDesignacaoParaAutorizacao.Presidente], [], Inicio, CancellationToken.None);
+
+        lidas.Should().BeEmpty();
+    }
+
     private static async Task EncerrarAsync(CenarioDeDesignacaoParaAutorizacao cenario, VinculosDaBanca banca)
     {
         IdentidadeDaBanca identidade = await cenario.Contexto.Set<IdentidadeDaBanca>().SingleAsync(gravada => gravada.Id == banca.BancaId);

@@ -16,6 +16,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.Portarias;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 public sealed class RetiradaEDetalheDaPortariaTests
 {
@@ -146,6 +147,9 @@ public sealed class RetiradaEDetalheDaPortariaTests
 
         IReadOnlyList<BancaDaPessoaDto> bancas = resposta.Pessoas.Should().ContainSingle().Which.Bancas;
         bancas.Select(b => b.PortariaId).Should().Equal(autorizada ? new Guid?[] { outraPortaria } : Array.Empty<Guid?>());
+        await c.Atuacoes.Received(1).ListarDesignacoesAtuaisAsync(c.Processo, Arg.Any<IReadOnlyCollection<PessoaDaBanca>>(),
+            Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(c.Analise) && ids.Contains(outraAnalise) == autorizada
+                && ids.Count == (autorizada ? 2 : 1)), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>());
     }
 
     private static AnalisesComAcesso AnalisesParaDetalhe(
@@ -155,7 +159,7 @@ public sealed class RetiradaEDetalheDaPortariaTests
             { Unidade = new(Guid.NewGuid(), Guid.NewGuid()) };
         AnaliseDoProcesso segunda = new(outraAnalise, Guid.NewGuid(), null, "Análise B", TipoDeBanca.HomologacaoDasInscricoes, [outraAnalise])
             { Unidade = new(Guid.NewGuid(), Guid.NewGuid()) };
-        c.Atuacoes.ListarDesignacoesAtuaisAsync(default, default!, default, default).ReturnsForAnyArgs([
+        c.Atuacoes.ListarDesignacoesAtuaisAsync(default, default!, default!, default, default).ReturnsForAnyArgs([
             new DesignacaoAtualDaPessoa(pessoa.Pessoa.Emissor, pessoa.Pessoa.ContaId, outraAnalise, outraPortaria,
                 TitularidadeNaBanca.Titular, FuncaoNaBanca.Integrante, false),
         ]);
