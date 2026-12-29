@@ -15,6 +15,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.Portarias;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 public sealed class ObterComposicaoDaBancaQueryHandlerTests
@@ -50,7 +51,8 @@ public sealed class ObterComposicaoDaBancaQueryHandlerTests
         ConferirCodigosERotulos(linha);
         linha.Vigente.Should().BeFalse();
         linha.Portaria.Should().Be("1/2026");
-        (linha.PortariaId, linha.PessoaDaPortariaId).Should().NotBe((default(Guid?), default(Guid?)));
+        linha.PortariaId.Should().Be(c.PortariaId);
+        linha.PessoaDaPortariaId.Should().Be(c.PessoaDaPortariaId);
         resultado.Value.Substituicoes.Single().DesignacaoSubstituidaId.Should().Be(substituicao.DesignacaoSubstituidaId);
         string json = JsonSerializer.Serialize(resultado.Value);
         json.Should().NotContain("motivo").And.NotContain("emissor").And.NotContain("conta");
@@ -108,8 +110,10 @@ public sealed class ObterComposicaoDaBancaQueryHandlerTests
     {
         PessoaDaBanca pessoa = new("emissor-tecnico", "conta-tecnica", "Integrante");
         DesignacaoNaBanca designacao = DesignacaoNaBanca.Criar(c.Banca, pessoa, TitularidadeNaBanca.Titular, FuncaoNaBanca.Integrante, c.Agora.AddDays(-2));
-        Guid portaria = c.Portarias.ComPessoa(c.Processo, pessoa.ContaId, [Guid.NewGuid()], emissor: pessoa.Emissor).Portaria.Id;
-        designacao.Designar(portaria, Guid.NewGuid(), pessoa, c.Agora.AddDays(-2));
+        (PortariaDeDesignacao Portaria, PessoaDaPortaria Pessoa) cadastrada = c.Portarias.ComPessoa(c.Processo, pessoa.ContaId, [Guid.NewGuid()], emissor: pessoa.Emissor);
+        c.PortariaId = cadastrada.Portaria.Id;
+        c.PessoaDaPortariaId = cadastrada.Pessoa.Id;
+        designacao.Designar(c.PortariaId, Guid.NewGuid(), pessoa, c.Agora.AddDays(-2));
         designacao.Revogar(pessoa, c.Agora.AddDays(-1));
         SubstituicaoNaBanca substituicao = SubstituicaoNaBanca.Criar(c.Banca, Guid.NewGuid(), Guid.NewGuid(),
             PeriodoDaSubstituicao.Criar(c.Agora.AddDays(-2), c.Agora), pessoa, TextoSensivelCifrado.Reidratar([1, 2, 3]), c.Agora.AddDays(-2));
@@ -123,6 +127,8 @@ public sealed class ObterComposicaoDaBancaQueryHandlerTests
         public Guid Processo { get; } = Guid.NewGuid();
         public Guid Fase { get; } = Guid.NewGuid();
         public Guid Banca { get; } = Guid.NewGuid();
+        public Guid PortariaId { get; set; }
+        public Guid PessoaDaPortariaId { get; set; }
         public DateTimeOffset Agora { get; } = new(2026, 1, 10, 0, 0, 0, TimeSpan.Zero);
         public IVerificadorDeAcesso Acesso { get; } = Substitute.For<IVerificadorDeAcesso>();
         public IComposicaoDaBancaRepository Repositorio { get; } = Substitute.For<IComposicaoDaBancaRepository>();

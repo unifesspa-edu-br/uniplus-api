@@ -25,6 +25,7 @@ using Unifesspa.UniPlus.Selecao.Application.Services.ContasPorCpf;
 using Unifesspa.UniPlus.Selecao.Application.Services.Portarias;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -49,6 +50,9 @@ internal sealed class CenarioDaConsultaPorPortaria
     public IPortariaDeDesignacaoRepository Portarias { get; } = Substitute.For<IPortariaDeDesignacaoRepository>();
     public ITermoAssinadoDaBancaRepository Termos { get; } = Substitute.For<ITermoAssinadoDaBancaRepository>();
     public bool PodeDesignar { get; set; } = true;
+    public Guid UnidadeDaFase { get; } = Guid.NewGuid();
+    public Guid UnidadeDaEtapa { get; } = Guid.NewGuid();
+    public Guid? UnidadePermitida { get; set; }
     public int LeiturasDoCorpo { get; private set; }
     public ILimiteDeConsultasDeConta Limite { get; } = Substitute.For<ILimiteDeConsultasDeConta>();
     public DecisaoDeAcesso? DecisaoForcada { get; set; }
@@ -71,12 +75,14 @@ internal sealed class CenarioDaConsultaPorPortaria
     public RetirarPessoaDaPortariaCommandHandler Retirada { get; private set; } = null!;
     public ObterPortariaQueryHandler Detalhe { get; private set; } = null!;
     private ConfiguracaoPublicada _declarada = null!;
+    private bool _bancaDaEtapa;
+    private Guid _faseDaEtapa;
     private ConsultarContaParaPortariaQueryHandler? _handler;
     private IncluirPessoaNaPortariaCommandHandler? _inclusao;
 
-    public static CenarioDaConsultaPorPortaria Criar()
+    public static CenarioDaConsultaPorPortaria Criar(bool bancaDaEtapa = false)
     {
-        CenarioDaConsultaPorPortaria c = new();
+        CenarioDaConsultaPorPortaria c = new() { _bancaDaEtapa = bancaDaEtapa };
         c.Montar();
         return c;
     }
@@ -274,7 +280,9 @@ internal sealed class CenarioDaConsultaPorPortaria
         Portarias.ObterParaAlteracaoAsync(default, default, default).ReturnsForAnyArgs(Portaria);
         Portarias.ListarAsync(default, default).ReturnsForAnyArgs([Portaria]);
         ContaCom("maria@instituicao.test");
-        Verificador.PodeAsync(default!, default!, default).ReturnsForAnyArgs(_ => PodeDesignar ? ResultadoDoAcesso.Permitido : ResultadoDoAcesso.Negado);
+        Verificador.PodeAsync(default!, default!, default).ReturnsForAnyArgs(chamada =>
+            PodeDesignar && (UnidadePermitida is null || chamada.ArgAt<ResourceContext>(1).UnidadeProprietariaId == UnidadePermitida)
+                ? ResultadoDoAcesso.Permitido : ResultadoDoAcesso.Negado);
         Verificador.ExigirAsync(default!, default, default).ReturnsForAnyArgs(_ => PodeDesignar ? ResultadoDoAcesso.Permitido : ResultadoDoAcesso.Negado);
         Verificador.AvaliarAsync(default!, default, default).ReturnsForAnyArgs(chamada => Decidir(chamada.Arg<PermissionRequirement>(), chamada.ArgAt<ResourceContext?>(1)));
     }
@@ -291,24 +299,28 @@ internal sealed class CenarioDaConsultaPorPortaria
     }
 
     private DecisaoDeAcesso Decidir(PermissionRequirement requisito, ResourceContext? recurso) => DecisaoForcada ?? DecisaoDeAcessoDeTeste.Tomada(
-        PodeDesignar && recurso?.ResourceId is not null && (PodeVerDocumento || requisito != PermissaoSelecao.DocumentosSensiveisConsultar.Requisito) ? ResultadoDoAcesso.Permitido : ResultadoDoAcesso.Negado, requisito, recurso);
+        PodeDesignar && recurso?.ResourceId is not null && (UnidadePermitida is null || recurso.UnidadeProprietariaId == UnidadePermitida) && (PodeVerDocumento || requisito != PermissaoSelecao.DocumentosSensiveisConsultar.Requisito) ? ResultadoDoAcesso.Permitido : ResultadoDoAcesso.Negado, requisito, recurso);
 
-    private static IUnidadeDasBancasNaVersaoVigente Fases()
+    private IUnidadeDasBancasNaVersaoVigente Fases()
     {
         IUnidadeDasBancasNaVersaoVigente fases = Substitute.For<IUnidadeDasBancasNaVersaoVigente>();
-        fases.DaFaseAsync(default, default, default).ReturnsForAnyArgs(chamada => new UnidadeDaFase(chamada.ArgAt<Guid>(1), UnidadesDeTeste.Ceps.OrigemId));
-        fases.DaEtapaAsync(default, default, default).ReturnsForAnyArgs(new UnidadeDaFase(Guid.NewGuid(), UnidadesDeTeste.Ceps.OrigemId));
+        fases.DaFaseAsync(default, default, default).ReturnsForAnyArgs(chamada => new UnidadeDaFase(chamada.ArgAt<Guid>(1), UnidadeDaFase));
+        fases.DaEtapaAsync(default, default, default).ReturnsForAnyArgs(_ => new UnidadeDaFase(_faseDaEtapa, UnidadeDaEtapa));
 
         return fases;
     }
 
     private ConfiguracaoVigenteDoProcesso Configuracao()
     {
-        ProcessoSeletivo processo = ProcessoSeletivoConformeBuilder.Criar("PS 2026 — SiSU",
-            [BancasDeTeste.DaFase(TipoDeBanca.HomologacaoDasInscricoes, ChaveLocal.Criar("homologacao_2").Value!)], UnidadesDeTeste.Ceps, out _);
+        ProcessoSeletivo processo = _bancaDaEtapa ? ProcessoComCorrecaoIndependente.ComBancaDaEtapa(3) :
+            ProcessoSeletivoConformeBuilder.Criar("PS 2026 — SiSU",
+                [BancasDeTeste.DaFase(TipoDeBanca.HomologacaoDasInscricoes, ChaveLocal.Criar("homologacao_2").Value!)], UnidadesDeTeste.Ceps, out _);
         EnvelopeReidratado documento = ApoioDoFormularioApresentado.EnvelopeDoProcesso(processo, []);
         _declarada = documento.Configuracao;
-        Analise = documento.Configuracao.Cronograma.CronogramaFases.SelectMany(f => f.BancasRequeridas).First().Id;
+        AnaliseDoProcesso analise = AcessoAsPortarias.DaConfiguracao(documento.Configuracao)
+            .First(a => (a.EtapaId is not null) == _bancaDaEtapa);
+        Analise = analise.AnaliseId;
+        _faseDaEtapa = analise.FaseId;
         IRegistroCodecsEnvelope codecs = Substitute.For<IRegistroCodecsEnvelope>();
         codecs.Reidratar(default!).ReturnsForAnyArgs(Result<EnvelopeReidratado>.Success(documento));
         codecs.LeAVersao(default!).ReturnsForAnyArgs(true);
