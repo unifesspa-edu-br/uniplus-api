@@ -152,7 +152,7 @@ public sealed class AtuacoesDaPessoaNasBancasTests(ProcessoSeletivoDbFixture fix
     {
         await using CenarioDeDesignacaoParaAutorizacao cenario = await CenarioDeDesignacaoParaAutorizacao.CriarAsync(fixture);
         VinculosDaBanca banca = await PrepararParesAsync(cenario, montagem);
-        ContadorDeLinhas contador = new();
+        ContadorDeLeituras contador = new();
         await using MonolitoDbContext contexto = CriarContexto(contador);
         AtuacoesDaPessoaNasBancas leitor = new(contexto);
         DateTimeOffset instante = Inicio.AddDays(diasDesdeInicio);
@@ -161,7 +161,7 @@ public sealed class AtuacoesDaPessoaNasBancasTests(ProcessoSeletivoDbFixture fix
             cenario.ProcessoId, [new("emissor-a", "conta-a"), new("emissor-b", "conta-b")], [banca.BancaId], instante, CancellationToken.None);
         DesignacaoAtualDaPessoa lida = lidas.Should().ContainSingle().Which;
         (lida.Emissor, lida.ContaId).Should().Be(("emissor-a", "conta-a"));
-        contador.Linhas.Should().Be(1);
+        contador.Leituras.Should().Be(lidas.Count + 1);
     }
 
     private static async Task<VinculosDaBanca> PrepararParesAsync(CenarioDeDesignacaoParaAutorizacao cenario, bool montagem)
@@ -181,7 +181,7 @@ public sealed class AtuacoesDaPessoaNasBancasTests(ProcessoSeletivoDbFixture fix
         return banca;
     }
 
-    private MonolitoDbContext CriarContexto(ContadorDeLinhas contador)
+    private MonolitoDbContext CriarContexto(ContadorDeLeituras contador)
     {
         DbContextOptions<MonolitoDbContext> options = new DbContextOptionsBuilder<MonolitoDbContext>()
             .UseNpgsql(fixture.ConnectionString, ServidorDeBancosDeTeste.UsarOHistoricoDoModelo)
@@ -190,25 +190,26 @@ public sealed class AtuacoesDaPessoaNasBancasTests(ProcessoSeletivoDbFixture fix
     }
 
     private static async Task ConferirParesGravadosAsync(
-        AtuacoesDaPessoaNasBancas leitor, Guid processoId, Guid bancaId, DateTimeOffset instante, ContadorDeLinhas contador)
+        AtuacoesDaPessoaNasBancas leitor, Guid processoId, Guid bancaId, DateTimeOffset instante, ContadorDeLeituras contador)
     {
         IReadOnlyList<DesignacaoAtualDaPessoa> controle = await leitor.ListarDesignacoesAtuaisAsync(
             processoId, [new("emissor-a", "conta-a"), new("emissor-a", "conta-b")], [bancaId], instante, CancellationToken.None);
         controle.Select(d => (d.Emissor, d.ContaId)).Should().BeEquivalentTo(
             new[] { ("emissor-a", "conta-a"), ("emissor-a", "conta-b") });
-        contador.Linhas.Should().Be(2);
+        contador.Leituras.Should().Be(controle.Count + 1);
         contador.Reiniciar();
     }
 
-    private sealed class ContadorDeLinhas : DbCommandInterceptor
+    private sealed class ContadorDeLeituras : DbCommandInterceptor
     {
-        public int Linhas { get; private set; }
+        public int Leituras { get; private set; }
 
-        public void Reiniciar() => Linhas = 0;
+        public void Reiniciar() => Leituras = 0;
 
         public override InterceptionResult DataReaderDisposing(DbCommand command, DataReaderDisposingEventData eventData, InterceptionResult result)
         {
-            Linhas += eventData.ReadCount;
+            // ReadCount inclui a leitura final que sinaliza o fim do resultado.
+            Leituras += eventData.ReadCount;
             return result;
         }
     }
