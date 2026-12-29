@@ -310,7 +310,7 @@ internal sealed class CenarioDaConsultaPorPortaria
         return fases;
     }
 
-    private ConfiguracaoVigenteDoProcesso Configuracao()
+    private EnvelopeReidratado CriarCenarioDaConfiguracao()
     {
         ProcessoSeletivo processo = _bancaDaEtapa ? ProcessoComCorrecaoIndependente.ComBancaDaEtapa(3) :
             ProcessoSeletivoConformeBuilder.Criar("PS 2026 — SiSU",
@@ -321,6 +321,12 @@ internal sealed class CenarioDaConsultaPorPortaria
             .First(a => (a.EtapaId is not null) == _bancaDaEtapa);
         Analise = analise.AnaliseId;
         _faseDaEtapa = analise.FaseId;
+        return documento;
+    }
+
+    private ConfiguracaoVigenteDoProcesso Configuracao()
+    {
+        EnvelopeReidratado documento = CriarCenarioDaConfiguracao();
         IRegistroCodecsEnvelope codecs = Substitute.For<IRegistroCodecsEnvelope>();
         codecs.Reidratar(default!).ReturnsForAnyArgs(Result<EnvelopeReidratado>.Success(documento));
         codecs.LeAVersao(default!).ReturnsForAnyArgs(true);
