@@ -12,6 +12,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.Pagination;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Paginacao;
 using Unifesspa.UniPlus.Kernel.Pagination;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
@@ -94,20 +95,77 @@ public sealed class RecusasDaAgendaPelaRotaTests(CascadingFixture fixture, ApisD
     }
 
     [Theory(DisplayName = "Com o registro de acesso fora do ar, a gravação responde 503 e nada é gravado")]
-    [MemberData(nameof(Gravacoes))]
-    public async Task Gravar_RegistroForaDoAr_Responde503SemGravar(string caminho)
+    [InlineData("sessoes")]
+    [InlineData("alteracoes")]
+    [InlineData("participantes")]
+    [InlineData("presencas")]
+    public async Task Gravar_RegistroForaDoAr_Responde503SemGravar(string operacao)
     {
-        await using AgendaPelaRotaDeTeste agenda = await CriarAsync(apis, fixture, registroForaDoAr: true);
-        await agenda.ConcederAsync(PermissaoSelecao.SessoesDaBancaAgendar, PermissaoSelecao.SessoesDaBancaRegistrarPresenca);
-        await agenda.DesignarAsync(FuncaoNaBanca.Presidencia);
-        Guid convocacao = (await agenda.NovaConvocacaoAsync()).Id;
-
-        using HttpResponseMessage resposta = await agenda.GravarAsync(caminho, agenda.PedidoDeSessao(convocacao), "\"1\"");
+        await using AgendaPelaRotaDeTeste agenda = await CriarAsync(apis, fixture);
+        await using AgendaPelaRotaDeTeste indisponivel = await CriarAsync(apis, fixture, registroForaDoAr: true);
+        (Guid sessao, Guid participacao) = await PrepararSessaoAsync(agenda);
+        Guid outra = (await agenda.NovaConvocacaoAsync()).Id;
+        if (operacao == "presencas") await PrepararQuemRegistraAsync(agenda);
+        indisponivel.VoltarA(agenda.Conta);
+        if (operacao == "presencas") await AgendaDasBancasNoBancoDeTeste.ComecarAsync(agenda.Cenario.Contexto, sessao);
+        SessaoAgendada antes = await agenda.Cenario.Contexto.SessoesDaBanca.AsNoTracking().SingleAsync(item => item.Id == sessao);
+        using HttpResponseMessage resposta = await GravarSemRegistroAsync(indisponivel, agenda, operacao, sessao, participacao, outra);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
-        (await resposta.Content.ReadAsStringAsync()).Should().NotContain(convocacao.ToString());
-        (await agenda.Cenario.Contexto.SessoesDaBanca.AsNoTracking()
-            .CountAsync(sessao => sessao.ProcessoSeletivoId == agenda.Cenario.ProcessoId)).Should().Be(0);
+        (await resposta.Content.ReadAsStringAsync()).Should().NotContain(outra.ToString());
+        await ConferirAgendaInalteradaAsync(agenda, antes, participacao);
+    }
+
+    private static async Task PrepararQuemRegistraAsync(AgendaPelaRotaDeTeste agenda)
+    {
+        agenda.EntrarOutraPessoa();
+        await agenda.ConcederPerfilAsync("Análise dos convocados");
+        await agenda.DesignarAsync(FuncaoNaBanca.Presidencia);
+    }
+
+    private static async Task<(Guid Sessao, Guid Participacao)> PrepararSessaoAsync(AgendaPelaRotaDeTeste agenda)
+    {
+        await agenda.ConcederAsync(PermissaoSelecao.SessoesDaBancaAgendar, PermissaoSelecao.BancasIndicar);
+        Guid sessao = await agenda.AgendarAsync((await agenda.NovaConvocacaoAsync()).Id);
+        Guid participacao = await agenda.Cenario.Contexto.ParticipantesDaSessao.AsNoTracking()
+            .Where(item => item.SessaoId == sessao).Select(item => item.Id).SingleAsync();
+        return (sessao, participacao);
+    }
+
+    private static object CorpoDoRegistro(AgendaPelaRotaDeTeste agenda, string operacao, Guid participacao, Guid outra) =>
+        operacao switch
+        {
+            "sessoes" => new { chamadaId = agenda.ChamadaId, inicio = Inicio.AddDays(1), termino = Inicio.AddDays(1).AddHours(1), local = "Sala 3", participantes = new[] { new { convocacaoId = outra } } },
+            "alteracoes" => new { inicio = Inicio.AddDays(1), termino = Inicio.AddDays(1).AddHours(1), local = "Sala 4" },
+            "participantes" => Participantes(outra),
+            _ => new { registros = new[] { new { participacaoId = participacao, situacao = "PRESENTE" } } },
+        };
+
+    private static async Task<HttpResponseMessage> GravarSemRegistroAsync(
+        AgendaPelaRotaDeTeste indisponivel, AgendaPelaRotaDeTeste agenda, string operacao, Guid sessao, Guid participacao, Guid outra)
+    {
+        string caminho = operacao == "sessoes" ? Sessoes : $"{Sessoes}/{sessao}/{operacao}";
+        object corpo = CorpoDoRegistro(agenda, operacao, participacao, outra);
+
+        return await indisponivel.EnviarAsync(HttpMethod.Post,
+            indisponivel.RotaNaBanca(agenda.Banca, caminho, agenda.Cenario.ProcessoId), corpo, pedido =>
+            {
+                pedido.Headers.TryAddWithoutValidation("Idempotency-Key", Guid.NewGuid().ToString());
+                pedido.Headers.TryAddWithoutValidation("If-Match", "\"1\"");
+            });
+    }
+
+    private static async Task ConferirAgendaInalteradaAsync(
+        AgendaPelaRotaDeTeste agenda, SessaoAgendada antes, Guid participacao)
+    {
+        Guid sessao = antes.Id;
+        SessaoAgendada depois = await agenda.Cenario.Contexto.SessoesDaBanca.AsNoTracking().SingleAsync(item => item.Id == sessao);
+        (depois.IniciaEm, depois.TerminaEm, depois.Local, depois.VersaoDaSessao).Should().Be(
+            (antes.IniciaEm, antes.TerminaEm, antes.Local, antes.VersaoDaSessao));
+        (await agenda.Cenario.Contexto.SessoesDaBanca.AsNoTracking().CountAsync(item => item.ProcessoSeletivoId == agenda.Cenario.ProcessoId)).Should().Be(1);
+        (await agenda.Cenario.Contexto.ParticipantesDaSessao.AsNoTracking().CountAsync(item => item.SessaoId == sessao)).Should().Be(1);
+        (await agenda.Cenario.Contexto.AlteracoesDaSessao.AsNoTracking().CountAsync(item => item.SessaoId == sessao)).Should().Be(0);
+        (await agenda.Cenario.Contexto.PresencasNaSessao.AsNoTracking().CountAsync(item => item.ParticipacaoId == participacao)).Should().Be(0);
     }
 
     [Fact(DisplayName = "Quem já tem sessão e é marcado sem citar a participação é recusado com 409, ao marcar e ao incluir")]

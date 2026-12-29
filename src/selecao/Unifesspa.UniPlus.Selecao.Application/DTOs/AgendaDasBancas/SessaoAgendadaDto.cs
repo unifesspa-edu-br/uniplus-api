@@ -86,10 +86,12 @@ public sealed record ParticipanteDaSessaoDto(
 }
 
 /// <param name="AlterarDados">Mudar o início, o término e o local.</param>
+/// <param name="AlterarHorario">Mudar o início ou o término da sessão.</param>
 /// <param name="IncluirParticipantes">Incluir uma pessoa que nunca esteve na sessão.</param>
 /// <param name="PassarParticipantes">Passar alguém desta sessão para outra, só pelo momento dela; <c>remarcar</c> responde por pessoa.</param>
 public sealed record AcoesDaSessaoDto(
-    AcaoDeRemarcarDto AlterarDados,
+    AcaoDaSessaoDto AlterarDados,
+    AcaoDeRemarcarDto AlterarHorario,
     AcaoDaSessaoDto IncluirParticipantes,
     AcaoDaSessaoDto PassarParticipantes)
 {

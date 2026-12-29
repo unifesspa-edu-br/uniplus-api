@@ -13,8 +13,6 @@ using static Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.Agend
 /// <summary>O que o banco recusa nos registros de presença mesmo sem o código da aplicação.</summary>
 public sealed class PresencasRestricoesTests(ProcessoSeletivoDbFixture fixture) : IClassFixture<ProcessoSeletivoDbFixture>
 {
-    private static readonly Guid Motivo = Guid.CreateVersion7();
-
     [Theory]
     [InlineData("UPDATE selecao.presencas_na_sessao SET registrada_em = registrada_em WHERE participacao_id = {0}")]
     [InlineData("DELETE FROM selecao.presencas_na_sessao WHERE participacao_id = {0}")]
@@ -23,7 +21,7 @@ public sealed class PresencasRestricoesTests(ProcessoSeletivoDbFixture fixture) 
     {
         await using AgendaDasBancasNoBancoDeTeste cenario = await CriarAsync(fixture);
         Guid participacao = await NovaParticipacaoAsync(cenario);
-        (await InserirAsync(cenario, participacao, 1, "PRESENTE", null)).Should().Be(1);
+        (await InserirAsync(cenario, participacao, 1)).Should().Be(1);
 
         (await FluentActions.Awaiting(() => cenario.Contexto.Database.ExecuteSqlRawAsync(sql, participacao)).Should().ThrowAsync<PostgresException>())
             .Which.SqlState.Should().Be("23514");
@@ -34,27 +32,23 @@ public sealed class PresencasRestricoesTests(ProcessoSeletivoDbFixture fixture) 
     {
         await using AgendaDasBancasNoBancoDeTeste cenario = await CriarAsync(fixture);
         Guid participacao = await NovaParticipacaoAsync(cenario);
-        await InserirAsync(cenario, participacao, 1, "PRESENTE", null);
+        await InserirAsync(cenario, participacao, 1);
 
-        await ConferirRecusaAsync(() => InserirAsync(cenario, participacao, 1, "FALTA", Motivo), "ux_presencas_na_sessao_numero");
-        (await InserirAsync(cenario, participacao, 2, "FALTA", Motivo, [1, 2, 3])).Should().Be(1);
+        await ConferirRecusaAsync(() => InserirAsync(cenario, participacao, 1), "ux_presencas_na_sessao_numero");
+        (await InserirAsync(cenario, participacao, 2, [1, 2, 3])).Should().Be(1);
     }
 
-    [Theory(DisplayName = "A situação desconhecida, o motivo fora da falta, os números e a justificativa no primeiro registro são recusados")]
-    [InlineData("OUTRA", false, 1, 0, false, "ck_presencas_na_sessao_situacao")]
-    [InlineData("FALTA", false, 1, 0, false, "ck_presencas_na_sessao_motivo")]
-    [InlineData("PRESENTE", true, 1, 0, false, "ck_presencas_na_sessao_motivo")]
-    [InlineData("PRESENTE", false, 0, 0, false, "ck_presencas_na_sessao_numeros")]
-    [InlineData("PRESENTE", false, 1, -1, false, "ck_presencas_na_sessao_numeros")]
-    [InlineData("PRESENTE", false, 1, 0, true, "ck_presencas_na_sessao_justificativa")]
-    public async Task Inserir_RegistroInvalido_Recusa(
-        string situacao, bool comMotivo, int numero, int alteracao, bool comJustificativa, string restricao)
+    [Theory]
+    [InlineData(0, 0, false, "ck_presencas_na_sessao_numeros")]
+    [InlineData(1, -1, false, "ck_presencas_na_sessao_numeros")]
+    [InlineData(1, 0, true, "ck_presencas_na_sessao_justificativa")]
+    public async Task Inserir_RegistroInvalido_Recusa(int numero, int remarcacao, bool comJustificativa, string restricao)
     {
         await using AgendaDasBancasNoBancoDeTeste cenario = await CriarAsync(fixture);
         Guid participacao = await NovaParticipacaoAsync(cenario);
 
-        await ConferirRecusaAsync(() => InserirAsync(cenario, participacao, numero, situacao, comMotivo ? Motivo : null,
-            comJustificativa ? [1, 2, 3] : null, alteracao), restricao);
+        await ConferirRecusaAsync(() => InserirAsync(cenario, participacao, numero,
+            comJustificativa ? [1, 2, 3] : null, remarcacao), restricao);
     }
 
     [Fact]
@@ -62,7 +56,7 @@ public sealed class PresencasRestricoesTests(ProcessoSeletivoDbFixture fixture) 
     {
         await using AgendaDasBancasNoBancoDeTeste cenario = await CriarAsync(fixture);
 
-        await ConferirRecusaAsync(() => InserirAsync(cenario, Guid.CreateVersion7(), 1, "PRESENTE", null), "fk_presencas_na_sessao_participacao");
+        await ConferirRecusaAsync(() => InserirAsync(cenario, Guid.CreateVersion7(), 1), "fk_presencas_na_sessao_participacao");
     }
 
     private static async Task<Guid> NovaParticipacaoAsync(AgendaDasBancasNoBancoDeTeste cenario)
@@ -71,13 +65,13 @@ public sealed class PresencasRestricoesTests(ProcessoSeletivoDbFixture fixture) 
         return pessoas[0].ParticipacaoAnteriorId!.Value;
     }
 
-    private static Task<int> InserirAsync(AgendaDasBancasNoBancoDeTeste cenario, Guid participacaoId, int numero, string situacao,
-        Guid? motivoId, byte[]? justificativa = null, int numeroDaAlteracao = 0) =>
+    private static Task<int> InserirAsync(AgendaDasBancasNoBancoDeTeste cenario, Guid participacaoId, int numero,
+        byte[]? justificativa = null, int numeroDaRemarcacao = 0) =>
         cenario.Contexto.Database.ExecuteSqlAsync($"""
             INSERT INTO selecao.presencas_na_sessao
-                (id, participacao_id, numero, numero_da_alteracao, situacao, motivo_id, justificativa_cifrada,
+                (id, participacao_id, numero, numero_da_remarcacao, situacao_cifrada, situacao_hmac, justificativa_cifrada,
                  registrada_por_emissor, registrada_por_conta_id, registrada_em)
-            VALUES ({Guid.CreateVersion7()}, {participacaoId}, {numero}, {numeroDaAlteracao}, {situacao}, {motivoId}::uuid, {justificativa}::bytea,
+            VALUES ({Guid.CreateVersion7()}, {participacaoId}, {numero}, {numeroDaRemarcacao}, {new byte[] { 1, 2, 3 }}, {new byte[] { 4, 5, 6 }}, {justificativa}::bytea,
                 'emissor', 'quem-registra', {DateTimeOffset.UtcNow})
             """);
 

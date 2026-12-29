@@ -17,7 +17,7 @@ public static class PresencaVigente
         from presenca in todas
         join participacao in participacoes on presenca.ParticipacaoId equals participacao.Id
         join sessao in sessoes on participacao.SessaoId equals sessao.Id
-        where presenca.NumeroDaAlteracao == sessao.NumeroDaUltimaAlteracao
+        where presenca.NumeroDaRemarcacao == sessao.NumeroDaRemarcacao
             && !todas.Any(outra => outra.ParticipacaoId == presenca.ParticipacaoId && outra.Numero > presenca.Numero)
         select presenca;
 }

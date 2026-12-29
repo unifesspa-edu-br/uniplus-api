@@ -62,9 +62,7 @@ public sealed class AgendaDasBancasNoModeloTests
     [InlineData(typeof(ParticipanteDaSessao), "ck_participantes_da_sessao_anterior", "participacao_anterior_id <> id")]
     [InlineData(typeof(ParticipanteDaSessao), "ck_participantes_da_sessao_motivo",
         "motivo_da_remarcacao_cifrado IS NULL OR participacao_anterior_id IS NOT NULL")]
-    [InlineData(typeof(PresencaNaSessao), "ck_presencas_na_sessao_situacao", "situacao IN ('PRESENTE', 'FALTA')")]
-    [InlineData(typeof(PresencaNaSessao), "ck_presencas_na_sessao_motivo", "(situacao = 'FALTA') = (motivo_id IS NOT NULL)")]
-    [InlineData(typeof(PresencaNaSessao), "ck_presencas_na_sessao_numeros", "numero >= 1 AND numero_da_alteracao >= 0")]
+    [InlineData(typeof(PresencaNaSessao), "ck_presencas_na_sessao_numeros", "numero >= 1 AND numero_da_remarcacao >= 0")]
     [InlineData(typeof(PresencaNaSessao), "ck_presencas_na_sessao_justificativa", "justificativa_cifrada IS NULL OR numero > 1")]
     public void Restricoes_RepetemNoBancoAsRegrasDaSessao(Type entidade, string nome, string sql) =>
         ModeloDaSelecao.SqlDaRestricao(entidade, nome).Should().Be(sql);
@@ -110,8 +108,8 @@ public sealed class AgendaDasBancasNoModeloTests
     [InlineData(Alteracoes, "local_anterior", ClassificacaoDeProtecao.Pessoal)]
     [InlineData(Participantes, "incluida_por_conta_id", ClassificacaoDeProtecao.Pessoal)]
     [InlineData(Sessoes, "versao_da_sessao", ClassificacaoDeProtecao.Interno)]
-    [InlineData(Presencas, "situacao", ClassificacaoDeProtecao.Sensivel)]
-    [InlineData(Presencas, "motivo_id", ClassificacaoDeProtecao.Sensivel)]
+    [InlineData(Presencas, "situacao_cifrada", ClassificacaoDeProtecao.Sensivel)]
+    [InlineData(Presencas, "situacao_hmac", ClassificacaoDeProtecao.Sensivel)]
     [InlineData(Presencas, "justificativa_cifrada", ClassificacaoDeProtecao.Identificador)]
     [InlineData(Presencas, "registrada_por_conta_id", ClassificacaoDeProtecao.Pessoal)]
     [InlineData(Presencas, "registrada_em", ClassificacaoDeProtecao.Pessoal)]
@@ -121,7 +119,7 @@ public sealed class AgendaDasBancasNoModeloTests
         ClassificacaoDeProtecaoNoModelo.Resolver(ModeloDaSelecao.PropriedadeDaColuna(tabela, coluna)).Should().Be(classificacao);
 
     [Theory]
-    [InlineData(typeof(SessaoAgendada), Sessoes, 19)]
+    [InlineData(typeof(SessaoAgendada), Sessoes, 20)]
     [InlineData(typeof(AlteracaoDaSessao), Alteracoes, 12)]
     [InlineData(typeof(ParticipanteDaSessao), Participantes, 8)]
     [InlineData(typeof(PresencaNaSessao), Presencas, 10)]

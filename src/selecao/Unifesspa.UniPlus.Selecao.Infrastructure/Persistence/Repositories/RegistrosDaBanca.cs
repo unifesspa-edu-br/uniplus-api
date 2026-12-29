@@ -8,19 +8,20 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 internal static class RegistrosDaBanca
 {
     /// <summary>Os registros das participações informadas pelo identificador.</summary>
-    internal static IQueryable<RegistroDaBancaNaParticipacao> DasParticipacoes(
+    internal static IQueryable<AgendaDasBancasRepository.ParticipacaoComPresenca> DasParticipacoes(
         UniPlusDbContext contexto, IReadOnlyCollection<Guid> participacaoIds) =>
         De(contexto, contexto.ParticipantesDaSessao.Where(participante => participacaoIds.Contains(participante.Id)));
 
     /// <summary>Uma linha por participação informada que tem presença ou falta que vale.</summary>
-    internal static IQueryable<RegistroDaBancaNaParticipacao> De(UniPlusDbContext contexto, IQueryable<ParticipanteDaSessao> participacoes)
+    internal static IQueryable<AgendaDasBancasRepository.ParticipacaoComPresenca> De(UniPlusDbContext contexto, IQueryable<ParticipanteDaSessao> participacoes)
     {
         IQueryable<PresencaNaSessao> vigentes = PresencasVigentes.Todas(contexto);
         IQueryable<Guid> comVoto = AvaliacoesComVoto(contexto);
         IQueryable<Guid> comParecer = AvaliacoesComParecer(contexto);
         return from participante in participacoes
                join presenca in vigentes on participante.Id equals presenca.ParticipacaoId
-               select new RegistroDaBancaNaParticipacao(participante.Id, presenca.Situacao,
+               orderby participante.Id
+               select new AgendaDasBancasRepository.ParticipacaoComPresenca(participante.Id, null, presenca,
                    comVoto.Contains(participante.AvaliacaoId), comParecer.Contains(participante.AvaliacaoId));
     }
 

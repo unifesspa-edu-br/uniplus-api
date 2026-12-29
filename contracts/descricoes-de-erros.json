@@ -35693,7 +35693,7 @@
       ],
       "comoResolver": [
         "Quando a mensagem pedir o motivo, informe por que a remarcação é feita, com até 500 caracteres. Quando disser que ele não cabe, envie o pedido sem ele.",
-        "Para quem integra: envie `motivoDaRemarcacao` quando a consulta da agenda trouxer `exigeMotivoDaRemarcacao` verdadeiro em `remarcar` ou em `acoes.alterarDados`."
+        "Para quem integra: envie `motivoDaRemarcacao` ao remarcar a pessoa se `remarcar.exigeMotivoDaRemarcacao` for verdadeiro; ao mudar o horário da sessão, envie-o se `acoes.alterarHorario.exigeMotivoDaRemarcacao` for verdadeiro. Para mudar apenas o local, não envie o motivo."
       ],
       "ondeAparece": [
         "Agendamento de sessão da banca",

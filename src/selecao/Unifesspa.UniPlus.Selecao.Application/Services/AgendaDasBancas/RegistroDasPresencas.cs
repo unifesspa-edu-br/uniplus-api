@@ -37,10 +37,10 @@ public sealed class RegistroDasPresencas(SessaoParaAlterar sessoes, LeituraParaR
             : Result<PresencasConferidas>.Failure(lidas.Error!);
     }
 
-    private Task<Result<SessaoDaBancaGravadaDto>> GravarAsync(SessaoAgendada sessao, PresencasConferidas conferidas,
+    private async Task<Result<SessaoDaBancaGravadaDto>> GravarAsync(SessaoAgendada sessao, PresencasConferidas conferidas,
         TextoSensivelCifrado? justificativa, PessoaDaBanca autora, CancellationToken cancellationToken)
     {
-        agenda.Adicionar(sessao.RegistrarPresencas(conferidas, justificativa, autora));
-        return gravacao.GravarAsync(sessao, SessaoDaBancaErrors.PrecondicaoFalhou(), cancellationToken);
+        await agenda.AdicionarPresencasAsync(sessao.RegistrarPresencas(conferidas, justificativa, autora), cancellationToken).ConfigureAwait(false);
+        return await gravacao.GravarAsync(sessao, SessaoDaBancaErrors.PrecondicaoFalhou(), cancellationToken).ConfigureAwait(false);
     }
 }

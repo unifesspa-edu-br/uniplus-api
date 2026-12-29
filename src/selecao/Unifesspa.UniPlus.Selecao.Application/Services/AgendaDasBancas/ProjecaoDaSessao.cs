@@ -77,7 +77,7 @@ internal sealed class ProjecaoDaSessao(LeiturasDaPagina leituras)
         SituacaoParaRemarcar daSessao = item.Vigentes
             .Select(vigente => _paraRemarcar.GetValueOrDefault(vigente.ParticipacaoId)).DefaultIfEmpty().Max();
         AcoesDaSessao acoes = item.Sessao.Acoes(item.ConvocacoesQueJaParticiparam, primeiroDia, daSessao, leituras.Agora);
-        AcoesDaSessaoDto dto = new(DeRemarcar(acoes.AlterarDados), Acao(acoes.IncluirParticipantes), Acao(acoes.PassarParticipantes));
+        AcoesDaSessaoDto dto = new(Acao(acoes.AlterarDados), DeRemarcar(acoes.AlterarHorario), Acao(acoes.IncluirParticipantes), Acao(acoes.PassarParticipantes));
         return leituras.PelaConducao && item.Sessao.Forma == FormaDaSessao.Videoconferencia
             ? ComOsLinksAInformar(dto, item.Sessao.RecusasParaInformarLinks()) : dto;
     }

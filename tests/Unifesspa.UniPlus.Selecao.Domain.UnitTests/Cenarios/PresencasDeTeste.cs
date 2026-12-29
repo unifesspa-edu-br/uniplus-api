@@ -17,8 +17,12 @@ internal sealed class PresencasDeTeste
     internal static readonly TextoSensivelCifrado Justificativa = TextoSensivelCifrado.Reidratar([1, 2, 3]);
     private readonly List<PresencaNaSessao> _registros = [];
 
-    internal PresencasDeTeste(int pessoas = 1) =>
-        (Sessao, Participantes) = new SessaoAgendadaBuilder().Presencial().Com([.. Enumerable.Range(0, pessoas).Select(_ => Avaliacao())]).Agendar();
+    internal PresencasDeTeste(int pessoas = 1, bool videoconferencia = false)
+    {
+        SessaoAgendadaBuilder cenario = new SessaoAgendadaBuilder().Com([.. Enumerable.Range(0, pessoas).Select(_ => Avaliacao())]);
+        if (!videoconferencia) cenario.Presencial();
+        (Sessao, Participantes) = cenario.Agendar();
+    }
 
     internal SessaoAgendada Sessao { get; }
 
@@ -57,6 +61,22 @@ internal sealed class PresencasDeTeste
     internal IReadOnlyList<PresencaNaSessao> Registrar(params PresencaPedida[] pedidas) => Registrar(justificada: false, pedidas);
 
     internal IReadOnlyList<PresencaNaSessao> Corrigir(params PresencaPedida[] pedidas) => Registrar(justificada: true, pedidas);
+
+    internal PresencaNaSessao RegistrarEm(PresencaPedida pedida, DateTimeOffset instante)
+    {
+        PresencasConferidas conferidas = Conferir([pedida], agora: instante).Value!;
+        PresencaNaSessao registro = Sessao.RegistrarPresencas(conferidas, null, Autor).Single();
+        _registros.Add(registro);
+        return registro;
+    }
+
+    internal PresencaNaSessao CorrigirEm(PresencaPedida pedida, DateTimeOffset instante)
+    {
+        PresencasConferidas conferidas = Conferir([pedida], justificada: true, agora: instante).Value!;
+        PresencaNaSessao registro = Sessao.RegistrarPresencas(conferidas, Justificativa, Autor).Single();
+        _registros.Add(registro);
+        return registro;
+    }
 
     private IReadOnlyList<PresencaNaSessao> Registrar(bool justificada, PresencaPedida[] pedidas)
     {

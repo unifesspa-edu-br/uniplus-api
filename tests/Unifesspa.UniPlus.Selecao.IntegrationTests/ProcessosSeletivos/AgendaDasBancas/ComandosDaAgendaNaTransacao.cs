@@ -85,7 +85,7 @@ internal sealed class ComandosDaAgendaNaTransacao
 
     private static PreparoDoMotivoDaRemarcacao Preparo => new(new CifradorDeTextoSensivel(ApoioDoBloqueioDaBanca.Cifra()));
 
-    internal static AgendaDasBancasRepository Repositorio(UniPlusDbContext contexto) => new(contexto, Espera);
+    internal static AgendaDasBancasRepository Repositorio(UniPlusDbContext contexto) => new(contexto, Espera, ProtecaoDaAgendaDeTeste.Cifra, ProtecaoDaAgendaDeTeste.Indice);
 
     internal async Task<Result<SessaoDaBancaGravadaDto>> AgendarAsync(DadosDaSessaoNoPedido dados, params ParticipantePedido[] pessoas) =>
         await AgendarSessaoDaBancaCommandHandler.Handle(

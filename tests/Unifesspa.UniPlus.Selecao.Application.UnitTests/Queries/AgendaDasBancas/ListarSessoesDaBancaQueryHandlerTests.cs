@@ -35,7 +35,7 @@ public sealed class ListarSessoesDaBancaQueryHandlerTests
 
         SessaoAgendadaDto sessao = (await cenario.ListarAsync()).Itens.Single();
 
-        sessao.Acoes.Should().Be(new AcoesDaSessaoDto(new(true, null, false), new(true, null), new(true, null)));
+        sessao.Acoes.Should().Be(new AcoesDaSessaoDto(new(true, null), new(true, null, false), new(true, null), new(true, null)));
         (sessao.Id, sessao.VersaoDaSessao, sessao.PrecisaRemarcar).Should().Be((item.Sessao.Id, item.Sessao.VersaoDaSessao, false));
     }
 
@@ -52,7 +52,13 @@ public sealed class ListarSessoesDaBancaQueryHandlerTests
 
         AcoesDaSessaoDto acoes = (await cenario.ListarAsync()).Itens.Single().Acoes!;
 
-        acoes.AlterarDados.Should().Be(new AcaoDeRemarcarDto(false, esperadas.AlterarDados.Motivo, false));
+        ConferirAcoesDaSessaoEmAndamento(acoes, esperadas);
+    }
+
+    private static void ConferirAcoesDaSessaoEmAndamento(AcoesDaSessaoDto acoes, AcoesDaSessao esperadas)
+    {
+        acoes.AlterarDados.Should().Be(new AcaoDaSessaoDto(false, esperadas.AlterarDados.Motivo));
+        acoes.AlterarHorario.Should().Be(new AcaoDeRemarcarDto(false, esperadas.AlterarHorario.Motivo, false));
         acoes.IncluirParticipantes.Should().Be(new AcaoDaSessaoDto(false, esperadas.IncluirParticipantes.Motivo));
         acoes.PassarParticipantes.Should().Be(new AcaoDaSessaoDto(false, esperadas.PassarParticipantes.Motivo));
         acoes.AlterarDados.Motivo.Should().NotBeNullOrWhiteSpace();

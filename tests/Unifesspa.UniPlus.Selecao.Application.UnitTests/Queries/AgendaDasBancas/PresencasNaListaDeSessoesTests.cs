@@ -113,7 +113,8 @@ public sealed class PresencasNaListaDeSessoesTests
         SessaoAgendadaDto sessao = (await cenario.ListarAsync()).Itens.Single();
 
         sessao.Participantes.Single().Remarcar.Should().Be(new AcaoDeRemarcarDto(true, null, true));
-        sessao.Acoes!.AlterarDados.Should().Be(new AcaoDeRemarcarDto(true, null, true));
+        sessao.Acoes!.AlterarDados.Should().Be(new AcaoDaSessaoDto(true, null));
+        sessao.Acoes.AlterarHorario.Should().Be(new AcaoDeRemarcarDto(true, null, true));
         JsonSerializer.Serialize(sessao, Json).Should().Contain("\"exigeMotivoDaRemarcacao\":true").And.NotContain("presenca");
     }
 
@@ -130,7 +131,8 @@ public sealed class PresencasNaListaDeSessoesTests
 
         sessao.Participantes.Select(participante => participante.Remarcar).Should().Equal(
             new AcaoDeRemarcarDto(false, SessaoDaBancaErrors.RemarcacaoDaPessoaImpedida().Message, false), new AcaoDeRemarcarDto(true, null, false));
-        sessao.Acoes!.AlterarDados.Should().Be(new AcaoDeRemarcarDto(false, SessaoDaBancaErrors.RemarcacaoDaSessaoImpedida().Message, false));
+        sessao.Acoes!.AlterarDados.Should().Be(new AcaoDaSessaoDto(true, null));
+        sessao.Acoes.AlterarHorario.Should().Be(new AcaoDeRemarcarDto(false, SessaoDaBancaErrors.RemarcacaoDaSessaoImpedida().Message, false));
         sessao.Acoes.PassarParticipantes.Permitida.Should().BeTrue();
     }
 

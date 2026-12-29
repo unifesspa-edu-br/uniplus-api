@@ -45,6 +45,7 @@ internal static class RegistroDasBancasNaApplication
     {
         services.AddScoped<AcessoAoCadastroDasBancas>();
         services.AddScoped<CadastroDaBancaSobTrava>();
+        services.AddScoped<ConferenciaDasPendenciasDaBanca>();
         services.AddScoped<LeituraDoCadastroDasBancas>();
     }
 

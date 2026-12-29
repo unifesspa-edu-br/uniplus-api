@@ -15,6 +15,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.AtribuicaoDosCadastros;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.ParecerDosDocumentos;
 
 using static AgendaPelaRotaDeTeste;
@@ -25,6 +26,35 @@ public sealed class RemarcacaoComPresencaEndpointTests(CascadingFixture fixture,
 {
     private const string Motivo = "Motivo fictício da remarcação.";
     private const string Local = "Sala 4 do prédio de teste";
+
+    [Fact]
+    public async Task Alterar_SoOLocalComPresenca_PreservaORegistroEExigeMotivoParaHorario()
+    {
+        await using AgendaPelaRotaDeTeste agenda = await CriarAsync(apis, fixture);
+        Marcada marcada = await ComPresencaAsync(agenda);
+        SessaoAgendada sessao = await agenda.Cenario.Contexto.SessoesDaBanca.AsNoTracking().SingleAsync(item => item.Id == marcada.Sessao);
+        using HttpResponseMessage alterada = await agenda.GravarAsync($"{Sessoes}/{marcada.Sessao}/alteracoes",
+            new { inicio = sessao.IniciaEm, termino = sessao.TerminaEm, local = Local }, "\"2\"");
+        alterada.StatusCode.Should().Be(HttpStatusCode.Created, await alterada.Content.ReadAsStringAsync());
+        JsonElement lida = (await agenda.CorpoAsync(Sessoes, "sessao-da-banca")).EnumerateArray().Single();
+        lida.GetProperty("acoes").GetProperty("alterarHorario").GetProperty("exigeMotivoDaRemarcacao").GetBoolean().Should().BeTrue();
+        (await agenda.Cenario.Contexto.PresencasNaSessao.AsNoTracking().CountAsync(item => item.ParticipacaoId == marcada.Participacao)).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Alterar_SoLocalInvalidoComMotivo_DevolveAsDuasRecusas()
+    {
+        await using AgendaPelaRotaDeTeste agenda = await CriarAsync(apis, fixture);
+        Marcada marcada = await ComPresencaAsync(agenda);
+        SessaoAgendada sessao = await agenda.Cenario.Contexto.SessoesDaBanca.AsNoTracking().SingleAsync(item => item.Id == marcada.Sessao);
+        using HttpResponseMessage resposta = await agenda.GravarAsync($"{Sessoes}/{marcada.Sessao}/alteracoes",
+            new { inicio = sessao.IniciaEm, termino = sessao.TerminaEm, local = "Sala\0 2", motivoDaRemarcacao = Motivo }, "\"2\"");
+        resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        JsonElement problema = await AssuncaoPelaRotaDeTeste.CorpoAsync(resposta);
+        problema.GetProperty("errors").EnumerateArray().Select(static erro => (erro.GetProperty("field").GetString(), erro.GetProperty("code").GetString()))
+            .Should().Equal(("local", "uniplus.selecao.sessao_da_banca.acesso_invalido"),
+                ("motivoDaRemarcacao", "uniplus.selecao.sessao_da_banca.motivo_da_remarcacao_invalido"));
+    }
 
     [Theory(DisplayName = "O pedido sem motivo é recusado; com ele, grava o motivo cifrado, conserva a presença e não o devolve")]
     [InlineData("alteracoes")]

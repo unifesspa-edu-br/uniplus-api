@@ -81,6 +81,7 @@ public sealed class SessaoAgendadaConfiguration : IEntityTypeConfiguration<Sessa
         builder.Property(s => s.VersaoDaSessao).HasComment("Cresce a cada alteração, entrada ou saída de participante e registro de presença.");
         builder.Property(s => s.NumeroDoAviso).HasComment("Cresce só quando muda algo que a pessoa convocada precisa saber.");
         builder.Property(s => s.NumeroDaUltimaAlteracao).HasComment("Número da última alteração registrada, zero enquanto não há nenhuma.");
+        builder.Property(s => s.NumeroDaRemarcacao).HasDefaultValue(0).HasComment("Número da remarcação da sessão, zero enquanto não há nenhuma.");
     }
 
     private static void ConfigurarAutoria(EntityTypeBuilder<SessaoAgendada> builder)

@@ -35,7 +35,7 @@ public sealed class RemarcacaoDeQuemFaltouNaGravacaoTests
         await ConferirSemGravarAsync(Agenda, await Agenda.AgendarAsync(OutroDia, _pessoa), (CampoDaPessoa, SessaoDaBancaErrorCodes.RemarcacaoImpedida));
         await ConferirSemGravarAsync(Agenda, await Agenda.IncluirAsync(destino, _pessoa), (CampoDaPessoa, SessaoDaBancaErrorCodes.RemarcacaoImpedida));
         await ConferirSemGravarAsync(Agenda, await Agenda.AlterarAsync(_sessao, OutroDia with { Termino = OutroDia.Inicio }),
-            (null, SessaoDaBancaErrorCodes.RemarcacaoImpedida), ("termino", SessaoDaBancaErrorCodes.PeriodoInvalido));
+            ("termino", SessaoDaBancaErrorCodes.PeriodoInvalido), (null, SessaoDaBancaErrorCodes.RemarcacaoImpedida));
     }
 
     [Fact]

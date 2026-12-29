@@ -7,12 +7,16 @@ using System.Text.Json;
 using AwesomeAssertions;
 
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
+using Unifesspa.UniPlus.Authorization.Contracts;
+using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.AtribuicaoDosCadastros;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.ParecerDosDocumentos;
@@ -45,23 +49,24 @@ public sealed class RegistroDePresencaEndpointTests(CascadingFixture fixture, Ap
         await using AgendaPelaRotaDeTeste agenda = await CriarAsync(apis, fixture);
         await using MotivosDaFaltaDeTeste motivos = new(agenda.Cenario, agenda.Banca);
         Guid motivo = await motivos.IncluirAsync();
-        (Guid sessao, Guid participacao) = await SessaoIniciadaAsync(agenda);
+        (Guid sessao, Guid participacao, Guid inscricao) = await SessaoIniciadaAsync(agenda);
         await EntrarNaBancaAsync(agenda, funcao);
 
         using HttpResponseMessage registrada = await RegistrarAsync(agenda, sessao, "\"1\"", Registro(participacao, Presente));
         await ConferirGravadaAsync(registrada, sessao, versao: 2);
+        await ConferirPresencaAsync(agenda, inscricao);
         using HttpResponseMessage corrigida = await CorrigirAsync(agenda, sessao, "\"2\"", Registro(participacao, Falta, motivo));
         await ConferirGravadaAsync(corrigida, sessao, versao: 3);
 
-        await ConferirFaltaCorrigidaAsync(agenda, motivo);
-        await ConferirHistoricoAsync(agenda, participacao);
+        await ConferirFaltaCorrigidaAsync(agenda, motivo, inscricao);
+        await ConferirHistoricoAsync(agenda, participacao, motivo);
     }
 
     [Fact(DisplayName = "A unidade e quem só integra a banca não registram, nem recebem o que a banca registrou")]
     public async Task Registrar_QuemNaoConduz_NaoGravaNemVe()
     {
         await using AgendaPelaRotaDeTeste agenda = await CriarAsync(apis, fixture);
-        (Guid sessao, Guid participacao) = await SessaoIniciadaAsync(agenda);
+        (Guid sessao, Guid participacao, _) = await SessaoIniciadaAsync(agenda);
         string daUnidade = agenda.Conta;
         await EntrarNaBancaAsync(agenda, FuncaoNaBanca.Presidencia);
         using HttpResponseMessage registrada = await RegistrarAsync(agenda, sessao, "\"1\"", Registro(participacao, Presente));
@@ -80,7 +85,7 @@ public sealed class RegistroDePresencaEndpointTests(CascadingFixture fixture, Ap
     public async Task Registrar_PrecondicaoRecusada_NaoGrava(string? ifMatch, HttpStatusCode status, string codigo)
     {
         await using AgendaPelaRotaDeTeste agenda = await CriarAsync(apis, fixture);
-        (Guid sessao, Guid participacao) = await SessaoIniciadaAsync(agenda);
+        (Guid sessao, Guid participacao, _) = await SessaoIniciadaAsync(agenda);
         await EntrarNaBancaAsync(agenda, FuncaoNaBanca.Presidencia);
 
         using HttpResponseMessage resposta = await RegistrarAsync(agenda, sessao, ifMatch, Registro(participacao, Presente));
@@ -108,7 +113,7 @@ public sealed class RegistroDePresencaEndpointTests(CascadingFixture fixture, Ap
     public async Task Registrar_TudoErrado_DevolveTodasAsRecusas()
     {
         await using AgendaPelaRotaDeTeste agenda = await CriarAsync(apis, fixture);
-        (Guid sessao, Guid participacao) = await SessaoMarcadaAsync(agenda);
+        (Guid sessao, Guid participacao, _) = await SessaoMarcadaAsync(agenda);
         await EntrarNaBancaAsync(agenda, FuncaoNaBanca.Presidencia);
         await DisputaPelaRotaDeTeste.PublicarSemChamadaAsync(fixture, agenda.Cenario.ProcessoId);
 
@@ -124,7 +129,7 @@ public sealed class RegistroDePresencaEndpointTests(CascadingFixture fixture, Ap
     public async Task Registrar_MesmaChave_RepeteARespostaEGravaUmaVez()
     {
         await using AgendaPelaRotaDeTeste agenda = await CriarAsync(apis, fixture);
-        (Guid sessao, Guid participacao) = await SessaoIniciadaAsync(agenda);
+        (Guid sessao, Guid participacao, _) = await SessaoIniciadaAsync(agenda);
         await EntrarNaBancaAsync(agenda, FuncaoNaBanca.Presidencia);
         string chave = Guid.NewGuid().ToString();
         object corpo = new { registros = new[] { Registro(participacao, Presente) } };
@@ -143,7 +148,7 @@ public sealed class RegistroDePresencaEndpointTests(CascadingFixture fixture, Ap
         await using AgendaPelaRotaDeTeste agenda = await CriarAsync(apis, fixture);
         await using MotivosDaFaltaDeTeste motivos = new(agenda.Cenario, agenda.Banca);
         Guid motivo = await motivos.IncluirAsync();
-        (Guid sessao, Guid participacao) = await SessaoIniciadaAsync(agenda, terminada: true);
+        (Guid sessao, Guid participacao, _) = await SessaoIniciadaAsync(agenda, terminada: true);
         string daUnidade = agenda.Conta;
         string daBanca = await EntrarNaBancaAsync(agenda, FuncaoNaBanca.Presidencia);
         using HttpResponseMessage falta = await RegistrarAsync(agenda, sessao, "\"1\"", Registro(participacao, Falta, motivo));
@@ -153,9 +158,7 @@ public sealed class RegistroDePresencaEndpointTests(CascadingFixture fixture, Ap
         await ConferirRemarcacaoImpedidaAsync(agenda, sessao);
         agenda.VoltarA(daBanca);
         await CorrigirFaltaParaPresencaAsync(agenda, sessao, participacao);
-        agenda.VoltarA(daUnidade);
-        using HttpResponseMessage remarcada = await RemarcarAsync(agenda, sessao, "\"3\"", "Motivo fictício.");
-        await ConferirGravadaAsync(remarcada, sessao, versao: 4);
+        await ConferirRemarcacaoAceitaAsync(agenda, sessao, daUnidade);
     }
 
     [Fact(DisplayName = "A falta espera a tolerância que valia quando a sessão foi marcada; a presença é aceita desde o início")]
@@ -165,7 +168,7 @@ public sealed class RegistroDePresencaEndpointTests(CascadingFixture fixture, Ap
         await using MotivosDaFaltaDeTeste motivos = new(agenda.Cenario, agenda.Banca);
         Guid motivo = await motivos.IncluirAsync();
         await InformarToleranciaAsync(agenda, minutos: 30);
-        (Guid sessao, Guid participacao) = await SessaoIniciadaAsync(agenda);
+        (Guid sessao, Guid participacao, _) = await SessaoIniciadaAsync(agenda);
         await EntrarNaBancaAsync(agenda, FuncaoNaBanca.Presidencia);
 
         using HttpResponseMessage falta = await RegistrarAsync(agenda, sessao, "\"1\"", Registro(participacao, Falta, motivo));
@@ -180,7 +183,7 @@ public sealed class RegistroDePresencaEndpointTests(CascadingFixture fixture, Ap
     public async Task Registrar_SessaoAntesDoDiaPermitido_SoCorrige()
     {
         await using AgendaPelaRotaDeTeste agenda = await CriarAsync(apis, fixture);
-        (Guid sessao, Guid participacao) = await SessaoIniciadaAsync(agenda);
+        (Guid sessao, Guid participacao, _) = await SessaoIniciadaAsync(agenda);
         await EntrarNaBancaAsync(agenda, FuncaoNaBanca.Presidencia);
 
         await ConferirRegistroNovoRecusadoAsync(agenda, sessao, participacao);
@@ -210,20 +213,21 @@ public sealed class RegistroDePresencaEndpointTests(CascadingFixture fixture, Ap
     }
 
     /// <summary>A unidade marca a sessão, com uma pessoa, e continua a ser quem faz os pedidos.</summary>
-    private static async Task<(Guid Sessao, Guid Participacao)> SessaoMarcadaAsync(AgendaPelaRotaDeTeste agenda)
+    private static async Task<(Guid Sessao, Guid Participacao, Guid Inscricao)> SessaoMarcadaAsync(AgendaPelaRotaDeTeste agenda)
     {
         await agenda.ConcederAsync(PermissaoSelecao.SessoesDaBancaAgendar, PermissaoSelecao.BancasIndicar);
-        Guid sessao = await agenda.AgendarAsync((await agenda.NovaConvocacaoAsync()).Id);
+        ConvocacaoDaChamada convocacao = await agenda.NovaConvocacaoAsync();
+        Guid sessao = await agenda.AgendarAsync(convocacao.Id);
         Guid participacao = await agenda.Cenario.Contexto.ParticipantesDaSessao.AsNoTracking()
             .Where(participante => participante.SessaoId == sessao).Select(participante => participante.Id).SingleAsync();
-        return (sessao, participacao);
+        return (sessao, participacao, convocacao.InscricaoId);
     }
 
-    private static async Task<(Guid Sessao, Guid Participacao)> SessaoIniciadaAsync(AgendaPelaRotaDeTeste agenda, bool terminada = false)
+    private static async Task<(Guid Sessao, Guid Participacao, Guid Inscricao)> SessaoIniciadaAsync(AgendaPelaRotaDeTeste agenda, bool terminada = false)
     {
-        (Guid sessao, Guid participacao) = await SessaoMarcadaAsync(agenda);
+        (Guid sessao, Guid participacao, Guid inscricao) = await SessaoMarcadaAsync(agenda);
         await AgendaDasBancasNoBancoDeTeste.ComecarAsync(agenda.Cenario.Contexto, sessao, terminada);
-        return (sessao, participacao);
+        return (sessao, participacao, inscricao);
     }
 
     /// <summary>Outra pessoa, com o perfil de quem analisa os convocados e a função informada, passa a fazer os pedidos.</summary>
@@ -312,7 +316,15 @@ public sealed class RegistroDePresencaEndpointTests(CascadingFixture fixture, Ap
         (gravada.GetProperty("id").GetGuid(), gravada.GetProperty("versaoDaSessao").GetInt32()).Should().Be((sessao, versao));
     }
 
-    private static async Task ConferirFaltaCorrigidaAsync(AgendaPelaRotaDeTeste agenda, Guid motivo)
+    private static async Task ConferirPresencaAsync(AgendaPelaRotaDeTeste agenda, Guid inscricao)
+    {
+        JsonElement presente = (await SessaoAsync(agenda)).GetProperty("participantes")[0].GetProperty("presenca");
+        presente.GetProperty("situacao").GetProperty("codigo").GetString().Should().Be(Presente);
+        presente.TryGetProperty("motivo", out _).Should().BeFalse();
+        ConferirAcessosDaInscricao(agenda, inscricao, 1);
+    }
+
+    private static async Task ConferirFaltaCorrigidaAsync(AgendaPelaRotaDeTeste agenda, Guid motivo, Guid inscricao)
     {
         JsonElement lida = await SessaoAsync(agenda);
         lida.GetProperty("registrarPresenca").GetProperty("permitida").GetBoolean().Should().BeTrue();
@@ -322,18 +334,48 @@ public sealed class RegistroDePresencaEndpointTests(CascadingFixture fixture, Ap
         (presenca.GetProperty("motivo").GetProperty("id").GetGuid(), presenca.GetProperty("motivo").GetProperty("descricao").GetString())
             .Should().Be((motivo, MotivosDaFaltaDeTeste.Descricao));
         presenca.GetProperty("corrigida").GetBoolean().Should().BeTrue();
-        agenda.Registros.Where(static registro => registro.ResourceTipo == ResourceTiposSelecao.Inscricao).Should().ContainSingle()
-            .Which.Permissao.Should().Be(PermissaoSelecao.SessoesDaBancaRegistrarPresenca.Codigo);
+        ConferirAcessosDaInscricao(agenda, inscricao, 2);
+    }
+
+    private static void ConferirAcessosDaInscricao(AgendaPelaRotaDeTeste agenda, Guid inscricao, int quantidade)
+    {
+        RegistroDecisaoAcesso[] registros = agenda.Registros.Where(static registro => registro.ResourceTipo == ResourceTiposSelecao.Inscricao).ToArray();
+        registros.Should().HaveCount(quantidade);
+        foreach (RegistroDecisaoAcesso registro in registros)
+        {
+            registro.ResourceId.Should().Be(inscricao);
+            registro.Permissao.Should().Be(PermissaoSelecao.SessoesDaBancaRegistrarPresenca.Codigo);
+        }
     }
 
     // O registro corrigido continua no banco, e a justificativa não se lê nele.
-    private static async Task ConferirHistoricoAsync(AgendaPelaRotaDeTeste agenda, Guid participacao)
+    private static async Task ConferirHistoricoAsync(AgendaPelaRotaDeTeste agenda, Guid participacao, Guid motivo)
     {
         List<PresencaNaSessao> registros = await agenda.Cenario.Contexto.PresencasNaSessao.AsNoTracking()
             .Where(registro => registro.ParticipacaoId == participacao).OrderBy(registro => registro.Numero).ToListAsync();
-        registros.Select(static registro => registro.Situacao).Should().Equal(SituacaoDaPresenca.Presente, SituacaoDaPresenca.Falta);
+        registros.Select(static registro => registro.Numero).Should().Equal(1, 2);
+        foreach (PresencaNaSessao registro in registros)
+        {
+            registro.SituacaoCifrada.Should().NotBeEmpty();
+            registro.SituacaoHmac.Should().NotBeEmpty();
+            string bytes = Encoding.UTF8.GetString(registro.SituacaoCifrada);
+            bytes.Should().NotContain(Presente).And.NotContain(Falta).And.NotContain(motivo.ToString());
+        }
+        await ConferirSituacoesDoHistoricoAsync(agenda, registros, motivo);
         registros[0].Justificativa.Should().BeNull();
         Encoding.UTF8.GetString(registros[1].Justificativa!.ParaBytes()).Should().NotContain("Registro feito");
+    }
+
+    private static async Task ConferirSituacoesDoHistoricoAsync(
+        AgendaPelaRotaDeTeste agenda, List<PresencaNaSessao> registros, Guid motivo)
+    {
+        await using AsyncServiceScope escopo = agenda.Servicos.CreateAsyncScope();
+        SituacaoGuardadaDaPresenca guarda = new(escopo.ServiceProvider.GetRequiredService<IUniPlusEncryptionService>(),
+            escopo.ServiceProvider.GetRequiredService<IUniPlusBlindIndexService>());
+        foreach (PresencaNaSessao registro in registros)
+            await guarda.RestaurarAsync(registro, CancellationToken.None);
+        (registros[0].Situacao, registros[0].MotivoId).Should().Be((SituacaoDaPresenca.Presente, (Guid?)null));
+        (registros[1].Situacao, registros[1].MotivoId).Should().Be((SituacaoDaPresenca.Falta, (Guid?)motivo));
     }
 
     private static async Task ConferirQueNaoGravaNemVeAsync(AgendaPelaRotaDeTeste agenda, Guid sessao, Guid participacao)
@@ -342,6 +384,13 @@ public sealed class RegistroDePresencaEndpointTests(CascadingFixture fixture, Ap
 
         await DisputaPelaRotaDeTeste.ConferirRecusaAsync(gravacao, HttpStatusCode.NotFound, "uniplus.selecao.processo_seletivo.nao_encontrado");
         (await SessaoAsync(agenda)).GetRawText().Should().NotContainEquivalentOf("presenca").And.NotContain(Presente);
+    }
+
+    private static async Task ConferirRemarcacaoAceitaAsync(AgendaPelaRotaDeTeste agenda, Guid sessao, string daUnidade)
+    {
+        agenda.VoltarA(daUnidade);
+        using HttpResponseMessage remarcada = await RemarcarAsync(agenda, sessao, "\"3\"", "Motivo fictício.");
+        await ConferirGravadaAsync(remarcada, sessao, versao: 4);
     }
 
     private static async Task ConferirRemarcacaoImpedidaAsync(AgendaPelaRotaDeTeste agenda, Guid sessao)

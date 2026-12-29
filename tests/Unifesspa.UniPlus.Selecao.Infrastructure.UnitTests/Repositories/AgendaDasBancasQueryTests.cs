@@ -29,10 +29,10 @@ public sealed class AgendaDasBancasQueryTests : IDisposable
         string sql = Agenda().Presencas(Guid.CreateVersion7(), [Guid.CreateVersion7()]).ToQueryString();
 
         sql.Should().Contain("LEFT JOIN").And.Contain("max(").And.Contain("sessao_id = @");
-        sql.Should().MatchRegex(@"\w+\.numero_da_alteracao = \w+\.numero_da_ultima_alteracao").And.MatchRegex(@"\w+\.numero > \w+\.numero");
+        sql.Should().MatchRegex(@"\w+\.numero_da_remarcacao = \w+\.numero_da_remarcacao").And.MatchRegex(@"\w+\.numero > \w+\.numero");
     }
 
-    [Fact(DisplayName = "O voto e o parecer que valem vêm só como existência, sem trazer conteúdo cifrado")]
+    [Fact(DisplayName = "O voto e o parecer que valem vêm só como existência")]
     public void Presencas_DaSessao_TraduzOVotoEOParecerVigentes()
     {
         string sql = Agenda().Presencas(Guid.CreateVersion7(), [Guid.CreateVersion7()]).ToQueryString();
@@ -42,28 +42,28 @@ public sealed class AgendaDasBancasQueryTests : IDisposable
     }
 
     [Fact]
-    public void FaltasDaAvaliacao_ConsultaAoBanco_TraduzOFiltroPelaAvaliacaoEPelaSituacao() =>
+    public void FaltasDaAvaliacao_ConsultaAoBanco_TrazRegistrosDaAvaliacao() =>
         Agenda().FaltasDaAvaliacao(Guid.CreateVersion7()).ToQueryString().Should()
-            .Contain("situacao = 'FALTA'").And.Contain("avaliacao_id = @").And.Contain("numero_da_ultima_alteracao");
+            .Contain("situacao_cifrada").And.Contain("avaliacao_id = @").And.Contain("numero_da_remarcacao");
 
-    [Fact(DisplayName = "O que decide a remarcação vem das participações vigentes da sessão, sem trazer conteúdo cifrado")]
+    [Fact(DisplayName = "O que decide a remarcação vem das participações vigentes da sessão")]
     public void RegistrosDaSessao_TraduzOQueDecideARemarcacao()
     {
         string sql = Agenda().RegistrosDaSessao(Guid.CreateVersion7()).ToQueryString();
 
-        sql.Should().Contain("sessao_id = @").And.Contain("participacao_anterior_id").And.Contain("numero_da_ultima_alteracao");
+        sql.Should().Contain("sessao_id = @").And.Contain("participacao_anterior_id").And.Contain("numero_da_remarcacao");
         sql.Should().Contain("selecao.votos_da_avaliacao").And.Contain("parecer_vigente_id IS NOT NULL");
-        sql.Should().NotContain("cifrad").And.NotContain("conteudo").And.NotContain("motivo_id");
+        sql.Should().Contain("situacao_cifrada").And.Contain("situacao_hmac").And.NotContain("motivo_id");
     }
 
     [Fact]
     public void RegistrosDasParticipacoes_TraduzOFiltroPelasParticipacoes() =>
         Agenda().RegistrosDasParticipacoes([Guid.CreateVersion7()]).ToQueryString().Should()
-            .Contain("= ANY (").And.Contain("numero_da_ultima_alteracao").And.NotContain("cifrad");
+            .Contain("= ANY (").And.Contain("numero_da_remarcacao").And.Contain("situacao_cifrada");
 
     public void Dispose() => _contexto.Dispose();
 
-    private AgendaDasBancasRepository Agenda() => new(_contexto, Options.Create(new TravaDoProcessoOptions()));
+    private AgendaDasBancasRepository Agenda() => new(_contexto, Options.Create(new TravaDoProcessoOptions()), ProtecaoDaAgendaDeTeste.Cifra, ProtecaoDaAgendaDeTeste.Indice);
 
     private sealed class Contexto(DbContextOptions<Contexto> options) : UniPlusDbContext(options)
     {

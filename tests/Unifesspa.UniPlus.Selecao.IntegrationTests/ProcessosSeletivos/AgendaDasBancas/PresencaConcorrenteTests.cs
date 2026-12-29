@@ -95,7 +95,10 @@ public sealed class PresencaConcorrenteTests(ProcessoSeletivoDbFixture fixture) 
             transacao => PresenteAsync(transacao, cenario, sessao, pessoa));
 
         ConferirRecusas(segundo, (null, SessaoDaBancaErrorCodes.PrecondicaoFalhou));
-        (await RegistrosAsync(cenario, pessoa)).Should().ContainSingle().Which.Situacao.Should().Be(SituacaoDaPresenca.Presente);
+        (await RegistrosAsync(cenario, pessoa)).Should().ContainSingle();
+        IReadOnlyList<PresencaDaParticipacao> lidas = await ComandosDaAgendaNaTransacao.Repositorio(cenario.Contexto)
+            .ListarPresencasAsync(sessao, [pessoa.ParticipacaoAnteriorId!.Value], CancellationToken.None);
+        lidas.Should().ContainSingle().Which.Vigente!.Situacao.Should().Be(SituacaoDaPresenca.Presente);
     }
 
     [Fact(DisplayName = "A designação revogada enquanto o registro espera recusa sem gravar nada")]
