@@ -39,6 +39,19 @@ public sealed class MotivoNoDocumentoDefinitivoTests
         resultado.Value!.Dados.Inscricoes.Single(i => i.InscricaoId == anterior.Parecer.InscricaoId).Motivo!.ItensDescumpridos.Should().Equal("3.1");
     }
 
+    [Fact(DisplayName = "Parecer preliminar não usado não altera o resumo")]
+    public async Task LerAsync_ParecerPreliminarNaoUsado_MantemResumo()
+    {
+        CenarioDosMotivosDoPreliminar c = await CenarioDosMotivosDoPreliminar.CriarAsync();
+        CalculoDaClassificacao definitivo = Definitivo(c);
+        ParecerVigenteDaClassificacao proprio = c.Dados.ParecerAnterior(definitivo, CenarioDoParecerDaClassificacao.Eliminada, ["3.1"]);
+        Preparar(c, c.Dados.ParecerAnterior(c.Dados.Calculo, CenarioDoParecerDaClassificacao.Eliminada, ["2.1"]), proprio);
+        Result<DadosLidosDoDocumento> primeiro = await c.Leitura(definitivo).LerAsync(c.Item, definitivo, CancellationToken.None);
+        Preparar(c, c.Dados.ParecerAnterior(c.Dados.Calculo, CenarioDoParecerDaClassificacao.Eliminada, ["2.2"]), proprio);
+        Result<DadosLidosDoDocumento> segundo = await c.Leitura(definitivo).LerAsync(c.Item, definitivo, CancellationToken.None);
+        segundo.Value!.ResumoSemAssinantes.Should().Be(primeiro.Value!.ResumoSemAssinantes);
+    }
+
     [Fact(DisplayName = "A falha de leitura do preliminar é devolvida")]
     public async Task LerAsync_PreliminarIlegivel_DevolveFalha()
     {

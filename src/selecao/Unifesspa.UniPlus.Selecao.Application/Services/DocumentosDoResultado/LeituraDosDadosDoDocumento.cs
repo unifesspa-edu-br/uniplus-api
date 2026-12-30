@@ -56,13 +56,13 @@ public sealed class LeituraDosDadosDoDocumento(
         IReadOnlyDictionary<Guid, ParecerVigenteDaClassificacao> vigentes = await pareceres
             .ObterVigentesAsync(item, ids, cancellationToken).ConfigureAwait(false);
         IReadOnlyDictionary<Guid, ParecerDaClassificacao> validos = PareceresQueValem.Para(calculo, vigentes.Values);
-        Result<Dictionary<Guid, EliminacaoPorParecer>> eliminadas = await MotivosAsync(item, calculo, versao, validos.Values, cancellationToken).ConfigureAwait(false);
+        Result<MotivosDoDocumento> eliminadas = await MotivosAsync(item, calculo, versao, validos.Values, cancellationToken).ConfigureAwait(false);
         if (eliminadas.IsFailure) { return Result<DadosLidosDoDocumento>.Failure(eliminadas.Error!); }
-        InscricaoNoDocumento[] lidas = await InscricoesAsync(item.ProcessoSeletivoId, ids, eliminadas.Value!, cancellationToken).ConfigureAwait(false);
+        InscricaoNoDocumento[] lidas = await InscricoesAsync(item.ProcessoSeletivoId, ids, eliminadas.Value!.Motivos, cancellationToken).ConfigureAwait(false);
         IReadOnlyList<NomeGravado> gravados = formaDoNome is SemNome ? [] : await nomes.LerGravadosAsync(ids, cancellationToken).ConfigureAwait(false);
         return Result<DadosLidosDoDocumento>.Success(new(
             new(calculo, versao.Configuracao.Vagas, versao.Configuracao.Avaliacao, formaDoNome, lidas),
-            ResumoDoDocumento.SemAssinantes(calculo, [.. validos.Values.Select(static parecer => parecer.Id)], formaDoNome, gravados),
+            ResumoDoDocumento.SemAssinantes(calculo, [.. validos.Values.Select(static parecer => parecer.Id)], formaDoNome, gravados, eliminadas.Value!.Origem),
             gravados, Resultado(versao, calculo.ItemDoEdital), CasasDaNota(versao.Configuracao)));
     }
 
@@ -70,18 +70,23 @@ public sealed class LeituraDosDadosDoDocumento(
         FormaDoNomePublico.De(configuracao.DivulgacaoETaxa.ConfiguracaoDivulgacao, configuracao.RegraDoNomeAbreviado);
 
     // Só o parecer de quem foi eliminado em todos os cursos leva o motivo e os itens do edital ao documento.
-    private async Task<Result<Dictionary<Guid, EliminacaoPorParecer>>> MotivosAsync(
+    private async Task<Result<MotivosDoDocumento>> MotivosAsync(
         OcorrenciaDoItemDoEdital item, CalculoDaClassificacao calculo, ConfiguracaoVigente versao,
         IEnumerable<ParecerDaClassificacao> validos, CancellationToken cancellationToken)
     {
         ParecerDaClassificacao[] desfavoraveis = [.. validos.Where(static parecer => parecer.Sentido == SentidoDoMotivo.Desfavoravel)];
         Dictionary<Guid, EliminacaoPorParecer> proprios = new(await motivos.LerAsync(item, versao.NumeroDaVersao, desfavoraveis, cancellationToken).ConfigureAwait(false));
-        if (Resultado(versao, item.ItemDoEdital).Papel != PapelDaPublicacaoPrevista.Definitivo) { return Result<Dictionary<Guid, EliminacaoPorParecer>>.Success(proprios); }
+        if (Resultado(versao, item.ItemDoEdital).Papel != PapelDaPublicacaoPrevista.Definitivo) { return Result<MotivosDoDocumento>.Success(new(proprios, null)); }
         Result<MotivosRepetidos> repetidos = await anteriores.LerAsync(item, calculo, versao, cancellationToken).ConfigureAwait(false);
-        if (repetidos.IsFailure) { return Result<Dictionary<Guid, EliminacaoPorParecer>>.Failure(repetidos.Error!); }
-        foreach ((Guid id, MotivoRepetido motivo) in repetidos.Value!.Inscricoes) { proprios.TryAdd(id, motivo.EliminacaoPorParecer); }
-        return Result<Dictionary<Guid, EliminacaoPorParecer>>.Success(proprios);
+        if (repetidos.IsFailure) { return Result<MotivosDoDocumento>.Failure(repetidos.Error!); }
+        List<Guid> usados = [];
+        foreach ((Guid id, MotivoRepetido motivo) in repetidos.Value!.Inscricoes)
+            if (proprios.TryAdd(id, motivo.EliminacaoPorParecer)) { usados.Add(motivo.ParecerId); }
+        OrigemDosMotivosDoPreliminar? origem = usados.Count == 0 ? null : new(repetidos.Value.VersaoConfiguracaoId!.Value, usados);
+        return Result<MotivosDoDocumento>.Success(new(proprios, origem));
     }
+
+    private sealed record MotivosDoDocumento(Dictionary<Guid, EliminacaoPorParecer> Motivos, OrigemDosMotivosDoPreliminar? Origem);
 
     private async Task<InscricaoNoDocumento[]> InscricoesAsync(
         Guid processoId, Guid[] ids, IReadOnlyDictionary<Guid, EliminacaoPorParecer> eliminadas, CancellationToken cancellationToken)
