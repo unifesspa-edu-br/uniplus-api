@@ -4,6 +4,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProdutosPrevistos;
+using Unifesspa.UniPlus.Selecao.Application.Services.MotivoDaEliminacao;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -76,13 +77,8 @@ public sealed class LeituraDosDadosDoDocumento(
         LugarDaDecisao? lugar = LugarDaDecisao.DoItemDoEdital(item.ItemDoEdital);
         MotivoDeDecisaoDoProcesso[] doItem = [.. publicados.Where(motivo => motivo.Tipo == TipoMotivoDeDecisao.Classificacao && motivo.Lugar == lugar)];
         return validos.Where(static parecer => parecer.Sentido == SentidoDoMotivo.Desfavoravel)
-            .ToDictionary(static parecer => parecer.InscricaoId, parecer => Motivo(parecer, doItem));
+            .ToDictionary(static parecer => parecer.InscricaoId, parecer => TextoDoMotivo.De(parecer, doItem));
     }
-
-    private static EliminacaoPorParecer Motivo(ParecerDaClassificacao parecer, MotivoDeDecisaoDoProcesso[] doItem) => new(
-        doItem.FirstOrDefault(motivo => motivo.MotivoDeDecisaoOrigemId == parecer.MotivoId)?.Descricao
-            ?? throw new InvalidOperationException("O motivo de um parecer não está na versão publicada que o cálculo usou."),
-        [.. parecer.ItensDescumpridos.OrderBy(static descumprido => descumprido.Ordem).Select(static descumprido => descumprido.Item)]);
 
     private async Task<InscricaoNoDocumento[]> InscricoesAsync(
         Guid processoId, Guid[] ids, IReadOnlyDictionary<Guid, EliminacaoPorParecer> eliminadas, CancellationToken cancellationToken)
