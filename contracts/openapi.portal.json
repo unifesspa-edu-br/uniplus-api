@@ -280,7 +280,8 @@
           "tipo",
           "descricao",
           "documentoUrl",
-          "documentos"
+          "documentos",
+          "papel"
         ],
         "type": "object",
         "properties": {
@@ -327,6 +328,17 @@
               "$ref": "#/components/schemas/DocumentoDoEventoResponse"
             }
           },
+          "papel": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Papel do resultado, ou nulo quando a publica\u00E7\u00E3o n\u00E3o possui papel.",
+                "$ref": "#/components/schemas/PapelDaPublicacaoResponse"
+              }
+            ]
+          },
           "corrigidaPor": {
             "oneOf": [
               {
@@ -357,6 +369,21 @@
           "errata"
         ],
         "type": "string"
+      },
+      "PapelDaPublicacaoResponse": {
+        "required": [
+          "codigo",
+          "rotulo"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "string"
+          },
+          "rotulo": {
+            "type": "string"
+          }
+        }
       },
       "PapelDoDocumento": {
         "enum": [

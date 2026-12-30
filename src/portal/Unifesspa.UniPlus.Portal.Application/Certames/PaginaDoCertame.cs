@@ -58,6 +58,8 @@ public sealed record EventoDaLinhaDoTempo(
     Uri? DocumentoUrl,
     IReadOnlyList<DocumentoDoEvento> Documentos)
 {
+    public PapelDaPublicacao? Papel { get; init; }
+
     public CorrecaoDoEvento? CorrigidaPor { get; init; }
 
     public SubstituicaoDoEvento? SubstituidaPor { get; init; }
@@ -105,3 +107,6 @@ public sealed record DocumentoDoEvento(
 /// <param name="Codigo">Código do tipo do ato.</param>
 /// <param name="Nome">Nome do tipo copiado no registro do ato, ou o código quando o ato não o tem.</param>
 public sealed record TipoDoEvento(string Codigo, string Nome);
+
+/// <summary>Código e rótulo do papel da publicação.</summary>
+public sealed record PapelDaPublicacao(string Codigo, string Rotulo);

@@ -34,6 +34,8 @@ public sealed record CertameDaOrigem(
     IReadOnlyDictionary<Guid, IReadOnlyList<DocumentoDoEvento>> DocumentosPorAto,
     SituacaoDaInscricao Situacao)
 {
+    public IReadOnlyDictionary<Guid, PapelDaPublicacao?> PapeisPorAto { get; init; } = new Dictionary<Guid, PapelDaPublicacao?>();
+
     public IReadOnlyDictionary<Guid, RelacoesDoAto> RelacoesPorAto { get; init; } = new Dictionary<Guid, RelacoesDoAto>();
 }
 

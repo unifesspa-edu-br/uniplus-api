@@ -17,7 +17,7 @@ using Unifesspa.UniPlus.Portal.Application.Certames.Origens;
     "Performance",
     "CA1515:Consider making public types internal",
     Justification = "xUnit IClassFixture<T> exige tipo de teste público.")]
-public sealed class CertamePublicoEndpointTests : IClassFixture<PortalComOrigensSimuladasApiFactory>
+public sealed partial class CertamePublicoEndpointTests : IClassFixture<PortalComOrigensSimuladasApiFactory>
 {
     private const string Identificador = "medicina-2027";
     private const string Rota = "/api/portal/certames/" + Identificador;
@@ -72,6 +72,45 @@ public sealed class CertamePublicoEndpointTests : IClassFixture<PortalComOrigens
         linha.Select(evento => evento.GetProperty("id").GetGuid()).Should().Equal(ResultadoId, AvisoId, CriadorId);
         ConferirEventoDoEditalDeAbertura(linha[2]);
         linha[0].GetProperty("documentoUrl").ValueKind.Should().Be(JsonValueKind.Null, "só o ato criador tem documento no acervo");
+    }
+
+    [Fact]
+    public async Task Publicado_AvisoDaLinhaDoTempo_ExibePapelNuloEPreservaIdentidade()
+    {
+        ServirCertameComAtosEmOrdemDaOrigem();
+        using HttpClient client = _factory.CreateClient();
+        using HttpResponseMessage resposta = await client.GetAsync(new Uri(Rota, UriKind.Relative));
+        using JsonDocument corpo = await LerAsync(resposta);
+        JsonElement aviso = EventosDaLinhaDoTempo(corpo.RootElement).Single(evento => evento.GetProperty("id").GetGuid() == AvisoId);
+        aviso.GetProperty("papel").ValueKind.Should().Be(JsonValueKind.Null);
+        aviso.GetProperty("tipo").GetProperty("codigo").GetString().Should().Be("AVISO");
+        aviso.GetRawText().Should().NotContainEquivalentOf("assinante");
+    }
+
+    [Fact]
+    public async Task Publicado_ResultadosECorrecao_ExibePapeisPeloIdentificador()
+    {
+        Guid definitivoId = Guid.Parse("0199a000-0000-7000-8000-00000000000d");
+        Guid correcaoId = Guid.Parse("0199a000-0000-7000-8000-00000000000e");
+        ServirResultadosComPapeis(definitivoId, correcaoId);
+        using HttpClient client = _factory.CreateClient();
+        using HttpResponseMessage resposta = await client.GetAsync(new Uri(Rota, UriKind.Relative));
+        using JsonDocument corpo = await LerAsync(resposta);
+        JsonElement[] linha = EventosDaLinhaDoTempo(corpo.RootElement);
+        ConferirPapel(linha, ResultadoId, "PRELIMINAR", "Preliminar");
+        ConferirPapel(linha, definitivoId, "DEFINITIVO", "Definitivo");
+        ConferirPapel(linha, correcaoId, "PRELIMINAR", "Preliminar");
+        linha.Single(evento => evento.GetProperty("id").GetGuid() == ResultadoId)
+            .GetProperty("corrigidaPor").GetProperty("atoId").GetGuid().Should().Be(correcaoId);
+    }
+
+    private static void ConferirPapel(JsonElement[] linha, Guid id, string codigo, string rotulo)
+    {
+        JsonElement evento = linha.Single(item => item.GetProperty("id").GetGuid() == id);
+        evento.GetProperty("titulo").GetString().Should().Be("Resultado nº 1");
+        evento.GetProperty("papel").GetProperty("codigo").GetString().Should().Be(codigo);
+        evento.GetProperty("papel").GetProperty("rotulo").GetString().Should().Be(rotulo);
+        evento.GetRawText().Should().NotContainEquivalentOf("assinante");
     }
 
     [Fact(DisplayName = "Ato sem nome do tipo copiado: título e tipo caem para o código")]
@@ -220,22 +259,54 @@ public sealed class CertamePublicoEndpointTests : IClassFixture<PortalComOrigens
         segunda.Headers.ETag.Should().Be(selo);
     }
 
+    [Fact]
+    public async Task PapelAlterado_MudaSeloEPermiteRevalidacao()
+    {
+        ServirCertameComAtosEmOrdemDaOrigem();
+        using HttpClient client = _factory.CreateClient();
+        using HttpResponseMessage antes = await client.GetAsync(new Uri(Rota, UriKind.Relative));
+        EntityTagHeaderValue seloAnterior = antes.Headers.ETag!;
+        AlterarPapelDoResultado();
+        using HttpResponseMessage depois = await ConsultarComSelo(client, seloAnterior);
+        depois.StatusCode.Should().Be(HttpStatusCode.OK);
+        depois.Headers.ETag.Should().NotBe(seloAnterior);
+        using HttpResponseMessage revalidada = await ConsultarComSelo(client, depois.Headers.ETag!);
+        revalidada.StatusCode.Should().Be(HttpStatusCode.NotModified);
+    }
+
+    private void AlterarPapelDoResultado()
+    {
+        CertameDaOrigem certame = ((ConsultaDoCertame.Encontrado)_factory.Contrato.Resposta).Certame;
+        Dictionary<Guid, PapelDaPublicacao?> papeis = new(certame.PapeisPorAto)
+        {
+            [ResultadoId] = new PapelDaPublicacao("DEFINITIVO", "Definitivo"),
+        };
+        _factory.Contrato.Resposta = new ConsultaDoCertame.Encontrado(certame with { PapeisPorAto = papeis });
+    }
+
+    private static async Task<HttpResponseMessage> ConsultarComSelo(HttpClient client, EntityTagHeaderValue selo)
+    {
+        using HttpRequestMessage pedido = new(HttpMethod.Get, new Uri(Rota, UriKind.Relative));
+        pedido.Headers.IfNoneMatch.Add(selo);
+        return await client.SendAsync(pedido);
+    }
+
     [Fact(DisplayName = "Ato novo em Publicações muda o selo, embora o selo de Seleção não mude")]
     public async Task AtoNovo_MudaOSelo()
     {
-        ServirCertame();
+        ServirCertameComAtosEmOrdemDaOrigem();
         _factory.Registro.Resposta = new LeituraDosAtos([AtoCriador()], Falha: null);
 
         using HttpClient client = _factory.CreateClient();
         using HttpResponseMessage antes = await client.GetAsync(new Uri(Rota, UriKind.Relative));
+        antes.Headers.ETag.Should().NotBeNull();
         EntityTagHeaderValue seloAntes = antes.Headers.ETag!;
 
         _factory.Registro.Resposta = new LeituraDosAtos(AtosEmOrdemDaOrigem(), Falha: null);
-        using HttpRequestMessage condicional = new(HttpMethod.Get, new Uri(Rota, UriKind.Relative));
-        condicional.Headers.IfNoneMatch.Add(seloAntes);
-        using HttpResponseMessage depois = await client.SendAsync(condicional);
+        using HttpResponseMessage depois = await ConsultarComSelo(client, seloAntes);
 
         depois.StatusCode.Should().Be(HttpStatusCode.OK);
+        depois.Headers.ETag.Should().NotBeNull();
         depois.Headers.ETag.Should().NotBe(seloAntes);
     }
 
@@ -267,9 +338,46 @@ public sealed class CertamePublicoEndpointTests : IClassFixture<PortalComOrigens
         resposta.StatusCode.Should().Be(HttpStatusCode.NotAcceptable);
     }
 
+    [Fact]
+    public async Task LinhaDoTempo_SemPapel_ConservaAtosEPermiteCache()
+    {
+        ServirCertameComAtosEmOrdemDaOrigem();
+        using HttpClient client = _factory.CreateClient();
+        using HttpResponseMessage completa = await client.GetAsync(new Uri(Rota, UriKind.Relative));
+        EntityTagHeaderValue selo = completa.Headers.ETag!;
+        RemoverPapelDoResultado();
+        using HttpRequestMessage pedido = new(HttpMethod.Get, new Uri(Rota, UriKind.Relative));
+        pedido.Headers.IfNoneMatch.Add(selo);
+        using HttpResponseMessage resposta = await client.SendAsync(pedido);
+        resposta.StatusCode.Should().Be(HttpStatusCode.OK);
+        resposta.Headers.ETag.Should().NotBeNull();
+        using JsonDocument corpo = await LerAsync(resposta);
+        EventosDaLinhaDoTempo(corpo.RootElement).Select(item => item.GetProperty("id").GetGuid()).Should().Equal(ResultadoId, AvisoId, CriadorId);
+        EventosDaLinhaDoTempo(corpo.RootElement).Single(item => item.GetProperty("id").GetGuid() == ResultadoId).GetProperty("papel").ValueKind.Should().Be(JsonValueKind.Null);
+    }
+
+    private void RemoverPapelDoResultado()
+    {
+        CertameDaOrigem certame = ((ConsultaDoCertame.Encontrado)_factory.Contrato.Resposta).Certame;
+        _factory.Contrato.Resposta = new ConsultaDoCertame.Encontrado(certame with
+        {
+            PapeisPorAto = new Dictionary<Guid, PapelDaPublicacao?> { [CriadorId] = null, [AvisoId] = null },
+        });
+    }
+
     private void ServirCertameComAtosEmOrdemDaOrigem()
     {
         ServirCertame();
+        CertameDaOrigem certame = ((ConsultaDoCertame.Encontrado)_factory.Contrato.Resposta).Certame;
+        _factory.Contrato.Resposta = new ConsultaDoCertame.Encontrado(certame with
+        {
+            PapeisPorAto = new Dictionary<Guid, PapelDaPublicacao?>
+            {
+                [CriadorId] = null,
+                [AvisoId] = null,
+                [ResultadoId] = new PapelDaPublicacao("PRELIMINAR", "Preliminar"),
+            },
+        });
         _factory.Registro.Resposta = new LeituraDosAtos(AtosEmOrdemDaOrigem(), Falha: null);
     }
 

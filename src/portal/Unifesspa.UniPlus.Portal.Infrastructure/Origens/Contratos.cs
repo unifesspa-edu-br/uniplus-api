@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Portal.Infrastructure.Origens;
 
+using System.Text.Json;
 using System.Text.Json.Serialization;
 
 using Unifesspa.UniPlus.Portal.Application.Certames;
@@ -15,7 +16,10 @@ internal sealed record CertamePublicadoPayload(
     PeriodoDoCertamePayload? Periodo,
     DocumentoEditalDoCertamePayload? DocumentoEdital,
     SituacaoDoCertamePayload? Situacao,
-    IReadOnlyList<EditalPublicadoDoCertamePayload?>? EditaisPublicados = null);
+    IReadOnlyList<EditalPublicadoDoCertamePayload?>? EditaisPublicados = null,
+    IReadOnlyList<PapelDoAtoPayload?>? PapeisPorAto = null);
+
+internal sealed record PapelDoAtoPayload(Guid AtoId, JsonElement Papel);
 
 /// <summary>
 /// A situação como Seleção a devolve, com o código e o rótulo. A Portal lê só o código, e um código que ela

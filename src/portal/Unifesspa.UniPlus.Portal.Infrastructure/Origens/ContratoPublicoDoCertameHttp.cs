@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Portal.Infrastructure.Origens;
 
 using System.Net;
+using System.Text.Json;
 
 using Microsoft.Extensions.Logging;
 
@@ -90,22 +91,62 @@ internal sealed partial class ContratoPublicoDoCertameHttp : IContratoPublicoDoC
         return new ConsultaDoCertame.Indisponivel();
     }
 
-    private static CertameDaOrigem? CertameDaOrigemDe(CertamePublicadoPayload? certame) =>
+    private CertameDaOrigem? CertameDaOrigemDe(CertamePublicadoPayload? certame) =>
         certame is { Nome: { } nome, Situacao: { Valor: { } situacao } }
         && certame.ProcessoSeletivoId != Guid.Empty
         && certame.AtoCriadorId != Guid.Empty
         && !string.IsNullOrWhiteSpace(nome)
         && DadosPorAto(certame.EditaisPublicados) is { } dadosPorAto
-            ? new CertameDaOrigem(
-                certame.ProcessoSeletivoId,
-                certame.AtoCriadorId,
-                nome,
-                NumeroDoEdital(certame.Periodo),
-                DocumentoPublico(certame.DocumentoEdital?.UrlDownload),
-                dadosPorAto.Documentos,
-                situacao)
-            { RelacoesPorAto = dadosPorAto.Relacoes }
+            ? CriarCertame(certame, nome, situacao, dadosPorAto, LerPapeis(certame.PapeisPorAto))
             : null;
+
+    private static CertameDaOrigem CriarCertame(CertamePublicadoPayload certame, string nome, SituacaoDaInscricao situacao,
+        DadosDosAtos dados, Dictionary<Guid, PapelDaPublicacao?> papeis) =>
+        new(certame.ProcessoSeletivoId, certame.AtoCriadorId, nome, NumeroDoEdital(certame.Periodo),
+            DocumentoPublico(certame.DocumentoEdital?.UrlDownload), dados.Documentos, situacao)
+        { RelacoesPorAto = dados.Relacoes, PapeisPorAto = papeis };
+
+    private Dictionary<Guid, PapelDaPublicacao?> LerPapeis(IReadOnlyList<PapelDoAtoPayload?>? entradas)
+    {
+        Dictionary<Guid, PapelDaPublicacao?> papeis = [];
+        foreach (PapelDoAtoPayload? entrada in entradas ?? [])
+        {
+            AdicionarPapel(papeis, entrada);
+        }
+        return papeis;
+    }
+
+    private void AdicionarPapel(Dictionary<Guid, PapelDaPublicacao?> papeis, PapelDoAtoPayload? entrada)
+    {
+        if (entrada is null || entrada.AtoId == Guid.Empty)
+        {
+            LogPapelInvalido(_logger);
+            return;
+        }
+        if (!TentarLerPapel(entrada.Papel, out PapelDaPublicacao? papel) || !papeis.TryAdd(entrada.AtoId, papel))
+        {
+            papeis[entrada.AtoId] = null;
+            LogPapelInvalido(_logger);
+        }
+    }
+
+    private static bool TentarLerPapel(JsonElement valor, out PapelDaPublicacao? papel)
+    {
+        papel = null;
+        if (valor.ValueKind == JsonValueKind.Null)
+        {
+            return true;
+        }
+        if (valor.ValueKind != JsonValueKind.Object || !valor.TryGetProperty("codigo", out JsonElement codigo)
+            || !valor.TryGetProperty("rotulo", out JsonElement rotulo) || codigo.ValueKind != JsonValueKind.String
+            || rotulo.ValueKind != JsonValueKind.String || codigo.GetString() is not ("PRELIMINAR" or "DEFINITIVO")
+            || string.IsNullOrWhiteSpace(rotulo.GetString()))
+        {
+            return false;
+        }
+        papel = new PapelDaPublicacao(codigo.GetString()!, rotulo.GetString()!);
+        return true;
+    }
 
     private static string? NumeroDoEdital(PeriodoDoCertamePayload? periodo) =>
         string.IsNullOrWhiteSpace(periodo?.Numero) ? null : periodo.Numero;
@@ -196,6 +237,9 @@ internal sealed partial class ContratoPublicoDoCertameHttp : IContratoPublicoDoC
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Seleção respondeu {Status} à consulta do detalhe público do certame.")]
     private static partial void LogRespostaInesperada(ILogger logger, int status);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Seleção enviou papel de publicação inválido no detalhe público do certame.")]
+    private static partial void LogPapelInvalido(ILogger logger);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Seleção respondeu o detalhe público do certame sem os campos obrigatórios do contrato.")]
     private static partial void LogCorpoForaDoContrato(ILogger logger);
