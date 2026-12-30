@@ -13,7 +13,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </summary>
 public sealed class TermoAssinadoDaBanca : EntityBase, IArquivoEnviado
 {
-    public const long TamanhoMaximoBytes = 20 * 1024 * 1024;
+    public const long TamanhoMaximoBytes = LimiteDoTamanhoDoArquivo.TetoAbsolutoBytes;
 
     public Guid ProcessoSeletivoId { get; private set; }
 
@@ -39,11 +39,7 @@ public sealed class TermoAssinadoDaBanca : EntityBase, IArquivoEnviado
 
     public string ChaveDefinitivaPrevista => $"selecao/termos-da-banca/{ProcessoSeletivoId:D}/{Id:D}/confirmado.pdf";
 
-    /// <summary>
-    /// A chave a apagar quando o termo deixa de existir. A do arquivo enviado e ainda não verificado entra porque o verificador
-    /// pode gravar a cópia definitiva depois.
-    /// </summary>
-    public string? ChaveDefinitivaARemover => ObjectKeyConfirmado ?? (ETag is null ? null : ChaveDefinitivaPrevista);
+    public string? ChaveDefinitivaARemover => this.ObterChaveDefinitivaARemover();
 
     public string TipoDeMidia => FormatosDeArquivo.TipoDeMidia(FormatoDeArquivo.Pdf);
 

@@ -33,7 +33,7 @@ using ValueObjects;
 public sealed class DocumentoAPublicar : EntityBase, IArquivoEnviado
 {
     /// <summary>Tamanho máximo do arquivo. Valor fixo — sem critério de aceite pedindo configurabilidade.</summary>
-    public const long TamanhoMaximoBytes = 20 * 1024 * 1024;
+    public const long TamanhoMaximoBytes = LimiteDoTamanhoDoArquivo.TetoAbsolutoBytes;
 
     /// <summary>Tamanho máximo do nome do arquivo, com a extensão.</summary>
     public const int NomeArquivoMaxLength = NomeDeArquivoEnviado.TamanhoMaximo;
@@ -95,7 +95,7 @@ public sealed class DocumentoAPublicar : EntityBase, IArquivoEnviado
         ? $"{CaminhoDosAnexosDoResultado.Prefixo}{ProcessoSeletivoId:D}/{Id:D}/confirmado.{Extensao}"
         : $"selecao/documentos-a-publicar/{ProcessoSeletivoId:D}/{Id:D}/confirmado.{Extensao}";
 
-    public string? ChaveDefinitivaARemover => ObjectKeyConfirmado ?? (ETag is null ? null : ChaveDefinitivaPrevista);
+    public string? ChaveDefinitivaARemover => this.ObterChaveDefinitivaARemover();
 
     FormatoDeArquivo IArquivoEnviado.FormatoDoConteudo => FormatosDeDocumento.ParaFormatoDeArquivo(Formato);
     long IArquivoEnviado.TamanhoMaximoBytes => TamanhoMaximoBytes;
