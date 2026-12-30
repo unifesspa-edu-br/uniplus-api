@@ -12,14 +12,19 @@ using Unifesspa.UniPlus.Application.Abstractions.Email;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
+using Unifesspa.UniPlus.Selecao.Domain.AgendaDasBancas;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Events;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 
 using Wolverine;
+using Wolverine.Runtime;
 using Wolverine.Tracking;
+using Wolverine.Transports;
 
 [Collection(AvisoDaSessaoNoPostgres.Nome)]
 public sealed class TransacaoDoAvisoDaSessaoTests(AvisoDaSessaoFixture fixture)
@@ -51,14 +56,91 @@ public sealed class TransacaoDoAvisoDaSessaoTests(AvisoDaSessaoFixture fixture)
         using HttpResponseMessage resposta = await agenda.GravarAsync(AgendaPelaRotaDeTeste.Sessoes, agenda.PedidoDeSessao(convocacao.Id));
 
         resposta.StatusCode.Should().Be(HttpStatusCode.InternalServerError);
-        fixture.Confirmacao.Conteudo.AvisoNoOutbox.Should().BeTrue("o envelope estava no mesmo commit da agenda quando ele falhou");
+        fixture.Confirmacao.Conteudo.EnvelopeNoOutbox.Should().NotBeNull("o envelope estava no mesmo commit da agenda quando ele falhou");
         await ConferirRollbackAsync(agenda, fixture.Confirmacao.Conteudo.Participacao);
         fixture.Transporte.AceitasPara(_endereco).Should().BeEmpty();
     }
 
-    private async Task<AgendaPelaRotaDeTeste> PrepararAgendaAsync()
+    [Fact(DisplayName = "Falhar no commit da remarcação preserva a sessão e o aviso anterior")]
+    public async Task RemarcarEntrevista_FalhaNoCommit_PreservaSessaoEEnvelopeAnterior()
     {
-        AgendaPelaRotaDeTeste agenda = await AgendaPelaRotaDeTeste.CriarNoHostAsync(fixture, fixture.Factory);
+        await using AgendaPelaRotaDeTeste agenda = await PrepararAgendaAsync(porVideoconferencia: true);
+        ConvocacaoDaChamada convocacao = await ConvocarComEmailAsync(agenda, _endereco);
+        IListeningAgent agente = AgenteDoAviso(agenda.Servicos);
+        try
+        {
+            await agente.StopAndDrainAsync();
+            await ConferirFalhaNaRemarcacaoAsync(agenda, convocacao.Id);
+        }
+        finally
+        {
+            if (agente.Status != ListeningStatus.Accepting) await agente.StartAsync();
+        }
+    }
+
+    private async Task ConferirFalhaNaRemarcacaoAsync(AgendaPelaRotaDeTeste agenda, Guid convocacaoId)
+    {
+        Guid sessaoId = await agenda.AgendarAsync(convocacaoId, porVideoconferencia: true);
+        UniPlusDbContext contexto = agenda.Cenario.Contexto;
+        EntrevistaGravada anterior = await LerEntrevistaAsync(contexto, sessaoId);
+        Guid avisoAnterior = await AguardarAvisoNaFilaAsync(contexto, anterior.Participacao);
+        fixture.Confirmacao.Armar(agenda.Banca.BancaId, falhar: true, versao: anterior.Versao + 1);
+
+        using HttpResponseMessage resposta = await RemarcarAsync(agenda, sessaoId, anterior);
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.InternalServerError, await resposta.Content.ReadAsStringAsync());
+        ConferirNovoEnvelopeNaTransacao(anterior.Participacao, avisoAnterior);
+        await ConferirEntrevistaEAvisoAnterioresAsync(contexto, sessaoId, anterior, avisoAnterior);
+    }
+
+    private static async Task ConferirEntrevistaEAvisoAnterioresAsync(
+        UniPlusDbContext contexto, Guid sessaoId, EntrevistaGravada anterior, Guid avisoAnterior)
+    {
+        (await LerEntrevistaAsync(contexto, sessaoId)).Should().Be(anterior);
+        (await AvisosNaFila(contexto, anterior.Participacao).ToListAsync()).Should().Equal(avisoAnterior);
+        (await EnvelopesDaParticipacaoAsync(contexto, anterior.Participacao)).Should().Equal(avisoAnterior);
+    }
+
+    private void ConferirNovoEnvelopeNaTransacao(Guid participacao, Guid avisoAnterior)
+    {
+        (Guid observada, Guid? novo) = fixture.Confirmacao.Conteudo;
+        observada.Should().Be(participacao);
+        novo.Should().NotBeNull("a remarcação colocou um aviso no outbox antes da falha do commit");
+        novo.Should().NotBe(avisoAnterior);
+    }
+
+    private static Task<HttpResponseMessage> RemarcarAsync(AgendaPelaRotaDeTeste agenda, Guid sessaoId, EntrevistaGravada anterior) =>
+        agenda.GravarAsync($"{AgendaPelaRotaDeTeste.Sessoes}/{sessaoId}/alteracoes",
+            new { inicio = anterior.Inicio.AddDays(1), termino = anterior.Termino.AddDays(1) }, SessaoAgendada.ETagDaVersao(anterior.Versao));
+
+    private static Task<EntrevistaGravada> LerEntrevistaAsync(UniPlusDbContext contexto, Guid sessaoId) =>
+        (from sessao in contexto.SessoesDaBanca.AsNoTracking()
+         join participacao in ParticipacaoVigente.Entre(contexto.ParticipantesDaSessao) on sessao.Id equals participacao.SessaoId
+         where sessao.Id == sessaoId
+         select new EntrevistaGravada(sessao.IniciaEm, sessao.TerminaEm, sessao.VersaoDaSessao, sessao.NumeroDoAviso,
+             sessao.NumeroDaRemarcacao, participacao.Id)).SingleAsync();
+
+    private static IListeningAgent AgenteDoAviso(IServiceProvider servicos) =>
+        servicos.GetRequiredService<IWolverineRuntime>().Endpoints.FindListeningAgent(new Uri("postgresql://selecao_aviso_da_sessao/"))
+        ?? throw new InvalidOperationException("O consumidor da fila do aviso da sessão não foi encontrado.");
+
+    private static async Task<Guid> AguardarAvisoNaFilaAsync(UniPlusDbContext contexto, Guid participacao)
+    {
+        IQueryable<Guid> fila = AvisosNaFila(contexto, participacao);
+        await EsperaPorCondicao.AguardarAsync(ct => fila.AnyAsync(ct), TimeSpan.FromSeconds(30),
+            () => Task.FromResult("O envelope do agendamento anterior não chegou à fila."));
+        return await fila.SingleAsync();
+    }
+
+    private static IQueryable<Guid> AvisosNaFila(UniPlusDbContext contexto, Guid participacao) =>
+        contexto.Database.SqlQuery<Guid>($"""
+            SELECT id AS "Value" FROM wolverine_queues.wolverine_queue_selecao_aviso_da_sessao
+            WHERE position(convert_to({participacao.ToString("D")}, 'UTF8') in body) > 0
+            """);
+
+    private async Task<AgendaPelaRotaDeTeste> PrepararAgendaAsync(bool porVideoconferencia = false)
+    {
+        AgendaPelaRotaDeTeste agenda = await AgendaPelaRotaDeTeste.CriarNoHostAsync(fixture, fixture.Factory, porVideoconferencia);
         await agenda.ConcederAsync(PermissaoSelecao.SessoesDaBancaAgendar, PermissaoSelecao.BancasIndicar);
         return agenda;
     }
@@ -73,7 +155,7 @@ public sealed class TransacaoDoAvisoDaSessaoTests(AvisoDaSessaoFixture fixture)
 
     private static SessaoDoParticipanteDefinidaEvent AvisoPublicado(ITrackedSession sessao, ConfirmacaoDoAvisoDaSessao confirmacao)
     {
-        confirmacao.Conteudo.AvisoNoOutbox.Should().BeTrue("a marcação e o envelope estavam na transação antes do commit");
+        confirmacao.Conteudo.EnvelopeNoOutbox.Should().NotBeNull("a marcação e o envelope estavam na transação antes do commit");
         return sessao.Executed.MessagesOf<SessaoDoParticipanteDefinidaEvent>()
             .Should().ContainSingle(aviso => aviso.ParticipacaoId == confirmacao.Conteudo.Participacao).Subject;
     }
@@ -93,16 +175,19 @@ public sealed class TransacaoDoAvisoDaSessaoTests(AvisoDaSessaoFixture fixture)
     {
         UniPlusDbContext contexto = agenda.Cenario.Contexto;
         (await contexto.SessoesDaBanca.AnyAsync(sessao => sessao.BancaId == agenda.Banca.BancaId)).Should().BeFalse();
-        int restantes = await contexto.Database.SqlQuery<int>($"""
-            SELECT count(*)::int AS "Value" FROM (
-                SELECT body FROM wolverine.wolverine_outgoing_envelopes
-                UNION ALL SELECT body FROM wolverine.wolverine_incoming_envelopes
-                UNION ALL SELECT body FROM wolverine.wolverine_dead_letters
-                UNION ALL SELECT body FROM wolverine_queues.wolverine_queue_selecao_aviso_da_sessao
-            ) mensagens WHERE position(convert_to({participacao.ToString("D")}, 'UTF8') in body) > 0
-            """).SingleAsync();
-        restantes.Should().Be(0);
+        (await EnvelopesDaParticipacaoAsync(contexto, participacao)).Should().BeEmpty();
     }
+
+    private static Task<List<Guid>> EnvelopesDaParticipacaoAsync(UniPlusDbContext contexto, Guid participacao) =>
+        contexto.Database.SqlQuery<Guid>($"""
+            SELECT DISTINCT id AS "Value" FROM (
+                SELECT id, body FROM wolverine.wolverine_outgoing_envelopes
+                UNION ALL SELECT id, body FROM wolverine.wolverine_incoming_envelopes
+                UNION ALL SELECT id, body FROM wolverine.wolverine_dead_letters
+                UNION ALL SELECT id, body FROM wolverine_queues.wolverine_queue_selecao_aviso_da_sessao
+                UNION ALL SELECT id, body FROM wolverine_queues.wolverine_queue_selecao_aviso_da_sessao_scheduled
+            ) mensagens WHERE position(convert_to({participacao.ToString("D")}, 'UTF8') in body) > 0
+            """).ToListAsync();
 
     private static async Task<ConvocacaoDaChamada> ConvocarComEmailAsync(AgendaPelaRotaDeTeste agenda, string endereco)
     {
@@ -135,6 +220,9 @@ public sealed class TransacaoDoAvisoDaSessaoTests(AvisoDaSessaoFixture fixture)
         Tipo = TipoDoValorDeResposta.Texto,
         ValorTexto = endereco,
     };
+
+    private sealed record EntrevistaGravada(
+        DateTimeOffset Inicio, DateTimeOffset Termino, int Versao, int NumeroDoAviso, int NumeroDaRemarcacao, Guid Participacao);
 
     private sealed class AvisoReentregue(SessaoDoParticipanteDefinidaEvent original) : ITrackedCondition
     {
