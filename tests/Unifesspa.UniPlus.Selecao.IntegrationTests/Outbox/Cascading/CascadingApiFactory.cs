@@ -32,12 +32,9 @@ using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
     "Performance",
     "CA1515:Consider making public types internal",
     Justification = "WebApplicationFactory<T> derivative used as collection fixture state.")]
-public sealed class CascadingApiFactory : MonolitoApiFactory
+public sealed class CascadingApiFactory(string connectionString, Action<IServiceCollection>? configurar = null)
+    : MonolitoApiFactory(connectionString, wolverineEnabled: true)
 {
-    public CascadingApiFactory(string connectionString)
-        : base(connectionString, wolverineEnabled: true)
-    {
-    }
 
     protected override IEnumerable<KeyValuePair<string, string?>> OverridesAdicionais() =>
         new Dictionary<string, string?>
@@ -59,6 +56,7 @@ public sealed class CascadingApiFactory : MonolitoApiFactory
             services.AdicionarRegistroDeDecisoesDeTeste();
             services.AddControllers().AddApplicationPart(typeof(RespostaSemProjetorDeTesteController).Assembly);
             services.TrocarServicoDeTeste(ServiceDescriptor.Singleton<IAcervoPublico, AcervoPublicoEmMemoria>());
+            configurar?.Invoke(services);
         });
     }
 }

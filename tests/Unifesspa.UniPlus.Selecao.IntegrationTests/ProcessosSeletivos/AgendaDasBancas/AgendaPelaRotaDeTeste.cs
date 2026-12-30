@@ -33,7 +33,7 @@ using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.AtribuicaoDo
 
 /// <summary>Uma pessoa que usa a agenda da banca pela API, com as permissões e a designação que o teste lhe dá.</summary>
 internal sealed class AgendaPelaRotaDeTeste(
-    CascadingFixture fixture, WebApplicationFactory<HostAssemblyMarker> host, CenarioDeDesignacaoParaAutorizacao cenario, VinculosDaBanca banca) : IAsyncDisposable
+    MonolitoPostgresFixtureBase<CascadingApiFactory> fixture, WebApplicationFactory<HostAssemblyMarker> host, CenarioDeDesignacaoParaAutorizacao cenario, VinculosDaBanca banca) : IAsyncDisposable
 {
     internal const string Sessoes = "sessoes";
     internal const string SemSessao = "convocacoes-sem-sessao";
@@ -55,11 +55,17 @@ internal sealed class AgendaPelaRotaDeTeste(
     /// A API com o envio dos documentos terminado anteontem e, se pedido, com o registro de acesso fora do ar, para tudo ou só para um
     /// tipo de dado.
     /// </summary>
-    internal static async Task<AgendaPelaRotaDeTeste> CriarAsync(ApisDaAgenda apis, CascadingFixture fixture, bool porVideoconferencia = false,
+    internal static Task<AgendaPelaRotaDeTeste> CriarAsync(ApisDaAgenda apis, CascadingFixture fixture, bool porVideoconferencia = false,
         bool registroForaDoAr = false, bool comSegundaBanca = false, string? tipoSemRegistro = null)
     {
         WebApplicationFactory<HostAssemblyMarker> host = apis.Obter((registroForaDoAr, tipoSemRegistro), () => fixture.Factory.WithWebHostBuilder(
             construtor => construtor.ConfigureServices(servicos => TrocarServicos(servicos, fixture, registroForaDoAr, tipoSemRegistro))));
+        return CriarNoHostAsync(fixture, host, porVideoconferencia, comSegundaBanca);
+    }
+
+    internal static async Task<AgendaPelaRotaDeTeste> CriarNoHostAsync(MonolitoPostgresFixtureBase<CascadingApiFactory> fixture,
+        WebApplicationFactory<HostAssemblyMarker> host, bool porVideoconferencia = false, bool comSegundaBanca = false)
+    {
         CenarioDeDesignacaoParaAutorizacao cenario =
             await AgendaDasBancasNoBancoDeTeste.PublicarAsync(
                 () => AssuncaoPelaRotaDeTeste.CriarContexto(fixture), porVideoconferencia, comSegundaBanca);
