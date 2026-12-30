@@ -4,6 +4,7 @@ using System.Globalization;
 
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.DocumentosDoResultado;
 
 /// <summary>
@@ -18,6 +19,25 @@ public static class TabelasDoResultado
     private const string ColunaDoCurso = "Curso";
 
     private static readonly CultureInfo Portugues = CultureInfo.GetCultureInfo("pt-BR");
+
+    internal static IReadOnlyList<ColunaDoArquivoDoResultado> Cabecalhos(
+        AnexoDoResultado anexo, FormatoDeDocumento formato, FormaDoNomePublico formaDoNome)
+    {
+        ArgumentNullException.ThrowIfNull(formaDoNome);
+        if (formato is not (FormatoDeDocumento.Pdf or FormatoDeDocumento.Ods))
+            throw new ArgumentOutOfRangeException(nameof(formato));
+
+        ColunaDoArquivoDoResultado[] colunas = anexo switch
+        {
+            AnexoDoResultado.Classificacao => CabecalhosDasColunas(ColunasDaClassificacao(formaDoNome, 0)),
+            AnexoDoResultado.ListaDeEspera => CabecalhosDasColunas(ColunasDaListaDeEspera(formaDoNome)),
+            _ => throw new ArgumentOutOfRangeException(nameof(anexo)),
+        };
+        return formato == FormatoDeDocumento.Ods ? [new(ColunaDoCurso, false), .. colunas] : colunas;
+    }
+
+    private static ColunaDoArquivoDoResultado[] CabecalhosDasColunas<TLinha>(Coluna<TLinha>[] colunas) =>
+        [.. colunas.Select(static coluna => new ColunaDoArquivoDoResultado(coluna.Cabecalho, coluna.IdentificaPessoa))];
 
     /// <param name="formaDoNome">A mesma com que as linhas foram montadas; sem nome publicado, a coluna não existe.</param>
     /// <param name="casasDaNota">As casas decimais da nota na versão publicada que o cálculo usou.</param>
@@ -83,21 +103,21 @@ public static class TabelasDoResultado
 
     private static Coluna<LinhaDaClassificacao>[] ColunasDaClassificacao(FormaDoNomePublico formaDoNome, int casasDaNota) =>
     [
-        new("Posição", 18, static linha => linha.Posicao?.ToString(Portugues) ?? NaoSeAplica),
-        new("Número de inscrição", 24, static linha => linha.Pessoa.NumeroInscricao),
+        new("Posição", false, 18, static linha => linha.Posicao?.ToString(Portugues) ?? NaoSeAplica),
+        new("Número de inscrição", true, 24, static linha => linha.Pessoa.NumeroInscricao),
         .. ColunaDoNome<LinhaDaClassificacao>(formaDoNome, 45, static linha => linha.Pessoa),
-        new("Nota final", 18, linha => linha.NotaFinal is { } nota ? Nota(nota, casasDaNota) : NaoSeAplica),
-        new("Modalidade da vaga", 22, static linha => linha.Vaga?.ModalidadeDaVaga ?? NaoSeAplica),
-        new("Modalidade utilizada", 22, static linha => linha.Vaga?.ModalidadeUtilizada ?? NaoSeAplica),
-        new("Situação", 28, static linha => TextosDaSituacaoNoDocumento.De(linha.Situacao)),
-        new("Motivo", 50, static linha => Motivo(linha.Eliminacao)),
+        new("Nota final", false, 18, linha => linha.NotaFinal is { } nota ? Nota(nota, casasDaNota) : NaoSeAplica),
+        new("Modalidade da vaga", false, 22, static linha => linha.Vaga?.ModalidadeDaVaga ?? NaoSeAplica),
+        new("Modalidade utilizada", false, 22, static linha => linha.Vaga?.ModalidadeUtilizada ?? NaoSeAplica),
+        new("Situação", false, 28, static linha => TextosDaSituacaoNoDocumento.De(linha.Situacao)),
+        new("Motivo", false, 50, static linha => Motivo(linha.Eliminacao)),
     ];
 
     private static Coluna<LinhaDaListaDeEspera>[] ColunasDaListaDeEspera(FormaDoNomePublico formaDoNome) =>
     [
-        new("Modalidade", 35, static linha => linha.Modalidade),
-        new("Colocação", 25, static linha => linha.Colocacao.ToString(Portugues)),
-        new("Número de inscrição", 35, static linha => linha.Pessoa.NumeroInscricao),
+        new("Modalidade", false, 35, static linha => linha.Modalidade),
+        new("Colocação", false, 25, static linha => linha.Colocacao.ToString(Portugues)),
+        new("Número de inscrição", true, 35, static linha => linha.Pessoa.NumeroInscricao),
         .. ColunaDoNome<LinhaDaListaDeEspera>(formaDoNome, 80, static linha => linha.Pessoa),
     ];
 
@@ -105,7 +125,7 @@ public static class TabelasDoResultado
         FormaDoNomePublico formaDoNome, int larguraNaPlanilha, Func<TLinha, IdentificacaoPublica> pessoa) =>
         formaDoNome is SemNome
             ? []
-            : [new("Nome", larguraNaPlanilha, linha => pessoa(linha).Nome ?? throw new ArgumentException("O nome é publicado e falta numa linha do anexo.", nameof(linha)))];
+            : [new("Nome", true, larguraNaPlanilha, linha => pessoa(linha).Nome ?? throw new ArgumentException("O nome é publicado e falta numa linha do anexo.", nameof(linha)))];
 
     private static SecaoDoDocumento[] Secoes<TLinha>(string legenda, IReadOnlyList<ParteDoCurso<TLinha>> partes, Coluna<TLinha>[] colunas) =>
         [.. partes.Select(parte => Secao(legenda, parte, colunas))];
@@ -140,5 +160,5 @@ public static class TabelasDoResultado
         _ => throw new ArgumentOutOfRangeException(nameof(eliminacao), eliminacao.GetType().Name, "Explicação de eliminação desconhecida."),
     };
 
-    private sealed record Coluna<TLinha>(string Cabecalho, int LarguraNaPlanilha, Func<TLinha, string> Texto);
+    private sealed record Coluna<TLinha>(string Cabecalho, bool IdentificaPessoa, int LarguraNaPlanilha, Func<TLinha, string> Texto);
 }

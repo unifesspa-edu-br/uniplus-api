@@ -4,6 +4,7 @@ using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Services.DocumentosDoResultado;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.DocumentosDoResultado;
 
 using static ArquivosDeAnexoDeTeste;
@@ -11,6 +12,30 @@ using static ArquivosDeAnexoDeTeste;
 /// <summary>As tabelas do anexo com a lista de espera de cada curso.</summary>
 public sealed class TabelasDaListaDeEsperaTests
 {
+    [Theory(DisplayName = "Os cabeçalhos da lista de espera correspondem à versão do modelo e aos arquivos")]
+    [InlineData(true, FormatoDeDocumento.Pdf)]
+    [InlineData(false, FormatoDeDocumento.Pdf)]
+    [InlineData(true, FormatoDeDocumento.Ods)]
+    [InlineData(false, FormatoDeDocumento.Ods)]
+    public void Cabecalhos_ListaDeEspera_RetornaColunasDoArquivo(bool publicaNome, FormatoDeDocumento formato)
+    {
+        FormaDoNomePublico forma = publicaNome ? new NomeCompleto() : new SemNome();
+        ColunaDoArquivoDoResultado[] esperadas =
+        [
+            .. formato == FormatoDeDocumento.Ods ? new[] { new ColunaDoArquivoDoResultado("Curso", false) } : [],
+            new("Modalidade", false), new("Colocação", false), new("Número de inscrição", true),
+            .. publicaNome ? new[] { new ColunaDoArquivoDoResultado("Nome", true) } : [],
+        ];
+        IReadOnlyList<ColunaDoArquivoDoResultado> colunas = TabelasDoResultado.Cabecalhos(AnexoDoResultado.ListaDeEspera, formato, forma);
+        string[] arquivo = formato == FormatoDeDocumento.Pdf
+            ? [.. TabelasDoResultado.Da(Arquivo(Parte("Física", NaListaDeEspera)), Preliminar, forma, Assinantes).Secoes[0].Tabelas[0].Cabecalhos]
+            : [.. TabelasDoResultado.Planilha([Parte("Física", NaListaDeEspera).Curso], Preliminar, forma).Colunas.Select(static coluna => coluna.Cabecalho)];
+
+        VersaoDoModeloDoDocumento.DaClassificacao.Should().Be(3);
+        colunas.Should().Equal(esperadas);
+        colunas.Select(static coluna => coluna.Cabecalho).Should().Equal(arquivo);
+    }
+
     [Fact(DisplayName = "Cada linha traz a modalidade, a colocação, o número de inscrição e o nome")]
     public void Da_ComNome_PreencheAsColunas()
     {

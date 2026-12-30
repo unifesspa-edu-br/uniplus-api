@@ -4,6 +4,7 @@ using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Services.DocumentosDoResultado;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.DocumentosDoResultado;
 
 using static ArquivosDeAnexoDeTeste;
@@ -12,6 +13,40 @@ using static ArquivosDeAnexoDeTeste;
 public sealed class TabelasDaClassificacaoTests
 {
     private const int Motivo = 7;
+
+    [Theory(DisplayName = "Os cabeçalhos da classificação correspondem à versão do modelo e aos arquivos")]
+    [InlineData(true, FormatoDeDocumento.Pdf)]
+    [InlineData(false, FormatoDeDocumento.Pdf)]
+    [InlineData(true, FormatoDeDocumento.Ods)]
+    [InlineData(false, FormatoDeDocumento.Ods)]
+    public void Cabecalhos_Classificacao_RetornaColunasDoArquivo(bool publicaNome, FormatoDeDocumento formato)
+    {
+        FormaDoNomePublico forma = publicaNome ? new NomeCompleto() : new SemNome();
+        ColunaDoArquivoDoResultado[] esperadas =
+        [
+            .. formato == FormatoDeDocumento.Ods ? new[] { new ColunaDoArquivoDoResultado("Curso", false) } : [],
+            new("Posição", false), new("Número de inscrição", true),
+            .. publicaNome ? new[] { new ColunaDoArquivoDoResultado("Nome", true) } : [],
+            new("Nota final", false), new("Modalidade da vaga", false), new("Modalidade utilizada", false),
+            new("Situação", false), new("Motivo", false),
+        ];
+        IReadOnlyList<ColunaDoArquivoDoResultado> colunas = TabelasDoResultado.Cabecalhos(AnexoDoResultado.Classificacao, formato, forma);
+        string[] arquivo = formato == FormatoDeDocumento.Pdf
+            ? [.. TabelasDoResultado.Da(Arquivo(Parte("Física", Classificada)), Preliminar, forma, 2, Assinantes).Secoes[0].Tabelas[0].Cabecalhos]
+            : [.. TabelasDoResultado.Planilha([Parte("Física", Classificada).Curso], Preliminar, forma, 2).Colunas.Select(static coluna => coluna.Cabecalho)];
+
+        VersaoDoModeloDoDocumento.DaClassificacao.Should().Be(3);
+        colunas.Should().Equal(esperadas);
+        colunas.Select(static coluna => coluna.Cabecalho).Should().Equal(arquivo);
+    }
+
+    [Theory(DisplayName = "Anexos e formatos sem definição são recusados")]
+    [InlineData(AnexoDoResultado.ResultadoDaHabilitacao, FormatoDeDocumento.Pdf)]
+    [InlineData((AnexoDoResultado)99, FormatoDeDocumento.Pdf)]
+    [InlineData(AnexoDoResultado.Classificacao, FormatoDeDocumento.Docx)]
+    [InlineData(AnexoDoResultado.Classificacao, (FormatoDeDocumento)99)]
+    public void Cabecalhos_SemDefinicao_Recusa(AnexoDoResultado anexo, FormatoDeDocumento formato) =>
+        FluentActions.Invoking(() => TabelasDoResultado.Cabecalhos(anexo, formato, new SemNome())).Should().Throw<ArgumentException>();
 
     [Fact(DisplayName = "Quem tem vaga sai com a posição, a nota, as duas modalidades e a situação, e sem motivo")]
     public void Da_ComVaga_PreencheAsColunas()
