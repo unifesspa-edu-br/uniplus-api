@@ -41257,7 +41257,8 @@
           "totalDePartes",
           "tamanhoEmBytes",
           "assinado",
-          "assinadoConfirmado"
+          "assinadoConfirmado",
+          "colunas"
         ],
         "type": "object",
         "properties": {
@@ -41305,6 +41306,16 @@
                 "$ref": "#/components/schemas/AssinadoConfirmadoDoResultadoDto"
               }
             ]
+          },
+          "colunas": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ColunaDoDocumentoDoResultadoDto"
+            },
+            "description": "As colunas do arquivo gerado, na ordem. Nulo quando o documento precisa ser gerado de novo porque o modelo mudou. O PDF assinado enviado segue o arquivo gerado de origem."
           }
         }
       },
@@ -44891,6 +44902,21 @@
           "colocacao": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "ColunaDoDocumentoDoResultadoDto": {
+        "required": [
+          "cabecalho",
+          "identificaPessoa"
+        ],
+        "type": "object",
+        "properties": {
+          "cabecalho": {
+            "type": "string"
+          },
+          "identificaPessoa": {
+            "type": "boolean"
           }
         }
       },

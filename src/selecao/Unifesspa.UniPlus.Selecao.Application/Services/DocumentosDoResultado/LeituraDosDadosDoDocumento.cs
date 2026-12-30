@@ -66,7 +66,7 @@ public sealed class LeituraDosDadosDoDocumento(
             gravados, Resultado(versao, calculo.ItemDoEdital), CasasDaNota(versao.Configuracao)));
     }
 
-    private static FormaDoNomePublico FormaDoNome(ConfiguracaoPublicada configuracao) =>
+    internal static FormaDoNomePublico FormaDoNome(ConfiguracaoPublicada configuracao) =>
         FormaDoNomePublico.De(configuracao.DivulgacaoETaxa.ConfiguracaoDivulgacao, configuracao.RegraDoNomeAbreviado);
 
     // Só o parecer de quem foi eliminado em todos os cursos leva o motivo e os itens do edital ao documento.

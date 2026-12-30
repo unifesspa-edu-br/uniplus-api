@@ -30,6 +30,10 @@ public sealed class LeitorDosCalculosDaClassificacao(UniPlusDbContext dbContext)
         Guid processoSeletivoId, string itemDoEdital, Guid calculoId, CancellationToken cancellationToken) =>
         DoItem(processoSeletivoId, itemDoEdital).SingleOrDefaultAsync(c => c.Id == calculoId, cancellationToken);
 
+    public Task<Guid?> ObterVersaoDaConfiguracaoAsync(Guid processoSeletivoId, string itemDoEdital, Guid calculoId, CancellationToken cancellationToken) =>
+        DoItem(processoSeletivoId, itemDoEdital).Where(c => c.Id == calculoId)
+            .Select(static c => (Guid?)c.VersaoConfiguracaoId).SingleOrDefaultAsync(cancellationToken);
+
     public async Task<QuantidadesDoCalculo?> ObterAsync(Guid processoSeletivoId, string itemDoEdital, Guid calculoId, CancellationToken cancellationToken)
     {
         CalculoDaClassificacao? calculo = await ObterSemQuantidadesAsync(processoSeletivoId, itemDoEdital, calculoId, cancellationToken).ConfigureAwait(false);

@@ -17,6 +17,20 @@ public sealed class LeitorDosCalculosDaClassificacaoTests(ProcessoSeletivoDbFixt
 {
     private const string Item = "resultado-preliminar";
 
+    [Fact(DisplayName = "A versão da configuração pertence ao cálculo pedido no processo e no item")]
+    public async Task ObterVersaoDaConfiguracao_CalculoNoItem_DevolveVersao()
+    {
+        (CenarioDoCalculoDaClassificacao cenario, CalculoDaClassificacao calculo) =
+            await GravarAsync(static inscricoes => ResultadosDaClassificacaoDeTeste.Concluida(inscricoes), ResultadosDaClassificacaoDeTeste.InscricoesDaConcluida);
+
+        (await NoLeitorAsync(leitor => leitor.ObterVersaoDaConfiguracaoAsync(cenario.ProcessoId, Item, calculo.Id, CancellationToken.None)))
+            .Should().Be(calculo.VersaoConfiguracaoId);
+        (await NoLeitorAsync(leitor => leitor.ObterVersaoDaConfiguracaoAsync(cenario.ProcessoId, Item, Guid.CreateVersion7(), CancellationToken.None)))
+            .Should().BeNull();
+        (await NoLeitorAsync(leitor => leitor.ObterVersaoDaConfiguracaoAsync(cenario.ProcessoId, "resultado-definitivo", calculo.Id, CancellationToken.None)))
+            .Should().BeNull();
+    }
+
     [Fact(DisplayName = "No cálculo concluído, conta as remanejadas nas duas modalidades e cada pessoa da lista de espera uma vez por curso")]
     public async Task Obter_Concluido_ContaPorModalidade()
     {

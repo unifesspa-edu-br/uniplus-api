@@ -49,9 +49,15 @@ public sealed record AssinanteDoDocumentoDoResultadoDto(int Posicao, string Nome
 /// <param name="TamanhoEmBytes">O tamanho do arquivo.</param>
 /// <param name="Assinado">O envio mais recente do PDF assinado ou, após a publicação, o usado no ato.</param>
 /// <param name="AssinadoConfirmado">O envio confirmado mais recente do PDF ou, após a publicação, o usado no ato.</param>
+/// <param name="Colunas">As colunas do arquivo gerado, na ordem.</param>
 public sealed record ArquivoDoDocumentoDoResultadoDto(
     Guid Id, string Nome, CodigoComRotulo<AnexoDoResultado> Anexo, CodigoComRotulo<FormatoDeDocumento> Formato, int Parte, int TotalDePartes,
-    long TamanhoEmBytes, AssinadoDoResultadoDto? Assinado, AssinadoConfirmadoDoResultadoDto? AssinadoConfirmado);
+    long TamanhoEmBytes, AssinadoDoResultadoDto? Assinado, AssinadoConfirmadoDoResultadoDto? AssinadoConfirmado,
+    [property: Description("As colunas do arquivo gerado, na ordem. Nulo quando o documento precisa ser gerado de novo porque o modelo mudou. O PDF assinado enviado segue o arquivo gerado de origem.")]
+    IReadOnlyList<ColunaDoDocumentoDoResultadoDto>? Colunas);
+
+/// <summary>Uma coluna do arquivo gerado do resultado.</summary>
+public sealed record ColunaDoDocumentoDoResultadoDto(string Cabecalho, bool IdentificaPessoa);
 
 /// <summary>O envio confirmado do PDF assinado.</summary>
 public sealed record AssinadoConfirmadoDoResultadoDto(Guid Id, DateTimeOffset ConfirmadoEm);
