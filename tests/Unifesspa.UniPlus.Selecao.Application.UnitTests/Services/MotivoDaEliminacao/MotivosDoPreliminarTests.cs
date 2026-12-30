@@ -1,17 +1,16 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.MotivoDaEliminacao;
 
 using AwesomeAssertions;
+
 using NSubstitute;
+
 using Unifesspa.UniPlus.Kernel.Results;
-using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProdutosPrevistos;
-using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.MotivoDaEliminacao;
-using Unifesspa.UniPlus.Selecao.Application.Services.Resultados;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.PareceresDaClassificacao;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.ResultadoDaChamada;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
-using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -28,6 +27,22 @@ public sealed class MotivosDoPreliminarTests
         resposta.Value.Inscricoes[parecer.Parecer.InscricaoId].EliminacaoPorParecer.Motivo.Should().Be("Condições do edital conferidas");
         resposta.Value.Inscricoes[parecer.Parecer.InscricaoId].EliminacaoPorParecer.ItensDescumpridos.Should().Equal("2.1");
         resposta.Value.VersaoConfiguracaoId.Should().Be(c.Dados.Calculo.VersaoConfiguracaoId);
+    }
+
+    [Fact(DisplayName = "Preliminares no mesmo instante usam a ordem de registro")]
+    public async Task MaisRecente_MesmoInstante_UsaMaiorOrdemDeRegistro()
+    {
+        CenarioDosMotivosDoPreliminar c = await CenarioDosMotivosDoPreliminar.CriarAsync();
+        AtoDoProcesso primeiro = c.Ato.ComOrdem(1);
+        IdentidadeDoItemDoEdital outroItem = IdentidadeDoItemDoEdital.DaFase(Guid.CreateVersion7(), "RESULTADO_CLASSIFICACAO", PapelDaPublicacaoPrevista.Preliminar);
+        AtoDoProcesso ultimo = AtoDoProcesso.Registrar(new NovoAtoDoProcesso(Guid.CreateVersion7(), c.Dados.ProcessoId,
+            "RESULTADO_CLASSIFICACAO", "Resultado", "2/2027", new DateOnly(2027, 1, 20), "Diretor", "ceps", "ps-ficticio-2027",
+            Guid.CreateVersion7(), [], PublicacaoDoItem: PublicacaoDoItemDoEdital.Original(
+                outroItem, 1)), primeiro.PublicadoEm).Value!.ComOrdem(2);
+        CiclosDosItensDoEdital ciclos = new(CadeiasDosProdutosPrevistos.De([primeiro, ultimo]), []);
+        AtoDoProcesso vigente1 = ciclos.AtoVigenteDe(OcorrenciaDaPublicacao.DoItem(c.Dados.Calculo.ItemDoEdital))!;
+        AtoDoProcesso vigente2 = ciclos.AtoVigenteDe(OcorrenciaDaPublicacao.DoItem(outroItem.Chave))!;
+        PreliminarDeOrigem.MaisRecente([vigente1, vigente2]).Should().BeSameAs(ultimo);
     }
 
     [Fact(DisplayName = "Depois da retificação vale o motivo do preliminar novo")]

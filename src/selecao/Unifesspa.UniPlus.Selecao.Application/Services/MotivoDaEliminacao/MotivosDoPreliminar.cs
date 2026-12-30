@@ -20,11 +20,9 @@ public sealed class MotivosDoPreliminar(
 {
     internal async Task<Result<MotivosRepetidos>> LerAsync(
         OcorrenciaDoItemDoEdital item, CalculoDaClassificacao definitivo, ConfiguracaoVigente versao,
-        CancellationToken cancellationToken)
+        IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken)
     {
-        Guid[] ids = [.. definitivo.Inscricoes.Where(static inscricao => inscricao.Sentido == SentidoDoMotivo.Desfavoravel)
-            .Select(static inscricao => inscricao.InscricaoId)];
-        if (ids.Length == 0) { return Vazio(); }
+        if (ids.Count == 0) { return Vazio(); }
         Result<AtoPreliminar> ato = await origem.LerAsync(item, versao, cancellationToken).ConfigureAwait(false);
         if (ato.IsFailure) { return Result<MotivosRepetidos>.Failure(ato.Error!); }
         if (ato.Value!.Id is not { } atoId) { return Vazio(); }
@@ -35,15 +33,17 @@ public sealed class MotivosDoPreliminar(
     }
 
     private async Task<Result<MotivosRepetidos>> CompararAsync(
-        CalculoDaClassificacao definitivo, ConfiguracaoVigente versao, CalculoDaClassificacao preliminar, Guid[] ids, CancellationToken cancellationToken)
+        CalculoDaClassificacao definitivo, ConfiguracaoVigente versao, CalculoDaClassificacao preliminar, IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken)
     {
         Result<ConfiguracaoVigente> anterior = await configuracoes.LerDaVersaoAsync(
             preliminar.ProcessoSeletivoId, preliminar.VersaoConfiguracaoId, cancellationToken).ConfigureAwait(false);
         if (anterior.IsFailure) { return Result<MotivosRepetidos>.Failure(anterior.Error!); }
         IReadOnlyDictionary<Guid, ParecerVigenteDaClassificacao> vigentes = await pareceres
             .ObterVigentesAsync(preliminar.OcorrenciaDoItem(), ids, cancellationToken).ConfigureAwait(false);
+        ILookup<Guid, (Guid Curso, ParticipacaoNoCalculo Participacao)> anteriores = Participacoes(preliminar);
+        ILookup<Guid, (Guid Curso, ParticipacaoNoCalculo Participacao)> atuais = Participacoes(definitivo);
         ParecerDaClassificacao[] iguais = [.. PareceresQueValem.Para(preliminar, vigentes.Values).Values
-            .Where(parecer => parecer.Sentido == SentidoDoMotivo.Desfavoravel && Iguais(parecer.InscricaoId, preliminar, anterior.Value!, definitivo, versao))];
+            .Where(parecer => ids.Contains(parecer.InscricaoId) && parecer.Sentido == SentidoDoMotivo.Desfavoravel && Iguais(parecer.InscricaoId, anteriores, anterior.Value!, atuais, versao))];
         if (iguais.Length == 0) { return Vazio(); }
         return await MontarAsync(preliminar, anterior.Value!, iguais, cancellationToken).ConfigureAwait(false);
     }
@@ -57,17 +57,16 @@ public sealed class MotivosDoPreliminar(
             parecer => new MotivoRepetido(parecer.Id, textos[parecer.InscricaoId])), versao.VersaoConfiguracaoId));
     }
 
-    private static bool Iguais(Guid inscricaoId, CalculoDaClassificacao anterior, ConfiguracaoVigente versaoAnterior,
-        CalculoDaClassificacao atual, ConfiguracaoVigente versaoAtual)
+    private static bool Iguais(Guid inscricaoId, ILookup<Guid, (Guid Curso, ParticipacaoNoCalculo Participacao)> anterior,
+        ConfiguracaoVigente versaoAnterior, ILookup<Guid, (Guid Curso, ParticipacaoNoCalculo Participacao)> atual, ConfiguracaoVigente versaoAtual)
     {
-        CausasDaInscricaoNoCalculo? causas = Causas(anterior, inscricaoId, versaoAnterior);
-        return causas is not null && causas == Causas(atual, inscricaoId, versaoAtual);
+        CausasDaInscricaoNoCalculo? causas = CausasDaInscricaoNoCalculo.De(anterior[inscricaoId], versaoAnterior.Configuracao.Avaliacao);
+        return causas is not null && causas == CausasDaInscricaoNoCalculo.De(atual[inscricaoId], versaoAtual.Configuracao.Avaliacao);
     }
 
-    private static CausasDaInscricaoNoCalculo? Causas(CalculoDaClassificacao calculo, Guid inscricaoId, ConfiguracaoVigente versao) =>
-        CausasDaInscricaoNoCalculo.De(calculo.Ofertas.SelectMany(oferta => oferta.Participacoes
-            .Where(participacao => participacao.InscricaoId == inscricaoId)
-            .Select(participacao => (oferta.OfertaCursoOrigemId, participacao))), versao.Configuracao.Avaliacao);
+    private static ILookup<Guid, (Guid Curso, ParticipacaoNoCalculo Participacao)> Participacoes(CalculoDaClassificacao calculo) =>
+        calculo.Ofertas.SelectMany(oferta => oferta.Participacoes.Select(participacao => (oferta.OfertaCursoOrigemId, participacao)))
+            .ToLookup(static par => par.participacao.InscricaoId);
 
     private static Result<MotivosRepetidos> Vazio() => Result<MotivosRepetidos>.Success(new([], null));
 }
