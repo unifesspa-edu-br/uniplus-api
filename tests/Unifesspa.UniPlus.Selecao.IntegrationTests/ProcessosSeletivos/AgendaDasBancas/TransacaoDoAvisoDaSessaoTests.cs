@@ -59,7 +59,7 @@ public sealed class TransacaoDoAvisoDaSessaoTests(AvisoDaSessaoFixture fixture)
     private async Task<AgendaPelaRotaDeTeste> PrepararAgendaAsync()
     {
         AgendaPelaRotaDeTeste agenda = await AgendaPelaRotaDeTeste.CriarNoHostAsync(fixture, fixture.Factory);
-        await agenda.ConcederAsync(PermissaoSelecao.SessoesDaBancaAgendar);
+        await agenda.ConcederAsync(PermissaoSelecao.SessoesDaBancaAgendar, PermissaoSelecao.BancasIndicar);
         return agenda;
     }
 
@@ -109,9 +109,14 @@ public sealed class TransacaoDoAvisoDaSessaoTests(AvisoDaSessaoFixture fixture)
         ConvocacaoDaChamada convocacao = await agenda.NovaConvocacaoAsync();
         PreenchimentoDoFormularioRecord preenchimento = new()
         {
-            Id = Guid.CreateVersion7(), InscricaoId = convocacao.InscricaoId, FormularioCodigo = "INSCRICAO", FaseChave = "INSCRICAO",
-            VersaoConfiguracaoId = agenda.Cenario.VersaoId, Motivo = MotivoDoPreenchimento.Formulario,
-            Situacao = SituacaoDoPreenchimento.Rascunho, CreatedAt = DateTimeOffset.UnixEpoch,
+            Id = Guid.CreateVersion7(),
+            InscricaoId = convocacao.InscricaoId,
+            FormularioCodigo = "INSCRICAO",
+            FaseChave = "INSCRICAO",
+            VersaoConfiguracaoId = agenda.Cenario.VersaoId,
+            Motivo = MotivoDoPreenchimento.Formulario,
+            Situacao = SituacaoDoPreenchimento.Rascunho,
+            CreatedAt = DateTimeOffset.UnixEpoch,
         };
         agenda.Cenario.Contexto.AddRange(preenchimento, RespostaDeEmail(preenchimento, endereco));
         await agenda.Cenario.Contexto.SaveChangesAsync();
