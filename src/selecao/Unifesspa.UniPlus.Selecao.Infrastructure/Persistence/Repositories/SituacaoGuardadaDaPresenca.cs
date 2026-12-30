@@ -15,7 +15,7 @@ internal sealed class SituacaoGuardadaDaPresenca(IUniPlusEncryptionService encry
     internal async Task<ConteudoCifradoDoRegistro> GuardarAsync(
         Guid id, SituacaoDaPresenca situacao, Guid? motivoId, CancellationToken cancellationToken)
     {
-        Conferir(situacao, motivoId);
+        PresencaNaSessao.ConferirSituacao(situacao, motivoId);
         byte[] conteudo = JsonSerializer.SerializeToUtf8Bytes(new Gravado(situacao, motivoId));
         return await _cifra.CifrarAsync(id, conteudo, cancellationToken).ConfigureAwait(false);
     }
@@ -23,9 +23,8 @@ internal sealed class SituacaoGuardadaDaPresenca(IUniPlusEncryptionService encry
     internal async Task<(SituacaoDaPresenca Situacao, Guid? MotivoId)> RestaurarAsync(
         Guid id, ConteudoCifradoDoRegistro cifrado, CancellationToken cancellationToken)
     {
-        byte[] conteudo = await _cifra.DecifrarAsync(id, cifrado, cancellationToken).ConfigureAwait(false);
-        Gravado gravado = JsonSerializer.Deserialize<Gravado>(conteudo) ?? throw new InvalidOperationException("Conteúdo da presença inválido.");
-        Conferir(gravado.Situacao, gravado.MotivoId);
+        Gravado gravado = await DecifrarAsync(id, cifrado, cancellationToken).ConfigureAwait(false);
+        PresencaNaSessao.ConferirSituacao(gravado.Situacao, gravado.MotivoId);
         return (gravado.Situacao, gravado.MotivoId);
     }
 
@@ -37,17 +36,15 @@ internal sealed class SituacaoGuardadaDaPresenca(IUniPlusEncryptionService encry
 
     internal async Task RestaurarAsync(PresencaNaSessao presenca, CancellationToken cancellationToken)
     {
-        (SituacaoDaPresenca situacao, Guid? motivoId) = await RestaurarAsync(presenca.Id,
+        Gravado gravado = await DecifrarAsync(presenca.Id,
             new ConteudoCifradoDoRegistro(presenca.SituacaoCifrada, presenca.SituacaoHmac), cancellationToken).ConfigureAwait(false);
-        presenca.RestaurarSituacao(situacao, motivoId);
+        presenca.RestaurarSituacao(gravado.Situacao, gravado.MotivoId);
     }
 
-    private static void Conferir(SituacaoDaPresenca situacao, Guid? motivoId)
+    private async Task<Gravado> DecifrarAsync(Guid id, ConteudoCifradoDoRegistro cifrado, CancellationToken cancellationToken)
     {
-        if ((situacao, motivoId) is not ((SituacaoDaPresenca.Presente, null) or (SituacaoDaPresenca.Falta, not null)))
-        {
-            throw new InvalidOperationException("Conteúdo da presença inválido.");
-        }
+        byte[] conteudo = await _cifra.DecifrarAsync(id, cifrado, cancellationToken).ConfigureAwait(false);
+        return JsonSerializer.Deserialize<Gravado>(conteudo) ?? throw new InvalidOperationException("Conteúdo da presença inválido.");
     }
 
     private sealed record Gravado(SituacaoDaPresenca Situacao, Guid? MotivoId);

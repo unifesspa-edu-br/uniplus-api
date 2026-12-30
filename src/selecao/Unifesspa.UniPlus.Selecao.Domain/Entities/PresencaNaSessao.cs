@@ -34,13 +34,17 @@ public sealed class PresencaNaSessao : IForensicEntity
         SituacaoHmac = hmac ?? throw new ArgumentNullException(nameof(hmac));
     }
 
-    public void RestaurarSituacao(SituacaoDaPresenca situacao, Guid? motivoId)
+    public static void ConferirSituacao(SituacaoDaPresenca situacao, Guid? motivoId)
     {
         if ((situacao, motivoId) is not ((SituacaoDaPresenca.Presente, null) or (SituacaoDaPresenca.Falta, not null)))
         {
             throw new InvalidOperationException("Conteúdo da presença inválido.");
         }
+    }
 
+    public void RestaurarSituacao(SituacaoDaPresenca situacao, Guid? motivoId)
+    {
+        ConferirSituacao(situacao, motivoId);
         Situacao = situacao;
         MotivoId = motivoId;
     }
