@@ -58,14 +58,6 @@ public sealed class MotivosDoPreliminarTests
         (await c.LerAsync(definitivo)).Value!.Inscricoes.Should().BeEmpty();
     }
 
-    [Fact(DisplayName = "O definitivo publicado não usa um preliminar posterior a ele")]
-    public async Task LerAsync_PreliminarPosteriorAoDefinitivo_NaoRepete()
-    {
-        Cenario c = await Cenario.CriarAsync();
-        c.Dados.ComVigentes(c.Dados.ParecerAnterior(c.Dados.Calculo, CenarioDoParecerDaClassificacao.Eliminada));
-        (await c.LerAsync(publicadoEm: c.Ato.PublicadoEm)).Value!.Inscricoes.Should().BeEmpty();
-    }
-
     [Fact(DisplayName = "Sem publicação do preliminar nenhum motivo se repete")]
     public async Task LerAsync_SemPublicacao_NaoRepete()
     {
@@ -110,12 +102,12 @@ public sealed class MotivosDoPreliminarTests
             ConfiguracaoVigente versao = ComRegrasDeEliminacao(dados);
             ConfiguracaoVigenteDoProcesso configuracoes = new(dados.Processos, dados.Codecs);
             LeituraDosCiclosDosItens ciclos = new(atos, new(dados.Processos, dados.Codecs));
-            PreliminarDeOrigem origem = new(new LeituraDasPublicacoesDaClassificacao(atos, configuracoes), ciclos);
+            PreliminarDeOrigem origem = new(ciclos);
             ProjecaoDosProdutosPrevistos.Declarado definitivo = ProjecaoDosProdutosPrevistos.Declarados(dados.Vigente.Configuracao)
                 .First(produto => produto.Papel == PapelDaPublicacaoPrevista.Definitivo && produto.FaseChave == dados.Fase.Chave.Valor);
             return new() { Dados = dados, Atos = atos, Publicacoes = publicacoes, Ato = ato, Versao = versao,
                 Item = OcorrenciaDoItemDoEdital.Criar(dados.ProcessoId, definitivo.Item.Chave, 1),
-                Servico = new(origem, publicacoes, dados.Calculos, configuracoes, dados.Pareceres, dados.Motivos) };
+                Servico = new(origem, publicacoes, dados.Calculos, configuracoes, dados.Pareceres, new(dados.Motivos)) };
         }
 
         private static ConfiguracaoVigente ComRegrasDeEliminacao(CenarioDoParecerDaClassificacao dados)
@@ -129,7 +121,7 @@ public sealed class MotivosDoPreliminarTests
             return dados.Vigente with { Configuracao = configuracao, Lida = envelope };
         }
 
-        internal Task<Result<MotivosRepetidos>> LerAsync(CalculoDaClassificacao? definitivo = null, DateTimeOffset? publicadoEm = null) =>
-            Servico.LerAsync(Item, definitivo ?? Dados.Calculo, Versao, publicadoEm, CancellationToken.None);
+        internal Task<Result<MotivosRepetidos>> LerAsync(CalculoDaClassificacao? definitivo = null) =>
+            Servico.LerAsync(Item, definitivo ?? Dados.Calculo, Versao, CancellationToken.None);
     }
 }

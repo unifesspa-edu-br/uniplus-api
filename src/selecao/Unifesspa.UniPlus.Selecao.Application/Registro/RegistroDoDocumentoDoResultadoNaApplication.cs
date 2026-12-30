@@ -39,6 +39,7 @@ internal static class RegistroDoDocumentoDoResultadoNaApplication
     private static void AddOrigemDoCalculoDaClassificacao(this IServiceCollection services)
     {
         services.AddScoped<LeituraDosDadosDoDocumento>();
+        services.AddScoped<TextoDoMotivo>();
         services.AddScoped<PreliminarDeOrigem>();
         services.AddScoped<MotivosDoPreliminar>();
         services.AddScoped<ConferenciaDoCalculoDoDocumento>();

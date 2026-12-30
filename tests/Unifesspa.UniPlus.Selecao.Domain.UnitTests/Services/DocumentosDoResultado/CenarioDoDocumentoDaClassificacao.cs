@@ -143,7 +143,7 @@ internal sealed class CenarioDoDocumentoDaClassificacao
 
     internal ConfiguracaoVigenteDoProcesso Configuracoes() => new(Processos, Publicacao.Codecs);
 
-    internal LeituraDosDadosDoDocumento Leitura() => new(Calculos, Configuracoes(), Pareceres, _motivos, _inscricoes, Nomes);
+    internal LeituraDosDadosDoDocumento Leitura() => new(Calculos, Configuracoes(), Pareceres, new(_motivos), _inscricoes, Nomes);
 
     internal ConferenciaDoPedidoDoDocumento Conferencia() =>
         new(Configuracoes(), Publicados(), DoCalculo(), Publicacao.Ultimos, Leitura(), Assinantes.Conferencia());
