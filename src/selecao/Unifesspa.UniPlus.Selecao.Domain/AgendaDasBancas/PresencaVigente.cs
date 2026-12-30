@@ -3,8 +3,8 @@ namespace Unifesspa.UniPlus.Selecao.Domain.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 
 /// <summary>
-/// A única regra que diz qual registro de presença vale: o último da participação, desde que feito depois da última alteração da sessão.
-/// Mudar a data, o horário ou o local deixa os registros anteriores só como histórico.
+/// Vale o último registro de presença da participação quando seu número de remarcação é o da sessão.
+/// Alterar o início ou o término deixa os registros anteriores no histórico. Alterar apenas o local preserva a vigência.
 /// </summary>
 public static class PresencaVigente
 {
