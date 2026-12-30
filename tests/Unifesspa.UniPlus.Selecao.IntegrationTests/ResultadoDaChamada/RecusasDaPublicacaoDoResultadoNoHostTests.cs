@@ -5,12 +5,19 @@ using System.Text.Json;
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Commands.AtosDoProcesso;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
 
 using static ResultadoDaChamadaNoHostDeTeste;
 
@@ -76,6 +83,58 @@ public sealed class RecusasDaPublicacaoDoResultadoNoHostTests(CascadingFixture f
         problema.GetProperty("code").GetString().Should().Be(ChamadaNaoIndicada);
         problema.TryGetProperty("errors", out _).Should().BeFalse();
         (await ContarAtosAsync()).Should().Be(antes);
+    }
+
+    [Fact]
+    public async Task Publicar_SubstituicaoEmCurso_ApenasQuemTemPermissaoNaUnidadePublica()
+    {
+        ConvocadosDaChamadaDeTeste convocados = await _publicacao.ConvocarAsync(numero: 1, pessoas: 1, comParecer: 1);
+        PublicarResultadoPreliminarDaChamadaCommand pedido = _publicacao.Pedido(convocados.Chamada.Id, await _publicacao.DocumentoAsync());
+        await RegistrarSubstituicaoAsync(convocados.Chamada.VersaoConfiguracaoId);
+
+        await ConferirRecusaAsync(ResultadoDaChamadaErrors.NaoEncontrado(), pedido, PublicaSoNaDona);
+        await ConferirRecusaAsync(ResultadoDaChamadaErrors.NaoEncontrado(), pedido, ContaDaVice);
+        Result<AtoPublicadoDto> resposta = await _publicacao.EnviarAsync(pedido, PublicaNoCga);
+        resposta.IsSuccess.Should().BeTrue(resposta.Error?.Message);
+    }
+
+    private const string ContaDaVice = "vice-da-banca";
+
+    private Task<bool> RegistrarSubstituicaoAsync(Guid versao) => _host.NoBancoAsync(async db =>
+    {
+        Guid banca = _host.Fase.BancasRequeridas.Single(b => b.Tipo.Codigo == TipoDeBanca.AnaliseDocumental).Id;
+        PessoaDaBanca presidencia = new(TestAuthHandler.DefaultIssuer, PublicaSoNaDona);
+        PessoaDaBanca vice = new(TestAuthHandler.DefaultIssuer, ContaDaVice);
+        Guid portaria = await PrepararPortariaAsync(db, banca, presidencia, vice);
+        (DesignacaoNaBanca titular, DesignacaoNaBanca substituta) = PrepararDesignacoes(banca, portaria, versao, presidencia, vice);
+        db.AddRange(titular, substituta);
+        DateTimeOffset agora = PublicacaoDoResultadoNoHostDeTeste.Agora;
+        db.Add(SubstituicaoNaBanca.Criar(banca, titular.Id, substituta.Id,
+            PeriodoDaSubstituicao.Criar(agora.AddDays(-1), agora.AddDays(1)), presidencia,
+            TextoSensivelCifrado.Reidratar([1, 2, 3]), agora.AddDays(-2)));
+        await db.SaveChangesAsync();
+        return true;
+    });
+
+    private async Task<Guid> PrepararPortariaAsync(UniPlusDbContext db, Guid banca, PessoaDaBanca presidencia, PessoaDaBanca vice)
+    {
+        PortariaDeDesignacao portaria = await PortariasNoBancoDeTeste.CadastrarAsync(db, _host.Processo.Id, "35/2026", banca);
+        await PortariasNoBancoDeTeste.IncluirNaAnaliseAsync(db, portaria.Id, presidencia, banca);
+        await PortariasNoBancoDeTeste.IncluirNaAnaliseAsync(db, portaria.Id, vice, banca);
+        return portaria.Id;
+    }
+
+    private static (DesignacaoNaBanca Titular, DesignacaoNaBanca Vice) PrepararDesignacoes(
+        Guid banca, Guid portaria, Guid versao, PessoaDaBanca presidencia, PessoaDaBanca vice)
+    {
+        DateTimeOffset agora = PublicacaoDoResultadoNoHostDeTeste.Agora;
+        var titular = DesignacaoNaBanca.Criar(banca, presidencia, TitularidadeNaBanca.Titular,
+            FuncaoNaBanca.Presidencia, agora.AddDays(-2), agora.AddDays(2));
+        var substituta = DesignacaoNaBanca.Criar(banca, vice, TitularidadeNaBanca.Titular,
+            FuncaoNaBanca.VicePresidencia, agora.AddDays(-2), agora.AddDays(2));
+        titular.Designar(portaria, versao, presidencia, agora.AddDays(-2));
+        substituta.Designar(portaria, versao, presidencia, agora.AddDays(-2));
+        return (titular, substituta);
     }
 
     private async Task<PublicarResultadoPreliminarDaChamadaCommand> PedidoComTudoConcluidoAsync()
