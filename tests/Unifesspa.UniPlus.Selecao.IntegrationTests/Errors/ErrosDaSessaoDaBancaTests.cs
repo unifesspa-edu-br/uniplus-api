@@ -30,6 +30,7 @@ public sealed class ErrosDaSessaoDaBancaTests
     [InlineData(SessaoDaBancaErrorCodes.MotivoDaFaltaInvalido, 422, "uniplus.selecao.sessao_da_banca.motivo_da_falta_invalido", "Motivo da falta inválido")]
     [InlineData(SessaoDaBancaErrorCodes.PresencaSemAlteracao, 422, "uniplus.selecao.sessao_da_banca.presenca_sem_alteracao", "O registro da pessoa não mudou")]
     [InlineData(SessaoDaBancaErrorCodes.RemarcacaoImpedida, 409, "uniplus.selecao.sessao_da_banca.remarcacao_impedida", "A pessoa não pode ser remarcada")]
+    [InlineData(SessaoDaBancaErrorCodes.MotivoDaRemarcacaoInvalido, 422, "uniplus.selecao.sessao_da_banca.motivo_da_remarcacao_invalido", "Motivo da remarcação inválido")]
     public void Resolver_RecusaDaAgendaDasBancas_DevolveOContrato(string codigo, int status, string codigoPublico, string titulo)
     {
         (int Status, string Type, string Title, string Code, bool RetryableConflict) resultado =
