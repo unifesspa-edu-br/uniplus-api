@@ -107,21 +107,23 @@ public sealed class TransacaoDoAvisoDaSessaoTests(AvisoDaSessaoFixture fixture)
     private static async Task<ConvocacaoDaChamada> ConvocarComEmailAsync(AgendaPelaRotaDeTeste agenda, string endereco)
     {
         ConvocacaoDaChamada convocacao = await agenda.NovaConvocacaoAsync();
-        PreenchimentoDoFormularioRecord preenchimento = new()
-        {
-            Id = Guid.CreateVersion7(),
-            InscricaoId = convocacao.InscricaoId,
-            FormularioCodigo = "INSCRICAO",
-            FaseChave = "INSCRICAO",
-            VersaoConfiguracaoId = agenda.Cenario.VersaoId,
-            Motivo = MotivoDoPreenchimento.Formulario,
-            Situacao = SituacaoDoPreenchimento.Rascunho,
-            CreatedAt = DateTimeOffset.UnixEpoch,
-        };
+        PreenchimentoDoFormularioRecord preenchimento = PreenchimentoDaInscricao(convocacao.InscricaoId, agenda.Cenario.VersaoId);
         agenda.Cenario.Contexto.AddRange(preenchimento, RespostaDeEmail(preenchimento, endereco));
         await agenda.Cenario.Contexto.SaveChangesAsync();
         return convocacao;
     }
+
+    private static PreenchimentoDoFormularioRecord PreenchimentoDaInscricao(Guid inscricaoId, Guid versaoId) => new()
+    {
+        Id = Guid.CreateVersion7(),
+        InscricaoId = inscricaoId,
+        FormularioCodigo = "INSCRICAO",
+        FaseChave = "INSCRICAO",
+        VersaoConfiguracaoId = versaoId,
+        Motivo = MotivoDoPreenchimento.Formulario,
+        Situacao = SituacaoDoPreenchimento.Rascunho,
+        CreatedAt = DateTimeOffset.UnixEpoch,
+    };
 
     private static RespostaDaInscricaoRecord RespostaDeEmail(PreenchimentoDoFormularioRecord preenchimento, string endereco) => new()
     {
