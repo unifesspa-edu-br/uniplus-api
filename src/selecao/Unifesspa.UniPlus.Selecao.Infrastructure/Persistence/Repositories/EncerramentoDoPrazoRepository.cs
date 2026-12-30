@@ -27,6 +27,7 @@ public sealed class EncerramentoDoPrazoRepository(UniPlusDbContext contexto) : I
     public async Task<IReadOnlyList<Guid>> ListarProcessosAsync(CancellationToken cancellationToken) =>
         await (from preenchimento in Enviados()
                join inscricao in contexto.Inscricoes on preenchimento.InscricaoId equals inscricao.Id
+               join processo in contexto.ProcessosSeletivos on inscricao.ProcessoSeletivoId equals processo.Id
                select inscricao.ProcessoSeletivoId).Distinct().ToListAsync(cancellationToken).ConfigureAwait(false);
 
     public async Task<IReadOnlyList<Guid>> ListarPreenchimentosAsync(
@@ -41,6 +42,7 @@ public sealed class EncerramentoDoPrazoRepository(UniPlusDbContext contexto) : I
     public async Task<IReadOnlyList<Guid>> ListarProcessosDasConvocacoesAsync(CancellationToken cancellationToken) =>
         await (from preenchimento in EnviadosPelasConvocacoes()
                join inscricao in contexto.Inscricoes on preenchimento.InscricaoId equals inscricao.Id
+               join processo in contexto.ProcessosSeletivos on inscricao.ProcessoSeletivoId equals processo.Id
                where preenchimento.PrazoEncerradoNoFim == null
                select inscricao.ProcessoSeletivoId).Distinct().ToListAsync(cancellationToken).ConfigureAwait(false);
 
@@ -51,6 +53,7 @@ public sealed class EncerramentoDoPrazoRepository(UniPlusDbContext contexto) : I
     public async Task<IReadOnlyList<Guid>> ListarPreenchimentosDasConvocacoesAsync(
         Guid processoId, string formulario, IReadOnlyCollection<Guid> convocacoes, int limite, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(convocacoes);
         Guid?[] ids = [.. convocacoes];
         return await PendentesDasConvocacoes(processoId, formulario).Where(p => ids.Contains(p.ConvocacaoId))
             .OrderBy(static p => p.Id).Select(static p => p.Id).Take(limite).ToListAsync(cancellationToken).ConfigureAwait(false);

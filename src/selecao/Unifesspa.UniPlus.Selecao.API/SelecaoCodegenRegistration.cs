@@ -6,6 +6,7 @@ using Unifesspa.UniPlus.Configuracao.Contracts;
 using Unifesspa.UniPlus.Governance.Contracts;
 using Unifesspa.UniPlus.Ingresso.Contracts;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
+using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.Recursos;
 using Unifesspa.UniPlus.Selecao.Contracts;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -276,6 +277,7 @@ public static class SelecaoCodegenRegistration
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IFasesIniciadasDoProcesso>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<ICertameDivulgadoRepository>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IEncerramentoDoPrazoRepository>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<LeituraIsoladaDosPrazos>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IHistoricoDaInscricaoRepository>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IResolvedorDaUnidadeResponsavel>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IConferenciaEnderecoGeo>();

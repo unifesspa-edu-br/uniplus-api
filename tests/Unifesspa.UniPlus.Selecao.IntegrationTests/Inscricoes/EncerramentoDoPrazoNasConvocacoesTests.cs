@@ -14,6 +14,7 @@ using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 
 using Wolverine;
@@ -33,6 +34,23 @@ public sealed class EncerramentoDoPrazoNasConvocacoesTests(CascadingFixture fixt
     private const string ForaDoPrazo = "uniplus.selecao.formulario_processo.envio_fora_do_prazo";
     private static readonly DateTimeOffset DepoisDoFim = FimDoEnvio.AddMinutes(1);
     private static readonly TimeSpan Limite = TimeSpan.FromSeconds(30);
+
+    [Fact]
+    public async Task ListarProcessosDasConvocacoes_ProcessoOculto_NaoIncluiProcesso()
+    {
+        await using CandidataInscritaDeTeste candidata = await InscreverAsync(nameof(ListarProcessosDasConvocacoes_ProcessoOculto_NaoIncluiProcesso));
+        await ConvocarEEnviarAsync(candidata);
+        (await candidata.ConsultarAsync(db => new EncerramentoDoPrazoRepository(db).ListarProcessosDasConvocacoesAsync(CancellationToken.None)))
+            .Should().Contain(candidata.Processo.Id);
+        await candidata.ConsultarAsync(async db =>
+        {
+            ProcessoSeletivo processo = await db.ProcessosSeletivos.SingleAsync(p => p.Id == candidata.Processo.Id);
+            processo.MarkAsDeleted("conta-da-equipe", DepoisDoFim);
+            return await db.SaveChangesAsync();
+        });
+        (await candidata.ConsultarAsync(db => new EncerramentoDoPrazoRepository(db).ListarProcessosDasConvocacoesAsync(CancellationToken.None)))
+            .Should().NotContain(candidata.Processo.Id);
+    }
 
     [Fact(DisplayName = "A rotina marca os arquivos do envio com o fim do prazo da chamada, e repetir não muda o marco")]
     public async Task Rotina_PrazoTerminado_MarcaComOFimDaChamada()
