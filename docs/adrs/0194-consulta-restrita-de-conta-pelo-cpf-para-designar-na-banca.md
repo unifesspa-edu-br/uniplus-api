@@ -67,4 +67,13 @@ Complementa a ADR-0016 (a API deixa de ser só servidor de recursos), a ADR-0020
 
 ## Emenda 1 (2026-12-24) — e-mail da conta e consulta no cadastro da portaria
 
-A operação devolve também o e-mail da conta, para a API conferir se é institucional. A API não o grava, não o mostra e não o registra. A consulta passa a ser feita no cadastro da pessoa na portaria, e não mais na banca.
+A operação devolve também o e-mail da conta, para a API conferir se é institucional. A decisão original vedava gravar, mostrar ou registrar o endereço. A emenda 2 permite a gravação para os convites da banca. A consulta passa a ser feita no cadastro da pessoa na portaria, e não mais na banca.
+
+## Emenda 2 (2026-12-29) — convites da banca por videoconferência
+
+Por decisão do líder técnico, a Seleção pode guardar o e-mail institucional que o Keycloak devolve na consulta por CPF da portaria ([#3698](https://github.com/unifesspa-edu-br/uniplus-api/issues/3698)) para criar, atualizar e retirar convites das salas da banca ([#3780](https://github.com/unifesspa-edu-br/uniplus-api/issues/3780)). A consulta para exibição, por si só, não altera o cadastro.
+
+- Ao confirmar a inclusão ou atualizar o vínculo, validar o domínio institucional e associar o endereço cifrado ao processo, emissor e identificador da conta. O contato informado pela unidade permanece separado e não substitui o endereço institucional.
+- Para integrantes já cadastrados, uma nova consulta autorizada por CPF pode preencher ou atualizar o endereço se o emissor e a conta coincidirem. Sem endereço válido, manter o convite pendente. A gestão dos convites não requer guardar o CPF. A emissão da declaração de participação segue a [ADR-0191](0191-uniplus-emite-e-valida-declaracoes-de-participacao-em-banca.md), que prevê o uso do CPF no documento quando exigido pelo modelo.
+- Usar o endereço apenas na gestão dos convites pelo Google Calendar. Ao mudar o endereço ou a composição em exercício, reconciliar os convites das sessões futuras e retirar os acessos anteriores. Eliminar o endereço quando não houver mais convites a gerir ou retirar no processo e o vínculo não exigir novos convites.
+- A API mantém o endereço fora das respostas de consulta e cadastro, dos registros de auditoria, dos logs, dos rastros, das métricas e das mensagens de erro. As regras de autorização e os limites de consulta da ADR-0195 continuam vigentes.
