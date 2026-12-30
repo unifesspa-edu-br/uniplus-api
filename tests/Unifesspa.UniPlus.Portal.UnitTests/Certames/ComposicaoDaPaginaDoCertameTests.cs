@@ -26,8 +26,8 @@ public sealed class ComposicaoDaPaginaDoCertameTests
     public async Task Compoe_os_dados_do_certame_com_a_linha_do_tempo_do_mais_recente_para_o_mais_antigo()
     {
         AtoDaOrigem edital = Ato(Criador, "EDITAL", "Edital de abertura", "012/2026", new(2026, 3, 10), congela: true);
-        AtoDaOrigem aviso = Ato(Guid.NewGuid(), "AVISO", "Aviso", null, new(2026, 3, 10));
-        AtoDaOrigem homologacao = Ato(Guid.NewGuid(), "HOMOLOGACAO", "Homologação", "3", new(2026, 4, 2));
+        AtoDaOrigem aviso = Ato(AvisoId, "AVISO", "Aviso", null, new(2026, 3, 10));
+        AtoDaOrigem homologacao = Ato(PrimeiraRetificacaoId, "HOMOLOGACAO", "Homologação", "3", new(2026, 4, 2));
         ComposicaoDaPaginaDoCertame composicao = Montar(Encontrado(), new LeituraDosAtos([edital, aviso, homologacao], null));
         Result<PaginaDoCertame> resultado = await composicao.ComporPorIdentificadorAsync(Identificador, CancellationToken.None);
 
@@ -86,7 +86,7 @@ public sealed class ComposicaoDaPaginaDoCertameTests
     [Fact]
     public async Task Linha_do_tempo_sem_o_ato_criador_da_versao_servida_degrada()
     {
-        AtoDaOrigem outro = Ato(Guid.NewGuid(), "AVISO", "Aviso", null, new(2026, 3, 10));
+        AtoDaOrigem outro = Ato(AvisoId, "AVISO", "Aviso", null, new(2026, 3, 10));
 
         ComposicaoDaPaginaDoCertame composicao = Montar(Encontrado(), new LeituraDosAtos([outro], null));
 
@@ -99,7 +99,7 @@ public sealed class ComposicaoDaPaginaDoCertameTests
     public async Task Ato_que_cria_versao_mais_recente_que_o_criador_servido_degrada_como_detalhe_atrasado()
     {
         AtoDaOrigem edital = Ato(Criador, "EDITAL", "Edital de abertura", null, new(2026, 3, 10), congela: true);
-        AtoDaOrigem retificacao = Ato(Guid.NewGuid(), "RETIFICACAO", "Retificação", null, new(2026, 3, 10), congela: true);
+        AtoDaOrigem retificacao = Ato(AvisoId, "RETIFICACAO", "Retificação", null, new(2026, 3, 10), congela: true);
 
         ComposicaoDaPaginaDoCertame composicao = Montar(Encontrado(), new LeituraDosAtos([edital, retificacao], null));
 
@@ -114,7 +114,7 @@ public sealed class ComposicaoDaPaginaDoCertameTests
     public async Task Ato_posterior_que_nao_cria_versao_nao_degrada()
     {
         AtoDaOrigem edital = Ato(Criador, "EDITAL", "Edital de abertura", null, new(2026, 3, 10), congela: true);
-        AtoDaOrigem aviso = Ato(Guid.NewGuid(), "AVISO", "Aviso", null, new(2026, 3, 20));
+        AtoDaOrigem aviso = Ato(AvisoId, "AVISO", "Aviso", null, new(2026, 3, 20));
 
         ComposicaoDaPaginaDoCertame composicao = Montar(Encontrado(), new LeituraDosAtos([edital, aviso], null));
 
@@ -126,7 +126,7 @@ public sealed class ComposicaoDaPaginaDoCertameTests
     [Fact]
     public async Task Versao_anterior_ao_criador_servido_nao_degrada()
     {
-        AtoDaOrigem abertura = Ato(Guid.NewGuid(), "EDITAL", "Edital de abertura", null, new(2026, 3, 10), congela: true);
+        AtoDaOrigem abertura = Ato(AvisoId, "EDITAL", "Edital de abertura", null, new(2026, 3, 10), congela: true);
         AtoDaOrigem retificacao = Ato(Criador, "RETIFICACAO", "Retificação", null, new(2026, 4, 1), congela: true);
 
         ComposicaoDaPaginaDoCertame composicao = Montar(Encontrado(), new LeituraDosAtos([abertura, retificacao], null));
@@ -264,7 +264,7 @@ public sealed class ComposicaoDaPaginaDoCertameTests
     [Fact]
     public async Task Linha_do_tempo_sem_o_ato_criador_fica_sem_data_de_publicacao()
     {
-        AtoDaOrigem outro = Ato(Guid.NewGuid(), "AVISO", "Aviso", null, new(2026, 3, 10));
+        AtoDaOrigem outro = Ato(AvisoId, "AVISO", "Aviso", null, new(2026, 3, 10));
 
         ComposicaoDaPaginaDoCertame composicao = Montar(Encontrado(), new LeituraDosAtos([outro], null));
 
@@ -287,6 +287,19 @@ public sealed class ComposicaoDaPaginaDoCertameTests
         excecao.Which.ParamName.Should().Be("leitura");
         excecao.Which.ActualValue.Should().Be(desconhecida);
         excecao.Which.Message.Should().Contain("Falha de leitura desconhecida.");
+    }
+
+    [Fact]
+    public async Task AtoSemPapelRegistrado_ConservaLinhaCompleta()
+    {
+        Guid desconhecido = Guid.NewGuid();
+        AtoDaOrigem criador = Ato(Criador, "EDITAL", "Edital", null, new(2026, 3, 10), congela: true);
+        AtoDaOrigem aviso = Ato(desconhecido, "AVISO", "Aviso", null, new(2026, 3, 11));
+        ComposicaoDaPaginaDoCertame composicao = Montar(Encontrado(), new LeituraDosAtos([criador, aviso], null));
+        PaginaDoCertame pagina = (await composicao.ComporPorIdentificadorAsync(Identificador, CancellationToken.None)).Value!;
+        pagina.Degradacao.Should().BeNull();
+        pagina.LinhaDoTempo.Select(evento => evento.Id).Should().Equal(desconhecido, Criador);
+        pagina.LinhaDoTempo.Should().OnlyContain(evento => evento.Papel == null);
     }
 
     private static void ConferirDadosDoCertameDeSelecao(PaginaDoCertame pagina)
@@ -327,7 +340,16 @@ public sealed class ComposicaoDaPaginaDoCertameTests
 
     private static ConsultaDoCertame.Encontrado Encontrado(IReadOnlyDictionary<Guid, IReadOnlyList<DocumentoDoEvento>>? documentosPorAto = null) =>
         new ConsultaDoCertame.Encontrado(new CertameDaOrigem(
-            ProcessoId, Criador, "Medicina 2027", "012/2026", EditalNoAcervo, documentosPorAto ?? new Dictionary<Guid, IReadOnlyList<DocumentoDoEvento>>(), SituacaoDaInscricao.InscricoesAbertas));
+            ProcessoId, Criador, "Medicina 2027", "012/2026", EditalNoAcervo, documentosPorAto ?? new Dictionary<Guid, IReadOnlyList<DocumentoDoEvento>>(), SituacaoDaInscricao.InscricoesAbertas)
+        {
+            PapeisPorAto = new Dictionary<Guid, PapelDaPublicacao?>
+            {
+                [Criador] = null,
+                [AberturaId] = null,
+                [PrimeiraRetificacaoId] = null,
+                [AvisoId] = null,
+            },
+        });
 
     private static DocumentoDoEvento Principal(Uri url) => new(PapelDoDocumento.Principal, "edital.pdf", "application/pdf", 1200, url);
 

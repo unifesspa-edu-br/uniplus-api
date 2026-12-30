@@ -180,6 +180,7 @@ public sealed class ComposicaoDaPaginaDoCertame
             new TipoDoEvento(ato.TipoCodigo, nomeDoTipo), ato.MotivoRetificacao,
             DocumentoPrincipal(documentos), documentos)
         {
+            Papel = certame.PapeisPorAto.GetValueOrDefault(ato.Id),
             CorrigidaPor = CorrecaoDo(ato.Id, certame),
             SubstituidaPor = SubstituicaoDo(ato.Id, certame),
         };

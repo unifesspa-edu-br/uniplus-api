@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Portal.API.Controllers;
 
 using System.ComponentModel;
+using System.Text.Json.Serialization;
 
 using Unifesspa.UniPlus.Portal.Application.Certames;
 
@@ -102,7 +103,17 @@ internal sealed record EventoDaLinhaDoTempoResponse(
         {
             CorrigidaPor = evento.CorrigidaPor is { } correcao ? CorrecaoDoEventoResponse.De(correcao) : null,
             SubstituidaPor = evento.SubstituidaPor is { } substituicao ? SubstituicaoDoEventoResponse.De(substituicao) : null,
+            Papel = ConverterPapel(evento.Papel),
         };
+
+    private static PapelDaPublicacaoResponse? ConverterPapel(PapelDaPublicacao? papel)
+    {
+        return papel is null ? null : new(papel.Codigo, papel.Rotulo);
+    }
+
+    [Description("Papel do resultado, ou nulo quando a publicação não possui papel.")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
+    public required PapelDaPublicacaoResponse? Papel { get; init; }
 
     [Description("Ato que corrigiu esta publicação, quando houver.")]
     public CorrecaoDoEventoResponse? CorrigidaPor { get; init; }
@@ -110,6 +121,10 @@ internal sealed record EventoDaLinhaDoTempoResponse(
     [Description("Ato que substituiu esta publicação ao publicá-la novamente em novo ciclo; nunca indica errata.")]
     public SubstituicaoDoEventoResponse? SubstituidaPor { get; init; }
 }
+
+/// <summary>Código e rótulo do papel da publicação de resultado.</summary>
+internal sealed record PapelDaPublicacaoResponse(string Codigo, string Rotulo);
+
 
 /// <summary>
 /// Um documento de um ato no acervo público: o edital ou um anexo dele.

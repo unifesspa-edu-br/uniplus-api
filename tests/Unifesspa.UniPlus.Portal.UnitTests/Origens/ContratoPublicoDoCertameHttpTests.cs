@@ -11,6 +11,10 @@ using Unifesspa.UniPlus.Portal.Application.Certames.Origens;
 
 public sealed class ContratoPublicoDoCertameHttpTests
 {
+    private const string JsonDosPapeis = """
+        {"papeisPorAto":[{"atoId":"11111111-1111-1111-1111-111111111111","papel":{"codigo":"DEFINITIVO","rotulo":"Definitivo"}},{"atoId":"22222222-2222-2222-2222-222222222222","papel":{"codigo":"DEFINITIVO","rotulo":"Definitivo"}},{"atoId":"33333333-3333-3333-3333-333333333333","papel":null}]}
+        """;
+
     private const string MediaType = "application/vnd.uniplus.certame.v1+json";
 
     private static readonly Guid ProcessoId = Guid.Parse("0192a000-0000-7000-8000-000000000001");
@@ -45,6 +49,123 @@ public sealed class ContratoPublicoDoCertameHttpTests
           }
         ]
         """;
+
+    [Fact]
+    public async Task Consulta_PapeisSemDocumentos_PreservaNuloERotulo()
+    {
+        string campos = $$"""
+            "papeisPorAto": [{ "atoId": "{{Criador}}", "papel": { "codigo": "PRELIMINAR", "rotulo": "Preliminar" } }, { "atoId": "0192a000-0000-7000-8000-0000000000a2", "papel": null }]
+            """;
+        string corpo = CorpoDoCertame.Replace("\"situacao\"", campos + ", \"situacao\"", StringComparison.Ordinal);
+        RedeSimulada rede = new((_, _) => RedeSimulada.Json(corpo, MediaType));
+        ConsultaDoCertame consulta = await Consultar(rede, contrato => contrato.ObterPorIdentificadorAsync("medicina-2027", CancellationToken.None));
+        CertameDaOrigem certame = consulta.Should().BeOfType<ConsultaDoCertame.Encontrado>().Which.Certame;
+        certame.PapeisPorAto[Criador].Should().Be(new PapelDaPublicacao("PRELIMINAR", "Preliminar"));
+        certame.PapeisPorAto[Guid.Parse("0192a000-0000-7000-8000-0000000000a2")].Should().BeNull();
+        certame.DocumentosPorAto.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Consulta_PapeisComIdentificadorRepetido_RecusaConteudo()
+    {
+        string campos = $$"""
+            "papeisPorAto": [{ "atoId": "{{Criador}}", "papel": null }, { "atoId": "{{Criador}}", "papel": null }]
+            """;
+        string corpo = CorpoDoCertame.Replace("\"situacao\"", campos + ", \"situacao\"", StringComparison.Ordinal);
+        RedeSimulada rede = new((_, _) => RedeSimulada.Json(corpo, MediaType));
+        ConsultaDoCertame consulta = await Consultar(rede, contrato => contrato.ObterPorIdentificadorAsync("medicina-2027", CancellationToken.None));
+        consulta.Should().BeOfType<ConsultaDoCertame.Encontrado>().Which.Certame.PapeisPorAto[Criador].Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Consulta_OrigemAntigaSemColecao_NaoInventaPapeis()
+    {
+        RedeSimulada rede = new((_, _) => RedeSimulada.Json(CorpoDoCertame, MediaType));
+        ConsultaDoCertame consulta = await Consultar(rede, contrato => contrato.ObterPorIdentificadorAsync("medicina-2027", CancellationToken.None));
+        consulta.Should().BeOfType<ConsultaDoCertame.Encontrado>().Which.Certame.PapeisPorAto.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData("{ \"atoId\": \"00000000-0000-0000-0000-000000000000\", \"papel\": null }")]
+    [InlineData("{ \"atoId\": \"0192a000-0000-7000-8000-0000000000a1\" }")]
+    [InlineData("{ \"atoId\": \"0192a000-0000-7000-8000-0000000000a1\", \"papel\": { \"codigo\": \"PRELIMINAR\", \"rotulo\": \" \" } }")]
+    public async Task Consulta_IdentificadorVazioOuPapelAusente_RecusaConteudo(string entrada)
+    {
+        string corpo = CorpoDoCertame.Replace("\"situacao\"", "\"papeisPorAto\": [" + entrada + "], \"situacao\"", StringComparison.Ordinal);
+        RedeSimulada rede = new((_, _) => RedeSimulada.Json(corpo, MediaType));
+        ConsultaDoCertame consulta = await Consultar(rede, contrato => contrato.ObterPorIdentificadorAsync("medicina-2027", CancellationToken.None));
+        consulta.Should().BeOfType<ConsultaDoCertame.Encontrado>().Which.Certame.PapeisPorAto.Values.Should().OnlyContain(papel => papel == null);
+    }
+
+    [Fact]
+    public async Task Consulta_ResultadoHistoricoECorrecao_ComposicaoUsaIdentificadores()
+    {
+        Guid correcao = Guid.Parse("0192a000-0000-7000-8000-0000000000a2");
+        string papel = "{ \"codigo\": \"PRELIMINAR\", \"rotulo\": \"Preliminar\" }";
+        string campos = $"\"papeisPorAto\": [{{ \"atoId\": \"{Criador}\", \"papel\": {papel} }}, {{ \"atoId\": \"{correcao}\", \"papel\": {papel} }}], ";
+        campos += $"\"editaisPublicados\": [{{ \"atoId\": \"{Criador}\", \"documentos\": [], \"corrigidaPor\": {{ \"atoId\": \"{correcao}\", \"tipoNome\": \"Resultado\", \"numero\": \"1\", \"natureza\": {{ \"codigo\": \"ERRATA\" }} }} }}], ";
+        RedeSimulada rede = new((_, _) => RedeSimulada.Json(CorpoDoCertame.Replace("\"situacao\"", campos + "\"situacao\"", StringComparison.Ordinal), MediaType));
+        ConsultaDoCertame consulta = await Consultar(rede, contrato => contrato.ObterPorIdentificadorAsync("medicina-2027", CancellationToken.None));
+        CertameDaOrigem certame = consulta.Should().BeOfType<ConsultaDoCertame.Encontrado>().Which.Certame;
+        AtoDaOrigem[] atos = [new(Criador, "RESULTADO", "Resultado", 2020, "1", new DateOnly(2020, 1, 1), true, null),
+            new(correcao, "RESULTADO", "Resultado", 2020, "1", new DateOnly(2020, 1, 2), false, null)];
+        PaginaDoCertame pagina = (await new ComposicaoDaPaginaDoCertame(new ContratoDaConsulta(certame), new RegistroDaConsulta(atos))
+            .ComporPorIdentificadorAsync("medicina-2027", CancellationToken.None)).Value!;
+        ConferirResultadoECorrecao(pagina, correcao);
+    }
+
+    private static void ConferirResultadoECorrecao(PaginaDoCertame pagina, Guid correcao)
+    {
+        pagina.LinhaDoTempo.Select(evento => evento.Papel!.Rotulo).Should().Equal("Preliminar", "Preliminar");
+        pagina.LinhaDoTempo.Select(evento => evento.Id).Should().Equal(correcao, Criador);
+        EventoDaLinhaDoTempo original = pagina.LinhaDoTempo.Single(evento => evento.Id == Criador);
+        original.CorrigidaPor!.AtoId.Should().Be(correcao);
+        original.CorrigidaPor.Natureza.Should().Be(NaturezaDaCorrecaoDoEvento.Errata);
+        pagina.LinhaDoTempo.Single(evento => evento.Id == correcao).Papel.Should().Be(original.Papel);
+    }
+
+    private sealed class ContratoDaConsulta(CertameDaOrigem certame) : IContratoPublicoDoCertame
+    {
+        public Task<ConsultaDoCertame> ObterPorIdentificadorAsync(string identificador, CancellationToken cancellationToken) =>
+            Task.FromResult<ConsultaDoCertame>(new ConsultaDoCertame.Encontrado(certame));
+    }
+
+    private sealed class RegistroDaConsulta(IReadOnlyList<AtoDaOrigem> atos) : IRegistroDeAtosDoCertame
+    {
+        public Task<LeituraDosAtos> LerAtosAsync(Guid processoSeletivoId, CancellationToken cancellationToken) =>
+            Task.FromResult(new LeituraDosAtos(atos, null));
+    }
+
+    [Fact]
+    public async Task Consulta_ContratoCompartilhado_LePapeisPorId()
+    {
+        string campos = JsonDosPapeis.Trim()[1..^1];
+        string corpo = CorpoDoCertame.Replace("\"situacao\"", campos + ", \"situacao\"", StringComparison.Ordinal);
+        RedeSimulada rede = new((_, _) => RedeSimulada.Json(corpo, MediaType));
+        ConsultaDoCertame consulta = await Consultar(rede, contrato => contrato.ObterPorIdentificadorAsync("medicina-2027", CancellationToken.None));
+        CertameDaOrigem certame = consulta.Should().BeOfType<ConsultaDoCertame.Encontrado>().Which.Certame;
+        certame.PapeisPorAto[Guid.Parse("22222222-2222-2222-2222-222222222222")].Should().Be(new PapelDaPublicacao("DEFINITIVO", "Definitivo"));
+        certame.PapeisPorAto[Guid.Parse("11111111-1111-1111-1111-111111111111")].Should().Be(new PapelDaPublicacao("DEFINITIVO", "Definitivo"));
+        certame.PapeisPorAto[Guid.Parse("33333333-3333-3333-3333-333333333333")].Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Consulta_CodigoForaDoVocabulario_RecusaConteudo()
+    {
+        string campos = JsonDosPapeis.Replace("DEFINITIVO", "DESCONHECIDO", StringComparison.Ordinal).Trim()[1..^1];
+        RedeSimulada rede = new((_, _) => RedeSimulada.Json(CorpoDoCertame.Replace("\"situacao\"", campos + ", \"situacao\"", StringComparison.Ordinal), MediaType));
+        ConsultaDoCertame consulta = await Consultar(rede, contrato => contrato.ObterPorIdentificadorAsync("medicina-2027", CancellationToken.None));
+        consulta.Should().BeOfType<ConsultaDoCertame.Encontrado>().Which.Certame.PapeisPorAto.Values.Should().OnlyContain(papel => papel == null);
+    }
+
+    [Fact]
+    public async Task Consulta_ColecaoNula_ConservaAusenciaDeInformacao()
+    {
+        string corpo = CorpoDoCertame.Replace("\"situacao\"", "\"papeisPorAto\": null, \"situacao\"", StringComparison.Ordinal);
+        RedeSimulada rede = new((_, _) => RedeSimulada.Json(corpo, MediaType));
+        ConsultaDoCertame consulta = await Consultar(rede, contrato => contrato.ObterPorIdentificadorAsync("medicina-2027", CancellationToken.None));
+        consulta.Should().BeOfType<ConsultaDoCertame.Encontrado>().Which.Certame.PapeisPorAto.Should().BeEmpty();
+    }
 
     [Fact]
     public async Task Le_o_certame_pedindo_o_media_type_da_origem()
