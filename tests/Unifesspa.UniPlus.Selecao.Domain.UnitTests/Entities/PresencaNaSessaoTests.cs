@@ -61,7 +61,7 @@ public sealed class PresencaNaSessaoTests
         _presencas.Registrar(_presencas.Presente());
         SessaoPedida pedida = new SessaoAgendadaBuilder().Presencial().Das(Inicio.AddDays(1), Termino.AddDays(1)).Pedida();
         RemarcacaoDaSessao comMotivo = new(SituacaoParaRemarcar.ExigeMotivo, true);
-        _presencas.Sessao.Alterar(_presencas.Sessao.ConferirAlteracao(pedida, PrimeiroDia, comMotivo, [], Agora).Value!, PresencasDeTeste.Justificativa, Autor);
+        _presencas.Sessao.Alterar(_presencas.Sessao.ConferirAlteracao(pedida, PrimeiroDia, comMotivo, [], Agora).Value!, PresencasDeTeste.Justificativa, Autor, []);
         _presencas.Vigentes().Should().BeEmpty();
         PresencasConferidas conferidas = _presencas.Conferir([_presencas.Presente()], agora: Inicio.AddDays(1)).Value!;
         PresencaNaSessao nova = _presencas.Sessao.RegistrarPresencas(conferidas, justificativa: null, Autor).Single();

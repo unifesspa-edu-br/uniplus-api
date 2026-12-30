@@ -62,6 +62,9 @@ public static partial class SelecaoMessagingRegistration
     /// <summary>Fila das decisões de recurso sobre notas.</summary>
     public const string FilaDasDecisoesDeRecursoSobreNota = "selecao-decisoes-recurso-nota";
 
+    /// <summary>Fila do aviso por e-mail das sessões das bancas.</summary>
+    public const string FilaDoAvisoDaSessao = "selecao-aviso-da-sessao";
+
     /// <summary>
     /// Registra o Schema Registry do módulo (cliente + schema Avro
     /// <c>processo_seletivo_events-value</c>) e devolve o configurador de routing
@@ -122,6 +125,7 @@ public static partial class SelecaoMessagingRegistration
         ConfigurarFilaDoDocumentoDoResultado(opts, configuration);
         ConfigurarFilaDosRecursosApresentados(opts);
         ConfigurarFilaDasDecisoesDeRecursoSobreNota(opts);
+        ConfigurarFilaDoAvisoDaSessao(opts);
         ConfigurarVerificacaoDosArquivos(opts, configuration);
         ConfigurarPublicacaoAvroNoKafka(opts, configuration, srClient);
     }
@@ -216,6 +220,18 @@ public static partial class SelecaoMessagingRegistration
         opts.PublishMessage<DecisaoDeRecursoSobreNotaEvent>().ToPostgresqlQueue(FilaDasDecisoesDeRecursoSobreNota);
         opts.ListenToPostgresqlQueue(FilaDasDecisoesDeRecursoSobreNota);
         opts.Policies.Add<ReentregaDaDecisaoDeRecursoSobreNota>();
+    }
+
+    /// <summary>
+    /// O pedido de aviso sai na transação que gravou a agenda. Cada réplica trata um por vez: os avisos da mesma sessão disputam a
+    /// mesma linha. Sem mensagem agendada.
+    /// </summary>
+    private static void ConfigurarFilaDoAvisoDaSessao(WolverineOptions opts)
+    {
+        opts.PublishMessage<SessaoDoParticipanteDefinidaEvent>().ToPostgresqlQueue(FilaDoAvisoDaSessao);
+        opts.ListenToPostgresqlQueue(FilaDoAvisoDaSessao).MaximumParallelMessages(1);
+        opts.Policies.Add<TransacaoDoAvisoDaSessao>();
+        opts.Policies.Add<ReentregaDoAvisoDaSessao>();
     }
 
     /// <summary>

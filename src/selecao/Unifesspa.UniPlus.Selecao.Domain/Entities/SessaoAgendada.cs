@@ -7,6 +7,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
+using Unifesspa.UniPlus.Selecao.Domain.Events;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -142,9 +143,12 @@ public sealed class SessaoAgendada : EntityBase
     /// <param name="conferida">A alteração conferida sobre esta sessão, sem outra mudança no meio.</param>
     /// <param name="motivoDaRemarcacao">O motivo cifrado, guardado só quando a sessão o exige.</param>
     /// <param name="autor">Quem altera; nulo quando é o sistema.</param>
-    public AlteracaoDaSessao Alterar(AlteracaoConferida conferida, TextoSensivelCifrado? motivoDaRemarcacao, PessoaDaBanca? autor)
+    /// <param name="participacoesVigentes">As participações que ainda valem na sessão, lidas depois da última trava; cada uma é avisada.</param>
+    public AlteracaoDaSessao Alterar(AlteracaoConferida conferida, TextoSensivelCifrado? motivoDaRemarcacao, PessoaDaBanca? autor,
+        IReadOnlyCollection<Guid> participacoesVigentes)
     {
         ArgumentNullException.ThrowIfNull(conferida);
+        ArgumentNullException.ThrowIfNull(participacoesVigentes);
         ExigirAMesmaSessao(conferida.SessaoId, conferida.VersaoDaSessao);
         TextoSensivelCifrado? motivo = MotivoAGuardar(conferida.ExigeMotivo, motivoDaRemarcacao);
         AlteracaoDaSessao alteracao = AlteracaoDaSessao.Registrar(this, autor, conferida.Instante, motivo);
@@ -153,6 +157,7 @@ public sealed class SessaoAgendada : EntityBase
         NumeroDaUltimaAlteracao = alteracao.Numero;
         NumeroDoAviso++;
         VersaoDaSessao++;
+        AvisarAsPessoas(participacoesVigentes, conferida.Instante, ehAlteracao: true);
         return alteracao;
     }
 
@@ -218,17 +223,20 @@ public sealed class SessaoAgendada : EntityBase
 
     /// <summary>
     /// Grava os links conferidos e devolve o registro de como a sessão estava, que quem chama grava junto. O número do aviso só cresce
-    /// quando o link da entrevista dá lugar a outro: o primeiro link e o da discussão não mudam o que a pessoa convocada já sabe.
+    /// quando o link da entrevista dá lugar a outro, e então avisa as participações vigentes. O primeiro link e o da discussão não geram aviso.
     /// </summary>
     /// <param name="conferidos">Os links conferidos sobre esta sessão, sem outra mudança no meio.</param>
     /// <param name="entrevista">O link da entrevista já cifrado; nulo quando fica como está.</param>
     /// <param name="discussao">O link da discussão já cifrado; nulo quando fica como está.</param>
     /// <param name="autor">Quem informa.</param>
+    /// <param name="participacoesVigentes">As participações que ainda valem na sessão, lidas depois da última trava.</param>
     public AlteracaoDaSessao InformarLinks(
-        LinksConferidos conferidos, LinkDaSalaCifrado? entrevista, LinkDaSalaCifrado? discussao, PessoaDaBanca autor)
+        LinksConferidos conferidos, LinkDaSalaCifrado? entrevista, LinkDaSalaCifrado? discussao, PessoaDaBanca autor,
+        IReadOnlyCollection<Guid> participacoesVigentes)
     {
         ArgumentNullException.ThrowIfNull(conferidos);
         ArgumentNullException.ThrowIfNull(autor);
+        ArgumentNullException.ThrowIfNull(participacoesVigentes);
         ExigirAMesmaSessao(conferidos.SessaoId, conferidos.VersaoDaSessao);
         AlteracaoDaSessao alteracao = AlteracaoDaSessao.Registrar(this, autor, conferidos.Instante);
         LinkDaEntrevista = entrevista ?? LinkDaEntrevista;
@@ -236,6 +244,7 @@ public sealed class SessaoAgendada : EntityBase
         NumeroDaUltimaAlteracao = alteracao.Numero;
         NumeroDoAviso += conferidos.TrocaOLinkDaEntrevista ? 1 : 0;
         VersaoDaSessao++;
+        if (conferidos.TrocaOLinkDaEntrevista) AvisarAsPessoas(participacoesVigentes, conferidos.Instante, ehAlteracao: true);
         return alteracao;
     }
 
@@ -367,7 +376,7 @@ public sealed class SessaoAgendada : EntityBase
 
     private bool EstaEmAndamento(DateTimeOffset agora) => Periodo.PosicaoDe(agora) == PosicaoNaJanela.Dentro;
 
-    private IReadOnlyList<ParticipanteDaSessao> CriarParticipacoes(IReadOnlyList<ParticipanteConferido> participantes,
+    private ParticipanteDaSessao[] CriarParticipacoes(IReadOnlyList<ParticipanteConferido> participantes,
         TextoSensivelCifrado? motivoDaRemarcacao, PessoaDaBanca autor, DateTimeOffset instante)
     {
         foreach (SessaoAgendada origem in participantes.Select(participante => participante.SessaoDeOrigem).OfType<SessaoAgendada>().DistinctBy(sessao => sessao.Id))
@@ -375,9 +384,11 @@ public sealed class SessaoAgendada : EntityBase
             origem.VersaoDaSessao++;
         }
 
-        return [.. participantes.Select(participante => ParticipanteDaSessao.Incluir(sessaoId: Id, avaliacaoId: participante.AvaliacaoId,
+        ParticipanteDaSessao[] criadas = [.. participantes.Select(participante => ParticipanteDaSessao.Incluir(sessaoId: Id, avaliacaoId: participante.AvaliacaoId,
             participacaoAnteriorId: participante.ParticipacaoAnteriorId, autor, instante,
             MotivoAGuardar(participante.ExigeMotivo, motivoDaRemarcacao)))];
+        AvisarAsPessoas(criadas.Select(static criada => criada.Id), instante, ehAlteracao: false);
+        return criadas;
     }
 
     // O motivo só fica com a remarcação que o exige, e ela não se grava sem ele.
@@ -389,6 +400,14 @@ public sealed class SessaoAgendada : EntityBase
         }
 
         return motivo ?? throw new InvalidOperationException("A remarcação que exige motivo precisa chegar com ele.");
+    }
+
+    private void AvisarAsPessoas(IEnumerable<Guid> participacoes, DateTimeOffset instante, bool ehAlteracao)
+    {
+        foreach (Guid participacaoId in participacoes)
+        {
+            AddDomainEvent(new SessaoDoParticipanteDefinidaEvent(participacaoId, NumeroDoAviso, ehAlteracao, instante));
+        }
     }
 
     private static SessaoAgendada Nova(AgendamentoConferido conferido, PessoaDaBanca autor) =>

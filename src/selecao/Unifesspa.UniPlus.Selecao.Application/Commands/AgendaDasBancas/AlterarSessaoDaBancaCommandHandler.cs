@@ -7,8 +7,8 @@ using Unifesspa.UniPlus.Selecao.Application.Services.AgendaDasBancas;
 
 public static class AlterarSessaoDaBancaCommandHandler
 {
-    public static async Task<Result<SessaoDaBancaGravadaDto>> Handle(AlterarSessaoDaBancaCommand command, PreparoDoMotivoDaRemarcacao preparo,
-        TravasDaAgenda travas, AlteracaoDosDadosDaSessao alteracao, AutoriaDoAto autoria, CancellationToken cancellationToken)
+    public static async Task<(Result<SessaoDaBancaGravadaDto> Resposta, IEnumerable<object> Mensagens)> Handle(
+        AlterarSessaoDaBancaCommand command, PreparoDoMotivoDaRemarcacao preparo, TravasDaAgenda travas, AlteracaoDosDadosDaSessao alteracao, AutoriaDoAto autoria, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
         ArgumentNullException.ThrowIfNull(preparo);

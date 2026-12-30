@@ -56,6 +56,18 @@ public interface IAgendaDasBancasRepository
     /// <summary>A chamada na banca, ou nula quando ela não encaminhou nenhuma convocação à banca.</summary>
     Task<ChamadaNaBanca?> ObterChamadaAsync(BancaNaChamada banca, CancellationToken cancellationToken);
 
+    /// <summary>As participações que ainda valem na sessão.</summary>
+    Task<IReadOnlyList<Guid>> ListarParticipacoesVigentesAsync(Guid sessaoId, CancellationToken cancellationToken);
+
+    /// <summary>A sessão da participação, ou nula quando ela não existe. A participação não muda de sessão, por isso cabe ler antes dos bloqueios.</summary>
+    Task<SessaoDaParticipacao?> ObterSessaoDaParticipacaoAsync(Guid participacaoId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// O que o aviso à pessoa precisa saber da participação e da sessão dela, sem carregar a sessão nem ler os links, ou nulo quando a
+    /// participação não existe.
+    /// </summary>
+    Task<ParticipacaoParaAvisar?> ObterParaAvisarAsync(Guid participacaoId, CancellationToken cancellationToken);
+
     /// <summary>Inclui a sessão e as participações dela na transação atual, sem confirmá-la.</summary>
     void Adicionar(SessaoAgendada sessao, IReadOnlyCollection<ParticipanteDaSessao> participantes);
 

@@ -33,6 +33,14 @@ public sealed class GravacaoDaAgenda(IUnitOfWork unidade)
         }
     }
 
+    /// <summary>Grava como <see cref="GravarAsync"/> e entrega os avisos às pessoas da sessão só quando gravou.</summary>
+    internal async Task<(Result<SessaoDaBancaGravadaDto> Resposta, IEnumerable<object> Mensagens)> GravarComAvisosAsync(
+        SessaoAgendada sessao, DomainError seUmaSessaoMudou, CancellationToken cancellationToken)
+    {
+        Result<SessaoDaBancaGravadaDto> resultado = await GravarAsync(sessao, seUmaSessaoMudou, cancellationToken).ConfigureAwait(false);
+        return (resultado, resultado.IsSuccess ? sessao.DequeueDomainEvents() : []);
+    }
+
     private static DomainError? DisputaPerdida(Exception excecao, DomainError seUmaSessaoMudou) =>
         OptimisticConcurrencyViolation.Is(excecao)
             ? seUmaSessaoMudou

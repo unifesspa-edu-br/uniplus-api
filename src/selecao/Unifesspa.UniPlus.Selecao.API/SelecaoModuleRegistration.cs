@@ -27,6 +27,7 @@ using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Queries.AtosDoProcesso;
 using Unifesspa.UniPlus.Selecao.Application.Registro;
 using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Application.Services.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Services.DocumentosDoResultado;
 using Unifesspa.UniPlus.Selecao.Application.Services.EncaminhamentoAsBancas;
 using Unifesspa.UniPlus.Selecao.Application.Services.Recursos;
@@ -63,6 +64,7 @@ public static class SelecaoModuleRegistration
         RegistrarAplicacaoEInfraestrutura(services);
         RegistrarRotinas(services, configuration);
         RegistrarEncaminhamentoAsBancas(services, configuration);
+        RegistrarAvisoDaSessao(services, configuration);
 
         return services;
     }
@@ -171,6 +173,19 @@ public static class SelecaoModuleRegistration
             .ValidateOnStart();
         services.AddHostedService<EncaminhamentosPendentesHostedService>();
         services.AddHostedService<RecursosSemBancaHostedService>();
+    }
+
+    // Sem o endereço o aviso fica indisponível; um endereço informado deve ser válido.
+    private static void RegistrarAvisoDaSessao(IServiceCollection services, IConfiguration configuration)
+    {
+        services.ConfigureOpenTelemetryMeterProvider(static (sp, builder) =>
+            builder.AddMeter(sp.GetRequiredService<MetricasDoAvisoDaSessao>().Medidor.Name));
+        services.AddOptions<AvisoDaSessaoOptions>()
+            .Bind(configuration.GetSection(AvisoDaSessaoOptions.SectionName))
+            .Validate(
+                static opcoes => opcoes.ConfiguracaoValida,
+                $"{AvisoDaSessaoOptions.SectionName}:EnderecoDosAgendamentos deve ser uma URL absoluta http ou https, sem parâmetros nem fragmento.")
+            .ValidateOnStart();
     }
 
     private static void RegistrarRotinas(IServiceCollection services, IConfiguration configuration)

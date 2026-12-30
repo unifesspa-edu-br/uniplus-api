@@ -7,7 +7,7 @@ using Unifesspa.UniPlus.Selecao.Application.Services.AgendaDasBancas;
 
 public static class InformarLinksDaSessaoCommandHandler
 {
-    public static async Task<Result<SessaoDaBancaGravadaDto>> Handle(InformarLinksDaSessaoCommand command, TravasDaAgenda travas,
+    public static async Task<(Result<SessaoDaBancaGravadaDto> Resposta, IEnumerable<object> Mensagens)> Handle(InformarLinksDaSessaoCommand command, TravasDaAgenda travas,
         InformacaoDosLinksDaSessao informacao, AutoriaDoAto autoria, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);

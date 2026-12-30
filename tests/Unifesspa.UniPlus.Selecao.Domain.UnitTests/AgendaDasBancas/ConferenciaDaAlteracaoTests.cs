@@ -89,7 +89,7 @@ public sealed class ConferenciaDaAlteracaoTests
         SessaoAgendada presencial = new SessaoAgendadaBuilder().Presencial().Build();
         SessaoPedida pedida = new SessaoAgendadaBuilder().Das(Inicio.AddHours(1), Termino.AddHours(1)).Pedida();
 
-        presencial.Alterar(presencial.ConferirAlteracao(pedida, PrimeiroDia, SemRegistro, [], Agora).Value!, motivoDaRemarcacao: null, autor: null);
+        presencial.Alterar(presencial.ConferirAlteracao(pedida, PrimeiroDia, SemRegistro, [], Agora).Value!, motivoDaRemarcacao: null, autor: null, []);
 
         (presencial.IniciaEm, presencial.Local).Should().Be((Inicio.AddHours(1), Local));
     }

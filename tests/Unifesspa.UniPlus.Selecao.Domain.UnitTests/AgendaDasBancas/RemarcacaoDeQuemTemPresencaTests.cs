@@ -139,13 +139,13 @@ public sealed class RemarcacaoDeQuemTemPresencaTests
     public void Alterar_ComOMotivoExigido_GuardaNaAlteracaoENaoSeGravaSemEle()
     {
         AlteracaoConferida conferida = Alterar(OutroDia(), new(SituacaoParaRemarcar.ExigeMotivo, true)).Value!;
-        FluentActions.Invoking(() => _origem.Alterar(conferida, null, Autor)).Should().Throw<InvalidOperationException>();
-        _origem.Alterar(conferida, Cifrado, Autor).MotivoDaRemarcacao.Should().Be(Cifrado);
+        FluentActions.Invoking(() => _origem.Alterar(conferida, null, Autor, [])).Should().Throw<InvalidOperationException>();
+        _origem.Alterar(conferida, Cifrado, Autor, []).MotivoDaRemarcacao.Should().Be(Cifrado);
     }
 
     [Fact]
     public void Alterar_SemExigencia_NaoGuardaOMotivoRecebido() =>
-        _origem.Alterar(Alterar(OutroDia(), SemRegistro).Value!, Cifrado, Autor)
+        _origem.Alterar(Alterar(OutroDia(), SemRegistro).Value!, Cifrado, Autor, [])
             .MotivoDaRemarcacao.Should().BeNull();
 
     [Fact]

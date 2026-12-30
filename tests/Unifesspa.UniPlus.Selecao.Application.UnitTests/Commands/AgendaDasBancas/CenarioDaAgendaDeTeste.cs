@@ -143,34 +143,45 @@ internal sealed class CenarioDaAgendaDeTeste
 
     internal Task<Result<SessaoDaBancaGravadaDto>> AgendarNaChamadaAsync(
         Guid? chamadaId, DadosDaSessaoNoPedido dados, params ParticipantePedido[]? participantes) =>
-        AgendarSessaoDaBancaCommandHandler.Handle(new(Banca.ProcessoSeletivoId, Acesso, chamadaId, dados, participantes, MotivoDaRemarcacao),
-            Preparo(), Travas(), new(SobTrava(), Agenda, Chamadas(), Locais(), new(Unidade)), Autoria(), CancellationToken.None);
+        AnotarAsync(AgendarSessaoDaBancaCommandHandler.Handle(new(Banca.ProcessoSeletivoId, Acesso, chamadaId, dados, participantes, MotivoDaRemarcacao),
+            Preparo(), Travas(), new(SobTrava(), Agenda, Chamadas(), Locais(), new(Unidade)), Autoria(), CancellationToken.None));
 
     internal Task<Result<SessaoDaBancaGravadaDto>> AlterarAsync(SessaoAgendada sessao, DadosDaSessaoNoPedido dados, PrecondicaoIfMatch? precondicao = null) =>
-        AlterarSessaoDaBancaCommandHandler.Handle(new(Alvo(sessao, precondicao), dados, MotivoDaRemarcacao), Preparo(), Travas(),
-            new(new(SobTrava(), Agenda), Chamadas(), Locais(), Agenda, new(Unidade)), Autoria(), CancellationToken.None);
+        AnotarAsync(AlterarSessaoDaBancaCommandHandler.Handle(new(Alvo(sessao, precondicao), dados, MotivoDaRemarcacao), Preparo(), Travas(),
+            new(new(SobTrava(), Agenda), Chamadas(), Locais(), Agenda, new(Unidade)), Autoria(), CancellationToken.None));
 
     internal Task<Result<SessaoDaBancaGravadaDto>> IncluirAsync(SessaoAgendada sessao, params ParticipantePedido[]? participantes) =>
         IncluirComPrecondicaoAsync(sessao, null, participantes);
 
     internal Task<Result<SessaoDaBancaGravadaDto>> IncluirComPrecondicaoAsync(
         SessaoAgendada sessao, PrecondicaoIfMatch? precondicao, params ParticipantePedido[]? participantes) =>
-        IncluirParticipantesNaSessaoCommandHandler.Handle(new(Alvo(sessao, precondicao), participantes, MotivoDaRemarcacao), Preparo(),
-            Travas(), new(new(SobTrava(), Agenda), Chamadas(), Agenda, new(Unidade)), Autoria(), CancellationToken.None);
+        AnotarAsync(IncluirParticipantesNaSessaoCommandHandler.Handle(new(Alvo(sessao, precondicao), participantes, MotivoDaRemarcacao), Preparo(),
+            Travas(), new(new(SobTrava(), Agenda), Chamadas(), Agenda, new(Unidade)), Autoria(), CancellationToken.None));
 
     internal PreparoDoMotivoDaRemarcacao Preparo() => new(CifradorDoMotivo);
 
+    /// <summary>As mensagens que as operações do cenário devolveram para sair.</summary>
+    internal List<object> Mensagens { get; } = [];
+
+    private async Task<Result<SessaoDaBancaGravadaDto>> AnotarAsync(
+        Task<(Result<SessaoDaBancaGravadaDto> Resposta, IEnumerable<object> Mensagens)> operacao)
+    {
+        (Result<SessaoDaBancaGravadaDto> resposta, IEnumerable<object> mensagens) = await operacao;
+        Mensagens.AddRange(mensagens);
+        return resposta;
+    }
+
     internal Task<Result<SessaoDaBancaGravadaDto>> InformarLinksAsync(
         SessaoAgendada sessao, string? entrevista, string? discussao, PrecondicaoIfMatch? precondicao = null) =>
-        InformarLinksDaSessaoCommandHandler.Handle(new(Alvo(sessao, precondicao), new(entrevista, discussao)), Travas(),
-            new(new(SobTrava(), Agenda), new(Agenda, Verificador, Cifrador), Cifrador, Agenda, new(Unidade)), new AutoriaDoAto(_usuario, Relogio), CancellationToken.None);
+        AnotarAsync(InformarLinksDaSessaoCommandHandler.Handle(new(Alvo(sessao, precondicao), new(entrevista, discussao)), Travas(),
+            new(new(SobTrava(), Agenda), new(Agenda, Verificador, Cifrador), Cifrador, Agenda, new(Unidade)), Autoria(), CancellationToken.None));
 
     /// <summary>Uma videoconferência em que a sessão já traz os links informados antes.</summary>
     internal SessaoAgendada NovaSessaoComLinksInformados(string? entrevista, string? discussao)
     {
         SessaoAgendada sessao = NovaSessao(Videoconferencia).Sessao;
         LinksConferidos conferidos = sessao.ConferirLinks(new(entrevista, discussao), new(null, null), Instante).Value!;
-        sessao.InformarLinks(conferidos, Cifrar(entrevista), Cifrar(discussao), Presidencia);
+        sessao.InformarLinks(conferidos, Cifrar(entrevista), Cifrar(discussao), Presidencia, []);
         return sessao;
     }
 
@@ -211,6 +222,8 @@ internal sealed class CenarioDaAgendaDeTeste
         (SessaoAgendada sessao, IReadOnlyList<ParticipanteDaSessao> participantes) = Agendada(dados ?? Presencial, pessoa, avaliacao);
         _pessoas[^1] = avaliacao with { ParticipacaoVigente = new(participantes[0].Id, sessao) };
         Presencas.Acompanhar(sessao, participantes);
+        sessao.DequeueDomainEvents();
+        Agenda.ListarParticipacoesVigentesAsync(sessao.Id, Arg.Any<CancellationToken>()).Returns([participantes[0].Id]);
         Agenda.ObterNaBancaAsync(sessao.Id, Banca.BancaId, Arg.Any<CancellationToken>()).Returns(sessao);
         Agenda.ListarConvocacoesQueJaParticiparamAsync(sessao.Id, Arg.Any<CancellationToken>()).Returns([pessoa.ConvocacaoId]);
         return (sessao, pessoa with { ParticipacaoAnteriorId = participantes[0].Id });

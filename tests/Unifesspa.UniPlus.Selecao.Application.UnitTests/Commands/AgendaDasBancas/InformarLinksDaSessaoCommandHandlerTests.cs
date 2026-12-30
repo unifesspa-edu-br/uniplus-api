@@ -14,6 +14,7 @@ using Unifesspa.UniPlus.Selecao.Application.DTOs.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
+using Unifesspa.UniPlus.Selecao.Domain.Events;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.AgendaDasBancas.CenarioDaAgendaDeTeste;
@@ -22,6 +23,56 @@ using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.AgendaDasB
 public sealed class InformarLinksDaSessaoCommandHandlerTests
 {
     private const string Invalido = "http://salas.example.org/sem-protecao";
+
+    [Fact]
+    public async Task Handle_TrocaDaEntrevista_DevolveAvisoDaParticipacaoVigente()
+    {
+        CenarioDaAgendaDeTeste cenario = NovoCenario();
+        SessaoAgendada sessao = cenario.NovaSessaoComLinksInformados(LinkDaEntrevista, null);
+        Guid participacao = (await cenario.Agenda.ListarParticipacoesVigentesAsync(sessao.Id, CancellationToken.None)).Single();
+
+        (await cenario.InformarLinksAsync(sessao, LinkDaEntrevista + "?sala=2", null)).IsSuccess.Should().BeTrue();
+
+        SessaoDoParticipanteDefinidaEvent aviso = cenario.Mensagens.Cast<SessaoDoParticipanteDefinidaEvent>().Should().ContainSingle().Which;
+        (aviso.ParticipacaoId, aviso.NumeroDoAviso).Should().Be((participacao, 2));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Handle_PrimeiraEntrevistaOuDiscussao_NaoDevolveAviso(bool primeiraEntrevista)
+    {
+        CenarioDaAgendaDeTeste cenario = NovoCenario();
+        SessaoAgendada sessao = primeiraEntrevista ? cenario.NovaSessao(Videoconferencia).Sessao : cenario.NovaSessaoComLinksInformados(LinkDaEntrevista, null);
+
+        (await cenario.InformarLinksAsync(sessao, primeiraEntrevista ? LinkDaEntrevista : null, primeiraEntrevista ? null : LinkDaDiscussao)).IsSuccess.Should().BeTrue();
+
+        cenario.Mensagens.Should().BeEmpty();
+        await cenario.Agenda.DidNotReceive().ListarParticipacoesVigentesAsync(sessao.Id, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_Recusa_NaoDevolveAviso()
+    {
+        CenarioDaAgendaDeTeste cenario = NovoCenario();
+        SessaoAgendada sessao = cenario.NovaSessao(Videoconferencia).Sessao;
+
+        (await cenario.InformarLinksAsync(sessao, Invalido, null)).IsFailure.Should().BeTrue();
+
+        cenario.Mensagens.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Handle_DisputaNaTrocaDaEntrevista_NaoDevolveAviso()
+    {
+        CenarioDaAgendaDeTeste cenario = NovoCenario();
+        SessaoAgendada sessao = cenario.NovaSessaoComLinksInformados(LinkDaEntrevista, null);
+        cenario.FalharAoGravar(new DbUpdateConcurrencyException());
+
+        (await cenario.InformarLinksAsync(sessao, LinkDaEntrevista + "?sala=2", null)).IsFailure.Should().BeTrue();
+
+        cenario.Mensagens.Should().BeEmpty();
+    }
 
     [Fact]
     public async Task Handle_DoisLinks_CifraGravaEDevolveAVersao()

@@ -10,6 +10,10 @@ Estas configurações não têm valor padrão no código. Sem elas, ou com valor
 
 As regras dos limites de consultas estão em [LimiteDeConsultasDeContaOptionsValidator.cs](../src/selecao/Unifesspa.UniPlus.Selecao.Infrastructure/Persistence/Repositories/LimiteDeConsultasDeContaOptionsValidator.cs).
 
+## Aviso da sessão da banca
+
+`Selecao:AvisoDaSessao:EnderecoDosAgendamentos` é opcional na API. Sem ele, o aviso por e-mail não é enviado e a falta é registrada. Quando informado, use o endereço absoluto HTTP ou HTTPS da página, sem credenciais, parâmetros ou fragmento. Uma URL de sala do Meet é inválida e impede a subida. Em Development, a configuração aponta à página local. No Helm, defina `avisoDaSessao.enderecoDosAgendamentos` para habilitar o aviso.
+
 ## Como conferir o chart
 
 Informe o endereço do convite ao conferir o chart:

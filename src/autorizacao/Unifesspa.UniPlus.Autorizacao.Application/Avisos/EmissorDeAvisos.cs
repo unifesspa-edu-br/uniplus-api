@@ -66,7 +66,8 @@ public sealed partial class EmissorDeAvisos
             .Where(static valido => valido.Email.IsSuccess)
             .DistinctBy(static valido => valido.Email.Value!.Valor)
             .ToDictionary(
-                valido => IdDoAviso.De(new ChaveDoAviso(pedido.Modelo.Tipo, pedido.DadoId, pedido.Marco, valido.Pessoa)),
+                valido => IdentificadorDoPedidoDeEmail.De(
+                    new ChaveDoAviso(pedido.Modelo.Tipo, pedido.DadoId, pedido.Marco, valido.Pessoa).Componentes()),
                 static valido => valido.Email.Value!);
 
     private static EnviarEmail Montar(ModeloDeAviso modelo, Guid mensagemId, Email destinatario) =>

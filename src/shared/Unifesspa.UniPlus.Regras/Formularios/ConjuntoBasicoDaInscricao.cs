@@ -39,6 +39,9 @@ public static class ConjuntoBasicoDaInscricao
     /// <summary>O nome social do candidato, que tem de ser o da conta.</summary>
     public const string NomeSocial = "NOME_SOCIAL";
 
+    /// <summary>O e-mail de contato do candidato, o endereço para onde vão os avisos sobre a inscrição dele.</summary>
+    public const string Email = "EMAIL";
+
     /// <summary>O dado é o CPF: pelo código do dado ou pelo formato de CPF do texto.</summary>
     public static bool EhCpf(string dadoCodigo, string? formato) =>
         string.Equals(dadoCodigo, Cpf, StringComparison.Ordinal)
@@ -315,7 +318,7 @@ public static class ConjuntoBasicoDaInscricao
 
     private static DadoColetadoInput[] ContatoEResidencia() =>
     [
-        Item("EMAIL", "E-mail", CampoDeTexto),
+        Item(Email, "E-mail", CampoDeTexto),
         Item("TELEFONE", "Telefone", CampoDeTexto),
         Item(TipoDeLocalidade, "Tipo de localidade", CampoDeSelecao),
         Item("NOME_COMUNIDADE", "Nome da aldeia, comunidade ou quilombo", CampoDeTexto, Quando(TipoDeLocalidade, Operador.AlgumDe.Codigo(), LocalidadesComComunidade)),

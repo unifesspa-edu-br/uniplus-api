@@ -7,8 +7,8 @@ using Unifesspa.UniPlus.Selecao.Application.Services.AgendaDasBancas;
 
 public static class IncluirParticipantesNaSessaoCommandHandler
 {
-    public static async Task<Result<SessaoDaBancaGravadaDto>> Handle(IncluirParticipantesNaSessaoCommand command, PreparoDoMotivoDaRemarcacao preparo,
-        TravasDaAgenda travas, InclusaoDeParticipantesNaSessao inclusao, AutoriaDoAto autoria, CancellationToken cancellationToken)
+    public static async Task<(Result<SessaoDaBancaGravadaDto> Resposta, IEnumerable<object> Mensagens)> Handle(
+        IncluirParticipantesNaSessaoCommand command, PreparoDoMotivoDaRemarcacao preparo, TravasDaAgenda travas, InclusaoDeParticipantesNaSessao inclusao, AutoriaDoAto autoria, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
         ArgumentNullException.ThrowIfNull(preparo);

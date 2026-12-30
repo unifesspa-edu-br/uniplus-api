@@ -98,7 +98,7 @@ public sealed class LinksConferidos
     internal int VersaoDaSessao { get; }
 
     /// <summary>Se a sessão já tinha um link da entrevista, que dá lugar a outro.</summary>
-    internal bool TrocaOLinkDaEntrevista { get; }
+    public bool TrocaOLinkDaEntrevista { get; }
 
     internal DateTimeOffset Instante { get; }
 }
