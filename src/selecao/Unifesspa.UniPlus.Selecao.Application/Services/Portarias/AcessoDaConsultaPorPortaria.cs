@@ -11,7 +11,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Portarias;
 
 /// <summary>
 /// Decide se quem consulta a conta, na consulta ou na inclusão, pode incluir pessoa na portaria, sobre a portaria. Quem não designa em
-/// nenhuma análise do processo recebe 403; portaria que não existe, ou só de outra unidade, recebe não encontrada. A recusa é
+/// nenhuma análise do processo recebe não encontrado; portaria que não existe, ou só de outra unidade, recebe não encontrada. A recusa é
 /// registrada uma só vez, com a busca não executada; a decisão permitida segue para o registro da consulta.
 /// </summary>
 public sealed class AcessoDaConsultaPorPortaria(
@@ -72,7 +72,7 @@ public sealed class AcessoDaConsultaPorPortaria(
         }
 
         return Result<PortariaConsultada>.Failure(
-            designaNoProcesso ? PortariaErrors.NaoEncontrada() : AcessoAoProcesso.Recusa(decisao.Resultado));
+            designaNoProcesso ? PortariaErrors.NaoEncontrada() : AcessoAoProcesso.RecusaOuNaoEncontrado(decisao.Resultado, AcessoAoProcesso.NaoEncontrado()));
     }
 
     // Sem sujeito não há decisão a registrar: a recusa é de autenticação.

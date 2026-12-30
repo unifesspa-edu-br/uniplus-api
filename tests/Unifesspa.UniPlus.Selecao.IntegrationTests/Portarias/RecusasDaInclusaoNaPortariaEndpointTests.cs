@@ -56,8 +56,8 @@ public sealed class RecusasDaInclusaoNaPortariaEndpointTests(CascadingFixture fi
         host.Contas.CpfsConsultados.Should().BeEmpty();
     }
 
-    [Fact(DisplayName = "Quem não tem a permissão de designar recebe 403 na inclusão, sem consulta ao provedor")]
-    public async Task Incluir_SemPermissao_Responde403SemConsultarAConta()
+    [Fact(DisplayName = "Quem não tem a permissão de designar recebe 404 na inclusão, sem consulta ao provedor")]
+    public async Task Incluir_SemPermissao_Responde404SemConsultarAConta()
     {
         await using CenarioDeDesignacaoParaAutorizacao c = await CenarioDeDesignacaoParaAutorizacao.CriarAsync(
             () => ProcessoComUnidadeDasBancas.CriarContexto(fixture.ConnectionString), diasDeVigencia: 3650);
@@ -65,7 +65,7 @@ public sealed class RecusasDaInclusaoNaPortariaEndpointTests(CascadingFixture fi
 
         using HttpResponseMessage resposta = await IncluirAsync(c, host, $"sem-permissao-{Guid.NewGuid():N}");
 
-        resposta.StatusCode.Should().Be(HttpStatusCode.Forbidden, await resposta.Content.ReadAsStringAsync());
+        resposta.StatusCode.Should().Be(HttpStatusCode.NotFound, await resposta.Content.ReadAsStringAsync());
         host.Contas.CpfsConsultados.Should().BeEmpty();
         host.Limite.Reservas.Should().Be(0);
     }

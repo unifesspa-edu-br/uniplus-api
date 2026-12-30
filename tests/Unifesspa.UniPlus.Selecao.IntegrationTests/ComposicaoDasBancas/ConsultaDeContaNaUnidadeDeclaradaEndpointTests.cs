@@ -40,7 +40,7 @@ public sealed class ConsultaDeContaNaUnidadeDeclaradaEndpointTests(CascadingFixt
         (await ConsultarAsync(api, processo, portarias, UnidadesDeTeste.Ceps.OrigemId))
             .Should().Equal(HttpStatusCode.NotFound, HttpStatusCode.OK);
         (await ConsultarAsync(api, processo, portarias, Guid.CreateVersion7()))
-            .Should().Equal(HttpStatusCode.Forbidden, HttpStatusCode.Forbidden);
+            .Should().Equal(HttpStatusCode.NotFound, HttpStatusCode.NotFound);
         contas.CpfsConsultados.Should().ContainSingle("só a consulta na portaria da fase chegou ao provedor de identidade");
         (await ConsultarAsync(api, processo, portarias, UnidadesDeTeste.Cga.OrigemId))
             .Should().Equal(HttpStatusCode.OK, HttpStatusCode.NotFound);
