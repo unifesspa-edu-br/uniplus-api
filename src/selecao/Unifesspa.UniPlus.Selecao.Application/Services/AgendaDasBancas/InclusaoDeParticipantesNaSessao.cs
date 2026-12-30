@@ -17,20 +17,21 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 public sealed class InclusaoDeParticipantesNaSessao(
     SessaoParaAlterar sessoes, LeituraDasRegrasDaChamada chamadas, IAgendaDasBancasRepository agenda, GravacaoDaAgenda gravacao)
 {
-    internal async Task<Result<SessaoDaBancaGravadaDto>> IncluirAsync(PedidoDeInclusao pedido, MotivoDaRemarcacaoPreparado motivo,
+    internal async Task<(Result<SessaoDaBancaGravadaDto> Resposta, IEnumerable<object> Mensagens)> IncluirAsync(
+        PedidoDeInclusao pedido, MotivoDaRemarcacaoPreparado motivo,
         PessoaDaBanca autora, DateTimeOffset instante, CancellationToken cancellationToken)
     {
         Result<SessaoAgendada> obtida = await sessoes.ObterAsync(pedido.Alvo, instante, cancellationToken).ConfigureAwait(false);
         if (obtida.Value is not { } sessao)
         {
-            return Result<SessaoDaBancaGravadaDto>.ValidationFailure(obtida.Errors);
+            return (Result<SessaoDaBancaGravadaDto>.ValidationFailure(obtida.Errors), []);
         }
 
         Result<InclusaoConferida> conferida = await ConferirAsync(sessao, pedido, motivo.Informado, instante, cancellationToken)
             .ConfigureAwait(false);
         return conferida.IsSuccess
             ? await GravarAsync(sessao, conferida.Value!, motivo.Cifrado, autora, cancellationToken).ConfigureAwait(false)
-            : Result<SessaoDaBancaGravadaDto>.ValidationFailure(conferida.Errors);
+            : (Result<SessaoDaBancaGravadaDto>.ValidationFailure(conferida.Errors), []);
     }
 
     private async Task<Result<InclusaoConferida>> ConferirAsync(SessaoAgendada sessao, PedidoDeInclusao pedido, bool motivoInformado,
@@ -45,10 +46,11 @@ public sealed class InclusaoDeParticipantesNaSessao(
         return sessao.ConferirInclusao(new(participantes.Todos, motivoInformado), avaliacoes, primeiroDia, jaParticiparam, pedido.Recusas, instante);
     }
 
-    private Task<Result<SessaoDaBancaGravadaDto>> GravarAsync(SessaoAgendada sessao, InclusaoConferida conferida,
+    private Task<(Result<SessaoDaBancaGravadaDto> Resposta, IEnumerable<object> Mensagens)> GravarAsync(
+        SessaoAgendada sessao, InclusaoConferida conferida,
         TextoSensivelCifrado? motivo, PessoaDaBanca autora, CancellationToken cancellationToken)
     {
         agenda.Adicionar(sessao.Incluir(conferida, motivo, autora));
-        return gravacao.GravarAsync(sessao, SessaoDaBancaErrors.PrecondicaoFalhou(), cancellationToken);
+        return gravacao.GravarComAvisosAsync(sessao, SessaoDaBancaErrors.PrecondicaoFalhou(), cancellationToken);
     }
 }

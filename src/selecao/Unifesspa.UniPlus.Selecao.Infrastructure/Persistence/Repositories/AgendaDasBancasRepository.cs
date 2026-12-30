@@ -129,6 +129,24 @@ internal sealed class AgendaDasBancasRepository(UniPlusDbContext contexto, IOpti
             .FirstOrDefaultAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<Guid>> ListarParticipacoesVigentesAsync(Guid sessaoId, CancellationToken cancellationToken) =>
+        await VigentesDaSessao(sessaoId).ToListAsync(cancellationToken).ConfigureAwait(false);
+
+    public Task<SessaoDaParticipacao?> ObterSessaoDaParticipacaoAsync(Guid participacaoId, CancellationToken cancellationToken) =>
+        (from participante in contexto.ParticipantesDaSessao
+         join sessao in contexto.SessoesDaBanca on participante.SessaoId equals sessao.Id
+         where participante.Id == participacaoId
+         select new SessaoDaParticipacao(sessao.Id, sessao.BancaId)).SingleOrDefaultAsync(cancellationToken);
+
+    public async Task<ParticipacaoParaAvisar?> ObterParaAvisarAsync(Guid participacaoId, CancellationToken cancellationToken)
+    {
+        LinhaDoAviso? linha = await ParaAvisar(participacaoId).SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+        if (linha is null) return null;
+        List<ParticipacaoAnteriorAvisada> anteriores = await Anteriores(linha.AvaliacaoId, participacaoId)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        return new(participacaoId, linha.InscricaoId, linha.Vigente, linha.TemParticipacaoAnterior, linha.Sessao, anteriores);
+    }
+
     public void Adicionar(SessaoAgendada sessao, IReadOnlyCollection<ParticipanteDaSessao> participantes)
     {
         ArgumentNullException.ThrowIfNull(sessao);
@@ -214,6 +232,32 @@ internal sealed class AgendaDasBancasRepository(UniPlusDbContext contexto, IOpti
         }
         return resultado;
     }
+
+    internal IQueryable<Guid> VigentesDaSessao(Guid sessaoId) =>
+        ParticipacaoVigente.Entre(contexto.ParticipantesDaSessao)
+            .Where(participante => participante.SessaoId == sessaoId).Select(participante => participante.Id);
+
+    internal IQueryable<LinhaDoAviso> ParaAvisar(Guid participacaoId)
+    {
+        IQueryable<ParticipanteDaSessao> vigentes = ParticipacaoVigente.Entre(contexto.ParticipantesDaSessao);
+        return from participante in contexto.ParticipantesDaSessao
+               join sessao in contexto.SessoesDaBanca on participante.SessaoId equals sessao.Id
+               join par in AvaliacaoNaBanca.Todas(contexto) on participante.AvaliacaoId equals par.AvaliacaoId
+               where participante.Id == participacaoId
+               select new LinhaDoAviso(participante.AvaliacaoId, par.Encaminhamento.InscricaoId,
+                   vigentes.Any(vigente => vigente.Id == participante.Id),
+                   participante.ParticipacaoAnteriorId != null,
+                   new SessaoParaAvisar(sessao.ProcessoSeletivoId, sessao.BancaId, sessao.Forma, sessao.IniciaEm, sessao.TerminaEm,
+                       sessao.AgendadaEm, sessao.NumeroDoAviso));
+    }
+
+    internal IQueryable<ParticipacaoAnteriorAvisada> Anteriores(Guid avaliacaoId, Guid participacaoId) =>
+        from participante in contexto.ParticipantesDaSessao
+        join sessao in contexto.SessoesDaBanca on participante.SessaoId equals sessao.Id
+        where participante.AvaliacaoId == avaliacaoId && participante.Id != participacaoId
+        select new ParticipacaoAnteriorAvisada(participante.Id, sessao.NumeroDoAviso);
+
+    internal sealed record LinhaDoAviso(Guid AvaliacaoId, Guid InscricaoId, bool Vigente, bool TemParticipacaoAnterior, SessaoParaAvisar Sessao);
 
     internal sealed record AvaliacaoComParticipacao(Guid AvaliacaoId, Guid ConvocacaoId, Guid? ParticipacaoId, SessaoAgendada? Sessao);
 

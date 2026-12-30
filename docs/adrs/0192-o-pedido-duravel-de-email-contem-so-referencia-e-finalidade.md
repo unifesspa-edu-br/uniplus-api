@@ -135,3 +135,9 @@ Pode haver falsa suspeita se o processo cair e a mensagem voltar com a tentativa
 ## Emenda 3 (2026-12-23) — a entrega do e-mail roda fora da transação automática do Wolverine
 
 A entrega do e-mail roda fora da transação automática do Wolverine, com `[NonTransactional]`, para que cada etapa fique gravada antes da seguinte. A exceção está registrada na emenda de 2026-12-23 da [ADR-0003](0003-wolverine-como-backbone-cqrs.md). O funcionamento da entrega não muda.
+
+## Emenda 4 (2026-12-25) — o cálculo da referência passa a ser compartilhado entre os módulos
+
+O cálculo da referência, antes interno aos avisos de Autorização, passa a ser um só, `IdentificadorDoPedidoDeEmail`, usado também pelo aviso por e-mail da sessão da banca, do módulo de Seleção. A referência dos avisos de Autorização não muda.
+
+No aviso da sessão, a referência é o resumo calculado do tipo do aviso, da participação da pessoa na sessão e do número do aviso. O endereço e a identidade de quem recebe não entram no cálculo, mas a participação é de uma pessoa: quem a conhece recalcula a referência. Vale, para quem calcular a referência, a mesma proteção da Emenda 1: ela circula só dentro do ambiente da plataforma, como número opaco, e o endereço, o assunto e o texto não vão à fila, às mensagens mortas, ao log nem a métrica.

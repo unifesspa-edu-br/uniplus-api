@@ -1,9 +1,12 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Registro;
 
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 using Services.AcessoPelaBanca;
 using Services.AgendaDasBancas;
+
+using Unifesspa.UniPlus.Application.Abstractions.Email;
 
 internal static class RegistroDaAgendaDasBancasNaApplication
 {
@@ -22,6 +25,16 @@ internal static class RegistroDaAgendaDasBancasNaApplication
         services.AddScoped<InformacaoDosLinksDaSessao>();
         AddRegistroDasPresencas(services);
         AddConsultaDaAgenda(services);
+        AddAvisoDaSessao(services);
+    }
+
+    private static void AddAvisoDaSessao(IServiceCollection services)
+    {
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IFinalidadesDeEmailDoModulo, FinalidadesDeEmailDaSelecao>());
+        services.AddSingleton<MetricasDoAvisoDaSessao>();
+        services.AddScoped<DestinatarioDoAvisoDaSessao>();
+        services.AddScoped<MontagemDoAvisoDaSessao>();
+        services.AddScoped<AvisoDaSessaoDoParticipante>();
     }
 
     private static void AddRegistroDasPresencas(IServiceCollection services)

@@ -173,9 +173,9 @@ public sealed class InformacaoDosLinksTests
     {
         SessaoAgendada sessao = new SessaoAgendadaBuilder().Build();
         LinksConferidos conferidos = sessao.ConferirLinks(new(Entrevista, null), SemLinks, Agora).Value!;
-        sessao.InformarLinks(conferidos, Cifrado(conferidos.Entrevista), null, Autor);
+        sessao.InformarLinks(conferidos, Cifrado(conferidos.Entrevista), null, Autor, []);
 
-        FluentActions.Invoking(() => sessao.InformarLinks(conferidos, null, null, Autor)).Should().Throw<InvalidOperationException>();
+        FluentActions.Invoking(() => sessao.InformarLinks(conferidos, null, null, Autor, [])).Should().Throw<InvalidOperationException>();
     }
 
     [Fact]
@@ -194,7 +194,7 @@ public sealed class InformacaoDosLinksTests
     private static AlteracaoDaSessao Informar(SessaoAgendada sessao, LinksPedidos pedidos, LinksAbertos gravados)
     {
         LinksConferidos conferidos = sessao.ConferirLinks(pedidos, gravados, Agora).Value!;
-        return sessao.InformarLinks(conferidos, Cifrado(conferidos.Entrevista), Cifrado(conferidos.Discussao), Autor);
+        return sessao.InformarLinks(conferidos, Cifrado(conferidos.Entrevista), Cifrado(conferidos.Discussao), Autor, []);
     }
 
     private static LinkDaSalaCifrado? Cifrado(LinkDaSala? link) => link is null ? null : LinkDaSalaCifrado.Reidratar(link.ParaBytes());

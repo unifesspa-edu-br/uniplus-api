@@ -131,6 +131,14 @@ limiteDeConsultasDeConta:
   quantidade: 60
   duracao: "01:00:00"
 
+# Aviso por e-mail da sessão da banca: enderecoDosAgendamentos é a URL absoluta (http ou https), sem parâmetros nem
+# fragmento, da página «Meus agendamentos», onde a pessoa vê o local ou o link da sala
+# (ex.: https://uniplus-hml.unifesspa.edu.br/portal/meus-agendamentos). A configuração é opcional. Sem o endereço,
+# a API sobe, mas não envia o aviso da sessão e registra a ausência no log. Um endereço inválido impede a subida.
+# Vira Selecao__AvisoDaSessao__EnderecoDosAgendamentos.
+avisoDaSessao:
+  enderecoDosAgendamentos: ""
+
 # Relay de e-mail institucional (issue #2138): host, porta e remetente sao obrigatorios —
 # AddEnvioDeEmail().ValidateOnStart() rejeita vazio, sem eles o pod crashloopa no startup.
 # seguranca: Nenhuma | StartTls | TlsImplicito. Usuario e senha, quando o relay exige autenticacao,

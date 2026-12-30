@@ -13,19 +13,20 @@ public sealed class AgendamentoDaSessao(
     AcessoAAgendaSobTrava acessos, IAgendaDasBancasRepository agenda, LeituraDasRegrasDaChamada chamadas, LocalDaSessaoPresencial locais,
     GravacaoDaAgenda gravacao)
 {
-    internal async Task<Result<SessaoDaBancaGravadaDto>> AgendarAsync(PedidoDeAgendamento pedido, MotivoDaRemarcacaoPreparado motivo,
+    internal async Task<(Result<SessaoDaBancaGravadaDto> Resposta, IEnumerable<object> Mensagens)> AgendarAsync(
+        PedidoDeAgendamento pedido, MotivoDaRemarcacaoPreparado motivo,
         PessoaDaBanca autora, DateTimeOffset instante, CancellationToken cancellationToken)
     {
         if (await acessos.RecusaAsync(pedido.Acesso, pedido.Banca.ProcessoSeletivoId, instante, cancellationToken).ConfigureAwait(false) is { } recusa)
         {
-            return Result<SessaoDaBancaGravadaDto>.Failure(recusa);
+            return (Result<SessaoDaBancaGravadaDto>.Failure(recusa), []);
         }
 
         ParticipantesPedidos participantes = new(pedido.Participantes.Todos, motivo.Informado);
         Result<AgendamentoConferido> conferido = await ConferirAsync(pedido, participantes, instante, cancellationToken).ConfigureAwait(false);
         return conferido.IsSuccess
             ? await GravarAsync(conferido.Value!, motivo.Cifrado, autora, cancellationToken).ConfigureAwait(false)
-            : Result<SessaoDaBancaGravadaDto>.ValidationFailure(conferido.Errors);
+            : (Result<SessaoDaBancaGravadaDto>.ValidationFailure(conferido.Errors), []);
     }
 
     private async Task<Result<AgendamentoConferido>> ConferirAsync(
@@ -41,11 +42,11 @@ public sealed class AgendamentoDaSessao(
     }
 
     // A sessão nova não disputa com ninguém: a que pode ter mudado é a de onde alguém sai.
-    private Task<Result<SessaoDaBancaGravadaDto>> GravarAsync(
+    private Task<(Result<SessaoDaBancaGravadaDto> Resposta, IEnumerable<object> Mensagens)> GravarAsync(
         AgendamentoConferido conferido, TextoSensivelCifrado? motivo, PessoaDaBanca autora, CancellationToken cancellationToken)
     {
         (SessaoAgendada sessao, IReadOnlyList<ParticipanteDaSessao> participantes) = SessaoAgendada.Agendar(conferido, motivo, autora);
         agenda.Adicionar(sessao, participantes);
-        return gravacao.GravarAsync(sessao, SessaoDaBancaErrors.ParticipacaoCitadaNaoVigente(), cancellationToken);
+        return gravacao.GravarComAvisosAsync(sessao, SessaoDaBancaErrors.ParticipacaoCitadaNaoVigente(), cancellationToken);
     }
 }

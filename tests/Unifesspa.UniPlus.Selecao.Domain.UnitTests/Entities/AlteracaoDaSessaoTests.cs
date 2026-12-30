@@ -33,7 +33,7 @@ public sealed class AlteracaoDaSessaoTests
     public void Alterar_PeloSistema_RegistraSemAutor()
     {
         SessaoAgendada sessao = new SessaoAgendadaBuilder().Build();
-        AlteracaoDaSessao alteracao = sessao.Alterar(Conferir(sessao, UmaHoraDepois()), null, autor: null);
+        AlteracaoDaSessao alteracao = sessao.Alterar(Conferir(sessao, UmaHoraDepois()), null, autor: null, []);
         (alteracao.AlteradaPorEmissor, alteracao.AlteradaPorContaId).Should().Be((null, null));
     }
 
@@ -53,7 +53,7 @@ public sealed class AlteracaoDaSessaoTests
         SessaoPedida pedida = new SessaoAgendadaBuilder().ComLocal("Sala 8").Pedida();
         AlteracaoConferida antiga = Conferir(sessao, pedida);
         Alterar(sessao, pedida);
-        FluentActions.Invoking(() => sessao.Alterar(antiga, null, Autor)).Should().Throw<InvalidOperationException>();
+        FluentActions.Invoking(() => sessao.Alterar(antiga, null, Autor, [])).Should().Throw<InvalidOperationException>();
     }
 
     private static SessaoPedida UmaHoraDepois() => new SessaoAgendadaBuilder().Das(Inicio.AddHours(1), Termino.AddHours(1)).Pedida();
@@ -61,5 +61,5 @@ public sealed class AlteracaoDaSessaoTests
     private static AlteracaoConferida Conferir(SessaoAgendada sessao, SessaoPedida pedida) =>
         sessao.ConferirAlteracao(pedida, PrimeiroDia, SemRegistro, [], Agora).Value!;
 
-    private static AlteracaoDaSessao Alterar(SessaoAgendada sessao, SessaoPedida pedida) => sessao.Alterar(Conferir(sessao, pedida), null, Autor);
+    private static AlteracaoDaSessao Alterar(SessaoAgendada sessao, SessaoPedida pedida) => sessao.Alterar(Conferir(sessao, pedida), null, Autor, []);
 }

@@ -19,29 +19,31 @@ public sealed class InformacaoDosLinksDaSessao(
     SessaoParaAlterar sessoes, AberturaDosLinksDaSessao abertura, ICifradorDeLinkDaSala cifrador, IAgendaDasBancasRepository agenda,
     GravacaoDaAgenda gravacao)
 {
-    internal async Task<Result<SessaoDaBancaGravadaDto>> InformarAsync(
+    internal async Task<(Result<SessaoDaBancaGravadaDto> Resposta, IEnumerable<object> Mensagens)> InformarAsync(
         InformarLinksDaSessaoCommand command, PessoaDaBanca autora, DateTimeOffset instante, CancellationToken cancellationToken)
     {
         Result<SessaoAgendada> obtida = await sessoes.ObterAsync(command.Sessao, instante, cancellationToken).ConfigureAwait(false);
         if (obtida.Value is not { } sessao)
         {
-            return Result<SessaoDaBancaGravadaDto>.ValidationFailure(obtida.Errors);
+            return (Result<SessaoDaBancaGravadaDto>.ValidationFailure(obtida.Errors), []);
         }
 
         LinksAbertos gravados = await AbrirGravadosAsync(command.Sessao.Acesso, sessao, cancellationToken).ConfigureAwait(false);
         Result<LinksConferidos> conferidos = sessao.ConferirLinks(command.Links, gravados, instante);
         return conferidos.IsSuccess
             ? await GravarAsync(sessao, conferidos.Value!, autora, cancellationToken).ConfigureAwait(false)
-            : Result<SessaoDaBancaGravadaDto>.ValidationFailure(conferidos.Errors);
+            : (Result<SessaoDaBancaGravadaDto>.ValidationFailure(conferidos.Errors), []);
     }
 
-    private async Task<Result<SessaoDaBancaGravadaDto>> GravarAsync(
+    private async Task<(Result<SessaoDaBancaGravadaDto> Resposta, IEnumerable<object> Mensagens)> GravarAsync(
         SessaoAgendada sessao, LinksConferidos conferidos, PessoaDaBanca autora, CancellationToken cancellationToken)
     {
         LinkDaSalaCifrado? entrevista = await CifrarAsync(conferidos.Entrevista, cancellationToken).ConfigureAwait(false);
         LinkDaSalaCifrado? discussao = await CifrarAsync(conferidos.Discussao, cancellationToken).ConfigureAwait(false);
-        agenda.Adicionar(sessao.InformarLinks(conferidos, entrevista, discussao, autora));
-        return await gravacao.GravarAsync(sessao, SessaoDaBancaErrors.PrecondicaoFalhou(), cancellationToken).ConfigureAwait(false);
+        IReadOnlyList<Guid> vigentes = conferidos.TrocaOLinkDaEntrevista
+            ? await agenda.ListarParticipacoesVigentesAsync(sessao.Id, cancellationToken).ConfigureAwait(false) : [];
+        agenda.Adicionar(sessao.InformarLinks(conferidos, entrevista, discussao, autora, vigentes));
+        return await gravacao.GravarComAvisosAsync(sessao, SessaoDaBancaErrors.PrecondicaoFalhou(), cancellationToken).ConfigureAwait(false);
     }
 
     // Sem link gravado não há o que decifrar, e nada se registra além do acesso da rota.

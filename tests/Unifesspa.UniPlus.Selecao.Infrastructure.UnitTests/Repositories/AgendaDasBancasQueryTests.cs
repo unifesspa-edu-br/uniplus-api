@@ -23,6 +23,25 @@ public sealed class AgendaDasBancasQueryTests : IDisposable
         sql.Should().Contain("LEFT JOIN selecao.sessoes_da_banca").And.Contain("banca_id = @").And.Contain("chamada_id = @");
     }
 
+    [Fact(DisplayName = "A leitura do aviso informa se há participação anterior sem ler links, local ou alterações da sessão")]
+    public void ParaAvisar_ConsultaAoBanco_NaoLeOsLinks()
+    {
+        string sql = Agenda().ParaAvisar(Guid.CreateVersion7()).ToQueryString();
+
+        sql.Should().NotContain("link_da_").And.NotContain("local").And.NotContain("alteracoes_da_sessao");
+        sql.Should().Contain("participacao_anterior_id IS NOT NULL");
+    }
+
+    [Fact]
+    public void Anteriores_DaAvaliacao_DeixaForaAParticipacaoAvisada() =>
+        Agenda().Anteriores(Guid.CreateVersion7(), Guid.CreateVersion7()).ToQueryString().Should()
+            .Contain("avaliacao_id = @").And.Contain("id <> @").And.NotContain("link_da_");
+
+    [Fact]
+    public void VigentesDaSessao_ConsultaAoBanco_DeixaForaAParticipacaoSucedida() =>
+        Agenda().VigentesDaSessao(Guid.CreateVersion7()).ToQueryString().Should()
+            .Contain("sessao_id = @").And.Contain("NOT EXISTS").And.Contain("participacao_anterior_id");
+
     [Fact(DisplayName = "Quem ainda não tem registro vem sem número, e o registro que vale é o último feito depois da última alteração da sessão")]
     public void Presencas_DaSessao_TraduzAVigenciaEOUltimoNumero()
     {
