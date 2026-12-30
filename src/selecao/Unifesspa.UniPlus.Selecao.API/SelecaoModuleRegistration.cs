@@ -26,6 +26,7 @@ using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Queries.AtosDoProcesso;
 using Unifesspa.UniPlus.Selecao.Application.Registro;
+using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.DocumentosDoResultado;
 using Unifesspa.UniPlus.Selecao.Application.Services.EncaminhamentoAsBancas;
 using Unifesspa.UniPlus.Selecao.Application.Services.Recursos;
@@ -213,6 +214,9 @@ public static class SelecaoModuleRegistration
                 $"{EncerramentoDoPrazoOptions.SectionName}: intervalo mínimo de {EncerramentoDoPrazoOptions.IntervaloMinimo} e tamanho do lote positivo.")
             .ValidateOnStart();
         services.AddHostedService<EncerramentoDoPrazoHostedService>();
+        services.AddSingleton<MetricasDasFalhasDeLeituraDosPrazos>();
+        services.ConfigureOpenTelemetryMeterProvider(static (sp, builder) =>
+            builder.AddMeter(sp.GetRequiredService<MetricasDasFalhasDeLeituraDosPrazos>().Medidor.Name));
         services.AddHostedService<EncerramentoDoPrazoDasConvocacoesHostedService>();
     }
 
