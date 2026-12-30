@@ -64,6 +64,7 @@ internal sealed class CenarioDoDocumentoDaClassificacao
 
     internal VersaoConfiguracao Versao { get; } = NovaVersao(9501);
     internal CalculoDaClassificacao Calculo { get; private set; } = null!;
+    internal ILeitorDoCalculoDasInscricoes CalculosDasInscricoes { get; } = Substitute.For<ILeitorDoCalculoDasInscricoes>();
     internal ILeitorDoCalculoInteiro Calculos { get; } = Substitute.For<ILeitorDoCalculoInteiro>();
     internal INomesDasInscricoes Nomes { get; } = Substitute.For<INomesDasInscricoes>();
     internal IDocumentosDoResultadoRepository Documentos { get; } = Substitute.For<IDocumentosDoResultadoRepository>();
@@ -143,7 +144,8 @@ internal sealed class CenarioDoDocumentoDaClassificacao
 
     internal ConfiguracaoVigenteDoProcesso Configuracoes() => new(Processos, Publicacao.Codecs);
 
-    internal LeituraDosDadosDoDocumento Leitura() => new(Calculos, Configuracoes(), Pareceres, new(_motivos), _inscricoes, Nomes);
+    internal LeituraDosDadosDoDocumento Leitura() => new(Calculos, Configuracoes(), Pareceres, new(_motivos), _inscricoes, Nomes,
+        new(new(Ciclos()), _publicacoes, CalculosDasInscricoes, Configuracoes(), Pareceres, new(_motivos)));
 
     internal ConferenciaDoPedidoDoDocumento Conferencia() =>
         new(Configuracoes(), Publicados(), DoCalculo(), Publicacao.Ultimos, Leitura(), Assinantes.Conferencia());

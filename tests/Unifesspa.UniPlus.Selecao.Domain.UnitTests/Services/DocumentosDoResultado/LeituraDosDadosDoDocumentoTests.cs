@@ -23,6 +23,15 @@ public sealed class LeituraDosDadosDoDocumentoTests
         motivo.ItensDescumpridos.Should().Equal("Item 5.2", "Item 5.1");
     }
 
+    [Fact(DisplayName = "O preliminar mantém o motivo sem ler outro cálculo")]
+    public async Task Ler_Preliminar_NaoLeCalculoAnterior()
+    {
+        DadosLidosDoDocumento lidos = await LerAsync();
+        lidos.Dados.Inscricoes.Select(static inscricao => inscricao.Motivo)
+            .Should().ContainSingle(static motivo => motivo != null).Which!.Motivo.Should().Be("Condição fictícia do edital não atendida");
+        await _cenario.CalculosDasInscricoes.DidNotReceiveWithAnyArgs().LerAsync(default, default, default!, default);
+    }
+
     [Fact(DisplayName = "O documento diz o processo, o item e o município como a versão do cálculo os publicou")]
     public async Task Ler_Versao_DizOProcessoEOItem()
     {
