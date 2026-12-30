@@ -12,6 +12,7 @@ using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ComposicaoDasBancas;
+using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -35,7 +36,7 @@ public sealed class SequenciaDasRecusasDaConsultaPorPortariaTests
     private static readonly Dictionary<string, CasoDaSequencia> Casos = new(StringComparer.Ordinal)
     {
         ["sem sujeito"] = new(SemSujeitoNaRequisicao, CorpoComCpf, [Permissao], $"recusa:{ProcessoSeletivoErrorCodes.IdentidadeIncompleta}"),
-        ["sem permissão"] = new(SemPermissao, CorpoComCpf, [Permissao, FinalNaoExecutada], $"recusa:{ProcessoSeletivoErrorCodes.SemPermissaoNaUnidade}"),
+        ["sem permissão"] = new(SemPermissao, CorpoComCpf, [Permissao, FinalNaoExecutada], $"recusa:{AcessoAoProcesso.NaoEncontrado().Code}"),
         ["portaria fora do alcance"] = new(PortariaInexistente, CorpoComCpf, [Permissao, FinalNaoExecutada], $"recusa:{PortariaErrorCodes.NaoEncontrada}"),
         ["corpo ausente"] = new(null, "", [Permissao, Corpo, FinalNaoExecutada], $"recusa:{InvalidRequestErrorCodes.MissingBody}"),
         ["corpo ilegível"] = new(null, "{", [Permissao, Corpo, FinalNaoExecutada], $"recusa:{InvalidRequestErrorCodes.Malformed}"),

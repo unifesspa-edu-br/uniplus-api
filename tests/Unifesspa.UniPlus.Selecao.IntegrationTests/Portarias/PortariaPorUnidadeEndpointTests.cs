@@ -17,6 +17,27 @@ using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
 [Collection(CascadingCollection.Name)]
 public sealed class PortariaPorUnidadeEndpointTests(CascadingFixture fixture)
 {
+    [Fact]
+    public async Task Listar_SemPermissao_RespondeIgualParaProcessoInexistente()
+    {
+        await using ProcessoComUnidadeDasBancas processo = await CriarComUnidadeDeclaradaAsync();
+        await using PortariaNoHost host = new(fixture);
+        string conta = await host.ContaNaUnidadeAsync(Guid.NewGuid());
+        using HttpResponseMessage existente = await host.EnviarAsync(HttpMethod.Get, processo.ProcessoId, "portarias", conta);
+        using HttpResponseMessage inexistente = await host.EnviarAsync(HttpMethod.Get, Guid.NewGuid(), "portarias", conta);
+
+        existente.StatusCode.Should().Be(HttpStatusCode.NotFound).And.Be(inexistente.StatusCode);
+        JsonNode.DeepEquals(await ProblemaAsync(existente), await ProblemaAsync(inexistente)).Should().BeTrue();
+    }
+
+    private static async Task<JsonObject> ProblemaAsync(HttpResponseMessage resposta)
+    {
+        JsonObject problema = JsonNode.Parse(await resposta.Content.ReadAsStringAsync())!.AsObject();
+        problema.Remove("traceId");
+        problema.Remove("instance");
+        return problema;
+    }
+
     [Fact(DisplayName = "A portaria das bancas da etapa é cuidada pela unidade declarada para elas, e não pela unidade só da fase")]
     public async Task Cuidar_ComUnidadeDeclarada_SoADeclarada()
     {

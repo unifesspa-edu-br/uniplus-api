@@ -38,7 +38,7 @@ public sealed class AcessoAsPortarias(
         }
 
         Result recusa = await ExigirAsync(processoId, [lidas.Value![0]], permissao, cancellationToken).ConfigureAwait(false);
-        return Result<AnalisesComAcesso>.Failure(recusa.Error ?? AcessoAoProcesso.Recusa(ResultadoDoAcesso.Negado));
+        return Result<AnalisesComAcesso>.Failure(recusa.Error ?? AcessoAoProcesso.NaoEncontrado());
     }
 
     /// <summary>
@@ -184,7 +184,7 @@ public sealed class AcessoAsPortarias(
         if (decisao is not DecisaoPermitida permitida)
         {
             await verificador.RegistrarDesfechoAsync([decisao], IntencaoDoRegistro.Pedido, cancellationToken).ConfigureAwait(false);
-            return Result.Failure(AcessoAoProcesso.Recusa(decisao.Resultado));
+            return Result.Failure(AcessoAoProcesso.RecusaOuNaoEncontrado(decisao.Resultado, AcessoAoProcesso.NaoEncontrado()));
         }
 
         await verificador.RegistrarParaCadaAsync(
@@ -204,7 +204,7 @@ public sealed class AcessoAsPortarias(
                 : await verificador.ExigirAsync(permissao.Requisito, resource, cancellationToken).ConfigureAwait(false);
             if (decisao != ResultadoDoAcesso.Permitido)
             {
-                return Result.Failure(AcessoAoProcesso.Recusa(decisao));
+                return Result.Failure(AcessoAoProcesso.RecusaOuNaoEncontrado(decisao, AcessoAoProcesso.NaoEncontrado()));
             }
         }
 

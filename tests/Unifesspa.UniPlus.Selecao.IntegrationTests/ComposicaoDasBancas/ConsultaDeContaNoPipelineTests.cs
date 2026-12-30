@@ -19,21 +19,21 @@ public sealed class ConsultaDeContaNoPipelineTests(CascadingFixture fixture)
     private const string CodigoDoCorpoAcimaDoLimite = "uniplus.requisicao.corpo_acima_do_limite";
     private const string CodigoDoRegistroNaoGravado = "uniplus.autorizacao.registro_de_acesso.falha_ao_gravar";
 
-    [Fact(DisplayName = "Sem permissão no processo, a resposta é 403 e o servidor não lê nenhum byte do corpo")]
-    public async Task SemPermissao_Responde403SemLerOCorpo()
+    [Fact(DisplayName = "Sem permissão no processo, a resposta é 404 e o servidor não lê nenhum byte do corpo")]
+    public async Task SemPermissao_Responde404SemLerOCorpo()
     {
         await using ConsultaDeContaNoHost host = await ConsultaDeContaNoHost.CriarAsync(fixture);
         string conta = NovaConta();
 
         using HttpResponseMessage resposta = await host.ConsultarAsync(conta, ConsultaDeContaNoHost.Json(ConsultaDeContaNoHost.CorpoDoPedido));
 
-        resposta.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        resposta.StatusCode.Should().Be(HttpStatusCode.NotFound);
         ConferirCorpoNaoLido(host);
         ConferirBuscaNaoExecutada(host, conta, permitido: false);
     }
 
-    [Fact(DisplayName = "Sem permissão, o corpo acima do limite e sem tamanho declarado também recebe 403, sem leitura")]
-    public async Task SemPermissao_CorpoGrandeSemTamanhoDeclarado_Responde403SemLerOCorpo()
+    [Fact(DisplayName = "Sem permissão, o corpo acima do limite e sem tamanho declarado também recebe 404, sem leitura")]
+    public async Task SemPermissao_CorpoGrandeSemTamanhoDeclarado_Responde404SemLerOCorpo()
     {
         await using ConsultaDeContaNoHost host = await ConsultaDeContaNoHost.CriarAsync(fixture);
         string conta = NovaConta();
@@ -41,7 +41,7 @@ public sealed class ConsultaDeContaNoPipelineTests(CascadingFixture fixture)
         using HttpResponseMessage resposta = await host.ConsultarAsync(
             conta, ConsultaDeContaNoHost.JsonSemTamanhoDeclarado(ConsultaDeContaNoHost.LimiteDoCorpoEmBytes * 4));
 
-        resposta.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        resposta.StatusCode.Should().Be(HttpStatusCode.NotFound);
         ConferirCorpoNaoLido(host);
         ConferirBuscaNaoExecutada(host, conta, permitido: false);
     }
