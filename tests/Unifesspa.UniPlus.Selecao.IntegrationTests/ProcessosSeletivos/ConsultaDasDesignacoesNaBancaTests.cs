@@ -100,6 +100,17 @@ public sealed class ConsultaDasDesignacoesNaBancaTests(ProcessoSeletivoDbFixture
     }
 
     [Fact]
+    public async Task ExercePresidencia_AntesDaSubstituicao_APresidenciaExerceEViceNao()
+    {
+        await using CenarioDeDesignacaoParaAutorizacao cenario = await CriarAsync(fixture);
+        await cenario.SubstituirAsync(Inicio);
+        DateTimeOffset antes = Inicio.AddDays(2).AddTicks(-10);
+
+        (await ExercePresidenciaAsync(cenario, Presidente, antes)).Should().BeTrue();
+        (await ExercePresidenciaAsync(cenario, Vice, antes)).Should().BeFalse();
+    }
+
+    [Fact]
     public async Task ExercePresidencia_PresidenciaSubstituidaEmCurso_RetornaFalso()
     {
         await using CenarioDeDesignacaoParaAutorizacao cenario = await CriarAsync(fixture);
@@ -194,6 +205,21 @@ public sealed class ConsultaDasDesignacoesNaBancaTests(ProcessoSeletivoDbFixture
         await cenario.SubstituirAsync(Inicio);
         DateTimeOffset fim = Inicio.AddDays(4);
         (await ExercePresidenciaAsync(cenario, Presidente, fim.AddTicks(-10))).Should().BeFalse();
+        (await ExercePresidenciaAsync(cenario, Presidente, fim)).Should().BeTrue();
+        (await ExercePresidenciaAsync(cenario, Vice, fim)).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task ExercePresidencia_AposAnteciparFim_PresidenciaVoltaEViceDeixaDeExercer()
+    {
+        await using CenarioDeDesignacaoParaAutorizacao cenario = await CriarAsync(fixture);
+        SubstituicaoNaBanca substituicao = await cenario.SubstituirAsync(cenario.Presidencia, cenario.VicePresidencia);
+        DateTimeOffset fim = Inicio.AddDays(3);
+        substituicao.AnteciparFim(fim).IsSuccess.Should().BeTrue();
+        await cenario.Contexto.SaveChangesAsync();
+
+        (await ExercePresidenciaAsync(cenario, Presidente, fim.AddTicks(-10))).Should().BeFalse();
+        (await ExercePresidenciaAsync(cenario, Vice, fim.AddTicks(-10))).Should().BeTrue();
         (await ExercePresidenciaAsync(cenario, Presidente, fim)).Should().BeTrue();
         (await ExercePresidenciaAsync(cenario, Vice, fim)).Should().BeFalse();
     }
