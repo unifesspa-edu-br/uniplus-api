@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
@@ -122,6 +123,54 @@ public sealed class CertameDivulgadoTests
         divulgado.AbrirEntradaDoAto(new(retificacao, 2, "Ato", null, null, null, new DateOnly(2026, 12, 10)));
 
         return (divulgado, abertura, retificacao);
+    }
+
+    [Fact]
+    public void AbrirEntradaDoAto_Correcao_HerdaPapelEConservaNaCopia()
+    {
+        CertameDivulgado divulgado = Novo();
+        Guid original = Guid.NewGuid();
+        Guid correcao = Guid.NewGuid();
+        divulgado.AbrirEntradaDoAto(new(original, null, "Resultado", null, null, null, new DateOnly(2026, 1, 1), PapelDaPublicacaoPrevista.Preliminar));
+        divulgado.AbrirEntradaDoAto(new(correcao, null, "Errata", null, original, null, new DateOnly(2026, 1, 2), PapelDaPublicacaoPrevista.Preliminar));
+        divulgado.RegistrarEnderecos(correcao, "https://acervo.example/ato.pdf", []);
+        divulgado.AtosDivulgados.Single(ato => ato.AtoId == correcao).PapelDaPublicacao.Should().Be(PapelDaPublicacaoPrevista.Preliminar);
+    }
+
+    [Fact]
+    public void AbrirEntradaDoAto_CorrecaoDeCorrecao_PreservaPapelDeclarado()
+    {
+        CertameDivulgado divulgado = Novo();
+        Guid original = Guid.NewGuid();
+        Guid primeira = Guid.NewGuid();
+        Guid segunda = Guid.NewGuid();
+        PapelDaPublicacaoPrevista papel = PapelDaPublicacaoPrevista.Definitivo;
+        divulgado.AbrirEntradaDoAto(new(original, null, "Resultado", null, null, null, new DateOnly(2026, 1, 1), papel));
+        divulgado.AbrirEntradaDoAto(new(primeira, null, "Errata", null, original, null, new DateOnly(2026, 1, 2), papel));
+        divulgado.AbrirEntradaDoAto(new(segunda, null, "Errata", null, primeira, null, new DateOnly(2026, 1, 3), papel));
+        divulgado.AtosDivulgados.Single(ato => ato.AtoId == segunda).PapelDaPublicacao.Should().Be(papel);
+    }
+
+    [Fact]
+    public void AbrirEntradaDoAto_CorrecaoComPapelDivergente_RecusaSemAlterarOriginal()
+    {
+        CertameDivulgado divulgado = Novo();
+        Guid original = Guid.NewGuid();
+        divulgado.AbrirEntradaDoAto(new(original, null, "Aviso", null, null, null, new DateOnly(2026, 1, 1), PapelDaPublicacaoPrevista.Preliminar));
+        Action corrigir = () => divulgado.AbrirEntradaDoAto(new(Guid.NewGuid(), null, "Errata", null, original, null,
+            new DateOnly(2026, 1, 2), PapelDaPublicacaoPrevista.Definitivo));
+        corrigir.Should().Throw<InvalidOperationException>();
+        divulgado.AtosDivulgados.Should().ContainSingle().Which.CorrigidaPor.Should().BeNull();
+    }
+
+    [Fact]
+    public void AbrirEntradaDoAto_CorrecaoSemPapelDaOrigem_ConservaPapelNulo()
+    {
+        CertameDivulgado divulgado = Novo();
+        Guid original = Guid.NewGuid();
+        divulgado.AbrirEntradaDoAto(new(original, null, "Ato", null, null, null, new DateOnly(2026, 1, 1)));
+        divulgado.AbrirEntradaDoAto(new(Guid.NewGuid(), null, "Errata", null, original, null, new DateOnly(2026, 1, 2), PapelDaPublicacaoPrevista.Definitivo));
+        divulgado.AtosDivulgados.Should().OnlyContain(ato => ato.PapelDaPublicacao == null);
     }
 
     private static CertameDivulgado Novo() => CertameDivulgado.Criar(Guid.CreateVersion7(), new(1, Guid.CreateVersion7(), new string('a', 64), "7", "{}", Agora), Facetas);

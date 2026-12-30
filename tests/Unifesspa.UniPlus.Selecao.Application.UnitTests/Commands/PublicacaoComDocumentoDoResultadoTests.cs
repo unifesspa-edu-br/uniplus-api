@@ -24,6 +24,18 @@ public sealed class PublicacaoComDocumentoDoResultadoTests
 
     public PublicacaoComDocumentoDoResultadoTests() => (_preliminar, _) = _cenario.ParNaMesmaFase();
 
+    [Fact]
+    public async Task Publicar_Preliminar_GravaPapelNaDivulgacao()
+    {
+        AtoDoProcesso? gravado = null;
+        await _cenario.Atos.AdicionarAsync(Arg.Do<AtoDoProcesso>(ato => gravado = ato), Arg.Any<CancellationToken>());
+        (Result<AtoPublicadoDto> resposta, _) = await _cenario.Publicar(_cenario.Comando(_preliminar.Id));
+        resposta.IsSuccess.Should().BeTrue(resposta.Error?.Message);
+        gravado.Should().NotBeNull();
+        _cenario.Divulgacao.AtosDivulgados.Single(ato => ato.AtoId == gravado!.Id)
+            .PapelDaPublicacao.Should().Be(PapelDaPublicacaoPrevista.Preliminar);
+    }
+
     [Fact(DisplayName = "Sem documento do resultado, o ato leva o assinante e os anexos do pedido, e nenhum documento é lido")]
     public async Task SemDocumento_UsaOPedido()
     {

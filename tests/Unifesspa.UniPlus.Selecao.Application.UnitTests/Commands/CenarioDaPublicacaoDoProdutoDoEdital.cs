@@ -91,6 +91,8 @@ public sealed class CenarioDaPublicacaoDoProdutoDoEdital
 
     private CertameDivulgado _divulgado = null!;
 
+    public CertameDivulgado Divulgacao => _divulgado;
+
     public Guid ProcessoId { get; } = Guid.CreateVersion7();
     public Guid VersaoDivulgadaAtoId { get; } = Guid.CreateVersion7();
     public UnidadeDaFase FaseDoItem { get; } = new(Guid.CreateVersion7(), UnidadesDeTeste.Ceps.OrigemId);
