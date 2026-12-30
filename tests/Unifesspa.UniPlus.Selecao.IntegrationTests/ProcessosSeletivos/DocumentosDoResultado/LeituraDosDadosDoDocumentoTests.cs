@@ -77,7 +77,11 @@ public sealed class LeituraDosDadosDoDocumentoTests(InscricaoDbFixture fixture) 
             new LeitorDoCalculoInteiro(contexto), new(ProcessoSeletivoRepositoryDeTeste.Criar(contexto), new EnvelopeCodec()),
             new PareceresDaClassificacaoRepository(contexto), new(new MotivoDeDecisaoDoProcessoRepository(contexto)),
             RepositoriosDaInscricaoDeTeste.Inscricoes(contexto, fixture),
-            new NomesDasInscricoes(contexto, new ValorGravadoDaResposta(fixture.Encryption, new())));
+            new NomesDasInscricoes(contexto, new ValorGravadoDaResposta(fixture.Encryption, new())),
+            new(new(new(new AtoDoProcessoRepository(contexto), new(ProcessoSeletivoRepositoryDeTeste.Criar(contexto), new EnvelopeCodec()))),
+                new PublicacoesDoCalculoRepository(contexto), new LeitorDoCalculoDasInscricoes(contexto),
+                new(ProcessoSeletivoRepositoryDeTeste.Criar(contexto), new EnvelopeCodec()),
+                new PareceresDaClassificacaoRepository(contexto), new(new MotivoDeDecisaoDoProcessoRepository(contexto))));
         OcorrenciaDoItemDoEdital item = OcorrenciaDoItemDoEdital.Criar(cenario.ProcessoId, cenario.Item, calculo.CicloDoItem);
         return (await leitura.LerAsync(item, calculo, CancellationToken.None)).Value!;
     }

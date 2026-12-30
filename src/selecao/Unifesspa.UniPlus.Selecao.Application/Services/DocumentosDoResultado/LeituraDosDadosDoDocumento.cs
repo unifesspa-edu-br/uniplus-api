@@ -20,7 +20,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// <remarks>Não autoriza, não trava e não abre transação: quem chama decide a permissão antes. Não decifra nada.</remarks>
 public sealed class LeituraDosDadosDoDocumento(
     ILeitorDoCalculoInteiro calculos, ConfiguracaoVigenteDoProcesso configuracoes, IPareceresDaClassificacaoRepository pareceres,
-    TextoDoMotivo motivos, IInscricaoRepository inscricoes, INomesDasInscricoes nomes)
+    TextoDoMotivo motivos, IInscricaoRepository inscricoes, INomesDasInscricoes nomes, MotivosDoPreliminar anteriores)
 {
     /// <exception cref="InvalidOperationException">O cálculo não existe ou é de outro item do edital.</exception>
     internal async Task<CalculoDaClassificacao> LerCalculoAsync(
@@ -45,10 +45,10 @@ public sealed class LeituraDosDadosDoDocumento(
             .LerDaVersaoAsync(item.ProcessoSeletivoId, calculo.VersaoConfiguracaoId, cancellationToken).ConfigureAwait(false);
         return versao.IsFailure
             ? Result<DadosLidosDoDocumento>.Failure(versao.Error!)
-            : Result<DadosLidosDoDocumento>.Success(await NaVersaoAsync(item, calculo, versao.Value!, cancellationToken).ConfigureAwait(false));
+            : await NaVersaoAsync(item, calculo, versao.Value!, cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task<DadosLidosDoDocumento> NaVersaoAsync(
+    private async Task<Result<DadosLidosDoDocumento>> NaVersaoAsync(
         OcorrenciaDoItemDoEdital item, CalculoDaClassificacao calculo, ConfiguracaoVigente versao, CancellationToken cancellationToken)
     {
         FormaDoNomePublico formaDoNome = FormaDoNome(versao.Configuracao);
@@ -56,24 +56,31 @@ public sealed class LeituraDosDadosDoDocumento(
         IReadOnlyDictionary<Guid, ParecerVigenteDaClassificacao> vigentes = await pareceres
             .ObterVigentesAsync(item, ids, cancellationToken).ConfigureAwait(false);
         IReadOnlyDictionary<Guid, ParecerDaClassificacao> validos = PareceresQueValem.Para(calculo, vigentes.Values);
-        IReadOnlyDictionary<Guid, EliminacaoPorParecer> eliminadas = await MotivosAsync(item, versao, validos.Values, cancellationToken).ConfigureAwait(false);
-        InscricaoNoDocumento[] lidas = await InscricoesAsync(item.ProcessoSeletivoId, ids, eliminadas, cancellationToken).ConfigureAwait(false);
+        Result<Dictionary<Guid, EliminacaoPorParecer>> eliminadas = await MotivosAsync(item, calculo, versao, validos.Values, cancellationToken).ConfigureAwait(false);
+        if (eliminadas.IsFailure) { return Result<DadosLidosDoDocumento>.Failure(eliminadas.Error!); }
+        InscricaoNoDocumento[] lidas = await InscricoesAsync(item.ProcessoSeletivoId, ids, eliminadas.Value!, cancellationToken).ConfigureAwait(false);
         IReadOnlyList<NomeGravado> gravados = formaDoNome is SemNome ? [] : await nomes.LerGravadosAsync(ids, cancellationToken).ConfigureAwait(false);
-        return new(
+        return Result<DadosLidosDoDocumento>.Success(new(
             new(calculo, versao.Configuracao.Vagas, versao.Configuracao.Avaliacao, formaDoNome, lidas),
             ResumoDoDocumento.SemAssinantes(calculo, [.. validos.Values.Select(static parecer => parecer.Id)], formaDoNome, gravados),
-            gravados, Resultado(versao, calculo.ItemDoEdital), CasasDaNota(versao.Configuracao));
+            gravados, Resultado(versao, calculo.ItemDoEdital), CasasDaNota(versao.Configuracao)));
     }
 
     private static FormaDoNomePublico FormaDoNome(ConfiguracaoPublicada configuracao) =>
         FormaDoNomePublico.De(configuracao.DivulgacaoETaxa.ConfiguracaoDivulgacao, configuracao.RegraDoNomeAbreviado);
 
     // Só o parecer de quem foi eliminado em todos os cursos leva o motivo e os itens do edital ao documento.
-    private async Task<IReadOnlyDictionary<Guid, EliminacaoPorParecer>> MotivosAsync(
-        OcorrenciaDoItemDoEdital item, ConfiguracaoVigente versao, IEnumerable<ParecerDaClassificacao> validos, CancellationToken cancellationToken)
+    private async Task<Result<Dictionary<Guid, EliminacaoPorParecer>>> MotivosAsync(
+        OcorrenciaDoItemDoEdital item, CalculoDaClassificacao calculo, ConfiguracaoVigente versao,
+        IEnumerable<ParecerDaClassificacao> validos, CancellationToken cancellationToken)
     {
         ParecerDaClassificacao[] desfavoraveis = [.. validos.Where(static parecer => parecer.Sentido == SentidoDoMotivo.Desfavoravel)];
-        return await motivos.LerAsync(item, versao.NumeroDaVersao, desfavoraveis, cancellationToken).ConfigureAwait(false);
+        Dictionary<Guid, EliminacaoPorParecer> proprios = new(await motivos.LerAsync(item, versao.NumeroDaVersao, desfavoraveis, cancellationToken).ConfigureAwait(false));
+        if (Resultado(versao, item.ItemDoEdital).Papel != PapelDaPublicacaoPrevista.Definitivo) { return Result<Dictionary<Guid, EliminacaoPorParecer>>.Success(proprios); }
+        Result<MotivosRepetidos> repetidos = await anteriores.LerAsync(item, calculo, versao, cancellationToken).ConfigureAwait(false);
+        if (repetidos.IsFailure) { return Result<Dictionary<Guid, EliminacaoPorParecer>>.Failure(repetidos.Error!); }
+        foreach ((Guid id, MotivoRepetido motivo) in repetidos.Value!.Inscricoes) { proprios.TryAdd(id, motivo.EliminacaoPorParecer); }
+        return Result<Dictionary<Guid, EliminacaoPorParecer>>.Success(proprios);
     }
 
     private async Task<InscricaoNoDocumento[]> InscricoesAsync(
