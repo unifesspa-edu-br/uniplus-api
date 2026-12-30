@@ -30,6 +30,22 @@ public sealed class MotivosDoPreliminarTests
         resposta.Value.VersaoConfiguracaoId.Should().Be(c.Dados.Calculo.VersaoConfiguracaoId);
     }
 
+    [Fact(DisplayName = "Depois da retificação vale o motivo do preliminar novo")]
+    public async Task LerAsync_NovoCiclo_UsaParecerDoPreliminarVigente()
+    {
+        CenarioDosMotivosDoPreliminar c = await CenarioDosMotivosDoPreliminar.CriarAsync();
+        CalculoDaClassificacao novo = c.PublicarNovoPreliminar();
+        ParecerVigenteDaClassificacao antigo = c.Dados.ParecerAnterior(c.Dados.Calculo, CenarioDoParecerDaClassificacao.Eliminada, ["2.1"]);
+        ParecerVigenteDaClassificacao atual = c.Dados.ParecerAnterior(novo, CenarioDoParecerDaClassificacao.Eliminada, ["2.2"]);
+        c.Dados.Pareceres.ObterVigentesAsync(c.Dados.Calculo.OcorrenciaDoItem(), Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<Guid, ParecerVigenteDaClassificacao> { [antigo.Parecer.InscricaoId] = antigo });
+        c.Dados.Pareceres.ObterVigentesAsync(novo.OcorrenciaDoItem(), Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<Guid, ParecerVigenteDaClassificacao> { [atual.Parecer.InscricaoId] = atual });
+        Result<MotivosRepetidos> resposta = await c.LerAsync();
+        resposta.Value!.Inscricoes[atual.Parecer.InscricaoId].ParecerId.Should().Be(atual.Parecer.Id);
+        resposta.Value.Inscricoes[atual.Parecer.InscricaoId].EliminacaoPorParecer.ItensDescumpridos.Should().Equal("2.2");
+    }
+
     [Fact(DisplayName = "Um parecer que não vale para o cálculo publicado não se repete")]
     public async Task LerAsync_ParecerDeOutroCalculo_NaoRepete()
     {
@@ -54,8 +70,28 @@ public sealed class MotivosDoPreliminarTests
     public async Task LerAsync_EliminacaoNova_NaoRepete()
     {
         CenarioDosMotivosDoPreliminar c = await CenarioDosMotivosDoPreliminar.CriarAsync();
-        CalculoDaClassificacao definitivo = c.Dados.NovoCalculo(ResultadosDaClassificacaoDeTeste.ComMaisEliminadas(c.Dados.Pessoas, 1));
-        (await c.LerAsync(definitivo)).Value!.Inscricoes.Should().BeEmpty();
+        Guid nova = c.Dados.Pessoas[0];
+        Guid mantida = c.Dados.Pessoas[CenarioDoParecerDaClassificacao.Eliminada];
+        Guid[] pessoas = [c.Dados.Pessoas[6], .. c.Dados.Pessoas[1..6], nova, .. c.Dados.Pessoas[7..9]];
+        CalculoDaClassificacao definitivo = c.Dados.NovoCalculo(ResultadosDaClassificacaoDeTeste.ComMaisEliminadas(pessoas, 1));
+        SituacaoDaPessoaNoCalculo novaNoPreliminar = SituacaoDaPessoaNoCalculo.DasPessoas(c.Dados.Calculo, [nova]).Single();
+        SituacaoDaPessoaNoCalculo novaNoDefinitivo = SituacaoDaPessoaNoCalculo.DasPessoas(definitivo, [nova]).Single();
+        SituacaoDaPessoaNoCalculo mantidaNoPreliminar = SituacaoDaPessoaNoCalculo.DasPessoas(c.Dados.Calculo, [mantida]).Single();
+        SituacaoDaPessoaNoCalculo mantidaNoDefinitivo = SituacaoDaPessoaNoCalculo.DasPessoas(definitivo, [mantida]).Single();
+        novaNoPreliminar.Sentido.Should().Be(SentidoDoMotivo.Favoravel);
+        novaNoDefinitivo.Sentido.Should().Be(SentidoDoMotivo.Desfavoravel);
+        mantidaNoPreliminar.Sentido.Should().Be(SentidoDoMotivo.Desfavoravel);
+        mantidaNoDefinitivo.Sentido.Should().Be(SentidoDoMotivo.Desfavoravel);
+        mantidaNoPreliminar.Causas.Should().BeEquivalentTo(mantidaNoDefinitivo.Causas);
+        ParecerVigenteDaClassificacao favoravel = c.Dados.ParecerAnterior(c.Dados.Calculo, 0);
+        ParecerVigenteDaClassificacao desfavoravel = c.Dados.ParecerAnterior(c.Dados.Calculo, CenarioDoParecerDaClassificacao.Eliminada, ["2.1"]);
+        favoravel.Parecer.Sentido.Should().Be(SentidoDoMotivo.Favoravel);
+        desfavoravel.Parecer.Sentido.Should().Be(SentidoDoMotivo.Desfavoravel);
+        c.Dados.ComVigentes(favoravel, desfavoravel);
+        Result<MotivosRepetidos> resposta = await c.LerAsync(definitivo);
+        resposta.Value!.Inscricoes.Keys.Should().Equal(mantida);
+        resposta.Value.Inscricoes[mantida].ParecerId.Should().Be(desfavoravel.Parecer.Id);
+        resposta.Value.Inscricoes[mantida].EliminacaoPorParecer.ItensDescumpridos.Should().Equal("2.1");
     }
 
     [Fact(DisplayName = "Sem publicação do preliminar nenhum motivo se repete")]

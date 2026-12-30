@@ -1,14 +1,20 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.DocumentosDoResultado;
 
 using AwesomeAssertions;
+
+using Microsoft.Extensions.Logging.Abstractions;
+
 using NSubstitute;
+
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Services.DocumentosDoResultado;
 using Unifesspa.UniPlus.Selecao.Application.Services.MotivoDaEliminacao;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.DocumentosDoResultado;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.MotivoDaEliminacao;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.PareceresDaClassificacao;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.DocumentosDoResultado;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -37,6 +43,51 @@ public sealed class MotivoNoDocumentoDefinitivoTests
         Preparar(c, anterior, proprio);
         Result<DadosLidosDoDocumento> resultado = await c.Leitura(definitivo).LerAsync(c.Item, definitivo, CancellationToken.None);
         resultado.Value!.Dados.Inscricoes.Single(i => i.InscricaoId == anterior.Parecer.InscricaoId).Motivo!.ItensDescumpridos.Should().Equal("3.1");
+    }
+
+    [Fact(DisplayName = "Causas alteradas no definitivo não repetem o motivo anterior")]
+    public async Task LerAsync_CausasAlteradas_NaoRepeteMotivo()
+    {
+        CenarioDosMotivosDoPreliminar c = await CenarioDosMotivosDoPreliminar.CriarAsync();
+        CalculoDaClassificacao definitivo = c.Dados.NovoCalculo(ResultadosDaClassificacaoDeTeste.ComMaisEliminadas(c.Dados.NoCalculo, 3), c.Item.ItemDoEdital);
+        ParecerVigenteDaClassificacao anterior = c.Dados.ParecerAnterior(c.Dados.Calculo, 7, ["2.1"]);
+        Preparar(c, anterior, null);
+        Result<DadosLidosDoDocumento> resultado = await c.Leitura(definitivo).LerAsync(c.Item, definitivo, CancellationToken.None);
+        InscricaoNoDocumento inscricao = resultado.Value!.Dados.Inscricoes.Single(i => i.InscricaoId == anterior.Parecer.InscricaoId);
+        inscricao.Motivo.Should().BeNull();
+        ConteudoDoDocumentoDoResultado.Montar(resultado.Value.Dados).Classificacao.SelectMany(curso => curso.Linhas)
+            .Single(linha => linha.Pessoa.NumeroInscricao == inscricao.NumeroInscricao).Eliminacao.Should().BeOfType<CausasDaEliminacaoNoCurso>();
+    }
+
+    [Fact(DisplayName = "Quem deixou de ser eliminado não recebe o motivo anterior")]
+    public async Task LerAsync_DeixouDeSerEliminada_NaoRepeteMotivo()
+    {
+        CenarioDosMotivosDoPreliminar c = await CenarioDosMotivosDoPreliminar.CriarAsync();
+        Guid[] pessoas = c.Dados.NoCalculo;
+        (pessoas[0], pessoas[CenarioDoParecerDaClassificacao.Eliminada]) = (pessoas[CenarioDoParecerDaClassificacao.Eliminada], pessoas[0]);
+        CalculoDaClassificacao definitivo = c.Dados.NovoCalculo(ResultadosDaClassificacaoDeTeste.ComMaisEliminadas(pessoas), c.Item.ItemDoEdital);
+        ParecerVigenteDaClassificacao anterior = c.Dados.ParecerAnterior(c.Dados.Calculo, CenarioDoParecerDaClassificacao.Eliminada, ["2.1"]);
+        Preparar(c, anterior, null);
+        Result<DadosLidosDoDocumento> resultado = await c.Leitura(definitivo).LerAsync(c.Item, definitivo, CancellationToken.None);
+        resultado.Value!.Dados.Inscricoes.Single(i => i.InscricaoId == anterior.Parecer.InscricaoId).Motivo.Should().BeNull();
+    }
+
+    [Fact(DisplayName = "PDF e planilha recebem o motivo repetido sem texto ou autoria do parecer")]
+    public async Task Montar_MotivoRepetido_MesmoTextoSemDadosReservados()
+    {
+        CenarioDosMotivosDoPreliminar c = await CenarioDosMotivosDoPreliminar.CriarAsync();
+        CalculoDaClassificacao definitivo = Definitivo(c);
+        ParecerVigenteDaClassificacao anterior = c.Dados.ParecerAnterior(c.Dados.Calculo, CenarioDoParecerDaClassificacao.Eliminada, ["2.1"], "texto reservado da banca");
+        Preparar(c, anterior, null);
+        Result<DadosLidosDoDocumento> lidos = await c.Leitura(definitivo).LerAsync(c.Item, definitivo, CancellationToken.None);
+        DadosDaClassificacao dados = new(lidos.Value!, "Marabá", Guid.NewGuid(), NullLogger.Instance);
+        IReadOnlyList<ArquivoAConverter> arquivos = dados.Montar(new Dictionary<Guid, string>(), OrigemDeTeste.Assinantes);
+        ArquivoPdfAConverter pdf = arquivos.OfType<ArquivoPdfAConverter>().First(a => a.Anexo == AnexoDoResultado.Classificacao);
+        ArquivoDePlanilhaAConverter planilha = arquivos.OfType<ArquivoDePlanilhaAConverter>().First(a => a.Anexo == AnexoDoResultado.Classificacao);
+        string textoPdf = string.Join(" ", pdf.MontarTabelas().Secoes.SelectMany(s => s.Tabelas).SelectMany(t => t.Linhas).SelectMany(l => l));
+        string textoPlanilha = string.Join(" ", planilha.Planilha.Linhas.SelectMany(l => l));
+        textoPdf.Should().Contain("Condições do edital conferidas (itens do edital: 2.1)").And.NotContain("texto reservado da banca").And.NotContain("outra-conta");
+        textoPlanilha.Should().Contain("Condições do edital conferidas (itens do edital: 2.1)").And.NotContain("texto reservado da banca").And.NotContain("outra-conta");
     }
 
     [Fact(DisplayName = "Parecer preliminar não usado não altera o resumo")]
