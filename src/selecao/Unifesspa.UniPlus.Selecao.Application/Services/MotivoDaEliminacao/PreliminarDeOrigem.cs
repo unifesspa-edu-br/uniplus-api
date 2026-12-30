@@ -2,23 +2,20 @@ namespace Unifesspa.UniPlus.Selecao.Application.Services.MotivoDaEliminacao;
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProdutosPrevistos;
-using Unifesspa.UniPlus.Selecao.Application.Services.Resultados;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 internal sealed record AtoPreliminar(Guid? Id);
 
-internal sealed class PreliminarDeOrigem(LeituraDasPublicacoesDaClassificacao publicacoes, LeituraDosCiclosDosItens ciclos)
+public sealed class PreliminarDeOrigem(LeituraDosCiclosDosItens ciclos)
 {
     internal async Task<Result<AtoPreliminar>> LerAsync(
-        OcorrenciaDoItemDoEdital item, ConfiguracaoVigente versao, DateTimeOffset? publicadoEm, CancellationToken cancellationToken)
+        OcorrenciaDoItemDoEdital item, ConfiguracaoVigente versao, CancellationToken cancellationToken)
     {
         string[] chaves = Chaves(item, versao.Configuracao);
         if (chaves.Length == 0) { return Result<AtoPreliminar>.Success(new(null)); }
-        return publicadoEm is { } instante
-            ? await AnteriorAsync(item.ProcessoSeletivoId, chaves, instante, cancellationToken).ConfigureAwait(false)
-            : await VigenteAsync(item.ProcessoSeletivoId, versao.NumeroDaVersao, chaves, cancellationToken).ConfigureAwait(false);
+        return await VigenteAsync(item.ProcessoSeletivoId, versao.NumeroDaVersao, chaves, cancellationToken).ConfigureAwait(false);
     }
 
     private static string[] Chaves(OcorrenciaDoItemDoEdital item, ConfiguracaoPublicada configuracao)
@@ -39,12 +36,4 @@ internal sealed class PreliminarDeOrigem(LeituraDasPublicacoesDaClassificacao pu
         return Result<AtoPreliminar>.Success(new(ato?.Id));
     }
 
-    private async Task<Result<AtoPreliminar>> AnteriorAsync(Guid processoId, string[] chaves, DateTimeOffset instante, CancellationToken cancellationToken)
-    {
-        Result<IReadOnlyList<PublicacaoDaClassificacao>> lidas = await publicacoes.ListarAsync(processoId, cancellationToken).ConfigureAwait(false);
-        if (lidas.IsFailure) { return Result<AtoPreliminar>.Failure(lidas.Error!); }
-        PublicacaoDaClassificacao? origem = lidas.Value!.FirstOrDefault(publicacao => publicacao.Original.PublicadoEm < instante
-            && chaves.Contains(publicacao.Original.PublicacaoComContexto?.Item.Chave ?? publicacao.Original.ItemDoEdital ?? "", StringComparer.Ordinal));
-        return Result<AtoPreliminar>.Success(new(origem?.UltimoAtoId));
-    }
 }

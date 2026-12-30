@@ -20,7 +20,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// <remarks>Não autoriza, não trava e não abre transação: quem chama decide a permissão antes. Não decifra nada.</remarks>
 public sealed class LeituraDosDadosDoDocumento(
     ILeitorDoCalculoInteiro calculos, ConfiguracaoVigenteDoProcesso configuracoes, IPareceresDaClassificacaoRepository pareceres,
-    IMotivoDeDecisaoDoProcessoRepository motivos, IInscricaoRepository inscricoes, INomesDasInscricoes nomes)
+    TextoDoMotivo motivos, IInscricaoRepository inscricoes, INomesDasInscricoes nomes)
 {
     /// <exception cref="InvalidOperationException">O cálculo não existe ou é de outro item do edital.</exception>
     internal async Task<CalculoDaClassificacao> LerCalculoAsync(
@@ -72,12 +72,8 @@ public sealed class LeituraDosDadosDoDocumento(
     private async Task<IReadOnlyDictionary<Guid, EliminacaoPorParecer>> MotivosAsync(
         OcorrenciaDoItemDoEdital item, ConfiguracaoVigente versao, IEnumerable<ParecerDaClassificacao> validos, CancellationToken cancellationToken)
     {
-        IReadOnlyList<MotivoDeDecisaoDoProcesso> publicados = await motivos
-            .ListarDaVersaoPublicadaAsync(item.ProcessoSeletivoId, versao.NumeroDaVersao, cancellationToken).ConfigureAwait(false) ?? [];
-        LugarDaDecisao? lugar = LugarDaDecisao.DoItemDoEdital(item.ItemDoEdital);
-        MotivoDeDecisaoDoProcesso[] doItem = [.. publicados.Where(motivo => motivo.Tipo == TipoMotivoDeDecisao.Classificacao && motivo.Lugar == lugar)];
-        return validos.Where(static parecer => parecer.Sentido == SentidoDoMotivo.Desfavoravel)
-            .ToDictionary(static parecer => parecer.InscricaoId, parecer => TextoDoMotivo.De(parecer, doItem));
+        ParecerDaClassificacao[] desfavoraveis = [.. validos.Where(static parecer => parecer.Sentido == SentidoDoMotivo.Desfavoravel)];
+        return await motivos.LerAsync(item, versao.NumeroDaVersao, desfavoraveis, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<InscricaoNoDocumento[]> InscricoesAsync(

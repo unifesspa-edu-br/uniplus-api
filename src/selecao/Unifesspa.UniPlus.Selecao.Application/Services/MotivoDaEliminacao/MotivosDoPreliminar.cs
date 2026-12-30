@@ -14,18 +14,18 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 internal sealed record MotivoRepetido(Guid ParecerId, EliminacaoPorParecer EliminacaoPorParecer);
 internal sealed record MotivosRepetidos(Dictionary<Guid, MotivoRepetido> Inscricoes, Guid? VersaoConfiguracaoId);
 
-internal sealed class MotivosDoPreliminar(
+public sealed class MotivosDoPreliminar(
     PreliminarDeOrigem origem, IPublicacoesDoCalculoRepository publicacoes, ILeitorDoCalculoDasInscricoes calculos,
-    ConfiguracaoVigenteDoProcesso configuracoes, IPareceresDaClassificacaoRepository pareceres, IMotivoDeDecisaoDoProcessoRepository motivos)
+    ConfiguracaoVigenteDoProcesso configuracoes, IPareceresDaClassificacaoRepository pareceres, TextoDoMotivo motivos)
 {
     internal async Task<Result<MotivosRepetidos>> LerAsync(
         OcorrenciaDoItemDoEdital item, CalculoDaClassificacao definitivo, ConfiguracaoVigente versao,
-        DateTimeOffset? publicadoEm, CancellationToken cancellationToken)
+        CancellationToken cancellationToken)
     {
         Guid[] ids = [.. definitivo.Inscricoes.Where(static inscricao => inscricao.Sentido == SentidoDoMotivo.Desfavoravel)
             .Select(static inscricao => inscricao.InscricaoId)];
         if (ids.Length == 0) { return Vazio(); }
-        Result<AtoPreliminar> ato = await origem.LerAsync(item, versao, publicadoEm, cancellationToken).ConfigureAwait(false);
+        Result<AtoPreliminar> ato = await origem.LerAsync(item, versao, cancellationToken).ConfigureAwait(false);
         if (ato.IsFailure) { return Result<MotivosRepetidos>.Failure(ato.Error!); }
         if (ato.Value!.Id is not { } atoId) { return Vazio(); }
         PublicacaoDoCalculo? publicacao = await publicacoes.ObterDoAtoAsync(atoId, cancellationToken).ConfigureAwait(false);
@@ -51,12 +51,10 @@ internal sealed class MotivosDoPreliminar(
     private async Task<Result<MotivosRepetidos>> MontarAsync(
         CalculoDaClassificacao preliminar, ConfiguracaoVigente versao, ParecerDaClassificacao[] iguais, CancellationToken cancellationToken)
     {
-        IReadOnlyList<MotivoDeDecisaoDoProcesso> publicados = await motivos.ListarDaVersaoPublicadaAsync(
-            preliminar.ProcessoSeletivoId, versao.NumeroDaVersao, cancellationToken).ConfigureAwait(false) ?? [];
-        LugarDaDecisao? lugar = LugarDaDecisao.DoItemDoEdital(preliminar.ItemDoEdital);
-        MotivoDeDecisaoDoProcesso[] doItem = [.. publicados.Where(motivo => motivo.Tipo == TipoMotivoDeDecisao.Classificacao && motivo.Lugar == lugar)];
+        IReadOnlyDictionary<Guid, EliminacaoPorParecer> textos = await motivos.LerAsync(
+            preliminar.OcorrenciaDoItem(), versao.NumeroDaVersao, iguais, cancellationToken).ConfigureAwait(false);
         return Result<MotivosRepetidos>.Success(new(iguais.ToDictionary(static parecer => parecer.InscricaoId,
-            parecer => new MotivoRepetido(parecer.Id, TextoDoMotivo.De(parecer, doItem))), versao.VersaoConfiguracaoId));
+            parecer => new MotivoRepetido(parecer.Id, textos[parecer.InscricaoId])), versao.VersaoConfiguracaoId));
     }
 
     private static bool Iguais(Guid inscricaoId, CalculoDaClassificacao anterior, ConfiguracaoVigente versaoAnterior,
@@ -72,12 +70,4 @@ internal sealed class MotivosDoPreliminar(
             .Select(participacao => (oferta.OfertaCursoOrigemId, participacao))), versao.Configuracao.Avaliacao);
 
     private static Result<MotivosRepetidos> Vazio() => Result<MotivosRepetidos>.Success(new([], null));
-}
-
-internal static class TextoDoMotivo
-{
-    internal static EliminacaoPorParecer De(ParecerDaClassificacao parecer, MotivoDeDecisaoDoProcesso[] doItem) => new(
-        doItem.FirstOrDefault(motivo => motivo.MotivoDeDecisaoOrigemId == parecer.MotivoId)?.Descricao
-            ?? throw new InvalidOperationException("O motivo de um parecer não está na versão publicada que o cálculo usou."),
-        [.. parecer.ItensDescumpridos.OrderBy(static descumprido => descumprido.Ordem).Select(static descumprido => descumprido.Item)]);
 }

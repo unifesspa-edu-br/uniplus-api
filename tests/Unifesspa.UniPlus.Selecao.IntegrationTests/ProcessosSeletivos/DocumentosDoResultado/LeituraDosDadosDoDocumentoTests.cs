@@ -75,7 +75,7 @@ public sealed class LeituraDosDadosDoDocumentoTests(InscricaoDbFixture fixture) 
         await using UniPlusDbContext contexto = fixture.CreateDbContext();
         LeituraDosDadosDoDocumento leitura = new(
             new LeitorDoCalculoInteiro(contexto), new(ProcessoSeletivoRepositoryDeTeste.Criar(contexto), new EnvelopeCodec()),
-            new PareceresDaClassificacaoRepository(contexto), new MotivoDeDecisaoDoProcessoRepository(contexto),
+            new PareceresDaClassificacaoRepository(contexto), new(new MotivoDeDecisaoDoProcessoRepository(contexto)),
             RepositoriosDaInscricaoDeTeste.Inscricoes(contexto, fixture),
             new NomesDasInscricoes(contexto, new ValorGravadoDaResposta(fixture.Encryption, new())));
         OcorrenciaDoItemDoEdital item = OcorrenciaDoItemDoEdital.Criar(cenario.ProcessoId, cenario.Item, calculo.CicloDoItem);
