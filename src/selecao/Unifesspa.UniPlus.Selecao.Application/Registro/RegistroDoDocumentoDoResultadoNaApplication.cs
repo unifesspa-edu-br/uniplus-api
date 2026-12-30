@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 using Services;
 using Services.DocumentosDoResultado;
+using Services.MotivoDaEliminacao;
 
 /// <summary>Registra o pedido, a geração e a consulta do documento do resultado.</summary>
 internal static class RegistroDoDocumentoDoResultadoNaApplication
@@ -38,6 +39,8 @@ internal static class RegistroDoDocumentoDoResultadoNaApplication
     private static void AddOrigemDoCalculoDaClassificacao(this IServiceCollection services)
     {
         services.AddScoped<LeituraDosDadosDoDocumento>();
+        services.AddScoped<PreliminarDeOrigem>();
+        services.AddScoped<MotivosDoPreliminar>();
         services.AddScoped<ConferenciaDoCalculoDoDocumento>();
         services.AddScoped<ConferenciaDoPedidoDoDocumento>();
         services.AddScoped<OrigemDoCalculoDaClassificacao>();
