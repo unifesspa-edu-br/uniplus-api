@@ -20,6 +20,9 @@ public interface ILeitorDosCalculosDaClassificacao
     /// <returns>Só a própria linha do cálculo, ou nulo quando ele não existe ou é de outro item.</returns>
     Task<CalculoDaClassificacao?> ObterSemQuantidadesAsync(Guid processoSeletivoId, string itemDoEdital, Guid calculoId, CancellationToken cancellationToken);
 
+    /// <returns>A versão da configuração usada pelo cálculo, ou nulo quando ele não existe ou é de outro item.</returns>
+    Task<Guid?> ObterVersaoDaConfiguracaoAsync(Guid processoSeletivoId, string itemDoEdital, Guid calculoId, CancellationToken cancellationToken);
+
     /// <returns>O cálculo com as quantidades, ou nulo quando ele não existe ou é de outro item.</returns>
     Task<QuantidadesDoCalculo?> ObterAsync(Guid processoSeletivoId, string itemDoEdital, Guid calculoId, CancellationToken cancellationToken);
 }

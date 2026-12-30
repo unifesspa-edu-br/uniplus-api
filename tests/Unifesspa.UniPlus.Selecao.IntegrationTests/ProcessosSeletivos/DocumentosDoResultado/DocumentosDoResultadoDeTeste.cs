@@ -62,11 +62,14 @@ internal static class DocumentosDoResultadoDeTeste
 
     /// <summary>Grava um documento na situação indicada; o pronto tem os arquivos com as inscrições dadas.</summary>
     internal static async Task<DocumentoDoResultado> GravarAsync(
-        UniPlusDbContext contexto, CalculoDaClassificacao calculo, char digito, SituacaoDoDocumentoDoResultado situacao, params Guid[] inscricoes)
+        UniPlusDbContext contexto, CalculoDaClassificacao calculo, char digito, SituacaoDoDocumentoDoResultado situacao,
+        Guid[]? inscricoes = null, int? versaoDoModelo = null, TimeSpan depois = default)
     {
-        DocumentoDoResultado documento = Pedir(calculo, digito);
-        Terminar(contexto, documento, situacao, inscricoes).Should().BeTrue();
+        DocumentoDoResultado documento = Pedir(calculo, digito, depois);
+        Terminar(contexto, documento, situacao, inscricoes ?? []).Should().BeTrue();
         contexto.Add(documento);
+        if (versaoDoModelo.HasValue)
+            contexto.Entry(documento).Property(d => d.VersaoDoModelo).CurrentValue = versaoDoModelo.Value;
         await contexto.SaveChangesAsync();
         contexto.ChangeTracker.Clear();
         return documento;

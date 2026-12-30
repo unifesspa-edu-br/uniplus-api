@@ -84,6 +84,53 @@ public sealed class ConsultaDoDocumentoDoResultadoTests
         lido.Arquivos.Select(static arquivo => arquivo.Id).Should().Equal(cenario.Documento.Arquivos.Select(static arquivo => arquivo.Id));
     }
 
+    [Theory(DisplayName = "Os arquivos mostram as colunas na ordem, com identificação e com nome somente quando publicado")]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Obter_Pronto_ColunasPorAnexoEFormato(bool comNome)
+    {
+        CenarioDoDocumentoDoResultado cenario = await CenarioDoDocumentoDoResultado.CriarAsync(comNome);
+        cenario.Concluir();
+
+        DocumentoDoResultadoDto lido = await LerAsync(cenario);
+
+        lido.Arquivos.Select(static arquivo => (arquivo.Anexo.Codigo, arquivo.Formato.Codigo)).Distinct()
+            .Should().BeEquivalentTo(new (string, string)[]
+            {
+                ("CLASSIFICACAO", "PDF"), ("CLASSIFICACAO", "ODS"), ("LISTA_DE_ESPERA", "PDF"), ("LISTA_DE_ESPERA", "ODS"),
+            });
+        foreach (ArquivoDoDocumentoDoResultadoDto arquivo in lido.Arquivos)
+            ConferirColunas(arquivo, comNome);
+    }
+
+    private static void ConferirColunas(ArquivoDoDocumentoDoResultadoDto arquivo, bool comNome)
+    {
+        string[] esperados = arquivo.Anexo.Codigo == "CLASSIFICACAO"
+            ? ["Posição", "Número de inscrição", .. (comNome ? new[] { "Nome" } : []), "Nota final", "Modalidade da vaga", "Modalidade utilizada", "Situação", "Motivo"]
+            : ["Modalidade", "Colocação", "Número de inscrição", .. (comNome ? new[] { "Nome" } : [])];
+        if (arquivo.Formato.Codigo == "ODS") esperados = ["Curso", .. esperados];
+        IReadOnlyList<ColunaDoDocumentoDoResultadoDto> colunas = arquivo.Colunas!;
+        colunas.Select(static coluna => coluna.Cabecalho).Should().Equal(esperados);
+        colunas.Where(static coluna => coluna.IdentificaPessoa).Select(static coluna => coluna.Cabecalho)
+            .Should().Equal(comNome ? new[] { "Número de inscrição", "Nome" } : ["Número de inscrição"]);
+        using JsonDocument json = JsonDocument.Parse(JsonSerializer.Serialize(colunas));
+        foreach (JsonElement coluna in json.RootElement.EnumerateArray())
+            coluna.EnumerateObject().Select(static campo => campo.Name).Should().Equal("Cabecalho", "IdentificaPessoa");
+    }
+
+    [Fact(DisplayName = "Uma retificação posterior não muda as colunas do cálculo")]
+    public async Task Obter_AposRetificacao_PreservaColunasDoCalculo()
+    {
+        CenarioDoDocumentoDoResultado cenario = await CenarioDoDocumentoDoResultado.CriarAsync(comNome: true);
+        cenario.Concluir();
+        cenario.RetificarSemNome();
+
+        DocumentoDoResultadoDto lido = await LerAsync(cenario);
+
+        lido.Arquivos.Should().NotBeEmpty();
+        lido.Arquivos.Should().OnlyContain(static arquivo => arquivo.Colunas!.Any(static coluna => coluna.Cabecalho == "Nome"));
+    }
+
     [Fact(DisplayName = "O documento substituído aparece como substituído e sem arquivos")]
     public async Task Obter_Substituido_SemArquivos()
     {

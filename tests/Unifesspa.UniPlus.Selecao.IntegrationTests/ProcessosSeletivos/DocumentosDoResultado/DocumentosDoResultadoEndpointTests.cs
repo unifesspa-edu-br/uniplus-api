@@ -108,7 +108,7 @@ public sealed class DocumentosDoResultadoEndpointTests(CascadingFixture fixture)
     public async Task Obter_ForaDoPrazo_Falhou()
     {
         DocumentoPelaRotaDeTeste rotas = await DocumentoPelaRotaDeTeste.CriarAsync(fixture, _host);
-        Guid documentoId = await rotas.GravarForaDoPrazoAsync();
+        Guid documentoId = await rotas.GravarEmGeracaoAsync();
 
         using HttpResponseMessage resposta = await rotas.ConsultarAsync(documentoId);
 

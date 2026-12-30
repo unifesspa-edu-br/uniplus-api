@@ -30,8 +30,10 @@ internal sealed class CenarioDoDocumentoDoResultado
     private readonly IDocumentoAPublicarRepository _arquivos = Substitute.For<IDocumentoAPublicarRepository>();
     private readonly List<DocumentoAPublicar> _gravados = [];
     private Guid _versaoId;
+    private FaseCronograma _fase = null!;
 
     internal IDocumentosDoResultadoRepository Documentos { get; } = Substitute.For<IDocumentosDoResultadoRepository>();
+    internal ILeitorDosCalculosDaClassificacao Calculos { get; } = Substitute.For<ILeitorDosCalculosDaClassificacao>();
     internal FakeTimeProvider Relogio { get; } = new(PedidoEm);
     internal IPublicacoesDoCalculoRepository Publicacoes { get; } = Substitute.For<IPublicacoesDoCalculoRepository>();
     internal IDocumentoAPublicarRepository Arquivos => _arquivos;
@@ -49,18 +51,30 @@ internal sealed class CenarioDoDocumentoDoResultado
     internal ItemDaClassificacao Item => new(_resultado.Id, _versaoId, Fase);
     internal ItemDaClassificacao OutroItem => new(_outro.Id, _versaoId, Fase);
 
-    internal static async Task<CenarioDoDocumentoDoResultado> CriarAsync()
+    internal static async Task<CenarioDoDocumentoDoResultado> CriarAsync(bool comNome = false)
     {
         CenarioDoDocumentoDoResultado cenario = new();
         CenarioDosProdutosPrevistos publicado = cenario._publicado;
-        publicado.Cronograma([CenarioDosProdutosPrevistos.Fase("RESULTADO", 1, cenario._resultado, cenario._outro)]);
+        ConfiguracaoDivulgacao? divulgacao = comNome
+            ? ConfiguracaoDivulgacao.Criar([ConfiguracaoDivulgacao.NumeroInscricao, ConfiguracaoDivulgacao.Nome], "Justificativa da divulgação").Value
+            : null;
+        cenario._fase = CenarioDosProdutosPrevistos.Fase("RESULTADO", 1, cenario._resultado, cenario._outro);
+        publicado.Cronograma([cenario._fase], divulgacao: divulgacao);
         VersaoConfiguracao versao = (await publicado.Processos.ObterVersaoVigenteAsync(publicado.ProcessoId, PedidoEm, CancellationToken.None))!;
         publicado.Processos.ObterVersaoDoProcessoAsync(publicado.ProcessoId, versao.Id, Arg.Any<CancellationToken>()).Returns(versao);
         cenario._versaoId = versao.Id;
         cenario.Pedir(publicado.ItensDoCronograma[cenario._resultado.Id].Chave);
+        cenario.Calculos.ObterVersaoDaConfiguracaoAsync(publicado.ProcessoId, cenario.Documento.ItemDoEdital, cenario.CalculoId, Arg.Any<CancellationToken>())
+            .Returns(versao.Id);
         cenario._arquivos.ListarDoProcessoAsync(publicado.ProcessoId, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(chamada => cenario._gravados.Where(gravado => chamada.ArgAt<IReadOnlyCollection<Guid>>(1).Contains(gravado.Id)).ToArray());
         return cenario;
+    }
+
+    internal void RetificarSemNome()
+    {
+        _publicado.Cronograma([_fase]);
+        _versaoId = _publicado.VersaoPublicadaId;
     }
 
     /// <summary>A conta que consulta os dados identificadores e os sensíveis na unidade responsável pela fase.</summary>
@@ -71,7 +85,7 @@ internal sealed class CenarioDoDocumentoDoResultado
 
     internal ConsultaDoDocumentoDoResultado Consulta(DecisoesDeAcessoDeTeste? conta = null) =>
         new(new ConfiguracaoVigenteDoProcesso(_publicado.Processos, _publicado.Codecs), Documentos, _arquivos,
-            new((conta ?? ContaComAsDuas()).Verificador), Relogio, Disponibilidade());
+            new((conta ?? ContaComAsDuas()).Verificador), Relogio, Disponibilidade(), Calculos);
 
     internal DisponibilidadeDosArquivosDoResultado Disponibilidade() => new(Atos, _arquivos);
 

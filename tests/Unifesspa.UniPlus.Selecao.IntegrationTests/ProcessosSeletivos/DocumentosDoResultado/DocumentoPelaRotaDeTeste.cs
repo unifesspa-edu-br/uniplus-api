@@ -218,11 +218,12 @@ internal sealed class DocumentoPelaRotaDeTeste
         await ApoioDoCalculoPelaRota.PedirAsync(_host, _processo, item: HostComCalculoDeTeste.Definitivo.Id),
         HttpStatusCode.Created)).GetProperty("id").GetGuid();
 
-    /// <summary>Grava um documento em geração cujo prazo já passou, sem ninguém ter registrado a falha.</summary>
-    internal Task<Guid> GravarForaDoPrazoAsync() => NoBancoAsync(async contexto =>
+    /// <summary>Grava um documento em geração; por padrão, o prazo já passou sem ninguém ter registrado a falha.</summary>
+    internal Task<Guid> GravarEmGeracaoAsync(int? versaoDoModelo = null, TimeSpan depois = default) => NoBancoAsync(async contexto =>
     {
         CalculoDaClassificacao calculo = await contexto.CalculosDaClassificacao.AsNoTracking().SingleAsync(item => item.Id == _calculoId);
-        return (await DocumentosDoResultadoDeTeste.GravarAsync(contexto, calculo, 'c', SituacaoDoDocumentoDoResultado.EmGeracao)).Id;
+        return (await DocumentosDoResultadoDeTeste.GravarAsync(contexto, calculo, 'c', SituacaoDoDocumentoDoResultado.EmGeracao,
+            versaoDoModelo: versaoDoModelo, depois: depois)).Id;
     });
 
     /// <summary>Passa uma das inscrições do processo para a conta.</summary>
