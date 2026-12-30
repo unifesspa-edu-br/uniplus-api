@@ -103,13 +103,27 @@ public sealed class MotivoNoDocumentoDefinitivoTests
         segundo.Value!.ResumoSemAssinantes.Should().Be(primeiro.Value!.ResumoSemAssinantes);
     }
 
+    [Fact(DisplayName = "Com pareceres próprios para todas as eliminadas não se lê o preliminar ilegível")]
+    public async Task LerAsync_TodasComParecerProprio_NaoLePreliminar()
+    {
+        CenarioDosMotivosDoPreliminar c = await CenarioDosMotivosDoPreliminar.CriarAsync();
+        CalculoDaClassificacao definitivo = Definitivo(c);
+        ParecerVigenteDaClassificacao[] proprios = [.. Enumerable.Range(5, 4).Select(i => c.Dados.ParecerAnterior(definitivo, i, ["3.1"]))];
+        c.Dados.Pareceres.ObterVigentesAsync(c.Item, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(proprios.ToDictionary(static parecer => parecer.Parecer.InscricaoId));
+        c.Dados.TornarAPublicacaoIlegivel();
+        Result<DadosLidosDoDocumento> resultado = await c.Leitura(definitivo).LerAsync(c.Item, definitivo, CancellationToken.None);
+        resultado.IsSuccess.Should().BeTrue();
+        await c.Dados.Calculos.DidNotReceiveWithAnyArgs().LerAsync(default, default, default!, default);
+    }
+
     [Fact(DisplayName = "A falha de leitura do preliminar é devolvida")]
     public async Task LerAsync_PreliminarIlegivel_DevolveFalha()
     {
         CenarioDosMotivosDoPreliminar c = await CenarioDosMotivosDoPreliminar.CriarAsync();
         CalculoDaClassificacao definitivo = Definitivo(c);
         c.Dados.TornarAPublicacaoIlegivel();
-        Result<MotivosRepetidos> esperado = await c.Servico.LerAsync(c.Item, definitivo, c.Versao, CancellationToken.None);
+        Result<MotivosRepetidos> esperado = await c.Servico.LerAsync(c.Item, definitivo, c.Versao, [.. definitivo.Inscricoes.Select(static i => i.InscricaoId)], CancellationToken.None);
         Result<DadosLidosDoDocumento> resultado = await c.Leitura(definitivo).LerAsync(c.Item, definitivo, CancellationToken.None);
         resultado.Error.Should().BeEquivalentTo(esperado.Error);
         resultado.IsFailure.Should().BeTrue();

@@ -31,9 +31,10 @@ public sealed class PreliminarDeOrigem(LeituraDosCiclosDosItens ciclos)
     {
         Result<CiclosDosItensDoEdital> lidos = await ciclos.LerAsync(processoId, numero, cancellationToken).ConfigureAwait(false);
         if (lidos.IsFailure) { return Result<AtoPreliminar>.Failure(lidos.Error!); }
-        AtoDoProcesso? ato = chaves.Select(chave => lidos.Value!.AtoVigenteDe(OcorrenciaDaPublicacao.DoItem(chave)))
-            .OfType<AtoDoProcesso>().OrderByDescending(static ato => ato.PublicadoEm).FirstOrDefault();
+        AtoDoProcesso? ato = MaisRecente(chaves.Select(chave => lidos.Value!.AtoVigenteDe(OcorrenciaDaPublicacao.DoItem(chave))).OfType<AtoDoProcesso>());
         return Result<AtoPreliminar>.Success(new(ato?.Id));
     }
+    internal static AtoDoProcesso? MaisRecente(IEnumerable<AtoDoProcesso> atos) =>
+        atos.OrderByDescending(static ato => ato.OrdemDeRegistro).FirstOrDefault();
 
 }

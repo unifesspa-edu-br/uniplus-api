@@ -77,11 +77,17 @@ public sealed class LeituraDosDadosDoDocumento(
         ParecerDaClassificacao[] desfavoraveis = [.. validos.Where(static parecer => parecer.Sentido == SentidoDoMotivo.Desfavoravel)];
         Dictionary<Guid, EliminacaoPorParecer> proprios = new(await motivos.LerAsync(item, versao.NumeroDaVersao, desfavoraveis, cancellationToken).ConfigureAwait(false));
         if (Resultado(versao, item.ItemDoEdital).Papel != PapelDaPublicacaoPrevista.Definitivo) { return Result<MotivosDoDocumento>.Success(new(proprios, null)); }
-        Result<MotivosRepetidos> repetidos = await anteriores.LerAsync(item, calculo, versao, cancellationToken).ConfigureAwait(false);
+        Guid[] pendentes = [.. calculo.Inscricoes.Where(inscricao => inscricao.Sentido == SentidoDoMotivo.Desfavoravel && !proprios.ContainsKey(inscricao.InscricaoId))
+            .Select(static inscricao => inscricao.InscricaoId)];
+        if (pendentes.Length == 0) { return Result<MotivosDoDocumento>.Success(new(proprios, null)); }
+        Result<MotivosRepetidos> repetidos = await anteriores.LerAsync(item, calculo, versao, pendentes, cancellationToken).ConfigureAwait(false);
         if (repetidos.IsFailure) { return Result<MotivosDoDocumento>.Failure(repetidos.Error!); }
         List<Guid> usados = [];
         foreach ((Guid id, MotivoRepetido motivo) in repetidos.Value!.Inscricoes)
-            if (proprios.TryAdd(id, motivo.EliminacaoPorParecer)) { usados.Add(motivo.ParecerId); }
+        {
+            proprios.Add(id, motivo.EliminacaoPorParecer);
+            usados.Add(motivo.ParecerId);
+        }
         OrigemDosMotivosDoPreliminar? origem = usados.Count == 0 ? null : new(repetidos.Value.VersaoConfiguracaoId!.Value, usados);
         return Result<MotivosDoDocumento>.Success(new(proprios, origem));
     }

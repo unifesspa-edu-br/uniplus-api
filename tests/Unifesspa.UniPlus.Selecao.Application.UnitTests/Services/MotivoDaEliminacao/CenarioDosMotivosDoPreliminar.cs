@@ -90,7 +90,7 @@ internal sealed class CenarioDosMotivosDoPreliminar
     }
 
     internal Task<Result<MotivosRepetidos>> LerAsync(CalculoDaClassificacao? definitivo = null) =>
-        Servico.LerAsync(Item, definitivo ?? Dados.Calculo, Versao, CancellationToken.None);
+        Servico.LerAsync(Item, definitivo ?? Dados.Calculo, Versao, [.. (definitivo ?? Dados.Calculo).Inscricoes.Select(static i => i.InscricaoId)], CancellationToken.None);
     internal LeituraDosDadosDoDocumento Leitura(CalculoDaClassificacao definitivo)
     {
         ILeitorDoCalculoInteiro calculos = Substitute.For<ILeitorDoCalculoInteiro>();
