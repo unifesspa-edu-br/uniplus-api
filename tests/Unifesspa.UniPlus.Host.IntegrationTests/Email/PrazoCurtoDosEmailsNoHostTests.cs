@@ -13,7 +13,7 @@ using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Wolverine.EntityFrameworkCore;
 
 /// <summary>O e-mail de prazo curto não espera atrás dos avisos em volume.</summary>
-[Collection(MonolitoComMailpitCollection.Name)]
+[Collection(ColecaoDeCargaComMailpit.Name)]
 public sealed class PrazoCurtoDosEmailsNoHostTests(MonolitoComMailpitFixture fixture)
 {
     private const string Aviso = "selecao.sessao-agendada";
