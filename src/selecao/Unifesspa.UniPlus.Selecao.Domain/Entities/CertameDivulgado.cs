@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.Entities;
 
 using Unifesspa.UniPlus.Kernel.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
@@ -150,10 +151,8 @@ public sealed class CertameDivulgado : IIdentificavel
     public void AbrirEntradaDoAto(AtoADivulgar ato)
     {
         ArgumentNullException.ThrowIfNull(ato);
-        if (AtosDivulgados.Any(e => e.AtoId == ato.AtoId))
-        {
-            throw new InvalidOperationException($"O ato {ato.AtoId} já tem entrada na divulgação do processo {Id}.");
-        }
+        ConferirEntradaNova(ato.AtoId);
+        PapelDaPublicacaoPrevista? papel = PapelDaCorrecao(ato);
         if (ato.AtoCorrigidoId is { } corrigidoId)
         {
             MarcarCorrecao(corrigidoId, ato);
@@ -162,7 +161,31 @@ public sealed class CertameDivulgado : IIdentificavel
         {
             MarcarSubstituicao(substituidoId, ato);
         }
-        AtosDivulgados = [.. AtosDivulgados, AtoDivulgado.SemEndereco(ato.AtoId, ato.NumeroVersao)];
+        AtosDivulgados = [.. AtosDivulgados, AtoDivulgado.SemEndereco(ato.AtoId, ato.NumeroVersao) with { PapelDaPublicacao = papel }];
+    }
+
+    private void ConferirEntradaNova(Guid atoId)
+    {
+        if (AtosDivulgados.Any(entrada => entrada.AtoId == atoId))
+        {
+            throw new InvalidOperationException($"O ato {atoId} já tem entrada na divulgação do processo {Id}.");
+        }
+    }
+
+    private PapelDaPublicacaoPrevista? PapelDaCorrecao(AtoADivulgar ato)
+    {
+        if (ato.AtoCorrigidoId is not { } corrigidoId)
+        {
+            return ato.Papel;
+        }
+
+        PapelDaPublicacaoPrevista? papel = EntradaDoAto(corrigidoId).PapelDaPublicacao;
+        if (papel is not null && ato.Papel is not null && papel != ato.Papel)
+        {
+            throw new InvalidOperationException("O papel da correção diverge do ato corrigido.");
+        }
+
+        return papel;
     }
 
     private void MarcarCorrecao(Guid atoId, AtoADivulgar ato)

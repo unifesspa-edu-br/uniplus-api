@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+
 /// <summary>
 /// Os documentos de um ato do processo, divulgados no acervo público: o edital de uma versão do
 /// certame, pelo ato que a criou, ou o documento de um ato que não cria versão.
@@ -24,7 +26,8 @@ public sealed record AtoDivulgado(
     string? UrlDownload,
     IReadOnlyList<DocumentoDivulgado>? Documentos = null,
     CorrecaoDoAto? CorrigidaPor = null,
-    SubstituicaoDoAto? SubstituidaPor = null)
+    SubstituicaoDoAto? SubstituidaPor = null,
+    PapelDaPublicacaoPrevista? PapelDaPublicacao = null)
 {
     /// <summary>A entrada do ato recém-divulgado, ainda sem cópia no acervo.</summary>
     public static AtoDivulgado SemEndereco(Guid atoId, int? numeroVersao) => new(atoId, numeroVersao, null);

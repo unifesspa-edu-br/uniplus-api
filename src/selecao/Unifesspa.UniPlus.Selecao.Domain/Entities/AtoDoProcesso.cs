@@ -138,7 +138,15 @@ public sealed class AtoDoProcesso : EntityBase
     /// um dado do ato.
     /// </summary>
     public AtoADivulgar ParaDivulgar(int? numeroVersaoCriada) =>
-        new(Id, numeroVersaoCriada, TipoNome, Numero, AtoCorrigidoId, IdDaPublicacaoSubstituida, DataDoAto);
+        new(Id, numeroVersaoCriada, TipoNome, Numero, AtoCorrigidoId, IdDaPublicacaoSubstituida, DataDoAto,
+            PapelParaDivulgacao());
+
+    private PapelDaPublicacaoPrevista? PapelParaDivulgacao()
+    {
+        IdentidadeDoItemDoEdital? item = PublicacaoComContexto?.Item
+            ?? (ItemDoEdital is { } chave ? IdentidadeDoItemDoEdital.DaChaveGravada(chave) : null);
+        return item?.Papel;
+    }
 
     /// <summary>
     /// Confere o par ato corrigido e motivo da correção, que vem do payload: quem corrige diz o que

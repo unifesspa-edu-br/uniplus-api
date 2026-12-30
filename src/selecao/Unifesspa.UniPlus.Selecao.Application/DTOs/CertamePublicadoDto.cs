@@ -11,6 +11,9 @@ using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Kernel.Domain.OfertasDeCurso;
 
+/// <summary>Papel registrado de uma publicação divulgada.</summary>
+public sealed record PapelDoAtoCertameDto(Guid AtoId, CodigoComRotulo<PapelDaPublicacaoPrevista>? Papel);
+
 /// <summary>
 /// Par código/nome de um item de catálogo congelado na publicação — serve tanto ao tipo do
 /// processo quanto ao tipo de uma etapa.
@@ -336,4 +339,8 @@ public sealed record CertamePublicadoDto(
     /// </remarks>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyList<EditalPublicadoCertameDto>? EditaisPublicados { get; init; }
+
+    /// <summary>Papéis por ato divulgado, independentes dos documentos.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<PapelDoAtoCertameDto>? PapeisPorAto { get; init; }
 }

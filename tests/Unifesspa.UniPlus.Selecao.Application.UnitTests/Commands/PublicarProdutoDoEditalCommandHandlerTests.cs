@@ -117,10 +117,15 @@ public sealed class PublicarProdutoDoEditalCommandHandlerTests
     {
         (ProdutoDaFase preliminar, ProdutoDaFase definitivo) = _cenario.ParNaMesmaFase();
         _cenario.Publicado(Materia, preliminar.Id);
+        AtoDoProcesso? gravado = null;
+        await _cenario.Atos.AdicionarAsync(Arg.Do<AtoDoProcesso>(ato => gravado = ato), Arg.Any<CancellationToken>());
 
         (Result<AtoPublicadoDto> resposta, _) = await _cenario.Publicar(_cenario.Comando(definitivo.Id));
 
         resposta.IsSuccess.Should().BeTrue(resposta.Error?.Message);
+        gravado.Should().NotBeNull();
+        _cenario.Divulgacao.AtosDivulgados.Single(ato => ato.AtoId == gravado!.Id)
+            .PapelDaPublicacao.Should().Be(PapelDaPublicacaoPrevista.Definitivo);
     }
 
     [Fact(DisplayName = "Publicar de novo um item já publicado é recusado")]

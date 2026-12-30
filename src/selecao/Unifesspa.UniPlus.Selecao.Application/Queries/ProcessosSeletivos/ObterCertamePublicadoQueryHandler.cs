@@ -87,8 +87,17 @@ public static class ObterCertamePublicadoQueryHandler
         SituacaoDoCertame situacao = SituacaoDasInscricoesDoCertame.Classificar(
             divulgado.InscricoesDe, divulgado.InscricoesAte, instante, SituacaoDasInscricoesDoCertame.LimiarDosUltimosDias);
         CertamePublicadoDto servido = divulgado.CopiouOsDocumentosDoAto(certame.AtoCriadorId) ? certame : SemEnderecos(certame);
-        return servido with { Situacao = CodigoComRotulo<SituacaoDoCertame>.De(situacao), EditaisPublicados = EditaisServidos(divulgado) };
+        return servido with
+        {
+            Situacao = CodigoComRotulo<SituacaoDoCertame>.De(situacao),
+            EditaisPublicados = EditaisServidos(divulgado),
+            PapeisPorAto = PapeisServidos(divulgado),
+        };
     }
+
+    private static List<PapelDoAtoCertameDto> PapeisServidos(CertameDivulgado divulgado) =>
+        [.. divulgado.AtosDivulgados.Select(static ato => new PapelDoAtoCertameDto(
+            ato.AtoId, ProjecaoDoPapelDaPublicacao.De(ato.PapelDaPublicacao)))];
 
     private static List<EditalPublicadoCertameDto> EditaisServidos(CertameDivulgado divulgado) =>
         [.. divulgado.AtosDivulgados
