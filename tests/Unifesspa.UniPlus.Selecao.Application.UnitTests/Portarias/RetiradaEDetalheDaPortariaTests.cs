@@ -87,6 +87,37 @@ public sealed class RetiradaEDetalheDaPortariaTests
         await c.Unidade.DidNotReceiveWithAnyArgs().SalvarAlteracoesAsync(default);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Retirar_ComVinculoEmOutraUnidade_RecusaSemGravar(bool autorizada)
+    {
+        (CenarioDaConsultaPorPortaria c, PessoaDaPortaria pessoa) = CenarioComVinculoEmOutraUnidade(autorizada);
+        (Result resposta, IEnumerable<object> mensagens) = await RetirarAsync(c, pessoa);
+
+        resposta.Errors.Should().ContainSingle().Which.Error.Code.Should().Be(PortariaErrorCodes.PessoaEmBancaNaoEncerrada);
+        if (autorizada)
+        {
+            resposta.Errors[0].Error.Message.Should().Contain("«");
+        }
+        pessoa.Retirada.Should().BeFalse();
+        mensagens.Should().BeEmpty();
+        c.Portarias.DidNotReceiveWithAnyArgs().Excluir(default!);
+        await c.Unidade.DidNotReceiveWithAnyArgs().SalvarAlteracoesAsync(default);
+    }
+
+    private static (CenarioDaConsultaPorPortaria Cenario, PessoaDaPortaria Pessoa) CenarioComVinculoEmOutraUnidade(bool autorizada)
+    {
+        CenarioDaConsultaPorPortaria c = CenarioDaConsultaPorPortaria.Criar(bancaDaEtapa: true);
+        c.UnidadePermitida = autorizada ? null : c.UnidadeDaEtapa;
+        PessoaDaPortaria pessoa = c.ComPessoa(SituacaoDoArquivoDoCandidato.Verificado);
+        c.Atuacoes.ListarDesignacoesAtuaisAsync(default, default!, default!, default, default).ReturnsForAnyArgs([
+            new DesignacaoAtualDaPessoa(pessoa.Pessoa.Emissor, pessoa.Pessoa.ContaId, c.AnaliseDaFase, c.Portaria.Id,
+                TitularidadeNaBanca.Titular, FuncaoNaBanca.Integrante, false),
+        ]);
+        return (c, pessoa);
+    }
+
     [Fact]
     public async Task Retirar_QuemEstaEmBancaPorOutraPortaria_Retira()
     {
@@ -156,9 +187,9 @@ public sealed class RetiradaEDetalheDaPortariaTests
         CenarioDaConsultaPorPortaria c, PessoaDaPortaria pessoa, Guid outraAnalise, Guid outraPortaria, bool autorizada)
     {
         AnaliseDoProcesso primeira = new(c.Analise, Guid.NewGuid(), null, "Análise A", TipoDeBanca.HomologacaoDasInscricoes, [c.Analise])
-            { Unidade = new(Guid.NewGuid(), Guid.NewGuid()) };
+        { Unidade = new(Guid.NewGuid(), Guid.NewGuid()) };
         AnaliseDoProcesso segunda = new(outraAnalise, Guid.NewGuid(), null, "Análise B", TipoDeBanca.HomologacaoDasInscricoes, [outraAnalise])
-            { Unidade = new(Guid.NewGuid(), Guid.NewGuid()) };
+        { Unidade = new(Guid.NewGuid(), Guid.NewGuid()) };
         c.Atuacoes.ListarDesignacoesAtuaisAsync(default, default!, default!, default, default).ReturnsForAnyArgs([
             new DesignacaoAtualDaPessoa(pessoa.Pessoa.Emissor, pessoa.Pessoa.ContaId, outraAnalise, outraPortaria,
                 TitularidadeNaBanca.Titular, FuncaoNaBanca.Integrante, false),

@@ -194,6 +194,22 @@ public sealed class PortariaComPessoasTests
     }
 
     [Fact]
+    public void ConferirEscolha_ParaOutraAnaliseCobertaPelaPortaria_PreservaAAnaliseDeInclusao()
+    {
+        PortariaDeDesignacao portaria = PortariaDeDesignacao.Cadastrar(
+            Guid.NewGuid(), new("Portaria 12/2026", Hoje, [Analise, OutraAnalise]), Hoje).Value!;
+        TermoAssinadoDaBanca termo = Termo(portaria);
+        PessoaDaPortaria pessoa = portaria.Incluir(Inclusao(termo.Id)).Value!;
+        termo.RegistrarVerificado(100, new string('a', 64), Agora, termo.ChaveDefinitivaPrevista);
+
+        Result<PessoaDaPortaria> escolha = portaria.ConferirEscolha(pessoa.Id, OutraAnalise, termo);
+
+        escolha.IsSuccess.Should().BeTrue();
+        escolha.Value.Should().BeSameAs(pessoa);
+        pessoa.AnaliseId.Should().Be(Analise);
+    }
+
+    [Fact]
     public void ConferirEscolha_RetiradaDeOutraAnaliseESemTermo_DevolveAsTresRecusas()
     {
         PortariaDeDesignacao portaria = Portaria();

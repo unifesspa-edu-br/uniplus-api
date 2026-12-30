@@ -43,6 +43,7 @@ internal sealed class CenarioDaConsultaPorPortaria
 
     public Guid Processo { get; } = Guid.NewGuid();
     public Guid Analise { get; private set; }
+    public Guid AnaliseDaFase => AcessoAsPortarias.DaConfiguracao(_declarada).First(a => a.EtapaId is null).AnaliseId;
     public PortariaDeDesignacao Portaria { get; private set; } = null!;
     public IVerificadorDeAcesso Verificador { get; } = Substitute.For<IVerificadorDeAcesso>();
     public IRegistroDaConsultaDeConta Registro { get; } = Substitute.For<IRegistroDaConsultaDeConta>();
