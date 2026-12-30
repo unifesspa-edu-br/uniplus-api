@@ -269,6 +269,7 @@ public sealed class PreparacaoDoDefinitivoDaChamadaTests
         (Result<AtoPublicadoDto> resposta, IEnumerable<object> eventos) = await _cenario.EnviarDefinitivoAsync(_chamada);
         resposta.Error.Should().Be(ResultadoDaChamadaErrors.NaoEncontrado());
         eventos.Should().BeEmpty();
+        await _cenario.Divulgados.DidNotReceiveWithAnyArgs().ObterParaMutacaoAsync(default, default);
         await _cenario.Chamadas.Convocacoes.DidNotReceiveWithAnyArgs().DaChamadaAsync(default, default);
         await _cenario.UnitOfWork.DidNotReceiveWithAnyArgs().SalvarAlteracoesAsync(default);
     }
