@@ -17,18 +17,19 @@ public static class ResumoDoDocumento
     /// <param name="pareceres">Os pareceres válidos, que quem chama escolhe.</param>
     /// <param name="nomes">Os dados de nome das inscrições do cálculo, como estão gravados.</param>
     public static string SemAssinantes(
-        CalculoDaClassificacao calculo, IReadOnlyCollection<Guid> pareceres, FormaDoNomePublico formaDoNome, IReadOnlyCollection<NomeGravado> nomes) =>
-        SemAssinantes(calculo, pareceres, formaDoNome, nomes, VersaoDoModeloDoDocumento.DaClassificacao);
+        CalculoDaClassificacao calculo, IReadOnlyCollection<Guid> pareceres, FormaDoNomePublico formaDoNome, IReadOnlyCollection<NomeGravado> nomes,
+        OrigemDosMotivosDoPreliminar? motivosDoPreliminar = null) =>
+        SemAssinantes(calculo, pareceres, formaDoNome, nomes, VersaoDoModeloDoDocumento.DaClassificacao, motivosDoPreliminar);
 
     internal static string SemAssinantes(
         CalculoDaClassificacao calculo, IReadOnlyCollection<Guid> pareceres, FormaDoNomePublico formaDoNome, IReadOnlyCollection<NomeGravado> nomes,
-        int versaoDoModelo)
+        int versaoDoModelo, OrigemDosMotivosDoPreliminar? motivosDoPreliminar = null)
     {
         ArgumentNullException.ThrowIfNull(calculo);
         ArgumentNullException.ThrowIfNull(pareceres);
         ArgumentNullException.ThrowIfNull(formaDoNome);
         ArgumentNullException.ThrowIfNull(nomes);
-        return Sha256(Conteudo(calculo, pareceres, formaDoNome, nomes, versaoDoModelo));
+        return Sha256(Conteudo(calculo, pareceres, formaDoNome, nomes, versaoDoModelo, motivosDoPreliminar));
     }
 
     /// <summary>O resumo do documento inteiro.</summary>
@@ -52,7 +53,7 @@ public static class ResumoDoDocumento
     // A versão da configuração entra porque dela saem os nomes de curso, de modalidade e de motivo e as casas da nota.
     private static JsonObject Conteudo(
         CalculoDaClassificacao calculo, IReadOnlyCollection<Guid> pareceres, FormaDoNomePublico formaDoNome, IReadOnlyCollection<NomeGravado> nomes,
-        int versaoDoModelo) => new()
+        int versaoDoModelo, OrigemDosMotivosDoPreliminar? motivosDoPreliminar) => new()
         {
             ["resultado"] = calculo.ResumoDoResultado,
             ["versaoDaConfiguracao"] = calculo.VersaoConfiguracaoId,
@@ -61,6 +62,11 @@ public static class ResumoDoDocumento
             ["regraDoNomeAbreviado"] = (formaDoNome as NomeAbreviado)?.Regra,
             ["versaoDoModelo"] = versaoDoModelo,
             ["nomes"] = Lista(nomes),
+            ["motivosDoPreliminar"] = motivosDoPreliminar is null ? null : new JsonObject
+            {
+                ["versaoDaConfiguracao"] = motivosDoPreliminar.VersaoConfiguracaoId,
+                ["pareceres"] = new JsonArray([.. motivosDoPreliminar.Pareceres.Order().Select(static id => JsonValue.Create(id))]),
+            },
         };
 
     private static string? CampoDoNome(FormaDoNomePublico formaDoNome) => formaDoNome switch

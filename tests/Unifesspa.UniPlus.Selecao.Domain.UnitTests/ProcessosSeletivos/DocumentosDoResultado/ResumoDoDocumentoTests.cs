@@ -33,6 +33,24 @@ public sealed class ResumoDoDocumentoTests
 
     private static string Base => Resumo();
 
+    [Fact(DisplayName = "Outro parecer preliminar usado muda o resumo")]
+    public void SemAssinantes_OutroParecerPreliminar_MudaResumo() =>
+        ComOrigem(new(Identidade(100), [PrimeiroParecer])).Should().NotBe(ComOrigem(new(Identidade(100), [SegundoParecer])));
+
+    [Fact(DisplayName = "Outra versão do preliminar muda o resumo")]
+    public void SemAssinantes_OutraVersaoPreliminar_MudaResumo() =>
+        ComOrigem(new(Identidade(100), [PrimeiroParecer])).Should().NotBe(ComOrigem(new(Identidade(101), [PrimeiroParecer])));
+
+    [Fact(DisplayName = "A ordem dos pareceres preliminares não muda o resumo")]
+    public void SemAssinantes_OrdemDosPareceresPreliminares_MesmoResumo() =>
+        ComOrigem(new(Identidade(100), [PrimeiroParecer, SegundoParecer])).Should().Be(ComOrigem(new(Identidade(100), [SegundoParecer, PrimeiroParecer])));
+
+    [Fact(DisplayName = "Sem origem preliminar o resumo usa origem nula")]
+    public void SemAssinantes_SemOrigem_UsaOrigemNula() => ComOrigem(null).Should().Be(Base);
+
+    private static string ComOrigem(OrigemDosMotivosDoPreliminar? origem) =>
+        ResumoDoDocumento.SemAssinantes(Calculo, [PrimeiroParecer, SegundoParecer], new NomeCompleto(), Nomes, origem);
+
     [Fact(DisplayName = "Os mesmos dados, em outra ordem e de outro cálculo igual, têm o mesmo resumo")]
     public void SemAssinantes_MesmosDadosEmOutraOrdem_MesmoResumo()
     {
