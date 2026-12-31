@@ -137,10 +137,16 @@ internal sealed class CenarioDoCadastroDasBancas
         int? daPessoaCandidata = null, int? daBanca = null, int? antecedencia = null) =>
         DefinirParametros(new(new(Processo.ProcessoId, Processo.FaseId, etapa, declarada), duracao, daPessoaCandidata, daBanca, antecedencia, null, lida));
 
-    internal Task<Result<RevisaoDoRegistro>> DefinirParametros(DefinirParametrosDaEntrevistaCommand comando) =>
-        new DefinirParametrosDaEntrevistaCommandHandler(
-                Acesso, Processo.Composicoes, Processo.ParametrosDasEntrevistas, CenarioDaFormaDeEncaminhamento.Autoria(), Processo.Unidade())
+    internal List<object> MensagensDosParametros { get; } = [];
+
+    internal async Task<Result<RevisaoDoRegistro>> DefinirParametros(DefinirParametrosDaEntrevistaCommand comando)
+    {
+        (Result<RevisaoDoRegistro> resultado, IEnumerable<object> mensagens) = await new DefinirParametrosDaEntrevistaCommandHandler(
+                Acesso, Processo.Composicoes, Processo.ParametrosDasEntrevistas, CenarioDaFormaDeEncaminhamento.Autoria(), Processo.Unidade(), Agenda)
             .Handle(comando, CancellationToken.None);
+        MensagensDosParametros.AddRange(mensagens);
+        return resultado;
+    }
 
     /// <summary>A lista ativa do cadastro com os itens dados; chamada de novo com o mesmo identificador, muda os itens dela.</summary>
     internal Guid ListaNoCadastro(string nome, Guid? id = null, params ItemDaListaDeConferenciaView[] itens)

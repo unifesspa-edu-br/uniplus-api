@@ -12,13 +12,23 @@ public sealed class SalasDaSessao
     public int Revisao { get; private set; }
     public Guid? PosseId { get; private set; }
     public DateTimeOffset? PosseAte { get; private set; }
+    public bool Canceladas => Cancelada(Entrevista) || Cancelada(Discussao);
 
-    public static SalasDaSessao PorCriar() => new()
+    private static bool Cancelada(SalaDaSessao sala) => sala.Situacao is SituacaoDaSala.Cancelada or SituacaoDaSala.PorCancelar;
+
+    public static SalasDaSessao PorCriar(bool temLinkDaEntrevista = false, bool temLinkDaDiscussao = false) => new()
     {
-        Entrevista = SalaDaSessao.PorCriar(),
-        Discussao = SalaDaSessao.PorCriar(),
+        Entrevista = CriarSala(temLinkDaEntrevista),
+        Discussao = CriarSala(temLinkDaDiscussao),
         Revisao = 1,
     };
+
+    private static SalaDaSessao CriarSala(bool temLink)
+    {
+        SalaDaSessao sala = SalaDaSessao.PorCriar();
+        if (temLink) sala.InformarLink();
+        return sala;
+    }
 
     public void Reconfigurar()
     {
