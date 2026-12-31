@@ -8867,6 +8867,11 @@
       "titulo": "Envio e leitura do termo indisponíveis"
     },
     {
+      "codigo": "uniplus.selecao.portaria.conta_diferente_da_pessoa",
+      "status": 422,
+      "titulo": "A conta não é a da pessoa"
+    },
+    {
       "codigo": "uniplus.selecao.portaria.conta_sem_email_institucional",
       "status": 422,
       "titulo": "A conta não tem e-mail institucional"
@@ -8945,6 +8950,11 @@
       "codigo": "uniplus.selecao.portaria.pessoa_sem_conta",
       "status": 422,
       "titulo": "O CPF não tem conta"
+    },
+    {
+      "codigo": "uniplus.selecao.portaria.pessoa_sem_contato",
+      "status": 422,
+      "titulo": "A pessoa não tem contato"
     },
     {
       "codigo": "uniplus.selecao.portaria.revisao_nao_informada",

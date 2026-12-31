@@ -69,6 +69,7 @@ internal sealed class CenarioDaConsultaPorPortaria
     public bool PodeVerDocumento { get; set; } = true;
     public TrocarTermoDaPessoaCommandHandler TrocaDeTermo { get; private set; } = null!;
     public AlterarContatoDaPessoaCommandHandler AlteracaoDeContato { get; private set; } = null!;
+    public AtualizarEmailInstitucionalDaPessoaCommandHandler AtualizacaoDeEmail { get; private set; } = null!;
     public ObterTermoDaPessoaQueryHandler LeituraDoTermo { get; private set; } = null!;
     public IniciarEnvioDoTermoCommandHandler EnvioDoTermo { get; private set; } = null!;
     public IAtuacoesDaPessoaNasBancas Atuacoes { get; } = Substitute.For<IAtuacoesDaPessoaNasBancas>();
@@ -219,7 +220,9 @@ internal sealed class CenarioDaConsultaPorPortaria
         BuscaDeContaRegistrada busca = new(Limite, Contas, Registro);
         TermoAproveitavel aproveitavel = new(Portarias, Termos);
         _handler = new(decisao, busca, aproveitavel, Portarias, dominios);
-        _inclusao = MontarInclusao(decisao, new(busca, Registro, dominios), (aproveitavel, acesso));
+        BuscaDaPessoaAIncluir buscaDaPessoa = new(busca, Registro, dominios);
+        _inclusao = MontarInclusao(decisao, buscaDaPessoa, (aproveitavel, acesso));
+        AtualizacaoDeEmail = new(acesso, decisao, buscaDaPessoa, new(Portarias, Contatos, Unidade), Contatos);
         MontarAsOperacoesSobreAPessoa(acesso);
     }
 
@@ -227,7 +230,8 @@ internal sealed class CenarioDaConsultaPorPortaria
     {
         Armazenamento.Disponivel.Returns(true);
         TrocaDeTermo = new(acesso, Substitute.For<IProcessoSeletivoRepository>(), Portarias, Termos, Autoria(), Unidade);
-        AlteracaoDeContato = new(acesso, Portarias, Contatos, Unidade);
+        Contatos.ExisteAsync(default, default!, default).ReturnsForAnyArgs(true);
+        AlteracaoDeContato = new(acesso, Contatos, new(Portarias, Contatos, Unidade));
         Armazenamento.GerarUrlDeLeituraAsync(default!, default!, default, default).ReturnsForAnyArgs("https://arquivos.test/termo");
         LeituraDoTermo = new(acesso, Termos, Armazenamento, TimeProvider.System);
         EnvioDoTermo = new(acesso, Termos, Armazenamento, Autoria(), Unidade);

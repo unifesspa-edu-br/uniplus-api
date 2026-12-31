@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -19,14 +20,15 @@ public sealed class ContatoDaPessoaNoProcessoRepository(UniPlusDbContext context
 {
     private DbSet<ContatoParaPortariaRecord> Contatos => contexto.Set<ContatoParaPortariaRecord>();
 
+    public Task<bool> ExisteAsync(Guid processoSeletivoId, PessoaDaBanca pessoa, CancellationToken cancellationToken) =>
+        Contatos.AnyAsync(c => c.ProcessoSeletivoId == processoSeletivoId && c.Emissor == pessoa.Emissor && c.ContaId == pessoa.ContaId, cancellationToken);
+
     public async Task<IReadOnlyList<ContatoDaPessoaNoProcesso>> ListarAsync(
         Guid processoSeletivoId, IReadOnlyCollection<PessoaDaBanca> pessoas, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(pessoas);
         string[] contas = [.. pessoas.Select(p => p.ContaId)];
-        List<ContatoParaPortariaRecord> gravados = await Contatos.AsNoTracking()
-            .Where(c => c.ProcessoSeletivoId == processoSeletivoId && contas.Contains(c.ContaId))
-            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        List<ContatoParaPortariaRecord> gravados = await ConsultarContatosAsync(processoSeletivoId, contas, cancellationToken).ConfigureAwait(false);
         List<ContatoDaPessoaNoProcesso> lidos = [];
         foreach (ContatoParaPortariaRecord gravado in gravados.Where(g => pessoas.Any(p => p.Emissor == g.Emissor && p.ContaId == g.ContaId)))
         {
@@ -35,6 +37,20 @@ public sealed class ContatoDaPessoaNoProcessoRepository(UniPlusDbContext context
 
         return lidos;
     }
+
+    private Task<List<ContatoParaPortariaRecord>> ConsultarContatosAsync(Guid processoSeletivoId, string[] contas, CancellationToken cancellationToken) =>
+        Contatos.AsNoTracking()
+            .Where(c => c.ProcessoSeletivoId == processoSeletivoId && contas.Contains(c.ContaId))
+            .Select(c => new ContatoParaPortariaRecord
+            {
+                Id = c.Id,
+                ProcessoSeletivoId = c.ProcessoSeletivoId,
+                Emissor = c.Emissor,
+                ContaId = c.ContaId,
+                TelefoneCifrado = c.TelefoneCifrado,
+                EmailCifrado = c.EmailCifrado,
+            })
+            .ToListAsync(cancellationToken);
 
     // A linha pode ainda não existir: a trava é pela conta no processo, e não pela linha.
     public Task TravarAsync(Guid processoSeletivoId, PessoaDaBanca pessoa, CancellationToken cancellationToken)
@@ -52,7 +68,28 @@ public sealed class ContatoDaPessoaNoProcessoRepository(UniPlusDbContext context
             .ConfigureAwait(false) ?? Novo(contato);
         gravado.TelefoneCifrado = await CifrarAsync(contato.Telefone.Valor, cancellationToken).ConfigureAwait(false);
         gravado.EmailCifrado = await CifrarAsync(contato.Email.Valor, cancellationToken).ConfigureAwait(false);
+        if (contato.EmailInstitucional is { } institucional)
+        {
+            await GravarEmailInstitucionalAsync(gravado, institucional, cancellationToken).ConfigureAwait(false);
+        }
     }
+
+    public async Task<bool> GravarEmailInstitucionalAsync(Guid processoSeletivoId, PessoaDaBanca pessoa, Email email, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(pessoa);
+        ArgumentNullException.ThrowIfNull(email);
+        ContatoParaPortariaRecord? gravado = await ObterAsync(processoSeletivoId, pessoa.Emissor, pessoa.ContaId, cancellationToken).ConfigureAwait(false);
+        if (gravado is null)
+        {
+            return false;
+        }
+
+        await GravarEmailInstitucionalAsync(gravado, email, cancellationToken).ConfigureAwait(false);
+        return true;
+    }
+
+    private async Task GravarEmailInstitucionalAsync(ContatoParaPortariaRecord gravado, Email email, CancellationToken cancellationToken) =>
+        gravado.EmailInstitucionalCifrado = await CifrarAsync(email.Valor, cancellationToken).ConfigureAwait(false);
 
     public async Task RemoverAsync(Guid processoSeletivoId, PessoaDaBanca pessoa, CancellationToken cancellationToken)
     {

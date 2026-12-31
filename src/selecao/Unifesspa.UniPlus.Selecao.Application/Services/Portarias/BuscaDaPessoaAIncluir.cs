@@ -24,9 +24,8 @@ public sealed class BuscaDaPessoaAIncluir(
         Result<ContatoInformado> contato = ContatoInformado.Criar(pedido.Telefone, pedido.Email);
         if (cpf.IsFailure)
         {
-            await registro.RegistrarFinalAsync(decisao.Registro, SituacaoDaBuscaDeConta.BuscaNaoExecutada, null, cancellationToken)
-                .ConfigureAwait(false);
-            return new(false, null, Contato(contato), [new("cpf", cpf.Error!), .. contato.Errors]);
+            await RegistrarNaoExecutadaAsync(decisao, cancellationToken).ConfigureAwait(false);
+            return new(false, null, Contato(contato), null, [new("cpf", cpf.Error!), .. contato.Errors]);
         }
 
         return await ProcurarContaAsync(decisao, cpf.Value!, contato, cancellationToken).ConfigureAwait(false);
@@ -35,21 +34,27 @@ public sealed class BuscaDaPessoaAIncluir(
     private async Task<PessoaProcurada> ProcurarContaAsync(
         DecisaoPermitida decisao, Cpf cpf, Result<ContatoInformado> contato, CancellationToken cancellationToken)
     {
-        ContaProcurada procurada = await busca
-            .ProcurarAsync(decisao.Registro, cpf, conta => EmailDaConta.EhInstitucional(conta, dominios), cancellationToken)
-            .ConfigureAwait(false);
+        ContaProcurada procurada = await ProcurarContaAsync(decisao, cpf, cancellationToken).ConfigureAwait(false);
         PessoaDaBanca? pessoa = procurada.Conta is { } conta ? new(conta.Emissor, conta.ContaId, conta.NomeParaExibicao) : null;
         DomainError? recusa = procurada.Conta is null ? PortariaErrors.PessoaSemConta() : procurada.Recusa;
         FieldError[] daConta = recusa is null ? [] : [new("cpf", recusa)];
 
-        return new(true, pessoa, Contato(contato), [.. contato.Errors, .. daConta]);
+        Email? email = procurada.Conta is { Email: { } endereco } && recusa is null ? Email.Criar(endereco).Value : null;
+        return new(true, pessoa, Contato(contato), email, [.. contato.Errors, .. daConta]);
     }
 
     private static ContatoInformado? Contato(Result<ContatoInformado> contato) => contato.IsSuccess ? contato.Value : null;
+
+    internal Task<ContaProcurada> ProcurarContaAsync(DecisaoPermitida decisao, Cpf cpf, CancellationToken cancellationToken) =>
+        busca.ProcurarAsync(decisao.Registro, cpf,
+            conta => EmailDaConta.EhInstitucional(conta, dominios) && Email.Criar(conta.Email).IsSuccess, cancellationToken);
+
+    internal Task RegistrarNaoExecutadaAsync(DecisaoPermitida decisao, CancellationToken cancellationToken) =>
+        registro.RegistrarFinalAsync(decisao.Registro, SituacaoDaBuscaDeConta.BuscaNaoExecutada, null, cancellationToken);
 }
 
 internal sealed record PessoaProcurada(
-    bool CpfValido, PessoaDaBanca? Pessoa, ContatoInformado? Contato, IReadOnlyList<FieldError> Recusas)
+    bool CpfValido, PessoaDaBanca? Pessoa, ContatoInformado? Contato, Email? EmailInstitucional, IReadOnlyList<FieldError> Recusas)
 {
     public override string ToString() => nameof(PessoaProcurada);
 }

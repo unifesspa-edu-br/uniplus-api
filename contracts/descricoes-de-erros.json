@@ -29484,6 +29484,21 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.portaria.conta_diferente_da_pessoa",
+      "requisitos": [
+        "UNI-REQ-0650"
+      ],
+      "oQueAconteceu": [
+        "O CPF informado é de uma conta diferente da que está na portaria para esta pessoa. Nada foi alterado, e a resposta não traz o CPF."
+      ],
+      "comoResolver": [
+        "Confira o CPF da pessoa e tente novamente. Se a pessoa passou a usar outra conta, inclua essa conta na portaria."
+      ],
+      "ondeAparece": [
+        "Ao atualizar o e-mail institucional de uma pessoa da portaria"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.portaria.conta_sem_email_institucional",
       "requisitos": [
         "UNI-REQ-0650"
@@ -29495,7 +29510,7 @@
         "Peça à pessoa que use uma conta com o e-mail institucional."
       ],
       "ondeAparece": [
-        "Ao consultar a conta pelo CPF ou incluir a pessoa na portaria"
+        "Ao consultar a conta pelo CPF, incluir a pessoa na portaria ou atualizar o e-mail institucional dela"
       ]
     },
     {
@@ -29724,7 +29739,22 @@
         "Peça à pessoa que acesse o Uni+ e tente novamente. Se ela já acessou e a conta continuar indisponível, procure o suporte institucional."
       ],
       "ondeAparece": [
-        "Ao consultar a conta pelo CPF ou incluir a pessoa na portaria"
+        "Ao consultar a conta pelo CPF, incluir a pessoa na portaria ou atualizar o e-mail institucional dela"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.portaria.pessoa_sem_contato",
+      "requisitos": [
+        "UNI-REQ-0650"
+      ],
+      "oQueAconteceu": [
+        "A pessoa consta na portaria, mas ainda não tem telefone e e-mail de contato neste processo."
+      ],
+      "comoResolver": [
+        "Informe o telefone e o e-mail de contato da pessoa e depois atualize o e-mail institucional."
+      ],
+      "ondeAparece": [
+        "Ao atualizar o e-mail institucional de uma pessoa da portaria"
       ]
     },
     {

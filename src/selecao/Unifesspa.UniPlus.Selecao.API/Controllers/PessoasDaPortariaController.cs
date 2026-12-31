@@ -98,6 +98,31 @@ public sealed class PessoasDaPortariaController(ICommandBus comandos, IQueryBus 
         return SemConteudo(resultado);
     }
 
+    /// <summary>Atualiza o e-mail institucional da pessoa pelo CPF; o endereço não volta na resposta.</summary>
+    [HttpPut("{pessoaId:guid}/email-institucional")]
+    [EndpointName("AtualizarEmailInstitucionalDaPessoaDaPortaria")]
+    [Consumes("application/json")]
+    [EmiteEsperaEsgotadaPelaTrava]
+    [EmiteHeader("Retry-After", ConsultaDeContaHttp.DescricaoDoRetryAfter, Status = "429", Inteiro = true)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status406NotAcceptable)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
+    public Task<IActionResult> AtualizarEmailInstitucional(
+        Guid processoSeletivoId, Guid portariaId, Guid pessoaId, AtualizarEmailInstitucionalRequest pedido, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(pedido);
+        AtualizarEmailInstitucionalDaPessoaCommand comando = new(processoSeletivoId, portariaId, pessoaId, pedido.Cpf);
+        return ConsultaDeContaHttp.ComOLimiteAsync(this, async () =>
+            SemConteudo(await comandos.Send(comando, cancellationToken).ConfigureAwait(false)), mapper);
+    }
+
     /// <summary>Devolve o endereço de leitura do termo verificado, por poucos minutos.</summary>
     /// <remarks>Exige também a permissão de consultar documento sensível. A leitura fica registrada.</remarks>
     [HttpGet("{pessoaId:guid}/termo")]

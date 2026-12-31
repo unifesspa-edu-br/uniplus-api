@@ -1840,6 +1840,7 @@ selecao.consultas_de_vinculo.numero_da_chamada: Interno
 selecao.consultas_de_vinculo.possui_vinculo: Pessoal
 selecao.contatos_para_portarias.created_at: Interno
 selecao.contatos_para_portarias.email_cifrado: Pessoal
+selecao.contatos_para_portarias.email_institucional_cifrado: Pessoal
 selecao.contatos_para_portarias.id: Interno
 selecao.contatos_para_portarias.pessoa_conta_id: Pessoal
 selecao.contatos_para_portarias.pessoa_emissor: Pessoal

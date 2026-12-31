@@ -20,6 +20,7 @@ public sealed class ContatoParaPortariaConfiguration : IEntityTypeConfiguration<
             tabela.HasComment("Telefone e e-mail para falar com cada pessoa das portarias de um processo.");
             tabela.HasCheckConstraint("ck_contatos_para_portarias_telefone", RestricaoDoTextoCifrado.Tamanho("telefone_cifrado"));
             tabela.HasCheckConstraint("ck_contatos_para_portarias_email", RestricaoDoTextoCifrado.Tamanho("email_cifrado"));
+            tabela.HasCheckConstraint("ck_contatos_para_portarias_email_institucional", RestricaoDoTextoCifrado.Tamanho("email_institucional_cifrado"));
         });
         ConfigurarPropriedades(builder);
     }
@@ -33,6 +34,7 @@ public sealed class ContatoParaPortariaConfiguration : IEntityTypeConfiguration<
         builder.Property(contato => contato.ContaId).HasColumnName("pessoa_conta_id").ClassificaComo(ClassificacaoDeProtecao.Pessoal).HasMaxLength(PessoaDaBanca.MaximoDeCaracteres).HasComment("Conta da pessoa.");
         builder.Property(contato => contato.TelefoneCifrado).ClassificaComo(ClassificacaoDeProtecao.Pessoal).HasComment("Telefone de contato, cifrado.");
         builder.Property(contato => contato.EmailCifrado).ClassificaComo(ClassificacaoDeProtecao.Pessoal).HasComment("E-mail de contato, cifrado.");
+        builder.Property(contato => contato.EmailInstitucionalCifrado).ClassificaComo(ClassificacaoDeProtecao.Pessoal).HasComment("E-mail institucional para convites, cifrado.");
         builder.Property(contato => contato.CriadoEm).HasColumnName("created_at").HasComment("Data e hora de criação.");
         builder.Property(contato => contato.AtualizadoEm).HasColumnName("updated_at").HasComment("Data e hora da última atualização.");
         builder.Property<uint>("Version").IsRowVersion();

@@ -50,6 +50,7 @@ internal static class RegistroDasBancasNaApplication
         services.AddScoped<Services.Portarias.AcessoDaConsultaPorPortaria>();
         services.AddScoped<Services.Portarias.TermoAproveitavel>();
         services.AddScoped<Services.Portarias.BuscaDaPessoaAIncluir>();
+        services.AddScoped<Services.Portarias.GravacaoDoContatoDaPessoa>();
         services.AddScoped<Services.Portarias.ConferenciaDaInclusao>();
         services.AddScoped<Services.Portarias.GravacaoDaInclusao>();
         services.AddScoped<Services.Portarias.BancasDasPessoasDaPortaria>();

@@ -14,6 +14,8 @@ public static class PortariaErrors
         new(PortariaErrorCodes.ContatoAlteradoAoMesmoTempo, "O contato foi alterado ao mesmo tempo. Leia de novo antes de alterar.");
     public static DomainError Desatualizada() => new(PortariaErrorCodes.Desatualizada, "A portaria mudou desde a sua leitura. Leia de novo antes de alterar.");
     public static DomainError PessoaSemConta() => new(PortariaErrorCodes.PessoaSemConta, "O CPF informado não tem uma conta ativa e única.");
+    public static DomainError ContaDiferenteDaPessoa() => new(PortariaErrorCodes.ContaDiferenteDaPessoa, "O CPF informado é de uma conta diferente da pessoa desta portaria.");
+    public static DomainError PessoaSemContato() => new(PortariaErrorCodes.PessoaSemContato, "Informe antes o telefone e o e-mail de contato da pessoa.");
     public static DomainError ContaSemEmailInstitucional() => new(PortariaErrorCodes.ContaSemEmailInstitucional, "A conta não tem e-mail institucional e por isso não recebe perfil.");
     public static DomainError TermoObrigatorio() => new(PortariaErrorCodes.TermoObrigatorio, "Anexe o termo de confidencialidade assinado pela pessoa.");
     public static DomainError PessoaEmBancaNaoEncerrada(string banca) => new(

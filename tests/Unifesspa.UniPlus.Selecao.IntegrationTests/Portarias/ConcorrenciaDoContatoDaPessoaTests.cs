@@ -4,7 +4,9 @@ using AwesomeAssertions;
 
 using Microsoft.EntityFrameworkCore;
 
+using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Portarias;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
@@ -16,6 +18,40 @@ using static Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.Apoio
 /// <summary>Duas alterações do contato da mesma pessoa ao mesmo tempo, com o banco real.</summary>
 public sealed class ConcorrenciaDoContatoDaPessoaTests(ProcessoSeletivoDbFixture fixture) : IClassFixture<ProcessoSeletivoDbFixture>
 {
+    [Fact]
+    public async Task AtualizarEmail_DuranteRetiradaComMarca_RecusaEPreservaOEmail()
+    {
+        await using CenarioDeDesignacaoParaAutorizacao c = await CenarioDeDesignacaoParaAutorizacao.CriarAsync(fixture);
+        PessoaDaPortaria pessoa = (await ApoioDaPortariaConcorrente.LerAsync(c.Contexto, c.PortariaId)).Pessoas.Single(p => p.Pessoa.ContaId == CenarioDeDesignacaoParaAutorizacao.Presidente.ContaId);
+        await PrepararContatoEBancaEncerradaAsync(c, pessoa);
+        byte[]? antes = await EmailAsync(c);
+        antes.Should().NotBeNullOrEmpty();
+        await using TransacaoQueRetemBloqueios retirada = await TransacaoQueRetemBloqueios.IniciarAsync(fixture);
+        (await ApoioDaPortariaConcorrente.Retirada(retirada).Handle(new(c.ProcessoId, c.PortariaId, pessoa.Id), default)).Resposta.IsSuccess.Should().BeTrue();
+        await using TransacaoQueRetemBloqueios atualizacao = await TransacaoQueRetemBloqueios.IniciarAsync(fixture);
+        Task<Result> espera = ApoioDaPortariaConcorrente.AtualizacaoDeEmail(atualizacao, pessoa.Pessoa.ContaId).Handle(new(c.ProcessoId, c.PortariaId, pessoa.Id, ApoioDaPortariaConcorrente.CpfFicticio), default);
+        await AguardarBloqueioAsync(fixture.ConnectionString, atualizacao.Contexto, pidBloqueador: PidDoBackend(retirada.Contexto));
+        await retirada.ConfirmarAsync();
+        (await espera.WaitAsync(EsperaMaxima)).Errors.Select(e => e.Error.Code).Should().Equal(PortariaErrorCodes.PessoaRetirada);
+        (await EmailAsync(c)).Should().Equal(antes!);
+    }
+
+    private async Task PrepararContatoEBancaEncerradaAsync(CenarioDeDesignacaoParaAutorizacao c, PessoaDaPortaria pessoa)
+    {
+        await using TransacaoQueRetemBloqueios t = await TransacaoQueRetemBloqueios.IniciarAsync(fixture);
+        (await ApoioDaPortariaConcorrente.AlteracaoDeContato(t).Handle(new(c.ProcessoId, c.PortariaId, pessoa.Id, "(94) 99999-0000", "pessoa@exemplo.test"), default)).IsSuccess.Should().BeTrue();
+        (await ApoioDaPortariaConcorrente.AtualizacaoDeEmail(t, pessoa.Pessoa.ContaId).Handle(new(c.ProcessoId, c.PortariaId, pessoa.Id, ApoioDaPortariaConcorrente.CpfFicticio), default)).IsSuccess.Should().BeTrue();
+        await t.ConfirmarAsync();
+        IdentidadeDaBanca identidade = await c.Contexto.Set<IdentidadeDaBanca>().SingleAsync(b => b.Id == c.Banca.BancaId);
+        CadastroDaBanca cadastro = CadastroDaBanca.AbrirParaDeclarada(identidade);
+        cadastro.Encerrar(CenarioDeDesignacaoParaAutorizacao.Presidente, DateTimeOffset.UtcNow).IsSuccess.Should().BeTrue();
+        c.Contexto.Add(cadastro);
+        await c.Contexto.SaveChangesAsync();
+    }
+
+    private static async Task<byte[]?> EmailAsync(CenarioDeDesignacaoParaAutorizacao c) =>
+        (await c.Contexto.Set<ContatoParaPortariaRecord>().AsNoTracking().SingleAsync(x => x.ProcessoSeletivoId == c.ProcessoId)).EmailInstitucionalCifrado;
+
     [Theory(DisplayName = "A segunda de duas alterações simultâneas do contato recebe o conflito e um só contato fica gravado")]
     [InlineData(false)]
     [InlineData(true)]
