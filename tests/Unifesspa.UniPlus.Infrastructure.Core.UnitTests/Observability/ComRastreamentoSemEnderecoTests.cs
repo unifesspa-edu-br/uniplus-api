@@ -28,6 +28,7 @@ public sealed class ComRastreamentoSemEnderecoTests : IDisposable
     private readonly ColetorDeRegistros _registros = new();
     private readonly ServiceProvider _servicos;
     private readonly TracerProvider _rastreador;
+    private readonly SimpleActivityExportProcessor _processador;
 
     public ComRastreamentoSemEnderecoTests()
     {
@@ -36,8 +37,8 @@ public sealed class ComRastreamentoSemEnderecoTests : IDisposable
         servicos.AddHttpClient(Protegido).ComRastreamentoSemEndereco();
         servicos.AddHttpClient("outro-protegido").ComRastreamentoSemEndereco();
         servicos.AddHttpClient(Comum);
-        servicos.AddOpenTelemetry().WithTracing(c => c.AddHttpClientInstrumentation()
-            .AddProcessor(new SimpleActivityExportProcessor(new ExportadorEmMemoria(_atividades))));
+        _processador = new SimpleActivityExportProcessor(new ExportadorEmMemoria(_atividades));
+        servicos.AddOpenTelemetry().WithTracing(c => c.AddHttpClientInstrumentation().AddProcessor(_processador));
         _servicos = servicos.BuildServiceProvider();
         _rastreador = _servicos.GetRequiredService<TracerProvider>();
     }
@@ -46,6 +47,7 @@ public sealed class ComRastreamentoSemEnderecoTests : IDisposable
     {
         _rastreador.Dispose();
         _servicos.Dispose();
+        _processador.Dispose();
         _registros.Dispose();
     }
 

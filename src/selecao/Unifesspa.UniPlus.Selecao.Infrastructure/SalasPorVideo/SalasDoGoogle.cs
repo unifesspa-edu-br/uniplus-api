@@ -70,9 +70,10 @@ internal sealed partial class SalasDoGoogle(IHttpClientFactory clientes, IAcesso
 
     private static RespostaDaSala InterpretarSala(JsonNode? json)
     {
-        string? nome = json?["name"]?.GetValue<string>();
+        if (json is null) return new(DesfechoDaSala.FalhaTemporaria);
+        string? nome = json["name"]?.GetValue<string>();
         if (string.IsNullOrWhiteSpace(nome)) return new(DesfechoDaSala.FalhaTemporaria);
-        JsonNode? config = json?["config"];
+        JsonNode? config = json["config"];
         string? acesso = config?["accessType"]?.GetValue<string>();
         return new(DesfechoDaSala.Concluida, new(nome, acesso == "RESTRICTED", LerGravacao(config)));
     }
