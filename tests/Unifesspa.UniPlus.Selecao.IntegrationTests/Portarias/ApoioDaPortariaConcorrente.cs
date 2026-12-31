@@ -40,10 +40,8 @@ internal static class ApoioDaPortariaConcorrente
     {
         PortariaDeDesignacaoRepository portarias = Portarias(t.Contexto);
         TermoAssinadoDaBancaRepository termos = new(t.Contexto);
-        BancasDasPessoasDaPortaria bancas = new(
-            new AtuacoesDaPessoaNasBancas(t.Contexto), new CadastroDaBancaRepository(t.Contexto), TimeProvider.System);
         RetiradaDaPessoa retirada = new(new AtuacoesDaPessoaNasBancas(t.Contexto), portarias, termos, Contatos(t), Autoria());
-        return new(Acesso(t), Processos(t), portarias, bancas, retirada, Unidade(t));
+        return new(Acesso(t), Processos(t), portarias, Bancas(t), retirada, Unidade(t));
     }
 
     internal static AlterarContatoDaPessoaCommandHandler AlteracaoDeContato(TransacaoQueRetemBloqueios t) =>
@@ -54,8 +52,11 @@ internal static class ApoioDaPortariaConcorrente
         IRegistroDaConsultaDeConta registro = Substitute.For<IRegistroDaConsultaDeConta>();
         BuscaDeContaRegistrada contas = new(new LimiteDeConsultasSimulado(), new ContasPorCpfSimulado { Conta = ContaDe(contaId) }, registro);
         return new(Acesso(t), new(Acesso(t), Portarias(t.Contexto), Verificador(), registro),
-            new(contas, registro, Dominios()), new(Portarias(t.Contexto), Contatos(t), Unidade(t)), Contatos(t));
+            new(contas, registro, Dominios()), new(Portarias(t.Contexto), Contatos(t), Unidade(t)), Contatos(t), Bancas(t));
     }
+
+    private static BancasDasPessoasDaPortaria Bancas(TransacaoQueRetemBloqueios t) =>
+        new(new AtuacoesDaPessoaNasBancas(t.Contexto), new CadastroDaBancaRepository(t.Contexto), TimeProvider.System);
 
     internal static CadastrarPortariaCommandHandler Cadastro(TransacaoQueRetemBloqueios t) =>
         new(Acesso(t), Processos(t), Portarias(t.Contexto), Unidade(t), TimeProvider.System, new ResolvedorFusoDeTeste());

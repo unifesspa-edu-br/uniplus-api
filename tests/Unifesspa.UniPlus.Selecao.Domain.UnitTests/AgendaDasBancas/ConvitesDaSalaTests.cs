@@ -32,7 +32,7 @@ public sealed class ConvitesDaSalaTests
         SalaDaSessao.PorCriar().RegistrarConvites(false).Should().BeFalse();
 
     [Fact]
-    public void FalhaTemporaria_Convites_EsgotaSemAlterarSala()
+    public void FalhaTemporaria_Convites_ContinuaTentandoNoMaiorIntervalo()
     {
         SalaDaSessao sala = Pronta();
         TimeSpan[] intervalos = [TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(30), TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(15)];
@@ -42,9 +42,11 @@ public sealed class ConvitesDaSalaTests
             sala.ProximaTentativaEm.Should().Be(Agora + intervalo);
         }
         sala.FalhaTemporaria(Agora).Should().BeTrue();
-        (sala.Situacao, sala.Convites, sala.Tentativas).Should().Be((SituacaoDaSala.Pronta, SituacaoDosConvites.NaoEnviados, 6));
+        (sala.Situacao, sala.Convites, sala.Tentativas).Should().Be((SituacaoDaSala.Pronta, SituacaoDosConvites.PorEnviar, 6));
+        sala.ProximaTentativaEm.Should().Be(Agora.AddMinutes(15));
+        sala.RegistrarConvites(false).Should().BeTrue();
+        sala.Convites.Should().Be(SituacaoDosConvites.Enviados);
         sala.ProximaTentativaEm.Should().BeNull();
-        sala.FalhaTemporaria(Agora).Should().BeFalse();
     }
 
     [Fact]

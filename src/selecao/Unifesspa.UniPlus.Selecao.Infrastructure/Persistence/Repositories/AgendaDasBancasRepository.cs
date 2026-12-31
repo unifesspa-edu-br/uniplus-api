@@ -15,7 +15,15 @@ internal sealed class AgendaDasBancasRepository(UniPlusDbContext contexto, IOpti
     private readonly SituacaoGuardadaDaPresenca _guarda = new(encryption, blindIndex);
     private readonly BloqueioDeLinhaComEsperaLimitada _bloqueio = new(contexto, opcoes.Value);
 
-    public async Task<IReadOnlyList<SessaoAgendada>> ListarSessoesParaGravacaoAsync(
+    public async Task<IReadOnlyList<Guid>> ListarBancasDaConvocacaoEmSessoesFuturasAsync(
+        Guid processoId, Guid convocacaoId, DateTimeOffset agora, CancellationToken cancellationToken) =>
+        await (from participante in ParticipacaoVigente.Entre(contexto.ParticipantesDaSessao)
+               join sessao in contexto.SessoesDaBanca on participante.SessaoId equals sessao.Id
+               join par in AvaliacaoNaBanca.Todas(contexto) on participante.AvaliacaoId equals par.AvaliacaoId
+               where sessao.ProcessoSeletivoId == processoId && sessao.IniciaEm > agora && par.Encaminhamento.ConvocacaoId == convocacaoId
+               select sessao.BancaId).Distinct().ToListAsync(cancellationToken).ConfigureAwait(false);
+
+    public async Task<IReadOnlyList<SessaoAgendada>> ListarSessoesFuturasComSalasAsync(
         Guid processoId, IReadOnlyCollection<Guid> bancaIds, DateTimeOffset agora, CancellationToken cancellationToken)
     {
         var encontradas = await contexto.SessoesDaBanca.AsNoTracking()

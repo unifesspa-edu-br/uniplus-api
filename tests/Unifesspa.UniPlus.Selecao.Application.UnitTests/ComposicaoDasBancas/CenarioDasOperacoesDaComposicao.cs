@@ -131,19 +131,19 @@ internal sealed class CenarioDasOperacoesDaComposicao(Guid? banca = null)
     private Task<Result<ComposicaoDaBancaDto>> Obter(Guid? etapa) => ObterComposicaoDaBancaQueryHandler.Handle(
         new(Processo, Fase, etapa, Banca), Acesso, Fases, Repositorio, Portarias.Portarias, TimeProvider.System, CancellationToken.None);
 
-    private Task<Result> Revogar(Guid? etapa) =>
-        new RevogacaoDaDesignacaoNaBancaHandler(SobTrava, Usuario(), TimeProvider.System, UnidadeDeTrabalho)
-            .Handle(new(Processo, Fase, etapa, Banca, _designacao), CancellationToken.None);
+    private async Task<Result> Revogar(Guid? etapa) =>
+        (await new RevogacaoDaDesignacaoNaBancaHandler(SobTrava, Usuario(), TimeProvider.System, UnidadeDeTrabalho)
+            .Handle(new(Processo, Fase, etapa, Banca, _designacao), CancellationToken.None)).Resposta;
 
-    private Task<Result> Antecipar(Guid? etapa) =>
-        new AntecipacaoDoFimDaSubstituicaoHandler(SobTrava, TimeProvider.System, UnidadeDeTrabalho)
-            .Handle(new(Processo, Fase, etapa, Banca, _substituicao), CancellationToken.None);
+    private async Task<Result> Antecipar(Guid? etapa) =>
+        (await new AntecipacaoDoFimDaSubstituicaoHandler(SobTrava, TimeProvider.System, UnidadeDeTrabalho)
+            .Handle(new(Processo, Fase, etapa, Banca, _substituicao), CancellationToken.None)).Resposta;
 
-    private Task<Result> Confirmar(Guid? etapa) =>
-        new ConfirmacaoDaComposicaoHandler(SobTrava, AberturaDaComposicaoDeTeste.LeituraSemDados(), Portarias.Portarias, Autoria(), UnidadeDeTrabalho)
-            .Handle(new(Processo, Fase, etapa, Banca), CancellationToken.None);
+    private async Task<Result> Confirmar(Guid? etapa) =>
+        (await new ConfirmacaoDaComposicaoHandler(SobTrava, AberturaDaComposicaoDeTeste.LeituraSemDados(), Portarias.Portarias, Autoria(), UnidadeDeTrabalho)
+            .Handle(new(Processo, Fase, etapa, Banca), CancellationToken.None)).Resposta;
 
-    private Task<Result<Guid>> Substituir(Guid? etapa)
+    private async Task<Result<Guid>> Substituir(Guid? etapa)
     {
         LeituraDaDesignacao leitura = AberturaDaComposicaoDeTeste.LeituraSemDados();
         IAtuacoesDaPessoaNasBancas emOutrasBancas = Substitute.For<IAtuacoesDaPessoaNasBancas>();
@@ -152,8 +152,8 @@ internal sealed class CenarioDasOperacoesDaComposicao(Guid? banca = null)
         RegistroDaSubstituicaoNaBancaHandler handler = new(SobTrava, Repositorio,
             new SubstituicaoComDesignacaoExistente(new(emOutrasBancas, leitura), _cifrador, Autoria(), Portarias.Escolhas),
             new SubstituicaoComSuplenteDaPortaria(leitura, Autoria(), _cifrador, Portarias.Escolhas), UnidadeDeTrabalho);
-        return handler.Handle(new RegistrarSubstituicaoNaBancaCommand(Processo, Fase, etapa, Banca, _substituida,
-            new SubstitutaIndicada(_substituta, null), new DadosDaSubstituicao(_agora, _agora.AddDays(5), "motivo fictício")), CancellationToken.None);
+        return (await handler.Handle(new RegistrarSubstituicaoNaBancaCommand(Processo, Fase, etapa, Banca, _substituida,
+            new SubstitutaIndicada(_substituta, null), new DadosDaSubstituicao(_agora, _agora.AddDays(5), "motivo fictício")), CancellationToken.None)).Resposta;
     }
 
     private Guid PessoaEscolhida() => Portarias.ComPessoa(Processo, "conta", [Guid.NewGuid()]).Pessoa.Id;

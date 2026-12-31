@@ -4,20 +4,35 @@ using Unifesspa.UniPlus.Application.Abstractions.Authentication;
 using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Application.Commands.AgendaDasBancas;
+using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Services.ContasPorCpf;
 using Unifesspa.UniPlus.Selecao.Application.Services.Portarias;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.Portarias;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 public sealed class AtualizarEmailInstitucionalDaPessoaCommandHandler(
     AcessoAsPortarias acesso, AcessoDaConsultaPorPortaria acessoDaConsulta, BuscaDaPessoaAIncluir busca,
-    GravacaoDoContatoDaPessoa gravacao, IContatoDaPessoaNoProcessoRepository contatos)
+    GravacaoDoContatoDaPessoa gravacao, IContatoDaPessoaNoProcessoRepository contatos, BancasDasPessoasDaPortaria bancas)
 {
-    public async Task<Result> Handle(AtualizarEmailInstitucionalDaPessoaCommand comando, CancellationToken cancellationToken)
+    public async Task<(Result Resposta, IEnumerable<object> Mensagens)> Handle(AtualizarEmailInstitucionalDaPessoaCommand comando, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(comando);
         Result<PessoaAberta> aberta = await acesso.AbrirPessoaAsync(comando.ProcessoId, comando.PortariaId, comando.PessoaId, cancellationToken).ConfigureAwait(false);
-        return aberta.IsFailure ? Result.Failure(aberta.Error!) : await AvaliarAsync(comando, aberta.Value!, cancellationToken).ConfigureAwait(false);
+        if (aberta.IsFailure) return (Result.Failure(aberta.Error!), []);
+        Result resultado = await AvaliarAsync(comando, aberta.Value!, cancellationToken).ConfigureAwait(false);
+        if (resultado.IsFailure) return (resultado, []);
+        return (resultado, await PedirConvitesAsync(comando.ProcessoId, aberta.Value!, cancellationToken).ConfigureAwait(false));
+    }
+
+    private async Task<IEnumerable<object>> PedirConvitesAsync(Guid processoId, PessoaAberta aberta, CancellationToken cancellationToken)
+    {
+        PessoaDaBanca pessoa = aberta.Pessoa.Pessoa;
+        ILookup<(string, string), BancaDaPessoaDto> lidas = await bancas.ListarAsync(
+            processoId, [pessoa], aberta.Analises, cancellationToken).ConfigureAwait(false);
+        Guid[] ids = [.. lidas[(pessoa.Emissor, pessoa.ContaId)].Select(static banca => banca.BancaId).Distinct()];
+        return ids.Length == 0 ? [] : [new RefazerConvitesDasBancas(processoId, ids)];
     }
 
     private async Task<Result> AvaliarAsync(AtualizarEmailInstitucionalDaPessoaCommand comando, PessoaAberta aberta, CancellationToken cancellationToken)

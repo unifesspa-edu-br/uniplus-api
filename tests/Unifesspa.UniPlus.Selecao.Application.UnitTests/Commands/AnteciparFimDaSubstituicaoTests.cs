@@ -10,6 +10,7 @@ using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Application.Commands.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Services;
@@ -22,6 +23,30 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 public sealed class AnteciparFimDaSubstituicaoTests
 {
+    [Fact]
+    public async Task Antecipar_ComGravacao_PublicaBanca()
+    {
+        Cenario c = new();
+        (Result resultado, IEnumerable<object> mensagens) = await c.Servico.Handle(c.Comando, default);
+        resultado.IsSuccess.Should().BeTrue();
+        RefazerConvitesDasBancas pedido = mensagens.Should().ContainSingle().Which.Should().BeOfType<RefazerConvitesDasBancas>().Which;
+        pedido.ProcessoSeletivoId.Should().Be(c.Comando.ProcessoId);
+        pedido.BancaIds.Should().Equal(c.Comando.BancaId);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Antecipar_RecusaOuFalhaAoGravar_NaoPublica(bool recusa)
+    {
+        Cenario c = new();
+        if (recusa) c.Substituicao.AnteciparFim(DateTimeOffset.UtcNow.AddSeconds(-1));
+        else c.Unidade.SalvarAlteracoesAsync(Arg.Any<CancellationToken>()).Returns<Task<int>>(_ => throw new DbUpdateConcurrencyException());
+        (Result resultado, IEnumerable<object> mensagens) = await c.Servico.Handle(c.Comando, default);
+        resultado.IsFailure.Should().BeTrue();
+        mensagens.Should().BeEmpty();
+    }
+
     [Fact]
     public async Task Antecipar_SemAcesso_NaoCarregaComposicao()
     {
@@ -38,7 +63,7 @@ public sealed class AnteciparFimDaSubstituicaoTests
         Guid outroProcesso = Guid.NewGuid();
         c.Fases.DaFaseAsync(outroProcesso, c.Comando.FaseId, Arg.Any<CancellationToken>())
             .Returns(new UnidadeDaFase(c.Comando.FaseId, Guid.NewGuid()));
-        Result resultado = await c.Servico.Handle(c.Comando with { ProcessoId = outroProcesso }, default);
+        Result resultado = (await c.Servico.Handle(c.Comando with { ProcessoId = outroProcesso }, default)).Resposta;
         resultado.Error!.Code.Should().Be(ComposicaoDaBancaErrorCodes.SubstituicaoNaoEncontrada);
         await c.Repositorio.Received(1).ObterParaAlterarDesignacoesESubstituicoesAsync(outroProcesso, c.Comando.FaseId, null, c.Comando.BancaId, default);
     }
@@ -47,7 +72,7 @@ public sealed class AnteciparFimDaSubstituicaoTests
     public async Task Antecipar_SubstituicaoInexistente_RetornaNaoEncontrada()
     {
         Cenario c = new();
-        Result resultado = await c.Servico.Handle(c.Comando with { SubstituicaoId = Guid.NewGuid() }, default);
+        Result resultado = (await c.Servico.Handle(c.Comando with { SubstituicaoId = Guid.NewGuid() }, default)).Resposta;
         resultado.Error!.Code.Should().Be(ComposicaoDaBancaErrorCodes.SubstituicaoNaoEncontrada);
     }
 
@@ -86,7 +111,7 @@ public sealed class AnteciparFimDaSubstituicaoTests
         c.Fases.DaEtapaAsync(c.Comando.ProcessoId, etapa, Arg.Any<CancellationToken>()).Returns(new UnidadeDaFase(c.Comando.FaseId, Guid.NewGuid()));
         c.Repositorio.ObterParaAlterarDesignacoesESubstituicoesAsync(c.Comando.ProcessoId, c.Comando.FaseId, etapa, c.Comando.BancaId, default)
             .ReturnsForAnyArgs(new ComposicaoDaBanca(c.Comando.BancaId, [], [c.Substituicao]));
-        (await c.Servico.Handle(c.Comando with { EtapaId = etapa }, default)).IsSuccess.Should().BeTrue();
+        (await c.Servico.Handle(c.Comando with { EtapaId = etapa }, default)).Resposta.IsSuccess.Should().BeTrue();
         await c.Fases.Received(1).DaEtapaAsync(c.Comando.ProcessoId, etapa, Arg.Any<CancellationToken>());
     }
 
@@ -139,6 +164,6 @@ public sealed class AnteciparFimDaSubstituicaoTests
             Servico = new(AberturaDaComposicaoDeTeste.Montar(Acesso, Fases, Repositorio), TimeProvider.System, Unidade);
         }
 
-        public Task<Result> Executar() => Servico.Handle(Comando, default);
+        public async Task<Result> Executar() => (await Servico.Handle(Comando, default)).Resposta;
     }
 }

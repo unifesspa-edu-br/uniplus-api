@@ -26,8 +26,8 @@ public sealed class ConferenciaDoEmailInstitucionalPortariaTests
         PessoaDaPortaria pessoa = c.ComPessoa(SituacaoDoArquivoDoCandidato.Verificado);
         c.Contatos.ExisteAsync(default, default!, default).ReturnsForAnyArgs(contato);
         if (retirada) c.Portaria.Retirar(pessoa.Id, new("emissor", "autora"), DateTimeOffset.UtcNow);
-        Result resultado = await c.AtualizacaoDeEmail.Handle(new(c.Processo, c.Portaria.Id, pessoa.Id,
-            cpfInvalido ? "inválido" : CenarioDaConsultaPorPortaria.CpfFicticio), default);
+        Result resultado = (await c.AtualizacaoDeEmail.Handle(new(c.Processo, c.Portaria.Id, pessoa.Id,
+            cpfInvalido ? "inválido" : CenarioDaConsultaPorPortaria.CpfFicticio), default)).Resposta;
         resultado.Errors.Select(e => e.Field).Should().Equal(campos.Split(','));
         if (retirada) resultado.Errors[0].Error.Code.Should().Be(PortariaErrorCodes.PessoaRetirada);
         if (!retirada && !contato) resultado.Errors[0].Error.Code.Should().Be(PortariaErrorCodes.PessoaSemContato);

@@ -222,7 +222,7 @@ internal sealed class CenarioDaConsultaPorPortaria
         _handler = new(decisao, busca, aproveitavel, Portarias, dominios);
         BuscaDaPessoaAIncluir buscaDaPessoa = new(busca, Registro, dominios);
         _inclusao = MontarInclusao(decisao, buscaDaPessoa, (aproveitavel, acesso));
-        AtualizacaoDeEmail = new(acesso, decisao, buscaDaPessoa, new(Portarias, Contatos, Unidade), Contatos);
+        AtualizacaoDeEmail = new(acesso, decisao, buscaDaPessoa, new(Portarias, Contatos, Unidade), Contatos, new(Atuacoes, Cadastros, TimeProvider.System));
         MontarAsOperacoesSobreAPessoa(acesso);
     }
 

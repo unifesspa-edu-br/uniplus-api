@@ -47,7 +47,7 @@ public sealed class SubstituicaoNaBancaConcorrenciaTests(ProcessoSeletivoDbFixtu
     private static async Task<Result<Guid>> RegistrarAsync(TransacaoQueRetemBloqueios transacao, IUniPlusEncryptionService cifra,
         IVerificadorDeAcesso acesso, RegistrarSubstituicaoNaBancaCommand comando)
     {
-        Result<Guid> resultado = await MontarRegistro(transacao, comando, cifra, acesso).Handle(comando, default);
+        Result<Guid> resultado = (await MontarRegistro(transacao, comando, cifra, acesso).Handle(comando, default)).Resposta;
         if (resultado.IsSuccess) { await transacao.ConfirmarAsync(); }
         return resultado;
     }

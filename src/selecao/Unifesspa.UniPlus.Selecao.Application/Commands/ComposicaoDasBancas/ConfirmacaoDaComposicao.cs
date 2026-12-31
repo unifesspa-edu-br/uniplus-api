@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
 
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Application.Commands.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Services.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -19,7 +20,13 @@ public sealed class ConfirmacaoDaComposicaoHandler(ComposicaoDaBancaSobTrava sob
 {
     private sealed record Preparada(Guid VersaoConfiguracaoId, DateTimeOffset Instante);
 
-    public async Task<Result> Handle(ConfirmarComposicaoDaBancaCommand comando, CancellationToken cancellationToken)
+    public async Task<(Result Resposta, IEnumerable<object> Mensagens)> Handle(ConfirmarComposicaoDaBancaCommand comando, CancellationToken cancellationToken)
+    {
+        Result resultado = await ConfirmarPedidoAsync(comando, cancellationToken).ConfigureAwait(false);
+        return (resultado, resultado.IsFailure ? [] : [new RefazerConvitesDasBancas(comando.ProcessoId, [comando.BancaId])]);
+    }
+
+    private async Task<Result> ConfirmarPedidoAsync(ConfirmarComposicaoDaBancaCommand comando, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(comando);
         Result<ComposicaoDaBanca> aberta = await sobTrava.AbrirDesignacoesComAsParalelasAsync(

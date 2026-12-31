@@ -9,6 +9,7 @@ using NSubstitute;
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Ingresso.Contracts;
 using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Selecao.Application.Commands.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Commands.Convocacoes;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.EncaminhamentoAsBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -20,6 +21,7 @@ public sealed class EncaminharConvocacaoAsBancasHandlerTests
     private readonly IProcessoSeletivoRepository _processos = Substitute.For<IProcessoSeletivoRepository>();
     private readonly IConvocacaoReader _convocacoes = Substitute.For<IConvocacaoReader>();
     private readonly IUnitOfWork _unidade = Substitute.For<IUnitOfWork>();
+    private readonly IAgendaDasBancasRepository _agenda = Substitute.For<IAgendaDasBancasRepository>();
 
     public EncaminharConvocacaoAsBancasHandlerTests() =>
         _cenario.ComEtapas(CenarioDoEncaminhamento.Etapa(1, _cenario.Banca("a", TipoDeBanca.Entrevista, Modalidade)));
@@ -66,6 +68,21 @@ public sealed class EncaminharConvocacaoAsBancasHandlerTests
         await _unidade.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
-    private Task ExecutarAsync(EncaminharConvocacaoAsBancas pedido) => EncaminharConvocacaoAsBancasHandler.Handle(
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Handle_ConvocacaoComOuSemSessao_PublicaSomenteQuandoMarcada(bool marcada)
+    {
+        ConvocacaoView convocacao = _cenario.QueEnviou(Modalidade);
+        Guid banca = Guid.NewGuid();
+        _convocacoes.DaInscricaoAsync(convocacao.InscricaoId, Arg.Any<CancellationToken>()).Returns([convocacao]);
+        _agenda.ListarBancasDaConvocacaoEmSessoesFuturasAsync(default, default, default, default).ReturnsForAnyArgs(marcada ? [banca] : []);
+        IEnumerable<object> mensagens = await ExecutarAsync(new(_cenario.ProcessoId, convocacao.InscricaoId, convocacao.Id));
+        if (!marcada) mensagens.Should().BeEmpty();
+        else mensagens.Should().ContainSingle().Which.Should().BeOfType<RefazerConvitesDasBancas>().Which.BancaIds.Should().Equal(banca);
+    }
+
+    private Task<IEnumerable<object>> ExecutarAsync(EncaminharConvocacaoAsBancas pedido) => new EncaminharConvocacaoAsBancasHandler(
+        _agenda, TimeProvider.System).Handle(
         pedido, _processos, _convocacoes, _cenario.Servico(), _unidade, NullLogger.Instance, CancellationToken.None);
 }

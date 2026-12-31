@@ -29,10 +29,10 @@ public sealed class ConcorrenciaDoContatoDaPessoaTests(ProcessoSeletivoDbFixture
         await using TransacaoQueRetemBloqueios retirada = await TransacaoQueRetemBloqueios.IniciarAsync(fixture);
         (await ApoioDaPortariaConcorrente.Retirada(retirada).Handle(new(c.ProcessoId, c.PortariaId, pessoa.Id), default)).Resposta.IsSuccess.Should().BeTrue();
         await using TransacaoQueRetemBloqueios atualizacao = await TransacaoQueRetemBloqueios.IniciarAsync(fixture);
-        Task<Result> espera = ApoioDaPortariaConcorrente.AtualizacaoDeEmail(atualizacao, pessoa.Pessoa.ContaId).Handle(new(c.ProcessoId, c.PortariaId, pessoa.Id, ApoioDaPortariaConcorrente.CpfFicticio), default);
+        Task<(Result Resposta, IEnumerable<object> Mensagens)> espera = ApoioDaPortariaConcorrente.AtualizacaoDeEmail(atualizacao, pessoa.Pessoa.ContaId).Handle(new(c.ProcessoId, c.PortariaId, pessoa.Id, ApoioDaPortariaConcorrente.CpfFicticio), default);
         await AguardarBloqueioAsync(fixture.ConnectionString, atualizacao.Contexto, pidBloqueador: PidDoBackend(retirada.Contexto));
         await retirada.ConfirmarAsync();
-        (await espera.WaitAsync(EsperaMaxima)).Errors.Select(e => e.Error.Code).Should().Equal(PortariaErrorCodes.PessoaRetirada);
+        (await espera.WaitAsync(EsperaMaxima)).Resposta.Errors.Select(e => e.Error.Code).Should().Equal(PortariaErrorCodes.PessoaRetirada);
         (await EmailAsync(c)).Should().Equal(antes!);
     }
 
@@ -40,7 +40,7 @@ public sealed class ConcorrenciaDoContatoDaPessoaTests(ProcessoSeletivoDbFixture
     {
         await using TransacaoQueRetemBloqueios t = await TransacaoQueRetemBloqueios.IniciarAsync(fixture);
         (await ApoioDaPortariaConcorrente.AlteracaoDeContato(t).Handle(new(c.ProcessoId, c.PortariaId, pessoa.Id, "(94) 99999-0000", "pessoa@exemplo.test"), default)).IsSuccess.Should().BeTrue();
-        (await ApoioDaPortariaConcorrente.AtualizacaoDeEmail(t, pessoa.Pessoa.ContaId).Handle(new(c.ProcessoId, c.PortariaId, pessoa.Id, ApoioDaPortariaConcorrente.CpfFicticio), default)).IsSuccess.Should().BeTrue();
+        (await ApoioDaPortariaConcorrente.AtualizacaoDeEmail(t, pessoa.Pessoa.ContaId).Handle(new(c.ProcessoId, c.PortariaId, pessoa.Id, ApoioDaPortariaConcorrente.CpfFicticio), default)).Resposta.IsSuccess.Should().BeTrue();
         await t.ConfirmarAsync();
         IdentidadeDaBanca identidade = await c.Contexto.Set<IdentidadeDaBanca>().SingleAsync(b => b.Id == c.Banca.BancaId);
         CadastroDaBanca cadastro = CadastroDaBanca.AbrirParaDeclarada(identidade);

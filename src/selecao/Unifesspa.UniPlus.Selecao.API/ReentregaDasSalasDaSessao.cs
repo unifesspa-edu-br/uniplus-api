@@ -14,7 +14,8 @@ internal sealed class ReentregaDasSalasDaSessao : IHandlerPolicy
     public void Apply(IReadOnlyList<HandlerChain> chains, GenerationRules rules, IServiceContainer container)
     {
         ArgumentNullException.ThrowIfNull(chains);
-        foreach (HandlerChain chain in chains.Where(static c => c.MessageType == typeof(AtualizarSalasDaSessao)))
+        foreach (HandlerChain chain in chains.Where(static c => c.MessageType == typeof(AtualizarSalasDaSessao)
+            || c.MessageType == typeof(RefazerConvitesDasBancas)))
         {
             chain.ExecutionTimeoutInSeconds = 180;
             chain.OnException<Exception>()

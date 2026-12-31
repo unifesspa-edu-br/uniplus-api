@@ -13,6 +13,7 @@ using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Application.Commands.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
@@ -24,6 +25,32 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 public sealed class RevogarDesignacaoNaBancaCommandHandlerTests
 {
+    [Fact]
+    public async Task Handle_DesignacaoRevogada_PublicaBanca()
+    {
+        Cenario c = new();
+        DesignacaoNaBanca designacao = c.Designacao(FuncaoNaBanca.Presidencia);
+        c.Composicao([designacao], []);
+        (Result resultado, IEnumerable<object> mensagens) = await c.RevogarComMensagens(designacao.Id);
+        resultado.IsSuccess.Should().BeTrue();
+        RefazerConvitesDasBancas pedido = mensagens.Should().ContainSingle().Which.Should().BeOfType<RefazerConvitesDasBancas>().Which;
+        pedido.BancaIds.Should().Equal(designacao.BancaId);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Handle_RecusaOuFalhaAoGravar_NaoPublica(bool recusa)
+    {
+        Cenario c = new();
+        DesignacaoNaBanca designacao = c.Designacao(FuncaoNaBanca.Presidencia, !recusa);
+        c.Composicao([designacao], []);
+        if (!recusa) c.Unidade.SalvarAlteracoesAsync(Arg.Any<CancellationToken>()).ThrowsAsync(new DbUpdateConcurrencyException());
+        (Result resultado, IEnumerable<object> mensagens) = await c.RevogarComMensagens(designacao.Id);
+        resultado.IsFailure.Should().BeTrue();
+        mensagens.Should().BeEmpty();
+    }
+
     [Theory]
     [InlineData(FuncaoNaBanca.Presidencia, false)]
     [InlineData(FuncaoNaBanca.VicePresidencia, true)]
@@ -133,8 +160,12 @@ public sealed class RevogarDesignacaoNaBancaCommandHandlerTests
             Repositorio.ObterParaAlterarDesignacoesESubstituicoesAsync(_processo, _fase, null, _banca, Arg.Any<CancellationToken>())
                 .Returns(new ComposicaoDaBanca(_banca, designacoes, substituicoes));
 
-        internal Task<Result> Revogar(Guid id, TimeProvider? relogio = null) => new RevogacaoDaDesignacaoNaBancaHandler(
+        internal async Task<Result> Revogar(Guid id, TimeProvider? relogio = null) => (await new RevogacaoDaDesignacaoNaBancaHandler(
             AberturaDaComposicaoDeTeste.Montar(Acesso, _fases, Repositorio), _usuario, relogio ?? new FakeTimeProvider(Agora), Unidade)
-            .Handle(new(_processo, _fase, null, _banca, id), CancellationToken.None);
+            .Handle(new(_processo, _fase, null, _banca, id), CancellationToken.None)).Resposta;
+
+        internal Task<(Result Resposta, IEnumerable<object> Mensagens)> RevogarComMensagens(Guid id) =>
+            new RevogacaoDaDesignacaoNaBancaHandler(AberturaDaComposicaoDeTeste.Montar(Acesso, _fases, Repositorio), _usuario,
+                new FakeTimeProvider(Agora), Unidade).Handle(new(_processo, _fase, null, _banca, id), CancellationToken.None);
     }
 }

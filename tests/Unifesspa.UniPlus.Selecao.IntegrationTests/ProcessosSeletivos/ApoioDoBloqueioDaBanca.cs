@@ -56,7 +56,7 @@ internal static class ApoioDoBloqueioDaBanca
             new(leitura, autoria, cifrador, escolhas), unidade);
     }
 
-    internal static Task<Result> ConfirmarAsync(TransacaoQueRetemBloqueios t, CenarioDeDesignacaoParaAutorizacao c, VinculosDaBanca b, DateTimeOffset instante,
+    internal static async Task<Result> ConfirmarAsync(TransacaoQueRetemBloqueios t, CenarioDeDesignacaoParaAutorizacao c, VinculosDaBanca b, DateTimeOffset instante,
         IVerificadorDeAcesso? acesso = null)
     {
         (IVerificadorDeAcesso acessoPadrao, IUnidadeDasBancasNaVersaoVigente fases, IUserContext usuario, IUnitOfWork unidade) = Colaboradores(t, b);
@@ -64,7 +64,7 @@ internal static class ApoioDoBloqueioDaBanca
         ConfirmacaoDaComposicaoHandler handler = new(MontarAbertura(t, acesso ?? acessoPadrao, fases), leitura,
             new PortariaDeDesignacaoRepository(t.Contexto, Options.Create(new TravaDoProcessoOptions())),
             new AutoriaDoAto(usuario, new FakeTimeProvider(instante)), unidade);
-        return handler.Handle(new(c.ProcessoId, b.FaseId, b.EtapaId, b.BancaId), default);
+        return (await handler.Handle(new(c.ProcessoId, b.FaseId, b.EtapaId, b.BancaId), default)).Resposta;
     }
 
     internal static EscolhaNaPortaria MontarEscolha(TransacaoQueRetemBloqueios t) =>
@@ -94,21 +94,21 @@ internal static class ApoioDoBloqueioDaBanca
         return acesso;
     }
 
-    internal static Task<Result> AnteciparAsync(TransacaoQueRetemBloqueios t, CenarioDeDesignacaoParaAutorizacao c, Guid id)
+    internal static async Task<Result> AnteciparAsync(TransacaoQueRetemBloqueios t, CenarioDeDesignacaoParaAutorizacao c, Guid id)
     {
         VinculosDaBanca b = c.Banca;
         (IVerificadorDeAcesso acesso, IUnidadeDasBancasNaVersaoVigente fases, _, IUnitOfWork unidade) = Colaboradores(t, b);
         AntecipacaoDoFimDaSubstituicaoHandler handler = new(MontarAbertura(t, acesso, fases),
             new FakeTimeProvider(CenarioDeDesignacaoParaAutorizacao.Inicio.AddDays(3)), unidade);
-        return handler.Handle(new(c.ProcessoId, b.FaseId, b.EtapaId, b.BancaId, id), default);
+        return (await handler.Handle(new(c.ProcessoId, b.FaseId, b.EtapaId, b.BancaId, id), default)).Resposta;
     }
 
-    internal static Task<Result> RevogarAsync(TransacaoQueRetemBloqueios t, CenarioDeDesignacaoParaAutorizacao c, VinculosDaBanca b, Guid id, TimeProvider? relogio = null)
+    internal static async Task<Result> RevogarAsync(TransacaoQueRetemBloqueios t, CenarioDeDesignacaoParaAutorizacao c, VinculosDaBanca b, Guid id, TimeProvider? relogio = null)
     {
         (IVerificadorDeAcesso acesso, IUnidadeDasBancasNaVersaoVigente fases, IUserContext usuario, IUnitOfWork unidade) = Colaboradores(t, b);
         RevogacaoDaDesignacaoNaBancaHandler handler = new(MontarAbertura(t, acesso, fases), usuario,
             relogio ?? new FakeTimeProvider(CenarioDeDesignacaoParaAutorizacao.Inicio.AddDays(1)), unidade);
-        return handler.Handle(new(c.ProcessoId, b.FaseId, b.EtapaId, b.BancaId, id), default);
+        return (await handler.Handle(new(c.ProcessoId, b.FaseId, b.EtapaId, b.BancaId, id), default)).Resposta;
     }
 
     internal static IntegrantesNaComposicaoHandler MontarIntegrantes(TransacaoQueRetemBloqueios t, VinculosDaBanca b)

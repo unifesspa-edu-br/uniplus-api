@@ -16,6 +16,7 @@ using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
+using Unifesspa.UniPlus.Selecao.Application.Commands.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.ComposicaoDasBancas;
@@ -34,6 +35,30 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 /// </summary>
 public sealed partial class ConfirmacaoDaComposicaoDaBancaTests
 {
+    [Fact]
+    public async Task Confirmar_ComGravacao_PublicaBanca()
+    {
+        Cenario c = await Cenario.CriarAsync();
+        (Result resultado, IEnumerable<object> mensagens) = await c.ConfirmarComMensagens();
+        resultado.IsSuccess.Should().BeTrue();
+        RefazerConvitesDasBancas pedido = mensagens.Should().ContainSingle().Which.Should().BeOfType<RefazerConvitesDasBancas>().Which;
+        pedido.ProcessoSeletivoId.Should().Be(c.Comando.ProcessoId);
+        pedido.BancaIds.Should().Equal(c.Comando.BancaId);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Confirmar_RecusaOuFalhaAoGravar_NaoPublica(bool recusa)
+    {
+        Cenario c = await Cenario.CriarAsync();
+        if (recusa) c.Acesso.ExigirAsync(default!, default, default).ReturnsForAnyArgs(ResultadoDoAcesso.Negado);
+        else c.Unidade.SalvarAlteracoesAsync(Arg.Any<CancellationToken>()).Returns<Task<int>>(_ => throw new DbUpdateConcurrencyException());
+        (Result resultado, IEnumerable<object> mensagens) = await c.ConfirmarComMensagens();
+        resultado.IsFailure.Should().BeTrue();
+        mensagens.Should().BeEmpty();
+    }
+
     [Fact]
     public async Task Confirmar_SemAcesso_NaoLeComposicaoConfiguracaoNemPessoas()
     {
@@ -242,7 +267,8 @@ public sealed partial class ConfirmacaoDaComposicaoDaBancaTests
         private IUnidadeDasBancasNaVersaoVigente Fases { get; set; } = null!;
         private int _pessoas;
 
-        public Task<Result> Confirmar() => Servico.Handle(Comando, CancellationToken.None);
+        public async Task<Result> Confirmar() => (await Servico.Handle(Comando, CancellationToken.None)).Resposta;
+        public Task<(Result Resposta, IEnumerable<object> Mensagens)> ConfirmarComMensagens() => Servico.Handle(Comando, CancellationToken.None);
 
         public async Task<string> NomeDaOutraBancaAsync()
         {

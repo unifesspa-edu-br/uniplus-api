@@ -8,13 +8,14 @@ using Services.EncaminhamentoAsBancas;
 
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Ingresso.Contracts;
+using Unifesspa.UniPlus.Selecao.Application.Commands.AgendaDasBancas;
 
 /// <summary>
 /// Encaminha uma convocação às bancas. O registro de execução leva só o processo, a convocação e quantidades.
 /// </summary>
-public static partial class EncaminharConvocacaoAsBancasHandler
+public sealed partial class EncaminharConvocacaoAsBancasHandler(IAgendaDasBancasRepository agenda, TimeProvider relogio)
 {
-    public static async Task Handle(EncaminharConvocacaoAsBancas pedido, IProcessoSeletivoRepository processos, IConvocacaoReader convocacoes,
+    public async Task<IEnumerable<object>> Handle(EncaminharConvocacaoAsBancas pedido, IProcessoSeletivoRepository processos, IConvocacaoReader convocacoes,
         EncaminhamentoDaConvocacaoAsBancas encaminhamento, IUnitOfWork unitOfWork, ILogger logger, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(pedido);
@@ -24,11 +25,19 @@ public static partial class EncaminharConvocacaoAsBancasHandler
         ArgumentNullException.ThrowIfNull(unitOfWork);
         ArgumentNullException.ThrowIfNull(logger);
         await processos.TravarParaLeituraAsync(pedido.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false);
-        if (await LerAsync(pedido, convocacoes, logger, cancellationToken).ConfigureAwait(false) is not { } convocacao) return;
+        if (await LerAsync(pedido, convocacoes, logger, cancellationToken).ConfigureAwait(false) is not { } convocacao) return [];
 
         ResultadoDoEncaminhamento resultado = await encaminhamento.EncaminharAsync(convocacao, cancellationToken).ConfigureAwait(false);
         await unitOfWork.SalvarAlteracoesAsync(cancellationToken).ConfigureAwait(false);
         Registrar(logger, pedido, resultado);
+        return await PedirConvitesAsync(pedido, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<IEnumerable<object>> PedirConvitesAsync(EncaminharConvocacaoAsBancas pedido, CancellationToken cancellationToken)
+    {
+        IReadOnlyList<Guid> bancas = await agenda.ListarBancasDaConvocacaoEmSessoesFuturasAsync(
+            pedido.ProcessoSeletivoId, pedido.ConvocacaoId, relogio.GetUtcNow(), cancellationToken).ConfigureAwait(false);
+        return bancas.Count == 0 ? [] : [new RefazerConvitesDasBancas(pedido.ProcessoSeletivoId, bancas)];
     }
 
     private static async Task<ConvocacaoView?> LerAsync(
