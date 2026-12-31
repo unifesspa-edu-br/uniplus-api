@@ -40,6 +40,20 @@ public sealed class DefinicaoDosParametrosDaEntrevistaTests
     public void MudaPara_ComparaCadaUm(int duracao, int? daPessoaCandidata, int? daBanca, int? antecedencia, bool muda) =>
         Registrar(null, Parametros(20, 10, 5, 48)).MudaPara(Parametros(duracao, daPessoaCandidata, daBanca, antecedencia)).Should().Be(muda);
 
+    [Theory(DisplayName = "A escolha é guardada e sua alteração muda a definição")]
+    [InlineData(null, false, true)]
+    [InlineData(false, true, true)]
+    [InlineData(false, null, true)]
+    [InlineData(false, false, false)]
+    [InlineData(null, null, false)]
+    public void MudaPara_EscolhaDaGravacao_Compara(bool? anterior, bool? nova, bool muda)
+    {
+        DefinicaoDosParametrosDaEntrevista definicao = Registrar(null, Parametros(20, escolha: anterior));
+
+        definicao.DiscussaoGravada.Should().Be(anterior);
+        definicao.MudaPara(Parametros(20, escolha: nova)).Should().Be(muda);
+    }
+
     [Fact(DisplayName = "Repetir os parâmetros, contrariar a última definição ou registrar sem identificar é erro de programação")]
     public void Registrar_Inconsistente_Lanca()
     {
@@ -59,8 +73,8 @@ public sealed class DefinicaoDosParametrosDaEntrevistaTests
     }
 
     private static ParametrosDaEntrevista Parametros(
-        int duracao, int? daPessoaCandidata = null, int? daBanca = null, int? antecedencia = null) =>
-        ParametrosDaEntrevista.Conferir(duracao, daPessoaCandidata, daBanca, antecedencia).Value!;
+        int duracao, int? daPessoaCandidata = null, int? daBanca = null, int? antecedencia = null, bool? escolha = null) =>
+        ParametrosDaEntrevista.Conferir(duracao, daPessoaCandidata, daBanca, antecedencia, escolha).Value!;
 
     private static DefinicaoDosParametrosDaEntrevista Registrar(DefinicaoDosParametrosDaEntrevista? ultima, ParametrosDaEntrevista parametros) =>
         DefinicaoDosParametrosDaEntrevista.Registrar(Processo, Banca, ultima, parametros, Autora, Instante);

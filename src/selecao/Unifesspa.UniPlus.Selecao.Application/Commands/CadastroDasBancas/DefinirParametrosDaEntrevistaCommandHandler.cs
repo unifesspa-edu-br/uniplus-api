@@ -51,7 +51,7 @@ public sealed class DefinirParametrosDaEntrevistaCommandHandler(
 
         Result<ParametrosDaEntrevista> informados = ParametrosDaEntrevista.Conferir(
             comando.DuracaoEmMinutos, comando.ToleranciaDeAtrasoDaPessoaCandidataEmMinutos, comando.ToleranciaDeAtrasoDaBancaEmMinutos,
-            comando.AntecedenciaMinimaDeAvisoEmHoras);
+            comando.AntecedenciaMinimaDeAvisoEmHoras, comando.DiscussaoGravada);
         FieldError[] recusas = [.. analise.RecusasDosParametrosDaEntrevista(), .. informados.Errors];
         return recusas.Length > 0 ? Result<ParametrosDaEntrevista>.ValidationFailure(recusas) : informados;
     }

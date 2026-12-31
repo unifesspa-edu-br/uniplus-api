@@ -75,7 +75,7 @@ internal sealed class CenarioDoAvisoDaSessao : IDisposable
 
     internal void DefinirTolerancia(int minutos, DateTimeOffset instante) => _parametros.Definicoes.Add(
         DefinicaoDosParametrosDaEntrevista.Registrar(Banca.Banca.ProcessoSeletivoId, Banca.Banca.BancaId, _parametros.Definicoes.LastOrDefault(),
-            ParametrosDaEntrevista.Conferir(30, minutos, null, null).Value!, CenarioDaAgendaDeTeste.Presidencia, instante));
+            ParametrosDaEntrevista.Conferir(30, minutos, null, null, null).Value!, CenarioDaAgendaDeTeste.Presidencia, instante));
 
     /// <summary>A pessoa vai para outra sessão; a participação que ela tinha fica entre as anteriores.</summary>
     internal void Remarcar() => Participacao = Participacao with

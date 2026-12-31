@@ -18,7 +18,7 @@ public sealed class CadastroDasBancasNoModeloTests
     [InlineData(typeof(PeriodoDeTrabalhoDaBanca), "periodos_de_trabalho_da_banca", "numero_da_chamada")]
     [InlineData(typeof(DefinicaoDosParametrosDaEntrevista), "parametros_da_entrevista",
         "tolerancia_de_atraso_da_pessoa_candidata_em_minutos", "tolerancia_de_atraso_da_banca_em_minutos",
-        "antecedencia_minima_de_aviso_em_horas", "definida_por_nome")]
+        "antecedencia_minima_de_aviso_em_horas", "discussao_gravada", "definida_por_nome")]
     [InlineData(typeof(AlteracaoDaBanca), "alteracoes_da_banca", "valor_anterior", "valor_novo", "feita_por_nome")]
     public void Modelo_ColunasDescritasEObrigatorias(Type entidade, string tabela, params string[] anulaveis) =>
         ComentariosDoModeloTests.ConferirTabelaEColunas(entidade, tabela).Where(static coluna => coluna.Anulavel)

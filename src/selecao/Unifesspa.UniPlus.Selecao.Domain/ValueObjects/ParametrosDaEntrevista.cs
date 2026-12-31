@@ -23,11 +23,17 @@ public sealed record ParametrosDaEntrevista
     /// </summary>
     public int? AntecedenciaMinimaDeAvisoEmHoras { get; private init; }
 
+    /// <summary>A escolha da unidade sobre a gravação da discussão; nula quando não definida.</summary>
+    public bool? DiscussaoGravada { get; private init; }
+
+    /// <summary>Se a discussão é gravada, inclusive quando não há escolha definida.</summary>
+    public bool GravaADiscussao => DiscussaoGravada ?? true;
+
     /// <summary>Confere os parâmetros informados pela unidade.</summary>
     /// <returns>Todas as recusas, na ordem dos parâmetros desta chamada, ou os parâmetros.</returns>
     public static Result<ParametrosDaEntrevista> Conferir(
         int? duracaoEmMinutos, int? toleranciaDeAtrasoDaPessoaCandidataEmMinutos, int? toleranciaDeAtrasoDaBancaEmMinutos,
-        int? antecedenciaMinimaDeAvisoEmHoras)
+        int? antecedenciaMinimaDeAvisoEmHoras, bool? discussaoGravada)
     {
         FieldError[] recusas =
         [
@@ -39,18 +45,19 @@ public sealed record ParametrosDaEntrevista
         return recusas.Length > 0
             ? Result<ParametrosDaEntrevista>.ValidationFailure(recusas)
             : Result<ParametrosDaEntrevista>.Success(
-                Gravados(duracaoEmMinutos!.Value, toleranciaDeAtrasoDaPessoaCandidataEmMinutos, toleranciaDeAtrasoDaBancaEmMinutos, antecedenciaMinimaDeAvisoEmHoras));
+                Gravados(duracaoEmMinutos!.Value, toleranciaDeAtrasoDaPessoaCandidataEmMinutos, toleranciaDeAtrasoDaBancaEmMinutos, antecedenciaMinimaDeAvisoEmHoras, discussaoGravada));
     }
 
     /// <summary>Os parâmetros que já foram conferidos quando se gravaram.</summary>
     internal static ParametrosDaEntrevista Gravados(
         int duracaoEmMinutos, int? toleranciaDeAtrasoDaPessoaCandidataEmMinutos, int? toleranciaDeAtrasoDaBancaEmMinutos,
-        int? antecedenciaMinimaDeAvisoEmHoras) => new()
+        int? antecedenciaMinimaDeAvisoEmHoras, bool? discussaoGravada) => new()
         {
             DuracaoEmMinutos = duracaoEmMinutos,
             ToleranciaDeAtrasoDaPessoaCandidataEmMinutos = toleranciaDeAtrasoDaPessoaCandidataEmMinutos,
             ToleranciaDeAtrasoDaBancaEmMinutos = toleranciaDeAtrasoDaBancaEmMinutos,
             AntecedenciaMinimaDeAvisoEmHoras = antecedenciaMinimaDeAvisoEmHoras,
+            DiscussaoGravada = discussaoGravada,
         };
 
     private static IEnumerable<FieldError> RecusasDaDuracao(int? minutos) =>

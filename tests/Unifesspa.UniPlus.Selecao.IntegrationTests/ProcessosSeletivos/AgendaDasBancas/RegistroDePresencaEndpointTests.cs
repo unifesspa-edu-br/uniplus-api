@@ -1,22 +1,18 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.AgendaDasBancas;
 
 using System.Net;
-using System.Text;
 using System.Text.Json;
 
 using AwesomeAssertions;
 
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 
 using Unifesspa.UniPlus.Authorization.Contracts;
-using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
-using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.AtribuicaoDosCadastros;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.ParecerDosDocumentos;
@@ -25,7 +21,7 @@ using static AgendaPelaRotaDeTeste;
 
 /// <summary>O registro da presença e da falta pela API: quem registra, o que fica gravado, quem o vê e em que ordem o pedido é recusado.</summary>
 [Collection(CascadingCollection.Name)]
-public sealed class RegistroDePresencaEndpointTests(CascadingFixture fixture, ApisDaAgenda apis) : IClassFixture<ApisDaAgenda>
+public sealed partial class RegistroDePresencaEndpointTests(CascadingFixture fixture, ApisDaAgenda apis) : IClassFixture<ApisDaAgenda>
 {
     private const string Perfil = "Análise dos convocados";
     private const string Presente = "PRESENTE";
@@ -243,7 +239,7 @@ public sealed class RegistroDePresencaEndpointTests(CascadingFixture fixture, Ap
     private static async Task InformarToleranciaAsync(AgendaPelaRotaDeTeste agenda, int minutos)
     {
         agenda.Cenario.Contexto.Add(DefinicaoDosParametrosDaEntrevista.Registrar(agenda.Cenario.ProcessoId, agenda.Banca.BancaId, null,
-            ParametrosDaEntrevista.Conferir(30, minutos, null, null).Value!, ComandosDaAgendaNaTransacao.Autora, DateTimeOffset.UtcNow.AddMinutes(-1)));
+            ParametrosDaEntrevista.Conferir(30, minutos, null, null, null).Value!, ComandosDaAgendaNaTransacao.Autora, DateTimeOffset.UtcNow.AddMinutes(-1)));
         await agenda.Cenario.Contexto.SaveChangesAsync();
     }
 
@@ -346,36 +342,6 @@ public sealed class RegistroDePresencaEndpointTests(CascadingFixture fixture, Ap
             registro.ResourceId.Should().Be(inscricao);
             registro.Permissao.Should().Be(PermissaoSelecao.SessoesDaBancaRegistrarPresenca.Codigo);
         }
-    }
-
-    // O registro corrigido continua no banco, e a justificativa não se lê nele.
-    private static async Task ConferirHistoricoAsync(AgendaPelaRotaDeTeste agenda, Guid participacao, Guid motivo)
-    {
-        List<PresencaNaSessao> registros = await agenda.Cenario.Contexto.PresencasNaSessao.AsNoTracking()
-            .Where(registro => registro.ParticipacaoId == participacao).OrderBy(registro => registro.Numero).ToListAsync();
-        registros.Select(static registro => registro.Numero).Should().Equal(1, 2);
-        foreach (PresencaNaSessao registro in registros)
-        {
-            registro.SituacaoCifrada.Should().NotBeEmpty();
-            registro.SituacaoHmac.Should().NotBeEmpty();
-            string bytes = Encoding.UTF8.GetString(registro.SituacaoCifrada);
-            bytes.Should().NotContain(Presente).And.NotContain(Falta).And.NotContain(motivo.ToString());
-        }
-        await ConferirSituacoesDoHistoricoAsync(agenda, registros, motivo);
-        registros[0].Justificativa.Should().BeNull();
-        Encoding.UTF8.GetString(registros[1].Justificativa!.ParaBytes()).Should().NotContain("Registro feito");
-    }
-
-    private static async Task ConferirSituacoesDoHistoricoAsync(
-        AgendaPelaRotaDeTeste agenda, List<PresencaNaSessao> registros, Guid motivo)
-    {
-        await using AsyncServiceScope escopo = agenda.Servicos.CreateAsyncScope();
-        SituacaoGuardadaDaPresenca guarda = new(escopo.ServiceProvider.GetRequiredService<IUniPlusEncryptionService>(),
-            escopo.ServiceProvider.GetRequiredService<IUniPlusBlindIndexService>());
-        foreach (PresencaNaSessao registro in registros)
-            await guarda.RestaurarAsync(registro, CancellationToken.None);
-        (registros[0].Situacao, registros[0].MotivoId).Should().Be((SituacaoDaPresenca.Presente, (Guid?)null));
-        (registros[1].Situacao, registros[1].MotivoId).Should().Be((SituacaoDaPresenca.Falta, (Guid?)motivo));
     }
 
     private static async Task ConferirQueNaoGravaNemVeAsync(AgendaPelaRotaDeTeste agenda, Guid sessao, Guid participacao)

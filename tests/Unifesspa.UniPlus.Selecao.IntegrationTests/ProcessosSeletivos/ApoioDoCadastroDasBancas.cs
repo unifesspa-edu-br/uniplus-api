@@ -67,7 +67,7 @@ internal static class ApoioDoCadastroDasBancas
             ParametrosDaEntrevistaRepository repositorio = new(contexto);
             DefinicaoDosParametrosDaEntrevista? ultima = await repositorio.ObterUltimaAsync(processo.Id, banca, default);
             repositorio.Adicionar(DefinicaoDosParametrosDaEntrevista.Registrar(
-                processo.Id, banca, ultima, ParametrosDaEntrevista.Conferir(duracao, null, null, null).Value!, Autora, Instante));
+                processo.Id, banca, ultima, ParametrosDaEntrevista.Conferir(duracao, null, null, null, null).Value!, Autora, Instante));
             await contexto.SaveChangesAsync();
         }
     }

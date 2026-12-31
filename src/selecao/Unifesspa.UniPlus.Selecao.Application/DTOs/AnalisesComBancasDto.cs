@@ -126,6 +126,10 @@ public sealed record AnaliseComBancasDto(
     [JsonRequired]
     public int? AntecedenciaMinimaDeAvisoEmHoras { get; init; }
 
+    /// <summary>A escolha sobre a gravação da discussão; nula quando não definida.</summary>
+    [JsonRequired]
+    public bool? DiscussaoGravada { get; init; }
+
     /// <summary>O valor a enviar no <c>If-Match</c> ao definir os parâmetros da entrevista; <c>"0"</c> enquanto a unidade não os informou.</summary>
     public required string EtagDosParametrosDaEntrevista { get; init; }
 

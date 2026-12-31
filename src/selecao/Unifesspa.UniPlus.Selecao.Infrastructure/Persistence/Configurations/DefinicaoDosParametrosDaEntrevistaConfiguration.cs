@@ -42,6 +42,8 @@ public sealed class DefinicaoDosParametrosDaEntrevistaConfiguration : IEntityTyp
             .HasComment("Atraso tolerado da banca, em minutos, quando a unidade definiu.");
         builder.Property(definicao => definicao.AntecedenciaMinimaDeAvisoEmHoras)
             .HasComment("Antecedência mínima do aviso da entrevista, em horas inteiras, quando a unidade definiu.");
+        builder.Property(definicao => definicao.DiscussaoGravada)
+            .HasComment("Escolha da unidade sobre a gravação da discussão; sem escolha, a discussão é gravada.");
         builder.Property(definicao => definicao.DefinidaEm).HasComment("Data e hora da definição.");
     }
 

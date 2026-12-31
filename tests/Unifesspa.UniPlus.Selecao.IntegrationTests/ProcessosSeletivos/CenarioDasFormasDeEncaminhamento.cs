@@ -56,14 +56,14 @@ internal sealed class CenarioDasFormasDeEncaminhamento(CascadingFixture fixture,
     internal (Guid EtapaId, Guid BancaId) DaEtapa { get; private set; }
 
     internal static async Task<CenarioDasFormasDeEncaminhamento> CriarAsync(CascadingFixture fixture, HttpClient cliente, bool comBancaNaEtapa = false, int documentais = 2,
-        bool duasBancasDeRecurso = false)
+        bool duasBancasDeRecurso = false, Action<BancaDaEtapa>? declararNaBancaDaEtapa = null)
     {
         CenarioDasFormasDeEncaminhamento cenario = new(fixture, cliente);
         ProcessoSeletivo processo = ProcessoSeletivoPublicacaoSeeder.NovoProcessoConforme(
             $"Modo de distribuição {Guid.CreateVersion7()}", fase: FaseEmChamadas(documentais, duasBancasDeRecurso));
         if (comBancaNaEtapa)
         {
-            cenario.DaEtapa = DeclararBancaNaEtapa(processo);
+            cenario.DaEtapa = DeclararBancaNaEtapa(processo, declararNaBancaDaEtapa);
         }
 
         ProcessoSeletivoPublicacaoSeeder.Resultado publicado = await ProcessoSeletivoPublicacaoSeeder.PublicarAsync(cenario.CriarContexto, processo);
@@ -139,10 +139,11 @@ internal sealed class CenarioDasFormasDeEncaminhamento(CascadingFixture fixture,
         .AddInterceptors(
             new SoftDeleteInterceptor(TimeProvider.System, userContext: null), new AuditableInterceptor(TimeProvider.System, userContext: null)).Options);
 
-    private static (Guid EtapaId, Guid BancaId) DeclararBancaNaEtapa(ProcessoSeletivo processo)
+    private static (Guid EtapaId, Guid BancaId) DeclararBancaNaEtapa(ProcessoSeletivo processo, Action<BancaDaEtapa>? declarar)
     {
         EtapaProcesso etapa = processo.Etapas.Single();
         etapa.DefinirBancas([BancasDeTeste.DaEtapa(TipoDeBanca.Heteroidentificacao)]);
+        declarar?.Invoke(etapa.Bancas.Single());
         processo.DefinirEtapas([etapa], new([])).IsSuccess.Should().BeTrue();
         PublicoDasEtapasDeTeste.DeclararBancas(processo);
         return (etapa.Id, etapa.Bancas.Single().Id);

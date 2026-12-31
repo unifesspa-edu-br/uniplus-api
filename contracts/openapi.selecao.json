@@ -41492,6 +41492,7 @@
           "toleranciaDeAtrasoDaPessoaCandidataEmMinutos",
           "toleranciaDeAtrasoDaBancaEmMinutos",
           "antecedenciaMinimaDeAvisoEmHoras",
+          "discussaoGravada",
           "etagDosParametrosDaEntrevista",
           "listaDeConferencia",
           "etagDaListaDeConferencia",
@@ -41640,6 +41641,12 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "discussaoGravada": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           },
           "etagDosParametrosDaEntrevista": {
             "type": "string"
@@ -50098,7 +50105,8 @@
           "duracaoEmMinutos",
           "toleranciaDeAtrasoDaPessoaCandidataEmMinutos",
           "toleranciaDeAtrasoDaBancaEmMinutos",
-          "antecedenciaMinimaDeAvisoEmHoras"
+          "antecedenciaMinimaDeAvisoEmHoras",
+          "discussaoGravada"
         ],
         "type": "object",
         "properties": {
@@ -50129,6 +50137,12 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "discussaoGravada": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         }
       },
