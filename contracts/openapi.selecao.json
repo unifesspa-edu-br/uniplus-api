@@ -48382,6 +48382,49 @@
               "null",
               "string"
             ]
+          },
+          "modalidade": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ModalidadeNaAnaliseDto"
+              }
+            ]
+          },
+          "deficiencias": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/TipoDeDeficienciaNaAnaliseDto"
+            }
+          },
+          "gmail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "gmailConfirmado": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "curso": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "cidadeDoLocalDeOferta": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -66678,6 +66721,49 @@
               "null",
               "string"
             ]
+          },
+          "gmail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "gmailConfirmado": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "curso": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "cidadeDoLocalDeOferta": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "modalidade": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ModalidadeNaAnaliseDto"
+              }
+            ]
+          },
+          "deficiencias": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/TipoDeDeficienciaNaAnaliseDto"
+            }
           },
           "presenca": {
             "oneOf": [

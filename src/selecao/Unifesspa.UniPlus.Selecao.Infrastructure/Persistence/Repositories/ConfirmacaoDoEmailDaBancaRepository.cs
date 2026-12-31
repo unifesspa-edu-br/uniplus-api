@@ -10,6 +10,11 @@ using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 internal sealed class ConfirmacaoDoEmailDaBancaRepository(UniPlusDbContext contexto)
     : IConfirmacaoDoEmailDaBancaRepository
 {
+    public async Task<IReadOnlyList<ConfirmacaoDoEmailDaBanca>> ListarDasConvocacoesAsync(
+        IReadOnlyCollection<Guid> convocacoes, CancellationToken cancellationToken) =>
+        await contexto.Set<ConfirmacaoDoEmailDaBanca>().AsNoTracking()
+            .Where(c => convocacoes.Contains(c.ConvocacaoId)).ToListAsync(cancellationToken).ConfigureAwait(false);
+
     public async Task<IReadOnlyList<ConfirmacaoDoEmailDaBanca>> ListarDaConvocacaoAsync(
         Guid convocacaoId, CancellationToken cancellationToken = default) =>
         await contexto.Set<ConfirmacaoDoEmailDaBanca>()

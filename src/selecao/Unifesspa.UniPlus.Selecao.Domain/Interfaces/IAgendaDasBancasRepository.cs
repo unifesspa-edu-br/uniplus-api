@@ -70,6 +70,9 @@ public interface IAgendaDasBancasRepository
     /// <summary>Devolve as pessoas com participação vigente e seus envios; exclui participações que deixaram de valer e rascunhos.</summary>
     Task<IReadOnlyList<PessoaMarcadaNaSessao>> ListarPessoasMarcadasAsync(Guid sessaoId, CancellationToken cancellationToken);
 
+    /// <summary>Lista os envios das convocações informadas, sem rascunhos ou recursos.</summary>
+    Task<IReadOnlyList<PessoaMarcadaNaSessao>> ListarEnviosDasConvocacoesAsync(IReadOnlyCollection<Guid> convocacoes, CancellationToken cancellationToken);
+
     /// <summary>A sessão da participação, ou nula quando ela não existe. A participação não muda de sessão, por isso cabe ler antes dos bloqueios.</summary>
     Task<SessaoDaParticipacao?> ObterSessaoDaParticipacaoAsync(Guid participacaoId, CancellationToken cancellationToken);
 

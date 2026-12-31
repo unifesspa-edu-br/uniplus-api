@@ -41,7 +41,7 @@ public sealed class AgendaDasBancasController(IQueryBus queryBus, IDomainErrorMa
     /// </summary>
     [HttpGet("sessoes")]
     [EndpointName("ListarSessoesDaBanca")]
-    [ExigeAgendaDasBancas(PermissaoSelecao.SessoesDaBancaConduzir, PermissaoSelecao.SessoesDaBancaAgendar, PermissaoSelecao.SessoesDaBancaConsultar)]
+    [ExigeAgendaDasBancas(PermissaoSelecao.SessoesDaBancaConduzir, PermissaoSelecao.SessoesDaBancaAgendar, PermissaoSelecao.SessoesDaBancaConsultar, DecidirDadosSensiveis = true)]
     [VendorMediaType(Resource = "sessao-da-banca", Versions = [1])]
     [ProducesResponseType(typeof(IEnumerable<SessaoAgendadaDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
@@ -65,7 +65,7 @@ public sealed class AgendaDasBancasController(IQueryBus queryBus, IDomainErrorMa
     /// <summary>Lista as convocações encaminhadas à banca que ainda não têm sessão, por número da inscrição; só para quem pode agendar.</summary>
     [HttpGet("convocacoes-sem-sessao")]
     [EndpointName("ListarConvocacoesSemSessaoDaBanca")]
-    [ExigeAgendaDasBancas(PermissaoSelecao.SessoesDaBancaConduzir, PermissaoSelecao.SessoesDaBancaAgendar)]
+    [ExigeAgendaDasBancas(PermissaoSelecao.SessoesDaBancaConduzir, PermissaoSelecao.SessoesDaBancaAgendar, DecidirDadosSensiveis = true)]
     [VendorMediaType(Resource = "convocacao-sem-sessao-da-banca", Versions = [1])]
     [ProducesResponseType(typeof(IEnumerable<ConvocacaoSemSessaoDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]

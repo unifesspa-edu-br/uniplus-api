@@ -6,6 +6,9 @@ namespace Unifesspa.UniPlus.Ingresso.Contracts;
 /// </summary>
 public interface IConvocacaoReader
 {
+    /// <summary>As convocações identificadas, exceto as excluídas ou de chamadas excluídas.</summary>
+    Task<IReadOnlyList<ConvocacaoView>> PorIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken);
+
     /// <summary>
     /// As convocações de uma inscrição, da chamada publicada há mais tempo à mais recente. As de chamada cuja
     /// publicação ainda não chegou não aparecem.

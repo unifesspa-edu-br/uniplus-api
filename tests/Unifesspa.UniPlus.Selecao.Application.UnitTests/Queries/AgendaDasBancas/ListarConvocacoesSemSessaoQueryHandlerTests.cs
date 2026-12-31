@@ -50,6 +50,20 @@ public sealed class ListarConvocacoesSemSessaoQueryHandlerTests
 
         await _cenario.Invoking(static alvo => alvo.ListarSemSessaoAsync()).Should().ThrowAsync<RegistroDeAcessoNaoGravadoException>();
         await _cenario.Identificacao.DidNotReceiveWithAnyArgs().LerNomesAsync(default, default!, default);
+        await _cenario.Convocacoes.DidNotReceiveWithAnyArgs().PorIdsAsync(default!, default);
+    }
+
+    [Fact]
+    public async Task Handle_QuemSoConsulta_NaoLeNemDevolveOferta()
+    {
+        CenarioDasConsultasDaAgenda cenario = new(PermissaoSelecao.SessoesDaBancaConsultar);
+        cenario.MostrarSemSessao(Convocacao("2027000001"));
+
+        ConvocacaoSemSessaoDto item = (await cenario.ListarSemSessaoAsync()).Itens.Single();
+
+        item.Curso.Should().BeNull();
+        item.CidadeDoLocalDeOferta.Should().BeNull();
+        await cenario.Convocacoes.DidNotReceiveWithAnyArgs().PorIdsAsync(default!, default);
     }
 
     private static ConvocacaoSemSessao Convocacao(string numero) =>

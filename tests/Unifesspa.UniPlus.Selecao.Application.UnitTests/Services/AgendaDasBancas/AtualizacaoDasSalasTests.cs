@@ -197,8 +197,8 @@ public sealed class AtualizacaoDasSalasTests
         var trabalho = new TrabalhoNaSala(_google, _salas, _cenario.Relogio);
         var registro = new RegistroDoTrabalhoNasSalas(_gravacao, _cenario.Agenda, _cenario.Relogio);
         var convidados = new ConvidadosDasSalas(_cenario.Agenda, _designacoes,
-            _contatos, Substitute.For<ILeitorDasRespostasDasInscricoes>(),
-            Substitute.For<IConfirmacaoDoEmailDaBancaRepository>());
+            _contatos, new(_cenario.Agenda, Substitute.For<ILeitorDasRespostasDasInscricoes>(),
+            Substitute.For<IConfirmacaoDoEmailDaBancaRepository>()));
         var envio = new EnvioDosConvites(_google, convidados);
         return new AtualizacaoDasSalas(tomada, trabalho, registro, _cifrador, _logger, envio, _cenario.Relogio)
             .AtualizarAsync(new(_sessao.ProcessoSeletivoId, _sessao.BancaId, _sessao.Id), CancellationToken.None);

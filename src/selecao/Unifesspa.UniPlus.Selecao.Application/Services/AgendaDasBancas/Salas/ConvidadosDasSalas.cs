@@ -1,10 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services.AgendaDasBancas.Salas;
 
-using System.Text.Json;
-
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
-using Unifesspa.UniPlus.Regras.Formularios;
-using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -12,8 +8,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// <summary>Reúne os endereços das salas; exclui candidatos não confirmados e candidatos da discussão.</summary>
 public sealed class ConvidadosDasSalas(
     IAgendaDasBancasRepository agenda, IDesignacoesDeQuemAvaliaRepository designacoes,
-    IContatoDaPessoaNoProcessoRepository contatos, ILeitorDasRespostasDasInscricoes respostas,
-    IConfirmacaoDoEmailDaBancaRepository confirmacoes)
+    IContatoDaPessoaNoProcessoRepository contatos, GmailDasConvocacoes gmail)
 {
     internal async Task<ConvidadosDaSessao> LerAsync(SessaoAConvidar sessao, CancellationToken ct)
     {
@@ -30,21 +25,9 @@ public sealed class ConvidadosDasSalas(
     private async Task IncluirCandidatosAsync(Guid sessaoId, HashSet<string> entrevista, CancellationToken ct)
     {
         IReadOnlyList<PessoaMarcadaNaSessao> pessoas = await agenda.ListarPessoasMarcadasAsync(sessaoId, ct).ConfigureAwait(false);
-        RespostasDeEnvios[] envios = [.. pessoas.Where(static p => p.EnviosDaConvocacao.Count > 0)
-            .Select(static p => new RespostasDeEnvios(p.ConvocacaoId, p.InscricaoId, p.EnviosDaConvocacao))];
-        if (envios.Length == 0) return;
-        RespostasPedidas pedidas = new(new HashSet<string>(StringComparer.Ordinal) { EnderecoDoGmail.CodigoDoDado },
-            new Dictionary<string, IReadOnlySet<string>>(StringComparer.Ordinal));
-        IReadOnlyDictionary<Guid, RespostasLidas> lidas = await respostas.LerDosEnviosAsync(envios, pedidas, ct).ConfigureAwait(false);
-        foreach (RespostasDeEnvios envio in envios.Where(envio => lidas.ContainsKey(envio.Chave)))
-            if (Endereco(lidas[envio.Chave]) is { } endereco &&
-                new CodigosDoEmailDaConvocacao(await confirmacoes.ListarDaConvocacaoAsync(envio.Chave, ct).ConfigureAwait(false))
-                    .EstaConfirmado(endereco.Valor)) entrevista.Add(endereco.Valor);
+        IReadOnlyDictionary<Guid, GmailDaConvocacao> lidos = await gmail.LerDosEnviosAsync(pessoas, ct).ConfigureAwait(false);
+        foreach (GmailDaConvocacao endereco in lidos.Values.Where(static endereco => endereco.Confirmado)) entrevista.Add(endereco.Endereco);
     }
-
-    private static Email? Endereco(RespostasLidas lida) =>
-        lida.Formulario.Preenchimento.Respostas.TryGetValue(EnderecoDoGmail.CodigoDoDado, out JsonElement valor) &&
-        valor.ValueKind == JsonValueKind.String ? EnderecoDoGmail.Ler(valor.GetString()) : null;
 }
 
 internal sealed record SessaoAConvidar(Guid SessaoId, Guid ProcessoSeletivoId, Guid BancaId, DateTimeOffset IniciaEm);

@@ -85,13 +85,15 @@ public sealed class ConvidadosDasSalasTests
         Guid segunda = Guid.NewGuid();
         Guid inscricao = Guid.NewGuid();
         Guid outraInscricao = Guid.NewGuid();
-        _agenda.ListarPessoasMarcadasAsync(default, default).ReturnsForAnyArgs([
+        PessoaMarcadaNaSessao[] pessoas = [
             new PessoaMarcadaNaSessao(inscricao, primeira, new HashSet<Guid> { Guid.NewGuid() }),
-            new PessoaMarcadaNaSessao(outraInscricao, segunda, new HashSet<Guid> { Guid.NewGuid() })]);
+            new PessoaMarcadaNaSessao(outraInscricao, segunda, new HashSet<Guid> { Guid.NewGuid() })];
+        _agenda.ListarPessoasMarcadasAsync(default, default).ReturnsForAnyArgs(pessoas);
+        _agenda.ListarEnviosDasConvocacoesAsync(default!, default).ReturnsForAnyArgs(pessoas);
         _respostas.LerDosEnviosAsync(default!, default!, default).ReturnsForAnyArgs(new Dictionary<Guid, RespostasLidas>
         { [primeira] = Resposta(inscricao, "candidata@gmail.com"), [segunda] = Resposta(outraInscricao, "outra@gmail.com") });
-        _confirmacoes.ListarDaConvocacaoAsync(primeira, default).Returns([Confirmacao(inscricao, primeira, true, true)]);
-        _confirmacoes.ListarDaConvocacaoAsync(segunda, default).Returns([Confirmacao(outraInscricao, segunda, true, false)]);
+        _confirmacoes.ListarDasConvocacoesAsync(default!, default).ReturnsForAnyArgs(
+            [Confirmacao(inscricao, primeira, true, true), Confirmacao(outraInscricao, segunda, true, false)]);
         ConvidadosDaSessao resultado = await LerAsync();
         resultado.DaEntrevista.Should().BeEquivalentTo("candidata@gmail.com", "outra@gmail.com");
         resultado.DaDiscussao.Should().BeEmpty();
@@ -114,7 +116,7 @@ public sealed class ConvidadosDasSalasTests
         Guid inscricao = Guid.NewGuid();
         Guid convocacao = Guid.NewGuid();
         PrepararResposta(inscricao, convocacao);
-        _confirmacoes.ListarDaConvocacaoAsync(convocacao, default).ReturnsForAnyArgs(
+        _confirmacoes.ListarDasConvocacoesAsync(default!, default).ReturnsForAnyArgs(
             [Confirmacao(inscricao, convocacao, confirmado, mesmoEndereco)]);
         ConvidadosDaSessao resultado = await LerAsync();
         resultado.DaEntrevista.Contains("candidata@gmail.com", StringComparer.OrdinalIgnoreCase)
@@ -126,11 +128,13 @@ public sealed class ConvidadosDasSalasTests
     {
         _agenda.ListarPessoasMarcadasAsync(default, default).ReturnsForAnyArgs(
             [new PessoaMarcadaNaSessao(inscricao, convocacao, new HashSet<Guid> { Guid.NewGuid() })]);
+        _agenda.ListarEnviosDasConvocacoesAsync(default!, default).ReturnsForAnyArgs(
+            [new PessoaMarcadaNaSessao(inscricao, convocacao, new HashSet<Guid> { Guid.NewGuid() })]);
         _respostas.LerDosEnviosAsync(default!, default!, default).ReturnsForAnyArgs(
             new Dictionary<Guid, RespostasLidas> { [convocacao] = Resposta(inscricao, "candidata@gmail.com") });
     }
 
-    private static RespostasLidas Resposta(Guid inscricao, string endereco)
+    internal static RespostasLidas Resposta(Guid inscricao, string endereco)
     {
         Dictionary<string, JsonElement> dados = new(StringComparer.Ordinal)
         { [EnderecoDoGmail.CodigoDoDado] = JsonSerializer.SerializeToElement(endereco) };
@@ -141,7 +145,7 @@ public sealed class ConvidadosDasSalasTests
         return new(inscricao, 1, formulario);
     }
 
-    private static ConfirmacaoDoEmailDaBanca Confirmacao(Guid inscricao, Guid convocacao, bool confirmado, bool mesmoEndereco)
+    internal static ConfirmacaoDoEmailDaBanca Confirmacao(Guid inscricao, Guid convocacao, bool confirmado, bool mesmoEndereco)
     {
         byte[] resumo = [1, 2, 3];
         ConfirmacaoDoEmailDaBanca pedido = ConfirmacaoDoEmailDaBanca.Pedir(Guid.NewGuid(),
@@ -168,5 +172,5 @@ public sealed class ConvidadosDasSalasTests
     }
 
     private Task<ConvidadosDaSessao> LerAsync() =>
-        new ConvidadosDasSalas(_agenda, _designacoes, _contatos, _respostas, _confirmacoes).LerAsync(_sessao, CancellationToken.None);
+        new ConvidadosDasSalas(_agenda, _designacoes, _contatos, new(_agenda, _respostas, _confirmacoes)).LerAsync(_sessao, CancellationToken.None);
 }

@@ -17,6 +17,8 @@ internal sealed record PessoasDaPagina(
     IReadOnlyDictionary<Guid, string> Nomes, IReadOnlyDictionary<Guid, string> Numeros,
     PresencasDaPagina? Presencas, IReadOnlyDictionary<Guid, SituacaoParaRemarcar>? ParaRemarcar)
 {
+    internal IReadOnlyDictionary<Guid, DadosDaOfertaNaAgenda> Ofertas { get; init; } = new Dictionary<Guid, DadosDaOfertaNaAgenda>();
+    internal IReadOnlyDictionary<Guid, GmailDaConvocacao> Gmails { get; init; } = new Dictionary<Guid, GmailDaConvocacao>();
     public override string ToString() => nameof(PessoasDaPagina);
 }
 
@@ -26,28 +28,45 @@ internal sealed record PessoasDaPagina(
 /// </summary>
 /// <remarks>Sem o registro gravado, nada é lido nem entregue (ADR-0153).</remarks>
 public sealed class LeituraDasPessoasDaPagina(IVerificadorDeAcesso verificador, AcessoAsInscricoesExibidas exibidas,
-    IIdentificacaoDasInscricoes identificacao, PresencasParaQuemConduz presencas, IAgendaDasBancasReader reader)
+    IIdentificacaoDasInscricoes identificacao, PresencasParaQuemConduz presencas, IAgendaDasBancasReader reader, OfertasNaAgenda ofertas,
+    GmailDasConvocacoes gmail)
 {
     internal async Task<PessoasDaPagina> RegistrarELerAsync(AcessoAAgendaDasBancas acesso, Guid processoId, IReadOnlyList<SessaoNaAgenda> sessoes,
         DateTimeOffset agora, CancellationToken cancellationToken)
     {
         ParticipacaoNaSessao[] vigentes = [.. sessoes.SelectMany(static item => item.Vigentes)];
         Guid[] inscricoes = [.. vigentes.Select(static vigente => vigente.InscricaoId).Distinct()];
-        DecisaoPermitida? daPresenca = await DecidirAsync(acesso, processoId, PermissaoSelecao.SessoesDaBancaRegistrarPresenca, cancellationToken).ConfigureAwait(false);
-
-        // Um registro por inscrição, pela decisão do dado mais protegido que a linha mostra: a presença é dado sensível, e o nome, identificador.
-        await exibidas.RegistrarAsync(daPresenca ?? acesso.Decisao, inscricoes, cancellationToken).ConfigureAwait(false);
-        return new(
+        DecisaoPermitida? daPresenca = await RegistrarAcessoAsync(acesso, processoId, inscricoes, cancellationToken).ConfigureAwait(false);
+        return new PessoasDaPagina(
             await NomesAsync(processoId, inscricoes, cancellationToken).ConfigureAwait(false),
             await reader.LerNumerosAsync(inscricoes, cancellationToken).ConfigureAwait(false),
             daPresenca is null ? null : await presencas.LerAsync(acesso, processoId, sessoes, agora, cancellationToken).ConfigureAwait(false),
-            acesso.PodeAgendar ? await ParaRemarcarAsync(vigentes, cancellationToken).ConfigureAwait(false) : null);
+            acesso.PodeAgendar ? await ParaRemarcarAsync(vigentes, cancellationToken).ConfigureAwait(false) : null)
+        {
+            Ofertas = await OfertasAsync(acesso, processoId, vigentes, cancellationToken).ConfigureAwait(false),
+            Gmails = await GmailsAsync(acesso, vigentes, cancellationToken).ConfigureAwait(false),
+        };
     }
 
-    private async Task<DecisaoPermitida?> DecidirAsync(
-        AcessoAAgendaDasBancas acesso, Guid processoId, PermissaoSelecao permissao, CancellationToken cancellationToken) =>
-        await PermissaoNaBanca.AvaliarAsync(verificador, acesso.Ato, processoId, permissao.Requisito, cancellationToken).ConfigureAwait(false)
-            as DecisaoPermitida;
+    private async Task<IReadOnlyDictionary<Guid, DadosDaOfertaNaAgenda>> OfertasAsync(
+        AcessoAAgendaDasBancas acesso, Guid processoId, ParticipacaoNaSessao[] vigentes, CancellationToken ct) =>
+        acesso.PodeAgendar ? await ofertas.LerAsync(processoId, [.. vigentes.Select(static p => p.ConvocacaoId).Distinct()],
+            acesso.PodeVerDadosSensiveis, ct).ConfigureAwait(false) : new Dictionary<Guid, DadosDaOfertaNaAgenda>();
+
+    private async Task<IReadOnlyDictionary<Guid, GmailDaConvocacao>> GmailsAsync(
+        AcessoAAgendaDasBancas acesso, ParticipacaoNaSessao[] vigentes, CancellationToken ct) =>
+        acesso.PodeAgendar ? await gmail.LerAsync([.. vigentes.Select(static p => p.ConvocacaoId).Distinct()], ct).ConfigureAwait(false)
+            : new Dictionary<Guid, GmailDaConvocacao>();
+
+    private async Task<DecisaoPermitida?> RegistrarAcessoAsync(
+        AcessoAAgendaDasBancas acesso, Guid processoId, Guid[] inscricoes, CancellationToken ct)
+    {
+        DecisaoPermitida? presenca = await PermissaoNaBanca.AvaliarAsync(verificador, acesso.Ato, processoId,
+            PermissaoSelecao.SessoesDaBancaRegistrarPresenca.Requisito, ct).ConfigureAwait(false) as DecisaoPermitida;
+        // A presença é dado sensível; o nome é identificador. Registra-se a decisão da classe mais protegida.
+        await exibidas.RegistrarAsync(presenca ?? acesso.DecisaoParaRegistro, inscricoes, ct).ConfigureAwait(false);
+        return presenca;
+    }
 
     private async Task<IReadOnlyDictionary<Guid, string>> NomesAsync(
         Guid processoId, Guid[] inscricoes, CancellationToken cancellationToken) =>

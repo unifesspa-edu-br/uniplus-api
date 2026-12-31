@@ -18,7 +18,7 @@ public sealed class NomesNaAgenda(AcessoAsInscricoesExibidas exibidas, IIdentifi
             return new Dictionary<Guid, string>();
         }
 
-        await exibidas.RegistrarAsync(acesso.Decisao, inscricaoIds, cancellationToken).ConfigureAwait(false);
+        await exibidas.RegistrarAsync(acesso.DecisaoParaRegistro, inscricaoIds, cancellationToken).ConfigureAwait(false);
         return await identificacao.LerNomesAsync(processoId, inscricaoIds, cancellationToken).ConfigureAwait(false);
     }
 }

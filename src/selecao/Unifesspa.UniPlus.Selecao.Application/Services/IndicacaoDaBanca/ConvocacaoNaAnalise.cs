@@ -4,6 +4,7 @@ using Unifesspa.UniPlus.Ingresso.Contracts;
 using Unifesspa.UniPlus.Kernel.Domain.OfertasDeCurso;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.IndicacaoDaBanca;
+using Unifesspa.UniPlus.Selecao.Application.Services;
 
 /// <summary>Uma pessoa convocada numa chamada cuja versão do edital tem a análise.</summary>
 internal sealed record ConvocadoDaChamada(ConvocacaoView Convocacao, AnaliseNaChamada DaChamada)
@@ -11,8 +12,7 @@ internal sealed record ConvocadoDaChamada(ConvocacaoView Convocacao, AnaliseNaCh
     internal string Modalidade => Convocacao.GrupoDeVagasDeOrigem.ModalidadeCodigo;
 
     /// <summary>A oferta de curso da convocação, como a versão da chamada a copiou.</summary>
-    internal CopiaDaOfertaDeCurso Oferta => DaChamada.Versao.Configuracao.Vagas.DistribuicaoVagas
-        .First(distribuicao => distribuicao.OfertaCursoOrigemId == Convocacao.GrupoDeVagasDeOrigem.OfertaCursoId).OfertaCurso!;
+    internal CopiaDaOfertaDeCurso Oferta => OfertaDaConvocacao.Obter(DaChamada.Versao, Convocacao);
 
     // Dado protegido: não sai na impressão padrão.
     public override string ToString() => nameof(ConvocadoDaChamada);

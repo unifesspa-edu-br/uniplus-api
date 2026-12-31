@@ -47,14 +47,30 @@ public sealed class NomeNaAgendaEndpointTests(CascadingFixture fixture, ApisDaAg
     {
         await using AgendaPelaRotaDeTeste agenda = await CriarAsync(apis, fixture);
         await agenda.ConcederAsync(PermissaoSelecao.SessoesDaBancaAgendar);
-        await AgendarPessoaComNomeAsync(agenda, prefereONomeSocial: true);
-        await NovaPessoaComNomeAsync(agenda, prefereONomeSocial: true);
+        await PrepararPessoasComOfertaAsync(agenda);
 
-        string sessoes = (await agenda.CorpoAsync(Sessoes, "sessao-da-banca")).GetRawText();
-        string semSessao = (await agenda.CorpoAsync(SemSessao, "convocacao-sem-sessao-da-banca")).GetRawText();
+        JsonElement sessoes = await agenda.CorpoAsync(Sessoes, "sessao-da-banca");
+        JsonElement semSessaoLista = await agenda.CorpoAsync(SemSessao, "convocacao-sem-sessao-da-banca");
 
-        sessoes.Should().Contain(NomeSocial);
-        semSessao.Should().Contain(NomeSocial);
+        sessoes.GetRawText().Should().Contain(NomeSocial);
+        semSessaoLista.GetRawText().Should().Contain(NomeSocial);
+        ConferirOferta(sessoes[0].GetProperty("participantes")[0]);
+        ConferirOferta(semSessaoLista[0]);
+    }
+
+    private static async Task PrepararPessoasComOfertaAsync(AgendaPelaRotaDeTeste agenda)
+    {
+        (ConvocacaoDaChamada agendada, Guid chamadaId) = await agenda.NovaConvocacaoComChamadaAsync(2);
+        await IncluirNomeDaPessoaAsync(agenda, agendada, prefereONomeSocial: true);
+        await agenda.AgendarAsync(agendada.Id, chamadaId: chamadaId);
+        (ConvocacaoDaChamada semSessao, _) = await agenda.NovaConvocacaoComChamadaAsync(3);
+        await IncluirNomeDaPessoaAsync(agenda, semSessao, prefereONomeSocial: true);
+    }
+
+    private static void ConferirOferta(JsonElement pessoa)
+    {
+        pessoa.GetProperty("curso").GetString().Should().NotBeNullOrWhiteSpace();
+        pessoa.GetProperty("cidadeDoLocalDeOferta").GetString().Should().NotBeNullOrWhiteSpace();
     }
 
     [Fact(DisplayName = "Quem agenda pela unidade e está designado recebe o nome e as ações, com o acesso registrado pela permissão de agendar")]
@@ -86,6 +102,12 @@ public sealed class NomeNaAgendaEndpointTests(CascadingFixture fixture, ApisDaAg
     private static async Task<ConvocacaoDaChamada> NovaPessoaComNomeAsync(AgendaPelaRotaDeTeste agenda, bool prefereONomeSocial)
     {
         ConvocacaoDaChamada convocacao = await agenda.NovaConvocacaoAsync();
+        await IncluirNomeDaPessoaAsync(agenda, convocacao, prefereONomeSocial);
+        return convocacao;
+    }
+
+    private static async Task IncluirNomeDaPessoaAsync(AgendaPelaRotaDeTeste agenda, ConvocacaoDaChamada convocacao, bool prefereONomeSocial)
+    {
         Guid preenchimento = IncluirPreenchimento(agenda, convocacao.InscricaoId);
         await IncluirNomeAsync(agenda, Resposta(convocacao, preenchimento, "NOME", TipoDoValorDeResposta.Texto), NomeCivil);
         await IncluirNomeAsync(agenda, Resposta(convocacao, preenchimento, "NOME_SOCIAL", TipoDoValorDeResposta.Texto), NomeSocial);
@@ -93,7 +115,6 @@ public sealed class NomeNaAgendaEndpointTests(CascadingFixture fixture, ApisDaAg
         preferencia.ValorSimOuNao = prefereONomeSocial;
         agenda.Cenario.Contexto.RespostasDaInscricao.Add(preferencia);
         await agenda.Cenario.Contexto.SaveChangesAsync();
-        return convocacao;
     }
 
     private static Guid IncluirPreenchimento(AgendaPelaRotaDeTeste agenda, Guid inscricaoId)

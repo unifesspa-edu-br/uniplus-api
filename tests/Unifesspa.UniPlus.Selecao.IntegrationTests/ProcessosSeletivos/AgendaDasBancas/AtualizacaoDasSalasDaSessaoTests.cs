@@ -63,7 +63,7 @@ public sealed class AtualizacaoDasSalasDaSessaoTests(SalasDaSessaoFixture fixtur
         await agenda.Cenario.Contexto.SaveChangesAsync();
     }
 
-    private static void RegistrarGmail(AgendaPelaRotaDeTeste agenda, ConvocacaoDaChamada convocacao)
+    internal static void RegistrarGmail(AgendaPelaRotaDeTeste agenda, ConvocacaoDaChamada convocacao)
     {
         PreenchimentoDoFormularioRecord envio = EnvioDaConvocacao(agenda, convocacao);
         byte[] resumo = [1, 2, 3];

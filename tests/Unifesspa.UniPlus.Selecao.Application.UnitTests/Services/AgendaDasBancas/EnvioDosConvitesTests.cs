@@ -62,5 +62,6 @@ public sealed class EnvioDosConvitesTests
 
     private EnvioDosConvites Servico() => new(_google, new ConvidadosDasSalas(
         Substitute.For<IAgendaDasBancasRepository>(), _designacoes, Substitute.For<IContatoDaPessoaNoProcessoRepository>(),
-        Substitute.For<ILeitorDasRespostasDasInscricoes>(), Substitute.For<IConfirmacaoDoEmailDaBancaRepository>()));
+        new(Substitute.For<IAgendaDasBancasRepository>(), Substitute.For<ILeitorDasRespostasDasInscricoes>(),
+            Substitute.For<IConfirmacaoDoEmailDaBancaRepository>())));
 }
