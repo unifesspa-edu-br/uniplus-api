@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.DTOs.AgendaDasBancas;
 using System.Text.Json.Serialization;
 
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
+using Unifesspa.UniPlus.Selecao.Domain.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 
 /// <summary>Uma sessão que a banca marcou com pessoas convocadas de uma chamada.</summary>
@@ -37,6 +38,14 @@ public sealed record SessaoAgendadaDto
     /// <summary>Se o link da sala em que só a banca se reúne já foi informado; só vem na videoconferência.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public bool? LinkDaDiscussaoInformado { get; init; }
+
+    /// <summary>A situação da sala da entrevista; só vem na videoconferência com salas registradas e integração ligada.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public CodigoComRotulo<SituacaoDaSala>? SalaDaEntrevista { get; init; }
+
+    /// <summary>A situação da sala em que só a banca se reúne; só vem na videoconferência com salas registradas e integração ligada.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public CodigoComRotulo<SituacaoDaSala>? SalaDaDiscussao { get; init; }
 
     /// <summary>Se a sessão ficou antes do primeiro dia permitido, porque o envio dos documentos foi prorrogado depois de ela ser marcada.</summary>
     public required bool PrecisaRemarcar { get; init; }

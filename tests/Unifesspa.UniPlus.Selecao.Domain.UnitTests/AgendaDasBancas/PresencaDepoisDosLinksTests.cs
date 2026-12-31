@@ -89,7 +89,7 @@ public sealed class PresencaDepoisDosLinksTests
 
     private void Informar(LinksPedidos pedidos, LinksAbertos anteriores, DateTimeOffset instante)
     {
-        LinksConferidos conferidos = _presencas.Sessao.ConferirLinks(pedidos, anteriores, instante).Value!;
+        LinksConferidos conferidos = _presencas.Sessao.ConferirLinks(pedidos, anteriores, instante, false).Value!;
         _presencas.Sessao.InformarLinks(conferidos, Cifrado(conferidos.Entrevista), Cifrado(conferidos.Discussao), Autor, []);
     }
 

@@ -24,6 +24,9 @@ internal sealed record LeiturasDaPagina
     /// <summary>Se o acesso foi dado pela condução da banca.</summary>
     public required bool PelaConducao { get; init; }
 
+    /// <summary>Se a integração que cria as salas está ligada.</summary>
+    public required bool IntegracaoLigada { get; init; }
+
     internal static SessaoMarcada Marcada(SessaoAgendada sessao) => new(sessao.BancaId, sessao.AgendadaEm);
 
     // A impressão padrão do registro não mostra os nomes nem as presenças.

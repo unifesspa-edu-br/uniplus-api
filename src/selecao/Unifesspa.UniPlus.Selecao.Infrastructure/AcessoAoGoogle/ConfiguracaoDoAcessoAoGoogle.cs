@@ -4,8 +4,10 @@ using System.Text.RegularExpressions;
 
 using Microsoft.Extensions.Configuration;
 
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
+
 /// <summary>Configuração lida na subida. Erros desabilitam o acesso e são registrados pelo nome da opção.</summary>
-internal sealed partial class ConfiguracaoDoAcessoAoGoogle
+internal sealed partial class ConfiguracaoDoAcessoAoGoogle : IIntegracaoDasSalas
 {
     public ConfiguracaoDoAcessoAoGoogle(IConfiguration configuracao)
     {
@@ -21,6 +23,8 @@ internal sealed partial class ConfiguracaoDoAcessoAoGoogle
     public GoogleWorkspaceOptions Opcoes { get; }
 
     public SituacaoDaIntegracaoComOGoogle Situacao { get; }
+
+    public bool Ligada => Situacao == SituacaoDaIntegracaoComOGoogle.Ligada;
 
     public IReadOnlyList<string> OpcoesNaoInformadas { get; }
 

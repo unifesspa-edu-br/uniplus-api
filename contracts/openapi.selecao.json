@@ -73462,6 +73462,26 @@
               "boolean"
             ]
           },
+          "salaDaEntrevista": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SituacaoDaSala"
+              }
+            ]
+          },
+          "salaDaDiscussao": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SituacaoDaSala"
+              }
+            ]
+          },
           "precisaRemarcar": {
             "type": "boolean"
           },
@@ -74017,6 +74037,35 @@
         ],
         "type": "string",
         "description": "- \u0060PRESENTE\u0060: Presente \u2014 O candidato fez a prova da \u00E1rea.\n- \u0060AUSENTE\u0060: Ausente \u2014 O candidato faltou \u00E0 prova da \u00E1rea."
+      },
+      "SituacaoDaSala": {
+        "required": [
+          "codigo",
+          "rotulo"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "$ref": "#/components/schemas/SituacaoDaSalaCodigo"
+          },
+          "rotulo": {
+            "type": "string"
+          }
+        }
+      },
+      "SituacaoDaSalaCodigo": {
+        "enum": [
+          "POR_CRIAR",
+          "AGUARDANDO_CONFERENCIA",
+          "CONFIGURANDO",
+          "PRONTA",
+          "NAO_CRIADA",
+          "POR_CANCELAR",
+          "CANCELADA",
+          "LINK_INFORMADO"
+        ],
+        "type": "string",
+        "description": "- \u0060POR_CRIAR\u0060: Sala por criar\n- \u0060AGUARDANDO_CONFERENCIA\u0060: Aguardando o link da sala\n- \u0060CONFIGURANDO\u0060: Sala em configura\u00E7\u00E3o\n- \u0060PRONTA\u0060: Sala pronta\n- \u0060NAO_CRIADA\u0060: Sala n\u00E3o criada\n- \u0060POR_CANCELAR\u0060: Sala por cancelar\n- \u0060CANCELADA\u0060: Sala cancelada\n- \u0060LINK_INFORMADO\u0060: Link informado \u00E0 m\u00E3o"
       },
       "SituacaoDasModalidades": {
         "required": [

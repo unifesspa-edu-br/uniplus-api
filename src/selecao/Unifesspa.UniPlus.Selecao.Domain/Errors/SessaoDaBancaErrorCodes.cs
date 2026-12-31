@@ -45,6 +45,9 @@ public static class SessaoDaBancaErrorCodes
     /// <summary>O link da entrevista e o da discussão levam à mesma sala.</summary>
     public const string LinksDaMesmaSala = "uniplus.selecao.sessao_da_banca.links_da_mesma_sala";
 
+    /// <summary>A sala ainda não admite link de reserva.</summary>
+    public const string SalaAindaEmCriacao = "uniplus.selecao.sessao_da_banca.sala_ainda_em_criacao";
+
     /// <summary>A sessão ainda não começou, e não há presença nem falta a registrar.</summary>
     public const string AindaNaoComecou = "uniplus.selecao.sessao_da_banca.ainda_nao_comecou";
 

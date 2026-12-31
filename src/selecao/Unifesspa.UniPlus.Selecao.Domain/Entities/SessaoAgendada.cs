@@ -221,24 +221,27 @@ public sealed class SessaoAgendada : EntityBase
     }
 
     /// <summary>
-    /// Quais links das salas não podem ser informados, a qualquer momento da sessão. Na videoconferência, os dois são aceitos, porque
-    /// ainda não há criação automática de salas; a sessão presencial não tem sala.
+    /// Quais links das salas não podem ser informados, conforme a forma da sessão e a situação de cada sala.
     /// </summary>
-    public RecusasDosLinks RecusasParaInformarLinks()
+    public RecusasDosLinks RecusasParaInformarLinks(bool integracaoLigada)
     {
-        DomainError? recusa = Forma == FormaDaSessao.Videoconferencia ? null : SessaoDaBancaErrors.LinkNaSessaoPresencial();
-        return new(recusa, recusa);
+        if (Forma != FormaDaSessao.Videoconferencia)
+            return new(SessaoDaBancaErrors.LinkNaSessaoPresencial(), SessaoDaBancaErrors.LinkNaSessaoPresencial());
+        return new(RecusaDaSala(Salas?.Entrevista, integracaoLigada), RecusaDaSala(Salas?.Discussao, integracaoLigada));
     }
+
+    private static DomainError? RecusaDaSala(SalaDaSessao? sala, bool integracaoLigada) =>
+        sala is null || sala.AceitaLinkInformado(integracaoLigada) ? null : SessaoDaBancaErrors.SalaAindaEmCriacao();
 
     /// <summary>Confere os links informados à mão.</summary>
     /// <param name="pedidos">Os links do pedido; o que ele não envia fica como está.</param>
     /// <param name="gravados">Os links que a sessão já tem, em claro.</param>
     /// <param name="agora">O instante lido depois da última trava.</param>
-    public Result<LinksConferidos> ConferirLinks(LinksPedidos pedidos, LinksAbertos gravados, DateTimeOffset agora)
+    public Result<LinksConferidos> ConferirLinks(LinksPedidos pedidos, LinksAbertos gravados, DateTimeOffset agora, bool integracaoLigada)
     {
         ArgumentNullException.ThrowIfNull(pedidos);
         ArgumentNullException.ThrowIfNull(gravados);
-        Result<LinksAbertos> mudam = ConferenciaDosLinks.Conferir(RecusasParaInformarLinks(), pedidos, gravados);
+        Result<LinksAbertos> mudam = ConferenciaDosLinks.Conferir(RecusasParaInformarLinks(integracaoLigada), pedidos, gravados);
         return mudam.IsSuccess
             ? Result<LinksConferidos>.Success(new(this, mudam.Value!,
                 trocaOLinkDaEntrevista: gravados.Entrevista is not null && mudam.Value!.Entrevista is not null, EmUtc(agora)))
@@ -265,6 +268,7 @@ public sealed class SessaoAgendada : EntityBase
         AlteracaoDaSessao alteracao = AlteracaoDaSessao.Registrar(this, autor, conferidos.Instante);
         LinkDaEntrevista = entrevista ?? LinkDaEntrevista;
         LinkDaDiscussao = discussao ?? LinkDaDiscussao;
+        Salas?.InformarLinks(conferidos.Entrevista is not null, conferidos.Discussao is not null);
         NumeroDaUltimaAlteracao = alteracao.Numero;
         NumeroDoAviso += conferidos.TrocaOLinkDaEntrevista ? 1 : 0;
         VersaoDaSessao++;

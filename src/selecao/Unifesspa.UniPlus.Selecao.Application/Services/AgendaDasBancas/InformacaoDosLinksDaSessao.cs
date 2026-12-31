@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services.AgendaDasBancas;
 
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Commands.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
@@ -17,7 +18,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </summary>
 public sealed class InformacaoDosLinksDaSessao(
     SessaoParaAlterar sessoes, AberturaDosLinksDaSessao abertura, ICifradorDeLinkDaSala cifrador, IAgendaDasBancasRepository agenda,
-    GravacaoDaAgenda gravacao)
+    GravacaoDaAgenda gravacao, IIntegracaoDasSalas integracao)
 {
     internal async Task<(Result<SessaoDaBancaGravadaDto> Resposta, IEnumerable<object> Mensagens)> InformarAsync(
         InformarLinksDaSessaoCommand command, PessoaDaBanca autora, DateTimeOffset instante, CancellationToken cancellationToken)
@@ -29,7 +30,7 @@ public sealed class InformacaoDosLinksDaSessao(
         }
 
         LinksAbertos gravados = await AbrirGravadosAsync(command.Sessao.Acesso, sessao, cancellationToken).ConfigureAwait(false);
-        Result<LinksConferidos> conferidos = sessao.ConferirLinks(command.Links, gravados, instante);
+        Result<LinksConferidos> conferidos = sessao.ConferirLinks(command.Links, gravados, instante, integracao.Ligada);
         return conferidos.IsSuccess
             ? await GravarAsync(sessao, conferidos.Value!, autora, cancellationToken).ConfigureAwait(false)
             : (Result<SessaoDaBancaGravadaDto>.ValidationFailure(conferidos.Errors), []);
@@ -43,7 +44,9 @@ public sealed class InformacaoDosLinksDaSessao(
         IReadOnlyList<Guid> vigentes = conferidos.TrocaOLinkDaEntrevista
             ? await agenda.ListarParticipacoesVigentesAsync(sessao.Id, cancellationToken).ConfigureAwait(false) : [];
         agenda.Adicionar(sessao.InformarLinks(conferidos, entrevista, discussao, autora, vigentes));
-        return await gravacao.GravarComAvisosAsync(sessao, SessaoDaBancaErrors.PrecondicaoFalhou(), cancellationToken).ConfigureAwait(false);
+        object[] mensagens = sessao.Salas is { } salas && (salas.Entrevista.TemEventoALimpar || salas.Discussao.TemEventoALimpar)
+            ? [new AtualizarSalasDaSessao(sessao.ProcessoSeletivoId, sessao.BancaId, sessao.Id)] : [];
+        return await gravacao.GravarComAvisosAsync(sessao, SessaoDaBancaErrors.PrecondicaoFalhou(), cancellationToken, mensagens).ConfigureAwait(false);
     }
 
     // Sem link gravado não há o que decifrar, e nada se registra além do acesso da rota.

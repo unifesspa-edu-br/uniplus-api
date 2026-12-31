@@ -79,7 +79,7 @@ public sealed class AvisosDaSessaoTests
 
     private static void Informar(SessaoAgendada sessao, string? entrevista, string? discussao, string? anterior, IReadOnlyCollection<Guid> vigentes)
     {
-        LinksConferidos conferidos = sessao.ConferirLinks(new(entrevista, discussao), new(LinkDaSala.Ler(anterior), null), Agora).Value!;
+        LinksConferidos conferidos = sessao.ConferirLinks(new(entrevista, discussao), new(LinkDaSala.Ler(anterior), null), Agora, false).Value!;
         LinkDaSalaCifrado? cifrada = conferidos.Entrevista is { } link ? LinkDaSalaCifrado.Reidratar(link.ParaBytes()) : null;
         LinkDaSalaCifrado? cifradaDiscussao = conferidos.Discussao is { } sala ? LinkDaSalaCifrado.Reidratar(sala.ParaBytes()) : null;
         sessao.InformarLinks(conferidos, cifrada, cifradaDiscussao, Autor, vigentes);

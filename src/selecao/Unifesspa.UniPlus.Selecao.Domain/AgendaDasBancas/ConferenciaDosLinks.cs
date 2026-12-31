@@ -5,8 +5,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
-/// A ordem das conferências de informar os links. Os dois campos são conferidos e somam as recusas. Com um campo recusado, as salas não
-/// são comparadas, porque a comparação precisa dele.
+/// Confere a situação e o formato dos links e compara as salas quando os dois links estão disponíveis.
 /// </summary>
 internal static class ConferenciaDosLinks
 {
@@ -16,32 +15,31 @@ internal static class ConferenciaDosLinks
     /// <returns>Os links que mudam, com nulo no que fica como está.</returns>
     internal static Result<LinksAbertos> Conferir(RecusasDosLinks naoPodemSerInformados, LinksPedidos pedidos, LinksAbertos gravados)
     {
-        (LinkDaSala? Link, FieldError? Recusa) entrevista = Ler("linkDaEntrevista", pedidos.Entrevista, naoPodemSerInformados.Entrevista);
-        (LinkDaSala? Link, FieldError? Recusa) discussao = Ler("linkDaDiscussao", pedidos.Discussao, naoPodemSerInformados.Discussao);
-        FieldError[] dosCampos = [.. new[] { entrevista.Recusa, discussao.Recusa }.OfType<FieldError>()];
-        return dosCampos.Length > 0
-            ? Result<LinksAbertos>.ValidationFailure(dosCampos)
-            : DasSalas(new(entrevista.Link, discussao.Link), gravados);
+        LinkDaSala? entrevista = LinkDaSala.Ler(pedidos.Entrevista);
+        LinkDaSala? discussao = LinkDaSala.Ler(pedidos.Discussao);
+        List<FieldError> recusas = [];
+        AcrescentarSituacao(recusas, "linkDaEntrevista", pedidos.Entrevista, naoPodemSerInformados.Entrevista);
+        AcrescentarSituacao(recusas, "linkDaDiscussao", pedidos.Discussao, naoPodemSerInformados.Discussao);
+        AcrescentarFormato(recusas, "linkDaEntrevista", pedidos.Entrevista, entrevista);
+        AcrescentarFormato(recusas, "linkDaDiscussao", pedidos.Discussao, discussao);
+        LinkDaSala? compararEntrevista = pedidos.Entrevista is null ? gravados.Entrevista : entrevista;
+        LinkDaSala? compararDiscussao = pedidos.Discussao is null ? gravados.Discussao : discussao;
+        if (NaMesmaSala(compararEntrevista, compararDiscussao)) recusas.Add(new(null, SessaoDaBancaErrors.LinksDaMesmaSala()));
+        return recusas.Count > 0 ? Result<LinksAbertos>.ValidationFailure(recusas) : DasSalas(new(entrevista, discussao), gravados);
     }
 
-    private static (LinkDaSala? Link, FieldError? Recusa) Ler(string campo, string? texto, DomainError? naoPodeSerInformado)
+    private static void AcrescentarSituacao(List<FieldError> recusas, string campo, string? texto, DomainError? recusa)
     {
-        if (texto is null)
-        {
-            return (null, null);
-        }
+        if (texto is not null && recusa is not null) recusas.Add(new(campo, recusa));
+    }
 
-        LinkDaSala? link = naoPodeSerInformado is null ? LinkDaSala.Ler(texto) : null;
-        return link is null ? (null, new(campo, naoPodeSerInformado ?? SessaoDaBancaErrors.LinkInvalido())) : (link, null);
+    private static void AcrescentarFormato(List<FieldError> recusas, string campo, string? texto, LinkDaSala? link)
+    {
+        if (texto is not null && link is null) recusas.Add(new(campo, SessaoDaBancaErrors.LinkInvalido()));
     }
 
     private static Result<LinksAbertos> DasSalas(LinksAbertos informados, LinksAbertos gravados)
     {
-        if (NaMesmaSala(informados.Entrevista ?? gravados.Entrevista, informados.Discussao ?? gravados.Discussao))
-        {
-            return Result<LinksAbertos>.Failure(SessaoDaBancaErrors.LinksDaMesmaSala());
-        }
-
         LinksAbertos mudam = new(SeMuda(informados.Entrevista, gravados.Entrevista), SeMuda(informados.Discussao, gravados.Discussao));
         return mudam is { Entrevista: null, Discussao: null }
             ? Result<LinksAbertos>.Failure(SessaoDaBancaErrors.SemAlteracao())
