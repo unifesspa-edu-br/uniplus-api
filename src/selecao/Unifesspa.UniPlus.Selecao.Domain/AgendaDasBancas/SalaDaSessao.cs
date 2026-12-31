@@ -16,6 +16,7 @@ public sealed class SalaDaSessao
     public int Tentativas { get; private set; }
     public DateTimeOffset? ProximaTentativaEm { get; private set; }
     public bool TemEventoALimpar => Situacao == SituacaoDaSala.LinkInformado && EventoId is not null;
+    public bool TemTrabalhoPendente => AceitaFalha();
 
     public static SalaDaSessao PorCriar() => new() { Situacao = SituacaoDaSala.PorCriar };
 
@@ -48,8 +49,8 @@ public sealed class SalaDaSessao
     {
         if (Situacao != SituacaoDaSala.Configurando)
             return false;
-        RestricaoConfirmada |= restrita;
-        GravacaoConfirmada |= gravacaoConfere;
+        RestricaoConfirmada = restrita;
+        GravacaoConfirmada = gravacaoConfere;
         if (RestricaoConfirmada && GravacaoConfirmada)
         {
             Situacao = SituacaoDaSala.Pronta;
