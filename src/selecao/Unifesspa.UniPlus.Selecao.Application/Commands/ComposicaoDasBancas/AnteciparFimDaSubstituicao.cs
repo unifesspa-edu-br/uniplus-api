@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Application.Abstractions.Messaging;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Application.Commands.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Services.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 
@@ -11,7 +12,13 @@ public sealed record AnteciparFimDaSubstituicaoCommand(Guid ProcessoId, Guid Fas
 
 public sealed class AntecipacaoDoFimDaSubstituicaoHandler(ComposicaoDaBancaSobTrava sobTrava, TimeProvider relogio, IUnitOfWork unidade)
 {
-    public async Task<Result> Handle(AnteciparFimDaSubstituicaoCommand comando, CancellationToken cancellationToken)
+    public async Task<(Result Resposta, IEnumerable<object> Mensagens)> Handle(AnteciparFimDaSubstituicaoCommand comando, CancellationToken cancellationToken)
+    {
+        Result resultado = await AnteciparAsync(comando, cancellationToken).ConfigureAwait(false);
+        return (resultado, resultado.IsFailure ? [] : [new RefazerConvitesDasBancas(comando.ProcessoId, [comando.BancaId])]);
+    }
+
+    private async Task<Result> AnteciparAsync(AnteciparFimDaSubstituicaoCommand comando, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(comando);
         Result<ComposicaoDaBanca> aberta = await sobTrava.AbrirDesignacoesAsync(

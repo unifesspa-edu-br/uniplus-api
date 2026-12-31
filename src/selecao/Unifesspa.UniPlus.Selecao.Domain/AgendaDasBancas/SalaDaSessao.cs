@@ -84,11 +84,9 @@ public sealed class SalaDaSessao
         if (!AceitaFalha())
             return false;
         Tentativas = checked(Tentativas + 1);
-        if (Tentativas > Intervalos.Length && Situacao is not (SituacaoDaSala.PorCancelar or SituacaoDaSala.LinkInformado))
+        if (Tentativas > Intervalos.Length && !DeveContinuarTentando())
         {
-            if (ConvitesPendentes()) Convites = SituacaoDosConvites.NaoEnviados;
-            else Situacao = SituacaoDaSala.NaoCriada;
-            ProximaTentativaEm = null;
+            EncerrarTentativas();
             return true;
         }
         ProximaTentativaEm = agora + Intervalos[Math.Min(Tentativas - 1, Intervalos.Length - 1)];
@@ -101,9 +99,7 @@ public sealed class SalaDaSessao
             return false;
         if (Situacao is not (SituacaoDaSala.PorCancelar or SituacaoDaSala.LinkInformado))
         {
-            if (ConvitesPendentes()) Convites = SituacaoDosConvites.NaoEnviados;
-            else Situacao = SituacaoDaSala.NaoCriada;
-            ProximaTentativaEm = null;
+            EncerrarTentativas();
         }
         else
             ProximaTentativaEm = agora + Intervalos[^1];
@@ -176,6 +172,15 @@ public sealed class SalaDaSessao
         or SituacaoDaSala.Configurando or SituacaoDaSala.PorCancelar || TemEventoALimpar || ConvitesPendentes();
 
     private bool ConvitesPendentes() => Situacao == SituacaoDaSala.Pronta && Convites == SituacaoDosConvites.PorEnviar;
+
+    private bool DeveContinuarTentando() => Situacao is SituacaoDaSala.PorCancelar or SituacaoDaSala.LinkInformado || ConvitesPendentes();
+
+    private void EncerrarTentativas()
+    {
+        if (ConvitesPendentes()) Convites = SituacaoDosConvites.NaoEnviados;
+        else Situacao = SituacaoDaSala.NaoCriada;
+        ProximaTentativaEm = null;
+    }
 
     private bool AceitaReconfiguracao() => Situacao is SituacaoDaSala.Pronta or SituacaoDaSala.Configurando
         or SituacaoDaSala.NaoCriada or SituacaoDaSala.PorCancelar or SituacaoDaSala.Cancelada;

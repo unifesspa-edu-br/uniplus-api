@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Application.Abstractions.Messaging;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Application.Commands.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Services.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -29,7 +30,13 @@ public sealed record RegistrarSubstituicaoNaBancaCommand(Guid ProcessoId, Guid F
 public sealed class RegistroDaSubstituicaoNaBancaHandler(ComposicaoDaBancaSobTrava sobTrava, IComposicaoDaBancaRepository repositorio,
     SubstituicaoComDesignacaoExistente designacaoExistente, SubstituicaoComSuplenteDaPortaria suplenteDaPortaria, IUnitOfWork unidade)
 {
-    public async Task<Result<Guid>> Handle(RegistrarSubstituicaoNaBancaCommand comando, CancellationToken cancellationToken)
+    public async Task<(Result<Guid> Resposta, IEnumerable<object> Mensagens)> Handle(RegistrarSubstituicaoNaBancaCommand comando, CancellationToken cancellationToken)
+    {
+        Result<Guid> resultado = await RegistrarAsync(comando, cancellationToken).ConfigureAwait(false);
+        return (resultado, resultado.IsFailure ? [] : [new RefazerConvitesDasBancas(comando.ProcessoId, [comando.BancaId])]);
+    }
+
+    private async Task<Result<Guid>> RegistrarAsync(RegistrarSubstituicaoNaBancaCommand comando, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(comando);
         Result<ComposicaoDaBanca> aberta = await sobTrava.AbrirDesignacoesComAsParalelasAsync(

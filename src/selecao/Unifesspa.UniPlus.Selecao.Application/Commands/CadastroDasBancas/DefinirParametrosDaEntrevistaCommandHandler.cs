@@ -77,7 +77,7 @@ public sealed class DefinirParametrosDaEntrevistaCommandHandler(
     private async Task PedirSalasAsync(LugarDaAnalise lugar, AnaliseComBancas analise, List<object> mensagens, CancellationToken cancellationToken)
     {
         Guid[] bancas = [.. analise.Bancas.Select(static banca => banca.Id)];
-        IReadOnlyList<SessaoAgendada> sessoes = await agenda.ListarSessoesParaGravacaoAsync(
+        IReadOnlyList<SessaoAgendada> sessoes = await agenda.ListarSessoesFuturasComSalasAsync(
             lugar.ProcessoId, bancas, autoria.Agora(), cancellationToken).ConfigureAwait(false);
         foreach (SessaoAgendada sessao in sessoes.Where(static sessao => sessao.Salas is { Canceladas: false }))
             PedidosDeAtualizacaoDasSalas.Pedir(sessao, true, mensagens);

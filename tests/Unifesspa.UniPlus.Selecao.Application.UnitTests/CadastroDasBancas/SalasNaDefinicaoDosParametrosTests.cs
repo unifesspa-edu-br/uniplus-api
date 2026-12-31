@@ -23,7 +23,7 @@ public sealed class SalasNaDefinicaoDosParametrosTests
         SessaoAgendada vazia = SessaoSemPessoas(agenda);
         primeira.AtualizarSalas(true);
         segunda.AtualizarSalas(true);
-        _cenario.Agenda.ListarSessoesParaGravacaoAsync(_cenario.Processo.ProcessoId, Arg.Any<IReadOnlyCollection<Guid>>(),
+        _cenario.Agenda.ListarSessoesFuturasComSalasAsync(_cenario.Processo.ProcessoId, Arg.Any<IReadOnlyCollection<Guid>>(),
             CenarioDaFormaDeEncaminhamento.Agora, Arg.Any<CancellationToken>()).Returns([primeira, segunda, vazia]);
         (await Definir(false, "\"0\"")).IsSuccess.Should().BeTrue();
         _cenario.MensagensDosParametros.OfType<AtualizarSalasDaSessao>().Select(p => p.SessaoId).Should().Equal(primeira.Id, segunda.Id);
@@ -47,7 +47,7 @@ public sealed class SalasNaDefinicaoDosParametrosTests
     public async Task Definir_PrimeiraEscolhaIgualAoPadrao_NaoConsultaNemPublica(bool? escolha)
     {
         (await Definir(escolha, "\"0\"")).IsSuccess.Should().BeTrue();
-        await _cenario.Agenda.DidNotReceiveWithAnyArgs().ListarSessoesParaGravacaoAsync(default, default!, default, default);
+        await _cenario.Agenda.DidNotReceiveWithAnyArgs().ListarSessoesFuturasComSalasAsync(default, default!, default, default);
         _cenario.MensagensDosParametros.Should().BeEmpty();
     }
 
@@ -58,7 +58,7 @@ public sealed class SalasNaDefinicaoDosParametrosTests
         _cenario.MensagensDosParametros.Clear();
         (await Definir(false, "\"1\"", 1, 2, 3)).IsSuccess.Should().BeTrue();
         (await Definir(false, "\"2\"", 1, 2, 3)).IsSuccess.Should().BeTrue();
-        await _cenario.Agenda.Received(1).ListarSessoesParaGravacaoAsync(Arg.Any<Guid>(), Arg.Any<IReadOnlyCollection<Guid>>(),
+        await _cenario.Agenda.Received(1).ListarSessoesFuturasComSalasAsync(Arg.Any<Guid>(), Arg.Any<IReadOnlyCollection<Guid>>(),
             Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>());
         _cenario.MensagensDosParametros.Should().BeEmpty();
     }

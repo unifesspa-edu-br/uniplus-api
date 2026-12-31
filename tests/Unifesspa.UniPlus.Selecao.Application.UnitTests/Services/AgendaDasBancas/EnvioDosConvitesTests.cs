@@ -20,7 +20,7 @@ public sealed class EnvioDosConvitesTests
     [InlineData(DesfechoDaAgenda.Concluida, true, DesfechoDoTrabalho.ConvitesEnviadosSemTodaABanca)]
     [InlineData(DesfechoDaAgenda.IntegracaoDesligada, false, DesfechoDoTrabalho.IntegracaoDesligada)]
     [InlineData(DesfechoDaAgenda.FalhaDefinitiva, false, DesfechoDoTrabalho.FalhaDefinitiva)]
-    [InlineData(DesfechoDaAgenda.Ausente, false, DesfechoDoTrabalho.Incompleto)]
+    [InlineData(DesfechoDaAgenda.Ausente, false, DesfechoDoTrabalho.FalhaDefinitiva)]
     [InlineData(DesfechoDaAgenda.VersaoDivergente, false, DesfechoDoTrabalho.Incompleto)]
     public async Task EnviarAsync_RespostaDaAgenda_RegistraDesfecho(DesfechoDaAgenda resposta, bool faltaEmail, object esperado)
     {
@@ -41,6 +41,23 @@ public sealed class EnvioDosConvitesTests
         ResultadoDaSala resultado = await Servico().EnviarAsync(Sala, [], false, relogio, CancellationToken.None);
         Assert.Equal(DesfechoDoTrabalho.Incompleto, resultado.Desfecho);
         await _google.DidNotReceiveWithAnyArgs().AtualizarConvidadosAsync(default!, default!, default);
+    }
+
+    [Fact]
+    public async Task EnviarAsync_EventoAusente_RegistraConvitesNaoEnviados()
+    {
+        _google.AtualizarConvidadosAsync(default!, default!, default).ReturnsForAnyArgs(new RespostaDaAgenda(DesfechoDaAgenda.Ausente));
+        TimeProvider relogio = Substitute.For<TimeProvider>();
+        relogio.GetUtcNow().Returns(Agora);
+        SalaDaSessao sala = SalaDaSessao.PorCriar();
+        sala.ReservarEvento("evento");
+        sala.EventoCriado();
+        sala.ConferenciaDisponivel("sala");
+        sala.RegistrarConfiguracao(true, true);
+        ResultadoDaSala resultado = await Servico().EnviarAsync(Sala, [], false, relogio, CancellationToken.None);
+        AplicacaoDoResultado.Aplicar(sala, SituacaoDaSala.Pronta, resultado, Agora);
+        Assert.Equal(SituacaoDosConvites.NaoEnviados, sala.Convites);
+        Assert.Null(sala.ProximaTentativaEm);
     }
 
     private EnvioDosConvites Servico() => new(_google, new ConvidadosDasSalas(

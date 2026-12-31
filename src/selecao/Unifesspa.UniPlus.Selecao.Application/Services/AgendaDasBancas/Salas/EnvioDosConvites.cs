@@ -26,7 +26,7 @@ internal sealed class EnvioDosConvites(IAgendaDoGoogle agenda, ConvidadosDasSala
             {
                 DesfechoDaAgenda.Concluida => faltaEmail ? DesfechoDoTrabalho.ConvitesEnviadosSemTodaABanca : DesfechoDoTrabalho.ConvitesEnviados,
                 DesfechoDaAgenda.IntegracaoDesligada => DesfechoDoTrabalho.IntegracaoDesligada,
-                DesfechoDaAgenda.FalhaDefinitiva => DesfechoDoTrabalho.FalhaDefinitiva,
+                DesfechoDaAgenda.Ausente or DesfechoDaAgenda.FalhaDefinitiva => DesfechoDoTrabalho.FalhaDefinitiva,
                 _ => DesfechoDoTrabalho.Incompleto,
             }
         };

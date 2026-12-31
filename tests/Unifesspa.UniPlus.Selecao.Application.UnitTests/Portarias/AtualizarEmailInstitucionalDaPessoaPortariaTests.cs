@@ -12,6 +12,7 @@ using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Application.Commands.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Commands.Portarias;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -19,6 +20,37 @@ using Unifesspa.UniPlus.Selecao.Domain.Portarias;
 
 public sealed class AtualizarEmailInstitucionalDaPessoaPortariaTests
 {
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Atualizar_PessoaComOuSemBanca_PublicaQuandoTemDesignacao(bool temBanca)
+    {
+        (CenarioDaConsultaPorPortaria c, PessoaDaPortaria pessoa) = Criar();
+        c.Contatos.GravarEmailInstitucionalAsync(default, default!, default!, default).ReturnsForAnyArgs(true);
+        if (temBanca) c.EmBanca(pessoa, c.Portaria.Id);
+        (Result resultado, IEnumerable<object> mensagens) = await c.AtualizacaoDeEmail.Handle(
+            new(c.Processo, c.Portaria.Id, pessoa.Id, CenarioDaConsultaPorPortaria.CpfFicticio), default);
+        resultado.IsSuccess.Should().BeTrue();
+        if (!temBanca) mensagens.Should().BeEmpty();
+        else mensagens.Should().ContainSingle().Which.Should().BeOfType<RefazerConvitesDasBancas>().Which.BancaIds.Should().Equal(c.Analise);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Atualizar_RecusaOuFalhaAoGravar_NaoPublica(bool recusa)
+    {
+        (CenarioDaConsultaPorPortaria c, PessoaDaPortaria pessoa) = Criar();
+        c.Contatos.GravarEmailInstitucionalAsync(default, default!, default!, default).ReturnsForAnyArgs(true);
+        c.EmBanca(pessoa, c.Portaria.Id);
+        if (!recusa) c.Unidade.SalvarAlteracoesAsync(Arg.Any<CancellationToken>()).ThrowsAsync(new DbUpdateConcurrencyException());
+        (Result resultado, IEnumerable<object> mensagens) = await c.AtualizacaoDeEmail.Handle(
+            new(c.Processo, c.Portaria.Id, pessoa.Id, recusa ? "inválido" : CenarioDaConsultaPorPortaria.CpfFicticio), default);
+        resultado.IsFailure.Should().BeTrue();
+        mensagens.Should().BeEmpty();
+        if (!recusa) await c.Unidade.Received(1).SalvarAlteracoesAsync(default);
+    }
+
     [Fact]
     public async Task Atualizar_CpfInvalido_RecusaSemBuscar()
     {
@@ -193,6 +225,6 @@ public sealed class AtualizarEmailInstitucionalDaPessoaPortariaTests
         return (c, c.ComPessoa(SituacaoDoArquivoDoCandidato.Verificado));
     }
 
-    private static Task<Result> Atualizar(CenarioDaConsultaPorPortaria c, PessoaDaPortaria pessoa, string? cpf = CenarioDaConsultaPorPortaria.CpfFicticio) =>
-        c.AtualizacaoDeEmail.Handle(new(c.Processo, c.Portaria.Id, pessoa.Id, cpf), default);
+    private static async Task<Result> Atualizar(CenarioDaConsultaPorPortaria c, PessoaDaPortaria pessoa, string? cpf = CenarioDaConsultaPorPortaria.CpfFicticio) =>
+        (await c.AtualizacaoDeEmail.Handle(new(c.Processo, c.Portaria.Id, pessoa.Id, cpf), default)).Resposta;
 }

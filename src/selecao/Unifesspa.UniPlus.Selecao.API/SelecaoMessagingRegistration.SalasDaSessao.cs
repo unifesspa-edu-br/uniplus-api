@@ -14,6 +14,7 @@ public static partial class SelecaoMessagingRegistration
     {
         opts.PublishMessage<AtualizarSalasDaSessao>().ToPostgresqlQueue(FilaDasSalasDaSessao)
             .CustomizeOutgoing(AgendarSalasDaSessao);
+        opts.PublishMessage<RefazerConvitesDasBancas>().ToPostgresqlQueue(FilaDasSalasDaSessao);
         opts.ListenToPostgresqlQueue(FilaDasSalasDaSessao).UseDurableInbox().MaximumParallelMessages(1);
         opts.Policies.Add<ReentregaDasSalasDaSessao>();
     }

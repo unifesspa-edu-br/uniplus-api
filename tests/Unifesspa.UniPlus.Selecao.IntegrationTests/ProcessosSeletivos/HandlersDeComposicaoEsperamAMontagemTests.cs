@@ -28,10 +28,10 @@ public sealed class HandlersDeComposicaoEsperamAMontagemTests(ProcessoSeletivoDb
             new(CenarioDeDesignacaoParaAutorizacao.Inicio.AddDays(2), CenarioDeDesignacaoParaAutorizacao.Inicio.AddDays(4), "motivo"));
         await using TransacaoQueRetemBloqueios montagem = await ReterMontagemAsync(c, b);
         await using TransacaoQueRetemBloqueios registro = await TransacaoQueRetemBloqueios.IniciarAsync(fixture);
-        Task<Result<Guid>> tarefa = MontarRegistro(registro, comando, Cifra()).Handle(comando, default);
+        Task<(Result<Guid> Resposta, IEnumerable<object> Mensagens)> tarefa = MontarRegistro(registro, comando, Cifra()).Handle(comando, default);
         await AguardarBloqueioAsync(fixture.ConnectionString, registro.Contexto, pidBloqueador: PidDoBackend(montagem.Contexto));
         await montagem.ConfirmarAsync();
-        (await tarefa.WaitAsync(EsperaMaxima)).IsSuccess.Should().BeTrue();
+        (await tarefa.WaitAsync(EsperaMaxima)).Resposta.IsSuccess.Should().BeTrue();
         await registro.ConfirmarAsync();
         (await c.SubstituicoesDaBancaAsync(b.BancaId)).Should().Be(1);
     }

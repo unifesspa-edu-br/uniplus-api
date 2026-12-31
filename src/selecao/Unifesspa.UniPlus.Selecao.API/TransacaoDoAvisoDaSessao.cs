@@ -4,6 +4,7 @@ using JasperFx;
 using JasperFx.CodeGeneration;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Messaging;
+using Unifesspa.UniPlus.Selecao.Application.Commands.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Events;
 
@@ -21,7 +22,8 @@ internal sealed class TransacaoDoAvisoDaSessao : IHandlerPolicy
         ArgumentNullException.ThrowIfNull(chains);
         ArgumentNullException.ThrowIfNull(rules);
         ArgumentNullException.ThrowIfNull(container);
-        foreach (HandlerChain chain in chains.Where(static c => c.MessageType == typeof(SessaoDoParticipanteDefinidaEvent)))
+        foreach (HandlerChain chain in chains.Where(static c => c.MessageType == typeof(SessaoDoParticipanteDefinidaEvent)
+            || c.MessageType == typeof(RefazerConvitesDasBancas)))
         {
             TransacaoPelaEntidadeDoModulo.Aplicar(chain, rules, container, typeof(SessaoAgendada));
         }

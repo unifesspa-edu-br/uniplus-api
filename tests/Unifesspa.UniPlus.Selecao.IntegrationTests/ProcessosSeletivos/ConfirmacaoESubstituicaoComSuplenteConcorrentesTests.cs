@@ -43,12 +43,12 @@ public sealed class ConfirmacaoESubstituicaoComSuplenteConcorrentesTests(Process
         return await c.IncluirEmMontagemAsync(banca, new PessoaDaBanca("emissor", "integrante-etapa"), FuncaoNaBanca.Integrante);
     }
 
-    private static Task<Result<Guid>> RegistrarAsync(TransacaoQueRetemBloqueios t, CenarioDeDesignacaoParaAutorizacao c, VinculosDaBanca b,
+    private static async Task<Result<Guid>> RegistrarAsync(TransacaoQueRetemBloqueios t, CenarioDeDesignacaoParaAutorizacao c, VinculosDaBanca b,
         (Guid Substituida, Guid SuplenteDaPortaria) ids)
     {
         RegistrarSubstituicaoNaBancaCommand comando = new(c.ProcessoId, b.FaseId, b.EtapaId, b.BancaId, ids.Substituida,
             new(null, ids.SuplenteDaPortaria),
             new(CenarioDeDesignacaoParaAutorizacao.Inicio.AddDays(2), CenarioDeDesignacaoParaAutorizacao.Inicio.AddDays(4), "motivo"));
-        return MontarRegistro(t, comando, Cifra()).Handle(comando, default);
+        return (await MontarRegistro(t, comando, Cifra()).Handle(comando, default)).Resposta;
     }
 }
