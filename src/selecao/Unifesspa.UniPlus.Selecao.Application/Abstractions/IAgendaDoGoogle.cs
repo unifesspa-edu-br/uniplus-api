@@ -4,6 +4,8 @@ public interface IAgendaDoGoogle
 {
     Task<RespostaDaAgenda> CriarOuRecuperarAsync(EventoAGravar evento, CancellationToken ct);
     Task<RespostaDaAgenda> ConsultarAsync(string eventoId, CancellationToken ct);
+    /// <summary>A lista substitui os convidados; o Google avisa quem entra e sai. Lista igual não envia nada.</summary>
+    Task<RespostaDaAgenda> AtualizarConvidadosAsync(string eventoId, IReadOnlyCollection<string> enderecos, CancellationToken ct);
     Task<RespostaDaAgenda> MudarHorarioAsync(string eventoId, string etag, HorarioDoEvento horario, CancellationToken ct);
     Task<RespostaDaAgenda> CancelarAsync(string eventoId, CancellationToken ct);
 }

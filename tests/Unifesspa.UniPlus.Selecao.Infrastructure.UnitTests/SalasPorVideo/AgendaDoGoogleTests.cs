@@ -64,7 +64,7 @@ public sealed class AgendaDoGoogleTests
         using var teste = new Ambiente(HttpStatusCode.OK, Evento);
         await teste.Agenda.MudarHorarioAsync(Id, "\"versao\"", Horario, default);
         Assert.Equal(HttpMethod.Patch, teste.Manipulador.Metodos[0]);
-        Assert.EndsWith("/" + Id + "?conferenceDataVersion=1&sendUpdates=none", teste.Manipulador.Enderecos[0]);
+        Assert.EndsWith("/" + Id + "?conferenceDataVersion=1&sendUpdates=all", teste.Manipulador.Enderecos[0]);
         Assert.Equal("\"versao\"", teste.Manipulador.Versoes[0]);
         JsonNode corpo = JsonNode.Parse(teste.Manipulador.Corpos[0])!;
         Assert.NotNull(corpo["start"]?["dateTime"]);
@@ -81,7 +81,7 @@ public sealed class AgendaDoGoogleTests
         Assert.Equal(DesfechoDaAgenda.Concluida, resposta.Desfecho);
         Assert.Null(resposta.Evento);
         Assert.Equal(HttpMethod.Delete, teste.Manipulador.Metodos[0]);
-        Assert.EndsWith("/" + Id + "?sendUpdates=none", teste.Manipulador.Enderecos[0]);
+        Assert.EndsWith("/" + Id + "?sendUpdates=all", teste.Manipulador.Enderecos[0]);
     }
 
     [Theory]

@@ -45,9 +45,9 @@ internal static class LeituraDoEvento
         return Texto(video, "uri");
     }
 
-    private static string? Texto(JsonNode? json, params string[] caminho) => Campo(json, caminho)?.GetValue<string>();
+    internal static string? Texto(JsonNode? json, params string[] caminho) => Campo(json, caminho)?.GetValue<string>();
 
-    private static JsonNode? Campo(JsonNode? json, params string[] caminho)
+    internal static JsonNode? Campo(JsonNode? json, params string[] caminho)
     {
         foreach (string nome in caminho)
         {
