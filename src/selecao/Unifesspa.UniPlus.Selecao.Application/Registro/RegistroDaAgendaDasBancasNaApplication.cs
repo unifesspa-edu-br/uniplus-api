@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 using Services.AcessoPelaBanca;
 using Services.AgendaDasBancas;
+using Services.AgendaDasBancas.Salas;
 
 using Unifesspa.UniPlus.Application.Abstractions.Email;
 
@@ -19,13 +20,19 @@ internal static class RegistroDaAgendaDasBancasNaApplication
         services.AddScoped<SessaoParaAlterar>();
         services.AddScoped<GravacaoDaAgenda>();
         services.AddScoped<PreparoDoMotivoDaRemarcacao>();
+        AddAlteracoesDaSessao(services);
+        AddRegistroDasPresencas(services);
+        AddConsultaDaAgenda(services);
+        AddAvisoDaSessao(services);
+    }
+
+    private static void AddAlteracoesDaSessao(IServiceCollection services)
+    {
         services.AddScoped<AgendamentoDaSessao>();
         services.AddScoped<AlteracaoDosDadosDaSessao>();
         services.AddScoped<InclusaoDeParticipantesNaSessao>();
         services.AddScoped<InformacaoDosLinksDaSessao>();
-        AddRegistroDasPresencas(services);
-        AddConsultaDaAgenda(services);
-        AddAvisoDaSessao(services);
+        services.AddScoped<TrabalhoNaSala>();
     }
 
     private static void AddAvisoDaSessao(IServiceCollection services)
