@@ -45,9 +45,14 @@ internal sealed class ProjecaoDaSessao(LeiturasDaPagina leituras)
             ? dto with
             {
                 SalaDaEntrevista = CodigoComRotulo<SituacaoDaSala>.De(salas.Entrevista.Situacao),
-                SalaDaDiscussao = CodigoComRotulo<SituacaoDaSala>.De(salas.Discussao.Situacao)
+                SalaDaDiscussao = CodigoComRotulo<SituacaoDaSala>.De(salas.Discussao.Situacao),
+                ConvitesDaEntrevista = Convites(salas.Entrevista),
+                ConvitesDaDiscussao = Convites(salas.Discussao),
             }
             : dto;
+
+    private static CodigoComRotulo<SituacaoDosConvites>? Convites(SalaDaSessao sala) =>
+        sala.Situacao == SituacaoDaSala.Pronta ? CodigoComRotulo<SituacaoDosConvites>.De(sala.Convites) : null;
 
     private IEnumerable<ParticipanteDaSessaoDto> Participantes(SessaoNaAgenda item) =>
         item.Vigentes.OrderBy(vigente => leituras.Pessoas.Numeros[vigente.InscricaoId], StringComparer.Ordinal).ThenBy(static vigente => vigente.ParticipacaoId)
@@ -78,17 +83,20 @@ internal sealed class ProjecaoDaSessao(LeiturasDaPagina leituras)
 
     private AcoesDaSessaoDto? Acoes(SessaoNaAgenda item, PrimeiroDiaPermitido primeiroDia)
     {
-        if (_paraRemarcar is null)
-        {
-            return null;
-        }
+        if (_paraRemarcar is null) return null;
+        AcoesDaSessaoDto dto = AcoesDeAgendamento(item, primeiroDia);
+        if (!leituras.PelaConducao || item.Sessao.Forma != FormaDaSessao.Videoconferencia) return dto;
+        dto = ComOsLinksAInformar(dto, item.Sessao.RecusasParaInformarLinks(leituras.IntegracaoLigada));
+        return leituras.IntegracaoLigada && item.Sessao.Salas?.PodeTentarDeNovo == true
+            ? dto with { TentarSalasDeNovo = new(true, null) } : dto;
+    }
 
+    private AcoesDaSessaoDto AcoesDeAgendamento(SessaoNaAgenda item, PrimeiroDiaPermitido primeiroDia)
+    {
         SituacaoParaRemarcar daSessao = item.Vigentes
-            .Select(vigente => _paraRemarcar.GetValueOrDefault(vigente.ParticipacaoId)).DefaultIfEmpty().Max();
+            .Select(vigente => _paraRemarcar!.GetValueOrDefault(vigente.ParticipacaoId)).DefaultIfEmpty().Max();
         AcoesDaSessao acoes = item.Sessao.Acoes(item.ConvocacoesQueJaParticiparam, primeiroDia, daSessao, leituras.Agora);
-        AcoesDaSessaoDto dto = new(Acao(acoes.AlterarDados), DeRemarcar(acoes.AlterarHorario), Acao(acoes.IncluirParticipantes), Acao(acoes.PassarParticipantes));
-        return leituras.PelaConducao && item.Sessao.Forma == FormaDaSessao.Videoconferencia
-            ? ComOsLinksAInformar(dto, item.Sessao.RecusasParaInformarLinks(leituras.IntegracaoLigada)) : dto;
+        return new(Acao(acoes.AlterarDados), DeRemarcar(acoes.AlterarHorario), Acao(acoes.IncluirParticipantes), Acao(acoes.PassarParticipantes));
     }
 
     private static AcoesDaSessaoDto ComOsLinksAInformar(AcoesDaSessaoDto dto, RecusasDosLinks recusas) =>

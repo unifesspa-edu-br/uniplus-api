@@ -18,6 +18,10 @@ public sealed class SalaDaSessao
     public DateTimeOffset? ProximaTentativaEm { get; private set; }
     public bool TemEventoALimpar => Situacao == SituacaoDaSala.LinkInformado && EventoId is not null;
     public bool TemTrabalhoPendente => AceitaFalha();
+    public bool PodeTentarDeNovo => Situacao == SituacaoDaSala.NaoCriada ||
+        (Situacao == SituacaoDaSala.Pronta && Convites is SituacaoDosConvites.NaoEnviados or SituacaoDosConvites.EnviadosSemTodaABanca);
+
+    public bool TentarDeNovo() => PodeTentarDeNovo && (Situacao == SituacaoDaSala.NaoCriada ? Reconfigurar() : PedirConvites());
 
     public static SalaDaSessao PorCriar() => new() { Situacao = SituacaoDaSala.PorCriar };
 

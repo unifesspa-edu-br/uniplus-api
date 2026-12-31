@@ -47,6 +47,14 @@ public sealed record SessaoAgendadaDto
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public CodigoComRotulo<SituacaoDaSala>? SalaDaDiscussao { get; init; }
 
+    /// <summary>A situação dos convites da entrevista, quando a sala está pronta.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public CodigoComRotulo<SituacaoDosConvites>? ConvitesDaEntrevista { get; init; }
+
+    /// <summary>A situação dos convites da discussão, quando a sala está pronta.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public CodigoComRotulo<SituacaoDosConvites>? ConvitesDaDiscussao { get; init; }
+
     /// <summary>Se a sessão ficou antes do primeiro dia permitido, porque o envio dos documentos foi prorrogado depois de ela ser marcada.</summary>
     public required bool PrecisaRemarcar { get; init; }
 
@@ -104,6 +112,10 @@ public sealed record AcoesDaSessaoDto(
     AcaoDaSessaoDto IncluirParticipantes,
     AcaoDaSessaoDto PassarParticipantes)
 {
+    /// <summary>Tentar novamente a criação das salas ou o envio dos convites pendentes.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public AcaoDaSessaoDto? TentarSalasDeNovo { get; init; }
+
     /// <summary>Informar à mão o link da entrevista; só vem na videoconferência, para quem conduz a banca.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public AcaoDaSessaoDto? InformarLinkDaEntrevista { get; init; }
