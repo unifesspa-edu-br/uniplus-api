@@ -56,6 +56,10 @@ public static class SessaoDaBancaErrors
         new(SessaoDaBancaErrorCodes.AcessoInvalido,
             $"Informe um link que comece com https://, sem usuário nem senha no endereço, com até {LinkDaSala.TamanhoMaximoEmCaracteres} caracteres.");
 
+    public static DomainError SalaAindaEmCriacao() =>
+        new(SessaoDaBancaErrorCodes.SalaAindaEmCriacao,
+            "Informe um link de reserva somente quando a sala não tiver sido criada ou a integração estiver desligada.");
+
     public static DomainError LinksDaMesmaSala() =>
         new(SessaoDaBancaErrorCodes.LinksDaMesmaSala,
             "O link da entrevista e o da discussão levam à mesma sala. Informe uma sala diferente para cada um.");

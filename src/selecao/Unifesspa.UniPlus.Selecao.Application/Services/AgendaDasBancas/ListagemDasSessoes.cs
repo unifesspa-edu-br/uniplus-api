@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services.AgendaDasBancas;
 
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Queries.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Services.CadastroDasBancas;
@@ -12,7 +13,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 /// </summary>
 public sealed class ListagemDasSessoes(
     IAgendaDasBancasReader reader, LeituraDasRegrasDaChamada chamadas, LeituraDasPessoasDaPagina pessoas, TimeProvider relogio,
-    ICadastroDaBancaRepository cadastros, ToleranciaDaPessoaNaSessao tolerancias)
+    ICadastroDaBancaRepository cadastros, ToleranciaDaPessoaNaSessao tolerancias, IIntegracaoDasSalas integracao)
 {
     internal async Task<PaginaDaAgenda<SessaoAgendadaDto>> ListarAsync(ListarSessoesDaBancaQuery query, CancellationToken cancellationToken)
     {
@@ -36,6 +37,7 @@ public sealed class ListagemDasSessoes(
                 processoId, [.. sessoes.Select(static item => LeiturasDaPagina.Marcada(item.Sessao))], cancellationToken).ConfigureAwait(false),
             Encerrada = await RecusaDaBancaEncerrada.LerAsync(cadastros, processoId, bancaId, cancellationToken).ConfigureAwait(false) is not null,
             PelaConducao = query.Acesso.PelaConducao,
+            IntegracaoLigada = integracao.Ligada,
         };
     }
 }

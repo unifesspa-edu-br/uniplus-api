@@ -22,34 +22,35 @@ public sealed class InformacaoDosLinksTests
 
     [Fact]
     public void RecusasParaInformarLinks_Videoconferencia_AceitaOsDois() =>
-        new SessaoAgendadaBuilder().Build().RecusasParaInformarLinks().Should().Be(new RecusasDosLinks(null, null));
+        new SessaoAgendadaBuilder().Build().RecusasParaInformarLinks(false).Should().Be(new RecusasDosLinks(null, null));
 
     [Fact]
     public void RecusasParaInformarLinks_Presencial_RecusaOsDois()
     {
-        RecusasDosLinks recusas = new SessaoAgendadaBuilder().Presencial().Build().RecusasParaInformarLinks();
+        RecusasDosLinks recusas = new SessaoAgendadaBuilder().Presencial().Build().RecusasParaInformarLinks(false);
 
         recusas.Should().Be(new RecusasDosLinks(SessaoDaBancaErrors.LinkNaSessaoPresencial(), SessaoDaBancaErrors.LinkNaSessaoPresencial()));
         recusas.Entrevista!.Code.Should().Be(SessaoDaBancaErrorCodes.AcessoInvalido);
     }
 
-    [Fact(DisplayName = "Na presencial, cada link enviado é recusado no campo dele, sem conferir se é um endereço aceito")]
+    [Fact(DisplayName = "Na presencial, são conferidos a forma da sessão e o formato de cada link")]
     public void ConferirLinks_Presencial_RecusaCadaCampoEnviado()
     {
         SessaoAgendada sessao = new SessaoAgendadaBuilder().Presencial().Build();
 
-        Result<LinksConferidos> resultado = sessao.ConferirLinks(new("sem-endereco", Discussao), SemLinks, Agora);
+        Result<LinksConferidos> resultado = sessao.ConferirLinks(new("sem-endereco", Discussao), SemLinks, Agora, false);
 
         Recusas(resultado).Should().Equal(
             ("linkDaEntrevista", SessaoDaBancaErrorCodes.AcessoInvalido, SessaoDaBancaErrors.LinkNaSessaoPresencial().Message),
-            ("linkDaDiscussao", SessaoDaBancaErrorCodes.AcessoInvalido, SessaoDaBancaErrors.LinkNaSessaoPresencial().Message));
+            ("linkDaDiscussao", SessaoDaBancaErrorCodes.AcessoInvalido, SessaoDaBancaErrors.LinkNaSessaoPresencial().Message),
+            ("linkDaEntrevista", SessaoDaBancaErrorCodes.AcessoInvalido, SessaoDaBancaErrors.LinkInvalido().Message));
     }
 
     [Fact]
     public void ConferirLinks_DoisLinksInvalidos_DevolveAsDuasRecusas()
     {
         Result<LinksConferidos> resultado = new SessaoAgendadaBuilder().Build()
-            .ConferirLinks(new("http://salas.example.org/a", "https://pessoa:senha@salas.example.org/b"), SemLinks, Agora);
+            .ConferirLinks(new("http://salas.example.org/a", "https://pessoa:senha@salas.example.org/b"), SemLinks, Agora, false);
 
         Recusas(resultado).Should().Equal(
             ("linkDaEntrevista", SessaoDaBancaErrorCodes.AcessoInvalido, SessaoDaBancaErrors.LinkInvalido().Message),
@@ -60,7 +61,7 @@ public sealed class InformacaoDosLinksTests
     [InlineData("", Discussao, "linkDaEntrevista")]
     [InlineData(Discussao, "texto", "linkDaDiscussao")]
     public void ConferirLinks_UmLinkInvalido_RecusaSoEle(string entrevista, string discussao, string campo) =>
-        Recusas(new SessaoAgendadaBuilder().Build().ConferirLinks(new(entrevista, discussao), SemLinks, Agora))
+        Recusas(new SessaoAgendadaBuilder().Build().ConferirLinks(new(entrevista, discussao), SemLinks, Agora, false))
             .Select(recusa => recusa.Campo).Should().Equal(campo);
 
     [Theory(DisplayName = "No Google Meet a sala é o caminho: parâmetros, maiúsculas, âncora e barra no fim não fazem outra")]
@@ -89,7 +90,7 @@ public sealed class InformacaoDosLinksTests
     [InlineData(Meet, "https://meet.google.com/xyz-defg-hij")]
     [InlineData(Meet, "https://salas.example.org/abc-defg-hij")]
     public void ConferirLinks_SalasDiferentes_Aceita(string entrevista, string discussao) =>
-        new SessaoAgendadaBuilder().Build().ConferirLinks(new(entrevista, discussao), SemLinks, Agora).IsSuccess.Should().BeTrue();
+        new SessaoAgendadaBuilder().Build().ConferirLinks(new(entrevista, discussao), SemLinks, Agora, false).IsSuccess.Should().BeTrue();
 
     [Theory(DisplayName = "A sala também é comparada com o link que já está gravado")]
     [InlineData(null, Entrevista + "#sala", Entrevista, null)]
@@ -99,7 +100,7 @@ public sealed class InformacaoDosLinksTests
         string? entrevista, string? discussao, string? entrevistaGravada, string? discussaoGravada)
     {
         Result<LinksConferidos> resultado = new SessaoAgendadaBuilder().Build()
-            .ConferirLinks(new(entrevista, discussao), Abertos(entrevistaGravada, discussaoGravada), Agora);
+            .ConferirLinks(new(entrevista, discussao), Abertos(entrevistaGravada, discussaoGravada), Agora, false);
 
         resultado.Error!.Code.Should().Be(SessaoDaBancaErrorCodes.LinksDaMesmaSala);
     }
@@ -108,7 +109,7 @@ public sealed class InformacaoDosLinksTests
     public void ConferirLinks_OutroParametroNoLinkGravado_Muda()
     {
         Result<LinksConferidos> resultado = new SessaoAgendadaBuilder().Build()
-            .ConferirLinks(new(Meet + "?authuser=2", null), Abertos(Meet + "?authuser=1", null), Agora);
+            .ConferirLinks(new(Meet + "?authuser=2", null), Abertos(Meet + "?authuser=1", null), Agora, false);
 
         resultado.Value!.Entrevista!.ParaTexto().Should().Be(Meet + "?authuser=2");
     }
@@ -120,7 +121,7 @@ public sealed class InformacaoDosLinksTests
     public void ConferirLinks_NadaMuda_Recusa(string? entrevista, string? discussao)
     {
         Result<LinksConferidos> resultado = new SessaoAgendadaBuilder().Build()
-            .ConferirLinks(new(entrevista, discussao), Abertos(Entrevista, Discussao), Agora);
+            .ConferirLinks(new(entrevista, discussao), Abertos(Entrevista, Discussao), Agora, false);
 
         resultado.Error!.Code.Should().Be(SessaoDaBancaErrorCodes.SemAlteracao);
     }
@@ -172,7 +173,7 @@ public sealed class InformacaoDosLinksTests
     public void InformarLinks_AMesmaConferenciaDuasVezes_LancaPorErroDeProgramacao()
     {
         SessaoAgendada sessao = new SessaoAgendadaBuilder().Build();
-        LinksConferidos conferidos = sessao.ConferirLinks(new(Entrevista, null), SemLinks, Agora).Value!;
+        LinksConferidos conferidos = sessao.ConferirLinks(new(Entrevista, null), SemLinks, Agora, false).Value!;
         sessao.InformarLinks(conferidos, Cifrado(conferidos.Entrevista), null, Autor, []);
 
         FluentActions.Invoking(() => sessao.InformarLinks(conferidos, null, null, Autor, [])).Should().Throw<InvalidOperationException>();
@@ -183,7 +184,7 @@ public sealed class InformacaoDosLinksTests
         $"{new LinksPedidos(Entrevista, Discussao)}{Abertos(Entrevista, Discussao)}".Should().NotContain("salas.example.org");
 
     private static void ConferirMesmaSala(string entrevista, string discussao) =>
-        Recusas(new SessaoAgendadaBuilder().Build().ConferirLinks(new(entrevista, discussao), SemLinks, Agora))
+        Recusas(new SessaoAgendadaBuilder().Build().ConferirLinks(new(entrevista, discussao), SemLinks, Agora, false))
             .Select(recusa => (recusa.Campo, recusa.Codigo)).Should().Equal((null, SessaoDaBancaErrorCodes.LinksDaMesmaSala));
 
     private static (string? Campo, string Codigo, string Mensagem)[] Recusas(Result<LinksConferidos> resultado) =>
@@ -193,7 +194,7 @@ public sealed class InformacaoDosLinksTests
 
     private static AlteracaoDaSessao Informar(SessaoAgendada sessao, LinksPedidos pedidos, LinksAbertos gravados)
     {
-        LinksConferidos conferidos = sessao.ConferirLinks(pedidos, gravados, Agora).Value!;
+        LinksConferidos conferidos = sessao.ConferirLinks(pedidos, gravados, Agora, false).Value!;
         return sessao.InformarLinks(conferidos, Cifrado(conferidos.Entrevista), Cifrado(conferidos.Discussao), Autor, []);
     }
 

@@ -5,20 +5,20 @@ using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 /// <summary>A etapa em que está a criação ou o cancelamento de uma sala da sessão.</summary>
 public enum SituacaoDaSala
 {
-    [CodigoDeContrato("POR_CRIAR", "Por criar")]
+    [CodigoDeContrato("POR_CRIAR", "Sala por criar")]
     PorCriar = 1,
-    [CodigoDeContrato("AGUARDANDO_CONFERENCIA", "Aguardando conferência")]
+    [CodigoDeContrato("AGUARDANDO_CONFERENCIA", "Aguardando o link da sala")]
     AguardandoConferencia = 2,
-    [CodigoDeContrato("CONFIGURANDO", "Configurando")]
+    [CodigoDeContrato("CONFIGURANDO", "Sala em configuração")]
     Configurando = 3,
-    [CodigoDeContrato("PRONTA", "Pronta")]
+    [CodigoDeContrato("PRONTA", "Sala pronta")]
     Pronta = 4,
-    [CodigoDeContrato("NAO_CRIADA", "Não criada")]
+    [CodigoDeContrato("NAO_CRIADA", "Sala não criada")]
     NaoCriada = 5,
-    [CodigoDeContrato("POR_CANCELAR", "Por cancelar")]
+    [CodigoDeContrato("POR_CANCELAR", "Sala por cancelar")]
     PorCancelar = 6,
-    [CodigoDeContrato("CANCELADA", "Cancelada")]
+    [CodigoDeContrato("CANCELADA", "Sala cancelada")]
     Cancelada = 7,
-    [CodigoDeContrato("LINK_INFORMADO", "Link informado")]
+    [CodigoDeContrato("LINK_INFORMADO", "Link informado à mão")]
     LinkInformado = 8,
 }

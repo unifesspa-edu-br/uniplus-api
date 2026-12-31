@@ -37,6 +37,13 @@ public sealed class SalasDaSessao
         Revisao = checked(Revisao + 1);
     }
 
+    public void InformarLinks(bool entrevista, bool discussao)
+    {
+        if (entrevista) Entrevista.InformarLink();
+        if (discussao) Discussao.InformarLink();
+        if (entrevista || discussao) Revisao = checked(Revisao + 1);
+    }
+
     public void Cancelar()
     {
         Entrevista.Cancelar();

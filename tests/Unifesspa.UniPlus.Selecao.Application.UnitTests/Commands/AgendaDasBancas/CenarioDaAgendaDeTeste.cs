@@ -97,6 +97,7 @@ internal sealed class CenarioDaAgendaDeTeste
     internal IAvaliacoesDaConvocacaoRepository Avaliacoes { get; } = Substitute.For<IAvaliacoesDaConvocacaoRepository>();
     internal IChamadasPublicadasReader ChamadasPublicadas { get; } = Substitute.For<IChamadasPublicadasReader>();
     internal ICifradorDeLinkDaSala Cifrador { get; } = Substitute.For<ICifradorDeLinkDaSala>();
+    internal IIntegracaoDasSalas IntegracaoDasSalas { get; } = Substitute.For<IIntegracaoDasSalas>();
     internal ICifradorDeTextoSensivel CifradorDoMotivo { get; } = Substitute.For<ICifradorDeTextoSensivel>();
 
     /// <summary>O motivo da remarcação que os pedidos de agendar, alterar e incluir levam; nulo, eles vão sem motivo.</summary>
@@ -174,13 +175,13 @@ internal sealed class CenarioDaAgendaDeTeste
     internal Task<Result<SessaoDaBancaGravadaDto>> InformarLinksAsync(
         SessaoAgendada sessao, string? entrevista, string? discussao, PrecondicaoIfMatch? precondicao = null) =>
         AnotarAsync(InformarLinksDaSessaoCommandHandler.Handle(new(Alvo(sessao, precondicao), new(entrevista, discussao)), Travas(),
-            new(new(SobTrava(), Agenda), new(Agenda, Verificador, Cifrador), Cifrador, Agenda, new(Unidade)), Autoria(), CancellationToken.None));
+            new(new(SobTrava(), Agenda), new(Agenda, Verificador, Cifrador), Cifrador, Agenda, new(Unidade), IntegracaoDasSalas), Autoria(), CancellationToken.None));
 
     /// <summary>Uma videoconferência em que a sessão já traz os links informados antes.</summary>
     internal SessaoAgendada NovaSessaoComLinksInformados(string? entrevista, string? discussao)
     {
         SessaoAgendada sessao = NovaSessao(Videoconferencia).Sessao;
-        LinksConferidos conferidos = sessao.ConferirLinks(new(entrevista, discussao), new(null, null), Instante).Value!;
+        LinksConferidos conferidos = sessao.ConferirLinks(new(entrevista, discussao), new(null, null), Instante, false).Value!;
         sessao.InformarLinks(conferidos, Cifrar(entrevista), Cifrar(discussao), Presidencia, []);
         return sessao;
     }

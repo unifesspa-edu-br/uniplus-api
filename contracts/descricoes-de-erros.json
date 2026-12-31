@@ -36273,6 +36273,21 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.sessao_da_banca.sala_ainda_em_criacao",
+      "requisitos": [
+        "UNI-REQ-0669"
+      ],
+      "oQueAconteceu": [
+        "A sala ainda não permite informar um link de reserva. Nada foi gravado."
+      ],
+      "comoResolver": [
+        "Informe um link de reserva somente quando a sala não tiver sido criada ou a integração estiver desligada."
+      ],
+      "ondeAparece": [
+        "Informação dos links das salas de uma sessão da banca"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.sessao_da_banca.sem_alteracao",
       "requisitos": [
         "UNI-REQ-0662"

@@ -10952,6 +10952,11 @@
       "titulo": "A pessoa não pode ser remarcada"
     },
     {
+      "codigo": "uniplus.selecao.sessao_da_banca.sala_ainda_em_criacao",
+      "status": 409,
+      "titulo": "Link de reserva ainda não permitido"
+    },
+    {
       "codigo": "uniplus.selecao.sessao_da_banca.sem_alteracao",
       "status": 422,
       "titulo": "Nenhum dado da sessão mudou"

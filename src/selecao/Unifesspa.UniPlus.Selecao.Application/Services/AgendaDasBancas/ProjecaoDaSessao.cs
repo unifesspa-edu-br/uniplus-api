@@ -17,7 +17,7 @@ internal sealed class ProjecaoDaSessao(LeiturasDaPagina leituras)
         leituras.Encerrada ? null : leituras.Pessoas.ParaRemarcar;
 
     internal SessaoAgendadaDto Projetar(SessaoNaAgenda item) =>
-        ComOsLinksInformados(item.Sessao, Montar(item, leituras.PrimeirosDias[item.Sessao.ChamadaId]));
+        ComAsSalas(item.Sessao, ComOsLinksInformados(item.Sessao, Montar(item, leituras.PrimeirosDias[item.Sessao.ChamadaId])));
 
     private SessaoAgendadaDto Montar(SessaoNaAgenda item, PrimeiroDiaPermitido primeiroDia) =>
         ComORegistroDaBanca(item, primeiroDia, new()
@@ -38,6 +38,15 @@ internal sealed class ProjecaoDaSessao(LeiturasDaPagina leituras)
     private static SessaoAgendadaDto ComOsLinksInformados(SessaoAgendada sessao, SessaoAgendadaDto dto) =>
         sessao.Forma == FormaDaSessao.Videoconferencia
             ? dto with { LinkDaEntrevistaInformado = sessao.LinkDaEntrevista is not null, LinkDaDiscussaoInformado = sessao.LinkDaDiscussao is not null }
+            : dto;
+
+    private SessaoAgendadaDto ComAsSalas(SessaoAgendada sessao, SessaoAgendadaDto dto) =>
+        leituras.IntegracaoLigada && sessao.Forma == FormaDaSessao.Videoconferencia && sessao.Salas is { } salas
+            ? dto with
+            {
+                SalaDaEntrevista = CodigoComRotulo<SituacaoDaSala>.De(salas.Entrevista.Situacao),
+                SalaDaDiscussao = CodigoComRotulo<SituacaoDaSala>.De(salas.Discussao.Situacao)
+            }
             : dto;
 
     private IEnumerable<ParticipanteDaSessaoDto> Participantes(SessaoNaAgenda item) =>
@@ -79,7 +88,7 @@ internal sealed class ProjecaoDaSessao(LeiturasDaPagina leituras)
         AcoesDaSessao acoes = item.Sessao.Acoes(item.ConvocacoesQueJaParticiparam, primeiroDia, daSessao, leituras.Agora);
         AcoesDaSessaoDto dto = new(Acao(acoes.AlterarDados), DeRemarcar(acoes.AlterarHorario), Acao(acoes.IncluirParticipantes), Acao(acoes.PassarParticipantes));
         return leituras.PelaConducao && item.Sessao.Forma == FormaDaSessao.Videoconferencia
-            ? ComOsLinksAInformar(dto, item.Sessao.RecusasParaInformarLinks()) : dto;
+            ? ComOsLinksAInformar(dto, item.Sessao.RecusasParaInformarLinks(leituras.IntegracaoLigada)) : dto;
     }
 
     private static AcoesDaSessaoDto ComOsLinksAInformar(AcoesDaSessaoDto dto, RecusasDosLinks recusas) =>

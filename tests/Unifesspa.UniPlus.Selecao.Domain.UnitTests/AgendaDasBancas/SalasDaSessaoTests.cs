@@ -32,7 +32,7 @@ public sealed class SalasDaSessaoTests
     {
         LinksPedidos pedidos = new(entrevista ? "https://salas.example.org/entrevista" : null,
             discussao ? "https://salas.example.org/discussao" : null);
-        LinksConferidos conferidos = sessao.ConferirLinks(pedidos, new(null, null), Agora).Value!;
+        LinksConferidos conferidos = sessao.ConferirLinks(pedidos, new(null, null), Agora, false).Value!;
         sessao.InformarLinks(conferidos, Cifrar(conferidos.Entrevista), Cifrar(conferidos.Discussao), SessaoAgendadaBuilder.Autor, []);
     }
 

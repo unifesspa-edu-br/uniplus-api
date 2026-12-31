@@ -9,6 +9,7 @@ using OpenTelemetry.Metrics;
 using OpenTelemetry.Trace;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Observability;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 
 /// <summary>
 /// Registra o acesso ao Google sem chave guardada. Desligado por padrão: a aplicação sobe sem nenhuma opção informada.
@@ -33,6 +34,7 @@ internal static class AcessoAoGoogleRegistration
     private static void RegistrarConfiguracaoESituacao(IServiceCollection services)
     {
         services.AddSingleton<ConfiguracaoDoAcessoAoGoogle>();
+        services.AddSingleton<IIntegracaoDasSalas>(static sp => sp.GetRequiredService<ConfiguracaoDoAcessoAoGoogle>());
         services.AddHostedService<ConferenciaDoAcessoAoGoogleNaSubida>();
         services.AddSingleton<MetricasDoAcessoAoGoogle>();
         services.ConfigureOpenTelemetryMeterProvider(static (sp, builder) =>
@@ -76,7 +78,7 @@ internal static class AcessoAoGoogleRegistration
         services.AddSingleton<AcessoAoGooglePelaFederacao>();
         services.AddSingleton<AcessoAoGoogleDesligado>();
         services.AddSingleton<IAcessoAoGoogle>(static sp =>
-            sp.GetRequiredService<ConfiguracaoDoAcessoAoGoogle>().Situacao == SituacaoDaIntegracaoComOGoogle.Ligada
+            sp.GetRequiredService<ConfiguracaoDoAcessoAoGoogle>().Ligada
                 ? sp.GetRequiredService<AcessoAoGooglePelaFederacao>()
                 : sp.GetRequiredService<AcessoAoGoogleDesligado>());
     }

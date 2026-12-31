@@ -7,6 +7,7 @@ using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Kernel.Pagination;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Commands.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
@@ -51,6 +52,7 @@ internal sealed class CenarioDasConsultasDaAgenda
     internal CenarioDasPresencas Presencas { get; }
     internal AcessoAAgendaDasBancas Acesso { get; private set; }
     internal IAgendaDasBancasReader Reader { get; } = Substitute.For<IAgendaDasBancasReader>();
+    internal IIntegracaoDasSalas Integracao { get; } = Substitute.For<IIntegracaoDasSalas>();
     internal ICadastrosDaBancaReader Cadastros { get; } = Substitute.For<ICadastrosDaBancaReader>();
     internal IIdentificacaoDasInscricoes Identificacao { get; } = Substitute.For<IIdentificacaoDasInscricoes>();
     internal IVerificadorDeAcesso Verificador => _acesso.Verificador;
@@ -98,7 +100,7 @@ internal sealed class CenarioDasConsultasDaAgenda
 
     internal Task<PaginaDaAgenda<SessaoAgendadaDto>> ListarAsync(Guid? chamadaId = null) => ListarSessoesDaBancaQueryHandler.Handle(
         new(Agenda.Banca.ProcessoSeletivoId, Acesso, chamadaId, PrimeiraPagina),
-        new ListagemDasSessoes(Reader, Agenda.Chamadas(), Pessoas(), Agenda.Relogio, Agenda.Cadastros, Presencas.Tolerancias()),
+        new ListagemDasSessoes(Reader, Agenda.Chamadas(), Pessoas(), Agenda.Relogio, Agenda.Cadastros, Presencas.Tolerancias(), Integracao),
         CancellationToken.None);
 
     private LeituraDasPessoasDaPagina Pessoas() => new(Verificador, new(Verificador), Identificacao,

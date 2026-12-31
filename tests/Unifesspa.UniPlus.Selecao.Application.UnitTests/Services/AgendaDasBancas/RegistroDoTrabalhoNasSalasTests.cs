@@ -93,7 +93,7 @@ public sealed class RegistroDoTrabalhoNasSalasTests
     public async Task RegistrarAsync_LinkInformadoDuranteTrabalho_PreservaLinkEAgendaCancelamento()
     {
         LinkDaSalaCifrado manual = LinkDaSalaCifrado.Reidratar([2]);
-        LinksConferidos conferidos = _sessao.ConferirLinks(new("https://meet.google.com/manual", null), new(null, null), Agora).Value!;
+        LinksConferidos conferidos = _sessao.ConferirLinks(new("https://meet.google.com/manual", null), new(null, null), Agora, false).Value!;
         _sessao.InformarLinks(conferidos, manual, null, CenarioDaAgendaDeTeste.Presidencia, []);
         _sessao.Salas!.Entrevista.InformarLink();
         Assert.Equal(Agora, await Registrar(new(Concluido, Concluido, Link, Link)));
