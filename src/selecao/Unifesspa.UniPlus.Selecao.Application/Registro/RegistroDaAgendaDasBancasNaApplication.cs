@@ -32,6 +32,7 @@ internal static class RegistroDaAgendaDasBancasNaApplication
         services.AddScoped<AlteracaoDosDadosDaSessao>();
         services.AddScoped<InclusaoDeParticipantesNaSessao>();
         services.AddScoped<InformacaoDosLinksDaSessao>();
+        services.AddScoped<ConvidadosDasSalas>();
         services.AddScoped<TrabalhoNaSala>();
         services.AddScoped<TomadaDaPosseDasSalas>();
         services.AddScoped<RegistroDoTrabalhoNasSalas>();

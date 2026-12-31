@@ -146,6 +146,33 @@ internal sealed class AgendaDasBancasRepository(UniPlusDbContext contexto, IOpti
     public async Task<IReadOnlyList<Guid>> ListarParticipacoesVigentesAsync(Guid sessaoId, CancellationToken cancellationToken) =>
         await VigentesDaSessao(sessaoId).ToListAsync(cancellationToken).ConfigureAwait(false);
 
+    public async Task<IReadOnlyList<PessoaMarcadaNaSessao>> ListarPessoasMarcadasAsync(Guid sessaoId, CancellationToken cancellationToken)
+    {
+        List<(Guid InscricaoId, Guid ConvocacaoId)> pessoas = await ConsultarPessoasMarcadasAsync(sessaoId, cancellationToken).ConfigureAwait(false);
+        List<(Guid Id, Guid InscricaoId, Guid? ConvocacaoId)> envios =
+            await ConsultarEnviosAsync([.. pessoas.Select(static p => p.ConvocacaoId)], cancellationToken).ConfigureAwait(false);
+        return [.. pessoas.Select(p => new PessoaMarcadaNaSessao(p.InscricaoId, p.ConvocacaoId,
+            envios.Where(e => e.InscricaoId == p.InscricaoId && e.ConvocacaoId == p.ConvocacaoId).Select(static e => e.Id).ToHashSet()))];
+    }
+
+    private async Task<List<(Guid InscricaoId, Guid ConvocacaoId)>> ConsultarPessoasMarcadasAsync(Guid sessaoId, CancellationToken cancellationToken)
+    {
+        var pessoas = await (from participante in ParticipacaoVigente.Entre(contexto.ParticipantesDaSessao)
+                             join par in AvaliacaoNaBanca.Todas(contexto) on participante.AvaliacaoId equals par.AvaliacaoId
+                             where participante.SessaoId == sessaoId
+                             select new { par.Encaminhamento.InscricaoId, par.Encaminhamento.ConvocacaoId })
+            .Distinct().ToListAsync(cancellationToken).ConfigureAwait(false);
+        return [.. pessoas.Select(static p => (p.InscricaoId, p.ConvocacaoId))];
+    }
+
+    private async Task<List<(Guid Id, Guid InscricaoId, Guid? ConvocacaoId)>> ConsultarEnviosAsync(Guid[] convocacoes, CancellationToken cancellationToken)
+    {
+        var envios = await contexto.PreenchimentosDoFormulario.AsNoTracking()
+            .Where(p => p.ConvocacaoId != null && convocacoes.Contains(p.ConvocacaoId.Value) && p.RecursoId == null && p.Situacao == SituacaoDoPreenchimento.Enviado)
+            .Select(p => new { p.Id, p.InscricaoId, p.ConvocacaoId }).ToListAsync(cancellationToken).ConfigureAwait(false);
+        return [.. envios.Select(static e => (e.Id, e.InscricaoId, e.ConvocacaoId))];
+    }
+
     public Task<SessaoDaParticipacao?> ObterSessaoDaParticipacaoAsync(Guid participacaoId, CancellationToken cancellationToken) =>
         (from participante in contexto.ParticipantesDaSessao
          join sessao in contexto.SessoesDaBanca on participante.SessaoId equals sessao.Id
