@@ -6,6 +6,10 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 /// <summary>As sessões das bancas, as alterações delas e as participações das pessoas convocadas.</summary>
 public interface IAgendaDasBancasRepository
 {
+    /// <summary>Bloqueia e carrega as sessões futuras com salas, na ordem do identificador.</summary>
+    Task<IReadOnlyList<SessaoAgendada>> ListarSessoesParaGravacaoAsync(
+        Guid processoId, IReadOnlyCollection<Guid> bancaIds, DateTimeOffset agora, CancellationToken cancellationToken);
+
     /// <summary>Bloqueia até o fim da transação as sessões que forem da banca, sempre na ordem do identificador.</summary>
     Task TravarSessoesAsync(IReadOnlyCollection<Guid> sessaoIds, Guid bancaId, CancellationToken cancellationToken);
 

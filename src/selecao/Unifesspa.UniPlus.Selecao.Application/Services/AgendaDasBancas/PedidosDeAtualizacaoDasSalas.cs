@@ -17,11 +17,9 @@ internal static class PedidosDeAtualizacaoDasSalas
 
     internal static void PedirNaInclusao(SessaoAgendada sessao, ICollection<object> mensagens)
     {
-        if (sessao.Salas is null || Cancelada(sessao.Salas.Entrevista) || Cancelada(sessao.Salas.Discussao))
+        if (sessao.Salas is null || sessao.Salas.Canceladas)
             Pedir(sessao, true, mensagens);
     }
-
-    private static bool Cancelada(SalaDaSessao sala) => sala.Situacao is SituacaoDaSala.Cancelada or SituacaoDaSala.PorCancelar;
 
     internal static async Task PedirParaOrigensAsync(IAgendaDasBancasRepository agenda, IReadOnlyList<AvaliacaoNaAgenda> avaliacoes,
         IReadOnlyList<ParticipantePedido> pedidos, ICollection<object> mensagens, CancellationToken cancellationToken)

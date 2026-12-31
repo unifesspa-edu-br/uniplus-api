@@ -15,6 +15,20 @@ internal sealed class AgendaDasBancasRepository(UniPlusDbContext contexto, IOpti
     private readonly SituacaoGuardadaDaPresenca _guarda = new(encryption, blindIndex);
     private readonly BloqueioDeLinhaComEsperaLimitada _bloqueio = new(contexto, opcoes.Value);
 
+    public async Task<IReadOnlyList<SessaoAgendada>> ListarSessoesParaGravacaoAsync(
+        Guid processoId, IReadOnlyCollection<Guid> bancaIds, DateTimeOffset agora, CancellationToken cancellationToken)
+    {
+        var encontradas = await contexto.SessoesDaBanca.AsNoTracking()
+            .Where(s => s.ProcessoSeletivoId == processoId && bancaIds.Contains(s.BancaId) && s.IniciaEm > agora && s.Salas != null)
+            .Select(s => new { s.Id, s.BancaId }).ToListAsync(cancellationToken).ConfigureAwait(false);
+        foreach (var banca in encontradas.GroupBy(s => s.BancaId).OrderBy(g => g.Key))
+            await TravarSessoesAsync([.. banca.Select(s => s.Id)], banca.Key, cancellationToken).ConfigureAwait(false);
+        Guid[] ids = [.. encontradas.Select(s => s.Id)];
+        if (ids.Length == 0) return [];
+        return await contexto.SessoesDaBanca.Where(s => ids.Contains(s.Id) && s.IniciaEm > agora && s.Salas != null)
+            .OrderBy(s => s.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
+    }
+
     public Task TravarSessoesAsync(IReadOnlyCollection<Guid> sessaoIds, Guid bancaId, CancellationToken cancellationToken) =>
         _bloqueio.AdquirirAsync(InstrucaoDeBloqueio.SessoesDaBanca, sessaoIds, bancaId, cancellationToken);
 

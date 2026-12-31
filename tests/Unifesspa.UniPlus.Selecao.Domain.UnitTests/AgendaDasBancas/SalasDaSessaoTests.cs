@@ -5,10 +5,39 @@ using AwesomeAssertions;
 using Unifesspa.UniPlus.Selecao.Domain.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 public sealed class SalasDaSessaoTests
 {
     private static readonly DateTimeOffset Agora = new(2026, 1, 1, 12, 0, 0, TimeSpan.Zero);
+
+    [Theory]
+    [InlineData(false, false, SituacaoDaSala.PorCriar, SituacaoDaSala.PorCriar)]
+    [InlineData(true, false, SituacaoDaSala.LinkInformado, SituacaoDaSala.PorCriar)]
+    [InlineData(false, true, SituacaoDaSala.PorCriar, SituacaoDaSala.LinkInformado)]
+    [InlineData(true, true, SituacaoDaSala.LinkInformado, SituacaoDaSala.LinkInformado)]
+    public void AtualizarSalas_ComLinksAnteriores_PreservaOsLinks(bool entrevista, bool discussao,
+        SituacaoDaSala situacaoEntrevista, SituacaoDaSala situacaoDiscussao)
+    {
+        SessaoAgendada sessao = new SessaoAgendadaBuilder().Build();
+        if (entrevista || discussao) InformarLinks(sessao, entrevista, discussao);
+        sessao.AtualizarSalas(true);
+        sessao.Salas!.Entrevista.Situacao.Should().Be(situacaoEntrevista);
+        sessao.Salas.Discussao.Situacao.Should().Be(situacaoDiscussao);
+        sessao.Salas.Entrevista.EventoId.Should().BeNull();
+        sessao.Salas.Discussao.EventoId.Should().BeNull();
+    }
+
+    private static void InformarLinks(SessaoAgendada sessao, bool entrevista, bool discussao)
+    {
+        LinksPedidos pedidos = new(entrevista ? "https://salas.example.org/entrevista" : null,
+            discussao ? "https://salas.example.org/discussao" : null);
+        LinksConferidos conferidos = sessao.ConferirLinks(pedidos, new(null, null), Agora).Value!;
+        sessao.InformarLinks(conferidos, Cifrar(conferidos.Entrevista), Cifrar(conferidos.Discussao), SessaoAgendadaBuilder.Autor, []);
+    }
+
+    private static LinkDaSalaCifrado? Cifrar(LinkDaSala? link) =>
+        link is null ? null : LinkDaSalaCifrado.Reidratar(link.ParaBytes());
 
     [Fact]
     public void TomarPosse_Disputada_PreservaPosseAnterior()

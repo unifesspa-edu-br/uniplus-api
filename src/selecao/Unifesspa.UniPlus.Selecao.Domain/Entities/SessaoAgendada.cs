@@ -76,7 +76,7 @@ public sealed class SessaoAgendada : EntityBase
     {
         if (Forma == FormaDaSessao.Presencial) return;
         if (!temPessoas) Salas?.Cancelar();
-        else if (Salas is null) Salas = SalasDaSessao.PorCriar();
+        else if (Salas is null) Salas = SalasDaSessao.PorCriar(LinkDaEntrevista is not null, LinkDaDiscussao is not null);
         else Salas.Reconfigurar();
     }
 

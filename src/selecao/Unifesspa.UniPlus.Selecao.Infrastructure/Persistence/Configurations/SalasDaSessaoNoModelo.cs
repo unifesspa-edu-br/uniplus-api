@@ -16,6 +16,7 @@ internal static class SalasDaSessaoNoModelo
         builder.OwnsOne(s => s.Salas, salas =>
         {
             salas.ClassificaPorPadrao(ClassificacaoDeProtecao.Interno);
+            salas.Ignore(s => s.Canceladas);
             salas.Property(s => s.Revisao).HasColumnName("salas_revisao").HasComment("Revisão do trabalho das salas.");
             salas.Property(s => s.PosseId).HasColumnName("salas_posse_id").HasComment("Identificador da posse do trabalho das salas.");
             salas.Property(s => s.PosseAte).HasColumnName("salas_posse_ate").HasComment("Prazo da posse do trabalho das salas.");
