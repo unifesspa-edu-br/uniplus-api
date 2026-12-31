@@ -1,6 +1,6 @@
 namespace Unifesspa.UniPlus.Autorizacao.Infrastructure.Persistence;
 
-using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 
 using Npgsql;
 
@@ -13,18 +13,19 @@ using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 /// </summary>
 internal sealed class ExecucaoUnicaDaRotinaNoBanco : IExecucaoUnicaDaRotina
 {
-    private readonly UniPlusDbContext _db;
+    private readonly IConfiguration _configuracao;
 
-    public ExecucaoUnicaDaRotinaNoBanco(UniPlusDbContext db)
+    public ExecucaoUnicaDaRotinaNoBanco(IConfiguration configuracao)
     {
-        ArgumentNullException.ThrowIfNull(db);
+        ArgumentNullException.ThrowIfNull(configuracao);
 
-        _db = db;
+        _configuracao = configuracao;
     }
 
     public async Task<IAsyncDisposable?> TentarIniciarAsync(string nome, CancellationToken cancellationToken)
     {
-        NpgsqlConnection conexao = new(_db.Database.GetConnectionString());
+        NpgsqlConnection conexao = new(UniPlusDbContextOptionsExtensions.ConnectionStringObrigatoria(
+            _configuracao, UniPlusDbContextOptionsExtensions.NomeDaConexao));
 
         return await TentarNaConexaoAsync(conexao, nome, cancellationToken).ConfigureAwait(false)
             ? new ExecucaoUnicaObtida(conexao, nome)

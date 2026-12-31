@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Autorizacao.IntegrationTests.Rotinas;
 using AwesomeAssertions;
 
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 using Npgsql;
@@ -120,9 +121,9 @@ public sealed class ExecucaoUnicaDaRotinaNoBancoTests
             cadeia.Database = banco;
         }
 
-        contexto.Database.SetConnectionString(cadeia.ConnectionString);
-
-        return new ExecucaoUnicaDaRotinaNoBanco(contexto);
+        IConfiguration configuracao = new ConfigurationBuilder().AddInMemoryCollection(
+            new Dictionary<string, string?> { ["ConnectionStrings:UniPlusDb"] = cadeia.ConnectionString }).Build();
+        return new ExecucaoUnicaDaRotinaNoBanco(configuracao);
     }
 
     private async Task<int> SessoesAteAsync(string aplicacao, int esperadas)

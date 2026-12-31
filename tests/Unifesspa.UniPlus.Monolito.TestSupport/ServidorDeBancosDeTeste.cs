@@ -100,6 +100,7 @@ public sealed class ServidorDeBancosDeTeste : IAsyncDisposable
     private static PostgreSqlContainer DefinirOServidor(string imagem) => new PostgreSqlBuilder(imagem)
         .WithUsername("uniplus_test")
         .WithPassword("uniplus_test")
+        .WithEnvironment("POSTGRES_HOST_AUTH_METHOD", "scram-sha-256")
         .WithCommand("-c", "max_connections=500")
         .Build();
 
