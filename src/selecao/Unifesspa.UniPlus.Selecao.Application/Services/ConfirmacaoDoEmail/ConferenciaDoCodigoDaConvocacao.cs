@@ -18,6 +18,12 @@ using Unifesspa.UniPlus.Application.Abstractions.Authentication;
 using Unifesspa.UniPlus.Application.Abstractions.Confirmacao;
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 
+public enum ResultadoDaConfirmacaoDoEmail
+{
+    ConfirmadoAgora,
+    JaConfirmado,
+}
+
 /// <summary>
 /// Confere o código digitado contra o último pedido. A tentativa errada é gravada mesmo com a recusa; fora do
 /// prazo do formulário, nenhuma tentativa é gasta.
@@ -30,19 +36,19 @@ public sealed class ConferenciaDoCodigoDaConvocacao(
     IUnitOfWork unitOfWork,
     TimeProvider relogio)
 {
-    public async Task<Result> ConferirAsync(
+    public async Task<Result<ResultadoDaConfirmacaoDoEmail>> ConferirAsync(
         FormularioDeUmaConvocacao pedido, string? codigo, IUserContext userContext, CancellationToken cancellationToken)
     {
         Result<PreenchimentoAbertoDaConvocacao> aberto = await abertura.AbrirAsync(pedido, userContext, cancellationToken).ConfigureAwait(false);
         if (aberto.IsFailure)
         {
-            return Result.ValidationFailure(aberto.Errors);
+            return Result<ResultadoDaConfirmacaoDoEmail>.ValidationFailure(aberto.Errors);
         }
 
         IReadOnlyList<FieldError> recusas = Recusas(aberto.Value!);
 
         return recusas.Count > 0
-            ? Result.ValidationFailure(recusas)
+            ? Result<ResultadoDaConfirmacaoDoEmail>.ValidationFailure(recusas)
             : await ConferirOUltimoAsync(aberto.Value!, codigo?.Trim(), cancellationToken).ConfigureAwait(false);
     }
 
@@ -51,7 +57,7 @@ public sealed class ConferenciaDoCodigoDaConvocacao(
             ? aberto.Preenchimento.RecusasDoMomentoDoEnvio(aberto.Momento)
             : [.. aberto.Preenchimento.RecusasDoMomentoDoEnvio(aberto.Momento), AcessoAoCodigoDoEmail.CampoNaoPedido()];
 
-    private async Task<Result> ConferirOUltimoAsync(
+    private async Task<Result<ResultadoDaConfirmacaoDoEmail>> ConferirOUltimoAsync(
         PreenchimentoAbertoDaConvocacao aberto, string? codigo, CancellationToken cancellationToken)
     {
         await trava.TravarAsync(aberto.Pedido.Inscricao.Id, cancellationToken).ConfigureAwait(false);
@@ -63,11 +69,11 @@ public sealed class ConferenciaDoCodigoDaConvocacao(
             : Recusa(ConfirmacaoDoEmailErrorCodes.CodigoVencido, "Não há código em aberto. Peça um novo código.");
     }
 
-    private async Task<Result> ConferirAsync(ConfirmacaoDoEmailDaBanca ultimo, string? codigo, CancellationToken cancellationToken)
+    private async Task<Result<ResultadoDaConfirmacaoDoEmail>> ConferirAsync(ConfirmacaoDoEmailDaBanca ultimo, string? codigo, CancellationToken cancellationToken)
     {
         if (ultimo.ConfirmadoEm is not null)
         {
-            return Result.Success();
+            return Result<ResultadoDaConfirmacaoDoEmail>.Success(ResultadoDaConfirmacaoDoEmail.JaConfirmado);
         }
 
         return CodigoDeConfirmacao.TemAForma(codigo)
@@ -75,7 +81,7 @@ public sealed class ConferenciaDoCodigoDaConvocacao(
             : SemGastarTentativa(ultimo);
     }
 
-    private async Task<Result> ConferirDigitadoAsync(ConfirmacaoDoEmailDaBanca ultimo, string codigo, CancellationToken cancellationToken)
+    private async Task<Result<ResultadoDaConfirmacaoDoEmail>> ConferirDigitadoAsync(ConfirmacaoDoEmailDaBanca ultimo, string codigo, CancellationToken cancellationToken)
     {
         byte[] digitado = await resumo.ResumirAsync(ultimo.Id, codigo, cancellationToken).ConfigureAwait(false);
         SituacaoDoCodigoDigitado situacao = ultimo.Conferir(digitado, relogio.GetUtcNow());
@@ -85,23 +91,24 @@ public sealed class ConferenciaDoCodigoDaConvocacao(
     }
 
     // O texto que não tem a forma do código não gasta tentativa; o código vencido ou esgotado se diz antes.
-    private Result SemGastarTentativa(ConfirmacaoDoEmailDaBanca ultimo) =>
+    private Result<ResultadoDaConfirmacaoDoEmail> SemGastarTentativa(ConfirmacaoDoEmailDaBanca ultimo) =>
         ultimo.SemTentativaPossivel(relogio.GetUtcNow()) is { } impedimento ? Resposta(impedimento, ultimo) : Incorreto(ultimo);
 
-    private static Result Resposta(SituacaoDoCodigoDigitado situacao, ConfirmacaoDoEmailDaBanca ultimo) => situacao switch
+    private static Result<ResultadoDaConfirmacaoDoEmail> Resposta(SituacaoDoCodigoDigitado situacao, ConfirmacaoDoEmailDaBanca ultimo) => situacao switch
     {
-        SituacaoDoCodigoDigitado.Confirmado => Result.Success(),
+        SituacaoDoCodigoDigitado.Confirmado => Result<ResultadoDaConfirmacaoDoEmail>.Success(ResultadoDaConfirmacaoDoEmail.ConfirmadoAgora),
         SituacaoDoCodigoDigitado.Vencido => Recusa(ConfirmacaoDoEmailErrorCodes.CodigoVencido, "O código venceu. Peça um novo código."),
         SituacaoDoCodigoDigitado.TentativasEsgotadas => Recusa(
             ConfirmacaoDoEmailErrorCodes.TentativasEsgotadas, "As tentativas deste código acabaram. Peça um novo código."),
         _ => Incorreto(ultimo),
     };
 
-    private static Result Incorreto(ConfirmacaoDoEmailDaBanca ultimo) => Recusa(
+    private static Result<ResultadoDaConfirmacaoDoEmail> Incorreto(ConfirmacaoDoEmailDaBanca ultimo) => Recusa(
         ConfirmacaoDoEmailErrorCodes.CodigoIncorreto,
         ultimo.TentativasRestantes == 1
             ? "Código incorreto. Resta 1 tentativa."
             : string.Create(CultureInfo.InvariantCulture, $"Código incorreto. Restam {ultimo.TentativasRestantes} tentativas."));
 
-    private static Result Recusa(string codigo, string mensagem) => Result.Failure(new DomainError(codigo, mensagem));
+    private static Result<ResultadoDaConfirmacaoDoEmail> Recusa(string codigo, string mensagem) =>
+        Result<ResultadoDaConfirmacaoDoEmail>.Failure(new DomainError(codigo, mensagem));
 }

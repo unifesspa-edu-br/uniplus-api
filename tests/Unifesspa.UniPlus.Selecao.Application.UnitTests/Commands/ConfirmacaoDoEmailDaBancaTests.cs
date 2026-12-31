@@ -127,7 +127,7 @@ public sealed class ConfirmacaoDoEmailDaBancaTests
         string codigo = await _cenario.ReceberCodigoAsync();
         (await _cenario.LerAsync())!.Situacao.Codigo.Should().Be("AGUARDANDO_CONFIRMACAO");
 
-        Result conferido = await _cenario.ConfirmarAsync($" {codigo} ");
+        Result<ResultadoDaConfirmacaoDoEmail> conferido = await _cenario.ConfirmarAsync($" {codigo} ");
 
         conferido.IsSuccess.Should().BeTrue();
         ConfirmacaoDoEmailDto lido = (await _cenario.LerAsync())!;
