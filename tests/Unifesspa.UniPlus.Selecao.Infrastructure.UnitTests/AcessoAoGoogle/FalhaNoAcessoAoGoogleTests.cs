@@ -28,11 +28,29 @@ public sealed class FalhaNoAcessoAoGoogleTests
 
         Result<string> resultado = await cenario.ObterTokenAsync();
 
-        resultado.Error!.Code.Should().Be(AcessoAoGoogleErrorCodes.NaoObtido);
+        resultado.Error!.Code.Should().Be(AcessoAoGoogleErrorCodes.Recusado);
         cenario.Google.Chamadas.Should().HaveCount(chamadas);
         cenario.Registros.Texto.Should().Contain($"Passo={passo} Causa=403");
         ConferirSigilo(cenario, resultado);
         ConferirAtividadesECabecalhos(cenario, atividades, atividade);
+    }
+
+    [Theory]
+    [InlineData(400, AcessoAoGoogleErrorCodes.Recusado)]
+    [InlineData(401, AcessoAoGoogleErrorCodes.Recusado)]
+    [InlineData(408, AcessoAoGoogleErrorCodes.NaoObtido)]
+    [InlineData(429, AcessoAoGoogleErrorCodes.NaoObtido)]
+    [InlineData(500, AcessoAoGoogleErrorCodes.NaoObtido)]
+    [InlineData(503, AcessoAoGoogleErrorCodes.NaoObtido)]
+    public async Task StatusSemSucesso_PreservaACategoriaDaFalha(int status, string codigo)
+    {
+        using CenarioDoAcessoAoGoogle cenario = new();
+        cenario.Google.Responder(GoogleFalso.TrocaDoTokenDoPod, (HttpStatusCode)status, Segredo);
+
+        Result<string> resultado = await cenario.ObterTokenAsync();
+
+        resultado.Error!.Code.Should().Be(codigo);
+        ConferirSigilo(cenario, resultado);
     }
 
     [Theory]

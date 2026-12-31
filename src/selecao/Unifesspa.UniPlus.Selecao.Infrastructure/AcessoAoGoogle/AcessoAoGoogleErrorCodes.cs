@@ -8,4 +8,6 @@ internal static class AcessoAoGoogleErrorCodes
     public const string ConfiguracaoIncompleta = "AcessoAoGoogle.ConfiguracaoIncompleta";
 
     public const string NaoObtido = "AcessoAoGoogle.NaoObtido";
+
+    public const string Recusado = "AcessoAoGoogle.Recusado";
 }

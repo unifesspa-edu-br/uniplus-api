@@ -72,7 +72,15 @@ internal sealed partial class ChamadaAoGoogle(IHttpClientFactory clientes, ILogg
     {
         if (!resposta.IsSuccessStatusCode)
         {
-            return Falhar<TResposta>(passo, ((int)resposta.StatusCode).ToString(CultureInfo.InvariantCulture));
+            int status = (int)resposta.StatusCode;
+            if (status is 408 or 429 or >= 500)
+            {
+                return Falhar<TResposta>(passo, status.ToString(CultureInfo.InvariantCulture));
+            }
+
+            LogPassoFalhou(logger, passo, status.ToString(CultureInfo.InvariantCulture));
+            return Result<TResposta>.Failure(new DomainError(
+                AcessoAoGoogleErrorCodes.Recusado, "O Google recusou o acesso da integração."));
         }
 
         byte[] corpo = await resposta.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false);
