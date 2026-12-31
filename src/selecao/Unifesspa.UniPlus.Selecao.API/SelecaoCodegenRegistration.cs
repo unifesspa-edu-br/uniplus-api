@@ -169,6 +169,8 @@ public static class SelecaoCodegenRegistration
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IAgendaDasBancasRepository>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IAgendaDasBancasReader>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<ICifradorDeLinkDaSala>();
+        // O concreto e o que ele usa são internos.
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<Unifesspa.UniPlus.Selecao.Application.Services.AgendaDasBancas.Salas.IAtualizacaoDasSalas>();
         // O concreto é público, mas os testes o trocam, e ele não pode ser de instância única porque usa o contexto do banco do escopo.
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IConvocacaoReader>();
     }

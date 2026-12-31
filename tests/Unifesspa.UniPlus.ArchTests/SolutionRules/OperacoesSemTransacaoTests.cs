@@ -7,6 +7,7 @@ using Unifesspa.UniPlus.ArchTests.TestSupport;
 using Unifesspa.UniPlus.Infrastructure.Core.Email;
 using Unifesspa.UniPlus.Ingresso.Application.Queries.Chamadas;
 using Unifesspa.UniPlus.Ingresso.Application.Services.Chamadas;
+using Unifesspa.UniPlus.Selecao.Application.Commands.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Commands.Convocacoes;
 using Unifesspa.UniPlus.Selecao.Application.Commands.DocumentosDoResultado;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ManifestacoesDeInteresse;
@@ -22,14 +23,15 @@ using static ArchUnitNET.Fluent.ArchRuleDefinition;
 /// </summary>
 public sealed class OperacoesSemTransacaoTests
 {
-    [Fact(DisplayName = "Fora das consultas, só a verificação do vínculo, a entrega de e-mail e a geração do documento do resultado dispensam a transação")]
-    public void ForaDasConsultas_SoQuemEsperaOutroSistemaDispensaATransacao()
+    [Fact(DisplayName = "Fora das consultas, vínculo, e-mail, documento do resultado e salas da sessão dispensam a transação")]
+    public void ForaDasConsultas_VinculoEmailDocumentoESalasDispensamATransacao()
     {
         IArchRule regra = MethodMembers().That().HaveAnyAttributes(typeof(NonTransactionalAttribute))
             .And().AreNotDeclaredIn(Types().That().ResideInNamespaceMatching(@"^Unifesspa\.UniPlus\..+\.Queries(\.|$)"))
             .Should().BeDeclaredIn(typeof(VerificarVinculoNaConvocacaoCommandHandler))
             .OrShould().BeDeclaredIn(typeof(VerificarVinculoDosConvocadosCommandHandler)).OrShould().BeDeclaredIn(typeof(EntregaDeEmail))
             .OrShould().BeDeclaredIn(typeof(GerarDocumentoDoResultadoHandler))
+            .OrShould().BeDeclaredIn(typeof(AtualizarSalasDaSessaoHandler))
             .Because("as demais operações gravam e precisam da transação aberta para elas");
 
         regra.Check(ArquiteturaDasTravas.Produto);

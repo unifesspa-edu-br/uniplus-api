@@ -158,3 +158,7 @@ Em Ingresso, as referências dos projetos garantem a ausência de dependência d
 ## Emenda (2026-12-24) — atributo de consulta no Ingresso
 
 O `Ingresso.Application` passa a referenciar o `WolverineFx` só por `Wolverine.Attributes`: a consulta que registra o acesso no Kafka precisa de `[NonTransactional]`, como na Seleção e no Portal. O teste de arquitetura do Ingresso continua recusando qualquer outro tipo do Wolverine no domínio e na aplicação.
+
+## Emenda (2026-12-31) — atualização das salas da sessão
+
+`[NonTransactional]` é admitido no tratador de `AtualizarSalasDaSessao`: chamadas ao Google não mantêm transação aberta. Uma transação curta toma posse da sessão com prazo; outra trava e relê a sessão antes de registrar o resultado. A repetição agendada usa `ScheduleRetry`; o teste de arquitetura admite esse tratador. A mudança de horário do evento exige a versão lida (ETag); o cancelamento vale para qualquer versão. A configuração do Meet é conferida por leitura. A fila guarda a mensagem recebida até a seguinte estar guardada.
