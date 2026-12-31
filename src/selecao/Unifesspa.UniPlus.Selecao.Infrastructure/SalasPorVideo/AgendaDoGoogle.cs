@@ -15,6 +15,7 @@ internal sealed class AgendaDoGoogle(IHttpClientFactory clientes, IAcessoAoGoogl
     private const string Eventos = "calendars/primary/events";
     private const string Escopo = "https://www.googleapis.com/auth/calendar.events.owned";
     private const string Escrita = "?conferenceDataVersion=1&sendUpdates=none";
+    private const string Atualizacao = "?conferenceDataVersion=1&sendUpdates=all";
 
     public async Task<RespostaDaAgenda> CriarOuRecuperarAsync(EventoAGravar evento, CancellationToken ct)
     {
@@ -31,16 +32,30 @@ internal sealed class AgendaDoGoogle(IHttpClientFactory clientes, IAcessoAoGoogl
     public Task<RespostaDaAgenda> ConsultarAsync(string eventoId, CancellationToken ct) =>
         ConsultarInternoAsync(eventoId, null, ct);
 
+    public async Task<RespostaDaAgenda> AtualizarConvidadosAsync(string eventoId, IReadOnlyCollection<string> enderecos, CancellationToken ct)
+    {
+        JsonNode? json = null;
+        using var leitura = new HttpRequestMessage(HttpMethod.Get, Caminho(eventoId));
+        RespostaDaAgenda resposta = await EnviarAsync(leitura, "consultar", ct, aoLer: valor => json = valor).ConfigureAwait(false);
+        if (resposta.Desfecho != DesfechoDaAgenda.Concluida || ConvidadosDoEvento.Iguais(json, enderecos)) return resposta;
+        using var pedido = new HttpRequestMessage(HttpMethod.Patch, Caminho(eventoId) + Atualizacao)
+        {
+            Content = JsonContent.Create(ConvidadosDoEvento.Montar(json, enderecos)),
+        };
+        pedido.Headers.TryAddWithoutValidation("If-Match", resposta.Evento!.ETag);
+        return await EnviarAsync(pedido, "atualizar convidados", ct).ConfigureAwait(false);
+    }
+
     public async Task<RespostaDaAgenda> MudarHorarioAsync(string eventoId, string etag, HorarioDoEvento horario, CancellationToken ct)
     {
-        using var pedido = new HttpRequestMessage(HttpMethod.Patch, Caminho(eventoId) + Escrita) { Content = JsonContent.Create(CorpoDoHorario(horario)) };
+        using var pedido = new HttpRequestMessage(HttpMethod.Patch, Caminho(eventoId) + Atualizacao) { Content = JsonContent.Create(CorpoDoHorario(horario)) };
         pedido.Headers.TryAddWithoutValidation("If-Match", etag);
         return await EnviarAsync(pedido, "mudar horário", ct).ConfigureAwait(false);
     }
 
     public async Task<RespostaDaAgenda> CancelarAsync(string eventoId, CancellationToken ct)
     {
-        using var pedido = new HttpRequestMessage(HttpMethod.Delete, Caminho(eventoId) + "?sendUpdates=none");
+        using var pedido = new HttpRequestMessage(HttpMethod.Delete, Caminho(eventoId) + "?sendUpdates=all");
         return await EnviarAsync(pedido, "cancelar", ct).ConfigureAwait(false);
     }
 
@@ -58,6 +73,9 @@ internal sealed class AgendaDoGoogle(IHttpClientFactory clientes, IAcessoAoGoogl
         start = new { dateTime = evento.Horario.Inicio },
         end = new { dateTime = evento.Horario.Fim },
         visibility = "private",
+        guestsCanSeeOtherGuests = false,
+        guestsCanInviteOthers = false,
+        guestsCanModify = false,
         extendedProperties = new { @private = new { marcaDaOperacao = evento.MarcaDaOperacao } },
         conferenceData = new { createRequest = new { requestId = evento.EventoId, conferenceSolutionKey = new { type = "hangoutsMeet" } } },
     };
@@ -71,11 +89,11 @@ internal sealed class AgendaDoGoogle(IHttpClientFactory clientes, IAcessoAoGoogl
         return await EnviarAsync(pedido, "consultar", ct, marca).ConfigureAwait(false);
     }
 
-    private async Task<RespostaDaAgenda> EnviarAsync(HttpRequestMessage pedido, string operacao, CancellationToken ct, string? marca = null)
+    private async Task<RespostaDaAgenda> EnviarAsync(HttpRequestMessage pedido, string operacao, CancellationToken ct, string? marca = null, Action<JsonNode?>? aoLer = null)
     {
         var envio = new EnvioAoGoogle(clientes, acesso, logger, NomeDoCliente, Escopo);
         return await envio.EnviarAsync(pedido, operacao, FalhaDoAcesso, new(DesfechoDaAgenda.FalhaTemporaria),
-            (resposta, prazo) => InterpretarAsync(resposta, pedido.Method, marca, prazo), ct).ConfigureAwait(false);
+            (resposta, prazo) => InterpretarAsync(resposta, pedido.Method, marca, aoLer, prazo), ct).ConfigureAwait(false);
     }
 
     private static RespostaDaAgenda FalhaDoAcesso(string? codigo) => new(codigo switch
@@ -85,7 +103,7 @@ internal sealed class AgendaDoGoogle(IHttpClientFactory clientes, IAcessoAoGoogl
         _ => DesfechoDaAgenda.FalhaDefinitiva,
     });
 
-    private static async Task<RespostaDaAgenda> InterpretarAsync(HttpResponseMessage resposta, HttpMethod metodo, string? marca, CancellationToken ct)
+    private static async Task<RespostaDaAgenda> InterpretarAsync(HttpResponseMessage resposta, HttpMethod metodo, string? marca, Action<JsonNode?>? aoLer, CancellationToken ct)
     {
         if (!resposta.IsSuccessStatusCode)
         {
@@ -98,6 +116,7 @@ internal sealed class AgendaDoGoogle(IHttpClientFactory clientes, IAcessoAoGoogl
         }
 
         JsonNode? json = await JsonNode.ParseAsync(await resposta.Content.ReadAsStreamAsync(ct).ConfigureAwait(false), cancellationToken: ct).ConfigureAwait(false);
+        aoLer?.Invoke(json);
         return LeituraDoEvento.Interpretar(json, marca);
     }
 

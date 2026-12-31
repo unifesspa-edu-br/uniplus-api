@@ -54,6 +54,9 @@ internal sealed class GoogleDasSalasDeTeste : IAgendaDoGoogle, ISalasDoGoogle
         return _eventos.TryGetValue(eventoId, out EventoAGravar? evento) ? Resposta(evento) : new(DesfechoDaAgenda.Ausente);
     }
 
+    public Task<RespostaDaAgenda> AtualizarConvidadosAsync(string eventoId, IReadOnlyCollection<string> enderecos, CancellationToken ct) =>
+        ConsultarAsync(eventoId, ct);
+
     public async Task<RespostaDaAgenda> MudarHorarioAsync(string eventoId, string etag, HorarioDoEvento horario, CancellationToken ct)
     {
         await ObservarAsync();
