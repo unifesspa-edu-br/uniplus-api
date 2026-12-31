@@ -6,6 +6,20 @@ using Unifesspa.UniPlus.Selecao.Domain.AgendaDasBancas;
 public sealed class ProgressoDaSalaTests
 {
     [Fact]
+    public void AplicarProgresso_ConvitesComRevisaoMudada_NaoRegistraEnvio()
+    {
+        SalaDaSessao sala = SalaDaSessao.PorCriar();
+        sala.ReservarEvento("evento");
+        sala.EventoCriado();
+        sala.ConferenciaDisponivel("sala");
+        sala.RegistrarConfiguracao(true, true);
+        ResultadoDaSala enviado = Resultado() with { Desfecho = DesfechoDoTrabalho.ConvitesEnviados };
+        AplicacaoDoResultado.AplicarProgresso(sala, SituacaoDaSala.Pronta, "evento", enviado);
+        Assert.Equal(SituacaoDosConvites.PorEnviar, sala.Convites);
+        Assert.True(sala.TemTrabalhoPendente);
+    }
+
+    [Fact]
     public void AplicarProgresso_RevisaoMudou_PreservaApenasEventoESala()
     {
         SalaDaSessao sala = SalaDaSessao.PorCriar();

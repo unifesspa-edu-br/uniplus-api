@@ -291,6 +291,7 @@ public sealed class SalaDaSessaoTests
     public void Transicoes_SituacaoNaoAdmitida_NaoAlteramDados(SituacaoDaSala situacao)
     {
         SalaDaSessao sala = NaSituacao(situacao);
+        if (situacao == SituacaoDaSala.Pronta) sala.RegistrarConvites(false).Should().BeTrue();
         (SituacaoDaSala, string?, string?, bool, bool, int, DateTimeOffset?) antes = Dados(sala);
         if (situacao != SituacaoDaSala.PorCriar) sala.ReservarEvento("outro").Should().BeFalse();
         if (situacao != SituacaoDaSala.PorCriar) sala.EventoCriado().Should().BeFalse();

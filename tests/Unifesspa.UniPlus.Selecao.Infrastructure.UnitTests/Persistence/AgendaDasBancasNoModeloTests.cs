@@ -119,7 +119,7 @@ public sealed class AgendaDasBancasNoModeloTests
         ClassificacaoDeProtecaoNoModelo.Resolver(ModeloDaSelecao.PropriedadeDaColuna(tabela, coluna)).Should().Be(classificacao);
 
     [Theory]
-    [InlineData(typeof(SessaoAgendada), Sessoes, 37)]
+    [InlineData(typeof(SessaoAgendada), Sessoes, 39)]
     [InlineData(typeof(AlteracaoDaSessao), Alteracoes, 12)]
     [InlineData(typeof(ParticipanteDaSessao), Participantes, 8)]
     [InlineData(typeof(PresencaNaSessao), Presencas, 10)]

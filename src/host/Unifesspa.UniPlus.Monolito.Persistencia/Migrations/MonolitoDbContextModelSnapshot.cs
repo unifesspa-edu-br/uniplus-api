@@ -24759,7 +24759,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_sessoes_da_banca_acesso", "CASE forma WHEN 'PRESENCIAL' THEN num_nonnulls(link_da_entrevista_cifrado, link_da_discussao_cifrado) = 0 ELSE local IS NULL END");
 
+                            t.HasCheckConstraint("ck_sessoes_da_banca_discussao_convites", "discussao_convites IN ('POR_ENVIAR', 'ENVIADOS', 'ENVIADOS_SEM_TODA_A_BANCA', 'NAO_ENVIADOS')");
+
                             t.HasCheckConstraint("ck_sessoes_da_banca_discussao_situacao", "discussao_situacao IN ('POR_CRIAR', 'AGUARDANDO_CONFERENCIA', 'CONFIGURANDO', 'PRONTA', 'NAO_CRIADA', 'POR_CANCELAR', 'CANCELADA', 'LINK_INFORMADO')");
+
+                            t.HasCheckConstraint("ck_sessoes_da_banca_entrevista_convites", "entrevista_convites IN ('POR_ENVIAR', 'ENVIADOS', 'ENVIADOS_SEM_TODA_A_BANCA', 'NAO_ENVIADOS')");
 
                             t.HasCheckConstraint("ck_sessoes_da_banca_entrevista_situacao", "entrevista_situacao IN ('POR_CRIAR', 'AGUARDANDO_CONFERENCIA', 'CONFIGURANDO', 'PRONTA', 'NAO_CRIADA', 'POR_CANCELAR', 'CANCELADA', 'LINK_INFORMADO')");
 
@@ -24773,7 +24777,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_sessoes_da_banca_periodo", "termina_em > inicia_em");
 
-                            t.HasCheckConstraint("ck_sessoes_da_banca_salas", "num_nonnulls(entrevista_situacao, entrevista_restricao_confirmada, entrevista_gravacao_confirmada, entrevista_tentativas, discussao_situacao, discussao_restricao_confirmada, discussao_gravacao_confirmada, discussao_tentativas, salas_revisao) IN (0, 9) AND (salas_revisao IS NOT NULL OR num_nonnulls(entrevista_evento_id, entrevista_sala_id, entrevista_proxima_tentativa_em, discussao_evento_id, discussao_sala_id, discussao_proxima_tentativa_em, salas_posse_id, salas_posse_ate) = 0) AND (forma <> 'PRESENCIAL' OR salas_revisao IS NULL)");
+                            t.HasCheckConstraint("ck_sessoes_da_banca_salas", "num_nonnulls(entrevista_situacao, entrevista_convites, entrevista_restricao_confirmada, entrevista_gravacao_confirmada, entrevista_tentativas, discussao_situacao, discussao_convites, discussao_restricao_confirmada, discussao_gravacao_confirmada, discussao_tentativas, salas_revisao) IN (0, 11) AND (salas_revisao IS NOT NULL OR num_nonnulls(entrevista_evento_id, entrevista_sala_id, entrevista_proxima_tentativa_em, discussao_evento_id, discussao_sala_id, discussao_proxima_tentativa_em, salas_posse_id, salas_posse_ate) = 0) AND (forma <> 'PRESENCIAL' OR salas_revisao IS NULL)");
 
                             t.HasCheckConstraint("ck_sessoes_da_banca_salas_numeros", "entrevista_tentativas >= 0 AND discussao_tentativas >= 0 AND salas_revisao >= 1");
 
@@ -36231,6 +36235,13 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                         .HasColumnType("uuid")
                                         .HasColumnName("id");
 
+                                    b2.Property<string>("Convites")
+                                        .IsRequired()
+                                        .HasMaxLength(32)
+                                        .HasColumnType("character varying(32)")
+                                        .HasColumnName("discussao_convites")
+                                        .HasComment("Situação dos convites da sala da discussão. Códigos: POR_ENVIAR, ENVIADOS, ENVIADOS_SEM_TODA_A_BANCA, NAO_ENVIADOS.");
+
                                     b2.Property<string>("EventoId")
                                         .HasMaxLength(1024)
                                         .HasColumnType("character varying(1024)")
@@ -36284,6 +36295,13 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                     b2.Property<Guid>("SalasDaSessaoSessaoAgendadaId")
                                         .HasColumnType("uuid")
                                         .HasColumnName("id");
+
+                                    b2.Property<string>("Convites")
+                                        .IsRequired()
+                                        .HasMaxLength(32)
+                                        .HasColumnType("character varying(32)")
+                                        .HasColumnName("entrevista_convites")
+                                        .HasComment("Situação dos convites da sala da entrevista. Códigos: POR_ENVIAR, ENVIADOS, ENVIADOS_SEM_TODA_A_BANCA, NAO_ENVIADOS.");
 
                                     b2.Property<string>("EventoId")
                                         .HasMaxLength(1024)

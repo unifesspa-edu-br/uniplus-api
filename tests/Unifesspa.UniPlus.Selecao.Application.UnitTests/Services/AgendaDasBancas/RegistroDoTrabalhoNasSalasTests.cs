@@ -41,7 +41,9 @@ public sealed class RegistroDoTrabalhoNasSalasTests
         DateTimeOffset? proxima = await Registrar(new(Concluido, Incompleto, Link, null));
         Assert.Equal(SituacaoDaSala.Pronta, _sessao.Salas!.Entrevista.Situacao);
         Assert.Same(Link, _sessao.LinkDaEntrevista);
-        Assert.Equal(Agora.AddSeconds(10), proxima);
+        Assert.Equal(Agora, proxima);
+        Assert.Equal(SituacaoDosConvites.PorEnviar, _sessao.Salas.Entrevista.Convites);
+        Assert.Equal(Agora.AddSeconds(10), _sessao.Salas.Discussao.ProximaTentativaEm);
         Assert.Null(_sessao.Salas.PosseId);
     }
 

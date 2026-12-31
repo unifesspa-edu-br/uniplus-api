@@ -33,6 +33,8 @@ internal static class SalasDaSessaoNoModelo
         sala.ClassificaPorPadrao(ClassificacaoDeProtecao.Interno);
         sala.Property(s => s.Situacao).HasColumnName($"{prefixo}_situacao").HasMaxLength(32).IsRequired()
             .HasComment($"Situação da sala da {nome}.");
+        sala.Property(s => s.Convites).HasColumnName($"{prefixo}_convites").HasMaxLength(32).IsRequired()
+            .HasComment($"Situação dos convites da sala da {nome}.");
         sala.Property(s => s.EventoId).HasColumnName($"{prefixo}_evento_id").HasMaxLength(1024)
             .ClassificaComo(ClassificacaoDeProtecao.Sensivel).HasComment($"Identificador do evento da sala da {nome}.");
         sala.Property(s => s.SalaId).HasColumnName($"{prefixo}_sala_id").HasMaxLength(1024)
@@ -52,10 +54,13 @@ internal static class SalasDaSessaoNoModelo
         string codigos = SqlDosCodigosDeContrato.Lista<SituacaoDaSala>();
         tabela.HasCheckConstraint("ck_sessoes_da_banca_entrevista_situacao", $"entrevista_situacao IN ({codigos})");
         tabela.HasCheckConstraint("ck_sessoes_da_banca_discussao_situacao", $"discussao_situacao IN ({codigos})");
+        string codigosDosConvites = SqlDosCodigosDeContrato.Lista<SituacaoDosConvites>();
+        tabela.HasCheckConstraint("ck_sessoes_da_banca_entrevista_convites", $"entrevista_convites IN ({codigosDosConvites})");
+        tabela.HasCheckConstraint("ck_sessoes_da_banca_discussao_convites", $"discussao_convites IN ({codigosDosConvites})");
         // A sessão tem as duas salas completas ou nenhuma; a presencial não tem sala por vídeo.
         tabela.HasCheckConstraint("ck_sessoes_da_banca_salas",
-            "num_nonnulls(entrevista_situacao, entrevista_restricao_confirmada, entrevista_gravacao_confirmada, entrevista_tentativas, "
-            + "discussao_situacao, discussao_restricao_confirmada, discussao_gravacao_confirmada, discussao_tentativas, salas_revisao) IN (0, 9) "
+            "num_nonnulls(entrevista_situacao, entrevista_convites, entrevista_restricao_confirmada, entrevista_gravacao_confirmada, entrevista_tentativas, "
+            + "discussao_situacao, discussao_convites, discussao_restricao_confirmada, discussao_gravacao_confirmada, discussao_tentativas, salas_revisao) IN (0, 11) "
             + "AND (salas_revisao IS NOT NULL OR num_nonnulls(entrevista_evento_id, entrevista_sala_id, entrevista_proxima_tentativa_em, "
             + "discussao_evento_id, discussao_sala_id, discussao_proxima_tentativa_em, salas_posse_id, salas_posse_ate) = 0) "
             + "AND (forma <> 'PRESENCIAL' OR salas_revisao IS NULL)");

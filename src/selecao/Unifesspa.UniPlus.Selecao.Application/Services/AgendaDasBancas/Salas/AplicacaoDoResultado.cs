@@ -8,6 +8,11 @@ internal static class AplicacaoDoResultado
     {
         if (!ServeParaSituacao(sala, situacaoInicial)) return;
         if (resultado.Desfecho == DesfechoDoTrabalho.IntegracaoDesligada) return;
+        if (situacaoInicial == SituacaoDaSala.Pronta)
+        {
+            AplicarConvites(sala, resultado.Desfecho, agora);
+            return;
+        }
         if (resultado.EventoCriado) sala.EventoCriado();
         if (resultado.SalaId is not null) sala.ConferenciaDisponivel(resultado.SalaId);
         sala.RegistrarConfiguracao(resultado.Restrita, resultado.GravacaoConfere);
@@ -16,10 +21,19 @@ internal static class AplicacaoDoResultado
 
     internal static void AplicarProgresso(SalaDaSessao sala, SituacaoDaSala situacaoInicial, string eventoId, ResultadoDaSala resultado)
     {
+        if (situacaoInicial == SituacaoDaSala.Pronta) return;
         if (!string.Equals(sala.EventoId, eventoId, StringComparison.Ordinal) || !ServeParaSituacao(sala, situacaoInicial)) return;
         if (resultado.Desfecho == DesfechoDoTrabalho.IntegracaoDesligada) return;
         if (resultado.EventoCriado) sala.EventoCriado();
         if (resultado.SalaId is not null) sala.ConferenciaDisponivel(resultado.SalaId);
+    }
+
+    private static void AplicarConvites(SalaDaSessao sala, DesfechoDoTrabalho desfecho, DateTimeOffset agora)
+    {
+        if (desfecho == DesfechoDoTrabalho.ConvitesEnviados) sala.RegistrarConvites(false);
+        if (desfecho == DesfechoDoTrabalho.ConvitesEnviadosSemTodaABanca) sala.RegistrarConvites(true);
+        if (desfecho == DesfechoDoTrabalho.Incompleto) sala.FalhaTemporaria(agora);
+        if (desfecho == DesfechoDoTrabalho.FalhaDefinitiva) sala.FalhaDefinitiva(agora);
     }
 
     private static bool ServeParaSituacao(SalaDaSessao sala, SituacaoDaSala situacaoInicial)

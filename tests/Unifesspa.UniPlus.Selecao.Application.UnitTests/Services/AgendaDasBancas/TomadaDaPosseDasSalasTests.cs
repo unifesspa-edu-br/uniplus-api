@@ -6,6 +6,7 @@ using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Commands.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Services.AgendaDasBancas.Salas;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.AgendaDasBancas;
+using Unifesspa.UniPlus.Selecao.Domain.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -94,6 +95,22 @@ public sealed class TomadaDaPosseDasSalasTests
         PosseDasSalas posse = (await TomarAsync(sessao.Id)).Posse!;
         Assert.Equal("identificador-anterior", posse.Entrevista!.EventoId);
         Assert.Null(posse.Discussao);
+    }
+
+    [Fact]
+    public async Task TomarAsync_SalasProntasSoComConvites_NaoLeAEscolhaDaGravacao()
+    {
+        SessaoAgendada sessao = SessaoComSalas();
+        foreach (SalaDaSessao sala in new[] { sessao.Salas!.Entrevista, sessao.Salas.Discussao })
+        {
+            sala.ReservarEvento("evento");
+            sala.EventoCriado();
+            sala.ConferenciaDisponivel("spaces/sala");
+            sala.RegistrarConfiguracao(restrita: true, gravacaoConfere: true);
+        }
+        PosseDasSalas posse = (await TomarAsync(sessao.Id)).Posse!;
+        Assert.Equal(SituacaoDaSala.Pronta, posse.Discussao!.Situacao);
+        await _parametros.DidNotReceiveWithAnyArgs().ObterUltimaAsync(default, default, default);
     }
 
     private SessaoAgendada Sessao()
