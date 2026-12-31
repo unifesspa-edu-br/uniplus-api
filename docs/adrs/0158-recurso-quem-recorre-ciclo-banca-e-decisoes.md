@@ -540,3 +540,11 @@ São duas perguntas, com respostas separadas no edital. Nenhuma depende do tipo 
 **Confirmação.** Testes nos modos automático, manual e não definido; em análises de tipos diferentes; com `PROPRIA_BANCA`, `OUTRA_BANCA_DA_ANALISE` e sem declaração; com `OUTRA_BANCA_DA_ANALISE` e nenhuma outra banca; com duas bancas para as mesmas modalidades, sendo a do parecer a de maior carga, a última na ordem ou a cadastrada pela unidade; com banca dedicada; com uma só banca que pode julgar, em modo manual; com impedimento declarado; com a banca do parecer encerrada; com cada um dos três critérios declarados e sem declaração; com critérios diferentes entre bancas que podem receber o mesmo recurso, que é recusado; com outra pessoa da banca tentando pegar o recurso reservado; com a presidência designando o que está livre; com a redesignação da análise e a do recurso permitidas, não permitidas e não declaradas, uma independente da outra; com quem deu o parecer substituído, e fora da banca sem substituição; com pessoa sem parecer, havendo uma e várias bancas; e com o recurso da classificação, que não espera por falta de modo.
 
 **Referências.** UNI-REQ-0474, 0477, 0646, 0647 e 0651. [api#4075](https://github.com/unifesspa-edu-br/uniplus-api/issues/4075) e [api#4205](https://github.com/unifesspa-edu-br/uniplus-api/issues/4205).
+
+## Emenda 27 (2026-12-31) — conferência ao incluir titular na banca
+
+**Contexto.** A recusa só saía na confirmação, depois de a unidade montar a banca inteira.
+
+**Decisão.** A conferência da Emenda 25 também ocorre ao incluir titular, com a recusa no campo da pessoa e o nome da outra banca. A inclusão de suplente continua aceita. A confirmação mantém a conferência, pois os horários podem mudar entre a inclusão e a confirmação.
+
+**Consequências.** A unidade sabe da recusa ao incluir a pessoa e pode corrigir a composição ou os horários antes de confirmá-la.

@@ -4,6 +4,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
+using Unifesspa.UniPlus.Selecao.Application.Services.Portarias;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
@@ -21,6 +22,7 @@ internal sealed record BancasPublicadas(
     BancasResolvidasDaConfiguracao Bancas)
 {
     internal required IReadOnlyDictionary<Guid, Guid> AnalisesDasBancas { get; init; }
+    internal IReadOnlyList<AnaliseDoProcesso> Analises { get; init; } = [];
 
     /// <summary>A análise da banca, identificada pela primeira banca declarada dela; vazia quando a banca não é de análise.</summary>
     internal Guid AnaliseDaBanca(Guid bancaId) => AnalisesDasBancas.GetValueOrDefault(bancaId);
@@ -48,13 +50,11 @@ internal static class BancasPublicadasDoProcesso
         return Result<BancasPublicadas?>.Success(Montar(versao, configuracao));
     }
 
-    private static BancasPublicadas Montar(VersaoConfiguracao versao, ConfiguracaoPublicada configuracao) =>
-        new(versao.Id, BancasResolvidasDaConfiguracao.Das(configuracao)) { AnalisesDasBancas = AnalisesDasBancas(configuracao) };
-
-    private static Dictionary<Guid, Guid> AnalisesDasBancas(ConfiguracaoPublicada configuracao) =>
-        configuracao.Cronograma.CronogramaFases
-            .SelectMany(fase => AnaliseComBancas.Da(fase, configuracao))
-            .SelectMany(static analise => analise.Bancas.Select(banca => (banca.Id, analise.PrimeiraBancaId)))
-            .DistinctBy(static par => par.Id)
-            .ToDictionary(static par => par.Id, static par => par.PrimeiraBancaId);
+    private static BancasPublicadas Montar(VersaoConfiguracao versao, ConfiguracaoPublicada configuracao)
+    {
+        List<AnaliseDoProcesso> analises = AcessoAsPortarias.DaConfiguracao(configuracao);
+        Dictionary<Guid, Guid> mapa = analises.SelectMany(static analise => analise.Bancas.Select(banca => (banca, analise.AnaliseId)))
+            .DistinctBy(static par => par.banca).ToDictionary(static par => par.banca, static par => par.AnaliseId);
+        return new(versao.Id, BancasResolvidasDaConfiguracao.Das(configuracao)) { AnalisesDasBancas = mapa, Analises = analises };
+    }
 }

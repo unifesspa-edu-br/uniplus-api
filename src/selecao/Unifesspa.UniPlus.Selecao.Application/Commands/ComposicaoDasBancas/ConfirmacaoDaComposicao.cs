@@ -56,7 +56,7 @@ public sealed class ConfirmacaoDaComposicaoHandler(ComposicaoDaBancaSobTrava sob
         IReadOnlyList<DesignacaoNaBanca> montagem = composicao.EmMontagem;
         HashSet<Guid> impedidas = await leitura.ImpedidasPorInscricaoAsync(comando.ProcessoId, montagem, cancellationToken).ConfigureAwait(false);
         AtuacaoEmBancaParalela.ContextoDosTitulares? titulares = banca is null ? null : await leitura.TitularesEmOutrasBancasAsync(
-            comando.ProcessoId, publicadas!, banca, [.. montagem.Where(l => l.Titularidade == TitularidadeNaBanca.Titular)],
+            comando.ProcessoId, publicadas!, banca, [.. montagem.Where(l => l.Titularidade == TitularidadeNaBanca.Titular).Select(l => l.Pessoa)],
             cancellationToken).ConfigureAwait(false);
         return new(banca?.Composicao, impedidas, titulares);
     }

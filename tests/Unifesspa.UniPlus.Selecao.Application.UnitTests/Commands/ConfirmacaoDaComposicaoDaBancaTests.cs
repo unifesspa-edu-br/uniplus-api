@@ -19,6 +19,7 @@ using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.ComposicaoDasBancas;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.Portarias;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -31,7 +32,7 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 /// A confirmação da composição (UNI-REQ-0276 e UNI-REQ-0477; Emenda 13 da ADR-0158): o acesso vem antes de qualquer leitura, as
 /// recusas se acumulam na ordem da conferência e a portaria só é gravada sem nenhuma recusa.
 /// </summary>
-public sealed class ConfirmacaoDaComposicaoDaBancaTests
+public sealed partial class ConfirmacaoDaComposicaoDaBancaTests
 {
     [Fact]
     public async Task Confirmar_SemAcesso_NaoLeComposicaoConfiguracaoNemPessoas()
@@ -175,13 +176,13 @@ public sealed class ConfirmacaoDaComposicaoDaBancaTests
     }
 
     [Fact]
-    public async Task Confirmar_ErrosDasRecusas_NaoCitamPessoaNemOutraBanca()
+    public async Task Confirmar_TitularEmBancaParalela_IndicaNomeSemIdentificadores()
     {
         Cenario c = await Cenario.CriarAsync();
         c.ComTitularEmBancaParalela(c.Linhas[1].Pessoa);
         Result resultado = await c.Confirmar();
-        resultado.Errors.Should().ContainSingle().Which.Error.Message.Should().NotContain(c.OutraBanca.ToString())
-            .And.NotContain("pessoa-").And.Contain(c.Linhas[1].Id.ToString());
+        resultado.Errors.Should().ContainSingle().Which.Error.Message.Should().Contain("Banca de homologação das inscrições").And.Contain("banca 2")
+            .And.NotContain(c.OutraBanca.ToString()).And.NotContain("pessoa-").And.NotContain(c.Linhas[1].Id.ToString());
     }
 
     [Fact]
@@ -237,9 +238,31 @@ public sealed class ConfirmacaoDaComposicaoDaBancaTests
         public IPortariaDeDesignacaoRepository Portarias { get; } = Substitute.For<IPortariaDeDesignacaoRepository>();
         public IUnitOfWork Unidade { get; } = Substitute.For<IUnitOfWork>();
         private ConfirmacaoDaComposicaoHandler Servico { get; set; } = null!;
+        private LeituraDaDesignacao Leitura { get; set; } = null!;
+        private IUnidadeDasBancasNaVersaoVigente Fases { get; set; } = null!;
         private int _pessoas;
 
         public Task<Result> Confirmar() => Servico.Handle(Comando, CancellationToken.None);
+
+        public async Task<string> NomeDaOutraBancaAsync()
+        {
+            BancasPublicadas publicadas = (await Leitura.BancasPublicadasAsync(Processo, CancellationToken.None)).Value!;
+            AtuacaoEmBancaParalela.ContextoDosTitulares contexto = await Leitura.TitularesEmOutrasBancasAsync(Processo, publicadas, publicadas.Bancas.Buscar(Banca)!,
+                [Linhas[1].Pessoa], CancellationToken.None);
+            return contexto.Nomes[OutraBanca];
+        }
+
+        public async Task<Result<Guid>> Incluir(TitularidadeNaBanca titularidade = TitularidadeNaBanca.Titular, bool semInicio = false)
+        {
+            BancasPublicadas publicadas = (await Leitura.BancasPublicadasAsync(Processo, CancellationToken.None)).Value!;
+            PortariasDeTeste portarias = new();
+            Guid pessoa = portarias.ComPessoa(Processo, "pessoa-2", [publicadas.AnaliseDaBanca(Banca)]).Pessoa.Id;
+            IncluirIntegranteNaComposicaoCommand comando = new(Processo, Fase, null, Banca, pessoa, titularidade,
+                FuncaoNaBanca.Integrante, semInicio ? null : Agora, null);
+            IntegrantesNaComposicaoHandler handler = new(AberturaDaComposicaoDeTeste.Montar(Acesso, Fases, Repositorio),
+                Repositorio, Inscricoes, Leitura, portarias.Escolhas, Unidade);
+            return await handler.Handle(comando, CancellationToken.None);
+        }
 
         public static async Task<Cenario> CriarAsync(bool comVersao = true, int titulares = 3, int suplentes = 0, int vices = 0, bool presidencia = true)
         {
@@ -247,6 +270,8 @@ public sealed class ConfirmacaoDaComposicaoDaBancaTests
             await c.PrepararConfiguracaoAsync(comVersao);
             c.PrepararColaboradores();
             c.IncluirLinhas(titulares, suplentes, vices, presidencia);
+            c.Repositorio.ObterParaAlterarComposicaoEmMontagemAsync(c.Processo, c.Fase, null, c.Banca, Arg.Any<CancellationToken>())
+                .Returns(new ComposicaoDaBanca(c.Banca, [], []));
             c.Repositorio.ObterParaAlterarDesignacoesESubstituicoesAsync(c.Processo, c.Fase, null, c.Banca, Arg.Any<CancellationToken>()).Returns(new ComposicaoDaBanca(c.Banca, c.Linhas, []));
             return c;
         }
@@ -274,11 +299,13 @@ public sealed class ConfirmacaoDaComposicaoDaBancaTests
             usuario.Issuer.Returns("emissor");
             usuario.UserId.Returns("conta");
             IUnidadeDasBancasNaVersaoVigente fases = Substitute.For<IUnidadeDasBancasNaVersaoVigente>();
+            Fases = fases;
             fases.DaFaseAsync(Processo, Fase, Arg.Any<CancellationToken>()).Returns(new UnidadeDaFase(Fase, UnidadeDaFase));
             Acesso.ExigirAsync(default!, default, default).ReturnsForAnyArgs(ResultadoDoAcesso.Permitido);
             Atuacoes.ObterTitularesEmOutrasBancasAsync(default, default, default!, default).ReturnsForAnyArgs([]);
             Comando = new(Processo, Fase, null, Banca);
             LeituraDaDesignacao leitura = new(Processos, Codecs, Inscricoes, Atuacoes, Cadastros);
+            Leitura = leitura;
             Servico = new(AberturaDaComposicaoDeTeste.Montar(Acesso, fases, Repositorio, Cadastros, leitura), leitura,
                 Portarias, new AutoriaDoAto(usuario, new RelogioFixo(Agora)), Unidade);
         }

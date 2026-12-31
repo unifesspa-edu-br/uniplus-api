@@ -78,6 +78,26 @@ public sealed class AtuacaoEmBancaParalelaTests
         new(pessoa, Em(banca, inicio, fim));
 
     [Fact]
+    public void BancasDaTitular_AtuacoesRepetidas_NaoRepeteNomes()
+    {
+        Banca outra = Paralela with { BancaId = Guid.NewGuid() };
+        AtuacaoEmBancaParalela.ContextoDosTitulares contexto = new(Atual,
+            [Titular(Pessoa, Paralela), Titular(Pessoa, Paralela), Titular(Pessoa, outra)])
+        { Nomes = new Dictionary<Guid, string> { [Paralela.BancaId] = "Análise", [outra.BancaId] = "Análise" } };
+        AtuacaoEmBancaParalela.BancasDaTitular(contexto, Pessoa, Inicio, null).Should().Equal("Análise");
+    }
+
+    [Theory]
+    [InlineData(1, "na banca «Primeira», que faz a mesma análise.")]
+    [InlineData(2, "nas bancas «Primeira» e «Segunda», que fazem a mesma análise.")]
+    [InlineData(3, "nas bancas «Primeira», «Segunda» e «Terceira», que fazem a mesma análise.")]
+    public void PessoaEmBancaParalela_QuantidadeDeBancas_DescreveOsNomes(int quantidade, string trecho)
+    {
+        string[] nomes = ["Primeira", "Segunda", "Terceira"];
+        ComposicaoDaBancaErrors.PessoaEmBancaParalela(nomes.Take(quantidade).ToArray()).Message.Should().Contain(trecho);
+    }
+
+    [Fact]
     public void TitularEmOutraParalela_MesmaPessoaTitularNoPeriodo_Recusa() => TitularEmOutra(Pessoa, Titular(Pessoa, Paralela)).Should().BeTrue();
 
     [Fact]
