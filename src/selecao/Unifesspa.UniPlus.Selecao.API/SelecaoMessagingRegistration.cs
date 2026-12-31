@@ -11,6 +11,7 @@ using Serilog;
 
 using Unifesspa.UniPlus.Application.Abstractions.ArquivosEnviados;
 using Unifesspa.UniPlus.Infrastructure.Core.Messaging.SchemaRegistry;
+using Unifesspa.UniPlus.Selecao.Application.Commands.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Commands.Convocacoes;
 using Unifesspa.UniPlus.Selecao.Application.Commands.DocumentosAPublicar;
 using Unifesspa.UniPlus.Selecao.Application.Commands.DocumentosDaInscricao;
@@ -66,6 +67,9 @@ public static partial class SelecaoMessagingRegistration
 
     /// <summary>Fila do aviso por e-mail das sessões das bancas.</summary>
     public const string FilaDoAvisoDaSessao = "selecao-aviso-da-sessao";
+
+    /// <summary>Fila dos pedidos de atualização das salas.</summary>
+    public const string FilaDasSalasDaSessao = "selecao-salas-da-sessao";
 
     /// <summary>
     /// Registra o Schema Registry do módulo (cliente + schema Avro
@@ -129,6 +133,7 @@ public static partial class SelecaoMessagingRegistration
         ConfigurarFilaDosRecursosApresentados(opts);
         ConfigurarFilaDasDecisoesDeRecursoSobreNota(opts);
         ConfigurarFilaDoAvisoDaSessao(opts);
+        opts.PublishMessage<AtualizarSalasDaSessao>().ToPostgresqlQueue(FilaDasSalasDaSessao);
         ConfigurarVerificacaoDosArquivos(opts, configuration);
         ConfigurarPublicacaoAvroNoKafka(opts, configuration, srClient);
     }

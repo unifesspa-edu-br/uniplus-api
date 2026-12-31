@@ -50,7 +50,10 @@ public sealed class AlteracaoDosDadosDaSessao(
         SessaoAgendada sessao, AlteracaoConferida conferida, TextoSensivelCifrado? motivo, PessoaDaBanca autora, CancellationToken cancellationToken)
     {
         IReadOnlyList<Guid> vigentes = await agenda.ListarParticipacoesVigentesAsync(sessao.Id, cancellationToken).ConfigureAwait(false);
+        int remarcacao = sessao.NumeroDaRemarcacao;
         agenda.Adicionar(sessao.Alterar(conferida, motivo, autora, vigentes));
-        return await gravacao.GravarComAvisosAsync(sessao, SessaoDaBancaErrors.PrecondicaoFalhou(), cancellationToken).ConfigureAwait(false);
+        List<object> mensagens = [];
+        if (sessao.NumeroDaRemarcacao != remarcacao) PedidosDeAtualizacaoDasSalas.Pedir(sessao, vigentes.Count > 0, mensagens);
+        return await gravacao.GravarComAvisosAsync(sessao, SessaoDaBancaErrors.PrecondicaoFalhou(), cancellationToken, mensagens).ConfigureAwait(false);
     }
 }

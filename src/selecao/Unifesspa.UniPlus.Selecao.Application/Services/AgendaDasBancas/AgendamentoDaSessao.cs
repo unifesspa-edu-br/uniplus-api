@@ -23,13 +23,14 @@ public sealed class AgendamentoDaSessao(
         }
 
         ParticipantesPedidos participantes = new(pedido.Participantes.Todos, motivo.Informado);
-        Result<AgendamentoConferido> conferido = await ConferirAsync(pedido, participantes, instante, cancellationToken).ConfigureAwait(false);
+        (Result<AgendamentoConferido> conferido, IReadOnlyList<AvaliacaoNaAgenda> avaliacoes) =
+            await ConferirAsync(pedido, participantes, instante, cancellationToken).ConfigureAwait(false);
         return conferido.IsSuccess
-            ? await GravarAsync(conferido.Value!, motivo.Cifrado, autora, cancellationToken).ConfigureAwait(false)
+            ? await GravarAsync(conferido.Value!, pedido, avaliacoes, motivo.Cifrado, autora, cancellationToken).ConfigureAwait(false)
             : (Result<SessaoDaBancaGravadaDto>.ValidationFailure(conferido.Errors), []);
     }
 
-    private async Task<Result<AgendamentoConferido>> ConferirAsync(
+    private async Task<(Result<AgendamentoConferido> Resultado, IReadOnlyList<AvaliacaoNaAgenda> Avaliacoes)> ConferirAsync(
         PedidoDeAgendamento pedido, ParticipantesPedidos participantes, DateTimeOffset instante, CancellationToken cancellationToken)
     {
         RegrasDaChamada? regras = pedido.ChamadaInformada
@@ -38,15 +39,19 @@ public sealed class AgendamentoDaSessao(
             ? await agenda.ListarAvaliacoesNaAgendaAsync(pedido.Banca, pedido.Participantes.ConvocacaoIds, cancellationToken).ConfigureAwait(false) : null;
         SessaoPedida sessao = regras is null ? pedido.Sessao : await locais
             .CompletarAsync(pedido.Sessao, regras.Forma, pedido.Banca, regras.VersaoConfiguracaoId, cancellationToken).ConfigureAwait(false);
-        return SessaoAgendada.ConferirAgendamento(pedido.Banca, sessao, participantes, avaliacoes, regras, pedido.Recusas, instante);
+        return (SessaoAgendada.ConferirAgendamento(pedido.Banca, sessao, participantes, avaliacoes, regras, pedido.Recusas, instante), avaliacoes ?? []);
     }
 
     // A sessão nova não disputa com ninguém: a que pode ter mudado é a de onde alguém sai.
-    private Task<(Result<SessaoDaBancaGravadaDto> Resposta, IEnumerable<object> Mensagens)> GravarAsync(
-        AgendamentoConferido conferido, TextoSensivelCifrado? motivo, PessoaDaBanca autora, CancellationToken cancellationToken)
+    private async Task<(Result<SessaoDaBancaGravadaDto> Resposta, IEnumerable<object> Mensagens)> GravarAsync(
+        AgendamentoConferido conferido, PedidoDeAgendamento pedido, IReadOnlyList<AvaliacaoNaAgenda> avaliacoes,
+        TextoSensivelCifrado? motivo, PessoaDaBanca autora, CancellationToken cancellationToken)
     {
         (SessaoAgendada sessao, IReadOnlyList<ParticipanteDaSessao> participantes) = SessaoAgendada.Agendar(conferido, motivo, autora);
         agenda.Adicionar(sessao, participantes);
-        return gravacao.GravarComAvisosAsync(sessao, SessaoDaBancaErrors.ParticipacaoCitadaNaoVigente(), cancellationToken);
+        List<object> mensagens = [];
+        PedidosDeAtualizacaoDasSalas.Pedir(sessao, true, mensagens);
+        await PedidosDeAtualizacaoDasSalas.PedirParaOrigensAsync(agenda, avaliacoes, pedido.Participantes.Todos, mensagens, cancellationToken).ConfigureAwait(false);
+        return await gravacao.GravarComAvisosAsync(sessao, SessaoDaBancaErrors.ParticipacaoCitadaNaoVigente(), cancellationToken, mensagens).ConfigureAwait(false);
     }
 }
