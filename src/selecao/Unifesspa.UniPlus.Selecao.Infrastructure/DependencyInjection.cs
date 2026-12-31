@@ -33,6 +33,8 @@ using Persistence.Repositories;
 
 using Readers;
 
+using SalasPorVideo;
+
 using Seguranca;
 
 using Unifesspa.UniPlus.Application.Abstractions.Storage;
@@ -342,6 +344,7 @@ public static class SelecaoInfrastructureRegistration
         GeradorDePdf.GeradorDePdfRegistration.AddGeradorDePdf(services);
         services.AddSingleton<IGeradorDePlanilha, GeradorDePlanilha.GeradorDePlanilhaOds>();
         services.AddAcessoAoGoogle();
+        services.AddSalasPorVideo();
         services.AddScoped<IGovBrAuthService, GovBrAuthService>();
         services.AddAcervoPublico();
     }
