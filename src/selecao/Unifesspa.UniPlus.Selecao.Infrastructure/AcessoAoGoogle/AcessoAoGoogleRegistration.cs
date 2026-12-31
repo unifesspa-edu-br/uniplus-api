@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Infrastructure.AcessoAoGoogle;
 
+using System.Diagnostics;
 using System.Net;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -47,18 +48,20 @@ internal static class AcessoAoGoogleRegistration
                 cliente.Timeout = TempoLimiteDeCadaChamada;
                 cliente.MaxResponseContentBufferSize = LimiteDaRespostaEmBytes;
             })
-            .ConfigurePrimaryHttpMessageHandler(CriarManipulador)
+            .ConfigurePrimaryHttpMessageHandler(static services => CriarManipulador(services, propagador: null))
             .RedactLoggedHeaders(static _ => true)
             // Os spans internos registram a etapa e o desfecho sem a URI nem o corpo da troca.
             .SemRegistroNemRastreamento();
 
-    private static AutorizacaoNoEnvio CriarManipulador(IServiceProvider services)
+    /// <param name="services">De onde sai o endereço do proxy.</param>
+    /// <param name="propagador">O que leva o contexto do rastro à chamada; nulo desliga também o rastreamento dela.</param>
+    internal static AutorizacaoNoEnvio CriarManipulador(IServiceProvider services, DistributedContextPropagator? propagador)
     {
         Uri? proxy = services.GetRequiredService<ConfiguracaoDoAcessoAoGoogle>().EnderecoDoProxy;
         return new AutorizacaoNoEnvio(new SocketsHttpHandler
         {
             AllowAutoRedirect = false,
-            ActivityHeadersPropagator = null,
+            ActivityHeadersPropagator = propagador,
             UseProxy = proxy is not null,
             Proxy = proxy is null ? null : new WebProxy(proxy),
         });
