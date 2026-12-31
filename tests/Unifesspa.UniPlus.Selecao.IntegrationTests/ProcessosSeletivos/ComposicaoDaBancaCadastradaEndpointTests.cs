@@ -18,7 +18,9 @@ using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Monolito.Persistencia;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -26,6 +28,34 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 [Collection(CascadingCollection.Name)]
 public sealed class ComposicaoDaBancaCadastradaEndpointTests(CascadingFixture fixture)
 {
+    [Theory(DisplayName = "A inclusão em banca paralela sem horários recusa titular e aceita suplente")]
+    [InlineData("TITULAR", HttpStatusCode.UnprocessableEntity)]
+    [InlineData("SUPLENTE", HttpStatusCode.Created)]
+    public async Task Incluir_PessoaEmBancaParalelaSemHorarios_ConfereTitularidade(string titularidade, HttpStatusCode esperado)
+    {
+        await using CenarioDeDesignacaoParaAutorizacao cenario = await CenarioDeDesignacaoParaAutorizacao.CriarAsync(CriarContexto, 3650);
+        string conta = await ConcederAsync();
+        using HttpClient cliente = fixture.Factory.CreateClient();
+        VinculosDaBanca origem = await cenario.BancaDaEtapaAsync();
+        string baseDasBancas = $"{RotaDaFase(cenario)}/etapas/{origem.EtapaId}/bancas";
+        Guid primeira = await CadastrarAsync(cliente, conta, $"{baseDasBancas}/{origem.BancaId}");
+        Guid segunda = await CadastrarAsync(cliente, conta, $"{baseDasBancas}/{origem.BancaId}", "Banca B");
+        PessoaDaBanca pessoa = new("emissor", Guid.NewGuid().ToString());
+        await cenario.DesignarAsync(VinculosDaBanca.From(origem.FaseId, primeira, origem.EtapaId).Value!, pessoa, FuncaoNaBanca.Presidencia);
+        Guid pessoaId = (await cenario.IncluirNaPortariaAsync(pessoa, segunda)).Id;
+        JsonElement resposta = await EnviarAsync(cliente, HttpMethod.Post, $"{baseDasBancas}/{segunda}/designacoes", conta,
+            new { pessoaDaPortariaId = pessoaId, titularidade, funcao = "INTEGRANTE", vigenteDe = DateTimeOffset.UtcNow.AddMinutes(-1) }, esperado);
+        if (titularidade == "TITULAR") ConferirRecusaDaBancaParalela(resposta);
+    }
+
+    private static void ConferirRecusaDaBancaParalela(JsonElement resposta)
+    {
+        JsonElement erro = resposta.GetProperty("errors").EnumerateArray().Single();
+        erro.GetProperty("code").GetString().Should().Be("uniplus.selecao.banca.titular_em_banca_paralela");
+        erro.GetProperty("field").GetString().Should().Be("pessoaDaPortariaId");
+        erro.GetProperty("message").GetString().Should().Contain("Banca A");
+    }
+
     [Fact(DisplayName = "Na etapa, a banca cadastrada recebe integrante, é confirmada pela portaria e tem a designação revogada")]
     public async Task NaEtapa_IncluiConfirmaERevoga()
     {
@@ -102,8 +132,8 @@ public sealed class ComposicaoDaBancaCadastradaEndpointTests(CascadingFixture fi
         vigenteDe = DateTimeOffset.UtcNow.AddMinutes(-1),
     };
 
-    private static async Task<Guid> CadastrarAsync(HttpClient cliente, string conta, string rotaDaPrimeira) =>
-        (await EnviarAsync(cliente, HttpMethod.Post, $"{rotaDaPrimeira}/bancas-cadastradas", conta, new { nome = "Banca A" }, HttpStatusCode.Created))
+    private static async Task<Guid> CadastrarAsync(HttpClient cliente, string conta, string rotaDaPrimeira, string nome = "Banca A") =>
+        (await EnviarAsync(cliente, HttpMethod.Post, $"{rotaDaPrimeira}/bancas-cadastradas", conta, new { nome }, HttpStatusCode.Created))
             .GetProperty("bancaId").GetGuid();
 
     private static async Task<string?[]> EstadosAsync(HttpClient cliente, string conta, string rota) =>

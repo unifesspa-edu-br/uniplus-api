@@ -14,7 +14,7 @@ internal sealed record Escolha(PortariaDeDesignacao? Portaria, PessoaDaPortaria?
 /// <summary>Confere quem a unidade escolhe para a banca: consta na portaria, ela cobre a análise e o termo está verificado.</summary>
 public sealed class EscolhaNaPortaria(IPortariaDeDesignacaoRepository portarias, ITermoAssinadoDaBancaRepository termos)
 {
-    private const string Campo = "pessoaDaPortariaId";
+    internal const string Campo = "pessoaDaPortariaId";
 
     internal async Task<Escolha> EscolherAsync(
         Guid processoId, Guid? pessoaId, Guid? analiseId, CancellationToken cancellationToken)

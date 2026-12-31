@@ -4,7 +4,8 @@ using Unifesspa.UniPlus.Kernel.Results;
 
 public static class ComposicaoDaBancaErrors
 {
-    private const string CondicaoParaAtuarNasDuas = "Ela só pode atuar nas duas se ambas tiverem períodos de trabalho que não coincidam.";
+    private const string CondicaoParaAtuarNasDuas = "Ela só pode atuar nas duas se os períodos de trabalho cadastrados das duas não coincidirem.";
+    private const string CondicaoParaAtuarEmTodas = "Ela só pode atuar em todas se os períodos de trabalho cadastrados não coincidirem.";
 
     public static DomainError MotivoInvalido() => new(ComposicaoDaBancaErrorCodes.MotivoInvalido, "Informe um motivo com até 500 caracteres.");
     public static DomainError FuncaoIncompativel() => new(ComposicaoDaBancaErrorCodes.FuncaoIncompativel, "A função exige titularidade válida.");
@@ -43,8 +44,16 @@ public static class ComposicaoDaBancaErrors
         "Quando a banca exige presidência, ela precisa estar na banca ao mesmo tempo que o mínimo de titulares, e há no máximo uma presidência por vez.");
     public static DomainError ViceForaDoDeclarado() => new(ComposicaoDaBancaErrorCodes.ViceForaDoDeclarado,
         "A composição só pode ter vice-presidência titular quando a banca a declara, e no máximo uma ao mesmo tempo.");
-    public static DomainError TitularEmBancaParalela(Guid id) => new(ComposicaoDaBancaErrorCodes.TitularEmBancaParalela,
-        $"A designação {id} é de pessoa que já atua em outra banca que faz a mesma análise. {CondicaoParaAtuarNasDuas}");
+    public static DomainError PessoaEmBancaParalela(IReadOnlyList<string> bancas) => new(ComposicaoDaBancaErrorCodes.TitularEmBancaParalela,
+        $"A pessoa já atua {TrechoDasBancas(bancas ?? throw new ArgumentNullException(nameof(bancas)))} {Condicao(bancas)}");
+    public static DomainError TitularEmBancaParalela(IReadOnlyList<string> bancas) => new(ComposicaoDaBancaErrorCodes.TitularEmBancaParalela,
+        $"{(bancas?.Count == 1 ? "Uma das pessoas titulares" : "Há pessoa titular que")} já atua {TrechoDasBancas(bancas ?? throw new ArgumentNullException(nameof(bancas)))} {Condicao(bancas)}");
+
+    private static string Condicao(IReadOnlyList<string> bancas) => bancas.Count == 1 ? CondicaoParaAtuarNasDuas : CondicaoParaAtuarEmTodas;
+
+    private static string TrechoDasBancas(IReadOnlyList<string> bancas) => bancas.Count == 1
+        ? $"na banca «{bancas[0]}», que faz a mesma análise."
+        : $"nas bancas {string.Join(", ", bancas.Take(bancas.Count - 1).Select(nome => $"«{nome}»"))} e «{bancas[^1]}», que fazem a mesma análise.";
 
     public static DomainError TitularForaDaBancaCompleta(Guid id) => new(ComposicaoDaBancaErrorCodes.TitularForaDaBancaCompleta,
         $"A designação {id} é de titular que, a partir de agora, não participa da banca em nenhum momento em que ela está completa.");

@@ -17321,14 +17321,15 @@
       ],
       "oQueAconteceu": [
         "A pessoa já atua, como titular ou como substituta, em outra banca que faz a mesma análise. Bancas que fazem a mesma análise são do mesmo tipo, estão na mesma fase ou na mesma etapa e atendem os mesmos candidatos.",
-        "Ela pode ser titular das duas, inclusive na presidência ou na vice-presidência, quando os períodos de trabalho das bancas não coincidem enquanto ela atua em ambas. Se uma das bancas não tem períodos de trabalho cadastrados, a confirmação é recusada. A pessoa pode ser suplente em várias bancas."
+        "Ela pode ser titular das duas, inclusive na presidência ou na vice-presidência, quando os períodos de trabalho das bancas não coincidem enquanto ela atua em ambas. Se uma das bancas não tem períodos de trabalho cadastrados, a inclusão e a confirmação são recusadas. A resposta traz o nome da outra banca. A pessoa pode ser suplente em várias bancas."
       ],
       "comoResolver": [
-        "Se as bancas trabalham em horários diferentes, cadastre os períodos de trabalho das duas e confirme de novo.",
+        "Se as bancas trabalham em horários diferentes, cadastre os períodos de trabalho das duas e inclua a pessoa ou confirme de novo.",
         "Se os horários coincidem, escolha outra pessoa como titular, ou revogue a designação dela na outra banca antes de confirmar."
       ],
       "ondeAparece": [
-        "Ao confirmar a composição da banca"
+        "Ao confirmar a composição da banca",
+        "Ao incluir integrante na composição da banca"
       ]
     },
     {

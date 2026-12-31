@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
+using Unifesspa.UniPlus.Selecao.Application.Services.Portarias;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -42,8 +43,8 @@ public sealed class LeituraDaDesignacao(IProcessoSeletivoRepository processos, I
 
     /// <summary>O que as pessoas das linhas dadas fazem nas outras bancas do processo e os horários das que são paralelas.</summary>
     internal Task<ContextoDosTitulares> TitularesEmOutrasBancasAsync(Guid processoId, BancasPublicadas publicadas,
-        BancaResolvida banca, IReadOnlyList<DesignacaoNaBanca> linhas, CancellationToken cancellationToken) =>
-        EmOutrasBancasAsync(processoId, publicadas, banca, [.. linhas.Select(static linha => linha.Pessoa)], cancellationToken);
+        BancaResolvida banca, IReadOnlyCollection<PessoaDaBanca> pessoas, CancellationToken cancellationToken) =>
+        EmOutrasBancasAsync(processoId, publicadas, banca, pessoas, cancellationToken);
 
     /// <summary>
     /// Quem atua na banca e o que essas pessoas fazem nas outras, para conferir a mudança dos períodos dela; nulo quando ninguém atua na
@@ -85,20 +86,31 @@ public sealed class LeituraDaDesignacao(IProcessoSeletivoRepository processos, I
         IReadOnlyList<AtuacaoDeTitularEmBanca> lidas = pessoas.Count == 0 ? [] :
             await atuacoes.ObterTitularesEmOutrasBancasAsync(processoId, banca.BancaId, pessoas, cancellationToken).ConfigureAwait(false);
         AtuacaoDeTitular[] emOutras = [.. publicadas.Resolver(lidas)];
+        BancaResolvida[] outras = [.. emOutras.Select(static titular => titular.Atuacao.Banca)];
+        IReadOnlyDictionary<Guid, CadastroNaRevisao> lidos = await CadastrosAsync(processoId, banca, outras, cancellationToken).ConfigureAwait(false);
         return new(banca, emOutras)
         {
-            Horarios = await HorariosAsync(processoId, banca, emOutras.Select(static titular => titular.Atuacao), cancellationToken).ConfigureAwait(false),
+            Horarios = HorariosDeTrabalhoDasBancas.Dos(lidos.Values.Select(l => l.Cadastro)),
+            Nomes = outras.Where(outra => AtuacaoEmBancaParalela.EhParalela(banca, outra)).Select(static outra => outra.BancaId)
+                .Distinct().ToDictionary(id => id, id => lidos.GetValueOrDefault(id)?.Cadastro.Nome ??
+                    publicadas.Analises.First(analise => analise.TemABanca(id)).NomeSemCadastro(id)),
         };
     }
 
-    // Uma só consulta traz os horários da banca e das paralelas em que alguém atua; sem nenhuma, não há horário a comparar.
     private async Task<HorariosDeTrabalhoDasBancas> HorariosAsync(Guid processoId, BancaResolvida banca, IEnumerable<Atuacao> emOutras,
         CancellationToken cancellationToken)
     {
-        Guid[] paralelas = [.. emOutras.Select(static atuacao => atuacao.Banca).Where(outra => AtuacaoEmBancaParalela.EhParalela(banca, outra))
+        IReadOnlyDictionary<Guid, CadastroNaRevisao> lidos = await CadastrosAsync(processoId, banca,
+            emOutras.Select(static atuacao => atuacao.Banca), cancellationToken).ConfigureAwait(false);
+        return HorariosDeTrabalhoDasBancas.Dos(lidos.Values.Select(static lido => lido.Cadastro));
+    }
+
+    private async Task<IReadOnlyDictionary<Guid, CadastroNaRevisao>> CadastrosAsync(Guid processoId, BancaResolvida banca,
+        IEnumerable<BancaResolvida> outras, CancellationToken cancellationToken)
+    {
+        Guid[] paralelas = [.. outras.Where(outra => AtuacaoEmBancaParalela.EhParalela(banca, outra))
             .Select(static outra => outra.BancaId).Distinct()];
-        return paralelas.Length == 0 ? HorariosDeTrabalhoDasBancas.NaoInformados : HorariosDeTrabalhoDasBancas.Dos(
-            (await cadastros.ListarParaLeituraAsync(processoId, [banca.BancaId, .. paralelas], cancellationToken).ConfigureAwait(false))
-                .Values.Select(static lido => lido.Cadastro));
+        return paralelas.Length == 0 ? new Dictionary<Guid, CadastroNaRevisao>() :
+            await cadastros.ListarParaLeituraAsync(processoId, [banca.BancaId, .. paralelas], cancellationToken).ConfigureAwait(false);
     }
 }

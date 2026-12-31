@@ -37,8 +37,12 @@ internal static class ConferenciaDaConfirmacao
             .Select(_ => new FieldError(null, ComposicaoDaBancaErrors.ImpedidaPorInscricaoNoProcesso()));
 
     private static IEnumerable<FieldError> TitularesEmParalela(IReadOnlyList<DesignacaoNaBanca> montagem,
-        AtuacaoEmBancaParalela.ContextoDosTitulares? titulares) =>
-        titulares is null ? [] : montagem.Where(linha => linha.Titularidade == TitularidadeNaBanca.Titular &&
-            AtuacaoEmBancaParalela.TitularEmOutraParalela(titulares, linha.Pessoa, linha.VigenteDe, linha.VigenteAte))
-            .Select(linha => new FieldError(null, ComposicaoDaBancaErrors.TitularEmBancaParalela(linha.Id)));
+        AtuacaoEmBancaParalela.ContextoDosTitulares? titulares)
+    {
+        if (titulares is null) { return []; }
+        List<string> bancas = [.. montagem.Where(linha => linha.Titularidade == TitularidadeNaBanca.Titular)
+            .SelectMany(linha => AtuacaoEmBancaParalela.BancasDaTitular(titulares, linha.Pessoa, linha.VigenteDe, linha.VigenteAte))
+            .Distinct(StringComparer.Ordinal)];
+        return bancas.Count == 0 ? [] : [new FieldError(null, ComposicaoDaBancaErrors.TitularEmBancaParalela(bancas))];
+    }
 }

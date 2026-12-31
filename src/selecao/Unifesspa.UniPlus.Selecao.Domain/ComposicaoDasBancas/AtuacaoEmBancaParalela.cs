@@ -44,6 +44,8 @@ internal static class AtuacaoEmBancaParalela
     {
         /// <summary>Os horários de trabalho da banca e das outras.</summary>
         internal HorariosDeTrabalhoDasBancas Horarios { get; init; } = HorariosDeTrabalhoDasBancas.NaoInformados;
+        /// <summary>Os nomes das outras bancas, por identificador.</summary>
+        internal IReadOnlyDictionary<Guid, string> Nomes { get; init; } = new Dictionary<Guid, string>();
     }
 
     /// <summary>Se a pessoa substituta, no período da substituição, já atua em outra banca paralela no mesmo horário.</summary>
@@ -57,12 +59,18 @@ internal static class AtuacaoEmBancaParalela
 
     /// <summary>Se a pessoa, entre o início e o fim dados, já atua em outra banca paralela no mesmo horário da que se confere.</summary>
     internal static bool TitularEmOutraParalela(ContextoDosTitulares contexto, PessoaDaBanca pessoa, DateTimeOffset inicio, DateTimeOffset? fim)
+        => AtuacoesDaTitular(contexto, pessoa, inicio, fim).Any();
+
+    /// <summary>Os nomes das bancas paralelas em que a titular atua no mesmo horário.</summary>
+    internal static IReadOnlyList<string> BancasDaTitular(ContextoDosTitulares contexto, PessoaDaBanca pessoa, DateTimeOffset inicio, DateTimeOffset? fim) =>
+        [.. AtuacoesDaTitular(contexto, pessoa, inicio, fim).Select(titular => contexto.Nomes[titular.Atuacao.Banca.BancaId]).Distinct(StringComparer.Ordinal)];
+
+    private static IEnumerable<AtuacaoDeTitular> AtuacoesDaTitular(ContextoDosTitulares contexto, PessoaDaBanca pessoa, DateTimeOffset inicio, DateTimeOffset? fim)
     {
         ArgumentNullException.ThrowIfNull(contexto);
         ArgumentNullException.ThrowIfNull(pessoa);
         Atuacao naBanca = new(contexto.Atual, inicio, fim);
-        return contexto.EmOutrasBancas.Any(titular => titular.Pessoa.EhAMesmaPessoaQue(pessoa) &&
-            AoMesmoTempo(naBanca, titular.Atuacao, contexto.Horarios));
+        return contexto.EmOutrasBancas.Where(titular => titular.Pessoa.EhAMesmaPessoaQue(pessoa) && AoMesmoTempo(naBanca, titular.Atuacao, contexto.Horarios));
     }
 
     /// <summary>

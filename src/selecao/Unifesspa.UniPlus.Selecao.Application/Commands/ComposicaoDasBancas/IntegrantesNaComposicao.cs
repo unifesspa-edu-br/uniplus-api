@@ -43,7 +43,7 @@ public sealed class IntegrantesNaComposicaoHandler(ComposicaoDaBancaSobTrava sob
 
         Escolha escolha = await escolhas.EscolherAsync(comando.ProcessoId, comando.PessoaDaPortariaId,
             publicadas.Value?.AnaliseDaBanca(comando.BancaId), cancellationToken).ConfigureAwait(false);
-        List<FieldError> erros = await ErrosDaInclusaoAsync(comando, composicao, escolha, cancellationToken).ConfigureAwait(false);
+        List<FieldError> erros = await ErrosDaInclusaoAsync(comando, composicao, escolha, publicadas.Value, cancellationToken).ConfigureAwait(false);
 
         return erros.Count > 0
             ? Result<Guid>.ValidationFailure(erros)
@@ -51,7 +51,7 @@ public sealed class IntegrantesNaComposicaoHandler(ComposicaoDaBancaSobTrava sob
     }
 
     private async Task<List<FieldError>> ErrosDaInclusaoAsync(IncluirIntegranteNaComposicaoCommand comando,
-        ComposicaoDaBanca composicao, Escolha escolha, CancellationToken cancellationToken)
+        ComposicaoDaBanca composicao, Escolha escolha, BancasPublicadas? publicadas, CancellationToken cancellationToken)
     {
         PessoaDaBanca? pessoa = escolha.Pessoa?.Pessoa;
         List<FieldError> erros = [.. escolha.Recusas, .. ErrosDoInicio(comando),
@@ -61,7 +61,23 @@ public sealed class IntegrantesNaComposicaoHandler(ComposicaoDaBancaSobTrava sob
             erros.Add(new(null, ComposicaoDaBancaErrors.ImpedidaPorInscricaoNoProcesso()));
         }
 
+        if (pessoa is not null && publicadas is not null)
+        {
+            FieldError? paralela = await ErroDeBancaParalelaAsync(comando, pessoa, publicadas, cancellationToken).ConfigureAwait(false);
+            if (paralela is not null) { erros.Add(paralela); }
+        }
         return erros;
+    }
+
+    private async Task<FieldError?> ErroDeBancaParalelaAsync(IncluirIntegranteNaComposicaoCommand comando,
+        PessoaDaBanca pessoa, BancasPublicadas publicadas, CancellationToken cancellationToken)
+    {
+        if (comando.Titularidade != TitularidadeNaBanca.Titular || comando.VigenteDe is not { } inicio ||
+            comando.VigenteAte <= inicio || publicadas.Bancas.Buscar(comando.BancaId) is not { } banca) { return null; }
+        AtuacaoEmBancaParalela.ContextoDosTitulares contexto = await leitura.TitularesEmOutrasBancasAsync(
+            comando.ProcessoId, publicadas, banca, [pessoa], cancellationToken).ConfigureAwait(false);
+        IReadOnlyList<string> nomes = AtuacaoEmBancaParalela.BancasDaTitular(contexto, pessoa, inicio, comando.VigenteAte);
+        return nomes.Count == 0 ? null : new(EscolhaNaPortaria.Campo, ComposicaoDaBancaErrors.PessoaEmBancaParalela(nomes));
     }
 
     private async Task<Result<Guid>> GravarAsync(IncluirIntegranteNaComposicaoCommand comando, ComposicaoDaBanca composicao,

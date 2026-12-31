@@ -12,6 +12,9 @@ internal sealed record AnaliseDoProcesso(Guid AnaliseId, Guid FaseId, Guid? Etap
 
     internal bool TemABanca(Guid bancaId) => Bancas.Contains(bancaId);
 
+    internal string NomeSemCadastro(Guid bancaId) =>
+        Bancas.Count == 1 ? Nome : $"{Nome} — banca {Bancas.TakeWhile(id => id != bancaId).Count() + 1}";
+
     /// <summary>Se a mesma unidade cuida das duas; análise sem unidade não é da mesma que outra.</summary>
     internal bool EhDaMesmaUnidadeQue(AnaliseDoProcesso outra) => Unidade is { } unidade && outra.Unidade?.UnidadeId == unidade.UnidadeId;
 }

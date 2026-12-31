@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ComposicaoDasBancas;
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -151,6 +152,26 @@ public sealed class ConfirmacaoDaComposicaoTests
             .Should().Equal(ComposicaoDaBancaErrorCodes.TitularEmBancaParalela);
     }
 
+    [Theory]
+    [InlineData(false, "Uma das pessoas titulares já atua na banca «Banca de análise», que faz a mesma análise. Ela só pode atuar nas duas se os períodos de trabalho cadastrados das duas não coincidirem.")]
+    [InlineData(true, "Há pessoa titular que já atua nas bancas «Banca de análise» e «Outra banca», que fazem a mesma análise. Ela só pode atuar em todas se os períodos de trabalho cadastrados não coincidirem.")]
+    public void ConferirConfirmacao_DuasTitularesEmBancasParalelas_EmiteUmaRecusa(bool bancasDiferentes, string mensagem)
+    {
+        DesignacaoNaBanca[] linhas = [.. TresTitularesComPresidencia().OrderBy(linha => linha.CreatedAt).ThenBy(linha => linha.Id)];
+        Titulares contexto = ContextoComTitular(linhas[0].Pessoa, TipoDeBanca.AnaliseDocumental);
+        AtuacaoEmBancaParalela.Atuacao primeira = contexto.EmOutrasBancas[0].Atuacao;
+        Banca outra = bancasDiferentes ? primeira.Banca with { BancaId = Guid.NewGuid() } : primeira.Banca;
+        Titulares comDuas = contexto with
+        {
+            EmOutrasBancas = [contexto.EmOutrasBancas[0], new(linhas[1].Pessoa, primeira with { Banca = outra })],
+            Nomes = new Dictionary<Guid, string>(contexto.Nomes) { [outra.BancaId] = bancasDiferentes ? "Outra banca" : "Banca de análise" }
+        };
+        FieldError erro = new ComposicaoDaBanca(_banca, linhas, []).ConferirConfirmacao(new(Exatos(3), new HashSet<Guid>(), comDuas), Inicio.AddDays(5))
+            .Should().ContainSingle().Which;
+        erro.Error.Code.Should().Be(ComposicaoDaBancaErrorCodes.TitularEmBancaParalela);
+        erro.Error.Message.Should().Be(mensagem);
+    }
+
     [Fact]
     public void ConferirConfirmacao_SuplenteComumEmBancaParalela_Aceita()
     {
@@ -264,6 +285,7 @@ public sealed class ConfirmacaoDaComposicaoTests
         Guid fase = Guid.NewGuid();
         Banca atual = new(_banca, fase, null, TipoDeBanca.AnaliseDocumental, new FiltroDeModalidades(true, ["PPI"]));
         Banca outra = atual with { BancaId = Guid.NewGuid(), Tipo = tipoDaOutra, Filtro = filtro ?? new FiltroDeModalidades(true, ["PPI"]) };
-        return new(atual, [new(pessoa, new(outra, Inicio, fim is null ? null : Inicio.AddDays(fim.Value)))]);
+        return new(atual, [new(pessoa, new(outra, Inicio, fim is null ? null : Inicio.AddDays(fim.Value)))])
+        { Nomes = new Dictionary<Guid, string> { [outra.BancaId] = "Banca de análise" } };
     }
 }

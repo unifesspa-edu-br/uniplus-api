@@ -22,12 +22,19 @@ internal static class HorariosDeTrabalhoDeTeste
         cadastros.ListarParaLeituraAsync(default, default!, default).ReturnsForAnyArgs(lidos);
     }
 
-    private static CadastroDaBanca ComPeriodo(Guid banca, DateTimeOffset inicio, DateTimeOffset fim)
+    internal static void DevolverComNomes(this ICadastroDaBancaRepository cadastros, params (Guid Banca, string Nome, DateTimeOffset Inicio, DateTimeOffset Fim)[] periodos)
+    {
+        Dictionary<Guid, CadastroNaRevisao> lidos = periodos.ToDictionary(static periodo => periodo.Banca, static periodo =>
+            new CadastroNaRevisao(ComPeriodo(periodo.Banca, periodo.Inicio, periodo.Fim, periodo.Nome), RevisaoDoRegistro.SemRegistro));
+        cadastros.ListarParaLeituraAsync(default, default!, default).ReturnsForAnyArgs(lidos);
+    }
+
+    private static CadastroDaBanca ComPeriodo(Guid banca, DateTimeOffset inicio, DateTimeOffset fim, string nome = "Banca")
     {
         IdentidadeDaBanca identidade = IdentidadeDaBanca.Criar(banca, ChaveLocal.Criar("banca").Value!, LugarDaBanca.Fase);
         ((IParteDoProcesso)identidade).VincularProcesso(Guid.CreateVersion7());
         CadastroDaBanca cadastro = CadastroDaBanca.AbrirParaDeclarada(identidade);
-        cadastro.Alterar(new("Banca", null, [new(1, inicio, fim)]), Autora, inicio);
+        cadastro.Alterar(new(nome, null, [new(1, inicio, fim)]), Autora, inicio);
         return cadastro;
     }
 }

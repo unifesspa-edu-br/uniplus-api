@@ -48,7 +48,7 @@ public sealed class BancasDasPessoasDaPortaria(
     private static BancaDaPessoaDto Projetar(DesignacaoAtualDaPessoa designacao, AnaliseDoProcesso analise, CadastroNaRevisao? lido) =>
         new(
             designacao.BancaId,
-            lido?.Cadastro.Nome ?? NomeSemCadastro(analise, designacao.BancaId),
+            lido?.Cadastro.Nome ?? analise.NomeSemCadastro(designacao.BancaId),
             designacao.PortariaId,
             analise.AnaliseId,
             analise.FaseId,
@@ -59,7 +59,4 @@ public sealed class BancasDasPessoasDaPortaria(
             CodigoComRotulo<FuncaoNaBanca>.De(designacao.Funcao),
             ProjecaoDoCadastroDasBancas.PeriodosDeTrabalho(lido));
 
-    // Análise com mais de uma banca sem nome: o número diz qual é.
-    private static string NomeSemCadastro(AnaliseDoProcesso analise, Guid bancaId) =>
-        analise.Bancas.Count == 1 ? analise.Nome : $"{analise.Nome} — banca {analise.Bancas.TakeWhile(id => id != bancaId).Count() + 1}";
 }
