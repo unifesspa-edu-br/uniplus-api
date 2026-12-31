@@ -36,8 +36,8 @@ public sealed class ConvidadosDasSalas(
         RespostasPedidas pedidas = new(new HashSet<string>(StringComparer.Ordinal) { EnderecoDoGmail.CodigoDoDado },
             new Dictionary<string, IReadOnlySet<string>>(StringComparer.Ordinal));
         IReadOnlyDictionary<Guid, RespostasLidas> lidas = await respostas.LerDosEnviosAsync(envios, pedidas, ct).ConfigureAwait(false);
-        foreach (RespostasDeEnvios envio in envios)
-            if (lidas.TryGetValue(envio.Chave, out RespostasLidas? lida) && Endereco(lida) is { } endereco &&
+        foreach (RespostasDeEnvios envio in envios.Where(envio => lidas.ContainsKey(envio.Chave)))
+            if (Endereco(lidas[envio.Chave]) is { } endereco &&
                 new CodigosDoEmailDaConvocacao(await confirmacoes.ListarDaConvocacaoAsync(envio.Chave, ct).ConfigureAwait(false))
                     .EstaConfirmado(endereco.Valor)) entrevista.Add(endereco.Valor);
     }

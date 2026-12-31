@@ -20,8 +20,8 @@ internal static class ConvidadosDoEvento
             string? email = LeituraDoEvento.Texto(item, "email");
             if (Protegido(item) || (email is not null && desejados.Remove(email))) convidados.Add(item?.DeepClone());
         }
-        foreach (string email in enderecos)
-            if (desejados.Remove(email)) convidados.Add(new JsonObject { ["email"] = email });
+        foreach (string email in enderecos.Where(desejados.Remove))
+            convidados.Add(new JsonObject { ["email"] = email });
         return new { attendees = convidados, guestsCanSeeOtherGuests = false, guestsCanInviteOthers = false, guestsCanModify = false };
     }
 
