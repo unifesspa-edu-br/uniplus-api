@@ -13,6 +13,7 @@ public sealed class SalasDaSessao
     public Guid? PosseId { get; private set; }
     public DateTimeOffset? PosseAte { get; private set; }
     public bool Canceladas => Cancelada(Entrevista) || Cancelada(Discussao);
+    public bool PodeTentarDeNovo => Entrevista.PodeTentarDeNovo || Discussao.PodeTentarDeNovo;
     public bool PrecisamDePedidoNaInclusao => Canceladas || Entrevista.Situacao == SituacaoDaSala.NaoCriada
         || Discussao.Situacao == SituacaoDaSala.NaoCriada;
 
@@ -43,6 +44,15 @@ public sealed class SalasDaSessao
     {
         bool entrevista = Entrevista.PedirConvites();
         bool discussao = Discussao.PedirConvites();
+        if (!entrevista && !discussao) return false;
+        Revisao = checked(Revisao + 1);
+        return true;
+    }
+
+    public bool TentarDeNovo()
+    {
+        bool entrevista = Entrevista.TentarDeNovo();
+        bool discussao = Discussao.TentarDeNovo();
         if (!entrevista && !discussao) return false;
         Revisao = checked(Revisao + 1);
         return true;

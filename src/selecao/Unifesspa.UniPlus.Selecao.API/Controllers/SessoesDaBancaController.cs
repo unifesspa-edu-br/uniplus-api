@@ -143,6 +143,35 @@ public sealed class SessoesDaBancaController(ICommandBus commandBus, IDomainErro
             Alvo(processoSeletivoId, sessaoId, precondicao.Value!), links), HttpContext.RequestAborted).ConfigureAwait(false));
     }
 
+    /// <summary>Tenta novamente o trabalho pendente das salas da sessão.</summary>
+    [HttpPost("{sessaoId:guid}/salas/tentativas")]
+    [EndpointName("TentarDeNovoAsSalasDaSessaoDaBanca")]
+    [ExigeAgendaDasBancas(PermissaoSelecao.SessoesDaBancaConduzir)]
+    [RequiresIdempotencyKey]
+    [PrecondicaoObrigatoria]
+    [EmiteETag(Descricao = DescricaoDoSelo)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status412PreconditionFailed)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status428PreconditionRequired)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
+    public async Task<IActionResult> TentarSalasDeNovo(Guid processoSeletivoId, Guid faseId, Guid etapaId, Guid bancaId, Guid sessaoId,
+        [FromHeader(Name = "If-Match")] string? ifMatch)
+    {
+        Result<PrecondicaoIfMatch> precondicao = PrecondicaoDaSessaoDaBanca.Exigir(ifMatch);
+        if (precondicao.IsFailure) return precondicao.ToActionResult(mapper);
+        Result<SessaoDaBancaGravadaDto> resultado = await commandBus.Send(new TentarSalasDeNovoCommand(
+            Alvo(processoSeletivoId, sessaoId, precondicao.Value!)), HttpContext.RequestAborted).ConfigureAwait(false);
+        if (resultado.IsFailure) return resultado.ToActionResult(mapper);
+        Response.Headers.ETag = SessaoAgendada.ETagDaVersao(resultado.Value!.VersaoDaSessao);
+        return NoContent();
+    }
+
     /// <summary>
     /// Registra a presença, a partir do início da sessão, ou a falta, depois da tolerância de atraso, ou corrige o que já se registrou.
     /// A falta é recusada para quem já tem voto ou parecer que vale. Grava todos os registros do pedido ou nenhum.

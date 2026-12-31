@@ -29,6 +29,12 @@ internal static class PedidosDeAtualizacaoDasSalas
             mensagens.Add(new AtualizarSalasDaSessao(sessao.ProcessoSeletivoId, sessao.BancaId, sessao.Id));
     }
 
+    internal static void TentarDeNovo(SessaoAgendada sessao, ICollection<object> mensagens)
+    {
+        if (sessao.Salas?.TentarDeNovo() == true)
+            mensagens.Add(new AtualizarSalasDaSessao(sessao.ProcessoSeletivoId, sessao.BancaId, sessao.Id));
+    }
+
     internal static async Task PedirParaOrigensAsync(IAgendaDasBancasRepository agenda, IReadOnlyList<AvaliacaoNaAgenda> avaliacoes,
         IReadOnlyList<ParticipantePedido> pedidos, ICollection<object> mensagens, CancellationToken cancellationToken)
     {

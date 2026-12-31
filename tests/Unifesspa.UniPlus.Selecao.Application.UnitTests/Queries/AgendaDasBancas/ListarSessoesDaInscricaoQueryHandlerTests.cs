@@ -56,6 +56,8 @@ public sealed class ListarSessoesDaInscricaoQueryHandlerTests
         sessao.EnumerateObject().Select(campo => campo.Name).Should().Equal("nomeDaEtapa", "inicio", "termino", "forma", "link");
         sessao.GetProperty("link").GetString().Should().Be(CenarioDaAgendaDeTeste.LinkDaEntrevista);
         sessao.GetRawText().Should().NotContain("salaDaEntrevista").And.NotContain("salaDaDiscussao").And.NotContain("linkDaDiscussao");
+        sessao.GetRawText().Should().NotContain("convitesDaEntrevista").And.NotContain("convitesDaDiscussao");
+        sessao.GetRawText().Should().NotContain("tentarSalasDeNovo");
     }
 
     [Fact]

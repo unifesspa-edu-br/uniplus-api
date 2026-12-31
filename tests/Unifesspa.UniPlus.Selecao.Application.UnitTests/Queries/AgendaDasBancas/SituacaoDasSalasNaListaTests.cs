@@ -6,6 +6,7 @@ using AwesomeAssertions;
 
 using NSubstitute;
 
+using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Domain.AgendaDasBancas;
@@ -37,6 +38,10 @@ public sealed class SituacaoDasSalasNaListaTests
         SessaoAgendadaDto dto = (await cenario.ListarAsync()).Itens.Single();
         (dto.SalaDaEntrevista!.Codigo, dto.SalaDaEntrevista.Rotulo).Should().Be((codigo, rotulo));
         (dto.SalaDaDiscussao!.Codigo, dto.SalaDaDiscussao.Rotulo).Should().Be((codigo, rotulo));
+        CodigoComRotulo<SituacaoDosConvites>? esperado = situacao == SituacaoDaSala.Pronta
+            ? CodigoComRotulo<SituacaoDosConvites>.De(SituacaoDosConvites.PorEnviar) : null;
+        dto.ConvitesDaEntrevista.Should().Be(esperado);
+        dto.ConvitesDaDiscussao.Should().Be(esperado);
     }
 
     [Theory]
@@ -51,7 +56,8 @@ public sealed class SituacaoDasSalasNaListaTests
         if (registrar) item.Sessao.AtualizarSalas(true);
         cenario.Mostrar(item);
         string json = JsonSerializer.Serialize((await cenario.ListarAsync()).Itens.Single(), Json);
-        json.Should().NotContain("salaDaEntrevista").And.NotContain("salaDaDiscussao");
+        json.Should().NotContain("salaDaEntrevista").And.NotContain("salaDaDiscussao")
+            .And.NotContain("convitesDaEntrevista").And.NotContain("convitesDaDiscussao");
     }
 
     [Fact]
