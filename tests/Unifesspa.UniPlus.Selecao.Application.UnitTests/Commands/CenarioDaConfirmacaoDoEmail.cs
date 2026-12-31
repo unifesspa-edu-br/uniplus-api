@@ -13,6 +13,7 @@ using Unifesspa.UniPlus.Application.Abstractions.Email;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
+using Unifesspa.UniPlus.Selecao.Application.Commands.Convocacoes;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.ConfirmacaoDoEmail;
@@ -49,6 +50,8 @@ internal sealed partial class CenarioDaConfirmacaoDoEmail
 
     internal ITravaDaInscricao Trava { get; } = Substitute.For<ITravaDaInscricao>();
 
+    internal IAgendaDasBancasRepository Agenda { get; } = Substitute.For<IAgendaDasBancasRepository>();
+
     internal IRegistroDePedidosDeEmail PedidosDeEmail { get; } = Substitute.For<IRegistroDePedidosDeEmail>();
 
     internal ConfirmacaoDoEmailDaBancaOptions Opcoes { get; } = new() { PedidoDeConfirmacao = "OPCIONAL" };
@@ -81,9 +84,18 @@ internal sealed partial class CenarioDaConfirmacaoDoEmail
         return Codigo().Match(((EnviarEmail)enviado.Value!.Single()).CorpoTexto).Value;
     }
 
-    internal async Task<Result> ConfirmarAsync(string? codigo) =>
+    internal async Task<Result<ResultadoDaConfirmacaoDoEmail>> ConfirmarAsync(string? codigo) =>
         await new ConferenciaDoCodigoDaConvocacao(Abertura(), Confirmacoes, Trava, _resumo, _convocacao.UnidadeDeTrabalho, Relogio())
             .ConferirAsync(await FormularioAsync(), codigo, _convocacao.Usuario, CancellationToken.None);
+
+    internal async Task<(Result<ConfirmacaoDoEmailDto> Resposta, IEnumerable<object> Mensagens)> ConfirmarPeloHandlerAsync(string codigo)
+    {
+        var conferencia = new ConferenciaDoCodigoDaConvocacao(Abertura(), Confirmacoes, Trava, _resumo, _convocacao.UnidadeDeTrabalho, Relogio());
+        var leitura = new LeituraDaConfirmacaoDoEmail(Confirmacoes, _convocacao.Preenchimentos, _convocacao.Abertura(), Options.Create(Opcoes), Relogio());
+        var handler = new ConfirmarEmailDaBancaCommandHandler(new AcessoAoCodigoDoEmail(_convocacao.Processos, _convocacao.Acesso()), conferencia, leitura, Agenda, Relogio());
+        return await handler.Handle(new(_convocacao.ProcessoId, new(_convocacao.ConvocacaoId, CenarioDoRascunhoDaConvocacao.Formulario), new(codigo)),
+            _convocacao.Usuario, CancellationToken.None);
+    }
 
     internal async Task<ConfirmacaoDoEmailDto?> LerAsync() => await new LeituraDaConfirmacaoDoEmail(
             Confirmacoes, _convocacao.Preenchimentos, _convocacao.Abertura(), Options.Create(Opcoes), Relogio())
