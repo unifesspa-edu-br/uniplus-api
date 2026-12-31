@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.CadastroDasBancas;
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.Selecao.Application.Commands.CadastroDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.FormasDeEncaminhamento;
 
@@ -85,6 +86,17 @@ public sealed class BancasNaListaDasAnalisesTests
 
         (analise.DuracaoDaEntrevistaEmMinutos, analise.ToleranciaDeAtrasoDaPessoaCandidataEmMinutos, analise.ToleranciaDeAtrasoDaBancaEmMinutos,
             analise.AntecedenciaMinimaDeAvisoEmHoras, analise.EtagDosParametrosDaEntrevista).Should().Be((null, null, null, null, "\"0\""));
+        analise.DiscussaoGravada.Should().BeNull();
+    }
+
+    [Fact(DisplayName = "A lista traz a escolha sobre a gravação da discussão")]
+    public async Task Listar_ComEscolha_TrazGravacao()
+    {
+        DefinirParametrosDaEntrevistaCommand comando = new(
+            new(_cenario.Processo.ProcessoId, _cenario.Processo.FaseId, _cenario.Etapa, _cenario.Hetero), 20, null, null, null, false, Lida("\"0\""));
+        (await _cenario.DefinirParametros(comando)).IsSuccess.Should().BeTrue();
+
+        (await HeteroAsync()).DiscussaoGravada.Should().BeFalse();
     }
 
     [Fact(DisplayName = "A lista traz o período do cronograma de cada análise, nulo onde nada o limita")]

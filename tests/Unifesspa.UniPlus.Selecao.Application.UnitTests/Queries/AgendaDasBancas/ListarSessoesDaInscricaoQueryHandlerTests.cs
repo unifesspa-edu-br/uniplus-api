@@ -193,7 +193,7 @@ public sealed class ListarSessoesDaInscricaoQueryHandlerTests
     // A unidade define os parâmetros da análise, que a primeira banca do edital identifica; sem instante, no da marcação das sessões.
     private void DefinirTolerancia(int? minutos, DateTimeOffset? instante = null) => _parametros.Definicoes.Add(
         DefinicaoDosParametrosDaEntrevista.Registrar(_processoId, _agenda.Banca.BancaId, _parametros.Definicoes.LastOrDefault(),
-            ParametrosDaEntrevista.Conferir(30, minutos, null, null).Value!, CenarioDaAgendaDeTeste.Presidencia,
+            ParametrosDaEntrevista.Conferir(30, minutos, null, null, null).Value!, CenarioDaAgendaDeTeste.Presidencia,
             instante ?? CenarioDaAgendaDeTeste.Instante));
 
     private void Participar(params SessaoDaPessoaConvocada[] sessoes) =>

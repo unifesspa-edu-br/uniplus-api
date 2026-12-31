@@ -12,6 +12,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 
@@ -138,6 +139,40 @@ public sealed class CadastroDasBancasEndpointTests(CascadingFixture fixture)
             .Should().Equal(
                 Erro + "analise_sem_entrevista", Erro + "duracao_da_entrevista_invalida",
                 Erro + "tolerancia_de_atraso_invalida", Erro + "tolerancia_de_atraso_invalida", Erro + "antecedencia_minima_de_aviso_invalida");
+    }
+
+    [Fact(DisplayName = "A escolha da gravação aparece na lista e omiti-la apaga a escolha")]
+    public async Task DefinirParametros_EscolhaDaGravacao_ApareceNaLista()
+    {
+        using HttpClient cliente = fixture.Factory.CreateClient();
+        CenarioDasFormasDeEncaminhamento cenario = await CenarioDasFormasDeEncaminhamento.CriarAsync(fixture, cliente, comBancaNaEtapa: true,
+            declararNaBancaDaEtapa: banca => banca.DeclararSessaoELiberacao(
+                SessaoDaBanca.Criar("PRESENCIAL", "Sala 3", null, "banca").Value!, null));
+        string conta = await cenario.ContaComAsync(PermissaoSelecao.BancasConsultar, PermissaoSelecao.BancasDesignar);
+
+        await DefinirEscolhaAsync(cenario, conta, new { duracaoEmMinutos = 20, discussaoGravada = false }, "\"0\"");
+        (await AnaliseDaEtapaAsync(cenario, conta)).GetProperty("discussaoGravada").GetBoolean().Should().BeFalse();
+        await DefinirEscolhaAsync(cenario, conta, new { duracaoEmMinutos = 20 }, "\"1\"");
+        (await AnaliseDaEtapaAsync(cenario, conta)).GetProperty("discussaoGravada").ValueKind.Should().Be(JsonValueKind.Null);
+    }
+
+    private static async Task DefinirEscolhaAsync(CenarioDasFormasDeEncaminhamento cenario, string conta, object corpo, string revisao)
+    {
+        string rota = Rota(cenario, cenario.DaEtapa.BancaId, "parametros-da-entrevista")
+            .Replace("/bancas/", $"/etapas/{cenario.DaEtapa.EtapaId}/bancas/", StringComparison.Ordinal);
+        using HttpResponseMessage resposta = await cenario.EnviarAsync(HttpMethod.Put, rota, conta, pedido =>
+        {
+            pedido.Headers.TryAddWithoutValidation("If-Match", revisao);
+            pedido.Content = JsonContent.Create(corpo);
+        });
+        resposta.StatusCode.Should().Be(HttpStatusCode.NoContent, await resposta.Content.ReadAsStringAsync());
+    }
+
+    private static async Task<JsonElement> AnaliseDaEtapaAsync(CenarioDasFormasDeEncaminhamento cenario, string conta)
+    {
+        using HttpResponseMessage lista = await cenario.ConsultarAsync(cenario.RotaDaLista, conta);
+        return (await CorpoAsync(lista)).GetProperty("analises").EnumerateArray()
+            .Single(analise => analise.GetProperty("bancaDeclaradaId").GetGuid() == cenario.DaEtapa.BancaId);
     }
 
     [Fact(DisplayName = "Copiar a composição leva as pessoas para a banca nova, por confirmar, e não muda a de origem")]

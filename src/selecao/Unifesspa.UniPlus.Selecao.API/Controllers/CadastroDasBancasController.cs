@@ -123,7 +123,9 @@ public sealed class CadastroDasBancasController(ICommandBus comandos, IDomainErr
     /// <summary>Substitui os parâmetros das entrevistas de uma análise da fase, a partir da revisão lida.</summary>
     /// <remarks>
     /// Os parâmetros são a duração, a tolerância de atraso da pessoa candidata, a da banca e a antecedência mínima do aviso, em
-    /// horas inteiras. As tolerâncias e a antecedência que não vêm no pedido são apagadas. Vale para as próximas marcações; a entrevista já marcada continua como está. A
+    /// horas inteiras. As tolerâncias e a antecedência que não vêm no pedido são apagadas. Esses parâmetros valem para as próximas marcações.
+    /// A escolha da gravação da discussão é apagada quando não vem no pedido; sem ela, a discussão é gravada. A mudança vale para as
+    /// discussões que ainda não começaram, inclusive as já marcadas. A entrevista é sempre gravada. A
     /// revisão está em <c>etagDosParametrosDaEntrevista</c>, na lista das análises com bancas, e é <c>"0"</c> na primeira definição.
     /// Repetir os parâmetros em vigor não cria registro novo.
     /// </remarks>
@@ -149,7 +151,11 @@ public sealed class CadastroDasBancasController(ICommandBus comandos, IDomainErr
         DefinirParametrosAsync(new(processoSeletivoId, faseId, null, bancaDeclaradaId), pedido, ifMatch, cancellationToken);
 
     /// <summary>Substitui os parâmetros das entrevistas de uma análise da etapa, a partir da revisão lida.</summary>
-    /// <remarks>As mesmas regras da análise da fase.</remarks>
+    /// <remarks>
+    /// A escolha da gravação da discussão é apagada quando não vem no pedido; sem ela, a discussão é gravada. A mudança vale para as
+    /// discussões que ainda não começaram, inclusive as já marcadas. A entrevista é sempre gravada. Os outros parâmetros valem para
+    /// as próximas marcações. As demais regras são as mesmas da análise da fase.
+    /// </remarks>
     [HttpPut("etapas/{etapaId:guid}/bancas/{bancaDeclaradaId:guid}/parametros-da-entrevista")]
     [EndpointName("DefinirParametrosDaEntrevistaDaEtapa")]
     [VendorMediaType(Resource = "parametros-da-entrevista", Versions = [1])]
@@ -241,7 +247,7 @@ public sealed class CadastroDasBancasController(ICommandBus comandos, IDomainErr
             : ComARevisao(await comandos.Send(
                 new DefinirParametrosDaEntrevistaCommand(
                     lugar, pedido.DuracaoEmMinutos, pedido.ToleranciaDeAtrasoDaPessoaCandidataEmMinutos, pedido.ToleranciaDeAtrasoDaBancaEmMinutos,
-                    pedido.AntecedenciaMinimaDeAvisoEmHoras, precondicao.Value!),
+                    pedido.AntecedenciaMinimaDeAvisoEmHoras, pedido.DiscussaoGravada, precondicao.Value!),
                 cancellationToken).ConfigureAwait(false));
     }
 

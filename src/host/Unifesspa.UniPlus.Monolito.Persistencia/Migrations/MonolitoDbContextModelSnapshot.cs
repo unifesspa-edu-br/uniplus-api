@@ -17134,6 +17134,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnName("definida_por_nome")
                         .HasComment("Nome de quem definiu, no momento da definição, quando informado.");
 
+                    b.Property<bool?>("DiscussaoGravada")
+                        .HasColumnType("boolean")
+                        .HasColumnName("discussao_gravada")
+                        .HasComment("Escolha da unidade sobre a gravação da discussão; sem escolha, a discussão é gravada.");
+
                     b.Property<int>("DuracaoEmMinutos")
                         .HasColumnType("integer")
                         .HasColumnName("duracao_em_minutos")
@@ -25970,9 +25975,9 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_contatos_para_portarias_email", "octet_length(email_cifrado) > 0 AND octet_length(email_cifrado) <= 2800");
 
-                            t.HasCheckConstraint("ck_contatos_para_portarias_telefone", "octet_length(telefone_cifrado) > 0 AND octet_length(telefone_cifrado) <= 2800");
-
                             t.HasCheckConstraint("ck_contatos_para_portarias_email_institucional", "octet_length(email_institucional_cifrado) > 0 AND octet_length(email_institucional_cifrado) <= 2800");
+
+                            t.HasCheckConstraint("ck_contatos_para_portarias_telefone", "octet_length(telefone_cifrado) > 0 AND octet_length(telefone_cifrado) <= 2800");
                         });
                 });
 

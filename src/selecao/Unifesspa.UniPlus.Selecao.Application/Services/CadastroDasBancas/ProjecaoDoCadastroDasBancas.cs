@@ -37,6 +37,7 @@ internal static class ProjecaoDoCadastroDasBancas
             ToleranciaDeAtrasoDaPessoaCandidataEmMinutos = parametros?.ToleranciaDeAtrasoDaPessoaCandidataEmMinutos,
             ToleranciaDeAtrasoDaBancaEmMinutos = parametros?.ToleranciaDeAtrasoDaBancaEmMinutos,
             AntecedenciaMinimaDeAvisoEmHoras = parametros?.AntecedenciaMinimaDeAvisoEmHoras,
+            DiscussaoGravada = parametros?.DiscussaoGravada,
         };
     }
 

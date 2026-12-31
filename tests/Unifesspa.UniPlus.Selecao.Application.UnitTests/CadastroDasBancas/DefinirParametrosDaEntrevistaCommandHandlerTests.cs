@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.CadastroDasBancas;
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Application.Commands.CadastroDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.FormasDeEncaminhamento;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
@@ -69,6 +70,23 @@ public sealed class DefinirParametrosDaEntrevistaCommandHandlerTests
                 definicao.ToleranciaDeAtrasoDaBancaEmMinutos, definicao.AntecedenciaMinimaDeAvisoEmHoras))
             .Should().Equal((20, null, null, null), (20, 0, null, null), (20, 0, 0, null), (20, 0, 0, 0), (20, null, null, null));
     }
+
+    [Fact(DisplayName = "Desligar a gravação registra autoria e instante; repetir não registra, e o valor nulo apaga a escolha")]
+    public async Task Definir_EscolhaDaGravacao_RegistraSomenteMudancas()
+    {
+        (await DefinirEscolhaAsync(false, "\"0\"")).IsSuccess.Should().BeTrue();
+        (await DefinirEscolhaAsync(false, "\"1\"")).Value!.ETag.Should().Be("\"1\"");
+        (await DefinirEscolhaAsync(null, "\"1\"")).Value!.ETag.Should().Be("\"2\"");
+
+        _cenario.Processo.ParametrosDasEntrevistas.Definicoes
+            .Select(static definicao => (definicao.Numero, definicao.DiscussaoGravada, definicao.DefinidaPorNome, definicao.DefinidaEm))
+            .Should().Equal((1, false, "Rebeca de Teste", CenarioDaFormaDeEncaminhamento.Agora),
+                (2, null, "Rebeca de Teste", CenarioDaFormaDeEncaminhamento.Agora));
+    }
+
+    private Task<Result<RevisaoDoRegistro>> DefinirEscolhaAsync(bool? escolha, string etag) =>
+        _cenario.DefinirParametros(new DefinirParametrosDaEntrevistaCommand(
+            new(_cenario.Processo.ProcessoId, _cenario.Processo.FaseId, _cenario.Etapa, _cenario.Hetero), 20, null, null, null, escolha, Lida(etag)));
 
     [Fact(DisplayName = "A banca é bloqueada antes de ler os parâmetros em vigor")]
     public async Task Definir_BloqueiaAntesDeLer()

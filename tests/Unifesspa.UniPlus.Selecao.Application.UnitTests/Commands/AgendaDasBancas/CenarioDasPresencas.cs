@@ -70,7 +70,7 @@ internal sealed class CenarioDasPresencas
     /// <summary>A unidade define a tolerância de atraso da pessoa candidata na análise da banca.</summary>
     internal void InformarTolerancia(int minutos, DateTimeOffset instante) => Parametros.Definicoes.Add(DefinicaoDosParametrosDaEntrevista.Registrar(
         Agenda.Banca.ProcessoSeletivoId, Agenda.Banca.BancaId, Parametros.Definicoes.LastOrDefault(),
-        ParametrosDaEntrevista.Conferir(30, minutos, null, null).Value!, CenarioDaAgendaDeTeste.Presidencia, instante));
+        ParametrosDaEntrevista.Conferir(30, minutos, null, null, null).Value!, CenarioDaAgendaDeTeste.Presidencia, instante));
 
     internal ToleranciaDaPessoaNaSessao Tolerancias() => new(Agenda.Processos, Agenda.Codecs, Parametros);
 

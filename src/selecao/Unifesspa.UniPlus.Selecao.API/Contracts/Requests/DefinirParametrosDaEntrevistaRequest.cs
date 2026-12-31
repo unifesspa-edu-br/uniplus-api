@@ -13,6 +13,7 @@ namespace Unifesspa.UniPlus.Selecao.API.Contracts.Requests;
 /// O tempo mínimo entre o aviso e a nova entrevista, em horas seguidas, inclusive à noite e no fim de semana, em número inteiro a
 /// partir de zero; omitido ou nulo, apaga o que havia, e sem ele nenhuma antecedência é exigida.
 /// </param>
+/// <param name="DiscussaoGravada">Se a discussão é gravada; omitido ou nulo, apaga a escolha, e a discussão é gravada.</param>
 public sealed record DefinirParametrosDaEntrevistaRequest(
     int? DuracaoEmMinutos, int? ToleranciaDeAtrasoDaPessoaCandidataEmMinutos, int? ToleranciaDeAtrasoDaBancaEmMinutos,
-    int? AntecedenciaMinimaDeAvisoEmHoras);
+    int? AntecedenciaMinimaDeAvisoEmHoras, bool? DiscussaoGravada);

@@ -2652,6 +2652,7 @@ selecao.parametros_da_entrevista.definida_em: Interno
 selecao.parametros_da_entrevista.definida_por_conta_id: Pessoal
 selecao.parametros_da_entrevista.definida_por_emissor: Pessoal
 selecao.parametros_da_entrevista.definida_por_nome: Pessoal
+selecao.parametros_da_entrevista.discussao_gravada: Interno
 selecao.parametros_da_entrevista.duracao_em_minutos: Interno
 selecao.parametros_da_entrevista.id: Interno
 selecao.parametros_da_entrevista.numero: Interno
