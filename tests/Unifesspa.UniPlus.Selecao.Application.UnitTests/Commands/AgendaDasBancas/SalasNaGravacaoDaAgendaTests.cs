@@ -79,6 +79,40 @@ public sealed class SalasNaGravacaoDaAgendaTests
     }
 
     [Theory]
+    [InlineData(SituacaoDaSala.PorCriar, false)]
+    [InlineData(SituacaoDaSala.AguardandoConferencia, false)]
+    [InlineData(SituacaoDaSala.Configurando, false)]
+    [InlineData(SituacaoDaSala.Pronta, false)]
+    [InlineData(SituacaoDaSala.NaoCriada, true)]
+    [InlineData(SituacaoDaSala.PorCancelar, true)]
+    [InlineData(SituacaoDaSala.Cancelada, true)]
+    [InlineData(SituacaoDaSala.LinkInformado, false)]
+    public void Incluir_SituacaoDeUmaSala_PedeSomenteQuandoNaoCriada(SituacaoDaSala situacao, bool pedido)
+    {
+        CenarioDaAgendaDeTeste cenario = new("VIDEOCONFERENCIA");
+        SessaoAgendada sessao = cenario.NovaSessao(Videoconferencia).Sessao;
+        sessao.AtualizarSalas(true);
+        PrepararSituacao(sessao.Salas!.Discussao, situacao);
+        List<object> mensagens = [];
+        Unifesspa.UniPlus.Selecao.Application.Services.AgendaDasBancas.PedidosDeAtualizacaoDasSalas.PedirNaInclusao(sessao, mensagens);
+        mensagens.OfType<AtualizarSalasDaSessao>().Count().Should().Be(pedido ? 1 : 0);
+    }
+
+    private static void PrepararSituacao(SalaDaSessao sala, SituacaoDaSala situacao)
+    {
+        if (situacao == SituacaoDaSala.NaoCriada) { sala.FalhaDefinitiva(Instante); return; }
+        if (situacao == SituacaoDaSala.LinkInformado) { sala.InformarLink(); return; }
+        if (situacao == SituacaoDaSala.Cancelada) { sala.Cancelar(); return; }
+        if (situacao == SituacaoDaSala.PorCriar) return;
+        sala.ReservarEvento("evento");
+        if (situacao == SituacaoDaSala.PorCancelar) { sala.Cancelar(); return; }
+        sala.EventoCriado();
+        if (situacao == SituacaoDaSala.AguardandoConferencia) return;
+        sala.ConferenciaDisponivel("sala");
+        if (situacao == SituacaoDaSala.Pronta) sala.RegistrarConfiguracao(true, true);
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task Agendar_Transferencia_AtualizaOrigemSomenteSeEsvaziou(bool permanecePessoa)

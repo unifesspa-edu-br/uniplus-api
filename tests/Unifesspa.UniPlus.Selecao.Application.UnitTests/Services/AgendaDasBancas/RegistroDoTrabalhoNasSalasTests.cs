@@ -76,6 +76,55 @@ public sealed class RegistroDoTrabalhoNasSalasTests
         Assert.Equal(0, _sessao.Salas.Entrevista.Tentativas);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task RegistrarAsync_IntegracaoDesligadaComEvento_AgendaCancelamento(bool manual)
+    {
+        if (manual) _sessao.Salas!.Entrevista.InformarLink();
+        else _sessao.Salas!.Entrevista.Cancelar();
+        ResultadoDaSala desligada = Incompleto with { Desfecho = DesfechoDoTrabalho.IntegracaoDesligada };
+        Assert.Equal(Agora.AddMinutes(15), await Registrar(new(desligada, desligada, null, null)));
+        Assert.Equal(Agora.AddMinutes(15), _sessao.Salas.Entrevista.ProximaTentativaEm);
+        Assert.Null(_sessao.Salas.Discussao.ProximaTentativaEm);
+        await RegistrarCancelamento();
+        Assert.False(_sessao.Salas.Entrevista.TemTrabalhoPendente);
+    }
+
+    [Fact]
+    public async Task RegistrarAsync_UmaIntegracaoDesligada_AgendaCancelamentoDaOutra()
+    {
+        _sessao.Salas!.Entrevista.Cancelar();
+        ResultadoDaSala desligada = Incompleto with { Desfecho = DesfechoDoTrabalho.IntegracaoDesligada };
+        Assert.Equal(Agora.AddSeconds(10), await Registrar(new(desligada, Incompleto, null, null)));
+        Assert.Equal(Agora.AddMinutes(15), _sessao.Salas.Entrevista.ProximaTentativaEm);
+    }
+
+    [Fact]
+    public async Task RegistrarAsync_IntegracaoReligada_CancelaEventoNaProximaTentativa()
+    {
+        _sessao.Salas!.Entrevista.Cancelar();
+        ResultadoDaSala desligada = Incompleto with { Desfecho = DesfechoDoTrabalho.IntegracaoDesligada };
+        DateTimeOffset proxima = (await Registrar(new(desligada, desligada, null, null)))!.Value;
+        _cenario.PassarOTempoAte(proxima);
+        IAgendaDoGoogle google = Substitute.For<IAgendaDoGoogle>();
+        google.CancelarAsync("entrevista", Arg.Any<CancellationToken>()).Returns(new RespostaDaAgenda(DesfechoDaAgenda.Concluida));
+        TrabalhoDaSala trabalho = Trabalho("entrevista") with { Situacao = SituacaoDaSala.PorCancelar, ComecarAte = proxima.AddMinutes(1) };
+        ResultadoDaSala resultado = await new TrabalhoNaSala(google, Substitute.For<ISalasDoGoogle>(), _cenario.Relogio).ExecutarAsync(trabalho, CancellationToken.None);
+        await RegistrarCancelamentoDepois(proxima, trabalho, resultado);
+        await google.Received(1).CancelarAsync("entrevista", Arg.Any<CancellationToken>());
+        Assert.Equal(SituacaoDaSala.Cancelada, _sessao.Salas.Entrevista.Situacao);
+    }
+
+    private async Task RegistrarCancelamentoDepois(DateTimeOffset agora, TrabalhoDaSala trabalho, ResultadoDaSala resultado)
+    {
+        Guid id = Guid.NewGuid();
+        _sessao.Salas!.TomarPosse(id, agora);
+        PosseDasSalas posse = new(id, _sessao.Salas.PosseAte!.Value, _sessao.Salas.Revisao, trabalho, null);
+        await new RegistroDoTrabalhoNasSalas(_gravacao, _cenario.Agenda, _cenario.Relogio).RegistrarAsync(
+            new(_sessao.ProcessoSeletivoId, _sessao.BancaId, _sessao.Id), posse, new(resultado, null, null, null), CancellationToken.None);
+    }
+
     [Fact]
     public async Task RegistrarAsync_SessaoAusente_NaoAgenda()
     {
@@ -109,7 +158,7 @@ public sealed class RegistroDoTrabalhoNasSalasTests
         Guid id = Guid.NewGuid();
         _sessao.Salas!.TomarPosse(id, Agora);
         PosseDasSalas nova = new(id, _sessao.Salas.PosseAte!.Value, _sessao.Salas.Revisao,
-            Trabalho("entrevista") with { Situacao = SituacaoDaSala.LinkInformado }, null);
+            Trabalho("entrevista") with { Situacao = _sessao.Salas.Entrevista.Situacao }, null);
         ResultadoDaSala cancelado = Incompleto with { Desfecho = DesfechoDoTrabalho.Cancelado };
         await new RegistroDoTrabalhoNasSalas(_gravacao, _cenario.Agenda, _cenario.Relogio).RegistrarAsync(
             new(_sessao.ProcessoSeletivoId, _sessao.BancaId, _sessao.Id), nova, new(cancelado, null, null, null), CancellationToken.None);

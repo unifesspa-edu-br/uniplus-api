@@ -13,6 +13,8 @@ public sealed class SalasDaSessao
     public Guid? PosseId { get; private set; }
     public DateTimeOffset? PosseAte { get; private set; }
     public bool Canceladas => Cancelada(Entrevista) || Cancelada(Discussao);
+    public bool PrecisamDePedidoNaInclusao => Canceladas || Entrevista.Situacao == SituacaoDaSala.NaoCriada
+        || Discussao.Situacao == SituacaoDaSala.NaoCriada;
 
     private static bool Cancelada(SalaDaSessao sala) => sala.Situacao is SituacaoDaSala.Cancelada or SituacaoDaSala.PorCancelar;
 

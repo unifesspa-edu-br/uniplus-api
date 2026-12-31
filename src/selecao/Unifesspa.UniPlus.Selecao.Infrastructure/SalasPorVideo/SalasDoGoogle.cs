@@ -49,7 +49,7 @@ internal sealed partial class SalasDoGoogle(IHttpClientFactory clientes, IAcesso
         if (corpo is not null) pedido.Content = JsonContent.Create(corpo);
         var envio = new EnvioAoGoogle(clientes, acesso, logger, NomeDoCliente, Escopo);
         return await envio.EnviarAsync(pedido, operacao, FalhaDoAcesso, new(DesfechoDaSala.FalhaTemporaria),
-            resposta => InterpretarAsync(resposta, ct), ct).ConfigureAwait(false);
+            InterpretarAsync, ct).ConfigureAwait(false);
     }
 
     private static RespostaDaSala FalhaDoAcesso(string? codigo) => new(codigo switch
