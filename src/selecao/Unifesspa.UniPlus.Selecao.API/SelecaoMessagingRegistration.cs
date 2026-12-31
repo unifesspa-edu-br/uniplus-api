@@ -68,9 +68,6 @@ public static partial class SelecaoMessagingRegistration
     /// <summary>Fila do aviso por e-mail das sessões das bancas.</summary>
     public const string FilaDoAvisoDaSessao = "selecao-aviso-da-sessao";
 
-    /// <summary>Fila dos pedidos de atualização das salas.</summary>
-    public const string FilaDasSalasDaSessao = "selecao-salas-da-sessao";
-
     /// <summary>
     /// Registra o Schema Registry do módulo (cliente + schema Avro
     /// <c>processo_seletivo_events-value</c>) e devolve o configurador de routing
@@ -133,7 +130,7 @@ public static partial class SelecaoMessagingRegistration
         ConfigurarFilaDosRecursosApresentados(opts);
         ConfigurarFilaDasDecisoesDeRecursoSobreNota(opts);
         ConfigurarFilaDoAvisoDaSessao(opts);
-        opts.PublishMessage<AtualizarSalasDaSessao>().ToPostgresqlQueue(FilaDasSalasDaSessao);
+        ConfigurarFilaDasSalasDaSessao(opts);
         ConfigurarVerificacaoDosArquivos(opts, configuration);
         ConfigurarPublicacaoAvroNoKafka(opts, configuration, srClient);
     }

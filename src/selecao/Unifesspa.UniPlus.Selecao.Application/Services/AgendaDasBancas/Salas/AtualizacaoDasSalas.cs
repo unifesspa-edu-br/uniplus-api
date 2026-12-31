@@ -7,9 +7,9 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 internal sealed partial class AtualizacaoDasSalas(TomadaDaPosseDasSalas tomada, TrabalhoNaSala trabalho,
-    RegistroDoTrabalhoNasSalas registro, ICifradorDeLinkDaSala cifrador, ILogger<AtualizacaoDasSalas> logger)
+    RegistroDoTrabalhoNasSalas registro, ICifradorDeLinkDaSala cifrador, ILogger<AtualizacaoDasSalas> logger) : IAtualizacaoDasSalas
 {
-    internal async Task<DateTimeOffset?> AtualizarAsync(AtualizarSalasDaSessao pedido, CancellationToken ct)
+    public async Task<DateTimeOffset?> AtualizarAsync(AtualizarSalasDaSessao pedido, CancellationToken ct)
     {
         TomadaDaPosse tomadaDaPosse = await tomada.TomarAsync(pedido, ct).ConfigureAwait(false);
         if (tomadaDaPosse.Posse is not { } posse) return tomadaDaPosse.TentarEm;
