@@ -25927,6 +25927,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnName("email_cifrado")
                         .HasComment("E-mail de contato, cifrado.");
 
+                    b.Property<byte[]>("EmailInstitucionalCifrado")
+                        .HasColumnType("bytea")
+                        .HasColumnName("email_institucional_cifrado")
+                        .HasComment("E-mail institucional para convites, cifrado.");
+
                     b.Property<string>("Emissor")
                         .IsRequired()
                         .HasMaxLength(255)
@@ -25966,6 +25971,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             t.HasCheckConstraint("ck_contatos_para_portarias_email", "octet_length(email_cifrado) > 0 AND octet_length(email_cifrado) <= 2800");
 
                             t.HasCheckConstraint("ck_contatos_para_portarias_telefone", "octet_length(telefone_cifrado) > 0 AND octet_length(telefone_cifrado) <= 2800");
+
+                            t.HasCheckConstraint("ck_contatos_para_portarias_email_institucional", "octet_length(email_institucional_cifrado) > 0 AND octet_length(email_institucional_cifrado) <= 2800");
                         });
                 });
 

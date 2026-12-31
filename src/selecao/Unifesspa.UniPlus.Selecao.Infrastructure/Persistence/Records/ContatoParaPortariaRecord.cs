@@ -15,6 +15,8 @@ public sealed class ContatoParaPortariaRecord
 
     public byte[] EmailCifrado { get; set; } = null!;
 
+    public byte[]? EmailInstitucionalCifrado { get; set; }
+
     public DateTimeOffset CriadoEm { get; set; }
 
     public DateTimeOffset? AtualizadoEm { get; set; }

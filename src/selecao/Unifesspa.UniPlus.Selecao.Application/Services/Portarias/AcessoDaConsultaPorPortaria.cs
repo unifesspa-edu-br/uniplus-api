@@ -20,6 +20,19 @@ public sealed class AcessoDaConsultaPorPortaria(
     IVerificadorDeAcesso verificador,
     IRegistroDaConsultaDeConta registro)
 {
+    internal async Task<Result<DecisaoPermitida>> DecidirParaPessoaAsync(Guid processoId, PessoaAberta pessoa, CancellationToken cancellationToken)
+    {
+        DecisaoDeAcesso decisao = await verificador.AvaliarAsync(PermissaoSelecao.BancasDesignar.Requisito,
+            Resource(processoId, pessoa.Portaria.Id, pessoa.Analise), cancellationToken).ConfigureAwait(false);
+        if (decisao is DecisaoPermitida { Registro.ResourceId: not null } permitida)
+        {
+            return Result<DecisaoPermitida>.Success(permitida);
+        }
+
+        Result<PortariaConsultada> recusa = await RecusarAsync(decisao, true, cancellationToken).ConfigureAwait(false);
+        return Result<DecisaoPermitida>.Failure(recusa.Error!);
+    }
+
     internal async Task<Result<PortariaConsultada>> DecidirAsync(Guid processoId, Guid portariaId, CancellationToken cancellationToken)
     {
         Result<IReadOnlyList<AnaliseDoProcesso>> analises = await acesso.LerAsync(processoId, cancellationToken).ConfigureAwait(false);

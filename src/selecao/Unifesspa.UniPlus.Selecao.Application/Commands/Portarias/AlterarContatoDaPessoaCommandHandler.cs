@@ -1,7 +1,5 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Commands.Portarias;
 
-using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
-using Unifesspa.UniPlus.Application.Abstractions.Persistence;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Services.Portarias;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -11,9 +9,8 @@ using Unifesspa.UniPlus.Selecao.Domain.Portarias;
 /// <summary>O contato é da pessoa no processo: vale para todas as portarias em que ela consta.</summary>
 public sealed class AlterarContatoDaPessoaCommandHandler(
     AcessoAsPortarias acesso,
-    IPortariaDeDesignacaoRepository portarias,
     IContatoDaPessoaNoProcessoRepository contatos,
-    IUnitOfWork unidade)
+    GravacaoDoContatoDaPessoa gravacao)
 {
     public async Task<Result> Handle(AlterarContatoDaPessoaCommand comando, CancellationToken cancellationToken)
     {
@@ -47,51 +44,8 @@ public sealed class AlterarContatoDaPessoaCommandHandler(
         await contatos.GravarAsync(
             ContatoDaPessoaNoProcesso.Criar(comando.ProcessoId, autorizada.Pessoa.Pessoa, contato), cancellationToken)
             .ConfigureAwait(false);
-        return await ConfirmarAsync(comando, autorizada, cancellationToken).ConfigureAwait(false);
-    }
-
-    // A retirada apaga o contato de quem sai da última portaria: com a trava, confere-se a pessoa de novo nesta.
-    private async Task<Result> ConfirmarAsync(
-        AlterarContatoDaPessoaCommand comando, PessoaAberta autorizada, CancellationToken cancellationToken)
-    {
-        await contatos.TravarAsync(comando.ProcessoId, autorizada.Pessoa.Pessoa, cancellationToken).ConfigureAwait(false);
-        PessoaDaPortaria? relida = await RelidaAsync(comando, autorizada.Pessoa, cancellationToken).ConfigureAwait(false);
-        Result conferida = relida is null or { Retirada: true }
-            ? Result.ValidationFailure([new FieldError("pessoaId", PortariaErrors.PessoaRetirada())])
-            : AcessoAsPortarias.ConferirRelida(autorizada, relida);
-        if (conferida.IsSuccess)
-        {
-            return await SalvarAsync(cancellationToken).ConfigureAwait(false);
-        }
-
-        unidade.DescartarAlteracoesNaoSalvas();
-        return conferida;
-    }
-
-    // Quem ainda não tem contato o ganha na primeira alteração, e outro pedido pode criá-lo ao mesmo tempo.
-    private static bool EhConflitoDeCriacao(Exception excecao) =>
-        ConstraintVioladaNaGravacao.NomeDaConstraintViolada(excecao) == "ux_contatos_para_portarias_pessoa";
-
-    private async Task<PessoaDaPortaria?> RelidaAsync(
-        AlterarContatoDaPessoaCommand comando, PessoaDaPortaria pessoa, CancellationToken cancellationToken)
-    {
-        IReadOnlyList<PortariaDeDesignacao> daPessoa = await portarias
-            .ListarDaPessoaAsync(comando.ProcessoId, pessoa.Pessoa, cancellationToken).ConfigureAwait(false);
-        return daPessoa.FirstOrDefault(p => p.Id == comando.PortariaId)?.Pessoas.FirstOrDefault(x => x.Id == comando.PessoaId);
-    }
-
-    // Outra alteração do mesmo contato gravou entre a leitura e esta gravação.
-    private async Task<Result> SalvarAsync(CancellationToken cancellationToken)
-    {
-        try
-        {
-            await unidade.SalvarAlteracoesAsync(cancellationToken).ConfigureAwait(false);
-            return Result.Success();
-        }
-        catch (Exception excecao) when (OptimisticConcurrencyViolation.Is(excecao) || EhConflitoDeCriacao(excecao))
-        {
-            unidade.DescartarAlteracoesNaoSalvas();
-            return Result.Failure(PortariaErrors.ContatoAlteradoAoMesmoTempo());
-        }
+        return await gravacao
+            .ConfirmarAsync(comando.ProcessoId, autorizada, static _ => Task.FromResult(Result.Success()), cancellationToken)
+            .ConfigureAwait(false);
     }
 }

@@ -16,6 +16,8 @@ public sealed class ContatoDaPessoaNoProcesso : EntityBase
     public string ContaId { get; private set; } = null!;
     public Telefone Telefone { get; private set; } = null!;
     public Email Email { get; private set; } = null!;
+    /// <summary>A leitura do contato não traz o e-mail institucional.</summary>
+    public Email? EmailInstitucional { get; private set; }
 
     private ContatoDaPessoaNoProcesso() { }
 
@@ -35,6 +37,12 @@ public sealed class ContatoDaPessoaNoProcesso : EntityBase
         ContatoDaPessoaNoProcesso lido = new() { Id = id, ProcessoSeletivoId = processoSeletivoId, Emissor = pessoa.Emissor, ContaId = pessoa.ContaId };
         lido.Alterar(contato);
         return lido;
+    }
+
+    public void GravarEmailInstitucional(Email emailInstitucional)
+    {
+        ArgumentNullException.ThrowIfNull(emailInstitucional);
+        EmailInstitucional = emailInstitucional;
     }
 
     public void Alterar(ContatoInformado contato)

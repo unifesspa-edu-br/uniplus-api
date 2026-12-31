@@ -57,8 +57,9 @@ public sealed class GravacaoDaInclusao(
     private async Task GravarContatoAsync(InclusaoConferida inclusao, CancellationToken cancellationToken)
     {
         await contatos.TravarAsync(inclusao.Portaria.ProcessoSeletivoId, inclusao.Pessoa, cancellationToken).ConfigureAwait(false);
-        await contatos.GravarAsync(
-            ContatoDaPessoaNoProcesso.Criar(inclusao.Portaria.ProcessoSeletivoId, inclusao.Pessoa, inclusao.Contato), cancellationToken)
-            .ConfigureAwait(false);
+        ContatoDaPessoaNoProcesso contato = ContatoDaPessoaNoProcesso.Criar(
+            inclusao.Portaria.ProcessoSeletivoId, inclusao.Pessoa, inclusao.Contato);
+        contato.GravarEmailInstitucional(inclusao.EmailInstitucional);
+        await contatos.GravarAsync(contato, cancellationToken).ConfigureAwait(false);
     }
 }

@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services.Portarias;
 
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Commands.Portarias;
@@ -83,7 +84,7 @@ public sealed class ConferenciaDaInclusao(
 
         return recusas.Count > 0
             ? Result<InclusaoConferida>.ValidationFailure(recusas)
-            : Result<InclusaoConferida>.Success(new(travada, analiseId, procurada.Pessoa!, procurada.Contato!, termo.Termo!, termo.EnviadoEm));
+            : Result<InclusaoConferida>.Success(new(travada, analiseId, procurada.Pessoa!, procurada.Contato!, termo.Termo!, termo.EnviadoEm, procurada.EmailInstitucional!));
     }
 
     // Com o CPF inválido e sem arquivo não se sabe se haveria termo a aproveitar: nada se diz sobre o termo.
@@ -144,7 +145,7 @@ public sealed class ConferenciaDaInclusao(
 internal sealed record InclusaoConferida(
     PortariaDeDesignacao Portaria, Guid AnaliseId, Domain.ValueObjects.PessoaDaBanca Pessoa, ContatoInformado Contato,
     TermoAssinadoDaBanca Termo,
-    DateTimeOffset? TermoEnviadoEm)
+    DateTimeOffset? TermoEnviadoEm, Email EmailInstitucional)
 {
     public override string ToString() => nameof(InclusaoConferida);
 }

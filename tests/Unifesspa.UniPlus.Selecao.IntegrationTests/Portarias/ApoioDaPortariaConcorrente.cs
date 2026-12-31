@@ -47,7 +47,15 @@ internal static class ApoioDaPortariaConcorrente
     }
 
     internal static AlterarContatoDaPessoaCommandHandler AlteracaoDeContato(TransacaoQueRetemBloqueios t) =>
-        new(Acesso(t), Portarias(t.Contexto), Contatos(t), Unidade(t));
+        new(Acesso(t), Contatos(t), new(Portarias(t.Contexto), Contatos(t), Unidade(t)));
+
+    internal static AtualizarEmailInstitucionalDaPessoaCommandHandler AtualizacaoDeEmail(TransacaoQueRetemBloqueios t, string contaId)
+    {
+        IRegistroDaConsultaDeConta registro = Substitute.For<IRegistroDaConsultaDeConta>();
+        BuscaDeContaRegistrada contas = new(new LimiteDeConsultasSimulado(), new ContasPorCpfSimulado { Conta = ContaDe(contaId) }, registro);
+        return new(Acesso(t), new(Acesso(t), Portarias(t.Contexto), Verificador(), registro),
+            new(contas, registro, Dominios()), new(Portarias(t.Contexto), Contatos(t), Unidade(t)), Contatos(t));
+    }
 
     internal static CadastrarPortariaCommandHandler Cadastro(TransacaoQueRetemBloqueios t) =>
         new(Acesso(t), Processos(t), Portarias(t.Contexto), Unidade(t), TimeProvider.System, new ResolvedorFusoDeTeste());

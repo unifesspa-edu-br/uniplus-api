@@ -16,6 +16,8 @@ public static class PortariaErrorCodes
     public const string AnaliseEmUso = "Portaria.AnaliseEmUso";
     public const string PessoaJaConsta = "Portaria.PessoaJaConsta";
     public const string PessoaSemConta = "Portaria.PessoaSemConta";
+    public const string ContaDiferenteDaPessoa = "Portaria.ContaDiferenteDaPessoa";
+    public const string PessoaSemContato = "Portaria.PessoaSemContato";
     public const string ContaSemEmailInstitucional = "Portaria.ContaSemEmailInstitucional";
     public const string TermoObrigatorio = "Portaria.TermoObrigatorio";
     public const string PessoaEmBancaNaoEncerrada = "Portaria.PessoaEmBancaNaoEncerrada";

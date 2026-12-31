@@ -168,6 +168,7 @@ internal static class ExcecoesDeAcessoDasAcoes
         [Acao(typeof(PessoasDaPortariaController), nameof(PessoasDaPortariaController.Incluir))] = typeof(IncluirPessoaNaPortariaCommand),
         [Acao(typeof(PessoasDaPortariaController), nameof(PessoasDaPortariaController.TrocarTermo))] = typeof(TrocarTermoDaPessoaCommand),
         [Acao(typeof(PessoasDaPortariaController), nameof(PessoasDaPortariaController.AlterarContato))] = typeof(AlterarContatoDaPessoaCommand),
+        [Acao(typeof(PessoasDaPortariaController), nameof(PessoasDaPortariaController.AtualizarEmailInstitucional))] = typeof(AtualizarEmailInstitucionalDaPessoaCommand),
         [Acao(typeof(PessoasDaPortariaController), nameof(PessoasDaPortariaController.ObterTermo))] = typeof(ObterTermoDaPessoaQuery),
         [Acao(typeof(PessoasDaPortariaController), nameof(PessoasDaPortariaController.Retirar))] = typeof(RetirarPessoaDaPortariaCommand),
     };

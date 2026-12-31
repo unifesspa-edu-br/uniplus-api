@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -13,8 +14,14 @@ public interface IContatoDaPessoaNoProcessoRepository
     /// <summary>Faz quem inclui ou retira a pessoa de portarias do processo esperar a vez, até o fim da transação.</summary>
     Task TravarAsync(Guid processoSeletivoId, PessoaDaBanca pessoa, CancellationToken cancellationToken);
 
+    /// <summary>Confere se existe contato sem ler seus dados.</summary>
+    Task<bool> ExisteAsync(Guid processoSeletivoId, PessoaDaBanca pessoa, CancellationToken cancellationToken);
+
     /// <summary>Inclui o contato ou troca o que a pessoa já tem no processo.</summary>
     Task GravarAsync(ContatoDaPessoaNoProcesso contato, CancellationToken cancellationToken);
+
+    /// <summary>Grava o e-mail institucional quando a pessoa já tem contato no processo.</summary>
+    Task<bool> GravarEmailInstitucionalAsync(Guid processoSeletivoId, PessoaDaBanca pessoa, Email email, CancellationToken cancellationToken);
 
     Task RemoverAsync(Guid processoSeletivoId, PessoaDaBanca pessoa, CancellationToken cancellationToken);
 }
