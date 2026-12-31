@@ -135,7 +135,7 @@ public static class SelecaoInfrastructureRegistration
         services.AddScoped<INomesDasInscricoes, NomesDasInscricoes>();
         services.AddGravacaoDoEnvio();
         services.AddScoped<IDocumentosDoResultadoRepository, DocumentosDoResultadoRepository>();
-        services.AddScoped<IGravacaoDoFimDaGeracao, GravacaoDoFimDaGeracao>();
+        services.AddScoped<IGravacaoEmTransacaoCurta, GravacaoEmTransacaoCurta>();
     }
 
     // O que o envio de um formulário grava junto com as respostas.

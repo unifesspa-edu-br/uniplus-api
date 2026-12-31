@@ -11,7 +11,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// faz nada quando ela já foi terminada.
 /// </summary>
 public sealed class FimDaGeracaoDoDocumento(
-    IGravacaoDoFimDaGeracao gravacao, IDocumentosDoResultadoRepository documentos, OrigensDoDocumento origens,
+    IGravacaoEmTransacaoCurta gravacao, IDocumentosDoResultadoRepository documentos, OrigensDoDocumento origens,
     ConferenciaDosDadosDoDocumento dados, GravacaoDosArquivosDoDocumento gravados, TimeProvider relogio)
 {
     internal Task FalharAsync(Guid documentoId, FalhaNaGeracaoDoDocumento falha, CancellationToken cancellationToken) => gravacao.ExecutarAsync(

@@ -9,8 +9,8 @@ using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 
 /// <summary>Cada tentativa abre a própria transação e começa e termina com o contexto sem nenhuma entidade rastreada.</summary>
-internal sealed partial class GravacaoDoFimDaGeracao(
-    UniPlusDbContext contexto, TimeProvider relogio, ILogger<GravacaoDoFimDaGeracao> logger) : IGravacaoDoFimDaGeracao
+internal sealed partial class GravacaoEmTransacaoCurta(
+    UniPlusDbContext contexto, TimeProvider relogio, ILogger<GravacaoEmTransacaoCurta> logger) : IGravacaoEmTransacaoCurta
 {
     /// <summary>A espera depois de cada tentativa que encontrou a trava ocupada; a última se repete.</summary>
     internal static readonly TimeSpan[] Esperas =
@@ -56,6 +56,6 @@ internal sealed partial class GravacaoDoFimDaGeracao(
     }
 
     [LoggerMessage(Level = LogLevel.Warning,
-        Message = "A trava está ocupada por outra operação; a gravação do fim da geração do documento do resultado será tentada de novo em {Espera}")]
+        Message = "A trava está ocupada por outra operação; a gravação será tentada de novo em {Espera}")]
     private static partial void LogTravaOcupada(ILogger logger, TimeSpan espera);
 }

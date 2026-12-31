@@ -110,7 +110,7 @@ public static class SelecaoCodegenRegistration
     private static void OptInDoDocumentoDoResultado(WolverineOptions opts)
     {
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IDocumentosDoResultadoRepository>();
-        opts.CodeGeneration.AlwaysUseServiceLocationFor<IGravacaoDoFimDaGeracao>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IGravacaoEmTransacaoCurta>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<INomesDasInscricoes>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IGeradorDePdf>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IGeradorDePlanilha>();

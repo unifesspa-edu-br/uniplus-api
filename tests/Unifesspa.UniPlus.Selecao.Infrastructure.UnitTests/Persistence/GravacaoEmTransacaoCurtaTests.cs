@@ -11,19 +11,19 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
-/// <summary>As tentativas de gravar o fim da geração quando a trava está ocupada, sem banco e sem esperar.</summary>
-public sealed class GravacaoDoFimDaGeracaoTests : IDisposable
+/// <summary>As tentativas de gravação quando a trava está ocupada, sem banco e sem esperar.</summary>
+public sealed class GravacaoEmTransacaoCurtaTests : IDisposable
 {
     private readonly ContextoSemBanco _contexto = ContextoSemBanco.Criar();
     private readonly FakeTimeProvider _relogio = new();
     private readonly RelogioQueAvancaNasEsperas _esperas;
-    private readonly GravacaoDoFimDaGeracao _gravacao;
+    private readonly GravacaoEmTransacaoCurta _gravacao;
     private readonly List<int> _rastreadasNoInicio = [];
 
-    public GravacaoDoFimDaGeracaoTests()
+    public GravacaoEmTransacaoCurtaTests()
     {
         _esperas = new(_relogio);
-        _gravacao = new(_contexto, _esperas, NullLogger<GravacaoDoFimDaGeracao>.Instance);
+        _gravacao = new(_contexto, _esperas, NullLogger<GravacaoEmTransacaoCurta>.Instance);
     }
 
     public void Dispose() => _contexto.Dispose();
