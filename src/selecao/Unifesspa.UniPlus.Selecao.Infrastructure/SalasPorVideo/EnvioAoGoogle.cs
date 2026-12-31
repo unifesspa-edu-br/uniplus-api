@@ -11,23 +11,13 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.AcessoAoGoogle;
 internal sealed partial class EnvioAoGoogle(IHttpClientFactory clientes, IAcessoAoGoogle acesso, ILogger logger, string cliente, string escopo)
 {
     public async Task<T> EnviarAsync<T>(HttpRequestMessage pedido, string operacao, Func<string?, T> falhaDoAcesso,
-        T falhaTemporaria, Func<HttpResponseMessage, Task<T>> interpretar, CancellationToken ct)
+        T falhaTemporaria, Func<HttpResponseMessage, CancellationToken, Task<T>> interpretar, CancellationToken ct)
     {
-        Result<string> token = await acesso.ObterTokenDeAcessoAsync([escopo], ct).ConfigureAwait(false);
-        if (token.IsFailure) return falhaDoAcesso(token.Error?.Code);
-        pedido.Options.Set(AutorizacaoNoEnvio.TokenDoPortador, token.Value!);
-        return await EnviarComTokenAsync(pedido, operacao, falhaTemporaria, interpretar, ct).ConfigureAwait(false);
-    }
-
-    private async Task<T> EnviarComTokenAsync<T>(HttpRequestMessage pedido, string operacao, T falhaTemporaria,
-        Func<HttpResponseMessage, Task<T>> interpretar, CancellationToken ct)
-    {
+        using CancellationTokenSource prazo = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        prazo.CancelAfter(ClienteHttpDoGoogle.Prazo);
         try
         {
-            using HttpClient http = clientes.CreateClient(cliente);
-            using HttpResponseMessage resposta = await http.SendAsync(pedido, ct).ConfigureAwait(false);
-            RegistrarResposta(logger, operacao, (int)resposta.StatusCode);
-            return await interpretar(resposta).ConfigureAwait(false);
+            return await ObterTokenEEnviarAsync(pedido, operacao, falhaDoAcesso, interpretar, prazo.Token).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
         catch (Exception ex) when (ex is HttpRequestException or IOException or OperationCanceledException or JsonException or InvalidOperationException or FormatException)
@@ -35,6 +25,25 @@ internal sealed partial class EnvioAoGoogle(IHttpClientFactory clientes, IAcesso
             RegistrarExcecao(logger, operacao, ex.GetType().Name);
             return falhaTemporaria;
         }
+    }
+
+    private async Task<T> ObterTokenEEnviarAsync<T>(HttpRequestMessage pedido, string operacao, Func<string?, T> falhaDoAcesso,
+        Func<HttpResponseMessage, CancellationToken, Task<T>> interpretar, CancellationToken ct)
+    {
+        Result<string> token = await acesso.ObterTokenDeAcessoAsync([escopo], ct).WaitAsync(ct).ConfigureAwait(false);
+        ct.ThrowIfCancellationRequested();
+        if (token.IsFailure) return falhaDoAcesso(token.Error?.Code);
+        pedido.Options.Set(AutorizacaoNoEnvio.TokenDoPortador, token.Value!);
+        return await EnviarComTokenAsync(pedido, operacao, interpretar, ct).ConfigureAwait(false);
+    }
+
+    private async Task<T> EnviarComTokenAsync<T>(HttpRequestMessage pedido, string operacao,
+        Func<HttpResponseMessage, CancellationToken, Task<T>> interpretar, CancellationToken ct)
+    {
+        using HttpClient http = clientes.CreateClient(cliente);
+        using HttpResponseMessage resposta = await http.SendAsync(pedido, ct).ConfigureAwait(false);
+        RegistrarResposta(logger, operacao, (int)resposta.StatusCode);
+        return await interpretar(resposta, ct).ConfigureAwait(false);
     }
 
     public static async Task<bool> LimiteDeUsoAsync(HttpResponseMessage resposta, CancellationToken ct)

@@ -17,7 +17,7 @@ internal static class PedidosDeAtualizacaoDasSalas
 
     internal static void PedirNaInclusao(SessaoAgendada sessao, ICollection<object> mensagens)
     {
-        if (sessao.Salas is null || sessao.Salas.Canceladas)
+        if (sessao.Salas is null || sessao.Salas.PrecisamDePedidoNaInclusao)
             Pedir(sessao, true, mensagens);
     }
 

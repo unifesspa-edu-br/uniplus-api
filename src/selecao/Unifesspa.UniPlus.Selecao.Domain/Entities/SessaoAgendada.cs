@@ -75,7 +75,7 @@ public sealed class SessaoAgendada : EntityBase
     public void AtualizarSalas(bool temPessoas)
     {
         if (Forma == FormaDaSessao.Presencial) return;
-        if (!temPessoas) Salas?.Cancelar();
+        if (!temPessoas) { Salas?.Cancelar(); RegistrarLinksDasSalas(null, null); }
         else if (Salas is null) Salas = SalasDaSessao.PorCriar(LinkDaEntrevista is not null, LinkDaDiscussao is not null);
         else Salas.Reconfigurar();
     }

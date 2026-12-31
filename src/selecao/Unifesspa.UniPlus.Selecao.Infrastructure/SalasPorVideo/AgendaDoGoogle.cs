@@ -75,7 +75,7 @@ internal sealed class AgendaDoGoogle(IHttpClientFactory clientes, IAcessoAoGoogl
     {
         var envio = new EnvioAoGoogle(clientes, acesso, logger, NomeDoCliente, Escopo);
         return await envio.EnviarAsync(pedido, operacao, FalhaDoAcesso, new(DesfechoDaAgenda.FalhaTemporaria),
-            resposta => InterpretarAsync(resposta, pedido.Method, marca, ct), ct).ConfigureAwait(false);
+            (resposta, prazo) => InterpretarAsync(resposta, pedido.Method, marca, prazo), ct).ConfigureAwait(false);
     }
 
     private static RespostaDaAgenda FalhaDoAcesso(string? codigo) => new(codigo switch

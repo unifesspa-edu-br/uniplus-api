@@ -27,7 +27,6 @@ internal sealed class RegistroDoTrabalhoNasSalas(IGravacaoEmTransacaoCurta grava
         DateTimeOffset agora = relogio.GetUtcNow();
         if (!salas.PosseVale(posse.Id, agora) || salas.Revisao != posse.Revisao)
             return RegistrarProgresso(salas, posse, resultados, agora);
-        if (IntegracaoDesligada(resultados)) { salas.LiberarPosse(posse.Id); return null; }
         return RegistrarResultado(sessao, salas, posse, resultados, agora);
     }
 
@@ -38,7 +37,7 @@ internal sealed class RegistroDoTrabalhoNasSalas(IGravacaoEmTransacaoCurta grava
         Aplicar(salas.Discussao, posse.Discussao, resultados.Discussao, agora);
         sessao.RegistrarLinksDasSalas(resultados.LinkDaEntrevista, resultados.LinkDaDiscussao);
         salas.LiberarPosse(posse.Id);
-        return ProximaEntrega(salas, agora);
+        return ProximaEntrega(salas, resultados, agora);
     }
 
     private static DateTimeOffset RegistrarProgresso(SalasDaSessao salas, PosseDasSalas posse, ResultadosDasSalas resultados, DateTimeOffset agora)
@@ -57,16 +56,17 @@ internal sealed class RegistroDoTrabalhoNasSalas(IGravacaoEmTransacaoCurta grava
 
     private static void Aplicar(SalaDaSessao sala, TrabalhoDaSala? trabalho, ResultadoDaSala? resultado, DateTimeOffset agora)
     {
-        if (trabalho is not null && resultado is not null) AplicacaoDoResultado.Aplicar(sala, trabalho.Situacao, resultado, agora);
+        if (trabalho is null || resultado is null) return;
+        if (resultado.Desfecho == DesfechoDoTrabalho.IntegracaoDesligada
+            && (sala.Situacao == SituacaoDaSala.PorCancelar || sala.TemEventoALimpar)) sala.FalhaDefinitiva(agora);
+        else AplicacaoDoResultado.Aplicar(sala, trabalho.Situacao, resultado, agora);
     }
 
-    private static bool IntegracaoDesligada(ResultadosDasSalas resultados) =>
-        (resultados.Entrevista is null || resultados.Entrevista.Desfecho == DesfechoDoTrabalho.IntegracaoDesligada)
-        && (resultados.Discussao is null || resultados.Discussao.Desfecho == DesfechoDoTrabalho.IntegracaoDesligada);
-
-    private static DateTimeOffset? ProximaEntrega(SalasDaSessao salas, DateTimeOffset agora)
+    private static DateTimeOffset? ProximaEntrega(SalasDaSessao salas, ResultadosDasSalas resultados, DateTimeOffset agora)
     {
-        SalaDaSessao[] pendentes = [.. new[] { salas.Entrevista, salas.Discussao }.Where(sala => sala.TemTrabalhoPendente)];
+        SalaDaSessao[] pendentes = [.. new[] { (salas.Entrevista, resultados.Entrevista), (salas.Discussao, resultados.Discussao) }
+            .Where(par => par.Item1.TemTrabalhoPendente && (par.Item2?.Desfecho != DesfechoDoTrabalho.IntegracaoDesligada
+                || par.Item1.Situacao == SituacaoDaSala.PorCancelar || par.Item1.TemEventoALimpar)).Select(par => par.Item1)];
         return pendentes.Length == 0 ? null : pendentes.Min(sala => sala.ProximaTentativaEm ?? agora);
     }
 }

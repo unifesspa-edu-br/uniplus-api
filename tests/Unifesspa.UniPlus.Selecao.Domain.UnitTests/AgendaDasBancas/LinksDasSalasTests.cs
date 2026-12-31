@@ -79,6 +79,28 @@ public sealed class LinksDasSalasTests
         sessao.LinkDaEntrevista.Should().BeSameAs(anterior);
     }
 
+    [Fact]
+    public void AtualizarSalas_SemPessoas_ApagaLinksAutomaticos()
+    {
+        SessaoAgendada sessao = ComLinks();
+        sessao.AtualizarSalas(false);
+        sessao.LinkDaEntrevista.Should().BeNull();
+        sessao.LinkDaDiscussao.Should().BeNull();
+    }
+
+    [Fact]
+    public void AtualizarSalas_SemPessoas_PreservaLinkInformado()
+    {
+        SessaoAgendada sessao = ComLinks();
+        LinkDaSalaCifrado manual = Link(3);
+        LinksConferidos conferidos = sessao.ConferirLinks(new("https://salas.example.org/manual", null), new(null, null),
+            SessaoAgendadaBuilder.Agora, false).Value!;
+        sessao.InformarLinks(conferidos, manual, null, SessaoAgendadaBuilder.Autor, []);
+        sessao.AtualizarSalas(false);
+        sessao.LinkDaEntrevista.Should().BeSameAs(manual);
+        sessao.LinkDaDiscussao.Should().BeNull();
+    }
+
     private static SessaoAgendada Criar()
     {
         SessaoAgendada sessao = new SessaoAgendadaBuilder().Build();
