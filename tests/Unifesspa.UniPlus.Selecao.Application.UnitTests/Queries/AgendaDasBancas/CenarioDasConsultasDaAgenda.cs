@@ -5,6 +5,7 @@ using NSubstitute.ExceptionExtensions;
 
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
+using Unifesspa.UniPlus.Ingresso.Contracts;
 using Unifesspa.UniPlus.Kernel.Pagination;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
@@ -50,11 +51,14 @@ internal sealed class CenarioDasConsultasDaAgenda
 
     internal CenarioDaAgendaDeTeste Agenda { get; }
     internal CenarioDasPresencas Presencas { get; }
-    internal AcessoAAgendaDasBancas Acesso { get; }
+    internal AcessoAAgendaDasBancas Acesso { get; private set; }
     internal IAgendaDasBancasReader Reader { get; } = Substitute.For<IAgendaDasBancasReader>();
     internal IIntegracaoDasSalas Integracao { get; } = Substitute.For<IIntegracaoDasSalas>();
     internal ICadastrosDaBancaReader Cadastros { get; } = Substitute.For<ICadastrosDaBancaReader>();
     internal IIdentificacaoDasInscricoes Identificacao { get; } = Substitute.For<IIdentificacaoDasInscricoes>();
+    internal IConvocacaoReader Convocacoes { get; } = Substitute.For<IConvocacaoReader>();
+    internal ILeitorDasRespostasDasInscricoes Respostas { get; } = Substitute.For<ILeitorDasRespostasDasInscricoes>();
+    internal IConfirmacaoDoEmailDaBancaRepository Confirmacoes { get; } = Substitute.For<IConfirmacaoDoEmailDaBancaRepository>();
     internal IVerificadorDeAcesso Verificador => _acesso.Verificador;
 
     /// <summary>O nome de exibição que a leitura dos nomes devolve para a inscrição.</summary>
@@ -91,16 +95,27 @@ internal sealed class CenarioDasConsultasDaAgenda
     internal void FalharNoRegistro() => Verificador.RegistrarParaCadaAsync(default!, default!, default!, default, default)
         .ThrowsAsyncForAnyArgs(new RegistroDeAcessoNaoGravadoException());
 
+    internal async Task DecidirDadosSensiveisAsync()
+    {
+        DecisaoDeAcesso? decisao = await Acesso.DecidirDadosSensiveisAsync(Verificador, Agenda.Banca.ProcessoSeletivoId, CancellationToken.None);
+        Acesso = Acesso with { DecisaoDosDadosSensiveis = decisao as DecisaoPermitida };
+    }
+
     internal Task<PaginaDaAgenda<SessaoAgendadaDto>> ListarAsync(Guid? chamadaId = null) => ListarSessoesDaBancaQueryHandler.Handle(
         new(Agenda.Banca.ProcessoSeletivoId, Acesso, chamadaId, PrimeiraPagina),
         new ListagemDasSessoes(Reader, Agenda.Chamadas(), Pessoas(), Agenda.Relogio, Agenda.Cadastros, Presencas.Tolerancias(), Integracao),
         CancellationToken.None);
 
     private LeituraDasPessoasDaPagina Pessoas() => new(Verificador, new(Verificador), Identificacao,
-        new(Reader, Presencas.SituacaoDaBanca(), Presencas.MotivosDaFalta()), Reader);
+        new(Reader, Presencas.SituacaoDaBanca(), Presencas.MotivosDaFalta()), Reader, Ofertas(), Gmail());
+
+    private OfertasNaAgenda Ofertas() => new(Convocacoes, Agenda.Configuracoes(),
+        new(Substitute.For<INumerosDasInscricoes>(), Identificacao, Respostas));
+
+    private GmailDasConvocacoes Gmail() => new(Agenda.Agenda, Respostas, Confirmacoes);
 
     internal Task<PaginaDaAgenda<ConvocacaoSemSessaoDto>> ListarSemSessaoAsync(Guid? chamadaId = null) =>
-        ListarConvocacoesSemSessaoQueryHandler.Handle(new(Agenda.Banca.ProcessoSeletivoId, Acesso, chamadaId, PrimeiraPagina), Reader, new(new(Verificador), Identificacao), CancellationToken.None);
+        ListarConvocacoesSemSessaoQueryHandler.Handle(new(Agenda.Banca.ProcessoSeletivoId, Acesso, chamadaId, PrimeiraPagina), Reader, new(new(Verificador), Identificacao), Ofertas(), Gmail(), CancellationToken.None);
 
     internal Task<ResumoDasSessoesDto> ResumirAsync() => ObterResumoDasSessoesQueryHandler.Handle(new(Agenda.Banca.ProcessoSeletivoId, Agenda.Ato),
         new ResumoDasSessoes(Cadastros, Agenda.Chamadas(), Agenda.Configuracoes(), Presencas.MotivosDaFalta()), CancellationToken.None);

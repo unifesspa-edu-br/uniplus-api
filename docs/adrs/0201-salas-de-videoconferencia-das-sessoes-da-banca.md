@@ -73,8 +73,9 @@ Os links são guardados cifrados. A banca autorizada acessa os dois; a pessoa
 candidata acessa somente o da própria entrevista, e a unidade consulta a
 situação das salas. A autorização por permissão efetiva e contexto é
 conferida antes da leitura protegida. Endereços e links não entram em filas,
-registros técnicos, auditoria, rastros, métricas ou erros; endereços também
-não saem nas respostas da API.
+registros técnicos, auditoria, rastros, métricas ou erros. O e-mail institucional
+não sai nas respostas da API; o Gmail da pessoa candidata aparece somente a quem
+marca as sessões, na agenda, com registro de acesso (ADR-0153).
 
 ## Consequências
 

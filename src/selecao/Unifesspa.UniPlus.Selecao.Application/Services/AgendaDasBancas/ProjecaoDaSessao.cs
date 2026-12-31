@@ -59,6 +59,12 @@ internal sealed class ProjecaoDaSessao(LeiturasDaPagina leituras)
             .Select(vigente => new ParticipanteDaSessaoDto(
                 vigente.ParticipacaoId, vigente.ConvocacaoId, leituras.Pessoas.Numeros[vigente.InscricaoId], leituras.Pessoas.Nomes.GetValueOrDefault(vigente.InscricaoId))
             {
+                Curso = leituras.Pessoas.Ofertas.GetValueOrDefault(vigente.ConvocacaoId)?.Curso,
+                CidadeDoLocalDeOferta = leituras.Pessoas.Ofertas.GetValueOrDefault(vigente.ConvocacaoId)?.Cidade,
+                Modalidade = leituras.Pessoas.Ofertas.GetValueOrDefault(vigente.ConvocacaoId)?.Modalidade,
+                Deficiencias = leituras.Pessoas.Ofertas.GetValueOrDefault(vigente.ConvocacaoId)?.Deficiencias,
+                Gmail = leituras.Pessoas.Gmails.GetValueOrDefault(vigente.ConvocacaoId)?.Endereco,
+                GmailConfirmado = leituras.Pessoas.Gmails.GetValueOrDefault(vigente.ConvocacaoId)?.Confirmado,
                 Presenca = leituras.Pessoas.Presencas?.PorParticipacao.GetValueOrDefault(vigente.ParticipacaoId),
                 Remarcar = _paraRemarcar is null
                     ? null : DeRemarcar(item.Sessao.RemarcarPessoa(_paraRemarcar.GetValueOrDefault(vigente.ParticipacaoId), leituras.Agora)),

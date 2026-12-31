@@ -37,6 +37,9 @@ public sealed class ExigeAgendaDasBancasAttribute : Attribute, IAsyncAuthorizati
     /// <summary>As permissões aceitas, na ordem em que são conferidas.</summary>
     public IReadOnlyList<PermissaoSelecao> Permissoes { get; }
 
+    /// <summary>Decide a projeção dos dados sensíveis nas listas da agenda.</summary>
+    public bool DecidirDadosSensiveis { get; set; }
+
     /// <inheritdoc />
     /// <exception cref="RegistroDeAcessoNaoGravadoException">O registro do acesso não foi gravado; a borda responde <c>503</c>.</exception>
     public async Task OnAuthorizationAsync(AuthorizationFilterContext context)
@@ -70,6 +73,11 @@ public sealed class ExigeAgendaDasBancasAttribute : Attribute, IAsyncAuthorizati
         IVerificadorDeAcesso verificador = contexto.RequestServices.GetRequiredService<IVerificadorDeAcesso>();
         IReadOnlyList<DecisaoDeAcesso> decisoes = await AvaliarAsync(verificador, DaRota(ato, processoId), contexto.RequestAborted).ConfigureAwait(false);
         AcessoAAgendaDasBancas? acesso = Permitida(decisoes) is { } abriu ? new(ato, abriu) : null;
+        if (acesso is not null && DecidirDadosSensiveis)
+        {
+            DecisaoDeAcesso? sensivel = await acesso.DecidirDadosSensiveisAsync(verificador, processoId, contexto.RequestAborted).ConfigureAwait(false);
+            acesso = acesso with { DecisaoDosDadosSensiveis = sensivel as DecisaoPermitida };
+        }
         await verificador.RegistrarDesfechoAsync(decisoes, IntencaoDoRegistro.Pedido, contexto.RequestAborted).ConfigureAwait(false);
         return (decisoes, acesso);
     }

@@ -163,6 +163,14 @@ internal sealed class AgendaDasBancasRepository(UniPlusDbContext contexto, IOpti
             envios.Where(e => e.InscricaoId == p.InscricaoId && e.ConvocacaoId == p.ConvocacaoId).Select(static e => e.Id).ToHashSet()))];
     }
 
+    public async Task<IReadOnlyList<PessoaMarcadaNaSessao>> ListarEnviosDasConvocacoesAsync(
+        IReadOnlyCollection<Guid> convocacoes, CancellationToken cancellationToken)
+    {
+        List<(Guid Id, Guid InscricaoId, Guid? ConvocacaoId)> envios = await ConsultarEnviosAsync([.. convocacoes], cancellationToken).ConfigureAwait(false);
+        return [.. envios.GroupBy(static e => (e.InscricaoId, ConvocacaoId: e.ConvocacaoId!.Value))
+            .Select(static grupo => new PessoaMarcadaNaSessao(grupo.Key.InscricaoId, grupo.Key.ConvocacaoId, grupo.Select(static e => e.Id).ToHashSet()))];
+    }
+
     private async Task<List<(Guid InscricaoId, Guid ConvocacaoId)>> ConsultarPessoasMarcadasAsync(Guid sessaoId, CancellationToken cancellationToken)
     {
         var pessoas = await (from participante in ParticipacaoVigente.Entre(contexto.ParticipantesDaSessao)

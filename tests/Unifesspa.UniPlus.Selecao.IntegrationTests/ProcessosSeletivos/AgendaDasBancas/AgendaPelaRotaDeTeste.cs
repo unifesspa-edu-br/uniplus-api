@@ -18,6 +18,8 @@ using Unifesspa.UniPlus.Host;
 using Unifesspa.UniPlus.Ingresso.Contracts;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
+using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -28,8 +30,11 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Cryptography;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.AtribuicaoDosCadastros;
+
+using Chamada = Unifesspa.UniPlus.Ingresso.Domain.Entities.Chamada;
 
 /// <summary>Uma pessoa que usa a agenda da banca pela API, com as permissões e a designação que o teste lhe dá.</summary>
 internal sealed class AgendaPelaRotaDeTeste(
@@ -127,10 +132,40 @@ internal sealed class AgendaPelaRotaDeTeste(
     internal Task<ConvocacaoDaChamada> NovaConvocacaoAsync(Guid? chamadaId = null) =>
         AgendaDasBancasNoBancoDeTeste.EncaminharNaChamadaAsync(cenario, banca.BancaId, chamadaId ?? ChamadaId);
 
-    /// <summary>Marca pela API uma sessão com a convocação informada, na forma que a banca declara, e devolve o identificador dela.</summary>
-    internal async Task<Guid> AgendarAsync(Guid convocacaoId, bool porVideoconferencia = false, DateTimeOffset? inicio = null)
+    internal async Task<(ConvocacaoDaChamada Convocacao, Guid ChamadaId)> NovaConvocacaoComChamadaAsync(int numero)
     {
-        using HttpResponseMessage resposta = await GravarAsync(Sessoes, PedidoDeSessao(convocacaoId, porVideoconferencia, inicio));
+        ConvocacaoDaChamada pessoa = await EncaminhamentosDeTeste.ConvocarAsync(cenario);
+        Chamada chamada = await GravarChamadaAsync(pessoa.InscricaoId, numero);
+        ConvocacaoDaChamada convocacao = pessoa with { Id = chamada.Convocacoes.Single().Id };
+        NumeroDaChamada numeroDaChamada = NumeroDaChamada.Criar(numero).Value
+            ?? throw new InvalidOperationException("Número da chamada inválido.");
+        EncaminhamentoDaConvocacao encaminhamento = EncaminhamentoDaConvocacao.Criar(
+            new(chamada.Id, numeroDaChamada, cenario.ProcessoId, cenario.VersaoId), convocacao, banca.BancaId, banca.BancaId, DateTimeOffset.UtcNow);
+        cenario.Contexto.AddRange(encaminhamento, AvaliacaoDaConvocacao.Do(encaminhamento));
+        await cenario.Contexto.SaveChangesAsync();
+        return (convocacao, chamada.Id);
+    }
+
+    private async Task<Chamada> GravarChamadaAsync(Guid inscricaoId, int numero)
+    {
+        Guid processo = cenario.ProcessoId;
+        Guid oferta = await cenario.Contexto.Set<ConfiguracaoDistribuicaoVagas>().AsNoTracking()
+            .Where(item => item.ProcessoSeletivoId == processo).Select(item => item.OfertaCursoOrigemId).SingleAsync();
+        string fase = await EnvioTerminadoAnteontem.ChaveDaFaseAsync(cenario.Contexto, processo, CancellationToken.None);
+        Result<ChaveLocal> chave = ChaveLocal.Criar(fase);
+        chave.IsSuccess.Should().BeTrue();
+        Result<Chamada> criacao = Chamada.Criar(processo, chave.Value, cenario.VersaoId, numero, ProcessoComHabilitacaoDeTeste.InicioDoEnvio,
+            ProcessoComHabilitacaoDeTeste.FimDoEnvio, ProcessoComHabilitacaoDeTeste.InicioDoEnvio.AddDays(-1));
+        Chamada chamada = criacao.Value ?? throw new InvalidOperationException("Chamada inválida.");
+        await ProcessoComHabilitacaoDeTeste.GravarChamadaAsync(cenario.Contexto, chamada,
+            () => ProcessoComHabilitacaoDeTeste.Grupo(oferta, "AC"), [inscricaoId]);
+        return chamada;
+    }
+
+    /// <summary>Marca pela API uma sessão com a convocação informada, na forma que a banca declara, e devolve o identificador dela.</summary>
+    internal async Task<Guid> AgendarAsync(Guid convocacaoId, bool porVideoconferencia = false, DateTimeOffset? inicio = null, Guid? chamadaId = null)
+    {
+        using HttpResponseMessage resposta = await GravarAsync(Sessoes, PedidoDeSessao(convocacaoId, porVideoconferencia, inicio, chamadaId));
         resposta.StatusCode.Should().Be(HttpStatusCode.Created, await resposta.Content.ReadAsStringAsync());
         return (await AssuncaoPelaRotaDeTeste.CorpoAsync(resposta)).GetProperty("id").GetGuid();
     }
@@ -157,9 +192,9 @@ internal sealed class AgendaPelaRotaDeTeste(
         await cenario.Contexto.SaveChangesAsync();
     }
 
-    internal object PedidoDeSessao(Guid convocacaoId, bool porVideoconferencia = false, DateTimeOffset? inicio = null) => new
+    internal object PedidoDeSessao(Guid convocacaoId, bool porVideoconferencia = false, DateTimeOffset? inicio = null, Guid? chamadaId = null) => new
     {
-        chamadaId = ChamadaId,
+        chamadaId = chamadaId ?? ChamadaId,
         inicio = inicio ?? Inicio,
         termino = (inicio ?? Inicio).AddHours(1),
         local = porVideoconferencia ? null : "Sala 3 do prédio de teste",
