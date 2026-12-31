@@ -21,6 +21,7 @@ public sealed class SessaoAgendadaConfiguration : IEntityTypeConfiguration<Sessa
         ConfigurarOrigem(builder);
         ConfigurarDados(builder);
         ConfigurarLinks(builder);
+        builder.MapearSalas();
         ConfigurarNumeros(builder);
         ConfigurarAutoria(builder);
         ConfigurarVinculos(builder);
@@ -33,6 +34,7 @@ public sealed class SessaoAgendadaConfiguration : IEntityTypeConfiguration<Sessa
         builder.ToTable("sessoes_da_banca", static tabela =>
         {
             tabela.HasComment("Sessões que as bancas marcaram com as pessoas convocadas de uma chamada.");
+            SalasDaSessaoNoModelo.RestringirSalas(tabela);
             tabela.HasCheckConstraint("ck_sessoes_da_banca_forma", $"forma IN ({SqlDosCodigosDeContrato.Lista<FormaDaSessao>()})");
             tabela.HasCheckConstraint("ck_sessoes_da_banca_periodo", "termina_em > inicia_em");
             tabela.HasCheckConstraint("ck_sessoes_da_banca_acesso",

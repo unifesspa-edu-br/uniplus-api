@@ -24759,6 +24759,10 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_sessoes_da_banca_acesso", "CASE forma WHEN 'PRESENCIAL' THEN num_nonnulls(link_da_entrevista_cifrado, link_da_discussao_cifrado) = 0 ELSE local IS NULL END");
 
+                            t.HasCheckConstraint("ck_sessoes_da_banca_discussao_situacao", "discussao_situacao IN ('POR_CRIAR', 'AGUARDANDO_CONFERENCIA', 'CONFIGURANDO', 'PRONTA', 'NAO_CRIADA', 'POR_CANCELAR', 'CANCELADA', 'LINK_INFORMADO')");
+
+                            t.HasCheckConstraint("ck_sessoes_da_banca_entrevista_situacao", "entrevista_situacao IN ('POR_CRIAR', 'AGUARDANDO_CONFERENCIA', 'CONFIGURANDO', 'PRONTA', 'NAO_CRIADA', 'POR_CANCELAR', 'CANCELADA', 'LINK_INFORMADO')");
+
                             t.HasCheckConstraint("ck_sessoes_da_banca_forma", "forma IN ('PRESENCIAL', 'VIDEOCONFERENCIA')");
 
                             t.HasCheckConstraint("ck_sessoes_da_banca_link_da_discussao", "octet_length(link_da_discussao_cifrado) > 0 AND octet_length(link_da_discussao_cifrado) <= 8300");
@@ -24768,6 +24772,12 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             t.HasCheckConstraint("ck_sessoes_da_banca_numeros", "versao_da_sessao >= 1 AND numero_do_aviso >= 1 AND numero_da_ultima_alteracao >= 0");
 
                             t.HasCheckConstraint("ck_sessoes_da_banca_periodo", "termina_em > inicia_em");
+
+                            t.HasCheckConstraint("ck_sessoes_da_banca_salas", "num_nonnulls(entrevista_situacao, entrevista_restricao_confirmada, entrevista_gravacao_confirmada, entrevista_tentativas, discussao_situacao, discussao_restricao_confirmada, discussao_gravacao_confirmada, discussao_tentativas, salas_revisao) IN (0, 9) AND (salas_revisao IS NOT NULL OR num_nonnulls(entrevista_evento_id, entrevista_sala_id, entrevista_proxima_tentativa_em, discussao_evento_id, discussao_sala_id, discussao_proxima_tentativa_em, salas_posse_id, salas_posse_ate) = 0) AND (forma <> 'PRESENCIAL' OR salas_revisao IS NULL)");
+
+                            t.HasCheckConstraint("ck_sessoes_da_banca_salas_numeros", "entrevista_tentativas >= 0 AND discussao_tentativas >= 0 AND salas_revisao >= 1");
+
+                            t.HasCheckConstraint("ck_sessoes_da_banca_salas_posse", "num_nonnulls(salas_posse_id, salas_posse_ate) IN (0, 2)");
                         });
                 });
 
@@ -36185,6 +36195,152 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_sessoes_da_banca_versao");
+
+                    b.OwnsOne("Unifesspa.UniPlus.Selecao.Domain.AgendaDasBancas.SalasDaSessao", "Salas", b1 =>
+                        {
+                            b1.Property<Guid>("SessaoAgendadaId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("id");
+
+                            b1.Property<DateTimeOffset?>("PosseAte")
+                                .HasColumnType("timestamp with time zone")
+                                .HasColumnName("salas_posse_ate")
+                                .HasComment("Prazo da posse do trabalho das salas.");
+
+                            b1.Property<Guid?>("PosseId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("salas_posse_id")
+                                .HasComment("Identificador da posse do trabalho das salas.");
+
+                            b1.Property<int>("Revisao")
+                                .HasColumnType("integer")
+                                .HasColumnName("salas_revisao")
+                                .HasComment("Revisão do trabalho das salas.");
+
+                            b1.HasKey("SessaoAgendadaId");
+
+                            b1.ToTable("sessoes_da_banca", "selecao");
+
+                            b1.WithOwner()
+                                .HasForeignKey("SessaoAgendadaId")
+                                .HasConstraintName("fk_sessoes_da_banca_sessoes_da_banca_id");
+
+                            b1.OwnsOne("Unifesspa.UniPlus.Selecao.Domain.AgendaDasBancas.SalaDaSessao", "Discussao", b2 =>
+                                {
+                                    b2.Property<Guid>("SalasDaSessaoSessaoAgendadaId")
+                                        .HasColumnType("uuid")
+                                        .HasColumnName("id");
+
+                                    b2.Property<string>("EventoId")
+                                        .HasMaxLength(1024)
+                                        .HasColumnType("character varying(1024)")
+                                        .HasColumnName("discussao_evento_id")
+                                        .HasComment("Identificador do evento da sala da discussão.");
+
+                                    b2.Property<bool>("GravacaoConfirmada")
+                                        .HasColumnType("boolean")
+                                        .HasColumnName("discussao_gravacao_confirmada")
+                                        .HasComment("Gravação confirmada na sala da discussão.");
+
+                                    b2.Property<DateTimeOffset?>("ProximaTentativaEm")
+                                        .HasColumnType("timestamp with time zone")
+                                        .HasColumnName("discussao_proxima_tentativa_em")
+                                        .HasComment("Instante da próxima tentativa da sala da discussão.");
+
+                                    b2.Property<bool>("RestricaoConfirmada")
+                                        .HasColumnType("boolean")
+                                        .HasColumnName("discussao_restricao_confirmada")
+                                        .HasComment("Restrição de acesso confirmada na sala da discussão.");
+
+                                    b2.Property<string>("SalaId")
+                                        .HasMaxLength(1024)
+                                        .HasColumnType("character varying(1024)")
+                                        .HasColumnName("discussao_sala_id")
+                                        .HasComment("Identificador da sala da discussão.");
+
+                                    b2.Property<string>("Situacao")
+                                        .IsRequired()
+                                        .HasMaxLength(32)
+                                        .HasColumnType("character varying(32)")
+                                        .HasColumnName("discussao_situacao")
+                                        .HasComment("Situação da sala da discussão. Códigos: POR_CRIAR, AGUARDANDO_CONFERENCIA, CONFIGURANDO, PRONTA, NAO_CRIADA, POR_CANCELAR, CANCELADA, LINK_INFORMADO.");
+
+                                    b2.Property<int>("Tentativas")
+                                        .HasColumnType("integer")
+                                        .HasColumnName("discussao_tentativas")
+                                        .HasComment("Tentativas de operação da sala da discussão.");
+
+                                    b2.HasKey("SalasDaSessaoSessaoAgendadaId");
+
+                                    b2.ToTable("sessoes_da_banca", "selecao");
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("SalasDaSessaoSessaoAgendadaId")
+                                        .HasConstraintName("fk_sessoes_da_banca_sessoes_da_banca_id");
+                                });
+
+                            b1.OwnsOne("Unifesspa.UniPlus.Selecao.Domain.AgendaDasBancas.SalaDaSessao", "Entrevista", b2 =>
+                                {
+                                    b2.Property<Guid>("SalasDaSessaoSessaoAgendadaId")
+                                        .HasColumnType("uuid")
+                                        .HasColumnName("id");
+
+                                    b2.Property<string>("EventoId")
+                                        .HasMaxLength(1024)
+                                        .HasColumnType("character varying(1024)")
+                                        .HasColumnName("entrevista_evento_id")
+                                        .HasComment("Identificador do evento da sala da entrevista.");
+
+                                    b2.Property<bool>("GravacaoConfirmada")
+                                        .HasColumnType("boolean")
+                                        .HasColumnName("entrevista_gravacao_confirmada")
+                                        .HasComment("Gravação confirmada na sala da entrevista.");
+
+                                    b2.Property<DateTimeOffset?>("ProximaTentativaEm")
+                                        .HasColumnType("timestamp with time zone")
+                                        .HasColumnName("entrevista_proxima_tentativa_em")
+                                        .HasComment("Instante da próxima tentativa da sala da entrevista.");
+
+                                    b2.Property<bool>("RestricaoConfirmada")
+                                        .HasColumnType("boolean")
+                                        .HasColumnName("entrevista_restricao_confirmada")
+                                        .HasComment("Restrição de acesso confirmada na sala da entrevista.");
+
+                                    b2.Property<string>("SalaId")
+                                        .HasMaxLength(1024)
+                                        .HasColumnType("character varying(1024)")
+                                        .HasColumnName("entrevista_sala_id")
+                                        .HasComment("Identificador da sala da entrevista.");
+
+                                    b2.Property<string>("Situacao")
+                                        .IsRequired()
+                                        .HasMaxLength(32)
+                                        .HasColumnType("character varying(32)")
+                                        .HasColumnName("entrevista_situacao")
+                                        .HasComment("Situação da sala da entrevista. Códigos: POR_CRIAR, AGUARDANDO_CONFERENCIA, CONFIGURANDO, PRONTA, NAO_CRIADA, POR_CANCELAR, CANCELADA, LINK_INFORMADO.");
+
+                                    b2.Property<int>("Tentativas")
+                                        .HasColumnType("integer")
+                                        .HasColumnName("entrevista_tentativas")
+                                        .HasComment("Tentativas de operação da sala da entrevista.");
+
+                                    b2.HasKey("SalasDaSessaoSessaoAgendadaId");
+
+                                    b2.ToTable("sessoes_da_banca", "selecao");
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("SalasDaSessaoSessaoAgendadaId")
+                                        .HasConstraintName("fk_sessoes_da_banca_sessoes_da_banca_id");
+                                });
+
+                            b1.Navigation("Discussao")
+                                .IsRequired();
+
+                            b1.Navigation("Entrevista")
+                                .IsRequired();
+                        });
+
+                    b.Navigation("Salas");
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.SubstituicaoNaBanca", b =>
