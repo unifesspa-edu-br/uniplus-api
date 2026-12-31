@@ -21,6 +21,8 @@ public sealed class RetiradaDaPessoa(
     {
         if (await atuacoes.ConstaEmDesignacaoDaPortariaAsync(portaria.Id, pessoa.Pessoa, cancellationToken).ConfigureAwait(false))
         {
+            // A trava impede que uma alteração do contato grave depois da retirada.
+            await contatos.TravarAsync(portaria.ProcessoSeletivoId, pessoa.Pessoa, cancellationToken).ConfigureAwait(false);
             _ = portaria.Retirar(pessoa.Id, autoria.Autora(), autoria.Agora());
             return [];
         }
