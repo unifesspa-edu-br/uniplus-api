@@ -16,6 +16,9 @@ internal sealed partial class ChamadaAoGoogle(IHttpClientFactory clientes, ILogg
 {
     public const string NomeDoClienteHttp = "google-acesso";
 
+    private static readonly DomainError NaoObtido = new(
+        AcessoAoGoogleErrorCodes.NaoObtido, "Não foi possível obter o acesso ao Google.");
+
     public async Task<Result<TResposta>> EnviarAsync<TResposta>(
         PassoDoAcessoAoGoogle passo, HttpRequestMessage requisicao, CancellationToken cancellationToken)
         where TResposta : class, IRespostaDoGoogle
@@ -62,8 +65,7 @@ internal sealed partial class ChamadaAoGoogle(IHttpClientFactory clientes, ILogg
     {
         LogPassoFalhou(logger, passo, causa);
 
-        return Result<T>.Failure(new DomainError(
-            AcessoAoGoogleErrorCodes.NaoObtido, "Não foi possível obter o acesso ao Google."));
+        return Result<T>.Failure(NaoObtido);
     }
 
     private async Task<Result<TResposta>> LerAsync<TResposta>(
@@ -72,15 +74,7 @@ internal sealed partial class ChamadaAoGoogle(IHttpClientFactory clientes, ILogg
     {
         if (!resposta.IsSuccessStatusCode)
         {
-            int status = (int)resposta.StatusCode;
-            if (status is 408 or 429 or >= 500)
-            {
-                return Falhar<TResposta>(passo, status.ToString(CultureInfo.InvariantCulture));
-            }
-
-            LogPassoFalhou(logger, passo, status.ToString(CultureInfo.InvariantCulture));
-            return Result<TResposta>.Failure(new DomainError(
-                AcessoAoGoogleErrorCodes.Recusado, "O Google recusou o acesso da integração."));
+            return FalharPorStatus<TResposta>(passo, (int)resposta.StatusCode);
         }
 
         byte[] corpo = await resposta.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false);
@@ -89,6 +83,15 @@ internal sealed partial class ChamadaAoGoogle(IHttpClientFactory clientes, ILogg
         return conteudo is { EstaCompleta: true }
             ? Result<TResposta>.Success(conteudo)
             : Falhar<TResposta>(passo, "resposta incompleta");
+    }
+
+    private Result<T> FalharPorStatus<T>(PassoDoAcessoAoGoogle passo, int status)
+    {
+        LogPassoFalhou(logger, passo, status.ToString(CultureInfo.InvariantCulture));
+        DomainError erro = status is 408 or 429 or >= 500
+            ? NaoObtido
+            : new(AcessoAoGoogleErrorCodes.Recusado, "O Google recusou o acesso da integração.");
+        return Result<T>.Failure(erro);
     }
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "O acesso ao Google falhou. Passo={Passo} Causa={Causa}")]
