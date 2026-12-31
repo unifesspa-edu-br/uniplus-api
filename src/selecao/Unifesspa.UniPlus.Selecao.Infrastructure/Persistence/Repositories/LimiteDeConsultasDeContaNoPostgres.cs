@@ -5,6 +5,7 @@ using System.Security.Cryptography;
 using System.Text;
 
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -50,19 +51,23 @@ internal sealed partial class LimiteDeConsultasDeContaNoPostgres : ILimiteDeCons
         """;
 
     private readonly UniPlusDbContext _context;
+    private readonly IConfiguration _configuracao;
     private readonly IOptions<LimiteDeConsultasDeContaOptions> _opcoes;
     private readonly ILogger<LimiteDeConsultasDeContaNoPostgres> _logger;
 
     public LimiteDeConsultasDeContaNoPostgres(
         UniPlusDbContext context,
+        IConfiguration configuracao,
         IOptions<LimiteDeConsultasDeContaOptions> opcoes,
         ILogger<LimiteDeConsultasDeContaNoPostgres> logger)
     {
         ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(configuracao);
         ArgumentNullException.ThrowIfNull(opcoes);
         ArgumentNullException.ThrowIfNull(logger);
 
         _context = context;
+        _configuracao = configuracao;
         _opcoes = opcoes;
         _logger = logger;
     }
@@ -98,7 +103,8 @@ internal sealed partial class LimiteDeConsultasDeContaNoPostgres : ILimiteDeCons
     private async Task<ResultadoDaReservaDeConsulta> ReservarNoBancoAsync(
         string resumo, LimiteDeConsultasDeContaOptions opcoes, CancellationToken cancellationToken)
     {
-        NpgsqlConnection conexao = new(_context.Database.GetConnectionString());
+        NpgsqlConnection conexao = new(UniPlusDbContextOptionsExtensions.ConnectionStringObrigatoria(
+            _configuracao, UniPlusDbContextOptionsExtensions.NomeDaConexao));
         await using (conexao.ConfigureAwait(false))
         {
             await conexao.OpenAsync(cancellationToken).ConfigureAwait(false);

@@ -10,7 +10,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 /// <summary>Registro da persistência única do monólito: o contexto, a unidade de trabalho e as migrations da subida.</summary>
 public static class MonolitoPersistenciaServiceCollectionExtensions
 {
-    private const string NomeDaConnectionString = "UniPlusDb";
+    private const string NomeDaConnectionString = UniPlusDbContextOptionsExtensions.NomeDaConexao;
 
     /// <summary>
     /// Registra o <see cref="MonolitoDbContext"/> com a connection string <c>UniPlusDb</c>, os interceptadores compartilhados e os de

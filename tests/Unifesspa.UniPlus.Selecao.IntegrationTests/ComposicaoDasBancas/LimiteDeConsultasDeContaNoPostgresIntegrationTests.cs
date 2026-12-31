@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ComposicaoDasBancas;
 using AwesomeAssertions;
 
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
@@ -150,10 +151,11 @@ public sealed class LimiteDeConsultasDeContaNoPostgresIntegrationTests(ProcessoS
 
     private static string NovaConta() => $"conta-{Guid.NewGuid():N}";
 
-    private static LimiteDeConsultasDeContaNoPostgres Adaptador(UniPlusDbContext contexto) => Adaptador(contexto, Quantidade, Duracao);
+    private LimiteDeConsultasDeContaNoPostgres Adaptador(UniPlusDbContext contexto) => Adaptador(contexto, Quantidade, Duracao);
 
-    private static LimiteDeConsultasDeContaNoPostgres Adaptador(UniPlusDbContext contexto, int quantidade, TimeSpan duracao) => new(
+    private LimiteDeConsultasDeContaNoPostgres Adaptador(UniPlusDbContext contexto, int quantidade, TimeSpan duracao) => new(
         contexto,
+        new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["ConnectionStrings:UniPlusDb"] = banco.ConnectionString }).Build(),
         Options.Create(new LimiteDeConsultasDeContaOptions { Quantidade = quantidade, Duracao = duracao }),
         NullLogger<LimiteDeConsultasDeContaNoPostgres>.Instance);
 

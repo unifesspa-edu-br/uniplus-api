@@ -38,6 +38,7 @@ public abstract class MonolitoPostgresFixtureBase<TFactory> : IAsyncLifetime
         .WithDatabase("uniplus")
         .WithUsername("uniplus_test")
         .WithPassword("uniplus_test")
+        .WithEnvironment("POSTGRES_HOST_AUTH_METHOD", "scram-sha-256")
         .Build();
 
     private readonly AmbienteDoHostDoMonolito _ambiente = new();

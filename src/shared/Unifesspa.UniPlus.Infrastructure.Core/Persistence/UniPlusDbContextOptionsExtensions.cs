@@ -16,6 +16,9 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Infrastructure;
 /// </summary>
 public static class UniPlusDbContextOptionsExtensions
 {
+    /// <summary>O nome, na configuração, da conexão com o banco da plataforma.</summary>
+    public const string NomeDaConexao = "UniPlusDb";
+
     /// <summary>
     /// Configura o <paramref name="options"/> com o stack canônico Uni+:
     /// <list type="bullet">
@@ -54,7 +57,7 @@ public static class UniPlusDbContextOptionsExtensions
         ArgumentNullException.ThrowIfNull(serviceProvider);
         ArgumentException.ThrowIfNullOrWhiteSpace(connectionStringName);
 
-        string connectionString = ConnectionStringObrigatoria(serviceProvider, connectionStringName);
+        string connectionString = ConnectionStringObrigatoria(serviceProvider.GetRequiredService<IConfiguration>(), connectionStringName);
 
         options.UseNpgsql(connectionString, npgsqlOptions => ConfigurarMigrations<TContext>(npgsqlOptions, schema));
         options.UseSnakeCaseNamingConvention();
@@ -120,11 +123,13 @@ public static class UniPlusDbContextOptionsExtensions
         return options;
     }
 
-    private static string ConnectionStringObrigatoria(IServiceProvider serviceProvider, string connectionStringName)
+    /// <summary>
+    /// O texto de conexão da configuração. Quem abre conexão própria lê daqui, e não do contexto: o texto lido de uma
+    /// conexão já aberta vem sem a senha.
+    /// </summary>
+    public static string ConnectionStringObrigatoria(IConfiguration configuration, string connectionStringName)
     {
-        string? connectionString = serviceProvider
-            .GetRequiredService<IConfiguration>()
-            .GetConnectionString(connectionStringName);
+        string? connectionString = configuration.GetConnectionString(connectionStringName);
 
         return string.IsNullOrWhiteSpace(connectionString)
             ? throw new InvalidOperationException(

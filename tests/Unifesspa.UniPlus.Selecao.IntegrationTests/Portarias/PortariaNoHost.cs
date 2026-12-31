@@ -44,16 +44,25 @@ internal sealed class PortariaNoHost : IAsyncDisposable
     private readonly HttpClient _cliente;
 
     internal PortariaNoHost(CascadingFixture fixture)
+        : this(fixture, static _ => { })
     {
-        _fixture = fixture;
-        _api = fixture.Factory.WithWebHostBuilder(construtor => construtor.ConfigureTestServices(SimularForaDaApi));
-        _cliente = _api.CreateClient();
     }
 
     internal PortariaNoHost(CascadingFixture fixture, WebApplicationFactory<HostAssemblyMarker> api)
     {
         _fixture = fixture;
         _api = api;
+        _cliente = _api.CreateClient();
+    }
+
+    internal PortariaNoHost(CascadingFixture fixture, Action<IServiceCollection> configurar)
+    {
+        _fixture = fixture;
+        _api = fixture.Factory.WithWebHostBuilder(construtor => construtor.ConfigureTestServices(servicos =>
+        {
+            SimularForaDaApi(servicos);
+            configurar(servicos);
+        }));
         _cliente = _api.CreateClient();
     }
 
