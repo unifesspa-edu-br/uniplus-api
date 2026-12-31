@@ -48,14 +48,28 @@ mantêm a correlação com a operação do Uni+ e carregam a etapa, o resultado,
 o código HTTP numérico quando disponível e a indicação de cancelamento.
 A fonte segue o interruptor central de observabilidade.
 
+> **Emenda (2026-12-31):** os clientes HTTP da agenda (Calendar) e das salas
+> (Meet) mantêm a auto-instrumentação da [ADR-0018](0018-opentelemetry-para-instrumentacao-do-backend.md),
+> porque só o endereço da chamada, e não a chamada em si, precisa de proteção.
+> Eles não geram registros HTTP automáticos, não seguem redirecionamento e não
+> propagam contexto para fora. Antes de qualquer exportação, o rastro perde o
+> caminho, a consulta, os identificadores de evento e de sala e a descrição do
+> resultado; conserva a correlação, o método, o domínio, o resultado e o código
+> HTTP. O .NET acrescenta à falha de comunicação um evento com o tipo, a mensagem
+> e a pilha da exceção, que não trazem o caminho da chamada; ele permanece. Corpo,
+> link e credencial não entram em nenhum sinal. A proteção
+> alcança apenas esses clientes, e um teste com dados sintéticos a confere no OTLP
+> serializado. A supressão da auto-instrumentação continua exclusiva de
+> `google-acesso`.
+
 ## Consequências
 
 - A chave de assinatura permanece no Google e os tokens são de curta duração.
 - A operação depende da configuração do provedor federado, da delegação e da
   saída pelo proxy.
 - O diagnóstico das trocas usa os spans internos e os registros sanitizados.
-  A exceção vale apenas para `google-acesso`. Calendar e Meet têm fronteiras
-  próprias de autorização e proteção dos sinais.
+  A exceção vale apenas para `google-acesso`. Calendar e Meet têm autorização
+  própria e a proteção dos sinais descrita na emenda de 2026-12-31.
 - O acesso delegado exige revisão dos vínculos e escopos de cada ambiente.
 
 ## Confirmação
