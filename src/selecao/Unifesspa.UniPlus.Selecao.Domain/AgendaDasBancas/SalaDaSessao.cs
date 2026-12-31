@@ -113,7 +113,7 @@ public sealed class SalaDaSessao
 
     public bool Cancelar()
     {
-        if (Situacao is SituacaoDaSala.Nenhuma or SituacaoDaSala.PorCancelar or SituacaoDaSala.Cancelada or SituacaoDaSala.LinkInformado)
+        if (Situacao is SituacaoDaSala.PorCancelar or SituacaoDaSala.Cancelada or SituacaoDaSala.LinkInformado)
             return false;
         Situacao = EventoId is null ? SituacaoDaSala.Cancelada : SituacaoDaSala.PorCancelar;
         ZerarTentativas();
@@ -136,13 +136,10 @@ public sealed class SalaDaSessao
         return true;
     }
 
-    public bool InformarLink()
+    public void InformarLink()
     {
-        if (Situacao == SituacaoDaSala.Nenhuma)
-            return false;
         Situacao = SituacaoDaSala.LinkInformado;
         ZerarTentativas();
-        return true;
     }
 
     public bool AceitaLinkInformado(bool integracaoLigada) =>

@@ -186,7 +186,7 @@ public sealed class SalaDaSessaoTests
     {
         SalaDaSessao sala = NaSituacao(SituacaoDaSala.Configurando);
         sala.FalhaTemporaria(Agora).Should().BeTrue();
-        if (informarLink) sala.InformarLink().Should().BeTrue();
+        if (informarLink) sala.InformarLink();
         else sala.Cancelar().Should().BeTrue();
         (sala.Tentativas, sala.ProximaTentativaEm).Should().Be((0, null));
         sala.FalhaTemporaria(Agora).Should().BeTrue();
@@ -207,7 +207,7 @@ public sealed class SalaDaSessaoTests
     public void FalhaDefinitiva_LinkSemEvento_NaoAlteraDados()
     {
         SalaDaSessao sala = SalaDaSessao.PorCriar();
-        sala.InformarLink().Should().BeTrue();
+        sala.InformarLink();
         sala.FalhaDefinitiva(Agora).Should().BeFalse();
         (sala.Situacao, sala.Tentativas, sala.ProximaTentativaEm).Should().Be((SituacaoDaSala.LinkInformado, 0, null));
     }
@@ -247,7 +247,7 @@ public sealed class SalaDaSessaoTests
     public void InformarLink_ComOuSemEvento_IndicaLimpeza(bool comEvento)
     {
         SalaDaSessao sala = comEvento ? NaSituacao(SituacaoDaSala.Configurando) : SalaDaSessao.PorCriar();
-        sala.InformarLink().Should().BeTrue();
+        sala.InformarLink();
         sala.TemEventoALimpar.Should().Be(comEvento);
         sala.CancelamentoConfirmado().Should().Be(comEvento);
         (sala.Situacao, sala.EventoId, sala.SalaId).Should().Be((SituacaoDaSala.LinkInformado, null, null));
@@ -325,7 +325,7 @@ public sealed class SalaDaSessaoTests
     private static void PrepararConfiguracao(SalaDaSessao sala, SituacaoDaSala situacao)
     {
         if (situacao == SituacaoDaSala.NaoCriada) sala.FalhaDefinitiva(Agora).Should().BeTrue();
-        if (situacao == SituacaoDaSala.LinkInformado) sala.InformarLink().Should().BeTrue();
+        if (situacao == SituacaoDaSala.LinkInformado) sala.InformarLink();
         if (situacao == SituacaoDaSala.Pronta) sala.RegistrarConfiguracao(true, true).Should().BeTrue();
     }
 }

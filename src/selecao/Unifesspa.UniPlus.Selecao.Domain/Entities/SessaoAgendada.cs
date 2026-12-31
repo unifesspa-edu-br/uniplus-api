@@ -47,6 +47,9 @@ public sealed class SessaoAgendada : EntityBase
     /// <summary>O link da sala em que só a banca se reúne, com as mesmas regras; a pessoa convocada nunca o vê.</summary>
     public LinkDaSalaCifrado? LinkDaDiscussao { get; private set; }
 
+    /// <summary>As salas criadas no Google; nulas na presencial e na sessão que ainda não as pediu.</summary>
+    public SalasDaSessao? Salas { get; private set; }
+
     /// <summary>Cresce em toda alteração, entrada ou saída de participante e registro de presença; quem altera informa a versão que leu.</summary>
     public int VersaoDaSessao { get; private set; }
 
@@ -67,6 +70,15 @@ public sealed class SessaoAgendada : EntityBase
     public DateTimeOffset AgendadaEm { get; private init; }
 
     private SessaoAgendada() { }
+
+    /// <summary>Pede as salas da sessão com pessoas e cancela as da sessão que ficou sem ninguém.</summary>
+    public void AtualizarSalas(bool temPessoas)
+    {
+        if (Forma == FormaDaSessao.Presencial) return;
+        if (!temPessoas) Salas?.Cancelar();
+        else if (Salas is null) Salas = SalasDaSessao.PorCriar();
+        else Salas.Reconfigurar();
+    }
 
     /// <summary>O ETag forte de uma versão da sessão, para quem só tem o número dela.</summary>
     public static string ETagDaVersao(int versaoDaSessao) => string.Create(CultureInfo.InvariantCulture, $"\"{versaoDaSessao}\"");
