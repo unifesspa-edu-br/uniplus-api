@@ -20,6 +20,20 @@ public sealed class ContatoDaPessoaNoProcessoRepository(UniPlusDbContext context
 {
     private DbSet<ContatoParaPortariaRecord> Contatos => contexto.Set<ContatoParaPortariaRecord>();
 
+    public async Task<IReadOnlyList<Email>> ListarEmailsInstitucionaisAsync(
+        Guid processoSeletivoId, IReadOnlyCollection<PessoaDaBanca> pessoas, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(pessoas);
+        string[] contas = [.. pessoas.Select(static p => p.ContaId)];
+        var gravados = await Contatos.AsNoTracking().Where(c => c.ProcessoSeletivoId == processoSeletivoId &&
+            contas.Contains(c.ContaId) && c.EmailInstitucionalCifrado != null)
+            .Select(c => new { c.Emissor, c.ContaId, c.EmailInstitucionalCifrado }).ToListAsync(cancellationToken).ConfigureAwait(false);
+        List<Email> emails = [];
+        foreach (var gravado in gravados.Where(g => pessoas.Any(p => p.Emissor == g.Emissor && p.ContaId == g.ContaId)))
+            emails.Add(Email.Criar(await DecifrarAsync(gravado.EmailInstitucionalCifrado!, cancellationToken).ConfigureAwait(false)).Value!);
+        return emails;
+    }
+
     public Task<bool> ExisteAsync(Guid processoSeletivoId, PessoaDaBanca pessoa, CancellationToken cancellationToken) =>
         Contatos.AnyAsync(c => c.ProcessoSeletivoId == processoSeletivoId && c.Emissor == pessoa.Emissor && c.ContaId == pessoa.ContaId, cancellationToken);
 

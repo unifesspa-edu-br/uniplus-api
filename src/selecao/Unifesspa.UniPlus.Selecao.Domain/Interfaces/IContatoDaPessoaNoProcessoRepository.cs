@@ -7,6 +7,10 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// <summary>Contatos das pessoas das portarias de um processo. Telefone e e-mail são gravados cifrados.</summary>
 public interface IContatoDaPessoaNoProcessoRepository
 {
+    /// <summary>Devolve os e-mails institucionais das pessoas pedidas no processo; exclui quem não tem endereço ou não coincide em emissor e conta.</summary>
+    Task<IReadOnlyList<Email>> ListarEmailsInstitucionaisAsync(
+        Guid processoSeletivoId, IReadOnlyCollection<PessoaDaBanca> pessoas, CancellationToken cancellationToken);
+
     /// <summary>Os contatos gravados das pessoas pedidas; quem não tem contato não volta.</summary>
     Task<IReadOnlyList<ContatoDaPessoaNoProcesso>> ListarAsync(
         Guid processoSeletivoId, IReadOnlyCollection<PessoaDaBanca> pessoas, CancellationToken cancellationToken);
