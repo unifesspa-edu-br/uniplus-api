@@ -15,4 +15,4 @@ internal sealed record ResultadoDaSala(DesfechoDoTrabalho Desfecho, bool EventoC
     public override string ToString() => nameof(ResultadoDaSala);
 }
 
-internal enum DesfechoDoTrabalho { Concluido, Cancelado, Incompleto, EventoAusente, FalhaDefinitiva, IntegracaoDesligada }
+internal enum DesfechoDoTrabalho { Concluido, Cancelado, Incompleto, EventoAusente, FalhaDefinitiva, IntegracaoDesligada, ConvitesEnviados, ConvitesEnviadosSemTodaABanca }

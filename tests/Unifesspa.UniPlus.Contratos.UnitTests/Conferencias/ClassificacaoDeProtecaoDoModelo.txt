@@ -3076,6 +3076,7 @@ selecao.sessoes_da_banca.agendada_por_emissor: Pessoal
 selecao.sessoes_da_banca.banca_id: Sensivel
 selecao.sessoes_da_banca.chamada_id: Interno
 selecao.sessoes_da_banca.created_at: Interno
+selecao.sessoes_da_banca.discussao_convites: Interno
 selecao.sessoes_da_banca.discussao_evento_id: Sensivel
 selecao.sessoes_da_banca.discussao_gravacao_confirmada: Interno
 selecao.sessoes_da_banca.discussao_proxima_tentativa_em: Interno
@@ -3083,6 +3084,7 @@ selecao.sessoes_da_banca.discussao_restricao_confirmada: Interno
 selecao.sessoes_da_banca.discussao_sala_id: Sensivel
 selecao.sessoes_da_banca.discussao_situacao: Interno
 selecao.sessoes_da_banca.discussao_tentativas: Interno
+selecao.sessoes_da_banca.entrevista_convites: Interno
 selecao.sessoes_da_banca.entrevista_evento_id: Sensivel
 selecao.sessoes_da_banca.entrevista_gravacao_confirmada: Interno
 selecao.sessoes_da_banca.entrevista_proxima_tentativa_em: Interno

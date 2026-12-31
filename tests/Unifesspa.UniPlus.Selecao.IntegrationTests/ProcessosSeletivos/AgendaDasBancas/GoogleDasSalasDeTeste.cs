@@ -7,6 +7,7 @@ using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 internal sealed class GoogleDasSalasDeTeste : IAgendaDoGoogle, ISalasDoGoogle
 {
     private readonly ConcurrentDictionary<string, EventoAGravar> _eventos = new();
+    private readonly ConcurrentDictionary<string, IReadOnlyCollection<string>> _convidados = new();
     private readonly ConcurrentDictionary<string, bool> _gravacoes = new();
     private readonly ConcurrentQueue<string> _cancelados = new();
     private readonly ConcurrentQueue<string> _criacoes = new();
@@ -16,6 +17,7 @@ internal sealed class GoogleDasSalasDeTeste : IAgendaDoGoogle, ISalasDoGoogle
 
     internal Func<Task>? DuranteAChamada { get; set; }
     internal IReadOnlyCollection<string> Eventos => _eventos.Keys.ToArray();
+    internal IReadOnlyDictionary<string, IReadOnlyCollection<string>> Convidados => _convidados;
     internal IReadOnlyCollection<string> Cancelados => _cancelados.ToArray();
     internal IReadOnlyCollection<string> Criacoes => _criacoes.ToArray();
     internal Task Entrada => _entrada.Task;
@@ -26,6 +28,7 @@ internal sealed class GoogleDasSalasDeTeste : IAgendaDoGoogle, ISalasDoGoogle
     internal void Limpar()
     {
         _eventos.Clear();
+        _convidados.Clear();
         _gravacoes.Clear();
         _cancelados.Clear();
         _criacoes.Clear();
@@ -54,8 +57,12 @@ internal sealed class GoogleDasSalasDeTeste : IAgendaDoGoogle, ISalasDoGoogle
         return _eventos.TryGetValue(eventoId, out EventoAGravar? evento) ? Resposta(evento) : new(DesfechoDaAgenda.Ausente);
     }
 
-    public Task<RespostaDaAgenda> AtualizarConvidadosAsync(string eventoId, IReadOnlyCollection<string> enderecos, CancellationToken ct) =>
-        ConsultarAsync(eventoId, ct);
+    public async Task<RespostaDaAgenda> AtualizarConvidadosAsync(string eventoId, IReadOnlyCollection<string> enderecos, CancellationToken ct)
+    {
+        RespostaDaAgenda resposta = await ConsultarAsync(eventoId, ct);
+        if (resposta.Desfecho == DesfechoDaAgenda.Concluida) _convidados[eventoId] = enderecos.ToArray();
+        return resposta;
+    }
 
     public async Task<RespostaDaAgenda> MudarHorarioAsync(string eventoId, string etag, HorarioDoEvento horario, CancellationToken ct)
     {

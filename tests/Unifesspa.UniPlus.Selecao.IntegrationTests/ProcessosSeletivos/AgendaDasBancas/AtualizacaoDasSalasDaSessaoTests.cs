@@ -13,13 +13,20 @@ using Microsoft.Extensions.DependencyInjection;
 
 using Npgsql;
 
+using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
+using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Application.Commands.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Domain.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.Portarias;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 
 using Wolverine;
@@ -27,6 +34,88 @@ using Wolverine;
 [Collection(SalasDaSessaoNoPostgres.Nome)]
 public sealed class AtualizacaoDasSalasDaSessaoTests(SalasDaSessaoFixture fixture)
 {
+    private const string EmailDaBanca = "banca@instituicao.test";
+    private const string GmailDaPessoa = "candidata@gmail.com";
+
+    [Fact]
+    public async Task Agendar_ComBancaEGmailConfirmado_EnviaConvidadosParaCadaSala()
+    {
+        await using AgendaPelaRotaDeTeste agenda = await PrepararAsync();
+        ConvocacaoDaChamada convocacao = await agenda.NovaConvocacaoAsync();
+        await PrepararConvidadosAsync(agenda, convocacao);
+        Guid sessaoId = await agenda.AgendarAsync(convocacao.Id, porVideoconferencia: true);
+        SessaoAgendada sessao = await AguardarConvitesAsync(agenda, sessaoId);
+        fixture.Google.Convidados[sessao.Salas!.Entrevista.EventoId!].Should().Contain([EmailDaBanca, GmailDaPessoa]);
+        fixture.Google.Convidados[sessao.Salas.Discussao.EventoId!].Should().Contain(EmailDaBanca).And.NotContain(GmailDaPessoa);
+    }
+
+    private static async Task PrepararConvidadosAsync(AgendaPelaRotaDeTeste agenda, ConvocacaoDaChamada convocacao)
+    {
+        PessoaDaBanca pessoa = new("emissor", "integrante-de-teste");
+        await agenda.Cenario.DesignarAsync(agenda.Banca, pessoa, FuncaoNaBanca.Integrante, TitularidadeNaBanca.Titular);
+        await using AsyncServiceScope escopo = agenda.Servicos.CreateAsyncScope();
+        ContatoDaPessoaNoProcessoRepository contatos = new(agenda.Cenario.Contexto, escopo.ServiceProvider.GetRequiredService<IUniPlusEncryptionService>());
+        ContatoDaPessoaNoProcesso contato = ContatoDaPessoaNoProcesso.Criar(agenda.Cenario.ProcessoId, pessoa,
+            ContatoInformado.Criar("(94) 99999-0000", "contato@exemplo.test").Value!);
+        contato.GravarEmailInstitucional(Email.Criar(EmailDaBanca).Value!);
+        await contatos.GravarAsync(contato, default);
+        RegistrarGmail(agenda, convocacao);
+        await agenda.Cenario.Contexto.SaveChangesAsync();
+    }
+
+    private static void RegistrarGmail(AgendaPelaRotaDeTeste agenda, ConvocacaoDaChamada convocacao)
+    {
+        PreenchimentoDoFormularioRecord envio = EnvioDaConvocacao(agenda, convocacao);
+        byte[] resumo = [1, 2, 3];
+        ConfirmacaoDoEmailDaBanca confirmacao = ConfirmacaoDoEmailDaBanca.Pedir(Guid.NewGuid(),
+            new(convocacao.InscricaoId, convocacao.Id, 1, GmailDaPessoa, Guid.NewGuid()), resumo,
+            new(DateTimeOffset.UnixEpoch, TimeSpan.FromHours(1), 3));
+        confirmacao.Conferir(resumo, DateTimeOffset.UnixEpoch);
+        agenda.Cenario.Contexto.AddRange(envio, RespostaDoGmail(envio), confirmacao);
+    }
+
+    private static RespostaDaInscricaoRecord RespostaDoGmail(PreenchimentoDoFormularioRecord envio) => new()
+    {
+        Id = Guid.NewGuid(),
+        InscricaoId = envio.InscricaoId,
+        PreenchimentoId = envio.Id,
+        DadoCodigo = EnderecoDoGmail.CodigoDoDado,
+        Origem = OrigemDaResposta.Informada,
+        Tipo = TipoDoValorDeResposta.Texto,
+        ValorTexto = GmailDaPessoa,
+    };
+
+    private static PreenchimentoDoFormularioRecord EnvioDaConvocacao(AgendaPelaRotaDeTeste agenda, ConvocacaoDaChamada convocacao) => new()
+    {
+        Id = Guid.NewGuid(),
+        InscricaoId = convocacao.InscricaoId,
+        ConvocacaoId = convocacao.Id,
+        ModalidadeCodigo = "AC",
+        ModalidadeNome = "Ampla concorrência",
+        FormularioCodigo = "CONVOCACAO",
+        FaseChave = "INSCRICAO",
+        VersaoConfiguracaoId = agenda.Cenario.VersaoId,
+        Motivo = MotivoDoPreenchimento.Formulario,
+        Situacao = SituacaoDoPreenchimento.Enviado,
+        CreatedAt = DateTimeOffset.UnixEpoch,
+        EnviadoEm = DateTimeOffset.UnixEpoch,
+        EnviadoPor = "conta-de-teste",
+    };
+
+    private static async Task<SessaoAgendada> AguardarConvitesAsync(AgendaPelaRotaDeTeste agenda, Guid id)
+    {
+        SessaoAgendada? lida = null;
+        await EsperaPorCondicao.AguardarAsync(async ct =>
+        {
+            lida = await agenda.Cenario.Contexto.SessoesDaBanca.AsNoTracking().SingleAsync(sessao => sessao.Id == id, ct);
+            SalasDaSessao? salas = lida.Salas;
+            return salas is not null
+                && salas.Entrevista.Convites is SituacaoDosConvites.Enviados or SituacaoDosConvites.EnviadosSemTodaABanca
+                && salas.Discussao.Convites is SituacaoDosConvites.Enviados or SituacaoDosConvites.EnviadosSemTodaABanca;
+        }, TimeSpan.FromSeconds(30), () => Task.FromResult("Os convites não foram enviados."));
+        return lida!;
+    }
+
     [Fact]
     public async Task Agendar_Videoconferencia_GravaDuasSalasProntasComLinksCifrados()
     {
@@ -46,7 +135,7 @@ public sealed class AtualizacaoDasSalasDaSessaoTests(SalasDaSessaoFixture fixtur
         fixture.Google.DuranteAChamada = async () => observadas.Enqueue(await TransacoesQueNaoTerminamAsync(agenda));
         Guid sessaoId = await AgendarAsync(agenda);
         await EsperaPorCondicao.AguardarAsync(
-            _ => Task.FromResult(observadas.Count == 10 || observadas.Any(static comandos => comandos.Count > 0)),
+            _ => Task.FromResult(observadas.Count >= 12 || observadas.Any(static comandos => comandos.Count > 0)),
             TimeSpan.FromSeconds(30), () => Task.FromResult("As chamadas ao Google não terminaram."));
         observadas.SelectMany(static comandos => comandos).Should().BeEmpty();
         await AguardarSituacaoAsync(agenda, sessaoId, SituacaoDaSala.Pronta);

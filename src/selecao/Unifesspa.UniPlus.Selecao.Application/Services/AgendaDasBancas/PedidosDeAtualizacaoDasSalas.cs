@@ -19,6 +19,14 @@ internal static class PedidosDeAtualizacaoDasSalas
     {
         if (sessao.Salas is null || sessao.Salas.PrecisamDePedidoNaInclusao)
             Pedir(sessao, true, mensagens);
+        else
+            PedirConvites(sessao, mensagens);
+    }
+
+    internal static void PedirConvites(SessaoAgendada sessao, ICollection<object> mensagens)
+    {
+        if (sessao.Salas?.PedirConvites() == true)
+            mensagens.Add(new AtualizarSalasDaSessao(sessao.ProcessoSeletivoId, sessao.BancaId, sessao.Id));
     }
 
     internal static async Task PedirParaOrigensAsync(IAgendaDasBancasRepository agenda, IReadOnlyList<AvaliacaoNaAgenda> avaliacoes,
@@ -30,6 +38,7 @@ internal static class PedidosDeAtualizacaoDasSalas
         {
             IReadOnlyList<Guid> vigentes = await agenda.ListarParticipacoesVigentesAsync(origem.Id, cancellationToken).ConfigureAwait(false);
             if (!vigentes.Except(anteriores).Any()) Pedir(origem, false, mensagens);
+            else PedirConvites(origem, mensagens);
         }
     }
 }

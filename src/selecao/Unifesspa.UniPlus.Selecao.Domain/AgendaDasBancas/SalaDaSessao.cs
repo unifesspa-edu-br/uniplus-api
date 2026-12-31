@@ -9,6 +9,7 @@ public sealed class SalaDaSessao
     private SalaDaSessao() { }
 
     public SituacaoDaSala Situacao { get; private set; }
+    public SituacaoDosConvites Convites { get; private set; } = SituacaoDosConvites.PorEnviar;
     public string? EventoId { get; private set; }
     public string? SalaId { get; private set; }
     public bool RestricaoConfirmada { get; private set; }
@@ -59,6 +60,25 @@ public sealed class SalaDaSessao
         return true;
     }
 
+    /// <summary>Solicita o envio dos convites da sala.</summary>
+    public bool PedirConvites()
+    {
+        if (Situacao is SituacaoDaSala.PorCancelar or SituacaoDaSala.Cancelada or SituacaoDaSala.LinkInformado)
+            return false;
+        Convites = SituacaoDosConvites.PorEnviar;
+        if (Situacao == SituacaoDaSala.Pronta) ZerarTentativas();
+        return true;
+    }
+
+    /// <summary>Registra o resultado do envio dos convites.</summary>
+    public bool RegistrarConvites(bool faltaEmailNaBanca)
+    {
+        if (!ConvitesPendentes()) return false;
+        Convites = faltaEmailNaBanca ? SituacaoDosConvites.EnviadosSemTodaABanca : SituacaoDosConvites.Enviados;
+        ZerarTentativas();
+        return true;
+    }
+
     public bool FalhaTemporaria(DateTimeOffset agora)
     {
         if (!AceitaFalha())
@@ -66,7 +86,8 @@ public sealed class SalaDaSessao
         Tentativas = checked(Tentativas + 1);
         if (Tentativas > Intervalos.Length && Situacao is not (SituacaoDaSala.PorCancelar or SituacaoDaSala.LinkInformado))
         {
-            Situacao = SituacaoDaSala.NaoCriada;
+            if (ConvitesPendentes()) Convites = SituacaoDosConvites.NaoEnviados;
+            else Situacao = SituacaoDaSala.NaoCriada;
             ProximaTentativaEm = null;
             return true;
         }
@@ -80,7 +101,8 @@ public sealed class SalaDaSessao
             return false;
         if (Situacao is not (SituacaoDaSala.PorCancelar or SituacaoDaSala.LinkInformado))
         {
-            Situacao = SituacaoDaSala.NaoCriada;
+            if (ConvitesPendentes()) Convites = SituacaoDosConvites.NaoEnviados;
+            else Situacao = SituacaoDaSala.NaoCriada;
             ProximaTentativaEm = null;
         }
         else
@@ -97,6 +119,7 @@ public sealed class SalaDaSessao
         Situacao = Situacao is SituacaoDaSala.Pronta or SituacaoDaSala.Configurando || SalaId is not null
             ? SituacaoDaSala.Configurando : SituacaoDaSala.PorCriar;
         GravacaoConfirmada = false;
+        Convites = SituacaoDosConvites.PorEnviar;
         ZerarTentativas();
         return true;
     }
@@ -109,6 +132,7 @@ public sealed class SalaDaSessao
         EventoId = null;
         ApagarProgresso();
         Situacao = SituacaoDaSala.PorCriar;
+        Convites = SituacaoDosConvites.PorEnviar;
         return true;
     }
 
@@ -149,7 +173,9 @@ public sealed class SalaDaSessao
     public override string ToString() => $"{nameof(SalaDaSessao)}: {Situacao}";
 
     private bool AceitaFalha() => Situacao is SituacaoDaSala.PorCriar or SituacaoDaSala.AguardandoConferencia
-        or SituacaoDaSala.Configurando or SituacaoDaSala.PorCancelar || TemEventoALimpar;
+        or SituacaoDaSala.Configurando or SituacaoDaSala.PorCancelar || TemEventoALimpar || ConvitesPendentes();
+
+    private bool ConvitesPendentes() => Situacao == SituacaoDaSala.Pronta && Convites == SituacaoDosConvites.PorEnviar;
 
     private bool AceitaReconfiguracao() => Situacao is SituacaoDaSala.Pronta or SituacaoDaSala.Configurando
         or SituacaoDaSala.NaoCriada or SituacaoDaSala.PorCancelar or SituacaoDaSala.Cancelada;

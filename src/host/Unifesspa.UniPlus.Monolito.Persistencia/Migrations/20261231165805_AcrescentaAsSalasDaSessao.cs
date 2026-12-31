@@ -12,6 +12,15 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.AddColumn<string>(
+                name: "discussao_convites",
+                schema: "selecao",
+                table: "sessoes_da_banca",
+                type: "character varying(32)",
+                maxLength: 32,
+                nullable: true,
+                comment: "Situação dos convites da sala da discussão. Códigos: POR_ENVIAR, ENVIADOS, ENVIADOS_SEM_TODA_A_BANCA, NAO_ENVIADOS.");
+
+            migrationBuilder.AddColumn<string>(
                 name: "discussao_evento_id",
                 schema: "selecao",
                 table: "sessoes_da_banca",
@@ -69,6 +78,15 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                 type: "integer",
                 nullable: true,
                 comment: "Tentativas de operação da sala da discussão.");
+
+            migrationBuilder.AddColumn<string>(
+                name: "entrevista_convites",
+                schema: "selecao",
+                table: "sessoes_da_banca",
+                type: "character varying(32)",
+                maxLength: 32,
+                nullable: true,
+                comment: "Situação dos convites da sala da entrevista. Códigos: POR_ENVIAR, ENVIADOS, ENVIADOS_SEM_TODA_A_BANCA, NAO_ENVIADOS.");
 
             migrationBuilder.AddColumn<string>(
                 name: "entrevista_evento_id",
@@ -154,10 +172,22 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                 comment: "Revisão do trabalho das salas.");
 
             migrationBuilder.AddCheckConstraint(
+                name: "ck_sessoes_da_banca_discussao_convites",
+                schema: "selecao",
+                table: "sessoes_da_banca",
+                sql: "discussao_convites IN ('POR_ENVIAR', 'ENVIADOS', 'ENVIADOS_SEM_TODA_A_BANCA', 'NAO_ENVIADOS')");
+
+            migrationBuilder.AddCheckConstraint(
                 name: "ck_sessoes_da_banca_discussao_situacao",
                 schema: "selecao",
                 table: "sessoes_da_banca",
                 sql: "discussao_situacao IN ('POR_CRIAR', 'AGUARDANDO_CONFERENCIA', 'CONFIGURANDO', 'PRONTA', 'NAO_CRIADA', 'POR_CANCELAR', 'CANCELADA', 'LINK_INFORMADO')");
+
+            migrationBuilder.AddCheckConstraint(
+                name: "ck_sessoes_da_banca_entrevista_convites",
+                schema: "selecao",
+                table: "sessoes_da_banca",
+                sql: "entrevista_convites IN ('POR_ENVIAR', 'ENVIADOS', 'ENVIADOS_SEM_TODA_A_BANCA', 'NAO_ENVIADOS')");
 
             migrationBuilder.AddCheckConstraint(
                 name: "ck_sessoes_da_banca_entrevista_situacao",
@@ -169,7 +199,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                 name: "ck_sessoes_da_banca_salas",
                 schema: "selecao",
                 table: "sessoes_da_banca",
-                sql: "num_nonnulls(entrevista_situacao, entrevista_restricao_confirmada, entrevista_gravacao_confirmada, entrevista_tentativas, discussao_situacao, discussao_restricao_confirmada, discussao_gravacao_confirmada, discussao_tentativas, salas_revisao) IN (0, 9) AND (salas_revisao IS NOT NULL OR num_nonnulls(entrevista_evento_id, entrevista_sala_id, entrevista_proxima_tentativa_em, discussao_evento_id, discussao_sala_id, discussao_proxima_tentativa_em, salas_posse_id, salas_posse_ate) = 0) AND (forma <> 'PRESENCIAL' OR salas_revisao IS NULL)");
+                sql: "num_nonnulls(entrevista_situacao, entrevista_convites, entrevista_restricao_confirmada, entrevista_gravacao_confirmada, entrevista_tentativas, discussao_situacao, discussao_convites, discussao_restricao_confirmada, discussao_gravacao_confirmada, discussao_tentativas, salas_revisao) IN (0, 11) AND (salas_revisao IS NOT NULL OR num_nonnulls(entrevista_evento_id, entrevista_sala_id, entrevista_proxima_tentativa_em, discussao_evento_id, discussao_sala_id, discussao_proxima_tentativa_em, salas_posse_id, salas_posse_ate) = 0) AND (forma <> 'PRESENCIAL' OR salas_revisao IS NULL)");
 
             migrationBuilder.AddCheckConstraint(
                 name: "ck_sessoes_da_banca_salas_numeros",
@@ -188,7 +218,17 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropCheckConstraint(
+                name: "ck_sessoes_da_banca_discussao_convites",
+                schema: "selecao",
+                table: "sessoes_da_banca");
+
+            migrationBuilder.DropCheckConstraint(
                 name: "ck_sessoes_da_banca_discussao_situacao",
+                schema: "selecao",
+                table: "sessoes_da_banca");
+
+            migrationBuilder.DropCheckConstraint(
+                name: "ck_sessoes_da_banca_entrevista_convites",
                 schema: "selecao",
                 table: "sessoes_da_banca");
 
@@ -209,6 +249,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
             migrationBuilder.DropCheckConstraint(
                 name: "ck_sessoes_da_banca_salas_posse",
+                schema: "selecao",
+                table: "sessoes_da_banca");
+
+            migrationBuilder.DropColumn(
+                name: "discussao_convites",
                 schema: "selecao",
                 table: "sessoes_da_banca");
 
@@ -244,6 +289,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
             migrationBuilder.DropColumn(
                 name: "discussao_tentativas",
+                schema: "selecao",
+                table: "sessoes_da_banca");
+
+            migrationBuilder.DropColumn(
+                name: "entrevista_convites",
                 schema: "selecao",
                 table: "sessoes_da_banca");
 

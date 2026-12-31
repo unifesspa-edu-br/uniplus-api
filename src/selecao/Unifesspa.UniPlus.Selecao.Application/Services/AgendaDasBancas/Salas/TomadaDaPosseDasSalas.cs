@@ -44,7 +44,7 @@ internal sealed class TomadaDaPosseDasSalas(
 
     private async Task<TomadaDaPosse> PrepararAsync(SessaoAgendada sessao, SalasDaSessao salas, DateTimeOffset agora, CancellationToken ct)
     {
-        bool gravarDiscussao = await GravarDiscussaoAsync(sessao, agora, ct).ConfigureAwait(false);
+        bool gravarDiscussao = VaiConfigurar(salas.Discussao) && await GravarDiscussaoAsync(sessao, agora, ct).ConfigureAwait(false);
         Guid id = Guid.NewGuid();
         salas.TomarPosse(id, agora);
         DateTimeOffset ate = salas.PosseAte!.Value;
@@ -52,6 +52,9 @@ internal sealed class TomadaDaPosseDasSalas(
         TrabalhoDaSala? discussao = PrepararSala(sessao, salas.Discussao, "discussao", gravarDiscussao, agora, ate);
         return new(new(id, ate, salas.Revisao, entrevista, discussao), null);
     }
+
+    private static bool VaiConfigurar(SalaDaSessao sala) =>
+        sala.Situacao is SituacaoDaSala.PorCriar or SituacaoDaSala.AguardandoConferencia or SituacaoDaSala.Configurando;
 
     private async Task<bool> GravarDiscussaoAsync(SessaoAgendada sessao, DateTimeOffset agora, CancellationToken ct)
     {

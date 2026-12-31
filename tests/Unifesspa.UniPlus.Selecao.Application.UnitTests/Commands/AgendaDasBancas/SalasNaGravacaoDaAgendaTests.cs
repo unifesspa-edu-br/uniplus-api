@@ -67,27 +67,27 @@ public sealed class SalasNaGravacaoDaAgendaTests
     }
 
     [Fact]
-    public async Task Incluir_SalasEmCriacao_NaoPedeNovamente()
+    public async Task Incluir_SalasEmCriacao_PedeConvites()
     {
         CenarioDaAgendaDeTeste cenario = new("VIDEOCONFERENCIA");
         SessaoAgendada sessao = cenario.NovaSessao(Videoconferencia).Sessao;
         cenario.Agenda.ListarConvocacoesQueJaParticiparamAsync(sessao.Id, Arg.Any<CancellationToken>()).Returns([]);
         sessao.AtualizarSalas(true);
         (await cenario.IncluirAsync(sessao, cenario.NovaPessoa())).IsSuccess.Should().BeTrue();
-        Pedidos(cenario).Should().BeEmpty();
-        sessao.Salas!.Revisao.Should().Be(1);
+        Pedidos(cenario).Should().ContainSingle().Which.SessaoId.Should().Be(sessao.Id);
+        sessao.Salas!.Revisao.Should().Be(2);
     }
 
     [Theory]
-    [InlineData(SituacaoDaSala.PorCriar, false)]
-    [InlineData(SituacaoDaSala.AguardandoConferencia, false)]
-    [InlineData(SituacaoDaSala.Configurando, false)]
-    [InlineData(SituacaoDaSala.Pronta, false)]
+    [InlineData(SituacaoDaSala.PorCriar, true)]
+    [InlineData(SituacaoDaSala.AguardandoConferencia, true)]
+    [InlineData(SituacaoDaSala.Configurando, true)]
+    [InlineData(SituacaoDaSala.Pronta, true)]
     [InlineData(SituacaoDaSala.NaoCriada, true)]
     [InlineData(SituacaoDaSala.PorCancelar, true)]
     [InlineData(SituacaoDaSala.Cancelada, true)]
-    [InlineData(SituacaoDaSala.LinkInformado, false)]
-    public void Incluir_SituacaoDeUmaSala_PedeSomenteQuandoNaoCriada(SituacaoDaSala situacao, bool pedido)
+    [InlineData(SituacaoDaSala.LinkInformado, true)]
+    public void Incluir_SituacaoDeUmaSala_PedeAtualizacao(SituacaoDaSala situacao, bool pedido)
     {
         CenarioDaAgendaDeTeste cenario = new("VIDEOCONFERENCIA");
         SessaoAgendada sessao = cenario.NovaSessao(Videoconferencia).Sessao;
@@ -115,7 +115,7 @@ public sealed class SalasNaGravacaoDaAgendaTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task Agendar_Transferencia_AtualizaOrigemSomenteSeEsvaziou(bool permanecePessoa)
+    public async Task Agendar_Transferencia_AtualizaOrigem(bool permanecePessoa)
     {
         CenarioDaAgendaDeTeste cenario = new("VIDEOCONFERENCIA");
         (SessaoAgendada origem, ParticipantePedido pessoa) = cenario.NovaSessao(Videoconferencia);
@@ -123,7 +123,7 @@ public sealed class SalasNaGravacaoDaAgendaTests
         if (permanecePessoa) cenario.Agenda.ListarParticipacoesVigentesAsync(origem.Id, Arg.Any<CancellationToken>())
             .Returns([pessoa.ParticipacaoAnteriorId!.Value, Guid.NewGuid()]);
         (await cenario.AgendarAsync(Videoconferencia, pessoa)).IsSuccess.Should().BeTrue();
-        Pedidos(cenario).Count(p => p.SessaoId == origem.Id).Should().Be(permanecePessoa ? 0 : 1);
+        Pedidos(cenario).Count(p => p.SessaoId == origem.Id).Should().Be(1);
         origem.Salas!.Entrevista.Situacao.Should().Be(permanecePessoa ? SituacaoDaSala.PorCriar : SituacaoDaSala.Cancelada);
     }
 
