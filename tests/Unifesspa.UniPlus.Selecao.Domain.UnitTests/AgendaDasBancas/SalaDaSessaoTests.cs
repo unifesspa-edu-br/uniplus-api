@@ -40,7 +40,7 @@ public sealed class SalaDaSessaoTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void RegistrarConfiguracao_ConfirmacoesEmQualquerOrdem_ConcluiAoConfirmarAmbas(bool restricaoPrimeiro)
+    public void RegistrarConfiguracao_LeiturasParciaisNaoSeSomam_ConcluiQuandoAmbasConfirmadas(bool restricaoPrimeiro)
     {
         SalaDaSessao sala = NaSituacao(SituacaoDaSala.Configurando);
         sala.FalhaTemporaria(Agora).Should().BeTrue();
@@ -48,6 +48,9 @@ public sealed class SalaDaSessaoTests
         (sala.RestricaoConfirmada, sala.GravacaoConfirmada).Should().Be((restricaoPrimeiro, !restricaoPrimeiro));
         sala.Situacao.Should().Be(SituacaoDaSala.Configurando);
         sala.RegistrarConfiguracao(!restricaoPrimeiro, restricaoPrimeiro).Should().BeTrue();
+        (sala.Situacao, sala.RestricaoConfirmada, sala.GravacaoConfirmada)
+            .Should().Be((SituacaoDaSala.Configurando, !restricaoPrimeiro, restricaoPrimeiro));
+        sala.RegistrarConfiguracao(true, true).Should().BeTrue();
         (sala.Situacao, sala.Tentativas, sala.ProximaTentativaEm).Should().Be((SituacaoDaSala.Pronta, 0, null));
     }
 

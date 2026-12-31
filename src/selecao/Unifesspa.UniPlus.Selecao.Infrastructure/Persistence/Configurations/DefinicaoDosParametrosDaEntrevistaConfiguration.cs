@@ -24,6 +24,7 @@ public sealed class DefinicaoDosParametrosDaEntrevistaConfiguration : IEntityTyp
             tabela.HasCheckConstraint("ck_parametros_da_entrevista_antecedencia", "antecedencia_minima_de_aviso_em_horas >= 0");
         });
         builder.HasKey(definicao => definicao.Id);
+        builder.Ignore(definicao => definicao.Parametros);
         ConfigurarColunas(builder);
         ConfigurarAutoria(builder);
         ConfigurarVinculoEIndices(builder);

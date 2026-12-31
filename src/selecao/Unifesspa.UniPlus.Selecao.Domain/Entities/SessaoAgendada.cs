@@ -80,6 +80,18 @@ public sealed class SessaoAgendada : EntityBase
         else Salas.Reconfigurar();
     }
 
+    public void RegistrarLinksDasSalas(LinkDaSalaCifrado? entrevista, LinkDaSalaCifrado? discussao)
+    {
+        if (Salas is null) return;
+        LinkDaEntrevista = LinkDaSala(Salas.Entrevista, LinkDaEntrevista, entrevista);
+        LinkDaDiscussao = LinkDaSala(Salas.Discussao, LinkDaDiscussao, discussao);
+    }
+
+    private static LinkDaSalaCifrado? LinkDaSala(SalaDaSessao sala, LinkDaSalaCifrado? gravado, LinkDaSalaCifrado? recebido) =>
+        sala.Situacao == SituacaoDaSala.LinkInformado ? gravado
+        : sala.SalaId is null || sala.Situacao is SituacaoDaSala.PorCancelar or SituacaoDaSala.Cancelada ? null
+        : sala.Situacao == SituacaoDaSala.Pronta ? gravado ?? recebido : gravado;
+
     /// <summary>O ETag forte de uma versão da sessão, para quem só tem o número dela.</summary>
     public static string ETagDaVersao(int versaoDaSessao) => string.Create(CultureInfo.InvariantCulture, $"\"{versaoDaSessao}\"");
 

@@ -28,6 +28,17 @@ public sealed class DefinicaoDosParametrosDaEntrevistaTests
     [Fact(DisplayName = "A definição seguinte recebe o número que sucede o da última")]
     public void Registrar_Seguinte_AvancaONumero() => Registrar(Registrar(null, Parametros(20)), Parametros(30)).Numero.Should().Be(2);
 
+    [Theory(DisplayName = "Os parâmetros recuperam todos os valores registrados, inclusive a escolha de gravação")]
+    [InlineData(null)]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Parametros_DefinicaoRegistrada_DevolveOsValores(bool? escolha)
+    {
+        ParametrosDaEntrevista parametros = Parametros(20, 10, 5, 48, escolha);
+
+        Registrar(null, parametros).Parametros.Should().Be(parametros);
+    }
+
     [Theory(DisplayName = "Muda a definição a diferença em qualquer um dos parâmetros")]
     [InlineData(20, 10, 5, 48, false)]
     [InlineData(30, 10, 5, 48, true)]

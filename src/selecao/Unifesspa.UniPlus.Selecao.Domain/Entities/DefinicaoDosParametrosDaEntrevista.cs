@@ -32,6 +32,10 @@ public sealed class DefinicaoDosParametrosDaEntrevista : IForensicEntity
 
     public bool? DiscussaoGravada { get; private init; }
 
+    public ParametrosDaEntrevista Parametros => ParametrosDaEntrevista.Gravados(
+        DuracaoEmMinutos, ToleranciaDeAtrasoDaPessoaCandidataEmMinutos, ToleranciaDeAtrasoDaBancaEmMinutos,
+        AntecedenciaMinimaDeAvisoEmHoras, DiscussaoGravada);
+
     public string DefinidaPorEmissor { get; private init; } = null!;
 
     public string DefinidaPorContaId { get; private init; } = null!;
@@ -89,9 +93,7 @@ public sealed class DefinicaoDosParametrosDaEntrevista : IForensicEntity
     public RevisaoDoRegistro ComoRevisao() => new(Numero);
 
     /// <summary>Se definir os parâmetros dados muda os que estão registrados.</summary>
-    public bool MudaPara(ParametrosDaEntrevista parametros) =>
-        parametros != ParametrosDaEntrevista.Gravados(
-            DuracaoEmMinutos, ToleranciaDeAtrasoDaPessoaCandidataEmMinutos, ToleranciaDeAtrasoDaBancaEmMinutos, AntecedenciaMinimaDeAvisoEmHoras, DiscussaoGravada);
+    public bool MudaPara(ParametrosDaEntrevista parametros) => parametros != Parametros;
 
     private static void ConferirMudanca(
         DefinicaoDosParametrosDaEntrevista? ultima, Guid primeiraBancaId, ParametrosDaEntrevista parametros)
