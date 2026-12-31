@@ -1,10 +1,9 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Abstractions;
 
 /// <summary>
-/// Grava a situação de um documento do resultado numa transação própria e curta. Quando uma trava está ocupada, espera e tenta de novo,
-/// sem que os arquivos precisem ser gerados outra vez.
+/// Grava uma operação numa transação própria e curta. Quando uma trava está ocupada, espera e tenta de novo.
 /// </summary>
-public interface IGravacaoDoFimDaGeracao
+public interface IGravacaoEmTransacaoCurta
 {
     /// <summary>
     /// Executa a operação, salva as alterações dela e confirma a transação. Enquanto a trava estiver ocupada, tenta até o cancelamento: é

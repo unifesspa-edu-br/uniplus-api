@@ -6,7 +6,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 
 /// <summary>Faz o papel das transações do banco: diz se há uma aberta e, com a trava ocupada, adianta o relógio e tenta de novo.</summary>
-internal sealed class GravacaoSemBanco(FakeTimeProvider relogio) : IGravacaoDoFimDaGeracao, ILeituraNoMesmoInstante
+internal sealed class GravacaoSemBanco(FakeTimeProvider relogio) : IGravacaoEmTransacaoCurta, ILeituraNoMesmoInstante
 {
     internal static readonly TimeSpan Espera = TimeSpan.FromSeconds(10);
 
