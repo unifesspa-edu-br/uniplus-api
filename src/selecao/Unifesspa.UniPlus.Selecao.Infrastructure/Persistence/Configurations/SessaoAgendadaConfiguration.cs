@@ -37,6 +37,7 @@ public sealed class SessaoAgendadaConfiguration : IEntityTypeConfiguration<Sessa
             SalasDaSessaoNoModelo.RestringirSalas(tabela);
             tabela.HasCheckConstraint("ck_sessoes_da_banca_forma", $"forma IN ({SqlDosCodigosDeContrato.Lista<FormaDaSessao>()})");
             tabela.HasCheckConstraint("ck_sessoes_da_banca_periodo", "termina_em > inicia_em");
+            tabela.HasCheckConstraint("ck_sessoes_da_banca_autoria", "num_nonnulls(agendada_por_emissor, agendada_por_conta_id) IN (0, 2)");
             tabela.HasCheckConstraint("ck_sessoes_da_banca_acesso",
                 "CASE forma WHEN 'PRESENCIAL' THEN num_nonnulls(link_da_entrevista_cifrado, link_da_discussao_cifrado) = 0 ELSE local IS NULL END");
             tabela.HasCheckConstraint("ck_sessoes_da_banca_link_da_entrevista",
@@ -88,10 +89,10 @@ public sealed class SessaoAgendadaConfiguration : IEntityTypeConfiguration<Sessa
 
     private static void ConfigurarAutoria(EntityTypeBuilder<SessaoAgendada> builder)
     {
-        builder.Property(s => s.AgendadaPorEmissor).ClassificaComo(ClassificacaoDeProtecao.Pessoal).HasMaxLength(PessoaDaBanca.MaximoDeCaracteres).IsRequired()
-            .HasComment("Emissor da conta de quem agendou.");
-        builder.Property(s => s.AgendadaPorContaId).ClassificaComo(ClassificacaoDeProtecao.Pessoal).HasMaxLength(PessoaDaBanca.MaximoDeCaracteres).IsRequired()
-            .HasComment("Conta de quem agendou.");
+        builder.Property(s => s.AgendadaPorEmissor).ClassificaComo(ClassificacaoDeProtecao.Pessoal).HasMaxLength(PessoaDaBanca.MaximoDeCaracteres)
+            .HasComment("Emissor da conta de quem agendou, vazio quando foi o sistema.");
+        builder.Property(s => s.AgendadaPorContaId).ClassificaComo(ClassificacaoDeProtecao.Pessoal).HasMaxLength(PessoaDaBanca.MaximoDeCaracteres)
+            .HasComment("Conta de quem agendou, vazia quando foi o sistema.");
         builder.Property(s => s.AgendadaEm).ClassificaComo(ClassificacaoDeProtecao.Pessoal).HasComment("Instante em que a sessão foi agendada.");
         // Concorrência otimista pela coluna de sistema xmin (ADR-0119).
         builder.Property<uint>("Version").IsRowVersion();

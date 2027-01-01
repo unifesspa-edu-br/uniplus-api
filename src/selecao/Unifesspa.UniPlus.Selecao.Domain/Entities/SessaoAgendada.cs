@@ -65,8 +65,8 @@ public sealed class SessaoAgendada : EntityBase
     /// <summary>Cresce quando o início ou o término da sessão muda.</summary>
     public int NumeroDaRemarcacao { get; private set; }
 
-    public string AgendadaPorEmissor { get; private init; } = null!;
-    public string AgendadaPorContaId { get; private init; } = null!;
+    public string? AgendadaPorEmissor { get; private init; }
+    public string? AgendadaPorContaId { get; private init; }
     public DateTimeOffset AgendadaEm { get; private init; }
 
     private SessaoAgendada() { }
@@ -119,10 +119,10 @@ public sealed class SessaoAgendada : EntityBase
     /// Cria a sessão e as participações dela, com o primeiro número de aviso. A versão das sessões de onde saem pessoas também cresce.
     /// </summary>
     public static (SessaoAgendada Sessao, IReadOnlyList<ParticipanteDaSessao> Participantes) Agendar(
-        AgendamentoConferido conferido, TextoSensivelCifrado? motivoDaRemarcacao, PessoaDaBanca autor)
+        AgendamentoConferido conferido, TextoSensivelCifrado? motivoDaRemarcacao, PessoaDaBanca? autor)
     {
         ArgumentNullException.ThrowIfNull(conferido);
-        ArgumentNullException.ThrowIfNull(autor);
+        if (conferido.Participantes.Any(p => p.ParticipacaoAnteriorId is not null)) ArgumentNullException.ThrowIfNull(autor);
         SessaoAgendada sessao = Nova(conferido, autor);
         sessao.Gravar(conferido.Pedida);
         return (sessao, sessao.CriarParticipacoes(conferido.Participantes, motivoDaRemarcacao, autor, conferido.Instante));
@@ -411,7 +411,7 @@ public sealed class SessaoAgendada : EntityBase
     private bool EstaEmAndamento(DateTimeOffset agora) => Periodo.PosicaoDe(agora) == PosicaoNaJanela.Dentro;
 
     private ParticipanteDaSessao[] CriarParticipacoes(IReadOnlyList<ParticipanteConferido> participantes,
-        TextoSensivelCifrado? motivoDaRemarcacao, PessoaDaBanca autor, DateTimeOffset instante)
+        TextoSensivelCifrado? motivoDaRemarcacao, PessoaDaBanca? autor, DateTimeOffset instante)
     {
         foreach (SessaoAgendada origem in participantes.Select(participante => participante.SessaoDeOrigem).OfType<SessaoAgendada>().DistinctBy(sessao => sessao.Id))
         {
@@ -444,7 +444,7 @@ public sealed class SessaoAgendada : EntityBase
         }
     }
 
-    private static SessaoAgendada Nova(AgendamentoConferido conferido, PessoaDaBanca autor) =>
+    private static SessaoAgendada Nova(AgendamentoConferido conferido, PessoaDaBanca? autor) =>
         new()
         {
             ProcessoSeletivoId = conferido.Banca.ProcessoSeletivoId,
@@ -454,8 +454,8 @@ public sealed class SessaoAgendada : EntityBase
             Forma = conferido.Forma,
             VersaoDaSessao = 1,
             NumeroDoAviso = 1,
-            AgendadaPorEmissor = autor.Emissor,
-            AgendadaPorContaId = autor.ContaId,
+            AgendadaPorEmissor = autor?.Emissor,
+            AgendadaPorContaId = autor?.ContaId,
             AgendadaEm = conferido.Instante,
         };
 
