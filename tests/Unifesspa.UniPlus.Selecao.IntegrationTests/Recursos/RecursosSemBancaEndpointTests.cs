@@ -62,6 +62,21 @@ public sealed class RecursosSemBancaEndpointTests(CascadingFixture fixture)
         depois.Headers.GetValues("X-Total-Count").Should().Equal("0");
     }
 
+    [Fact(DisplayName = "O recurso com documento reenviado sai da lista e só volta com o reexame concluído")]
+    public async Task Listar_RecursoEmReexame_SaiDaListaAteAConclusao()
+    {
+        await using ResultadoIndeferidoNaAnaliseDeTeste cenario = await ResultadoIndeferidoNaAnaliseDeTeste.CriarSemBancaDeRecursoAsync(fixture);
+        await cenario.RecorrerAntesDoReexameAsync();
+        using HttpResponseMessage emReexame = await cenario.ListarRecursosSemBancaAsync();
+        (await ListaAsync(emReexame)).GetArrayLength().Should().Be(0);
+        emReexame.Headers.GetValues("X-Total-Count").Should().Equal("0");
+        await cenario.ConcluirOReexameAsync();
+        using HttpResponseMessage depois = await cenario.ListarRecursosSemBancaAsync();
+        JsonElement item = (await ListaAsync(depois)).EnumerateArray().Single();
+        item.GetProperty("julgamentoId").GetGuid().Should().Be(await cenario.JulgamentoIdAsync());
+        depois.Headers.GetValues("X-Total-Count").Should().Equal("1");
+    }
+
     [Fact(DisplayName = "O recurso fora de chamada não mostra chamada nem modalidade")]
     public async Task Listar_ForaDeChamada_NaoMostraChamadaOuModalidade()
     {

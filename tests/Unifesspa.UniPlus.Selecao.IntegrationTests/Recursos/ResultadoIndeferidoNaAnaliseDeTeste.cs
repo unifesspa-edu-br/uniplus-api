@@ -52,6 +52,7 @@ internal sealed class ResultadoIndeferidoNaAnaliseDeTeste : IAsyncDisposable
     private Guid _outraExigencia;
     private string _julgamento = string.Empty;
     private string _leitor = string.Empty;
+    private bool _semBancaDeRecurso;
 
     private ResultadoIndeferidoNaAnaliseDeTeste(CascadingFixture fixture, ArquivosDoCadastroDeTeste cadastros) =>
         (_fixture, _cadastros) = (fixture, cadastros);
@@ -78,12 +79,22 @@ internal sealed class ResultadoIndeferidoNaAnaliseDeTeste : IAsyncDisposable
 
     private string Recursos => $"/api/selecao/processos-seletivos/{Designacoes.ProcessoId}/inscricao/recursos";
 
-    internal static async Task<ResultadoIndeferidoNaAnaliseDeTeste> CriarAsync(CascadingFixture fixture)
+    private IQueryable<JulgamentoDeRecurso> JulgamentosDaPessoa => Designacoes.Contexto.JulgamentosDeRecurso.AsNoTracking()
+        .Where(julgamento => julgamento.InscricaoId == _cadastro.InscricaoId);
+
+    internal static Task<ResultadoIndeferidoNaAnaliseDeTeste> CriarAsync(CascadingFixture fixture) =>
+        CriarComOLaudoAsync(fixture, semBancaDeRecurso: false);
+
+    /// <summary>A mesma situação sem forma de encaminhamento definida nem banca de recurso composta: o recurso espera a unidade indicar a banca.</summary>
+    internal static Task<ResultadoIndeferidoNaAnaliseDeTeste> CriarSemBancaDeRecursoAsync(CascadingFixture fixture) =>
+        CriarComOLaudoAsync(fixture, semBancaDeRecurso: true);
+
+    private static async Task<ResultadoIndeferidoNaAnaliseDeTeste> CriarComOLaudoAsync(CascadingFixture fixture, bool semBancaDeRecurso)
     {
         ArquivosDoCadastroDeTeste cadastros = await ArquivosDoCadastroDeTeste.CriarNaAnaliseDocumentalDaHabilitacaoAsync(
             fixture,
             static processo => PassosDaChamadaContestadaDeTeste.DeclararORecursoDaEtapa(processo, TipoMotivoDeDecisao.AnaliseDocumental));
-        ResultadoIndeferidoNaAnaliseDeTeste cenario = new(fixture, cadastros);
+        ResultadoIndeferidoNaAnaliseDeTeste cenario = new(fixture, cadastros) { _semBancaDeRecurso = semBancaDeRecurso };
         await cenario.IndeferirAsync();
         await cenario.PublicarAsync();
         return cenario;
@@ -138,8 +149,8 @@ internal sealed class ResultadoIndeferidoNaAnaliseDeTeste : IAsyncDisposable
         Guid arquivo = await AnexarAsync(cliente);
         await VerificarAsync(servidor.Services, arquivo);
         await ApresentarAsync(cliente, decisao);
-        // O servidor só é encerrado depois que o recurso chega à banca, porque é ele quem o encaminha.
-        await LocalizarNaBancaQueRecebeuAsync();
+        // O servidor só é encerrado depois que o julgamento abre e, havendo banca de recurso, chega a ela: é ele quem faz as duas coisas.
+        await (_semBancaDeRecurso ? AguardarOJulgamentoAsync() : LocalizarNaBancaQueRecebeuAsync());
         return arquivo;
     }
 
@@ -189,6 +200,20 @@ internal sealed class ResultadoIndeferidoNaAnaliseDeTeste : IAsyncDisposable
         return await cliente.SendAsync(pedido);
     }
 
+    internal Task<Guid> JulgamentoIdAsync() => JulgamentosDaPessoa.Select(static julgamento => julgamento.Id).SingleAsync();
+
+    /// <summary>Os recursos sem banca da fase, como os vê quem indica a banca na unidade dela.</summary>
+    internal async Task<HttpResponseMessage> ListarRecursosSemBancaAsync()
+    {
+        string conta = $"indicacao.{Guid.NewGuid():N}";
+        await ConcessoesDeTeste.ConcederPermissoesNaUnidadeAsync(
+            _fixture.Factory.Services, conta, UnidadesDeTeste.Ceps.OrigemId, "selecao:bancas:indicar");
+        using HttpClient cliente = _fixture.Factory.CreateClient();
+        using HttpRequestMessage pedido = PassosDaChamadaContestadaDeTeste.Pedido(HttpMethod.Get,
+            $"/api/selecao/processos-seletivos/{ProcessoId}/fases/{Designacoes.Banca.FaseId}/recursos-sem-banca?include_total=true", conta);
+        return await cliente.SendAsync(pedido);
+    }
+
     public ValueTask DisposeAsync() => _cadastros.DisposeAsync();
 
     private async Task IndeferirAsync()
@@ -202,6 +227,7 @@ internal sealed class ResultadoIndeferidoNaAnaliseDeTeste : IAsyncDisposable
         await PassosDaChamadaContestadaDeTeste.RegistrarParecerAsync(
             _fixture, _cadastros, _cadastro.CadastroId, ItensNaoAceitos(motivo.Id));
         _motivoId = motivo.Id;
+        if (_semBancaDeRecurso) return;
         await DefinirModoAutomaticoAsync();
         await ComporBancaDeRecursoAsync();
     }
@@ -338,10 +364,18 @@ internal sealed class ResultadoIndeferidoNaAnaliseDeTeste : IAsyncDisposable
         _julgamento = PassosDaChamadaContestadaDeTeste.RotaDoJulgamento(Designacoes.ProcessoId, banca, julgamento.Id);
     }
 
+    private async Task AguardarOJulgamentoAsync()
+    {
+        IQueryable<JulgamentoDeRecurso> daPessoa = JulgamentosDaPessoa;
+        await EsperaPorCondicao.AguardarAsync(
+            prazo => daPessoa.AnyAsync(prazo),
+            TimeSpan.FromSeconds(30),
+            static () => Task.FromResult("o recurso não abriu julgamento"));
+    }
+
     private async Task<JulgamentoDeRecurso> JulgamentoEncaminhadoAsync()
     {
-        IQueryable<JulgamentoDeRecurso> daPessoa = Designacoes.Contexto.JulgamentosDeRecurso.AsNoTracking()
-            .Where(julgamento => julgamento.InscricaoId == _cadastro.InscricaoId);
+        IQueryable<JulgamentoDeRecurso> daPessoa = JulgamentosDaPessoa;
         await EsperaPorCondicao.AguardarAsync(
             prazo => daPessoa.AnyAsync(static julgamento => julgamento.Encaminhamentos.Count > 0, prazo),
             TimeSpan.FromSeconds(30),
