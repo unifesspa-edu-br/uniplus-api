@@ -129,10 +129,10 @@ public sealed class ProcessoSeletivoRetificacaoController : ControllerBase
 
     /// <summary>Analisa o documento da retificação sem gravar alterações.</summary>
     /// <remarks>
-    /// A ausência de pendências significa que o documento, o período de inscrição e o tipo do ato passaram pela conferência.
-    /// O edital, o número, os anexos e os demais dados do ato são conferidos só no envio. A análise não garante
-    /// a aceitação do envio, pois as condições são conferidas novamente nesse momento. Os avisos, quando vêm, não impedem o
-    /// envio; cada um avisa que uma fase ficou sem assinantes.
+    /// A ausência de pendências significa que o documento, o período de inscrição, o tipo do ato e, quando o pedido informa
+    /// o bloco edital, os anexos passaram pela conferência. O número e o documento do edital e os demais dados do ato são
+    /// conferidos só no envio. A análise não garante a aceitação do envio, pois as condições são conferidas novamente nesse
+    /// momento. Os avisos, quando vêm, não impedem o envio; cada um avisa que uma fase ficou sem assinantes.
     /// </remarks>
     [ExigePermissaoNoProcesso(PermissaoSelecao.ProcessosConfigurar)]
     [HttpPost("{id:guid}/retificacoes/analise")]

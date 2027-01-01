@@ -4,6 +4,7 @@ using System.ComponentModel;
 using System.Text.Json;
 
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos.Retificacao;
+using Unifesspa.UniPlus.Selecao.Domain.AnexosDoEdital;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>Documento e valores a conferir antes do envio da retificação.</summary>
@@ -24,10 +25,29 @@ public sealed record AnalisarRetificacaoRequest(
     DateTimeOffset? PeriodoInscricaoFim = null,
     AtoDaAnaliseRequest? Ato = null)
 {
+    /// <summary>Os anexos do edital a conferir, quando informados.</summary>
+    /// <remarks>
+    /// Sem o bloco ou com o bloco nulo, os anexos não são conferidos. Com o bloco presente, <c>anexos</c> ausente ou nulo mantém a
+    /// lista em vigor, e a lista informada é a lista nova, vazia para retirar todos. As recusas usam os campos do envio:
+    /// <c>anexos</c>, <c>anexos[i].nome</c> e <c>anexos[i].documentoId</c>.
+    /// </remarks>
+    [Description("Sem o bloco ou nulo, não confere anexos; com o bloco, anexos ausente ou nulo mantém a lista em vigor, e anexos com itens é a lista nova, vazia para retirar todos. As recusas usam os campos do envio: anexos, anexos[i].nome e anexos[i].documentoId.")]
+    public EditalDaAnaliseRequest? Edital { get; init; }
+
     internal AnalisarRetificacaoQuery ParaConsulta(Guid id, PrecondicaoIfMatch precondicao) => new(
         id, precondicao, Configuracao, CiclosNovos?.Select(static ciclo => ciclo?.ParaComando()).ToList(),
-        PeriodoInscricaoInicio, PeriodoInscricaoFim, Ato?.TipoAtoCodigo);
+        PeriodoInscricaoInicio, PeriodoInscricaoFim, Ato?.TipoAtoCodigo)
+    {
+        Edital = Edital?.ParaConsulta(),
+    };
 }
 
 /// <summary>Tipo do ato informado para a análise.</summary>
 public sealed record AtoDaAnaliseRequest(string? TipoAtoCodigo);
+
+/// <summary>Os anexos do edital a conferir na análise.</summary>
+public sealed record EditalDaAnaliseRequest(IReadOnlyList<AnexoDoEditalRequest>? Anexos = null)
+{
+    internal EditalDaAnalise ParaConsulta() => new(Anexos?.Select(static anexo =>
+        anexo is null ? new AnexoSolicitadoDoEdital(null, null) : new AnexoSolicitadoDoEdital(anexo.DocumentoId, anexo.Nome)).ToList());
+}
