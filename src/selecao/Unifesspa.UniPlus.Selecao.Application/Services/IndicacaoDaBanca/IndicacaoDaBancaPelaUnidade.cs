@@ -15,7 +15,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 /// encaminhamento automático, e só então lê o modo, quem já tem banca e se a indicada está completa.
 /// </summary>
 public sealed class IndicacaoDaBancaPelaUnidade(LeituraDasAnalisesDaChamada analises, AnalisesQueCabemAUnidade cabem,
-    ConferenciaDaIndicacao conferencia, IComposicaoDaBancaRepository composicoes, EncaminhamentoDaConvocacaoAsBancas encaminhamento,
+    ConferenciaDaIndicacao conferencia, IComposicaoDaBancaRepository composicoes, GravacaoDoEncaminhamento gravacao,
     AutoriaDoAto autoria, IUnitOfWork unidade)
 {
     /// <remarks>Quem chama já abriu a transação e travou o processo para leitura.</remarks>
@@ -58,7 +58,7 @@ public sealed class IndicacaoDaBancaPelaUnidade(LeituraDasAnalisesDaChamada anal
         string conta = autoria.Autora().ContaId;
         foreach (ConvocacaoView convocacao in convocados)
         {
-            encaminhamento.Adicionar(convocacao, indicacao.Analise.ComoDevida(), indicacao.Pedido.BancaId, instante, conta);
+            gravacao.Adicionar(convocacao, indicacao.Analise.ComoDevida(), indicacao.Pedido.BancaId, instante, conta);
         }
 
         await unidade.SalvarAlteracoesAsync(cancellationToken).ConfigureAwait(false);

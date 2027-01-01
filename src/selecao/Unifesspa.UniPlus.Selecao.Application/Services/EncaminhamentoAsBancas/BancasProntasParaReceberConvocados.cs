@@ -6,7 +6,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 
 /// <param name="Prontas">As que podem receber convocados.</param>
 /// <param name="Encerradas">As que a unidade encerrou, que não recebem ninguém, tenham ou não a composição completa.</param>
-internal sealed record CondicaoDasBancas(IReadOnlySet<Guid> Prontas, IReadOnlySet<Guid> Encerradas);
+internal sealed record CondicaoDasBancas(
+    IReadOnlySet<Guid> Prontas, IReadOnlySet<Guid> Encerradas, IReadOnlyDictionary<Guid, ComposicaoDaBanca> Composicoes);
 
 /// <summary>
 /// Diz quais bancas de uma análise podem receber convocados num instante: as que a unidade não encerrou e têm a composição que o edital
@@ -31,8 +32,9 @@ public sealed class BancasProntasParaReceberConvocados(IComposicaoDaBancaReposit
         IReadOnlyDictionary<Guid, ComposicaoDaBanca> lidas = await composicoes
             .ListarParaLeituraAsync(processoId, faseId, etapaId, ids, cancellationToken).ConfigureAwait(false);
 
-        return new(bancas.Where(banca => !encerradas.Contains(banca.Id)
+        HashSet<Guid> prontas = bancas.Where(banca => !encerradas.Contains(banca.Id)
             && lidas.TryGetValue(banca.Id, out ComposicaoDaBanca? composicao)
-            && composicao.ProntaParaReceberConvocados(banca.Composicao, instante)).Select(static banca => banca.Id).ToHashSet(), encerradas);
+            && composicao.ProntaParaReceberConvocados(banca.Composicao, instante)).Select(static banca => banca.Id).ToHashSet();
+        return new(prontas, encerradas, lidas);
     }
 }
