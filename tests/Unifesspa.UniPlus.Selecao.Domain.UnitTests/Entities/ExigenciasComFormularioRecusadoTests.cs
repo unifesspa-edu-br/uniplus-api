@@ -23,8 +23,11 @@ public sealed class ExigenciasComFormularioRecusadoTests
         DefinirRegrasDeDocumento(processo, Exigencia(fase.Id, papel: PapelDoFormularioDeTeste.Inscricao),
             Exigencia(fase.Id, papel: PapelDoFormularioDeTeste.IsencaoTaxa)).IsSuccess.Should().BeTrue();
         string codigo = FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Inscricao).Valor;
-        OrigemNoDocumento origem = new(new Dictionary<string, IReadOnlyList<int>>(),
-            [new("formularios", codigo, 0, new FieldError("/formularios/0/faseChave", new DomainError("teste", "Recusado")))]);
+        OrigemNoDocumento origem = OrigemNoDocumento.Reunir(
+        [
+            OrigemNoDocumento.SoComPartesRecusadas([new("formularios", codigo, 0, new FieldError("/formularios/0/faseChave", new DomainError("teste", "Recusado")))]),
+            OrigemNoDocumento.DasPartesNaoAdotadas([], [codigo]),
+        ]);
         ConfiguracaoDeclarada configuracao = processo.Declaracao().ComOrigemDoDocumento(origem);
         CausasQueImpedemCongelar.De(configuracao, CadastrosDeTeste.Para(processo))
             .Where(static causa => causa.Error.Code == FormulariosDeclaradosErrorCodes.ExigenciaEmFormularioInexistente)
