@@ -10,6 +10,14 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 internal sealed class EncaminhamentosDaConvocacaoRepository(UniPlusDbContext contexto) : IEncaminhamentosDaConvocacaoRepository
 {
+    public async Task<IReadOnlyList<PrimeiroEnvioDaConvocacao>> ListarPrimeirosEnviosAsync(
+        IReadOnlyCollection<Guid> convocacoes, CancellationToken cancellationToken) =>
+        await contexto.ComprovantesInscricao.AsNoTracking()
+            .Where(c => c.ConvocacaoId != null && c.FormularioCodigo != null && convocacoes.Contains(c.ConvocacaoId.Value))
+            .GroupBy(c => new { c.ConvocacaoId, c.FormularioCodigo })
+            .Select(g => new PrimeiroEnvioDaConvocacao(g.Key.ConvocacaoId!.Value, g.Key.FormularioCodigo!, g.Min(c => c.Instante)))
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
     public void Adicionar(EncaminhamentoDaConvocacao encaminhamento, AvaliacaoDaConvocacao avaliacao)
     {
         ArgumentNullException.ThrowIfNull(encaminhamento);

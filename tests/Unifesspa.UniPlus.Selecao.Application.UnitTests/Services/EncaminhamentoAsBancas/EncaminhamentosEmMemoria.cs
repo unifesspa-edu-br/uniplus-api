@@ -11,6 +11,14 @@ internal sealed class EncaminhamentosEmMemoria : IEncaminhamentosDaConvocacaoRep
 
     internal List<AvaliacaoDaConvocacao> Avaliacoes { get; } = [];
 
+    internal List<PrimeiroEnvioDaConvocacao> PrimeirosEnvios { get; } = [];
+
+    public Task<IReadOnlyList<PrimeiroEnvioDaConvocacao>> ListarPrimeirosEnviosAsync(
+        IReadOnlyCollection<Guid> convocacoes, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<PrimeiroEnvioDaConvocacao>>([.. PrimeirosEnvios.Where(e => convocacoes.Contains(e.ConvocacaoId))
+            .GroupBy(static e => (e.ConvocacaoId, e.FormularioCodigo))
+            .Select(static grupo => new PrimeiroEnvioDaConvocacao(grupo.Key.ConvocacaoId, grupo.Key.FormularioCodigo, grupo.Min(e => e.Instante)))]);
+
     public void Adicionar(EncaminhamentoDaConvocacao encaminhamento, AvaliacaoDaConvocacao avaliacao)
     {
         Gravados.Add(encaminhamento);

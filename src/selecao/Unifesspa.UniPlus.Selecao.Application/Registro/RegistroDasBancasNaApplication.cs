@@ -76,6 +76,7 @@ internal static class RegistroDasBancasNaApplication
         services.AddScoped<GravacaoDoEncaminhamento>();
         services.AddScoped<EscolhaDoDestinoDaConvocacao>();
         services.AddScoped<EncaminhamentoDaConvocacaoAsBancas>();
+        services.AddScoped<LeituraDaEsperaPorEntrevista>();
     }
 
     private static void AddIndicacaoDaBanca(IServiceCollection services)
