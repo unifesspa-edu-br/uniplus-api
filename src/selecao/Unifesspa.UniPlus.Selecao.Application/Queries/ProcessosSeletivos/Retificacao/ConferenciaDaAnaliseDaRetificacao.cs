@@ -23,7 +23,8 @@ using Unifesspa.UniPlus.Publicacoes.Contracts;
 public sealed class ConferenciaDaAnaliseDaRetificacao(
     ComparacaoComAVersaoBase comparacao, LeituraDoInstanteDoComando instantes,
     ConferenciaDoAtoEDoDocumento atos, IProcessoSeletivoRepository processos,
-    AplicacaoDoDocumentoDaRetificacao aplicacao, ConferenciaDaConfiguracaoAoCongelar conferencia)
+    AplicacaoDoDocumentoDaRetificacao aplicacao, ConferenciaDaConfiguracaoAoCongelar conferencia,
+    AssinantesDasFasesNaAnalise assinantesDasFases)
 {
     internal async Task<Result<AnaliseDaRetificacaoDto>> ConferirAsync(AnalisarRetificacaoQuery query, ProcessoSeletivo processo,
         DocumentoLido documento, CiclosNovosDeclarados ciclos, BaseDaRetificacao baseDaRetificacao, CancellationToken ct)
@@ -34,7 +35,19 @@ public sealed class ConferenciaDaAnaliseDaRetificacao(
         {
             return Result<AnaliseDaRetificacaoDto>.ValidationFailure(instante.Errors);
         }
-        return await ConferirTipoAsync(query, processo, origem, instante.Value, ct).ConfigureAwait(false);
+        Result<AnaliseDaRetificacaoDto> conferido = await ConferirTipoAsync(query, processo, origem, instante.Value, ct).ConfigureAwait(false);
+        return conferido.IsFailure
+            ? conferido
+            : await CompletarComAssinantesAsync(conferido, origem, processo, ct).ConfigureAwait(false);
+    }
+
+    private async Task<Result<AnaliseDaRetificacaoDto>> CompletarComAssinantesAsync(
+        Result<AnaliseDaRetificacaoDto> conferido, RetificacaoPeloDocumento origem, ProcessoSeletivo processo, CancellationToken ct)
+    {
+        Result<IReadOnlyList<AssinantesDaFaseNaRetificacaoDto>> lidos = await assinantesDasFases.LerAsync(origem, processo, ct).ConfigureAwait(false);
+        return lidos.IsFailure
+            ? Result<AnaliseDaRetificacaoDto>.Failure(lidos.Error!)
+            : Result<AnaliseDaRetificacaoDto>.Success(conferido.Value! with { AssinantesDasFases = lidos.Value! });
     }
 
     private async Task<Result<AnaliseDaRetificacaoDto>> ConferirTipoAsync(AnalisarRetificacaoQuery query, ProcessoSeletivo processo,
@@ -78,12 +91,19 @@ public sealed class ConferenciaDaAnaliseDaRetificacao(
         IReadOnlyList<FieldError> causas = ConferenciaDaConfiguracaoAoCongelar.NaOrdemDaResposta(
             conferida.AntesDoPedido, periodo.Recusas, conferida.DosDados, conferida.Operacao.Condicoes,
             origem.DeclaracaoConferida(processo), origem);
-        ItemConformidadeDto[] itens = conferida.Leituras is { } leituras
+        return Result<AnaliseDaRetificacaoDto>.Success(new AnaliseDaRetificacaoDto(partes, [.. referencia, .. causas.Select(Orientar)])
+        {
+            DeclaracoesMantidasAusentes = DeclaracoesMantidasAusentesDa(conferida, origem, processo),
+            Avisos = [.. conferida.Operacao.Condicoes.Avisos.Select(static aviso => new AvisoConformidadeDto(aviso.Codigo, aviso.Dimensao, aviso.Mensagem))],
+        });
+    }
+
+    private static ItemConformidadeDto[] DeclaracoesMantidasAusentesDa(
+        ConferenciaDaConfiguracao conferida, OrigemDoCongelamento origem, ProcessoSeletivo processo) =>
+        conferida.Leituras is { } leituras
             ? [.. ChecklistDeConformidade.ItensDasDeclaracoesAusentes(origem.DeclaracaoConferida(processo), leituras.Cadastros, conferida.Operacao.Condicoes.DeclaracoesAusentes)
                 .Select(static item => new ItemConformidadeDto(item.Codigo, item.Dimensao, item.Mensagem, item.Ok))]
             : [];
-        return Result<AnaliseDaRetificacaoDto>.Success(new AnaliseDaRetificacaoDto(partes, [.. referencia, .. causas.Select(Orientar)]) { DeclaracoesMantidasAusentes = itens });
-    }
 
     private static FieldError Orientar(FieldError causa) =>
         causa.Error.Code == RetificacaoErrorCodes.PreenchimentoDasVagasComResultadoDaClassificacaoNaoMuda

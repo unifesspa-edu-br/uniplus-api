@@ -385,6 +385,8 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<AvaliacaoDaConformidade>();
         services.AddScoped<AnaliseDaRetificacao>();
         services.AddScoped<ConferenciaDaAnaliseDaRetificacao>();
+        services.AddScoped<AssinantesDasFasesNaAnalise>();
+        services.AddScoped<RegistroDaLeituraDosAssinantes>();
         services.AddScoped<ConsultaDaConformidadeLegal>();
     }
 

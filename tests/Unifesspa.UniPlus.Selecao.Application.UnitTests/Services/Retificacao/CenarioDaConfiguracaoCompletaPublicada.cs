@@ -70,7 +70,7 @@ internal sealed class CenarioDaConfiguracaoCompletaPublicada
         IVerificadorDeAcesso acesso = Substitute.For<IVerificadorDeAcesso>();
         acesso.ExigirAsync(default!, default, default).ReturnsForAnyArgs(ResultadoDoAcesso.Permitido);
         ConferenciaDaAnaliseDaRetificacao conferencia = new(
-            Comparacao, _servicos.LeituraDoInstante(), _servicos.AtoEDocumento(), _servicos.Repositorio, _servicos.Aplicacao(), _servicos.Conferencia());
+            Comparacao, _servicos.LeituraDoInstante(), _servicos.AtoEDocumento(), _servicos.Repositorio, _servicos.Aplicacao(), _servicos.Conferencia(), _servicos.AssinantesDasFasesNaAnalise());
         AnaliseDaRetificacao servico = new(
             _servicos.Repositorio, acesso, _servicos.UnitOfWork, _servicos.LeituraDoPedido(Esquema), _servicos.LeituraDaBase(), conferencia);
         Result<AnaliseDaRetificacaoDto> analise = await servico.AnalisarAsync(Consulta(Comando(enviado)), CancellationToken.None);

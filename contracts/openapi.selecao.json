@@ -32962,7 +32962,7 @@
             }
           },
           "503": {
-            "description": "N\u00E3o foi poss\u00EDvel conferir os munic\u00EDpios e endere\u00E7os agora. Tente de novo em alguns minutos.",
+            "description": "N\u00E3o foi poss\u00EDvel conferir os munic\u00EDpios e endere\u00E7os, os assinantes ou registrar a consulta agora. Tente de novo em alguns minutos.",
             "content": {
               "application/problem\u002Bjson": {
                 "schema": {
@@ -42147,6 +42147,18 @@
             "items": {
               "$ref": "#/components/schemas/ItemConformidadeDto"
             }
+          },
+          "avisos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AvisoConformidadeDto"
+            }
+          },
+          "assinantesDasFases": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssinantesDaFaseNaRetificacaoDto"
+            }
           }
         }
       },
@@ -43198,6 +43210,68 @@
           },
           "unidade": {
             "$ref": "#/components/schemas/UnidadeDoAssinanteDto"
+          }
+        }
+      },
+      "AssinanteNaRetificacaoDto": {
+        "required": [
+          "posicao",
+          "nome",
+          "unidade"
+        ],
+        "type": "object",
+        "properties": {
+          "posicao": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "nome": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "unidade": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/UnidadeDoAssinanteDto"
+              }
+            ]
+          }
+        }
+      },
+      "AssinantesDaFaseNaRetificacaoDto": {
+        "required": [
+          "faseChave",
+          "faseNome",
+          "antes",
+          "agora"
+        ],
+        "type": "object",
+        "properties": {
+          "faseChave": {
+            "type": "string"
+          },
+          "faseNome": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "antes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssinanteNaRetificacaoDto"
+            }
+          },
+          "agora": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssinanteNaRetificacaoDto"
+            }
           }
         }
       },

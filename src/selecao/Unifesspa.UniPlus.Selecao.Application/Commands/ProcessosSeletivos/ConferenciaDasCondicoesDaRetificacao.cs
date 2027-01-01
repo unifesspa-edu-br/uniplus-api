@@ -28,6 +28,9 @@ internal sealed record CondicoesConferidas(IReadOnlyList<FieldError> Alteracoes,
 
     internal IReadOnlyList<MotivoComLugar> MotivosQueSaem { get; init; } = [];
 
+    /// <summary>Avisos que não impedem o envio; cada um avisa que uma fase ficou sem assinantes.</summary>
+    internal IReadOnlyList<AvisoConformidade> Avisos { get; init; } = [];
+
     /// <summary>Nada a conferir: a operação não é uma retificação.</summary>
     public static CondicoesConferidas Nenhuma { get; } = new([], [], []);
 }
@@ -71,8 +74,11 @@ public sealed class ConferenciaDasCondicoesDaRetificacao(
         IReadOnlyList<FieldError> ciclos = ConferenciaDoCicloRecursalAberto.Conferir(
             daBase.Cronograma.CronogramaFases, daBase.Avaliacao.Etapas, processo.CronogramaFases, processo.Etapas, lidos.ItensPublicados);
         IReadOnlyList<FieldError> ciclosNovos = ConferirCiclosNovos(processo, origem, daBase, lidos);
+        IReadOnlyList<AssinantesAntesEDepois> assinantes = AssinantesAntesEDepois.Das(
+            origem.Documento.Alteracoes, origem.Documento.Declaracoes, daBase.Cronograma.CronogramaFases, processo.CronogramaFases);
 
-        return ConferirAlteracoes(processo, origem, daBase, andamento, lidos, (prazos, ciclos), ciclosNovos);
+        CondicoesConferidas condicoes = ConferirAlteracoes(processo, origem, daBase, andamento, lidos, (prazos, ciclos), ciclosNovos);
+        return condicoes with { Avisos = AvisosDaFaseSemAssinantes.Das(assinantes, andamento) };
     }
 
     private CondicoesConferidas ConferirAlteracoes(ProcessoSeletivo processo, RetificacaoPeloDocumento origem,

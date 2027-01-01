@@ -131,7 +131,8 @@ public sealed class ProcessoSeletivoRetificacaoController : ControllerBase
     /// <remarks>
     /// A ausência de pendências significa que o documento, o período de inscrição e o tipo do ato passaram pela conferência.
     /// O edital, o número, os anexos e os demais dados do ato são conferidos só no envio. A análise não garante
-    /// a aceitação do envio, pois as condições são conferidas novamente nesse momento.
+    /// a aceitação do envio, pois as condições são conferidas novamente nesse momento. Os avisos, quando vêm, não impedem o
+    /// envio; cada um avisa que uma fase ficou sem assinantes.
     /// </remarks>
     [ExigePermissaoNoProcesso(PermissaoSelecao.ProcessosConfigurar)]
     [HttpPost("{id:guid}/retificacoes/analise")]
@@ -139,6 +140,7 @@ public sealed class ProcessoSeletivoRetificacaoController : ControllerBase
     [ExigeOIfMatchDaRetificacao]
     [PrecondicaoObrigatoria]
     [RequestSizeLimit(LimitesDoDocumento.TamanhoMaximoEmBytes)]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     [VendorMediaType(Resource = "analise-da-retificacao", Versions = [1])]
     [ProducesResponseType(typeof(AnaliseDaRetificacaoResponse), StatusCodes.Status200OK, Description = "A análise foi concluída. Confira as alterações e as pendências encontradas.")]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest, Description = "Não foi possível entender qual versão do processo está sendo vista. Recarregue a página e tente de novo.")]
@@ -150,7 +152,7 @@ public sealed class ProcessoSeletivoRetificacaoController : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status413PayloadTooLarge, Description = "O documento enviado é maior que o limite aceito.")]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity, Description = "O processo precisa estar publicado para ser retificado.")]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status428PreconditionRequired, Description = "Falta informar qual versão do processo está sendo vista. Exporte de novo a versão atual e tente de novo.")]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable, Description = "Não foi possível conferir os municípios e endereços agora. Tente de novo em alguns minutos.")]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable, Description = "Não foi possível conferir os municípios e endereços, os assinantes ou registrar a consulta agora. Tente de novo em alguns minutos.")]
     public async Task<IActionResult> Analisar(
         Guid id, [FromBody] AnalisarRetificacaoRequest request,
         [FromHeader(Name = "If-Match")] string? ifMatch, CancellationToken cancellationToken)
@@ -161,7 +163,7 @@ public sealed class ProcessoSeletivoRetificacaoController : ControllerBase
             .Send(request.ParaConsulta(id, precondicao), cancellationToken).ConfigureAwait(false);
         return resultado.IsSuccess
             ? Ok(new AnaliseDaRetificacaoResponse(resultado.Value!.PartesAlteradas, [.. resultado.Value.Errors.Select(erro => ItemDeErroDeCampo.De(erro, _mapper))])
-            { DeclaracoesMantidasAusentes = resultado.Value.DeclaracoesMantidasAusentes })
+            { DeclaracoesMantidasAusentes = resultado.Value.DeclaracoesMantidasAusentes, Avisos = resultado.Value.Avisos, AssinantesDasFases = resultado.Value.AssinantesDasFases })
             : resultado.ToActionResult(_mapper);
     }
 
