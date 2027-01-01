@@ -52,7 +52,6 @@ internal static class DadosCitadosNoProcesso
         processo.CronogramaFases
             .Select(static f => f.RegraDeHomologacao)
             .OfType<RegraDeHomologacaoDasInscricoes>()
-            .SelectMany(static r => r.Alternativas)
-            .SelectMany(static a => a.Condicoes)
-            .SelectMany(static c => c.Enquadramento?.DadosCitados ?? []);
+            .SelectMany(static r => r.CondicoesDoEnquadramento())
+            .Select(static condicao => condicao.Dado);
 }

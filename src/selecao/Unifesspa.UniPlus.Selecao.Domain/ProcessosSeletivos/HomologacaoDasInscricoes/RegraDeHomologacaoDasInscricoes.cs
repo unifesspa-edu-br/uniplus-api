@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.HomologacaoDasInscricoes;
 
+using Unifesspa.UniPlus.Regras.ValueObjects;
+
 /// <summary>
 /// A regra de homologação das inscrições que o edital declara na fase: o resultado que publica a lista
 /// e as alternativas (OU) de condições (E) que homologam a inscrição. Sem alternativa, a fase homologa
@@ -31,6 +33,11 @@ public sealed record RegraDeHomologacaoDasInscricoes
         Alternativas.SelectMany(static (alternativa, indice) => alternativa.Condicoes
             .Select((condicao, posicao) => (Condicao: condicao, Alternativa: indice, Posicao: posicao)))
             .Where(static item => item.Condicao.Tipo == TipoDeCondicaoDeHomologacao.ResultadoNoRetornoDoInep);
+
+    /// <summary>As condições dos enquadramentos das condições da regra, para as regras que citam dados.</summary>
+    internal IEnumerable<CondicaoDnf> CondicoesDoEnquadramento() =>
+        Alternativas.SelectMany(static alternativa => alternativa.Condicoes)
+            .SelectMany(static condicao => condicao.Enquadramento?.NasPosicoes.Select(static item => item.Condicao) ?? []);
 
     /// <summary>Se a outra regra aponta o mesmo resultado e tem as mesmas alternativas, na mesma ordem: a ordem muda os motivos da inscrição.</summary>
     public bool MesmoConteudo(RegraDeHomologacaoDasInscricoes outra)

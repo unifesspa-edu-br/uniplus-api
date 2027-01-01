@@ -16,6 +16,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.HomologacaoDasInscricoes;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -70,7 +71,7 @@ internal sealed class CenarioDaApuracaoDaHomologacao
             new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>(), []),
         new Dictionary<string, JsonElement>(), new Dictionary<string, DefinicaoDaResposta>(), FormulariosDasRespostas.Vazio));
 
-    internal async Task IncluirPeriodoDaInscricaoAsync()
+    internal async Task IncluirPeriodoDaInscricaoAsync(IReadOnlyList<DatasDeReferenciaDosDados.DataDoDado>? datas = null)
     {
         VersaoConfiguracao versao = (await _produtos.Processos.ObterVersaoPorNumeroAsync(ProcessoId, NumeroDaVersao, CancellationToken.None))!;
         EnvelopeReidratado original = _produtos.Codecs.Reidratar(versao).Value!;
@@ -79,7 +80,8 @@ internal sealed class CenarioDaApuracaoDaHomologacao
             CronogramaDoProcesso.Do([fase]), null, FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.Inscricao)).Value!;
         ConfiguracaoPublicada c = original.Configuracao;
         ConfiguracaoPublicada configuracao = new(new(c.Cronograma.Localidade, null, [Fase, fase]), c.Avaliacao, c.Vagas,
-            c.Exigencias, new([], [], [formulario], [], [], [], null), c.DivulgacaoETaxa, null);
+            c.Exigencias, new([], [], [formulario], [], [], [], null), c.DivulgacaoETaxa, null)
+        { DatasDeReferenciaDosDados = datas ?? c.DatasDeReferenciaDosDados };
         _produtos.Codecs.Reidratar(versao).Returns(Result<EnvelopeReidratado>.Success(new(configuracao, original.Dados,
             original.HashDocumento, original.FusoHorario, null, null, original.DadosDeCatalogo)));
     }

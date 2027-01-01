@@ -18,8 +18,7 @@ internal sealed record EnquadramentoDaInscricao(IReadOnlyList<IReadOnlyList<Tern
         new(Avaliar(regra, condicao => condicao.Enquadramento?.Avaliar(resolvidos.Dados) ?? Ternario.Verdadeiro), resolvidos.CalculadosAGravar);
 
     internal static string[] DadosCitados(RegraDeHomologacaoDasInscricoes regra) =>
-        [.. regra.Alternativas.SelectMany(static alternativa => alternativa.Condicoes)
-            .SelectMany(static condicao => condicao.Enquadramento?.DadosCitados ?? []).Distinct(StringComparer.Ordinal)];
+        [.. regra.CondicoesDoEnquadramento().Select(static condicao => condicao.Dado).Distinct(StringComparer.Ordinal)];
 
     private static IReadOnlyList<IReadOnlyList<Ternario>> Avaliar(RegraDeHomologacaoDasInscricoes regra, Func<CondicaoDeHomologacao, Ternario> avaliar) =>
         [.. regra.Alternativas.Select(alternativa => (IReadOnlyList<Ternario>)[.. alternativa.Condicoes.Select(avaliar)])];

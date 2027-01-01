@@ -6,6 +6,7 @@ using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.HomologacaoDasInscricoes;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 public static class ReferenciasVivas
@@ -29,8 +30,9 @@ public static class ReferenciasVivas
 
     /// <summary>
     /// Todo predicado vivo que cita dado por valor: gatilhos de exigência, regras dos itens,
-    /// condições das regras de derivação, critérios de desempate por dado, condições dos termos e
-    /// exibição das seções do formulário e condições dos itens de conferência das bancas.
+    /// condições das regras de derivação, critérios de desempate por dado, condições dos termos,
+    /// exibição das seções do formulário, condições dos itens de conferência das bancas e
+    /// enquadramentos das condições da regra de homologação das inscrições.
     /// </summary>
     internal static IEnumerable<(string Dado, JsonElement Valor)> CondicoesVivas(ConfiguracaoDeclarada configuracao) =>
         CondicoesVivasComOperador(configuracao).Select(static c => (c.Dado, c.Valor));
@@ -55,7 +57,13 @@ public static class ReferenciasVivas
             .Concat(configuracao.Coleta.Formularios.SelectMany(static f => f.Paginas).SelectMany(static e => e.Condicoes).Select(static c => (c.Dado, c.Operador, c.Valor)))
             .Concat(CondicoesDasBancas(configuracao))
             .Concat(configuracao.Avaliacao.Etapas.SelectMany(static etapa => etapa.CondicaoDoPublico?.NasPosicoes ?? [])
-                .Select(static item => (item.Condicao.Dado, item.Condicao.Operador, item.Condicao.Valor)));
+                .Select(static item => (item.Condicao.Dado, item.Condicao.Operador, item.Condicao.Valor)))
+            .Concat(CondicoesDaHomologacao(configuracao));
+
+    private static IEnumerable<(string Dado, Operador Operador, JsonElement Valor)> CondicoesDaHomologacao(ConfiguracaoDeclarada configuracao) =>
+        configuracao.Cronograma.CronogramaFases.Select(static fase => fase.RegraDeHomologacao).OfType<RegraDeHomologacaoDasInscricoes>()
+            .SelectMany(static regra => regra.CondicoesDoEnquadramento())
+            .Select(static condicao => (condicao.Dado, condicao.Operador, condicao.Valor));
 
     internal static IEnumerable<(string Dado, Operador Operador, JsonElement Valor)> CondicoesDasBancas(ConfiguracaoDeclarada configuracao) =>
         configuracao.Cronograma.CronogramaFases.SelectMany(static fase => fase.BancasRequeridas)
