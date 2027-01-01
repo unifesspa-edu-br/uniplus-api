@@ -64,17 +64,20 @@ public sealed class ResultadosPreliminaresEndpointTests(CascadingFixture fixture
         (await RecusaAsync(inexistente)).Should().Be(recusa);
     }
 
-    [Fact(DisplayName = "A recusa entra uma só vez no registro de acesso, mesmo com mais de uma fase no processo")]
-    public async Task Get_SemPermissao_UmSoRegistro()
+    [Fact(DisplayName = "A recusa entra no registro de acesso com cada fase do processo, uma vez por fase")]
+    public async Task Get_SemPermissao_RegistroDeCadaFase()
     {
         using HttpResponseMessage resposta = await ListarAsync(PublicaSoNaDona);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        _host.Processo.CronogramaFases.Should().HaveCountGreaterThan(1);
-        RegistroDecisaoAcesso registro = _host.RegistrosDeAcesso().Should().ContainSingle().Subject;
-        registro.Permitido.Should().BeFalse();
-        registro.AtorContaId.Should().Be(PublicaSoNaDona);
-        registro.Permissao.Should().Be(PermissaoSelecao.DocumentosDaFasePublicar.Codigo);
+        Guid[] fases = [.. _host.Processo.CronogramaFases.Where(static fase => fase.UnidadeResponsavel is not null)
+            .OrderBy(static fase => fase.Ordem).Select(static fase => fase.Id)];
+        fases.Should().HaveCountGreaterThan(1);
+        IReadOnlyList<RegistroDecisaoAcesso> registros = _host.RegistrosDeAcesso();
+        string publicar = PermissaoSelecao.DocumentosDaFasePublicar.Codigo;
+        registros.Should().OnlyContain(registro => !registro.Permitido && registro.AtorContaId == PublicaSoNaDona
+            && registro.Permissao == publicar);
+        registros.Select(static registro => registro.ResourceId!.Value).Should().Equal(fases);
     }
 
     [Fact(DisplayName = "Quem publica na fase e está inscrito no processo recebe 403")]

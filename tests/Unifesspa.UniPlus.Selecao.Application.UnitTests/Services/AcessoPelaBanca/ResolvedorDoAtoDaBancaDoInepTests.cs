@@ -169,13 +169,16 @@ public sealed class ResolvedorDoAtoDaBancaDoInepTests
         _ => throw new InvalidOperationException("A decisão sem sujeito não tem recurso."),
     };
 
-    private Task ConferirUmUnicoRegistroDoPedidoAsync(Guid banca, ResultadoDoAcesso resultado) =>
-        _verificador.Received(1).RegistrarDesfechoAsync(
-            Arg.Is<IReadOnlyCollection<DecisaoDeAcesso>>(decisoes => decisoes.Count == 1
-                && decisoes.Single().Resultado == resultado
-                && RecursoDaDecisao(decisoes.Single()).Banca!.BancaId == banca),
+    private async Task ConferirRegistroDoPedidoAsync(params (Guid Banca, ResultadoDoAcesso Resultado)[] esperadas)
+    {
+        await _verificador.Received(1).RegistrarDesfechoAsync(
+            Arg.Is<IReadOnlyCollection<DecisaoDeAcesso>>(decisoes => decisoes.Count == esperadas.Length
+                && decisoes.Zip(esperadas).All(par => par.First.Resultado == par.Second.Resultado
+                    && RecursoDaDecisao(par.First).Banca!.BancaId == par.Second.Banca)),
             IntencaoDoRegistro.Pedido,
             Arg.Any<CancellationToken>());
+        await _verificador.ReceivedWithAnyArgs(1).RegistrarDesfechoAsync(default!, default, default);
+    }
 
     [Fact(DisplayName = "a permissão concedida só numa das bancas do processo basta, e o pedido registra a banca que permitiu")]
     public async Task ExigirEmAlgumaBanca_PermitidaSoNaSegundaBanca_PermitidoERegistraASegunda()
@@ -186,18 +189,18 @@ public sealed class ResolvedorDoAtoDaBancaDoInepTests
 
         (await ExigirEmAlgumaBanca()).Should().Be(ResultadoDoAcesso.Permitido);
 
-        await ConferirUmUnicoRegistroDoPedidoAsync(segunda.Id, ResultadoDoAcesso.Permitido);
+        await ConferirRegistroDoPedidoAsync((segunda.Id, ResultadoDoAcesso.Permitido));
     }
 
-    [Fact(DisplayName = "a pessoa sem permissão em nenhuma banca é negada, e o pedido registra a recusa da primeira banca avaliada")]
-    public async Task ExigirEmAlgumaBanca_SemPermissao_NegadoERegistraAPrimeiraBanca()
+    [Fact(DisplayName = "a pessoa sem permissão em nenhuma banca é negada, e o pedido registra a recusa de cada banca")]
+    public async Task ExigirEmAlgumaBanca_SemPermissao_NegadoERegistraAsDuasBancas()
     {
-        VigenteComDuasBancas(out BancaRequerida primeira, out _);
+        VigenteComDuasBancas(out BancaRequerida primeira, out BancaRequerida segunda);
         Responder(ResultadoDoAcesso.Negado);
 
         (await ExigirEmAlgumaBanca()).Should().Be(ResultadoDoAcesso.Negado);
 
-        await ConferirUmUnicoRegistroDoPedidoAsync(primeira.Id, ResultadoDoAcesso.Negado);
+        await ConferirRegistroDoPedidoAsync((primeira.Id, ResultadoDoAcesso.Negado), (segunda.Id, ResultadoDoAcesso.Negado));
     }
 
     [Fact(DisplayName = "o processo sem banca que consulte o INEP, sem versão vigente ou inexistente é negado sem decidir nem registrar")]
@@ -216,8 +219,8 @@ public sealed class ResolvedorDoAtoDaBancaDoInepTests
         await _verificador.DidNotReceiveWithAnyArgs().RegistrarDesfechoAsync(default!, default, default);
     }
 
-    [Fact(DisplayName = "o impedimento por inscrição de uma banca vale como recusa quando nenhuma permite, e é a recusa registrada")]
-    public async Task ExigirEmAlgumaBanca_ImpedidaNaPrimeiraENegadaNaSegunda_ImpedidoERegistraAPrimeira()
+    [Fact(DisplayName = "o impedimento por inscrição de uma banca vale como recusa quando nenhuma permite, e as recusas das duas são registradas")]
+    public async Task ExigirEmAlgumaBanca_ImpedidaNaPrimeiraENegadaNaSegunda_ImpedidoERegistraAsDuas()
     {
         VigenteComDuasBancas(out BancaRequerida primeira, out BancaRequerida segunda);
         Responder(ResultadoDoAcesso.Impedido, primeira.Id);
@@ -225,7 +228,19 @@ public sealed class ResolvedorDoAtoDaBancaDoInepTests
 
         (await ExigirEmAlgumaBanca()).Should().Be(ResultadoDoAcesso.Impedido);
 
-        await ConferirUmUnicoRegistroDoPedidoAsync(primeira.Id, ResultadoDoAcesso.Impedido);
+        await ConferirRegistroDoPedidoAsync((primeira.Id, ResultadoDoAcesso.Impedido), (segunda.Id, ResultadoDoAcesso.Negado));
+    }
+
+    [Fact(DisplayName = "a recusa devolvida não muda quando a ordem das recusas se inverte, e as duas são registradas")]
+    public async Task ExigirEmAlgumaBanca_NegadaNaPrimeiraEImpedidaNaSegunda_ImpedidoERegistraAsDuas()
+    {
+        VigenteComDuasBancas(out BancaRequerida primeira, out BancaRequerida segunda);
+        Responder(ResultadoDoAcesso.Negado, primeira.Id);
+        Responder(ResultadoDoAcesso.Impedido, segunda.Id);
+
+        (await ExigirEmAlgumaBanca()).Should().Be(ResultadoDoAcesso.Impedido);
+
+        await ConferirRegistroDoPedidoAsync((primeira.Id, ResultadoDoAcesso.Negado), (segunda.Id, ResultadoDoAcesso.Impedido));
     }
 
     [Fact(DisplayName = "a identidade incompleta chega a quem decide a resposta, sem avaliar as outras bancas")]
@@ -249,7 +264,7 @@ public sealed class ResolvedorDoAtoDaBancaDoInepTests
 
         (await ExigirEmAlgumaBanca()).Should().Be(ResultadoDoAcesso.Permitido);
 
-        await ConferirUmUnicoRegistroDoPedidoAsync(segunda.Id, ResultadoDoAcesso.Permitido);
+        await ConferirRegistroDoPedidoAsync((segunda.Id, ResultadoDoAcesso.Permitido));
     }
 
     [Fact(DisplayName = "o registro do pedido que não foi gravado interrompe a requisição, como no pedido sobre um só recurso")]

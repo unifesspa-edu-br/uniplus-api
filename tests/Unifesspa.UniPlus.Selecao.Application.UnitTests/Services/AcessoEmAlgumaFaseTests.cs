@@ -29,21 +29,21 @@ public sealed class AcessoEmAlgumaFaseTests
 
         (await ExigirAsync()).Should().Be(ResultadoDoAcesso.Permitido);
 
-        await ConferirUmRegistroAsync(_daCga, ResultadoDoAcesso.Permitido);
+        await ConferirRegistrosAsync((_daCga, ResultadoDoAcesso.Permitido));
     }
 
-    [Theory(DisplayName = "Sem fase que permita, vale a recusa mais específica, e só ela é registrada")]
-    [InlineData(ResultadoDoAcesso.Negado)]
-    [InlineData(ResultadoDoAcesso.Impedido)]
-    public async Task Exigir_SemFaseQuePermita_RegistraARecusaDevolvida(ResultadoDoAcesso naPrimeira)
+    [Theory(DisplayName = "Sem fase que permita, vale a recusa mais específica, e a recusa de cada fase é registrada em uma só chamada")]
+    [InlineData(ResultadoDoAcesso.Negado, ResultadoDoAcesso.Impedido)]
+    [InlineData(ResultadoDoAcesso.Impedido, ResultadoDoAcesso.Negado)]
+    public async Task Exigir_SemFaseQuePermita_RegistraAsDuasRecusas(ResultadoDoAcesso naPrimeira, ResultadoDoAcesso naSegunda)
     {
         _cenario.Publicar(new(_doCeps, _daCga));
         Responder(_doCeps, naPrimeira);
-        Responder(_daCga, ResultadoDoAcesso.Negado);
+        Responder(_daCga, naSegunda);
 
-        (await ExigirAsync()).Should().Be(naPrimeira);
+        (await ExigirAsync()).Should().Be(ResultadoDoAcesso.Impedido);
 
-        await ConferirUmRegistroAsync(_doCeps, naPrimeira);
+        await ConferirRegistrosAsync((_doCeps, naPrimeira), (_daCga, naSegunda));
     }
 
     [Fact(DisplayName = "A identidade incompleta encerra a decisão na primeira fase")]
@@ -89,10 +89,15 @@ public sealed class AcessoEmAlgumaFaseTests
     private bool EhDaFase(ResourceContext? recurso, FaseCronograma fase) =>
         recurso?.ResourceId == fase.Id && recurso.UnidadeProprietariaId == fase.UnidadeResponsavel!.OrigemId && recurso.ProcessoId == _cenario.ProcessoId;
 
-    private Task ConferirUmRegistroAsync(FaseCronograma fase, ResultadoDoAcesso resultado) => _cenario.Verificador.Received(1).RegistrarDesfechoAsync(
-        Arg.Is<IReadOnlyCollection<DecisaoDeAcesso>>(decisoes => decisoes.Count == 1 && decisoes.Single().Resultado == resultado
-            && EhDaFase(Recurso(decisoes.Single()), fase)),
-        IntencaoDoRegistro.Pedido, Arg.Any<CancellationToken>());
+    private async Task ConferirRegistrosAsync(params (FaseCronograma Fase, ResultadoDoAcesso Resultado)[] esperados)
+    {
+        await _cenario.Verificador.Received(1).RegistrarDesfechoAsync(
+            Arg.Is<IReadOnlyCollection<DecisaoDeAcesso>>(decisoes => decisoes.Count == esperados.Length
+                && decisoes.Zip(esperados).All(par => par.First.Resultado == par.Second.Resultado
+                    && EhDaFase(Recurso(par.First), par.Second.Fase))),
+            IntencaoDoRegistro.Pedido, Arg.Any<CancellationToken>());
+        await _cenario.Verificador.ReceivedWithAnyArgs(1).RegistrarDesfechoAsync(default!, default, default);
+    }
 
     private static ResourceContext? Recurso(DecisaoDeAcesso decisao) => decisao switch
     {

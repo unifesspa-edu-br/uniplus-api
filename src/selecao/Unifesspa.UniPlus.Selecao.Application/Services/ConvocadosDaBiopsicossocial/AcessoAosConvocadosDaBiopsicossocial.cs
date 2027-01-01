@@ -41,15 +41,14 @@ public sealed class AcessoAosConvocadosDaBiopsicossocial(
     }
 
     /// <summary>
-    /// Decide de novo no momento da leitura: a designação pode ter terminado depois da primeira decisão. Só a recusa é registrada aqui.
+    /// Decide de novo no momento da leitura: a designação pode ter terminado depois da primeira decisão. A recusa é registrada aqui,
+    /// uma vez para cada banca avaliada; a permitida não.
     /// </summary>
     internal async Task<Result<DecisaoPermitida>> DecidirAsync(Guid processoId, CancellationToken cancellationToken)
     {
-        DecisaoDeAcesso? decisao = await ExigenciaDeAlgumaAlternativa.DecisaoDeterminanteAsync(verificador, processoId,
+        DecisaoDeAcesso? decisao = await ExigenciaDeAlgumaAlternativa.DecidirRegistrandoAsRecusasAsync(verificador, processoId,
             await AlternativasAsync(processoId, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
         if (decisao is DecisaoPermitida permitida) return Result<DecisaoPermitida>.Success(permitida);
-        if (decisao is not null)
-            await verificador.RegistrarDesfechoAsync([decisao], IntencaoDoRegistro.Pedido, cancellationToken).ConfigureAwait(false);
         return Result<DecisaoPermitida>.Failure(
             AcessoAoProcesso.RecusaOuNaoEncontrado(decisao?.Resultado ?? ResultadoDoAcesso.Negado, AcessoAoProcesso.NaoEncontrado()));
     }

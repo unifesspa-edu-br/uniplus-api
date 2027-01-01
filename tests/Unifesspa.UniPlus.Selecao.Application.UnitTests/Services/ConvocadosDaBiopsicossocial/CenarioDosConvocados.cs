@@ -81,6 +81,9 @@ internal sealed class CenarioDosConvocados
     internal Task<ResultadoDoAcesso> ExigirAsync(Guid? processoId = null) =>
         Autorizacao().ExigirAsync(Verificador, processoId ?? Dados.ProcessoId, CancellationToken.None);
 
+    internal Task<Result<DecisaoPermitida>> DecidirAsync(Guid? processoId = null) =>
+        Autorizacao().DecidirAsync(processoId ?? Dados.ProcessoId, CancellationToken.None);
+
     /// <summary>A chamada que a primeira decisão liberou, sem deixar registro de que passou por ela.</summary>
     internal async Task<ChamadaDaBiopsicossocial> ChamadaLiberadaAsync() =>
         (await Chamadas().ObterAsync(Dados.ProcessoId, Dados.ChamadaAtual.ChamadaId, CancellationToken.None))!;

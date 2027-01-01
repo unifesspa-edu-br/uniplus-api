@@ -48,10 +48,10 @@ public sealed class ResolvedorDoAtoDaBancaDoInep(ConfiguracaoVigenteDoProcesso v
 
     /// <summary>
     /// O desfecho do pedido que exige a permissão em ao menos uma das bancas do processo que consultam o INEP, para a rota que não
-    /// aponta edição nem banca, com o registro de acesso do pedido: a banca que permitiu, ou a que deu a recusa devolvida. O
-    /// processo que não existe, sem versão vigente ou sem banca elegível é negado, sem registro, porque não há recurso a nomear; a
-    /// falha real de leitura da configuração vigente interrompe a requisição como erro do sistema. A decisão sobre cada dado
-    /// entregue continua sendo de quem o entrega, pelo ato da edição.
+    /// aponta edição nem banca, com o registro de acesso do pedido: a banca que permitiu ou, sem nenhuma que permita, a recusa de cada
+    /// banca avaliada. O processo que não existe, sem versão vigente ou sem banca elegível é negado, sem registro, porque não há
+    /// recurso a nomear; a falha real de leitura da configuração vigente interrompe a requisição como erro do sistema. A decisão sobre
+    /// cada dado entregue continua sendo de quem o entrega, pelo ato da edição.
     /// </summary>
     /// <exception cref="InvalidOperationException">A configuração vigente existe e não pôde ser lida.</exception>
     /// <exception cref="RegistroDeAcessoNaoGravadoException">O registro exigido não foi gravado.</exception>

@@ -9,15 +9,17 @@ internal sealed record AlternativaDeAcesso(AtoAutorizadoDaBanca Ato, PermissaoSe
 
 /// <summary>
 /// Decide o pedido que se satisfaz com qualquer uma das alternativas. A exigência registra o desfecho, como o pedido sobre um só recurso: a
-/// decisão que permitiu o pedido, ou, sem nenhuma que permita, a que deu a recusa devolvida à pessoa. O registro nomeia a banca e a
-/// permissão dessa decisão e nada do que a resposta vai entregar. A pergunta sobre o que a pessoa pode não registra nada.
-/// Quem registra junto com o que vai entregar pede só a decisão determinante.
+/// decisão que permitiu o pedido, ou, sem nenhuma que permita, a recusa de cada alternativa avaliada. O registro nomeia a banca e a
+/// permissão de cada decisão e nada do que a resposta vai entregar. A pergunta sobre o que a pessoa pode não registra nada.
+/// Quem registra junto com o que vai entregar decide por <see cref="DecidirRegistrandoAsRecusasAsync"/>, que já registra as
+/// recusas, e registra só a permitida.
 /// </summary>
 internal static class ExigenciaDeAlgumaAlternativa
 {
     /// <summary>
     /// O desfecho do pedido, já registrado. A pessoa sem identidade completa não tem decisão a registrar; a alternativa que não
     /// monta o recurso é negada sem decisão, e sem nenhuma alternativa o pedido é negado sem registro, pois não há recurso a nomear.
+    /// Sem alternativa que permita, registra cada negativa em uma só chamada; com uma que permita, registra só essa.
     /// </summary>
     /// <exception cref="RegistroDeAcessoNaoGravadoException">O registro exigido não foi gravado.</exception>
     internal static Task<ResultadoDoAcesso> ExigirAsync(IVerificadorDeAcesso verificador, Guid processoId,
@@ -28,12 +30,17 @@ internal static class ExigenciaDeAlgumaAlternativa
         return ExigenciaEmAlgumRecurso.ExigirAsync(verificador, ComRecurso(alternativas, processoId), cancellationToken);
     }
 
-    /// <summary>Registra a decisão que permite ou cada negativa das alternativas avaliadas.</summary>
-    internal static Task<ResultadoDoAcesso> ExigirComTodasAsNegativasAsync(IVerificadorDeAcesso verificador, Guid processoId,
+    /// <summary>
+    /// A decisão que determina o pedido, com a recusa registrada: sem nenhuma que permita, registra cada negativa em uma só
+    /// chamada; a permitida e a sem sujeito não são registradas aqui. A alternativa que não monta o recurso é ignorada, e é nula
+    /// sem alternativa que monte o recurso.
+    /// </summary>
+    /// <exception cref="RegistroDeAcessoNaoGravadoException">O registro exigido não foi gravado.</exception>
+    internal static Task<DecisaoDeAcesso?> DecidirRegistrandoAsRecusasAsync(IVerificadorDeAcesso verificador, Guid processoId,
         IReadOnlyList<AlternativaDeAcesso> alternativas, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(alternativas);
-        return ExigenciaEmAlgumRecurso.ExigirComTodasAsNegativasAsync(verificador, ComRecurso(alternativas, processoId), cancellationToken);
+        return ExigenciaEmAlgumRecurso.DecidirRegistrandoAsRecusasAsync(verificador, ComRecurso(alternativas, processoId), cancellationToken);
     }
 
     /// <summary>
@@ -59,15 +66,6 @@ internal static class ExigenciaDeAlgumaAlternativa
 
         return recusa;
     }
-
-    /// <summary>
-    /// A decisão que determina o pedido, sem registrá-la: quem chama registra o desfecho antes de entregar qualquer dado. A permitida e a sem
-    /// sujeito encerram a busca; sem elas vale a recusa mais específica, e a negada simples só fica enquanto nenhuma alternativa der
-    /// impedimento ou aceite pendente. É nula sem alternativa ou quando nenhuma monta o recurso, e então o pedido é negado.
-    /// </summary>
-    internal static Task<DecisaoDeAcesso?> DecisaoDeterminanteAsync(IVerificadorDeAcesso verificador, Guid processoId,
-        IReadOnlyList<AlternativaDeAcesso> alternativas, CancellationToken cancellationToken) =>
-        ExigenciaEmAlgumRecurso.DecisaoDeterminanteAsync(verificador, ComRecurso(alternativas, processoId), cancellationToken);
 
     // Sob demanda: cada recurso é montado só quando vai ser avaliado.
     private static IEnumerable<(PermissionRequirement Requisito, ResourceContext Recurso)> ComRecurso(
