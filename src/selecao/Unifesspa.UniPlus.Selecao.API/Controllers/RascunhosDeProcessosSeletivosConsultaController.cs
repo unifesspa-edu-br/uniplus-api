@@ -171,7 +171,10 @@ public sealed class RascunhosDeProcessosSeletivosConsultaController(
         return ComRevisaoDoRascunho(resultado);
     }
 
-    /// <summary>Lista as pessoas elegíveis para assinar por uma fase do rascunho.</summary>
+    /// <summary>
+    /// Lista as pessoas elegíveis para assinar por uma fase do rascunho. Quem consulta fica registrado antes de a
+    /// lista ser entregue; sem o registro, nenhum nome é entregue.
+    /// </summary>
     [HttpGet("{id:guid}/fases/{chave}/assinantes-elegiveis")]
     [EndpointName("ListarAssinantesElegiveisDoRascunho")]
     [ExigePermissaoNoProcesso(PermissaoSelecao.ProcessosConfigurar)]
@@ -180,6 +183,7 @@ public sealed class RascunhosDeProcessosSeletivosConsultaController(
     [ProducesResponseType(typeof(IEnumerable<AssinanteElegivelDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable, Description = "Não foi possível registrar a consulta agora. Tente de novo em alguns minutos.")]
     public async Task<IActionResult> ListarAssinantesElegiveis(Guid id, string chave, CancellationToken cancellationToken)
     {
         Result<IReadOnlyList<AssinanteElegivelDto>> resultado = await queryBus
