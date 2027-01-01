@@ -22,16 +22,27 @@ public static class ConferenciaDosAssinantesDeItemExecutado
                 Identificadores: [item.Identificador]))];
     }
 
-    private static IEnumerable<(string Ponteiro, string Ato, IdentificadorDoItem Identificador)> ItensPublicados(MudancaNosAssinantesDaFase mudanca, AndamentoDasFases andamento)
+    internal static bool FaseTemItemPublicado(string chaveDaFase, AndamentoDasFases andamento)
     {
-        FaseCronograma? fase = andamento.FasesDaBase.FirstOrDefault(fase => fase.Chave.Valor == mudanca.ChaveDaFase);
-        if (fase is null) return [];
+        ArgumentNullException.ThrowIfNull(andamento);
+        return FaseDa(chaveDaFase, andamento) is FaseCronograma fase && ItensPublicadosDaFase(fase, andamento).Any();
+    }
+
+    private static FaseCronograma? FaseDa(string chaveDaFase, AndamentoDasFases andamento) =>
+        andamento.FasesDaBase.FirstOrDefault(fase => fase.Chave.Valor == chaveDaFase);
+
+    private static IEnumerable<IdentidadeDoItemDoEdital> ItensPublicadosDaFase(FaseCronograma fase, AndamentoDasFases andamento)
+    {
         IEnumerable<IdentidadeDoItemDoEdital> itensDaFase = OrdemDaConfiguracao.ProdutosDaFase(fase.Produtos)
             .Select(produto => IdentidadeDoItemDoEdital.DaFase(fase, produto));
         IEnumerable<IdentidadeDoItemDoEdital> itensDasEtapas = andamento.EtapasDaBase
             .Where(etapa => andamento.FasesDaBase.FaseDaEtapa(etapa) == fase)
             .SelectMany(etapa => OrdemDaConfiguracao.ProdutosDaEtapa(etapa.Produtos).Select(produto => IdentidadeDoItemDoEdital.DaEtapa(etapa, produto)));
-        return itensDaFase.Concat(itensDasEtapas).Where(andamento.Dados.ItensPublicados.Contains)
-            .Select(item => (mudanca.Ponteiro, item.AtoCodigo, IdentificacaoDosItensDaCausa.IdentificadorDaFase(fase)));
+        return itensDaFase.Concat(itensDasEtapas).Where(andamento.Dados.ItensPublicados.Contains);
     }
+
+    private static IEnumerable<(string Ponteiro, string Ato, IdentificadorDoItem Identificador)> ItensPublicados(MudancaNosAssinantesDaFase mudanca, AndamentoDasFases andamento) =>
+        FaseDa(mudanca.ChaveDaFase, andamento) is FaseCronograma fase
+            ? ItensPublicadosDaFase(fase, andamento).Select(item => (mudanca.Ponteiro, item.AtoCodigo, IdentificacaoDosItensDaCausa.IdentificadorDaFase(fase)))
+            : [];
 }
