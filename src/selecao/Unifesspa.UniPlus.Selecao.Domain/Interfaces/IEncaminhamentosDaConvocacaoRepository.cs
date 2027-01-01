@@ -6,6 +6,10 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// <summary>As convocações que foram às bancas e a avaliação de cada uma.</summary>
 public interface IEncaminhamentosDaConvocacaoRepository
 {
+    /// <summary>O primeiro comprovante de cada formulário das convocações informadas.</summary>
+    Task<IReadOnlyList<PrimeiroEnvioDaConvocacao>> ListarPrimeirosEnviosAsync(
+        IReadOnlyCollection<Guid> convocacoes, CancellationToken cancellationToken);
+
     /// <summary>Inclui o encaminhamento e a avaliação dele na transação atual, sem confirmá-la.</summary>
     void Adicionar(EncaminhamentoDaConvocacao encaminhamento, AvaliacaoDaConvocacao avaliacao);
 
