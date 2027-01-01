@@ -96,7 +96,7 @@ public sealed class QuantidadesDoProcessoPublicadoTests
     {
         Dictionary<string, DadoCandidatoView> porCodigo = catalogo.ToDictionary(static f => f.Codigo, StringComparer.Ordinal);
         Result<IReadOnlyDictionary<string, MetadadoDadoCongelado>?> metadados = ConferenciaDosDadosAoCongelar.Conferir(
-            processo, porCodigo, CadastrosDeTeste.Para(processo).ComCatalogoDosDados(CatalogoDosDadosCitadosDoVivo.De(catalogo)), NenhumDado);
+            processo, processo.Declaracao(), porCodigo, CadastrosDeTeste.Para(processo).ComCatalogoDosDados(CatalogoDosDadosCitadosDoVivo.De(catalogo)), NenhumDado);
         metadados.IsSuccess.Should().BeTrue(metadados.Error?.Message);
 
         EnvelopeReidratado envelope = new(

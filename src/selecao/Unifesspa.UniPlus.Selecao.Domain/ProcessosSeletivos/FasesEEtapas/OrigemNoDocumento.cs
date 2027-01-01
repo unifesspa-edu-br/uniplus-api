@@ -23,7 +23,7 @@ public sealed record OrigemNoDocumento
 
     private readonly IReadOnlyDictionary<object, int> _posicoesDasPartes;
 
-    private readonly IReadOnlySet<string> _chavesCitadasPorRegra;
+    private readonly IReadOnlyDictionary<string, string?> _gruposDeRepeticaoPorChave;
 
     private readonly int _exigenciasDeixadasDeForaSemCausaPropria;
 
@@ -40,7 +40,7 @@ public sealed record OrigemNoDocumento
         IReadOnlyList<ParteRecusada> partesRecusadas,
         IReadOnlyList<ProcedimentosInformadosNoLugar> procedimentosInformados,
         IReadOnlyDictionary<object, int>? posicoesDasPartes = null,
-        IReadOnlySet<string>? chavesCitadasPorRegra = null,
+        IReadOnlyDictionary<string, string?>? gruposDeRepeticaoPorChave = null,
         int exigenciasDeixadasDeForaSemCausaPropria = 0)
     {
         ArgumentNullException.ThrowIfNull(posicoesDeOrigem);
@@ -50,7 +50,7 @@ public sealed record OrigemNoDocumento
         PartesRecusadas = partesRecusadas;
         _procedimentosInformados = procedimentosInformados;
         _posicoesDasPartes = posicoesDasPartes ?? new Dictionary<object, int>(ReferenceEqualityComparer.Instance);
-        _chavesCitadasPorRegra = chavesCitadasPorRegra ?? new HashSet<string>(StringComparer.Ordinal);
+        _gruposDeRepeticaoPorChave = gruposDeRepeticaoPorChave ?? new Dictionary<string, string?>(StringComparer.Ordinal);
         _exigenciasDeixadasDeForaSemCausaPropria = exigenciasDeixadasDeForaSemCausaPropria;
     }
 
@@ -81,7 +81,7 @@ public sealed record OrigemNoDocumento
             listas[nome] = posicoes;
         }
 
-        return new(listas, PartesRecusadas, _procedimentosInformados, _posicoesDasPartes, _chavesCitadasPorRegra, _exigenciasDeixadasDeForaSemCausaPropria);
+        return new(listas, PartesRecusadas, _procedimentosInformados, _posicoesDasPartes, _gruposDeRepeticaoPorChave, _exigenciasDeixadasDeForaSemCausaPropria);
     }
 
     private static bool DaColetaDoFormulario(string lista) =>
@@ -119,13 +119,13 @@ public sealed record OrigemNoDocumento
 
         ParteRecusada parte = new(campo, null, 0, new FieldError(PonteiroNoDocumento.Converter(campo, Identidade), causa));
 
-        return new(_posicoesDeOrigem, [.. PartesRecusadas, parte], _procedimentosInformados, _posicoesDasPartes, _chavesCitadasPorRegra, _exigenciasDeixadasDeForaSemCausaPropria);
+        return new(_posicoesDeOrigem, [.. PartesRecusadas, parte], _procedimentosInformados, _posicoesDasPartes, _gruposDeRepeticaoPorChave, _exigenciasDeixadasDeForaSemCausaPropria);
     }
 
     /// <summary>Acrescenta uma recusa de campo de etapa lida durante a retificação.</summary>
     public OrigemNoDocumento ComCondicaoDaEtapaRecusada(int posicaoCanonica, int posicaoNoDocumento, string chave, FieldError causa) =>
         new(_posicoesDeOrigem, [.. PartesRecusadas, new ParteRecusada($"etapas[{posicaoCanonica}].condicaoDoPublico", chave, posicaoNoDocumento, causa)],
-            _procedimentosInformados, _posicoesDasPartes, _chavesCitadasPorRegra, _exigenciasDeixadasDeForaSemCausaPropria);
+            _procedimentosInformados, _posicoesDasPartes, _gruposDeRepeticaoPorChave, _exigenciasDeixadasDeForaSemCausaPropria);
 
     /// <summary>Se a leitura recusou alguma parte no caminho dado: a lista (<c>fases</c>) ou o campo (<c>fases[1].unidadeResponsavel</c>).</summary>
     public bool TemParteRecusadaEm(string caminho) =>
@@ -179,17 +179,23 @@ public sealed record OrigemNoDocumento
 
     internal OrigemNoDocumento ComRecusasNaOrdemDeOrigem() =>
         new(_posicoesDeOrigem, [.. PartesRecusadas.OrderBy(static parte => parte.PosicaoDeOrigem)], _procedimentosInformados,
-            _posicoesDasPartes, _chavesCitadasPorRegra, _exigenciasDeixadasDeForaSemCausaPropria);
+            _posicoesDasPartes, _gruposDeRepeticaoPorChave, _exigenciasDeixadasDeForaSemCausaPropria);
 
-    /// <summary>A origem das chaves citadas e das exigências deixadas de fora pela leitura.</summary>
-    internal static OrigemNoDocumento DaLeituraDasExigencias(IEnumerable<string> chavesCitadasPorRegra, int exigenciasDeixadasDeForaSemCausaPropria) =>
-        new(new Dictionary<string, IReadOnlyList<int>>(StringComparer.Ordinal), [], [], null, chavesCitadasPorRegra.ToHashSet(StringComparer.Ordinal), exigenciasDeixadasDeForaSemCausaPropria);
+    /// <summary>A origem das chaves citadas e das exigências deixadas de fora pela leitura, com o grupo de repetição que as regras enviadas declaram para cada chave.</summary>
+    internal static OrigemNoDocumento DaLeituraDasExigencias(IReadOnlyDictionary<string, string?> gruposDeRepeticaoPorChave, int exigenciasDeixadasDeForaSemCausaPropria) =>
+        new(new Dictionary<string, IReadOnlyList<int>>(StringComparer.Ordinal), [], [], null, gruposDeRepeticaoPorChave, exigenciasDeixadasDeForaSemCausaPropria);
 
     /// <summary>Se a leitura deixou de fora exigência sem recusa própria: a fase ou a etapa que ela cita já foi recusada.</summary>
     internal bool LeituraDeixouExigenciaDeFora => _exigenciasDeixadasDeForaSemCausaPropria > 0;
 
     /// <summary>Se alguma regra enviada cita a chave dada.</summary>
-    public bool AlgumaRegraEnviadaCita(string chave) => _chavesCitadasPorRegra.Contains(chave);
+    public bool AlgumaRegraEnviadaCita(string chave) => _gruposDeRepeticaoPorChave.ContainsKey(chave);
+
+    /// <summary>
+    /// O grupo de repetição que as regras enviadas declaram para a chave citada, pelo caminho da regra até a que a contém;
+    /// nulo quando a cadeia não declara grupo. A chave fora do mapa é a que nenhuma regra enviada cita.
+    /// </summary>
+    public string? GrupoDeRepeticaoDaChaveEnviada(string chave) => _gruposDeRepeticaoPorChave.GetValueOrDefault(chave);
 
     /// <summary>A origem que só leva os procedimentos de recurso informados, na ordem do documento.</summary>
     internal static OrigemNoDocumento DosProcedimentosInformados(IReadOnlyList<ProcedimentosInformadosNoLugar> procedimentos) =>
@@ -214,7 +220,7 @@ public sealed record OrigemNoDocumento
             [.. blocos.SelectMany(static bloco => bloco.PartesRecusadas)],
             [.. blocos.SelectMany(static bloco => bloco._procedimentosInformados)],
             blocos.SelectMany(static bloco => bloco._posicoesDasPartes).ToDictionary(static parte => parte.Key, static parte => parte.Value, ReferenceEqualityComparer.Instance),
-            blocos.SelectMany(static bloco => bloco._chavesCitadasPorRegra).ToHashSet(StringComparer.Ordinal),
+            blocos.SelectMany(static bloco => bloco._gruposDeRepeticaoPorChave).DistinctBy(static par => par.Key).ToDictionary(static par => par.Key, static par => par.Value, StringComparer.Ordinal),
             blocos.Sum(static bloco => bloco._exigenciasDeixadasDeForaSemCausaPropria));
     }
 

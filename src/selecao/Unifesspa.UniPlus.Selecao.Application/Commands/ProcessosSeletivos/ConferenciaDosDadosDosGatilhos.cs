@@ -1,7 +1,5 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 
-using Domain.Entities;
-
 using Kernel.Results;
 
 using Unifesspa.UniPlus.Configuracao.Contracts;
@@ -21,13 +19,12 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 internal static class ConferenciaDosDadosDosGatilhos
 {
     public static IReadOnlyList<FieldError> Conferir(
-        ProcessoSeletivo processo, IReadOnlyDictionary<string, DadoCandidatoView> catalogo, CadastrosDaConfiguracao cadastros, IReadOnlySet<string> semConferir)
+        ConfiguracaoDeclarada declaracao, IReadOnlyDictionary<string, DadoCandidatoView> catalogo, CadastrosDaConfiguracao cadastros, IReadOnlySet<string> semConferir)
     {
-        ArgumentNullException.ThrowIfNull(processo);
+        ArgumentNullException.ThrowIfNull(declaracao);
         ArgumentNullException.ThrowIfNull(catalogo);
         ArgumentNullException.ThrowIfNull(cadastros);
 
-        ConfiguracaoDeclarada declaracao = processo.Declaracao();
         ConhecimentoDosDados conhecimento = ConhecimentoDosDados.Da(declaracao, cadastros);
 
         return

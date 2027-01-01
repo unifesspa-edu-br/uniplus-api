@@ -32,10 +32,35 @@ public sealed record ExigenciasLidas(ExigenciasDeclaradas Exigencias, OrigemNoDo
 
         OrigemNoDocumento origem = OrigemNoDocumento.Reunir([
             OrigemNoDocumento.DaLeituraDasExigencias(
-                bloco.RegrasDeComprovacao.SelectMany(static regra => regra.ChavesCitadas()), documentos.DeixadasDeForaSemCausaPropria),
+                GruposDeRepeticaoEnviados(bloco.RegrasDeComprovacao), documentos.DeixadasDeForaSemCausaPropria),
             OrigemNoDocumento.SoComPartesRecusadas([.. documentos.Recusadas, .. arvore.Recusadas]),
             .. ListasDasExigencias.Origens(documentos, arvore.Raizes)]);
 
         return new(new([.. documentos.Adotados.Select(static adotado => adotado.Documento)], arvore.Regras), origem);
+    }
+
+    // A regra cortada por documento recusado leva o grupo de repetição embora das regras adotadas; a origem guarda o que as
+    // regras enviadas declaram para cada chave citada, para a conferência não acusar quem de fato se repete pelo grupo.
+    private static Dictionary<string, string?> GruposDeRepeticaoEnviados(IReadOnlyList<RegraDeComprovacaoNoDocumento> regras)
+    {
+        Dictionary<string, string?> porChave = new(StringComparer.Ordinal);
+        foreach (RegraDeComprovacaoNoDocumento regra in regras)
+        {
+            LerRegra(regra, null, porChave);
+        }
+        return porChave;
+    }
+
+    private static void LerRegra(RegraDeComprovacaoNoDocumento regra, string? grupoDaRegraQueContem, Dictionary<string, string?> porChave)
+    {
+        string? grupo = regra.GrupoDoFormularioParaRepeticao ?? grupoDaRegraQueContem;
+        if (regra.ExigenciaChave is { } chave)
+        {
+            porChave.TryAdd(chave, grupo);
+        }
+        foreach (RegraDeComprovacaoNoDocumento item in regra.Itens)
+        {
+            LerRegra(item, grupo, porChave);
+        }
     }
 }
