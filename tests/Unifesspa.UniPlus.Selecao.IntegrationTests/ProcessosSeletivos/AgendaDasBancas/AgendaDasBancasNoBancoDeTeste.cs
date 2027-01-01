@@ -54,10 +54,14 @@ internal sealed class AgendaDasBancasNoBancoDeTeste(ProcessoSeletivoDbFixture fi
     }
 
     /// <summary>Põe na sessão, direto no banco, os links já cifrados que o teste informa.</summary>
+    /// <remarks>As salas ficam com o link informado, como no comando: por criar, o trabalho em segundo plano apagaria os links.</remarks>
     internal static Task<int> GravarLinksAsync(UniPlusDbContext contexto, Guid sessaoId, byte[] daEntrevista, byte[] daDiscussao) =>
         contexto.Database.ExecuteSqlAsync($"""
             UPDATE selecao.sessoes_da_banca
-            SET link_da_entrevista_cifrado = {daEntrevista}, link_da_discussao_cifrado = {daDiscussao}
+            SET link_da_entrevista_cifrado = {daEntrevista}, link_da_discussao_cifrado = {daDiscussao},
+                entrevista_situacao = CASE WHEN entrevista_situacao IS NULL THEN NULL ELSE 'LINK_INFORMADO' END,
+                discussao_situacao = CASE WHEN discussao_situacao IS NULL THEN NULL ELSE 'LINK_INFORMADO' END,
+                salas_revisao = salas_revisao + 1
             WHERE id = {sessaoId}
             """);
 
