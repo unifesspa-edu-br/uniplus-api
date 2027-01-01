@@ -69,6 +69,7 @@ public sealed class ParticipacaoNaTransacaoDosHandlersTests
         typeof(ObterAcessoAoArquivoDaAvaliacaoQuery),
         typeof(RevelarCpfDoCadastroQuery),
         typeof(ObterAcessoAoArquivoDoResultadoQuery),
+        typeof(ObterAcessoAoArquivoDaListaDaChamadaQuery),
         typeof(ObterAcessoDocumentoAPublicarQuery),
         typeof(ObterAcessoAoAssinadoDoResultadoQuery),
     ];

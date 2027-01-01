@@ -17,6 +17,7 @@ using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Commands.AtosDoProcesso;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
+using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.DocumentosDoResultado;
 using Unifesspa.UniPlus.Selecao.Application.Services.EncaminhamentoAsBancas;
@@ -112,7 +113,7 @@ internal sealed class CenarioDoResultadoDaChamada
 
     internal ConferenciaDoResultadoPreliminar Conferencia() => new(
         Localizacao(), Ciclos, Contagens(), ConferenciaDosImpedimentos(), Verificador, new RelogioFixo(Agora),
-        new ComplementoDaConferenciaDaChamada(Documentos, ConsultaLista()));
+        new ComplementoDaConferenciaDaChamada(Documentos, ConsultaLista(), new AcessoAosArquivosDoResultado(Verificador)));
 
     internal ConsultaDaListaDaChamada ConsultaLista() => new(
         new AcessoAPublicacaoDaChamada(new ItemDaChamada(Chamadas, Processos, Codecs, new RelogioFixo(Agora)),
@@ -149,6 +150,12 @@ internal sealed class CenarioDoResultadoDaChamada
 
     private static ResultadoDoAcesso ResultadoPara(UnidadeResponsavelSnapshot[] unidades, ResourceContext? recurso) =>
         unidades.Any(unidade => unidade.OrigemId == recurso!.UnidadeProprietariaId) ? ResultadoDoAcesso.Permitido : ResultadoDoAcesso.Negado;
+
+    /// <summary>Confere quantas vezes a permissão de dado sensível foi perguntada, na unidade do cenário, sobre aquele tipo de alvo.</summary>
+    internal Task<ResultadoDoAcesso> PerguntouPelosSensiveisAsync(string alvo, int vezes) => Verificador.Received(vezes).PodeAsync(
+        PermissaoSelecao.DadosSensiveisConsultar.Requisito,
+        Arg.Is<ResourceContext>(resource => resource.UnidadeProprietariaId == UnidadesDeTeste.Cga.OrigemId && resource.ResourceTipo == alvo),
+        Arg.Any<CancellationToken>());
 
     /// <summary>Publica uma versão do edital, a primeira ou a que retifica a anterior.</summary>
     internal VersaoConfiguracao Publicar(ConfiguracaoDaVersaoDeTeste declarada)

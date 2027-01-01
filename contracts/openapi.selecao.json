@@ -15702,6 +15702,147 @@
         ]
       }
     },
+    "/api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/chamadas/{chamadaId}/produtos/{produtoId}/resultado-preliminar/documentos-do-resultado/{documentoId}/arquivos/{arquivoId}/acesso": {
+      "get": {
+        "tags": [
+          "DocumentosDaListaDaChamada"
+        ],
+        "operationId": "ObterAcessoAoArquivoDaListaDaChamada",
+        "parameters": [
+          {
+            "name": "processoSeletivoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "faseId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "chamadaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "produtoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "documentoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "arquivoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Endere\u00E7o tempor\u00E1rio de leitura do arquivo, v\u00E1lido por poucos minutos.",
+            "content": {
+              "application/vnd.uniplus.acesso-documento-a-publicar.v1\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcessoDocumentoAPublicarDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "\u00C9 preciso entrar na conta para abrir o arquivo.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A conta est\u00E1 inscrita no processo e n\u00E3o pode atuar nele (uniplus.auth.impedido_por_inscricao_no_processo).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "A fase, a chamada, o produto, o documento ou o arquivo n\u00E3o existe, ou a conta n\u00E3o pode publicar os documentos da fase (uniplus.selecao.resultado_da_chamada.nao_encontrado) ou n\u00E3o tem as permiss\u00F5es de consultar os dados identificadores e os sens\u00EDveis na unidade da fase (uniplus.selecao.processo_seletivo.nao_encontrado).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "A vers\u00E3o pedida do formato da resposta n\u00E3o \u00E9 aceita.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "O documento n\u00E3o est\u00E1 pronto (uniplus.selecao.documento_do_resultado.documento_nao_gerado) ou o arquivo n\u00E3o est\u00E1 mais dispon\u00EDvel (uniplus.selecao.documento_do_resultado.arquivo_apagado).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "O acesso ou a leitura n\u00E3o p\u00F4de ser registrado (uniplus.autorizacao.registro_de_acesso.falha_ao_gravar), e o endere\u00E7o n\u00E3o foi entregue.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
     "/api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}/documentos/envios": {
       "post": {
         "tags": [
@@ -47865,6 +48006,10 @@
             "type": "boolean",
             "description": "Se a conta pode ver as an\u00E1lises de cada pessoa na unidade que conduz a fase."
           },
+          "contaPodeAbrirArquivos": {
+            "type": "boolean",
+            "description": "Se a conta pode abrir os arquivos da lista: exige publicar os documentos da fase e consultar os dados identificadores e os sens\u00EDveis na unidade da fase."
+          },
           "inicioDaFase": {
             "type": [
               "null",
@@ -57190,7 +57335,7 @@
           },
           "contaPodeAbrirArquivos": {
             "type": "boolean",
-            "description": "Se a conta pode abrir os arquivos: exige consultar os dados identificadores e os sens\u00EDveis na unidade da fase."
+            "description": "Se a conta pode abrir os arquivos: exige publicar os documentos da fase e consultar os dados identificadores e os sens\u00EDveis na unidade da fase."
           },
           "arquivos": {
             "type": "array",

@@ -21,6 +21,10 @@ public sealed record ConferenciaDoResultadoPreliminarDto(
     [property: Description("Se a conta pode ver as análises de cada pessoa na unidade que conduz a fase.")]
     bool ContaPodeVerPessoas)
 {
+    /// <summary>Se a conta pode abrir os arquivos da lista, com as três permissões que a abertura exige na unidade da fase.</summary>
+    [Description("Se a conta pode abrir os arquivos da lista: exige publicar os documentos da fase e consultar os dados identificadores e os sensíveis na unidade da fase.")]
+    public bool ContaPodeAbrirArquivos { get; init; }
+
     /// <summary>Início da fase no cronograma da versão vigente.</summary>
     [Description("Início da fase no cronograma da versão vigente; nulo quando não há data declarada.")]
     public DateTimeOffset? InicioDaFase { get; init; }
