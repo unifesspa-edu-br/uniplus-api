@@ -26,6 +26,7 @@ public sealed class ErrosDaSessaoDaBancaTests
     [InlineData(SessaoDaBancaErrorCodes.ParticipacaoMudou, 409, "uniplus.selecao.sessao_da_banca.participacao_mudou", "A participação da pessoa mudou")]
     [InlineData(SessaoDaBancaErrorCodes.ParticipanteIndisponivel, 422, "uniplus.selecao.sessao_da_banca.participante_indisponivel", "A pessoa não pode mudar de sessão agora")]
     [InlineData(SessaoDaBancaErrorCodes.AindaNaoComecou, 409, "uniplus.selecao.sessao_da_banca.ainda_nao_comecou", "A sessão ainda não começou")]
+    [InlineData(SessaoDaBancaErrorCodes.AlteradaPorOutraPessoa, 409, "uniplus.selecao.sessao_da_banca.alterada_por_outra_pessoa", "Uma das sessões foi alterada depois que você abriu a lista")]
     [InlineData(SessaoDaBancaErrorCodes.FaltaAntesDaTolerancia, 409, "uniplus.selecao.sessao_da_banca.falta_antes_da_tolerancia", "A tolerância de atraso ainda não terminou")]
     [InlineData(SessaoDaBancaErrorCodes.MotivoDaFaltaInvalido, 422, "uniplus.selecao.sessao_da_banca.motivo_da_falta_invalido", "Motivo da falta inválido")]
     [InlineData(SessaoDaBancaErrorCodes.PresencaSemAlteracao, 422, "uniplus.selecao.sessao_da_banca.presenca_sem_alteracao", "O registro da pessoa não mudou")]

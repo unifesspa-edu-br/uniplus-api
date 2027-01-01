@@ -13,14 +13,12 @@ internal sealed class ConferenciaDasPresencas
     private const string CampoDaJustificativa = "justificativaDaCorrecao";
     private readonly IReadOnlyList<RegistroNoPedido> _todos;
     private readonly IReadOnlyList<RegistroNoPedido> _aConferir;
-    private readonly bool _justificativaInformada;
     private readonly RecusasDaSessaoPorRegistro _daSessao;
 
-    private ConferenciaDasPresencas(IReadOnlyList<RegistroNoPedido> todos, bool justificativaInformada, RecusasDaSessaoPorRegistro daSessao)
+    private ConferenciaDasPresencas(IReadOnlyList<RegistroNoPedido> todos, RecusasDaSessaoPorRegistro daSessao)
     {
         _todos = todos;
         _aConferir = [.. todos.Where(static registro => !registro.Repetido)];
-        _justificativaInformada = justificativaInformada;
         _daSessao = daSessao;
     }
 
@@ -30,7 +28,7 @@ internal sealed class ConferenciaDasPresencas
         return new([.. pedidas.Registros.Select((pedida, posicao) => new RegistroNoPedido(posicao, pedida,
             lidas.Participacoes.FirstOrDefault(participacao => participacao.ParticipacaoId == pedida.ParticipacaoId),
             RecusaDoMotivo(pedida, lidas.MotivosDaFalta),
-            Repetido: pedida.ParticipacaoId is { } participacaoId && !vistas.Add(participacaoId)))], pedidas.JustificativaInformada, daSessao);
+            Repetido: pedida.ParticipacaoId is { } participacaoId && !vistas.Add(participacaoId)))], daSessao);
     }
 
     internal IEnumerable<FieldError> Recusas() =>
@@ -45,8 +43,13 @@ internal sealed class ConferenciaDasPresencas
            select new FieldError(registro.CampoDoMotivo, registro.DoMotivo!),
         .. from registro in _aConferir where registro.SemAlteracao
            select new FieldError(registro.Campo, SessaoDaBancaErrors.PresencaSemAlteracao()),
-        .. DaJustificativa(),
     ];
+
+    internal bool HaCorrecao => _aConferir.Any(static registro => registro.Corrige);
+
+    internal int Quantidade => _todos.Count;
+
+    internal bool TodosPrimeiros => _todos.All(static registro => registro.Primeiro);
 
     internal IReadOnlyList<PresencaConferida> Aceitas() => _todos.Count == 0
         ? throw new InvalidOperationException("O pedido sem recusa precisa ter registros.")
@@ -66,14 +69,15 @@ internal sealed class ConferenciaDasPresencas
         _aConferir.Where(static registro => registro.Falta).SelectMany(static registro => registro.DaAnaliseJaFeita());
 
     // A justificativa só sobra quando todos os registros são o primeiro da pessoa. Se algum ainda não pode ser comparado, não se sabe.
-    private IEnumerable<FieldError> DaJustificativa()
+    internal static IEnumerable<FieldError> DaJustificativa(IEnumerable<ConferenciaDasPresencas> conferencias, bool informada, bool pedidoInteiro = true)
     {
-        if (!_justificativaInformada && _aConferir.Any(static registro => registro.Corrige))
+        ConferenciaDasPresencas[] todas = [.. conferencias];
+        if (!informada && todas.Any(static conferencia => conferencia.HaCorrecao))
         {
             yield return new(CampoDaJustificativa, SessaoDaBancaErrors.CorrecaoSemJustificativa());
         }
 
-        if (_justificativaInformada && _todos.Count > 0 && _todos.All(static registro => registro.Primeiro))
+        if (informada && pedidoInteiro && todas.Any(static conferencia => conferencia.Quantidade > 0) && todas.All(static conferencia => conferencia.TodosPrimeiros))
         {
             yield return new(CampoDaJustificativa, SessaoDaBancaErrors.JustificativaSemCorrecao());
         }

@@ -291,12 +291,18 @@ public sealed class SessaoAgendada : EntityBase
         ArgumentNullException.ThrowIfNull(pedidas);
         ArgumentNullException.ThrowIfNull(lidas);
         DateTimeOffset instante = EmUtc(agora);
-        ConferenciaDasPresencas conferencia = ConferenciaDasPresencas.De(pedidas, lidas,
-            new(RecusaDoRegistroNovo(lidas.PrimeiroDia), RecusaDaFaltaNaTolerancia(lidas.ToleranciaDeAtrasoEmMinutos, instante)));
-        FieldError[] doMomento = [.. RecusasParaRegistrarPresenca(lidas.ResultadoPublicado, instante).Select(static recusa => new FieldError(null, recusa))];
-        return Concluir<PresencasConferidas>([.. doMomento, .. pedidas.Recusas], conferencia.Recusas(),
+        ConferenciaDasPresencas conferencia = PrepararConferencia(pedidas, lidas, instante);
+        return Concluir<PresencasConferidas>([.. RecusasDaPresenca(lidas, instante), .. pedidas.Recusas],
+            [.. conferencia.Recusas(), .. ConferenciaDasPresencas.DaJustificativa([conferencia], pedidas.JustificativaInformada)],
             () => new(this, conferencia.Aceitas(), instante));
     }
+
+    internal ConferenciaDasPresencas PrepararConferencia(PresencasPedidas pedidas, PresencasLidas lidas, DateTimeOffset instante) =>
+        ConferenciaDasPresencas.De(pedidas, lidas,
+            new(RecusaDoRegistroNovo(lidas.PrimeiroDia), RecusaDaFaltaNaTolerancia(lidas.ToleranciaDeAtrasoEmMinutos, instante)));
+
+    internal IEnumerable<FieldError> RecusasDaPresenca(PresencasLidas lidas, DateTimeOffset instante) =>
+        RecusasParaRegistrarPresenca(lidas.ResultadoPublicado, instante).Select(static recusa => new FieldError(null, recusa));
 
     /// <summary>Cria os registros conferidos. Não muda o número do aviso, porque a pessoa convocada não é avisada deles.</summary>
     /// <param name="conferidas">Os registros conferidos sobre esta sessão, sem outra mudança no meio.</param>

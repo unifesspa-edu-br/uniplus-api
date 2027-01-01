@@ -76,7 +76,7 @@ public sealed class AlterarSessaoDaBancaCommandHandlerTests
     {
         _ = cenario.Composicoes.TravarParaDecidirAsync(cenario.Banca.ProcessoSeletivoId, cenario.Banca.BancaId, Arg.Any<CancellationToken>());
         _ = cenario.Agenda.TravarSessoesAsync(Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Single() == sessao.Id), cenario.Banca.BancaId, Arg.Any<CancellationToken>());
-        _ = cenario.Agenda.ListarAvaliacoesDaSessaoAsync(sessao.Id, Arg.Any<CancellationToken>());
+        _ = cenario.Agenda.ListarAvaliacoesDaSessaoAsync(Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Single() == sessao.Id), Arg.Any<CancellationToken>());
         _ = cenario.Avaliacoes.TravarAsync(Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Count == 1), cenario.Banca.BancaId, Arg.Any<CancellationToken>());
     }
 

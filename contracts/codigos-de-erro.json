@@ -10872,6 +10872,11 @@
       "titulo": "A sessão ainda não começou"
     },
     {
+      "codigo": "uniplus.selecao.sessao_da_banca.alterada_por_outra_pessoa",
+      "status": 409,
+      "titulo": "Uma das sessões foi alterada depois que você abriu a lista"
+    },
+    {
       "codigo": "uniplus.selecao.sessao_da_banca.antes_do_dia_permitido",
       "status": 422,
       "titulo": "Sessão antes do dia permitido"

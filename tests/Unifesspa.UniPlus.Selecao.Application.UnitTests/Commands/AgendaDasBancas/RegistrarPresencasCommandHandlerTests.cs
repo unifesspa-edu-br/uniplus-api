@@ -232,7 +232,7 @@ public sealed class RegistrarPresencasCommandHandlerTests
         _ = Agenda.Processos.TravarParaLeituraAsync(Agenda.Banca.ProcessoSeletivoId, Arg.Any<CancellationToken>());
         _ = Agenda.Composicoes.TravarParaDecidirAsync(Agenda.Banca.ProcessoSeletivoId, Agenda.Banca.BancaId, Arg.Any<CancellationToken>());
         _ = Agenda.Agenda.TravarSessoesAsync(Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Single() == _sessao.Id), Agenda.Banca.BancaId, Arg.Any<CancellationToken>());
-        _ = Agenda.Agenda.ListarAvaliacoesDaSessaoAsync(_sessao.Id, Arg.Any<CancellationToken>());
+        _ = Agenda.Agenda.ListarAvaliacoesDaSessaoAsync(Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Single() == _sessao.Id), Arg.Any<CancellationToken>());
         _ = Agenda.Avaliacoes.TravarAsync(Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Count == 1), Agenda.Banca.BancaId, Arg.Any<CancellationToken>());
     }
 
