@@ -42,6 +42,15 @@ internal static class FaseDaRetificacaoDeTeste
             new PublicacoesDaFase(Produtos: produtos, RegraRecurso: null),
             bancasRequeridas: []).Value!;
 
+    /// <summary>A fase com a lista de assinantes dada, para comparar antes e agora na retificação.</summary>
+    internal static FaseCronograma FaseComAssinantes(
+        int ordem, string codigo, IReadOnlyList<string>? assinantes, params ProdutoDaFase[] produtos) =>
+        FaseCronograma.Criar(ChaveDe(codigo),
+            OrigensDoTipoDeFaseDeTeste.Da(Guid.CreateVersion7(), codigo, OrigemDataFase.NoEdital, agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: false),
+            new DecisoesDeCronogramaDaFase(ordem, Inicio: Instante.AddDays(ordem), Fim: Instante.AddDays(ordem + 5), UnidadeResponsavel: UnidadesDeTeste.Ceps),
+            new PublicacoesDaFase(Produtos: produtos, RegraRecurso: null),
+            [], assinantes).Value!;
+
     /// <summary>A fase de data definida na execução, que começa no instante dado e ainda não tem data final.</summary>
     internal static FaseCronograma SemDataFinal(int ordem, string codigo, DateTimeOffset inicio, bool coletaInscricao = false, bool coletaIsencao = false) =>
         FaseCronograma.Criar(ChaveDe(codigo),
