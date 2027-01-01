@@ -9264,7 +9264,7 @@
     {
       "codigo": "uniplus.selecao.processo_seletivo.condicao_atendimento_referenciada_por_exigencia_viva",
       "status": 422,
-      "titulo": "Existe condição de gatilho documental referenciando um código de condição de atendimento que deixaria de ser ofertado"
+      "titulo": "Existe condição citando uma condição de atendimento que deixaria de ser ofertada"
     },
     {
       "codigo": "uniplus.selecao.processo_seletivo.conflito_de_concorrencia",
@@ -9649,7 +9649,7 @@
     {
       "codigo": "uniplus.selecao.processo_seletivo.modalidade_referenciada_por_exigencia_viva",
       "status": 422,
-      "titulo": "Existe condição de gatilho documental referenciando um código de modalidade que deixaria de ser ofertado"
+      "titulo": "Existe condição citando uma modalidade que deixaria de ser ofertada"
     },
     {
       "codigo": "uniplus.selecao.processo_seletivo.motivo_retificacao_obrigatorio",

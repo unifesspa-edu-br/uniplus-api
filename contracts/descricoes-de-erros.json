@@ -30708,12 +30708,12 @@
       "codigo": "uniplus.selecao.processo_seletivo.condicao_atendimento_referenciada_por_exigencia_viva",
       "requisitos": [],
       "oQueAconteceu": [
-        "O novo conjunto de condições de atendimento enviado para o processo deixa de incluir\numa condição que uma exigência de documento ainda cita como gatilho. A condição de\natendimento é citada pelo código: se ela deixasse de ser ofertada, a exigência ficaria\napontando para uma opção que a pessoa candidata não pode mais escolher. A recusa sai\ncom **422** e o atendimento especializado anterior permanece como estava.",
+        "O novo conjunto de condições de atendimento enviado para o processo deixa de incluir\numa condição de atendimento que alguma condição da configuração ainda cita. A\ncondição de atendimento é citada pelo código: se ela deixasse de ser ofertada, a\ncondição que a cita ficaria apontando para uma opção que a pessoa candidata não\npode mais escolher. Entram nessa conferência as condições dos documentos\nexigidos, dos itens, grupos e páginas do formulário, das regras de derivação, dos\ncritérios de desempate por dado, dos termos exigidos, das conferências das\nbancas, do público das etapas e da homologação das inscrições. A recusa sai com\n**422** e o atendimento especializado anterior permanece como estava.",
         "A recusa só acontece se o código removido é de dado citado por uma condição viva. Trocar\nrótulo ou acrescentar condições não a aciona."
       ],
       "comoResolver": [
         "Escolha entre manter ou desfazer a dependência:",
-        "- mantenha, no novo conjunto, a condição de atendimento que a exigência cita; ou\n- ajuste ou remova a condição da exigência documental\n  (`PUT /api/selecao/processos-seletivos/{id}/documentos-exigidos`) antes de redefinir\n  o atendimento especializado.",
+        "- mantenha, no novo conjunto, a condição de atendimento citada; ou\n- ajuste ou remova a condição que cita esse código, em um dos lugares listados\n  acima, antes de redefinir o atendimento especializado.",
         "Depois repita a definição do atendimento especializado\n(`PUT /api/selecao/processos-seletivos/{id}/atendimento-especializado`). Para o mesmo\nproblema com os recursos de acessibilidade, veja o erro `uniplus.selecao.processo_seletivo.recurso_acessibilidade_referenciado_por_condicao_viva`."
       ],
       "ondeAparece": [
@@ -32011,7 +32011,7 @@
       "codigo": "uniplus.selecao.processo_seletivo.modalidade_referenciada_por_exigencia_viva",
       "requisitos": [],
       "oQueAconteceu": [
-        "Ao substituir a distribuição de vagas do processo, a nova distribuição deixa de\nofertar uma modalidade que ainda é citada por alguma condição da configuração.\nEntram nessa conferência as condições que decidem quando uma exigência\ndocumental se aplica, as regras dos itens do formulário, os grupos, as\nderivações de dados, os critérios de desempate por dado e os termos e seções\ncom exibição condicional.",
+        "Ao substituir a distribuição de vagas do processo, a nova distribuição deixa de\nofertar uma modalidade que ainda é citada por alguma condição da configuração.\nEntram nessa conferência as condições dos documentos exigidos, dos itens, grupos\ne páginas do formulário, das regras de derivação, dos critérios de desempate por\ndado, dos termos exigidos, das conferências das bancas, do público das etapas e\nda homologação das inscrições.",
         "O conjunto de modalidades ofertadas é o que resulta da nova distribuição,\nsomando as modalidades de todas as ofertas de curso. A condição que cita uma\nmodalidade fora desse conjunto ficaria sem sentido, e por isso a substituição é\nrecusada por inteiro: a distribuição anterior permanece como estava.",
         "A mensagem da resposta indica a modalidade citada como `código — nome`."
       ],
