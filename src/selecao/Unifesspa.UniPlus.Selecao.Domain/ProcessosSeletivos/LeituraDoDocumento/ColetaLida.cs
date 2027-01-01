@@ -26,9 +26,19 @@ public sealed record ColetaLida(ColetaDeclarada Coleta, OrigemNoDocumento Origem
 
         return new(
             Declarar(formularios, calculos, referencia.Valor, declaracoes.OpcoesDosDados),
-            OrigemNoDocumento.Reunir([OrigemNoDocumento.SoComPartesRecusadas(PartesRecusadas(formularios, calculos, referencia, declaracoes.OpcoesDosDados)), LeituraDasOpcoesDosDados.Origem(declaracoes.OpcoesDosDados), .. ListasDaColeta.Origens(formularios, calculos)]),
+            OrigemDaColeta(formularios, calculos, referencia, declaracoes.OpcoesDosDados),
             CodigosDoQueNaoFoiDeclarado(formularios, calculos));
     }
+
+    private static OrigemNoDocumento OrigemDaColeta(
+        FormularioLido[] formularios, CalculoLido[] calculos, ParteLida<ReferenciaTemporalDados> referencia, IReadOnlyList<OpcoesDoDadoNoDocumento> opcoes) =>
+        OrigemNoDocumento.Reunir(
+        [
+            OrigemNoDocumento.SoComPartesRecusadas(PartesRecusadas(formularios, calculos, referencia, opcoes)),
+            LeituraDasOpcoesDosDados.Origem(opcoes),
+            OrigemNoDocumento.DosGruposNaoAdotados(formularios.SelectMany(static formulario => formulario.CodigosDosGruposNaoDeclarados())),
+            .. ListasDaColeta.Origens(formularios, calculos),
+        ]);
 
     // Cada formulário adotado registra os códigos dos dados dele para o seguinte conferir a repetição, na ordem do documento.
     private static (FormularioLido[] Lidos, RepeticoesNaColeta Repeticoes) LerFormularios(IReadOnlyList<FormularioNoDocumento> formularios, ContextoDaLeituraDaColeta contexto)

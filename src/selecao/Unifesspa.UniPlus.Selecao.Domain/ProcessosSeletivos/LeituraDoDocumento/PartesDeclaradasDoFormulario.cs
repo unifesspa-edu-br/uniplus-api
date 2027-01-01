@@ -43,10 +43,15 @@ internal static class PartesDeclaradasDoFormulario
             .. formulario.Recusado ? new[] { formulario.Codigo } : Array.Empty<string?>(),
             .. formulario.Itens.Where(item => formulario.Recusado || item.Recusado).Select(static item => item.CodigoDoDado),
             .. dosCampos,
-            .. formulario.Grupos.Where(grupo => formulario.Recusado || grupo.Grupo is null).Select(static grupo => grupo.Codigo),
+            .. formulario.CodigosDosGruposNaoDeclarados(),
             .. formulario.Termos.Where(termo => formulario.Recusado || termo.Termo is null).Select(static termo => termo.Codigo),
         ];
 
         return codigos.Where(static codigo => !string.IsNullOrWhiteSpace(codigo)).Select(static codigo => codigo!);
     }
+
+    /// <summary>Os códigos dos grupos que o formulário não entrega: o formulário recusado inteiro, ou o grupo que a leitura não adotou.</summary>
+    internal static IEnumerable<string> CodigosDosGruposNaoDeclarados(this FormularioLido formulario) =>
+        formulario.Grupos.Where(grupo => formulario.Recusado || grupo.Grupo is null)
+            .Select(static grupo => grupo.Codigo?.Trim()).OfType<string>().Where(static codigo => codigo.Length > 0);
 }

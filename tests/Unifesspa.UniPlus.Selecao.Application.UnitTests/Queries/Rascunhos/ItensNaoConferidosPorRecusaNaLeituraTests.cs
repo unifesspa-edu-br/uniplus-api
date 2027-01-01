@@ -13,6 +13,7 @@ public sealed class ItensNaoConferidosPorRecusaNaLeituraTests
     private const string BaseLegal = "exigencias_base_legal_nao_resolvida";
     private const string Repeticao = "exigencia_repete_por_grupo_do_formulario";
     private const string Recusada = """{ "forma": "DOCUMENTO", "exigenciaChave": "inexistente" }""";
+    private const string GrupoComMinimoAcimaDoMaximo = """{ "codigo": "FAMILIA", "paginaCodigo": "DADOS", "ordem": 0, "rotulo": "Família", "minimo": 3, "maximo": 2, "incluiCandidato": false, "obrigatoriedade": { "tipo": "NUNCA" }, "subitens": [] }""";
     private readonly JulgamentoDoRascunhoDeTeste _julgador = new();
 
     [Theory]
@@ -42,6 +43,17 @@ public sealed class ItensNaoConferidosPorRecusaNaLeituraTests
         ResultadoDoJulgamento julgamento = await JulgarAsync($"{Recusada}, {repetida}");
         VerificarNaoConferido(julgamento, Repeticao);
         julgamento.Conferencia.Errors.Should().Contain(c => c.Field == "/documentosExigidos/regrasDeComprovacao/1/grupoDoFormularioParaRepeticao");
+    }
+
+    [Fact]
+    public async Task GrupoRecusado_ItemDaRepeticaoContinuaPendente()
+    {
+        const string repetida = """{ "forma": "DOCUMENTO", "exigenciaChave": "comprovante", "grupoDoFormularioParaRepeticao": "FAMILIA" }""";
+        _julgador.ConfigurarTipoDeDocumento();
+        string blocos = Blocos(true, repetida).Replace("\"itens\": []", $"\"itens\": [], \"grupos\": [{GrupoComMinimoAcimaDoMaximo}]", StringComparison.Ordinal);
+        ResultadoDoJulgamento julgamento = await _julgador.JulgarODocumentoAsync(DocumentoCom(Identificacao(), blocos));
+
+        julgamento.Painel.Itens.Should().ContainSingle(i => i.Codigo == Repeticao).Subject.Ok.Should().BeFalse();
     }
 
     [Theory]
