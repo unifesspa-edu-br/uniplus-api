@@ -65,12 +65,12 @@ public sealed class ArquivoDaApresentacao : EntityBase
     public MotivoDeRecusaDoArquivo? MotivoDaRecusa { get; private set; }
 
     /// <summary>
-    /// O que a verificação de segurança concluiu. O retirado perde a situação que tinha, mas conserva a chave definitiva do verificado
-    /// e o motivo do recusado.
+    /// O que a verificação de segurança concluiu. O retirado e o substituído perdem a situação que tinham, mas conservam a chave
+    /// definitiva do verificado e o motivo do recusado.
     /// </summary>
     public SituacaoDoArquivoDoCandidato ResultadoDaVerificacao() => this switch
     {
-        { Situacao: not SituacaoDoArquivoDoCandidato.Retirado } => Situacao,
+        { Situacao: not (SituacaoDoArquivoDoCandidato.Retirado or SituacaoDoArquivoDoCandidato.Substituido) } => Situacao,
         { ChaveDefinitiva: not null } => SituacaoDoArquivoDoCandidato.Verificado,
         { MotivoDaRecusa: not null } => SituacaoDoArquivoDoCandidato.Recusado,
         _ => SituacaoDoArquivoDoCandidato.ReenvioNecessario,
@@ -280,6 +280,20 @@ public sealed class ArquivoDaApresentacao : EntityBase
         RecursoId = documento.RecursoId;
         GrupoCodigo = documento.GrupoCodigo;
         MembroId = documento.MembroId;
+    }
+
+    /// <summary>
+    /// Marca como substituído o arquivo retirado, quando outro entrou no lugar para a mesma exigência e a mesma pessoa.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">O arquivo não está retirado.</exception>
+    public void RegistrarSubstituicao()
+    {
+        if (Situacao != SituacaoDoArquivoDoCandidato.Retirado)
+        {
+            throw new InvalidOperationException($"O arquivo {Id} não está retirado e não pode passar a substituído.");
+        }
+
+        Situacao = SituacaoDoArquivoDoCandidato.Substituido;
     }
 
     public bool RegistrarRecusa(MotivoDeRecusaDoArquivo motivo)
