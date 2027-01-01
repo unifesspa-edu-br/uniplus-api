@@ -46,10 +46,18 @@ public sealed class CadastrarBancaCommandHandler(
         IdentidadeDaBanca banca = IdentidadeDaBanca.CadastrarAoLadoDe(origem);
         Result<CadastroDaBanca> cadastro = CadastroDaBanca.Cadastrar(
             banca, comando.Dados.NaAnalise(analise, fuso), autoria.AutoraComNome(), autoria.Agora());
-        FieldError[] recusas = [.. analise.RecusasDeOutraBanca(), .. cadastro.Errors];
+        FieldError[] recusas = [.. await RecusasDeOutraBancaAsync(processo, analise, cancellationToken).ConfigureAwait(false), .. cadastro.Errors];
         return recusas.Length > 0
             ? Result<BancaCadastradaDto>.ValidationFailure(recusas)
             : await GravarAsync(comando, banca, cadastro.Value!, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<IReadOnlyList<FieldError>> RecusasDeOutraBancaAsync(
+        Guid processo, AnaliseComBancas analise, CancellationToken cancellationToken)
+    {
+        IReadOnlySet<Guid> encerradas = await cadastros.ListarEncerradasAsync(
+            processo, [.. analise.Bancas.Select(static banca => banca.Id)], cancellationToken).ConfigureAwait(false);
+        return analise.RecusasDeOutraBanca(encerradas.Contains);
     }
 
     private async Task<Result<BancaCadastradaDto>> GravarAsync(

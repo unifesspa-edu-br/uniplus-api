@@ -60,8 +60,18 @@ internal sealed record AnaliseComBancas(Guid? EtapaId, IReadOnlyList<BancaDaAnal
         informada.Chave is { } chave && Bancas.First(banca => banca.Chave == chave).Id is var declarada && declarada != informada.Id ? declarada : null;
 
     /// <summary>A recusa de cadastrar outra banca na análise; vazia quando ela aceita.</summary>
-    internal IReadOnlyList<FieldError> RecusasDeOutraBanca() =>
-        Tipo.Papel == PapelDaBanca.ImportaAsNotasDoInep ? [new(null, CadastroDaBancaErrors.AnaliseNaoAceitaOutraBanca())] : [];
+    /// <param name="estaEncerrada">Se a unidade encerrou a banca dada.</param>
+    internal IReadOnlyList<FieldError> RecusasDeOutraBanca(Func<Guid, bool> estaEncerrada)
+    {
+        DomainError? motivo = Tipo switch
+        {
+            { Papel: PapelDaBanca.ImportaAsNotasDoInep } => CadastroDaBancaErrors.AnaliseNaoAceitaOutraBanca(),
+            { JulgaASegundaInstancia: true } when Bancas.Any(banca => !estaEncerrada(banca.Id)) =>
+                CadastroDaBancaErrors.SegundaInstanciaTemUmaSoBanca(),
+            _ => null,
+        };
+        return motivo is null ? [] : [new(null, motivo)];
+    }
 
     /// <summary>A recusa de informar os parâmetros da entrevista; vazia quando alguma banca da análise recebe as pessoas em sessão.</summary>
     internal IReadOnlyList<FieldError> RecusasDosParametrosDaEntrevista() =>
