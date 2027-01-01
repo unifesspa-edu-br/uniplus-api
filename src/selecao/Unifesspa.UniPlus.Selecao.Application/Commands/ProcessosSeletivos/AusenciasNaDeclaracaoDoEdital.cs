@@ -47,7 +47,7 @@ internal static class AusenciasNaDeclaracaoDoEdital
         valores.Any(string.IsNullOrWhiteSpace);
 
     // O item nulo da lista é corpo malformado e o validator o recusa antes de o comando chegar aqui.
-    private static IEnumerable<FieldError> AusenciasDosAnexos(IReadOnlyList<AnexoSolicitadoDoEdital> anexos) =>
+    internal static IEnumerable<FieldError> AusenciasDosAnexos(IReadOnlyList<AnexoSolicitadoDoEdital> anexos) =>
         anexos
             .Select(static (anexo, posicao) => (anexo, posicao))
             .Where(static par => par.anexo is { DocumentoId: null })
