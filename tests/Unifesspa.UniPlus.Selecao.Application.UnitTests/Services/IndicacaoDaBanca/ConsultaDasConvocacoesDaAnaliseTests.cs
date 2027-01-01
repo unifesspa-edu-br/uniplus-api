@@ -232,6 +232,8 @@ public sealed class ConsultaDasConvocacoesDaAnaliseTests
             Chamada = new(_cenario.ChamadaAtual.ChamadaId, _cenario.ChamadaAtual.Numero),
             Situacao = CodigoComRotulo<SituacaoNaAnalise>.De(situacao),
             Banca = banca,
+            MotivosDaEsperaPorEntrevista = [],
+            MotivosParaRemarcarEntrevista = [],
         };
 
     private void FalharRegistro() =>

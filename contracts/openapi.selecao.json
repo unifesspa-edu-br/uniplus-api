@@ -48495,7 +48495,9 @@
           "curso",
           "cidadeDoLocalDeOferta",
           "chamada",
-          "situacao"
+          "situacao",
+          "motivosDaEsperaPorEntrevista",
+          "motivosParaRemarcarEntrevista"
         ],
         "type": "object",
         "properties": {
@@ -48536,6 +48538,18 @@
                 "$ref": "#/components/schemas/BancaDaConvocacaoDto"
               }
             ]
+          },
+          "motivosDaEsperaPorEntrevista": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MotivoDaEsperaPorEntrevista"
+            }
+          },
+          "motivosParaRemarcarEntrevista": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MotivoParaRemarcarEntrevista"
+            }
           },
           "deficiencias": {
             "type": [
@@ -64272,6 +64286,30 @@
         "type": "string",
         "description": "- \u0060SO_UMA_EDICAO_VALIDA\u0060: S\u00F3 uma edi\u00E7\u00E3o v\u00E1lida\n- \u0060MAIOR_NOTA\u0060: Maior nota\n- \u0060DESEMPATE_POR_AREA\u0060: Desempate por \u00E1rea\n- \u0060EDICAO_MAIS_RECENTE\u0060: Edi\u00E7\u00E3o mais recente"
       },
+      "MotivoDaEsperaPorEntrevista": {
+        "required": [
+          "codigo",
+          "rotulo"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "$ref": "#/components/schemas/MotivoDaEsperaPorEntrevistaCodigo"
+          },
+          "rotulo": {
+            "type": "string"
+          }
+        }
+      },
+      "MotivoDaEsperaPorEntrevistaCodigo": {
+        "enum": [
+          "SEM_HORARIO_LIVRE",
+          "SEM_DURACAO_NA_ANALISE",
+          "SEM_BANCA_COMPLETA"
+        ],
+        "type": "string",
+        "description": "- \u0060SEM_HORARIO_LIVRE\u0060: Sem hor\u00E1rio livre\n- \u0060SEM_DURACAO_NA_ANALISE\u0060: Sem dura\u00E7\u00E3o da entrevista na an\u00E1lise\n- \u0060SEM_BANCA_COMPLETA\u0060: Sem banca completa"
+      },
       "MotivoDaFaltaDto": {
         "required": [
           "id",
@@ -64682,6 +64720,29 @@
             "$ref": "#/components/schemas/SentidoDoMotivo"
           }
         }
+      },
+      "MotivoParaRemarcarEntrevista": {
+        "required": [
+          "codigo",
+          "rotulo"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "$ref": "#/components/schemas/MotivoParaRemarcarEntrevistaCodigo"
+          },
+          "rotulo": {
+            "type": "string"
+          }
+        }
+      },
+      "MotivoParaRemarcarEntrevistaCodigo": {
+        "enum": [
+          "BANCA_INCOMPLETA",
+          "ENVIO_PRORROGADO"
+        ],
+        "type": "string",
+        "description": "- \u0060BANCA_INCOMPLETA\u0060: Banca incompleta no hor\u00E1rio da entrevista\n- \u0060ENVIO_PRORROGADO\u0060: Envio prorrogado para depois do dia marcado"
       },
       "MudancaDaFormaDeEncaminhamentoDto": {
         "required": [

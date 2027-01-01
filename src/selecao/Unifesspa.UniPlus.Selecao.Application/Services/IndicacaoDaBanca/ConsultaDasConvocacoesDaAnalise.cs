@@ -16,7 +16,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// de todos os que atendem aos demais filtros, e o pedido fica registrado antes disso.
 /// </summary>
 public sealed class ConsultaDasConvocacoesDaAnalise(LeituraDaAnaliseNasChamadas nasChamadas, ApuracaoDasConvocacoesDaAnalise apuracao,
-    DadosDasPessoasNaAnalise dados, IPaginadorEmMemoria paginador, AcessoAsInscricoesExibidas exibidas, IVerificadorDeAcesso verificador)
+    DadosDasPessoasNaAnalise dados, IPaginadorEmMemoria paginador, AcessoAsInscricoesExibidas exibidas, IVerificadorDeAcesso verificador,
+    MotivosDasEntrevistas motivos)
 {
     internal async Task<Result<PaginaDeConvocacoesDaAnalise>> ListarAsync(
         ListarConvocacoesDaAnaliseQuery query, CancellationToken cancellationToken)
@@ -103,14 +104,15 @@ public sealed class ConsultaDasConvocacoesDaAnalise(LeituraDaAnaliseNasChamadas 
         Guid[] inscricoes = ProcuraNasConvocacoes.Inscricoes(daPagina);
         IReadOnlyDictionary<Guid, string> numeros = await dados.NumerosAsync(processoId, inscricoes, cancellationToken).ConfigureAwait(false);
         IReadOnlyDictionary<Guid, string> nomes = await dados.NomesAsync(processoId, inscricoes, cancellationToken).ConfigureAwait(false);
+        IReadOnlyDictionary<Guid, MotivosDaEntrevista> apurados = await motivos.ApurarAsync(processoId, daPagina, cancellationToken).ConfigureAwait(false);
         IReadOnlyDictionary<Guid, IReadOnlyList<TipoDeDeficienciaNaAnaliseDto>>? deficiencias = !biopsicossocial ? null
             : await dados.DeficienciasAsync([.. daPagina.Select(static linha => linha.NaVersao)], cancellationToken).ConfigureAwait(false);
         return [.. daPagina.Select(linha => Linha(linha, numeros[linha.Convocado.Convocacao.InscricaoId],
-            nomes.GetValueOrDefault(linha.Convocado.Convocacao.InscricaoId), deficiencias?[linha.IdDaLinha]))];
+            nomes.GetValueOrDefault(linha.Convocado.Convocacao.InscricaoId), deficiencias?[linha.IdDaLinha], apurados.GetValueOrDefault(linha.IdDaLinha)))];
     }
 
     private static ConvocacaoDaAnaliseDto Linha(ConvocacaoNaAnalise linha, string numeroDaInscricao, string? nome,
-        IReadOnlyList<TipoDeDeficienciaNaAnaliseDto>? deficiencias) => new()
+        IReadOnlyList<TipoDeDeficienciaNaAnaliseDto>? deficiencias, MotivosDaEntrevista? motivos) => new()
         {
             ConvocacaoId = linha.IdDaLinha,
             NumeroInscricao = numeroDaInscricao,
@@ -121,6 +123,8 @@ public sealed class ConsultaDasConvocacoesDaAnalise(LeituraDaAnaliseNasChamadas 
             Chamada = new(linha.Convocado.DaChamada.Chamada.ChamadaId, linha.Convocado.DaChamada.Chamada.Numero),
             Situacao = CodigoComRotulo<SituacaoNaAnalise>.De(linha.Situacao),
             Banca = linha.Banca(),
+            MotivosDaEsperaPorEntrevista = motivos?.Espera ?? [],
+            MotivosParaRemarcarEntrevista = motivos?.Remarcacao ?? [],
             Deficiencias = deficiencias,
         };
 }

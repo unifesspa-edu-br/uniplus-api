@@ -4,6 +4,7 @@ using Unifesspa.UniPlus.Ingresso.Contracts;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 
 /// <summary>
 /// Quantos encaminhamentos foram feitos e quantas análises aguardam; só quantidades. A que espera a
@@ -91,8 +92,10 @@ public sealed class EncaminhamentoDaConvocacaoAsBancas(AnalisesDevidasDaConvocac
         return (1, 0, []);
     }
 
-    internal static bool EhEntrevista(AnaliseDevida analise) => analise.Bancas.Count > 0 && analise.Bancas.All(static banca =>
-        banca.Sessao is { } sessao && CatalogoDe<FormaDaSessao>.Obter(sessao.Forma) == FormaDaSessao.Videoconferencia);
+    internal static bool EhEntrevista(AnaliseDevida analise) => analise.Bancas.Count > 0 && analise.Bancas.All(EhPorVideo);
+
+    internal static bool EhPorVideo(BancaDaAnalise banca) =>
+        banca.Sessao is { } sessao && CatalogoDe<FormaDaSessao>.Obter(sessao.Forma) == FormaDaSessao.Videoconferencia;
 
     /// <summary>
     /// Trava as bancas e, só depois, lê o que já foi feito e o modo de cada análise: definir o modo trava a primeira banca dela, e o

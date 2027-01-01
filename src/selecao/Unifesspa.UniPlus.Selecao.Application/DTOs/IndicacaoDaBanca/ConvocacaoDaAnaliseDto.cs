@@ -4,6 +4,7 @@ using System.Text.Json.Serialization;
 
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 
 /// <summary>Onde está, numa análise, uma pessoa convocada.</summary>
 public enum SituacaoNaAnalise
@@ -60,6 +61,18 @@ public sealed record ConvocacaoDaAnaliseDto
     /// <summary>A banca da pessoa na análise; ausente quando ela não tem.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public BancaDaConvocacaoDto? Banca { get; init; }
+
+    /// <summary>
+    /// Motivos da espera por entrevista automática: SEM_HORARIO_LIVRE, SEM_DURACAO_NA_ANALISE e SEM_BANCA_COMPLETA.
+    /// Vazia quando não se aplica ou quando ainda há horário disponível. A informação pode mudar a qualquer momento.
+    /// </summary>
+    public required IReadOnlyList<CodigoComRotulo<MotivoDaEsperaPorEntrevista>> MotivosDaEsperaPorEntrevista { get; init; }
+
+    /// <summary>
+    /// Motivos para remarcar a entrevista futura: BANCA_INCOMPLETA e ENVIO_PRORROGADO. Vazia quando não se aplica.
+    /// A informação pode mudar a qualquer momento.
+    /// </summary>
+    public required IReadOnlyList<CodigoComRotulo<MotivoParaRemarcarEntrevista>> MotivosParaRemarcarEntrevista { get; init; }
 
     /// <summary>Só vem na avaliação biopsicossocial; vazia quando nada foi informado.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
