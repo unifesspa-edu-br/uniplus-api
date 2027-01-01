@@ -151,13 +151,16 @@ public sealed class ConvocacoesDaInscricaoController : ControllerBase
     }
 
     /// <summary>
-    /// Envia ou reenvia um formulário da convocação no prazo de envio, com o que está no corpo e o que está guardado: exige
-    /// os obrigatórios, os termos e os documentos, e emite o comprovante. Exige <c>If-Match</c> com o <c>ETag</c> da abertura
-    /// e <c>Idempotency-Key</c>: a repetição da mesma chave devolve o mesmo recibo, sem emitir outro comprovante. O
-    /// <c>ETag</c> novo vem no cabeçalho.
+    /// Envia ou reenvia um formulário da convocação no prazo de envio e emite o comprovante, exigindo os obrigatórios e os
+    /// documentos. As respostas e os grupos omitidos valem como estão guardados, e a resposta nula é retirada; os termos
+    /// aceitos seguem outra regra: os do corpo substituem os guardados, e todos os termos aceitos precisam ir neste envio.
+    /// Exige <c>If-Match</c> com o <c>ETag</c> da abertura e <c>Idempotency-Key</c>: a repetição da mesma chave devolve o
+    /// mesmo recibo, sem emitir outro comprovante. O <c>ETag</c> novo vem no cabeçalho.
     /// </summary>
     [HttpPost("processos-seletivos/{id:guid}/inscricao/convocacoes/{convocacaoId:guid}/formularios/{codigo}/envio")]
     [EndpointName("EnviarFormularioDaConvocacao")]
+    [EndpointSummary("Envia ou reenvia um formulário da convocação")]
+    [EndpointDescription("Envia o formulário no prazo de envio e emite o comprovante. A resposta omitida vale como está guardada, e a nula é retirada. O grupo omitido vale como está guardado, e o enviado substitui a lista guardada. Com os termos é diferente: os do corpo substituem os guardados, e todos os termos aceitos precisam ir neste envio, mesmo os que já tinham sido aceitos no rascunho. Exige If-Match com o ETag da abertura e Idempotency-Key. Repetir a mesma chave devolve o mesmo recibo, sem emitir outro comprovante.")]
     [RequiresIdempotencyKey]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     [VendorMediaType(Resource = "recibo-da-convocacao", Versions = [1])]
