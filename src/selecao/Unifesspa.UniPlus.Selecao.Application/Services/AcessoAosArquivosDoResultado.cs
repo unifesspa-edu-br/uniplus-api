@@ -8,34 +8,59 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
 /// <summary>
 /// Decide quem abre os arquivos do documento do resultado, que trazem nota, modalidade e motivo de cada inscrição, e registra a leitura.
-/// Abrir exige consultar os dados identificadores e os dados sensíveis na unidade responsável pela fase.
+/// Abrir exige publicar os documentos da fase e consultar os dados identificadores e os dados sensíveis na unidade responsável pela fase.
 /// </summary>
-/// <remarks>Não confere a permissão de publicar os documentos da fase, que a rota já exigiu.</remarks>
+/// <remarks>
+/// A lista das três permissões é a única definição da regra da abertura. A consulta do resultado mostra se a conta pode abrir por
+/// <see cref="PodeAbrirAsync"/>; quem entrega um arquivo decide por <see cref="DecidirAsync"/>, depois de a rota ter exigido a de publicar.
+/// </remarks>
 public sealed class AcessoAosArquivosDoResultado(IVerificadorDeAcesso verificador)
 {
     // Um arquivo pode ter milhares de inscrições.
     private const int InscricoesPorRegistro = 500;
 
+    private static readonly PermissaoSelecao[] PermissoesDeDados =
+    [
+        PermissaoSelecao.DadosIdentificadoresConsultar,
+        PermissaoSelecao.DadosSensiveisConsultar,
+    ];
+
+    private static readonly PermissaoSelecao[] PermissoesDeAbertura = [PermissaoSelecao.DocumentosDaFasePublicar, .. PermissoesDeDados];
+
     /// <summary>
     /// Se quem pergunta poderia abrir os arquivos, sem registrar acesso. Serve a mostrar o que a pessoa pode fazer; quem entrega um arquivo
     /// decide por <see cref="DecidirAsync"/>.
     /// </summary>
-    internal async Task<bool> PodeAsync(UnidadeDaFase fase, Guid processoId, CancellationToken cancellationToken)
+    internal Task<bool> PodeAsync(UnidadeDaFase fase, Guid processoId, CancellationToken cancellationToken) =>
+        PodeAsync(PermissoesDeDados, fase, processoId, cancellationToken);
+
+    /// <summary>Se quem pergunta tem as três permissões da abertura na unidade da fase, sem registrar acesso.</summary>
+    internal Task<bool> PodeAbrirAsync(UnidadeDaFase fase, Guid processoId, CancellationToken cancellationToken) =>
+        PodeAsync(PermissoesDeAbertura, fase, processoId, cancellationToken);
+
+    private async Task<bool> PodeAsync(
+        PermissaoSelecao[] permissoes, UnidadeDaFase fase, Guid processoId, CancellationToken cancellationToken)
     {
         ResourceContext alvo = AcessoAoProcesso.ResourceDaFase(fase, processoId);
-        return await TemAsync(PermissaoSelecao.DadosIdentificadoresConsultar, alvo, cancellationToken).ConfigureAwait(false)
-            && await TemAsync(PermissaoSelecao.DadosSensiveisConsultar, alvo, cancellationToken).ConfigureAwait(false);
+        foreach (PermissaoSelecao permissao in permissoes)
+        {
+            if (!await TemAsync(permissao, alvo, cancellationToken).ConfigureAwait(false)) return false;
+        }
+        return true;
     }
 
-    /// <summary>Exige as duas permissões de consultar os dados e registra a negativa.</summary>
+    /// <summary>Exige as permissões de dados da abertura e registra a negativa.</summary>
     /// <returns>A decisão dos dados sensíveis, com que a leitura é registrada; na falta de uma das duas, o processo não encontrado.</returns>
     internal async Task<Result<DecisaoPermitida>> DecidirAsync(UnidadeDaFase fase, Guid processoId, CancellationToken cancellationToken)
     {
         ResourceContext alvo = AcessoAoProcesso.ResourceDaFase(fase, processoId);
-        Result<DecisaoPermitida> identificadores = await ExigirAsync(PermissaoSelecao.DadosIdentificadoresConsultar, alvo, cancellationToken).ConfigureAwait(false);
-        return identificadores.IsFailure
-            ? identificadores
-            : await ExigirAsync(PermissaoSelecao.DadosSensiveisConsultar, alvo, cancellationToken).ConfigureAwait(false);
+        Result<DecisaoPermitida> decisao = Result<DecisaoPermitida>.Failure(AcessoAoProcesso.NaoEncontrado());
+        foreach (PermissaoSelecao permissao in PermissoesDeDados)
+        {
+            decisao = await ExigirAsync(permissao, alvo, cancellationToken).ConfigureAwait(false);
+            if (decisao.IsFailure) return decisao;
+        }
+        return decisao;
     }
 
     /// <summary>Registra a leitura dos dados de cada inscrição do arquivo.</summary>

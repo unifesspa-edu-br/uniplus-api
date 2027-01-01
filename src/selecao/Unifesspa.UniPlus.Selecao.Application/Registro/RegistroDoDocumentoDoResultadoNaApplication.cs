@@ -30,6 +30,7 @@ internal static class RegistroDoDocumentoDoResultadoNaApplication
         services.AddScoped<DisponibilidadeDosArquivosDoResultado>();
         services.AddScoped<ConsultaDoDocumentoDoResultado>();
         services.AddScoped<ConsultaDaListaDaChamada>();
+        services.AddScoped<AberturaDoArquivoDaListaDaChamada>();
         services.AddScoped<ConferenciaDoDocumentoNaPublicacao>();
         services.AddScoped<ConsultaDosImpedimentosDaPublicacao>();
     }

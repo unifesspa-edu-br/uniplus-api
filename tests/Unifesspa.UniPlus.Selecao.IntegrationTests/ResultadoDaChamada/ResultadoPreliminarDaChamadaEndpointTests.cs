@@ -46,7 +46,7 @@ public sealed class ResultadoPreliminarDaChamadaEndpointTests(CascadingFixture f
         JsonElement corpo = JsonSerializer.Deserialize<JsonElement>(texto);
         corpo.EnumerateObject().Select(static campo => campo.Name).Should().BeEquivalentTo(
             "chamadaId", "chamadaNumero", "faseNome", "ciclo", "fimDoEnvio", "produto", "politicaDeDivulgacao", "bancas", "totalDePessoas",
-            "semEnvio", "aguardamEncaminhamento", "contaPodeVerPessoas", "prazoPrevisto", "impedimentos", "lista", "inicioDaFase");
+            "semEnvio", "aguardamEncaminhamento", "contaPodeVerPessoas", "contaPodeAbrirArquivos", "prazoPrevisto", "impedimentos", "lista", "inicioDaFase");
         ConferirContagens(corpo);
         texto.Should().NotContainAny(convocados.Pessoas.SelectMany(static pessoa => new[] { pessoa.NumeroInscricao, pessoa.InscricaoId.ToString() }));
     }
@@ -144,6 +144,8 @@ public sealed class ResultadoPreliminarDaChamadaEndpointTests(CascadingFixture f
         corpo.GetProperty("semEnvio").GetInt32().Should().Be(1);
         ConferirAguardam(corpo, esperandoBanca: 1, naoDeterminado: 0);
         corpo.GetProperty("contaPodeVerPessoas").GetBoolean().Should().BeFalse();
+        // Quem só publica não abre os arquivos: falta poder consultar os dados das pessoas.
+        corpo.GetProperty("contaPodeAbrirArquivos").GetBoolean().Should().BeFalse();
         corpo.GetProperty("politicaDeDivulgacao").GetProperty("numeroDaVersao").GetInt32().Should().Be(1);
         JsonElement banca = corpo.GetProperty("bancas").EnumerateArray().Should().ContainSingle().Subject;
         banca.GetProperty("bancaId").GetGuid().Should().Be(BancaDocumental);

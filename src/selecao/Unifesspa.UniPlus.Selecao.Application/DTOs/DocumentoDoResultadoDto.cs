@@ -24,7 +24,7 @@ public sealed record DocumentoDoResultadoDto(
     CodigoComRotulo<FalhaNaGeracaoDoDocumento>? Falha,
     DateTimeOffset PedidoEm,
     DateTimeOffset? GeradoEm,
-    [property: Description("Se a conta pode abrir os arquivos: exige consultar os dados identificadores e os sensíveis na unidade da fase.")]
+    [property: Description("Se a conta pode abrir os arquivos: exige publicar os documentos da fase e consultar os dados identificadores e os sensíveis na unidade da fase.")]
     bool ContaPodeAbrirArquivos,
     [property: Description("Os arquivos, na ordem de publicação. Só vem preenchida em PRONTO.")]
     IReadOnlyList<ArquivoDoDocumentoDoResultadoDto> Arquivos,

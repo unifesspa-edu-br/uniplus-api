@@ -85,16 +85,24 @@ public sealed class ConsultaDoDocumentoDoResultado(ConfiguracaoVigenteDoProcesso
     {
         Result<DocumentoDoResultado> lido = await DoItemAsync(
             query.ProcessoSeletivoId, query.Item, query.DocumentoId, cancellationToken).ConfigureAwait(false);
-        if (lido.IsFailure) return Result<(ArquivoDoResultado, DocumentoAPublicar)>.Failure(lido.Error!);
-        DocumentoDoResultado documento = lido.Value ?? throw new InvalidOperationException("A leitura não devolveu o documento.");
+        return lido.IsFailure
+            ? Result<(ArquivoDoResultado, DocumentoAPublicar)>.Failure(lido.Error!)
+            : await ObterArquivoAsync(lido.Value!, query.ArquivoId, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <returns>O arquivo do documento e o registro dele no armazenamento, ou a recusa quando o documento não está pronto, o arquivo não é dele ou foi apagado.</returns>
+    internal async Task<Result<(ArquivoDoResultado Arquivo, DocumentoAPublicar Gravado)>> ObterArquivoAsync(
+        DocumentoDoResultado documento, Guid arquivoId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(documento);
         if (documento.Situacao != SituacaoDoDocumentoDoResultado.Pronto)
             return Result<(ArquivoDoResultado, DocumentoAPublicar)>.Failure(NaoGerado);
-        if (documento.Arquivos.SingleOrDefault(arquivo => arquivo.Id == query.ArquivoId) is not { } arquivo)
+        if (documento.Arquivos.SingleOrDefault(arquivo => arquivo.Id == arquivoId) is not { } arquivo)
             return Result<(ArquivoDoResultado, DocumentoAPublicar)>.Failure(AcessoAoProcesso.NaoEncontrado());
         DomainError? recusa = await disponibilidade.RecusaAsync(documento, arquivo, null, cancellationToken).ConfigureAwait(false);
         if (recusa is not null) return Result<(ArquivoDoResultado, DocumentoAPublicar)>.Failure(recusa);
         IReadOnlyList<DocumentoAPublicar> gravado = await gravados.ListarDoProcessoAsync(
-            query.ProcessoSeletivoId, [arquivo.DocumentoAPublicarId], cancellationToken).ConfigureAwait(false);
+            documento.ProcessoSeletivoId, [arquivo.DocumentoAPublicarId], cancellationToken).ConfigureAwait(false);
         return Result<(ArquivoDoResultado, DocumentoAPublicar)>.Success((arquivo, gravado.Single()));
     }
 

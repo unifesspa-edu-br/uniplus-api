@@ -105,6 +105,39 @@ public sealed class DocumentosDoResultadoRepositoryTests(ProcessoSeletivoDbFixtu
         (await VigenteAsync(leitura, calculo))!.Id.Should().Be(deAOutraVez.Id).And.NotBe(deA.Id);
     }
 
+    [Fact(DisplayName = "O documento de uma chamada só é achado pela chamada e pelo item dele, e o de um cálculo não é achado por chamada")]
+    public async Task Obter_DocumentoDeChamadaEDeCalculo_CadaConsultaSoAchaODaSuaOrigem()
+    {
+        CenarioDoCalculoDaClassificacao cenario = await CenarioDoCalculoDaClassificacao.CriarAsync(fixture);
+        await using UniPlusDbContext contexto = fixture.CreateDbContext();
+        CalculoDaClassificacao calculo = await DocumentosDoResultadoDeTeste.CalcularAsync(cenario, contexto, await cenario.InscreverAsync(contexto, 6));
+        DocumentoDoResultado doCalculo = await PedirAsync(contexto, calculo, 'c');
+        Guid chamada = Guid.CreateVersion7();
+        DocumentoDoResultado daChamada = await PedirDaChamadaAsync(contexto, calculo, chamada);
+        DocumentosDoResultadoRepository documentos = new(contexto);
+        (Guid processo, string item) = (calculo.ProcessoSeletivoId, calculo.ItemDoEdital);
+
+        (await documentos.ObterDaChamadaAsync(processo, chamada, item, daChamada.Id))!.Id.Should().Be(daChamada.Id);
+        (await documentos.ObterDaChamadaAsync(processo, chamada, item, doCalculo.Id)).Should().BeNull();
+        (await documentos.ObterDaChamadaAsync(processo, Guid.CreateVersion7(), item, daChamada.Id)).Should().BeNull();
+        (await documentos.ObterDaChamadaAsync(processo, chamada, "outro-item", daChamada.Id)).Should().BeNull();
+        (await documentos.ObterDeCalculoDoItemAsync(processo, item, daChamada.Id)).Should().BeNull();
+    }
+
+    // A chamada é de outro módulo, e o documento guarda só o identificador dela.
+    private static async Task<DocumentoDoResultado> PedirDaChamadaAsync(
+        UniPlusDbContext contexto, CalculoDaClassificacao calculo, Guid chamadaId)
+    {
+        DocumentoDoResultado documento = DocumentoDoResultado.Pedir(DocumentosDoResultadoDeTeste.ItemDe(calculo),
+            new ChamadaDeOrigem(chamadaId), calculo.VersaoConfiguracaoId, new string('d', 64),
+            new("conta-ficticia", "Servidora de Teste", DocumentosDoResultadoDeTeste.PedidoEm),
+            DocumentosDoResultadoDeTeste.PedidoEm.AddMinutes(10), DocumentosDoResultadoDeTeste.Assinantes);
+        new DocumentosDoResultadoRepository(contexto).Adicionar(documento);
+        await contexto.SaveChangesAsync();
+        contexto.ChangeTracker.Clear();
+        return documento;
+    }
+
     [Fact(DisplayName = "A lista de outro processo não aparece na consulta do documento que vale")]
     public async Task ObterVigente_DeOutraLista_NaoDevolve()
     {

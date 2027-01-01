@@ -107,4 +107,37 @@ public sealed class DocumentosDaListaDaChamadaController(ICommandBus commandBus,
             processoSeletivoId, faseId, chamadaId, produtoId, documentoId), cancellationToken).ConfigureAwait(false);
         return resultado.Value is { } documento ? Ok(documento) : resultado.ToActionResult(mapper);
     }
+
+    /// <summary>Emite o endereço temporário de leitura de um arquivo da lista do resultado da chamada.</summary>
+    /// <remarks>
+    /// Além da permissão de publicar os documentos da fase, exige consultar os dados identificadores e os dados sensíveis na unidade que
+    /// conduz a fase; sem uma delas, o resultado não é encontrado. A leitura fica registrada para cada inscrição do arquivo antes de o
+    /// endereço ser entregue. A resposta é uma credencial de acesso ao arquivo e por isso vai com <c>no-store</c>.
+    /// </remarks>
+    [HttpGet("{documentoId:guid}/arquivos/{arquivoId:guid}/acesso")]
+    [EndpointName("ObterAcessoAoArquivoDaListaDaChamada")]
+    [ExigePermissaoNaFase(PermissaoSelecao.DocumentosDaFasePublicar)]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [VendorMediaType(Resource = "acesso-documento-a-publicar", Versions = [1])]
+    [ProducesResponseType(typeof(AcessoDocumentoAPublicarDto), StatusCodes.Status200OK,
+        Description = "Endereço temporário de leitura do arquivo, válido por poucos minutos.")]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized,
+        Description = "É preciso entrar na conta para abrir o arquivo.")]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden,
+        Description = "A conta está inscrita no processo e não pode atuar nele (uniplus.auth.impedido_por_inscricao_no_processo).")]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound,
+        Description = "A fase, a chamada, o produto, o documento ou o arquivo não existe, ou a conta não pode publicar os documentos da fase (uniplus.selecao.resultado_da_chamada.nao_encontrado) ou não tem as permissões de consultar os dados identificadores e os sensíveis na unidade da fase (uniplus.selecao.processo_seletivo.nao_encontrado).")]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status406NotAcceptable,
+        Description = "A versão pedida do formato da resposta não é aceita.")]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity,
+        Description = "O documento não está pronto (uniplus.selecao.documento_do_resultado.documento_nao_gerado) ou o arquivo não está mais disponível (uniplus.selecao.documento_do_resultado.arquivo_apagado).")]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable,
+        Description = "O acesso ou a leitura não pôde ser registrado (uniplus.autorizacao.registro_de_acesso.falha_ao_gravar), e o endereço não foi entregue.")]
+    public async Task<IActionResult> ObterAcesso(Guid processoSeletivoId, Guid faseId, Guid chamadaId, Guid produtoId,
+        Guid documentoId, Guid arquivoId, CancellationToken cancellationToken)
+    {
+        Result<AcessoDocumentoAPublicarDto> resultado = await queryBus.Send(new ObterAcessoAoArquivoDaListaDaChamadaQuery(
+            processoSeletivoId, faseId, chamadaId, produtoId, documentoId, arquivoId), cancellationToken).ConfigureAwait(false);
+        return resultado.Value is { } acesso ? Ok(acesso) : resultado.ToActionResult(mapper);
+    }
 }

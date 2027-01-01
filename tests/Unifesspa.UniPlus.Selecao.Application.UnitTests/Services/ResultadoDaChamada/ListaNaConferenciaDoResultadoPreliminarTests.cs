@@ -4,10 +4,12 @@ using AwesomeAssertions;
 
 using NSubstitute;
 
+using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Ingresso.Contracts;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.ResultadoDaChamada;
+using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.ResultadoDaChamada;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -48,6 +50,49 @@ public sealed class ListaNaConferenciaDoResultadoPreliminarTests
             .Should().Equal("Número de inscrição", "Análise documental", "Motivo");
         conferencia.Lista.Arquivos[1].Colunas!.Select(static coluna => coluna.Cabecalho)
             .Should().Equal("Curso", "Número de inscrição", "Análise documental", "Motivo");
+    }
+
+    [Fact]
+    public async Task Obter_SemListaPedida_InformaQuePodeAbrirArquivos()
+    {
+        ChamadaPublicadaView chamada = _cenario.Chamadas.Chamar(_cenario.PublicarVersao());
+
+        ConferenciaDoResultadoPreliminarDto conferencia = await ConferenciaAsync(chamada);
+
+        conferencia.Lista.Should().BeNull();
+        conferencia.ContaPodeAbrirArquivos.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Obter_ComAsTresPermissoes_MostraQuePodeAbrirArquivos()
+    {
+        VersaoConfiguracao versao = _cenario.PublicarVersao();
+        ChamadaPublicadaView chamada = _cenario.Chamadas.Chamar(versao);
+        PrepararLista(versao, chamada);
+
+        ConferenciaDoResultadoPreliminarDto conferencia = await ConferenciaAsync(chamada);
+
+        conferencia.ContaPodeAbrirArquivos.Should().BeTrue();
+        conferencia.Lista!.ContaPodeAbrirArquivos.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(PermissaoSelecao.DocumentosDaFasePublicar)]
+    [InlineData(PermissaoSelecao.DadosIdentificadoresConsultar)]
+    [InlineData(PermissaoSelecao.DadosSensiveisConsultar)]
+    public async Task Obter_SemUmaDasPermissoesDeAbertura_MostraQueNaoPodeAbrirArquivos(PermissaoSelecao ausente)
+    {
+        VersaoConfiguracao versao = _cenario.PublicarVersao();
+        ChamadaPublicadaView chamada = _cenario.Chamadas.Chamar(versao);
+        PrepararLista(versao, chamada);
+        string codigo = ausente.Requisito.Permissao;
+        _cenario.Chamadas.Verificador.PodeAsync(Arg.Is<PermissionRequirement>(r => r.Permissao == codigo),
+            Arg.Any<ResourceContext?>(), Arg.Any<CancellationToken>()).Returns(ResultadoDoAcesso.Negado);
+
+        ConferenciaDoResultadoPreliminarDto conferencia = await ConferenciaAsync(chamada);
+
+        conferencia.ContaPodeAbrirArquivos.Should().BeFalse();
+        conferencia.Lista!.ContaPodeAbrirArquivos.Should().BeFalse();
     }
 
     private DocumentoDoResultado PrepararLista(VersaoConfiguracao versao, ChamadaPublicadaView chamada)

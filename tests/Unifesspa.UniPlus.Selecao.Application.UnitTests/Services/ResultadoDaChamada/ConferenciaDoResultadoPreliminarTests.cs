@@ -415,9 +415,9 @@ public sealed class ConferenciaDoResultadoPreliminarTests
         _cenario.PermitirNasUnidades(UnidadesDeTeste.Ceps);
         (await ObterAsync(chamada)).ContaPodeVerPessoas.Should().BeFalse();
 
-        await _cenario.Verificador.Received(2).PodeAsync(
-            PermissaoSelecao.DadosSensiveisConsultar.Requisito,
-            Arg.Is<ResourceContext>(resource => resource.UnidadeProprietariaId == UnidadesDeTeste.Cga.OrigemId), Arg.Any<CancellationToken>());
+        await _cenario.PerguntouPelosSensiveisAsync(ResourceTiposSelecao.Inscricao, 2);
+        // A outra pergunta pela mesma permissão é a de abrir os arquivos da lista, e só chega a ela quem publica na unidade.
+        await _cenario.PerguntouPelosSensiveisAsync(ResourceTiposSelecao.FaseDoProcesso, 1);
         await _cenario.Verificador.DidNotReceiveWithAnyArgs().ExigirAsync(default!, default, default);
     }
 
