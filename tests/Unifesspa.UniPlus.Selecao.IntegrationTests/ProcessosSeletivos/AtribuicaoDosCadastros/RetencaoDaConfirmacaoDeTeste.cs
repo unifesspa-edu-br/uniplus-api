@@ -24,6 +24,9 @@ internal sealed class RetencaoDaConfirmacaoDeTeste : DbTransactionInterceptor
 
     private const string ConclusaoDoCadastro = "SELECT count(*) FROM selecao.conclusoes_da_pre_analise WHERE avaliacao_id = @id";
 
+    private const string ReaberturaDoCadastro =
+        "SELECT count(*) FROM selecao.reaberturas_da_pre_analise r JOIN selecao.conclusoes_da_pre_analise c ON c.id = r.conclusao_id WHERE c.avaliacao_id = @id";
+
     private static readonly TimeSpan PrazoDoPedido = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan LimiteDaRetencao = TimeSpan.FromSeconds(90);
 
@@ -43,6 +46,8 @@ internal sealed class RetencaoDaConfirmacaoDeTeste : DbTransactionInterceptor
     internal static RetencaoDaConfirmacaoDeTeste DaAssuncao(Guid cadastro) => new(AtribuicaoDoCadastro, cadastro);
 
     internal static RetencaoDaConfirmacaoDeTeste DaConclusao(Guid cadastro) => new(ConclusaoDoCadastro, cadastro);
+
+    internal static RetencaoDaConfirmacaoDeTeste DaReabertura(Guid cadastro) => new(ReaberturaDoCadastro, cadastro);
 
     /// <summary>
     /// Com o pedido retido antes de confirmar, roda a outra operação; depois solta o pedido e confere o status da resposta dele.

@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.AtribuicaoDosCadastros;
 
 using System.Net;
+using System.Net.Http.Json;
 using System.Text.Json;
 
 using AwesomeAssertions;
@@ -47,6 +48,41 @@ public sealed class EnvioDepoisDaPreAnaliseTests(CascadingFixture fixture)
 
         await ConferirNaBancaDeAnaliseAsync(caso);
         (await PrimeiraConferenciaAsync(caso)).Should().BeEquivalentTo(conferidos);
+    }
+
+    [Fact(DisplayName = "Com «Não», antes da conclusão não há pedido visível e o envio é recusado; concluída, o pedido aparece e o envio é aceito")]
+    public async Task AntesEDepoisDaConclusao_OPedidoApareceEOCadastroConcluidoEnvia()
+    {
+        await using ConvocadaNaPreAnaliseDeTeste caso = await ConvocadaNaPreAnaliseDeTeste.CriarAsync(
+            fixture, nameof(AntesEDepoisDaConclusao_OPedidoApareceEOCadastroConcluidoEnvia), permiteEnviarEmAnalise: false);
+        object pedido = await PrepararAsync(caso);
+
+        await ConferirResumoAsync(caso, aceita: false, pedidos: 0, aReenviar: 0);
+        DateTimeOffset concluidaEm = await ConcluirAsync(caso, pedido);
+        caso.Candidata.IrPara(concluidaEm.AddMinutes(1));
+        await ConferirResumoAsync(caso, aceita: true, pedidos: 1, aReenviar: 1);
+        await AnexarVerificadoAsync(caso.Candidata, caso.ConvocacaoId, DocumentoDeTodos, conteudo: 'b');
+        await PreAnalisePelaRotaDeTeste.EnviarAsync(caso);
+    }
+
+    private static async Task ConferirResumoAsync(ConvocadaNaPreAnaliseDeTeste caso, bool aceita, int pedidos, int aReenviar)
+    {
+        using HttpResponseMessage lista = await caso.Candidata.ListarAsync();
+        JsonElement corpo = await lista.Content.ReadFromJsonAsync<JsonElement>();
+        lista.StatusCode.Should().Be(HttpStatusCode.OK, corpo.ToString());
+        JsonElement daLista = corpo.EnumerateArray().Single(c => c.GetProperty("id").GetGuid() == caso.ConvocacaoId)
+            .GetProperty("formularios").EnumerateArray().Single();
+        JsonElement daAbertura = (await AbrirAsync(caso.Candidata, caso.ConvocacaoId)).GetProperty("resumo");
+
+        ConferirResumo(daLista, aceita, pedidos, aReenviar);
+        ConferirResumo(daAbertura, aceita, pedidos, aReenviar);
+    }
+
+    private static void ConferirResumo(JsonElement resumo, bool aceita, int pedidos, int aReenviar)
+    {
+        resumo.GetProperty("aceitaEnvio").GetBoolean().Should().Be(aceita);
+        resumo.GetProperty("itensComPedidoDeReenvio").GetInt32().Should().Be(pedidos);
+        resumo.GetProperty("itensAReenviar").GetInt32().Should().Be(aReenviar);
     }
 
     private async Task<ConvocadaNaPreAnaliseDeTeste> AssumidaComDoisDocumentosAsync()
