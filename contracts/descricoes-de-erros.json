@@ -25857,7 +25857,7 @@
         "UNI-REQ-0028"
       ],
       "oQueAconteceu": [
-        "O processo exige documentos na fase de inscrição, e a exigência vale para esta\ninscrição, conforme as respostas dadas. Falta o arquivo de um desses\ndocumentos (UNI-REQ-0028). Quando a exigência admite alternativas, como \"um ou\noutro\", só falta documento se nenhuma das alternativas foi apresentada. Cada\ndocumento que falta é uma recusa, indicada no campo da exigência e, no grupo\nrepetível, na ocorrência que falta, e todas vêm juntas com as demais recusas\ndo envio. O rascunho pode ser salvo sem documentos; a recusa vem no envio.",
+        "O processo exige documentos na fase de inscrição, e a exigência vale para esta\ninscrição, conforme as respostas dadas. Falta o arquivo de um desses\ndocumentos (UNI-REQ-0028). Quando a exigência admite alternativas, como \"um ou\noutro\", só falta documento quando a quantidade de itens que o edital pede não foi atingida. Cada\ndocumento que falta é uma recusa, indicada no campo da exigência e, no grupo\nrepetível, na ocorrência que falta, e todas vêm juntas com as demais recusas\ndo envio. O rascunho pode ser salvo sem documentos; a recusa vem no envio.",
         "O mesmo vale no envio do formulário de uma convocação, para o que esse formulário e a fase da chamada pedem, dentro do prazo de envio da convocação."
       ],
       "comoResolver": [

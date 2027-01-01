@@ -131,6 +131,132 @@ public sealed class DocumentosAusentesDaInscricaoTests
         falta.Alternativas.Should().BeEquivalentTo([rg, cnh]);
     }
 
+    [Fact(DisplayName = "Com dois itens pedidos e documento por pessoa, Helena envia a residência e o RG de Marina, e falta o de Otávio")]
+    public void QuantidadeMinimaComDocumentoPorPessoa_FaltaDeQuemNaoEntregou()
+    {
+        (DocumentoExigido residencia, DocumentoExigido rg, _, RegraDeComprovacao doisItens) = ResidenciaERgOuCnhDeCadaPessoa();
+
+        IReadOnlyList<DocumentoAusente> ausentes = Ausentes(
+            [doisItens], Apresentadas((residencia, null), (rg, "marina")), ocorrencias: ["marina", "otavio"]);
+
+        Sequencia(ausentes).Should().Equal(("otavio", "RG|CNH"));
+    }
+
+    [Fact(DisplayName = "Com dois itens pedidos e documento por pessoa, Helena envia a residência, o RG de Marina e a CNH de Otávio, e nada falta")]
+    public void QuantidadeMinimaComDocumentoPorPessoa_TodosEntregam_NaoRecusa()
+    {
+        (DocumentoExigido residencia, DocumentoExigido rg, DocumentoExigido cnh, RegraDeComprovacao doisItens) = ResidenciaERgOuCnhDeCadaPessoa();
+
+        IReadOnlyList<DocumentoAusente> ausentes = Ausentes(
+            [doisItens], Apresentadas((residencia, null), (rg, "marina"), (cnh, "otavio")), ocorrencias: ["marina", "otavio"]);
+
+        Sequencia(ausentes).Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "Com dois itens pedidos e documento por pessoa, Helena envia só a residência, e falta o de Marina e o de Otávio")]
+    public void QuantidadeMinimaComDocumentoPorPessoa_SoResidencia_FaltaDeMarinaEOtavio()
+    {
+        (DocumentoExigido residencia, _, _, RegraDeComprovacao doisItens) = ResidenciaERgOuCnhDeCadaPessoa();
+
+        IReadOnlyList<DocumentoAusente> ausentes = Ausentes(
+            [doisItens], Apresentadas((residencia, null)), ocorrencias: ["marina", "otavio"]);
+
+        Sequencia(ausentes).Should().Equal(("marina", "RG|CNH"), ("otavio", "RG|CNH"));
+    }
+
+    [Fact(DisplayName = "Com dois itens pedidos e documento por pessoa, sem nenhum arquivo, falta a residência comum e o item de cada pessoa")]
+    public void QuantidadeMinimaComDocumentoPorPessoa_NenhumArquivo_RecusaResidenciaEPessoas()
+    {
+        (_, _, _, RegraDeComprovacao doisItens) = ResidenciaERgOuCnhDeCadaPessoa();
+
+        IReadOnlyList<DocumentoAusente> ausentes = Ausentes([doisItens], ocorrencias: ["marina", "otavio"]);
+
+        Sequencia(ausentes).Should().Equal((null, "Comprovante de residência"), ("marina", "RG|CNH"), ("otavio", "RG|CNH"));
+    }
+
+    [Fact(DisplayName = "Com dois itens pedidos e documento único por pessoa, Helena envia a residência e o RG de Marina, e falta o de Otávio")]
+    public void ItemPorPessoaComoDocumentoUnico_FaltaDeQuemNaoEntregou()
+    {
+        DocumentoExigido residencia = Documento("Comprovante de residência");
+        DocumentoExigido rg = Documento("RG");
+        RegraDeComprovacao doisItens = DoisItens(
+            residencia, RegraDeComprovacao.CriarRegraDeDocumento(rg, 1, grupoDoFormularioParaRepeticao: Familia).Value!);
+
+        IReadOnlyList<DocumentoAusente> ausentes = Ausentes(
+            [doisItens], Apresentadas((residencia, null), (rg, "marina")), ocorrencias: ["marina", "otavio"]);
+
+        Sequencia(ausentes).Should().Equal(("otavio", "RG"));
+    }
+
+    [Fact(DisplayName = "O item por pessoa que não se aplica a uma pessoa não a aponta; à outra, aponta")]
+    public void ItemPorPessoa_NaoSeAplicaAUmaPessoa_NaoAponta()
+    {
+        DocumentoExigido residencia = Documento("Comprovante de residência");
+        DocumentoExigido cnh = Documento("CNH condicional", gatilhoFalso: true);
+        RegraDeComprovacao doisItens = DoisItens(residencia, UmDosDoisPorPessoa(1, cnh));
+
+        Dictionary<string, IReadOnlyDictionary<string, DadoResolvido>> dados = new()
+        {
+            ["marina"] = new Dictionary<string, DadoResolvido> { ["NUNCA"] = DadoResolvido.Resolvido(System.Text.Json.JsonSerializer.SerializeToElement(true)) },
+        };
+        IReadOnlyList<DocumentoAusente> ausentes = Ausentes(
+            [doisItens], Apresentadas((residencia, null)), ocorrencias: ["marina", "otavio"], dadosPorOcorrencia: dados);
+
+        Sequencia(ausentes).Should().Equal(("marina", "CNH condicional"));
+    }
+
+    [Fact(DisplayName = "Com a quantidade mínima já alcançada por outros itens, o item por pessoa não é cobrado")]
+    public void QuantidadeMinimaAlcancadaComOutrosItens_NaoCobraItemPorPessoa()
+    {
+        DocumentoExigido residencia = Documento("Comprovante de residência");
+        DocumentoExigido laudo = Documento("Laudo");
+        DocumentoExigido rg = Documento("RG");
+        DocumentoExigido cnh = Documento("CNH");
+        RegraDeComprovacao doisItens = RegraDeComprovacao.CriarGrupo(
+            new(FormaDeComprovacao.QuantidadeMinimaDeItens, 2, null), 0, [],
+            [RegraDeComprovacao.CriarRegraDeDocumento(residencia, 0).Value!, RegraDeComprovacao.CriarRegraDeDocumento(laudo, 1).Value!,
+             UmDosDoisPorPessoa(2, rg, cnh)]).Value!;
+
+        IReadOnlyList<DocumentoAusente> ausentes = Ausentes(
+            [doisItens], Apresentadas((residencia, null), (laudo, null)), ocorrencias: ["marina", "otavio"]);
+
+        Sequencia(ausentes).Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "O conjunto interno já cumprido não é citado; o item por dentro do conjunto interno é encontrado")]
+    public void ConjuntoInterno_ComItemPorPessoa_EncontraFaltaENaoCitaInternoCumprido()
+    {
+        DocumentoExigido residencia = Documento("Comprovante de residência");
+        DocumentoExigido laudo = Documento("Laudo");
+        DocumentoExigido rg = Documento("RG"), cnh = Documento("CNH");
+        RegraDeComprovacao internoCumprido = QuantidadeMinimaDeItens(1, laudo);
+        RegraDeComprovacao internoComPessoa = RegraDeComprovacao.CriarGrupo(
+            new(FormaDeComprovacao.QuantidadeMinimaDeItens, 1, null), 2, [], [UmDosDoisPorPessoa(0, rg, cnh)]).Value!;
+        RegraDeComprovacao externo = RegraDeComprovacao.CriarGrupo(
+            new(FormaDeComprovacao.QuantidadeMinimaDeItens, 3, null), 0, [],
+            [RegraDeComprovacao.CriarRegraDeDocumento(residencia, 0).Value!, internoCumprido, internoComPessoa]).Value!;
+
+        IReadOnlyList<DocumentoAusente> ausentes = Ausentes(
+            [externo], Apresentadas((residencia, null), (laudo, null), (rg, "marina")), ocorrencias: ["marina", "otavio"]);
+
+        Sequencia(ausentes).Should().Equal(("otavio", "RG|CNH"));
+    }
+
+    [Fact(DisplayName = "No conjunto de quantidade mínima um com item por pessoa, o envio segue o caminho de hoje: falta só o documento comum")]
+    public void QuantidadeMinimaUm_ComItemPorPessoa_SegueCaminhoDeHoje()
+    {
+        DocumentoExigido residencia = Documento("Comprovante de residência");
+        DocumentoExigido rg = Documento("RG");
+        DocumentoExigido cnh = Documento("CNH");
+        RegraDeComprovacao umItem = RegraDeComprovacao.CriarGrupo(
+            new(FormaDeComprovacao.QuantidadeMinimaDeItens, 1, null), 0, [],
+            [RegraDeComprovacao.CriarRegraDeDocumento(residencia, 0).Value!, UmDosDoisPorPessoa(1, rg, cnh)]).Value!;
+
+        IReadOnlyList<DocumentoAusente> ausentes = Ausentes([umItem], ocorrencias: ["marina", "otavio"]);
+
+        Sequencia(ausentes).Should().Equal((null, "Comprovante de residência"));
+    }
+
     [Fact(DisplayName = "Duas finalidades do mesmo arquivo dão uma falta só, na exigência que o recebe")]
     public void ArquivoDeOutra_SemArquivo_UmaFaltaNaQueRecebe()
     {
@@ -206,6 +332,28 @@ public sealed class DocumentosAusentesDaInscricaoTests
         RegraDeComprovacao.CriarGrupo(
             new(FormaDeComprovacao.QuantidadeMinimaDeItens, 1, null), ordem, [], [.. alternativas.Select((d, i) => RegraDeComprovacao.CriarRegraDeDocumento(d, i).Value!)]).Value!;
 
+    // O conjunto que se pede a cada pessoa da família informada no formulário.
+    private static RegraDeComprovacao UmDosDoisPorPessoa(int ordem, params DocumentoExigido[] alternativas) =>
+        RegraDeComprovacao.CriarGrupo(
+            new(FormaDeComprovacao.QuantidadeMinimaDeItens, 1, null), ordem, [], [.. alternativas.Select((d, i) => RegraDeComprovacao.CriarRegraDeDocumento(d, i).Value!)], grupoDoFormularioParaRepeticao: Familia).Value!;
+
+    // A residência, comum, e o RG ou a CNH de cada pessoa da família, com dois itens pedidos.
+    private static (DocumentoExigido Residencia, DocumentoExigido Rg, DocumentoExigido Cnh, RegraDeComprovacao Conjunto) ResidenciaERgOuCnhDeCadaPessoa()
+    {
+        DocumentoExigido residencia = Documento("Comprovante de residência");
+        DocumentoExigido rg = Documento("RG");
+        DocumentoExigido cnh = Documento("CNH");
+        return (residencia, rg, cnh, DoisItens(residencia, UmDosDoisPorPessoa(1, rg, cnh)));
+    }
+
+    private static RegraDeComprovacao DoisItens(DocumentoExigido comum, RegraDeComprovacao daFamilia) =>
+        RegraDeComprovacao.CriarGrupo(
+            new(FormaDeComprovacao.QuantidadeMinimaDeItens, 2, null), 0, [], [RegraDeComprovacao.CriarRegraDeDocumento(comum, 0).Value!, daFamilia]).Value!;
+
+    // A sequência inteira das faltas: a pessoa a quem se pede e os documentos que se pedem dela.
+    private static IReadOnlyList<(string? Pessoa, string Documentos)> Sequencia(IReadOnlyList<DocumentoAusente> ausentes) =>
+        [.. ausentes.Select(a => (a.OcorrenciaId, string.Join("|", a.Alternativas.Select(static d => d.TipoDocumentoNome))))];
+
     private static Dictionary<Guid, IReadOnlyList<ApresentacaoDocumento>> Apresentadas(params DocumentoExigido[] documentos) =>
         Apresentadas([.. documentos.Select(static d => (d, (string?)null))]);
 
@@ -218,12 +366,17 @@ public sealed class DocumentosAusentesDaInscricaoTests
         IReadOnlyList<RegraDeComprovacao> regrasSemGrupo,
         Dictionary<Guid, IReadOnlyList<ApresentacaoDocumento>>? apresentacoes = null,
         string[]? ocorrencias = null,
-        CodigoDoFormulario[]? formularios = null)
+        CodigoDoFormulario[]? formularios = null,
+        Dictionary<string, IReadOnlyDictionary<string, DadoResolvido>>? dadosPorOcorrencia = null)
     {
         RegrasDeComprovacaoDaVersao regrasDaVersao = RegrasDeComprovacaoDaVersao.DaConfiguracaoPublicada(regrasSemGrupo);
         Dictionary<string, IReadOnlyList<OcorrenciaDoGrupo>> instancias = ocorrencias is null
             ? []
-            : new() { [Familia] = [.. ocorrencias.Select(static o => new OcorrenciaDoGrupo(o, new Dictionary<string, DadoResolvido>()))] };
+            : new()
+            {
+                [Familia] = [.. ocorrencias.Select(o => new OcorrenciaDoGrupo(o,
+                dadosPorOcorrencia?.GetValueOrDefault(o) ?? new Dictionary<string, DadoResolvido>()))]
+            };
         Kernel.Results.Result<ResultadoDaComprovacao> resultado = AvaliadorDaComprovacao.Resolver(
             regrasDaVersao, new Dictionary<string, DadoResolvido> { ["NUNCA"] = DadoResolvido.Resolvido(System.Text.Json.JsonSerializer.SerializeToElement(false)) }, apresentacoes ?? [], instancias);
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
