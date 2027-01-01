@@ -36,7 +36,9 @@ public sealed record ColetaLida(ColetaDeclarada Coleta, OrigemNoDocumento Origem
         [
             OrigemNoDocumento.SoComPartesRecusadas(PartesRecusadas(formularios, calculos, referencia, opcoes)),
             LeituraDasOpcoesDosDados.Origem(opcoes),
-            OrigemNoDocumento.DosGruposNaoAdotados(formularios.SelectMany(static formulario => formulario.CodigosDosGruposNaoDeclarados())),
+            OrigemNoDocumento.DasPartesNaoAdotadas(
+                formularios.SelectMany(static formulario => formulario.CodigosDosGruposNaoDeclarados()),
+                formularios.CodigosDosFormulariosNaoDeclarados()),
             .. ListasDaColeta.Origens(formularios, calculos),
         ]);
 

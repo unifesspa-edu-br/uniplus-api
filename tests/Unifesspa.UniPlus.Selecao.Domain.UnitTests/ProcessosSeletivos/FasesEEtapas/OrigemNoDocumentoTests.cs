@@ -130,16 +130,22 @@ public sealed class OrigemNoDocumentoTests
         reduzida.TemLista("itens").Should().BeFalse();
     }
 
-    [Fact(DisplayName = "Os grupos não adotados sobrevivem à redução a partes e posições, à reunião e às listas refeitas")]
-    public void GruposNaoAdotados_OperacoesDaOrigem_Sobrevivem()
+    [Fact(DisplayName = "As partes enviadas sem adoção sobrevivem às operações da origem, sem confundir grupo e formulário de mesmo código")]
+    public void PartesEnviadasSemAdocao_OperacoesDaOrigem_Sobrevivem()
     {
-        OrigemNoDocumento origem = OrigemNoDocumento.DosGruposNaoAdotados(["GRUPO_A", "GRUPO_B"]);
+        OrigemNoDocumento origem = OrigemNoDocumento.DasPartesNaoAdotadas(["GRUPO_A"], ["FORMULARIO_A"]);
+        OrigemNoDocumento soGrupo = OrigemNoDocumento.DasPartesNaoAdotadas(["GRUPO_A"], []);
 
         origem.GrupoEnviadoSemAdocao("GRUPO_A").Should().BeTrue();
-        origem.GrupoEnviadoSemAdocao("GRUPO_C").Should().BeFalse();
-        origem.SoComPartesEPosicoes().GrupoEnviadoSemAdocao("GRUPO_A").Should().BeTrue();
-        OrigemNoDocumento.Reunir([origem, OrigemNoDocumento.Identidade]).GrupoEnviadoSemAdocao("GRUPO_B").Should().BeTrue();
-        origem.ComAsListasDaColeta(new Dictionary<string, IReadOnlyList<int>> { ["formularios[0].grupos"] = [1] }).GrupoEnviadoSemAdocao("GRUPO_A").Should().BeTrue();
+        origem.FormularioEnviadoSemAdocao("FORMULARIO_A").Should().BeTrue();
+        origem.FormularioEnviadoSemAdocao("GRUPO_A").Should().BeFalse();
+        soGrupo.FormularioEnviadoSemAdocao("GRUPO_A").Should().BeFalse();
+        OrigemNoDocumento.Reunir([origem, soGrupo]).GrupoEnviadoSemAdocao("GRUPO_A").Should().BeTrue();
+        OrigemNoDocumento.Reunir([origem, soGrupo]).FormularioEnviadoSemAdocao("FORMULARIO_A").Should().BeTrue();
+        OrigemNoDocumento.Reunir([origem, soGrupo]).FormularioEnviadoSemAdocao("GRUPO_A").Should().BeFalse();
+        origem.SoComPartesEPosicoes().FormularioEnviadoSemAdocao("FORMULARIO_A").Should().BeTrue();
+        origem.ComRecusasNaOrdemDeOrigem().GrupoEnviadoSemAdocao("GRUPO_A").Should().BeTrue();
+        origem.ComAsListasDaColeta(new Dictionary<string, IReadOnlyList<int>> { ["formularios[0].grupos"] = [1] }).FormularioEnviadoSemAdocao("FORMULARIO_A").Should().BeTrue();
     }
 
     private static ContextoDaConferencia ComPartesRecusadas(ContextoDaConferencia contexto, FieldError[] causas) =>
