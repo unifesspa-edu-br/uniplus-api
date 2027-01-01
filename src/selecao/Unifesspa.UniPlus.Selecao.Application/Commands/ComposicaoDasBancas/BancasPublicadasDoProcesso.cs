@@ -23,6 +23,8 @@ internal sealed record BancasPublicadas(
 {
     internal required IReadOnlyDictionary<Guid, Guid> AnalisesDasBancas { get; init; }
     internal IReadOnlyList<AnaliseDoProcesso> Analises { get; init; } = [];
+    /// <summary>As análises da versão vigente com os dados das suas bancas.</summary>
+    internal IReadOnlyList<AnaliseComBancas> AnalisesComBancas { get; init; } = [];
 
     /// <summary>A análise da banca, identificada pela primeira banca declarada dela; vazia quando a banca não é de análise.</summary>
     internal Guid AnaliseDaBanca(Guid bancaId) => AnalisesDasBancas.GetValueOrDefault(bancaId);
@@ -55,6 +57,11 @@ internal static class BancasPublicadasDoProcesso
         List<AnaliseDoProcesso> analises = AcessoAsPortarias.DaConfiguracao(configuracao);
         Dictionary<Guid, Guid> mapa = analises.SelectMany(static analise => analise.Bancas.Select(banca => (banca, analise.AnaliseId)))
             .DistinctBy(static par => par.banca).ToDictionary(static par => par.banca, static par => par.AnaliseId);
-        return new(versao.Id, BancasResolvidasDaConfiguracao.Das(configuracao)) { AnalisesDasBancas = mapa, Analises = analises };
+        return new(versao.Id, BancasResolvidasDaConfiguracao.Das(configuracao))
+        {
+            AnalisesDasBancas = mapa,
+            Analises = analises,
+            AnalisesComBancas = [.. configuracao.Cronograma.CronogramaFases.SelectMany(fase => AnaliseComBancas.Da(fase, configuracao))],
+        };
     }
 }

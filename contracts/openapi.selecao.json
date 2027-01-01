@@ -23919,6 +23919,64 @@
         "x-uniplus-paginated": true
       }
     },
+    "/api/selecao/minhas-designacoes": {
+      "get": {
+        "tags": [
+          "MinhasDesignacoes"
+        ],
+        "operationId": "ListarMinhasDesignacoes",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/vnd.uniplus.minhas-designacoes.v1\u002Bjson": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MinhaDesignacaoDto"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "Not Acceptable",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Requisi\u00E7\u00E3o n\u00E3o autenticada \u2014 token ausente ou inv\u00E1lido (a rota exige autentica\u00E7\u00E3o). Tamb\u00E9m emitido quando o principal \u00E9 exigido e n\u00E3o est\u00E1 presente (uniplus.idempotency.principal_requerido).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
     "/api/selecao/motivos-de-decisao": {
       "get": {
         "tags": [
@@ -44369,6 +44427,37 @@
           }
         }
       },
+      "BancaDaMinhaDesignacaoDto": {
+        "required": [
+          "id",
+          "nome",
+          "tipoDeAnalise",
+          "fase",
+          "etapa"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "tipoDeAnalise": {
+            "$ref": "#/components/schemas/TipoDaMinhaBancaDto"
+          },
+          "fase": {
+            "type": "string"
+          },
+          "etapa": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "BancaDaPessoaDto": {
         "required": [
           "bancaId",
@@ -63555,6 +63644,66 @@
           }
         }
       },
+      "MinhaDesignacaoDto": {
+        "required": [
+          "designacaoId",
+          "processo",
+          "banca",
+          "funcao",
+          "titularidade",
+          "portaria",
+          "vigenteDe",
+          "vigenteAte",
+          "situacao",
+          "estaSubstituindo"
+        ],
+        "type": "object",
+        "properties": {
+          "designacaoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "processo": {
+            "$ref": "#/components/schemas/ProcessoDaMinhaDesignacaoDto"
+          },
+          "banca": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/BancaDaMinhaDesignacaoDto"
+              }
+            ]
+          },
+          "funcao": {
+            "$ref": "#/components/schemas/FuncaoNaBanca"
+          },
+          "titularidade": {
+            "$ref": "#/components/schemas/TitularidadeNaBanca"
+          },
+          "portaria": {
+            "$ref": "#/components/schemas/PortariaDaMinhaDesignacaoDto"
+          },
+          "vigenteDe": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "vigenteAte": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "situacao": {
+            "$ref": "#/components/schemas/SituacaoDaMinhaDesignacao"
+          },
+          "estaSubstituindo": {
+            "type": "boolean"
+          }
+        }
+      },
       "MinhaInscricaoDto": {
         "required": [
           "inscricaoId",
@@ -68207,6 +68356,25 @@
           }
         }
       },
+      "PortariaDaMinhaDesignacaoDto": {
+        "required": [
+          "numero",
+          "data"
+        ],
+        "type": "object",
+        "properties": {
+          "numero": {
+            "type": "string"
+          },
+          "data": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          }
+        }
+      },
       "PortariaDto": {
         "required": [
           "id",
@@ -69268,6 +69436,25 @@
           },
           "nome": {
             "type": "string"
+          }
+        }
+      },
+      "ProcessoDaMinhaDesignacaoDto": {
+        "required": [
+          "id",
+          "nome"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -74670,6 +74857,32 @@
           }
         }
       },
+      "SituacaoDaMinhaDesignacao": {
+        "required": [
+          "codigo",
+          "rotulo"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "$ref": "#/components/schemas/SituacaoDaMinhaDesignacaoCodigo"
+          },
+          "rotulo": {
+            "type": "string"
+          }
+        }
+      },
+      "SituacaoDaMinhaDesignacaoCodigo": {
+        "enum": [
+          "REVOGADA",
+          "AINDA_NAO_COMECOU",
+          "ENCERRADA",
+          "SUBSTITUIDA",
+          "EM_EXERCICIO"
+        ],
+        "type": "string",
+        "description": "- \u0060REVOGADA\u0060: Revogada\n- \u0060AINDA_NAO_COMECOU\u0060: Ainda n\u00E3o come\u00E7ou\n- \u0060ENCERRADA\u0060: Encerrada\n- \u0060SUBSTITUIDA\u0060: Substitu\u00EDda\n- \u0060EM_EXERCICIO\u0060: Em exerc\u00EDcio"
+      },
       "SituacaoDaOfertaNoCalculo": {
         "required": [
           "codigo",
@@ -76095,6 +76308,21 @@
         ],
         "type": "string",
         "description": "Data usada como refer\u00EAncia para o documento.\n\n- \u0060FIM_DAS_INSCRICOES\u0060: Fim das inscri\u00E7\u00F5es\n- \u0060INICIO_DA_FASE\u0060: In\u00EDcio da fase\n- \u0060FIM_DA_FASE\u0060: Fim da fase\n- \u0060DATA_ESPECIFICA\u0060: Data espec\u00EDfica\n- \u0060DATA_DA_APRESENTACAO\u0060: Data da apresenta\u00E7\u00E3o"
+      },
+      "TipoDaMinhaBancaDto": {
+        "required": [
+          "codigo",
+          "nome"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "string"
+          },
+          "nome": {
+            "type": "string"
+          }
+        }
       },
       "TipoDeBanca": {
         "required": [
@@ -77677,6 +77905,9 @@
     },
     {
       "name": "ManifestacoesDeInteresseDaFase"
+    },
+    {
+      "name": "MinhasDesignacoes"
     },
     {
       "name": "MotivosDeDecisao"

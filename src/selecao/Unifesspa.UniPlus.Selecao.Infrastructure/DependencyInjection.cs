@@ -61,6 +61,7 @@ public static class SelecaoInfrastructureRegistration
         services.AddScoped<ICifradorDeTextoSensivel, CifradorDeTextoSensivel>();
         services.AddScoped<ICifradorDoParecer, CifradorDoParecer>();
         services.AddScoped<IAtuacoesDaPessoaNasBancas, AtuacoesDaPessoaNasBancas>();
+        services.AddScoped<IMinhasDesignacoes, MinhasDesignacoes>();
         services.AddScoped<IConsultaDaComposicaoDasBancas, ConsultaDaComposicaoDasBancas>();
         services.AddScoped<IUnidadeDaFaseNaVersaoVigente, UnidadeDaFaseNaVersaoVigente>();
         services.AddUnidadesDoProcessoEDasBancas();
