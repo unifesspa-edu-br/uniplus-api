@@ -32,12 +32,22 @@ public sealed class DocumentoDoItemQueRecebeAssinatura(ConsultaDoDocumentoDoResu
     {
         ArgumentNullException.ThrowIfNull(item);
         Result<DocumentoDoResultado> documento = await consulta.DoItemAsync(processoId, item, documentoId, cancellationToken).ConfigureAwait(false);
-        if (documento.IsFailure) return Result<PdfParaAssinar>.Failure(documento.Error!);
-        if (documento.Value!.PdfQueRecebeAssinatura(arquivoId) is not { } arquivo)
+        return documento.IsFailure
+            ? Result<PdfParaAssinar>.Failure(documento.Error!)
+            : await ObterPdfAsync(documento.Value!, arquivoId, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>O PDF gerado de um documento que recebe assinatura, seja da classificação ou da lista da chamada.</summary>
+    /// <returns>O PDF, ou a mesma recusa do que não existe para arquivo que não é do documento ou planilha.</returns>
+    internal async Task<Result<PdfParaAssinar>> ObterPdfAsync(
+        DocumentoDoResultado documento, Guid arquivoId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(documento);
+        if (documento.PdfQueRecebeAssinatura(arquivoId) is not { } arquivo)
             return Result<PdfParaAssinar>.Failure(AcessoAoProcesso.NaoEncontrado());
         DocumentoAPublicar gerado = (await gravados
-            .ListarDoProcessoAsync(processoId, [arquivo.DocumentoAPublicarId], cancellationToken).ConfigureAwait(false)).Single();
-        return Result<PdfParaAssinar>.Success(new PdfParaAssinar(documento.Value, arquivo, gerado));
+            .ListarDoProcessoAsync(documento.ProcessoSeletivoId, [arquivo.DocumentoAPublicarId], cancellationToken).ConfigureAwait(false)).Single();
+        return Result<PdfParaAssinar>.Success(new PdfParaAssinar(documento, arquivo, gerado));
     }
 
     /// <summary>Primeiro a publicação do item no ciclo, depois a situação do documento.</summary>
