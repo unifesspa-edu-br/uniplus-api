@@ -72,7 +72,7 @@ proposta pela tela de perfis (ou por `POST /api/autorizacao/perfis/{id}/versoes`
 Quem hoje importa as notas do ENEM pelo perfil «Equipe de inscrições» precisa receber o perfil «Intercâmbio de dados com o INEP»
 antes de a versão sem essa permissão entrar em vigor, e continua dependendo de ser designado à banca que consulta o INEP.
 
-Os perfis «Publicação de chamadas», «Conferência da lista de convocados», «Publicação de documentos da fase», «Manifestação de interesse na lista de espera», «Banca de avaliação», «Classificação das inscrições», «Análise dos convocados» e «Indicação da banca dos convocados» são perfis novos: o roteiro
+Os perfis «Publicação de chamadas», «Conferência da lista de convocados», «Publicação de documentos da fase», «Manifestação de interesse na lista de espera», «Banca de avaliação», «Classificação das inscrições», «Análise dos convocados», «Indicação da banca dos convocados» e «Agenda das bancas» são perfis novos: o roteiro
 `criar` os cria como os demais. Conceda a «Classificação das inscrições» na unidade responsável pela fase que publica o resultado da
 classificação, que pode não ser a proprietária do processo.
 Quem publica chamadas precisa dos três primeiros perfis, na unidade responsável pela fase: sem qualquer um deles, a publicação é recusada
@@ -104,6 +104,13 @@ distribuição é manual. Conceda-o na unidade declarada na etapa para as bancas
 Quem o recebe vê o número da inscrição, o nome e a situação das pessoas convocadas de cada análise e, na avaliação biopsicossocial, o tipo de deficiência, com registro de cada acesso. A permissão é sensível, e por isso o perfil e cada
 concessão exigem também a aprovação do Representante do controlador. Quem solicita e quem aprova avaliam se a pessoa tem outros perfis ou
 integra banca.
+
+A «Agenda das bancas» é o perfil de quem, na unidade que cuida das bancas, marca e altera as sessões sem conduzir a banca. Conceda-o na
+mesma unidade da indicação. Quem o recebe vê, de cada pessoa, o número da inscrição, o nome, o Gmail que recebe o convite, o curso, o local
+de oferta, a modalidade e o tipo de deficiência, para escolher a data, o lugar e o apoio. Não vê documentos, laudos nem os links das salas.
+As duas permissões são sensíveis, e por isso o perfil e cada concessão exigem também a aprovação do Representante do controlador.
+A permissão de ver dados sensíveis não abre outra consulta sozinha; somada, na mesma unidade, a um perfil que consulte inscrições,
+classificação ou resultado, mostra os dados sensíveis também ali. Quem solicita e quem aprova avaliam que outros perfis a pessoa tem.
 
 O perfil «Julgamento de recursos» também é novo, com alcance de unidade, e o roteiro `criar` o cria como os demais. Ele reúne julgar
 e presidir o julgamento dos recursos: quem conduz o julgamento é decidido pela designação na banca, não pelo perfil. Conduzem a
