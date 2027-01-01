@@ -44,4 +44,10 @@ public static class CodigosDeAvisoDeConformidade
 
     /// <summary>Uma banca decide por uma só pessoa, sem votação, o recurso que lhe couber.</summary>
     public const string RecursoDecididoPorUmaPessoa = "cronograma_recurso_decidido_por_uma_pessoa";
+
+    /// <summary>
+    /// A retificação deixa uma fase que tinha assinantes na versão publicada sem nenhum. O aviso não impede o envio; ele
+    /// avisa que, sem assinantes, os documentos da fase e das etapas dela não podem ser emitidos.
+    /// </summary>
+    public const string FaseFicaSemAssinantes = "fase_fica_sem_assinantes";
 }
