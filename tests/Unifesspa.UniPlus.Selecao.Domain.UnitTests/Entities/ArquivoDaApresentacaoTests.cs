@@ -97,6 +97,41 @@ public sealed class ArquivoDaApresentacaoTests
         arquivo.MembroId.Should().Be(documento.MembroId);
     }
 
+    [Fact(DisplayName = "O arquivo retirado passa a substituído e conserva a exigência, o grupo e o membro")]
+    public void RegistrarSubstituicao_ArquivoRetirado_PassaASubstituidoEConservaAsCopias()
+    {
+        ApresentacaoDeDocumento documento = DocumentoDaPessoa();
+        ArquivoDaApresentacao arquivo = Retirado(documento);
+
+        arquivo.RegistrarSubstituicao();
+
+        arquivo.Situacao.Should().Be(SituacaoDoArquivoDoCandidato.Substituido);
+        arquivo.ApresentacaoId.Should().BeNull();
+        arquivo.ExigenciaId.Should().Be(documento.ExigenciaId);
+        arquivo.GrupoCodigo.Should().Be(documento.GrupoCodigo);
+        arquivo.MembroId.Should().Be(documento.MembroId);
+    }
+
+    [Fact(DisplayName = "Arquivo que não está retirado não passa a substituído")]
+    public void RegistrarSubstituicao_ArquivoNaoRetirado_Lanca()
+    {
+        ArquivoDaApresentacao arquivo = EmVerificacao();
+
+        FluentActions.Invoking(arquivo.RegistrarSubstituicao).Should().Throw<InvalidOperationException>();
+        arquivo.Situacao.Should().Be(SituacaoDoArquivoDoCandidato.EmVerificacao);
+    }
+
+    [Fact(DisplayName = "O arquivo substituído continua verificado no resultado da verificação")]
+    public void ResultadoDaVerificacao_ArquivoSubstituido_ContinuaVerificado()
+    {
+        ApresentacaoDeDocumento documento = DocumentoDaPessoa();
+        ArquivoDaApresentacao arquivo = Retirado(documento);
+
+        arquivo.RegistrarSubstituicao();
+
+        arquivo.ResultadoDaVerificacao().Should().Be(SituacaoDoArquivoDoCandidato.Verificado);
+    }
+
     [Fact(DisplayName = "Formato que a exigência não aceita é recusado já no início do envio")]
     public void IniciarPendente_FormatoForaDaExigencia_Recusa()
     {
@@ -147,6 +182,16 @@ public sealed class ArquivoDaApresentacaoTests
 
     internal static ApresentacaoDeDocumento DocumentoDaPessoa() =>
         ApresentacaoDeDocumento.Criar(Guid.NewGuid(), Guid.NewGuid(), Exigencia(), "FAMILIA", "pessoa-1").Value!;
+
+    private static ArquivoDaApresentacao Retirado(ApresentacaoDeDocumento documento)
+    {
+        ArquivoDaApresentacao arquivo = ArquivoDaApresentacao.IniciarPendente(DocumentoDoArquivo.DoPreenchimento(documento.Id),
+            documento.InscricaoId, Exigencia(), "application/pdf", 1024, new RelogioFixo(DateTimeOffset.UnixEpoch), TimeSpan.FromMinutes(15)).Value!;
+        arquivo.Confirmar("\"etag-do-put\"", TimeProvider.System).IsSuccess.Should().BeTrue();
+        arquivo.RegistrarVerificado(1024, new string('a', 64), FormatoPermitido.Pdf).Should().BeTrue();
+        arquivo.Retirar(documento);
+        return arquivo;
+    }
 
     internal static ArquivoDaApresentacao EmVerificacao()
     {
