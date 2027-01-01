@@ -43,7 +43,7 @@ public sealed record ConvocacaoDaInscricaoDto(
 /// Se há arquivo acrescentado ou retirado depois do último envio nesta convocação, que só vale no próximo.
 /// </param>
 /// <param name="AceitaEnvio">
-/// Se o envio é aceito agora, pelo prazo e por outra convocação. O envio confere de novo.
+/// Se o envio é aceito agora, pelo prazo, por outra convocação e pela análise do cadastro. O envio confere de novo.
 /// </param>
 /// <param name="ImpedimentosDoEnvio">Por que o envio não é aceito, com os mesmos códigos do envio; vazia quando é.</param>
 /// <param name="ItensComPedidoDeReenvio">Quantos documentos e dados do formulário tiveram reenvio pedido.</param>
