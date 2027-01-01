@@ -1,13 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services.EncaminhamentoAsBancas;
 
 using Unifesspa.UniPlus.Ingresso.Contracts;
-using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
-using Unifesspa.UniPlus.Selecao.Domain.Entities;
-using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.CadastroDeReserva;
-using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// Quantas análises de uma convocação tiveram cada desfecho; só quantidades. A que espera a
@@ -20,8 +14,9 @@ internal sealed record ResultadoDoEncaminhamento(int Encaminhadas, int SemBancaP
 /// todos, e só então lê quem já recebeu e quem está pronto: dois convocados ao mesmo tempo contam um ao outro, e o mesmo
 /// convocado vai uma só vez. A análise sem banca pronta, ou cuja banca a unidade indica, espera sem impedir as demais.
 /// </summary>
-public sealed class EncaminhamentoDaConvocacaoAsBancas(AnalisesDevidasDaConvocacao analises, BancasProntasParaReceberConvocados prontas,
-    IComposicaoDaBancaRepository composicoes, IFormaDeEncaminhamentoRepository formas, IEncaminhamentosDaConvocacaoRepository encaminhamentos, TimeProvider relogio)
+public sealed class EncaminhamentoDaConvocacaoAsBancas(AnalisesDevidasDaConvocacao analises, EscolhaDoDestinoDaConvocacao destinos,
+    GravacaoDoEncaminhamento gravacao, IComposicaoDaBancaRepository composicoes, IEncaminhamentosDaConvocacaoRepository encaminhamentos,
+    TimeProvider relogio)
 {
     /// <remarks>Quem chama já abriu a transação, travou o processo para leitura e confirma o que foi incluído.</remarks>
     internal async Task<ResultadoDoEncaminhamento> EncaminharAsync(ConvocacaoView convocacao, CancellationToken cancellationToken)
@@ -40,9 +35,9 @@ public sealed class EncaminhamentoDaConvocacaoAsBancas(AnalisesDevidasDaConvocac
     {
         AnalisesDevidas apuradas = await analises.ApurarAsync(convocacao, cancellationToken).ConfigureAwait(false);
         DateTimeOffset instante = relogio.GetUtcNow();
-        foreach (AnaliseDevida analise in await NoAutomaticoAsync(convocacao.ProcessoSeletivoId, apuradas.Devidas, cancellationToken).ConfigureAwait(false))
+        foreach (AnaliseDevida analise in await destinos.NoAutomaticoAsync(convocacao.ProcessoSeletivoId, apuradas.Devidas, cancellationToken).ConfigureAwait(false))
         {
-            if ((await ProntasAsync(convocacao.ProcessoSeletivoId, analise, instante, cancellationToken).ConfigureAwait(false)).Count > 0) return true;
+            if (await destinos.HaDestinoAsync(convocacao.ProcessoSeletivoId, analise, instante, cancellationToken).ConfigureAwait(false)) return true;
         }
         return false;
     }
@@ -55,8 +50,8 @@ public sealed class EncaminhamentoDaConvocacaoAsBancas(AnalisesDevidasDaConvocac
         int encaminhadas = 0;
         foreach (AnaliseDevida analise in pendentes)
         {
-            if (await EscolherAsync(convocacao, analise, instante, cancellationToken).ConfigureAwait(false) is not { } banca) continue;
-            Adicionar(convocacao, analise, banca, instante);
+            if (await destinos.EscolherAsync(convocacao, analise, instante, cancellationToken).ConfigureAwait(false) is not { } banca) continue;
+            gravacao.Adicionar(convocacao, analise, banca, instante);
             encaminhadas++;
         }
         return (encaminhadas, pendentes.Length - encaminhadas);
@@ -72,39 +67,7 @@ public sealed class EncaminhamentoDaConvocacaoAsBancas(AnalisesDevidasDaConvocac
         await composicoes.TravarParaEncaminharAsync(convocacao.ProcessoSeletivoId,
             [.. devidas.SelectMany(static analise => analise.Bancas).Select(static banca => banca.Id)], cancellationToken).ConfigureAwait(false);
         IReadOnlySet<Guid> jaFeitas = await encaminhamentos.ListarAnalisesJaEncaminhadasAsync(convocacao.Id, cancellationToken).ConfigureAwait(false);
-        return await NoAutomaticoAsync(convocacao.ProcessoSeletivoId,
+        return await destinos.NoAutomaticoAsync(convocacao.ProcessoSeletivoId,
             [.. devidas.Where(analise => !jaFeitas.Contains(analise.PrimeiraBancaId))], cancellationToken).ConfigureAwait(false);
-    }
-
-    /// <summary>As análises que o sistema distribui; nas demais, a unidade indica a banca, mesmo quando há uma só.</summary>
-    private async Task<AnaliseDevida[]> NoAutomaticoAsync(Guid processoId, IReadOnlyList<AnaliseDevida> devidas, CancellationToken cancellationToken)
-    {
-        if (devidas.Count == 0) return [];
-        IReadOnlyDictionary<Guid, FormaEmVigor> emVigor = await formas
-            .ObterEmVigorAsync(processoId, [.. devidas.Select(static analise => analise.PrimeiraBancaId)], cancellationToken).ConfigureAwait(false);
-        return [.. devidas.Where(analise => emVigor[analise.PrimeiraBancaId].Forma == FormaDeEncaminhamento.Automatica)];
-    }
-
-    private async Task<Guid?> EscolherAsync(
-        ConvocacaoView convocacao, AnaliseDevida analise, DateTimeOffset instante, CancellationToken cancellationToken)
-    {
-        Guid[] naOrdem = [.. analise.Bancas.Select(static banca => banca.Id)];
-        IReadOnlySet<Guid> emCondicoes = await ProntasAsync(convocacao.ProcessoSeletivoId, analise, instante, cancellationToken).ConfigureAwait(false);
-        IReadOnlyDictionary<Guid, int> recebidas = await encaminhamentos
-            .ContarPessoasPorBancaAsync(convocacao.ChamadaId, naOrdem, cancellationToken).ConfigureAwait(false);
-        return EscolhaDaBanca.Escolher(naOrdem, emCondicoes, recebidas);
-    }
-
-    private Task<IReadOnlySet<Guid>> ProntasAsync(Guid processoId, AnaliseDevida analise, DateTimeOffset instante, CancellationToken cancellationToken) =>
-        prontas.DentreAsync(processoId, analise.FaseId, analise.EtapaId, analise.Bancas, instante, cancellationToken);
-
-    /// <param name="indicadaPor">A conta de quem indicou a banca; nula quando o sistema a escolheu.</param>
-    internal void Adicionar(ConvocacaoView convocacao, AnaliseDevida analise, Guid banca, DateTimeOffset instante, string? indicadaPor = null)
-    {
-        ChamadaDosConvocados chamada = new(convocacao.ChamadaId, NumeroDaChamada.Criar(convocacao.NumeroDaChamada).Value!,
-            convocacao.ProcessoSeletivoId, convocacao.VersaoConfiguracaoId);
-        EncaminhamentoDaConvocacao encaminhamento = EncaminhamentoDaConvocacao.Criar(chamada,
-            new(convocacao.Id, convocacao.InscricaoId, convocacao.GrupoDeVagasDeOrigem.ModalidadeCodigo), banca, analise.PrimeiraBancaId, instante, indicadaPor);
-        encaminhamentos.Adicionar(encaminhamento, AvaliacaoDaConvocacao.Do(encaminhamento));
     }
 }

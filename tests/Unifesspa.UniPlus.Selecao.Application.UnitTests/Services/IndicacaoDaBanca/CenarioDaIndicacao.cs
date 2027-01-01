@@ -259,12 +259,9 @@ internal sealed class CenarioDaIndicacao
     {
         FakeTimeProvider relogio = new(Agora);
         IndicacaoDaBancaPelaUnidade indicacao = new(Analises(), Cabem(), new(Convocados(), new(Composicoes, Cadastros)), Composicoes,
-            Encaminhamento(relogio), new AutoriaDoAto(_usuario, relogio), Unidade);
+            new(Encaminhamentos), new AutoriaDoAto(_usuario, relogio), Unidade);
         return indicacao.IndicarAsync(new IndicarBancaCommand(Chamada, analiseId, bancaId, convocacaoIds), CancellationToken.None);
     }
-
-    private EncaminhamentoDaConvocacaoAsBancas Encaminhamento(TimeProvider relogio) => new(new(_dados.Configuracoes, _preenchimentos,
-        Encaminhamentos, new(_dados.Inscricoes, _dados.Resolucao())), new(Composicoes, Cadastros), Composicoes, Formas, Encaminhamentos, relogio);
 
     private LeituraDasAnalisesDaChamada Analises() => new(_dados.Configuracoes);
 

@@ -53,6 +53,17 @@ public sealed class BancasProntasParaReceberConvocadosTests
         condicao.Encerradas.Should().BeEquivalentTo([encerrada.Id]);
     }
 
+    [Fact(DisplayName = "A condição traz a composição lida de cada banca, pronta ou não")]
+    public async Task Ler_BancaIncompleta_TrazAComposicao()
+    {
+        BancaDaAnalise completa = BancaCom(("a", FuncaoNaBanca.Presidencia), ("b", FuncaoNaBanca.Integrante));
+        BancaDaAnalise semUmTitular = BancaCom(("c", FuncaoNaBanca.Presidencia));
+
+        CondicaoDasBancas condicao = await LerAsync(completa, semUmTitular);
+
+        condicao.Composicoes.Should().BeEquivalentTo(_lidas);
+    }
+
     [Theory(DisplayName = "A quantidade de leituras é a mesma para uma ou para muitas bancas")]
     [InlineData(1)]
     [InlineData(40)]

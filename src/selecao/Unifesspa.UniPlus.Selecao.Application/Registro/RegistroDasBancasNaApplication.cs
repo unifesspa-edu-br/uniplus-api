@@ -73,6 +73,8 @@ internal static class RegistroDasBancasNaApplication
         services.AddScoped<BancasProntasParaReceberConvocados>();
         services.AddScoped<SituacaoAtualDasBancas>();
         services.AddScoped<IAnalisesSemBancaDosConvocados, AnalisesSemBancaDosConvocados>();
+        services.AddScoped<GravacaoDoEncaminhamento>();
+        services.AddScoped<EscolhaDoDestinoDaConvocacao>();
         services.AddScoped<EncaminhamentoDaConvocacaoAsBancas>();
     }
 

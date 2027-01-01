@@ -117,7 +117,11 @@ internal sealed class CenarioDoEncaminhamento
 
     internal Task<ResultadoDoEncaminhamento> EncaminharAsync(ConvocacaoView convocacao) => Servico().EncaminharAsync(convocacao, CancellationToken.None);
 
-    internal EncaminhamentoDaConvocacaoAsBancas Servico() => new(Analises(), new(Composicoes, Cadastros), Composicoes, _formas, Encaminhamentos, new FakeTimeProvider(Agora));
+    internal EncaminhamentoDaConvocacaoAsBancas Servico()
+    {
+        EscolhaDoDestinoDaConvocacao destinos = new(new(Composicoes, Cadastros), _formas, Encaminhamentos);
+        return new(Analises(), destinos, new(Encaminhamentos), Composicoes, Encaminhamentos, new FakeTimeProvider(Agora));
+    }
 
     /// <summary>A fase da chamada e as etapas dela, como a versão publicada as declara.</summary>
     internal async Task<IReadOnlyList<LugarQueRecebeConvocados>> LugaresAsync()
