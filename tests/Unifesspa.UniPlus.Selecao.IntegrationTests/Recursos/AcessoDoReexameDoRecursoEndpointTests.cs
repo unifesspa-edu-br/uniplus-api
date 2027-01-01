@@ -115,6 +115,58 @@ public sealed class AcessoDoReexameDoRecursoEndpointTests(CascadingFixture fixtu
         (await ArquivosConcluidosAsync(parecer)).Should().Be(ArquivosAnalisados.De([RecursoComReenvioDeTeste.HashDoSubstituto]));
     }
 
+    [Fact]
+    public async Task Reexame_DeOutraBancaDaAnalise_NaoListaNemAbreSemRegistrarAInscricao()
+    {
+        await using ParecerPelaRotaDeTeste parecer = await ParecerPelaRotaDeTeste.CriarAsync(fixture, naBancaCadastrada: true);
+        CadastroParaParecer cadastro = await ComParecerAsync(parecer);
+        RecursoComReenvio recurso = await RecursoComReenvioDeTeste.GravarAsync(fixture, parecer, cadastro);
+        LeituraPelaRotaDeTeste outra = await LeituraDaOutraBancaAsync(parecer);
+        int registrosDaInscricao = await ConferirNaBancaDoReexameAsync(parecer, recurso, cadastro.InscricaoId);
+
+        JsonElement lista = await outra.CorpoAsync(Lista, "reexame-de-recurso-da-banca");
+        using HttpResponseMessage aberto = await outra.ObterAsync(Aberto(recurso));
+
+        lista.GetArrayLength().Should().Be(0);
+        await ConferirRecusaSemDadoAsync(aberto, cadastro.InscricaoId);
+        RegistrosDaInscricao(parecer, cadastro.InscricaoId).Should().Be(registrosDaInscricao);
+    }
+
+    // A recusa à outra banca só prova algo se o reexame aparece para a banca dele e se a consulta dela é registrada.
+    private async Task<int> ConferirNaBancaDoReexameAsync(
+        ParecerPelaRotaDeTeste parecer, RecursoComReenvio recurso, Guid inscricaoId)
+    {
+        JsonElement lista = await parecer.Leitura.CorpoAsync(Lista, "reexame-de-recurso-da-banca");
+        lista.EnumerateArray().Should().ContainSingle()
+            .Which.GetProperty("recursoId").GetGuid().Should().Be(recurso.RecursoId);
+        int registros = RegistrosDaInscricao(parecer, inscricaoId);
+        registros.Should().BePositive();
+        return registros;
+    }
+
+    private async Task<LeituraPelaRotaDeTeste> LeituraDaOutraBancaAsync(ParecerPelaRotaDeTeste parecer)
+    {
+        CenarioDeCadastrosDaBanca cadastrados = parecer.Leitura.Cenario;
+        VinculosDaBanca doEdital = VinculosDaBanca.From(
+            cadastrados.Banca.FaseId, cadastrados.PrimeiraDaAnalise, cadastrados.Banca.EtapaId).Value!;
+        AssuncaoPelaRotaDeTeste pessoa = new(fixture, new CenarioDeCadastrosDaBanca(cadastrados.Designacoes, doEdital));
+        await pessoa.ConcederAsync(PermissaoSelecao.AvaliacoesAvaliar.Codigo);
+        await pessoa.DesignarAsync();
+        return new(fixture, pessoa);
+    }
+
+    private static async Task ConferirRecusaSemDadoAsync(HttpResponseMessage resposta, Guid inscricaoId)
+    {
+        string corpo = await resposta.Content.ReadAsStringAsync();
+        resposta.StatusCode.Should().Be(HttpStatusCode.NotFound, corpo);
+        using JsonDocument json = JsonDocument.Parse(corpo);
+        json.RootElement.GetProperty("code").GetString().Should().Be("uniplus.selecao.recurso.reexame_nao_encontrado");
+        corpo.Should().NotContain("respostasQueDispensaram").And.NotContain(inscricaoId.ToString());
+    }
+
+    private int RegistrosDaInscricao(ParecerPelaRotaDeTeste parecer, Guid inscricaoId) =>
+        Registros(parecer).Count(registro => registro.InscricaoId == inscricaoId);
+
     private static (string Caminho, Func<RegistroDecisaoAcesso, bool> FalhaEm) Falha(
         string rota, CadastroParaParecer cadastro, RecursoComReenvio recurso) => rota switch
         {
