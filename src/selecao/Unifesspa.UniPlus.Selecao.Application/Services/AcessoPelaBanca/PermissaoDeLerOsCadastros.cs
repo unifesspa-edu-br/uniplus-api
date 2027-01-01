@@ -14,7 +14,7 @@ internal static class PermissaoDeLerOsCadastros
     /// <exception cref="RegistroDeAcessoNaoGravadoException">O registro exigido não foi gravado.</exception>
     internal static Task<ResultadoDoAcesso> ExigirAsync(
         IVerificadorDeAcesso verificador, AtoAutorizadoDaBanca ato, Guid processoId, CancellationToken cancellationToken) =>
-        ExigenciaDeAlgumaAlternativa.ExigirComTodasAsNegativasAsync(verificador, processoId, QueBastam(ato), cancellationToken);
+        ExigenciaDeAlgumaAlternativa.ExigirAsync(verificador, processoId, QueBastam(ato), cancellationToken);
 
     /// <summary>Se a pessoa pode ler, sem registrar acesso.</summary>
     internal static Task<ResultadoDoAcesso> PodeAsync(

@@ -15,8 +15,8 @@ using Unifesspa.UniPlus.Selecao.Application.Services;
 /// que é das fases em que a permissão vale.
 /// </summary>
 /// <remarks>
-/// O pedido entra no registro de acesso uma só vez, com a fase que permitiu ou a que deu a recusa devolvida. O processo inexistente, sem
-/// versão vigente ou sem fase com unidade responde o mesmo <c>404</c> de quem não tem a permissão, sem registro.
+/// O pedido entra no registro de acesso com a fase que permitiu ou, sem nenhuma que permita, com a recusa de cada fase avaliada. O processo
+/// inexistente, sem versão vigente ou sem fase com unidade responde o mesmo <c>404</c> de quem não tem a permissão, sem registro.
 /// </remarks>
 [AttributeUsage(AttributeTargets.Method)]
 public sealed class ExigePermissaoEmAlgumaFaseAttribute(PermissaoSelecao permissao)

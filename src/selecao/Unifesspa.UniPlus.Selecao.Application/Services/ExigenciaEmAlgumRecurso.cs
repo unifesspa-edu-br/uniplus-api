@@ -6,14 +6,15 @@ using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 
 /// <summary>
 /// Decide o pedido que exige uma permissão em ao menos um dos recursos do processo (as bancas que consultam o INEP, as fases) e
-/// registra o desfecho, como o pedido sobre um só recurso: a decisão que permitiu o pedido, ou, sem nenhuma que permita, a que deu a
-/// recusa devolvida à pessoa. O registro nomeia o recurso dessa decisão e nada do que a resposta vai entregar.
+/// registra o desfecho, como o pedido sobre um só recurso: a decisão que permitiu o pedido, ou, sem nenhuma que permita, a recusa
+/// de cada recurso avaliado. O registro nomeia o recurso de cada decisão e nada do que a resposta vai entregar.
 /// </summary>
 internal static class ExigenciaEmAlgumRecurso
 {
     /// <summary>
     /// O desfecho do pedido, já registrado. A pessoa sem identidade completa não tem decisão a registrar; sem nenhum recurso o
-    /// pedido é negado sem registro, pois não há recurso a nomear.
+    /// pedido é negado sem registro, pois não há recurso a nomear. Sem recurso que permita, registra cada negativa em uma só
+    /// chamada; com uma que permita, registra só essa.
     /// </summary>
     /// <exception cref="RegistroDeAcessoNaoGravadoException">O registro exigido não foi gravado.</exception>
     internal static async Task<ResultadoDoAcesso> ExigirAsync(IVerificadorDeAcesso verificador,
@@ -22,44 +23,43 @@ internal static class ExigenciaEmAlgumRecurso
         ArgumentNullException.ThrowIfNull(verificador);
         ArgumentNullException.ThrowIfNull(alternativas);
 
-        DecisaoDeAcesso? decisiva = await DecisaoDeterminanteAsync(verificador, alternativas, cancellationToken).ConfigureAwait(false);
+        DecisaoDeAcesso? decisiva = await DecidirRegistrandoAsRecusasAsync(verificador, alternativas, cancellationToken).ConfigureAwait(false);
         if (decisiva is null)
         {
             return ResultadoDoAcesso.Negado;
         }
 
-        await verificador.RegistrarDesfechoAsync([decisiva], IntencaoDoRegistro.Pedido, cancellationToken).ConfigureAwait(false);
-
-        return decisiva.Resultado;
-    }
-
-    /// <summary>Registra a decisão que permite ou, quando todas recusam, cada negativa.</summary>
-    internal static async Task<ResultadoDoAcesso> ExigirComTodasAsNegativasAsync(IVerificadorDeAcesso verificador,
-        IEnumerable<(PermissionRequirement Requisito, ResourceContext Recurso)> alternativas, CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(verificador);
-        ArgumentNullException.ThrowIfNull(alternativas);
-        List<DecisaoDeAcesso> negativas = [];
-        DecisaoDeAcesso? decisiva = await AvaliarAsync(verificador, alternativas, negativas, cancellationToken).ConfigureAwait(false);
-        if (decisiva is null)
+        if (decisiva is DecisaoPermitida)
         {
-            return ResultadoDoAcesso.Negado;
+            await verificador.RegistrarDesfechoAsync([decisiva], IntencaoDoRegistro.Pedido, cancellationToken).ConfigureAwait(false);
         }
 
-        IReadOnlyCollection<DecisaoDeAcesso> desfecho = decisiva is DecisaoPermitida or SemSujeito ? [decisiva] : negativas;
-        await verificador.RegistrarDesfechoAsync(desfecho, IntencaoDoRegistro.Pedido, cancellationToken).ConfigureAwait(false);
         return decisiva.Resultado;
     }
 
     /// <summary>
-    /// A decisão que determina o pedido, sem registrá-la: quem chama registra o desfecho antes de entregar qualquer dado. A permitida e a sem
-    /// sujeito encerram a busca; sem elas vale a recusa mais específica, e a negada simples só fica enquanto nenhum recurso der
-    /// impedimento ou aceite pendente. É nula sem recurso.
+    /// A decisão que determina o pedido, com a recusa registrada: sem nenhuma que permita, registra cada negativa em uma só
+    /// chamada; a permitida e a sem sujeito não são registradas aqui. É nula quando não há recurso em que decidir.
     /// </summary>
-    internal static Task<DecisaoDeAcesso?> DecisaoDeterminanteAsync(IVerificadorDeAcesso verificador,
-        IEnumerable<(PermissionRequirement Requisito, ResourceContext Recurso)> alternativas, CancellationToken cancellationToken) =>
-        AvaliarAsync(verificador, alternativas, [], cancellationToken);
+    /// <exception cref="RegistroDeAcessoNaoGravadoException">O registro exigido não foi gravado.</exception>
+    internal static async Task<DecisaoDeAcesso?> DecidirRegistrandoAsRecusasAsync(IVerificadorDeAcesso verificador,
+        IEnumerable<(PermissionRequirement Requisito, ResourceContext Recurso)> alternativas, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(verificador);
+        ArgumentNullException.ThrowIfNull(alternativas);
 
+        List<DecisaoDeAcesso> negativas = [];
+        DecisaoDeAcesso? decisiva = await AvaliarAsync(verificador, alternativas, negativas, cancellationToken).ConfigureAwait(false);
+        if (decisiva is DecisaoNegada)
+        {
+            await verificador.RegistrarDesfechoAsync(negativas, IntencaoDoRegistro.Pedido, cancellationToken).ConfigureAwait(false);
+        }
+
+        return decisiva;
+    }
+
+    // A permitida e a sem sujeito encerram a busca; sem elas vale a recusa mais específica, e a negada simples só fica enquanto
+    // nenhum recurso der impedimento ou aceite pendente.
     private static async Task<DecisaoDeAcesso?> AvaliarAsync(IVerificadorDeAcesso verificador,
         IEnumerable<(PermissionRequirement Requisito, ResourceContext Recurso)> alternativas,
         List<DecisaoDeAcesso> negativas, CancellationToken cancellationToken)
