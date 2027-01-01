@@ -6,6 +6,10 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 /// <summary>As sessões das bancas, as alterações delas e as participações das pessoas convocadas.</summary>
 public interface IAgendaDasBancasRepository
 {
+    /// <summary>Os períodos das sessões que ainda têm participantes, em todas as chamadas das bancas.</summary>
+    Task<IReadOnlyList<HorarioOcupadoDaBanca>> ListarHorariosOcupadosAsync(
+        Guid processoId, IReadOnlyCollection<Guid> bancaIds, DateTimeOffset instante, CancellationToken cancellationToken);
+
     /// <summary>As bancas com sessões futuras que incluem a convocação.</summary>
     Task<IReadOnlyList<Guid>> ListarBancasDaConvocacaoEmSessoesFuturasAsync(
         Guid processoId, Guid convocacaoId, DateTimeOffset agora, CancellationToken cancellationToken);

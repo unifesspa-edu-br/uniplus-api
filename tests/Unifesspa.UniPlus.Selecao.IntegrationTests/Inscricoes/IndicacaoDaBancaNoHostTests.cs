@@ -14,6 +14,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -29,6 +30,41 @@ using static Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.Atrib
 public sealed class IndicacaoDaBancaNoHostTests(CascadingFixture fixture, ITestOutputHelper saida)
 {
     private readonly PedidosDaIndicacaoDeTeste _pedidos = new(fixture);
+
+    [Fact]
+    public async Task Indicar_ReenvioPedidoEnviadoSemFormularioEnviado_RecusaIndicacao()
+    {
+        Cenario cenario = await PrepararAsync(nameof(Indicar_ReenvioPedidoEnviadoSemFormularioEnviado_RecusaIndicacao));
+        EnvioAConferir pessoa = (await cenario.Convocados.ConvocarAsync(1, SituacaoDoPreenchimento.Rascunho)).Single();
+        await AcrescentarReenvioAsync(cenario, pessoa.ConvocacaoId);
+        string rota = await cenario.RotaAsync(pessoa.ConvocacaoId);
+        using HttpResponseMessage resposta = await IndicarAsync(cenario, rota, cenario.Convocados.Bancas[0], [pessoa.ConvocacaoId]);
+        resposta.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await CorpoAsync(resposta)).GetProperty("code").GetString().Should().Be("uniplus.selecao.indicacao_de_banca.envio_nao_concluido");
+        (await cenario.Convocados.EncaminhamentosAsync(pessoa.ConvocacaoId)).Should().BeEmpty();
+    }
+
+    private static Task<int> AcrescentarReenvioAsync(Cenario cenario, Guid convocacaoId) => cenario.Convocados.NoBancoAsync(async db =>
+    {
+        PreenchimentoDoFormularioRecord formulario = await db.PreenchimentosDoFormulario.SingleAsync(p => p.ConvocacaoId == convocacaoId);
+        db.PreenchimentosDoFormulario.Add(new PreenchimentoDoFormularioRecord
+        {
+            Id = Guid.CreateVersion7(),
+            InscricaoId = formulario.InscricaoId,
+            FormularioCodigo = formulario.FormularioCodigo,
+            FaseChave = formulario.FaseChave,
+            VersaoConfiguracaoId = formulario.VersaoConfiguracaoId,
+            ConvocacaoId = formulario.ConvocacaoId,
+            ModalidadeCodigo = formulario.ModalidadeCodigo,
+            ModalidadeNome = formulario.ModalidadeNome,
+            PedidoId = Guid.CreateVersion7(),
+            Motivo = MotivoDoPreenchimento.ReenvioPedido,
+            Situacao = SituacaoDoPreenchimento.Enviado,
+            EnviadoEm = formulario.CreatedAt,
+            CreatedAt = formulario.CreatedAt,
+        });
+        return await db.SaveChangesAsync();
+    });
 
     [Fact(DisplayName = "A relação separa quem espera de quem não concluiu o envio, e passa a mostrar a banca indicada")]
     public async Task ListarEIndicar_DuasPessoas_GravaABancaEscolhida()
