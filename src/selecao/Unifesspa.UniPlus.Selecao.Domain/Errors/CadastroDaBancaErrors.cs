@@ -66,6 +66,9 @@ public static class CadastroDaBancaErrors
     public static DomainError AnaliseNaoAceitaOutraBanca() => new(CadastroDaBancaErrorCodes.AnaliseNaoAceitaOutraBanca,
         "A importação das notas do INEP é feita só pela banca que o edital declara.");
 
+    public static DomainError SegundaInstanciaTemUmaSoBanca() => new(CadastroDaBancaErrorCodes.AnaliseNaoAceitaOutraBanca,
+        "A 2ª instância de recurso tem uma só banca em cada fase ou etapa, e esta já tem a sua. Use a banca que já existe; se precisar, mude os dados ou os integrantes dela.");
+
     public static DomainError AnaliseSemEntrevista() => new(CadastroDaBancaErrorCodes.AnaliseSemEntrevista,
         "O edital não declara entrevista para esta análise.");
 

@@ -40,7 +40,7 @@ internal static class ProjecaoDaFormaDeEncaminhamento
             InicioDoPeriodo = analise.PeriodoDoCronograma.Inicio,
             FimDoPeriodo = analise.PeriodoDoCronograma.Fim,
             JulgaRecurso = analise.Tipo.JulgaRecurso,
-            AceitaOutraBanca = analise.RecusasDeOutraBanca().Count == 0,
+            AceitaOutraBanca = analise.RecusasDeOutraBanca(cadastros.EstaEncerrada).Count == 0,
             FaltaSegundaBanca = analise.FaltaSegundaBanca(daLista, cadastros.EstaEncerrada),
             TemEntrevista = analise.RecusasDosParametrosDaEntrevista().Count == 0,
             DuracaoDaEntrevistaEmMinutos = ProjecaoDoCadastroDasBancas.Parametros(analise, cadastros)?.DuracaoEmMinutos,

@@ -98,6 +98,32 @@ public sealed class AnaliseComBancasTests
             .ComBancaNaFase("banca", TiposDeBancaCopiadosDeTeste.Com(TipoDeBanca.AnaliseDocumental, papel), ComRenda)
             .Analises().Single().AceitaFormaDeEncaminhamento.Should().Be(aceita);
 
+    [Theory(DisplayName = "Só a importação das notas do INEP e a 2ª instância com banca aberta recusam cadastrar outra banca")]
+    [InlineData(PapelDaBanca.AvaliaOMerito, false)]
+    [InlineData(PapelDaBanca.JulgaAPrimeiraInstancia, false)]
+    [InlineData(PapelDaBanca.ImportaAsNotasDoInep, true)]
+    [InlineData(PapelDaBanca.ImportaCandidatos, false)]
+    [InlineData(PapelDaBanca.JulgaASegundaInstancia, true)]
+    [InlineData(PapelDaBanca.ConfereEPedeReenvio, false)]
+    public void RecusasDeOutraBanca_PapelDizSeRecusa(PapelDaBanca papel, bool recusa)
+    {
+        AnaliseComBancas analise = new ConfiguracaoComBancasDeTeste()
+            .ComBancaNaFase("banca", TiposDeBancaCopiadosDeTeste.Com(TipoDeBanca.AnaliseDocumental, papel), ComRenda)
+            .Analises().Single();
+
+        analise.RecusasDeOutraBanca(static _ => false).Count.Should().Be(recusa ? 1 : 0);
+    }
+
+    [Fact(DisplayName = "A 2ª instância com a banca do edital encerrada não recusa cadastrar outra banca")]
+    public void SegundaInstanciaComBancaEncerrada_NaoRecusa()
+    {
+        AnaliseComBancas analise = new ConfiguracaoComBancasDeTeste()
+            .ComBancaNaFase("banca", TiposDeBancaCopiadosDeTeste.Com(TipoDeBanca.AnaliseDocumental, PapelDaBanca.JulgaASegundaInstancia), ComRenda)
+            .Analises().Single();
+
+        analise.RecusasDeOutraBanca(static _ => true).Should().BeEmpty();
+    }
+
     [Fact(DisplayName = "A fase que não é organizada em chamadas não aceita a forma")]
     public void FaseSemChamadas_NaoAceita() =>
         new ConfiguracaoComBancasDeTeste(organizadaEmChamadas: false)
