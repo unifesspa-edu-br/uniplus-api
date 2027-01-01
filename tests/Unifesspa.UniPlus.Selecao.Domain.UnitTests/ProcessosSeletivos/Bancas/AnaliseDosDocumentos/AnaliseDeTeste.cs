@@ -97,7 +97,7 @@ internal static class AnaliseDeTeste
                 static enviadas => enviadas.Key,
                 static enviadas => (IReadOnlyList<ApresentacaoDocumento>)[.. enviadas.Select(
                     static enviada => new ApresentacaoDocumento(Guid.CreateVersion7(), OcorrenciaId: enviada.OcorrenciaId))]),
-            deFasePosterior.ToHashSet()).Value!;
+            ExigenciasQueAguardamDados.DeTodasAsPessoas(deFasePosterior)).Value!;
 
     private static AvaliacaoFormulario Formulario(IReadOnlyList<ExigenciaDoCadastro> exigencias)
     {

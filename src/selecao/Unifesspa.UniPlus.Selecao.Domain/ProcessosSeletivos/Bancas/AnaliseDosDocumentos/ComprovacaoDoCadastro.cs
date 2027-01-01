@@ -17,13 +17,13 @@ public sealed record ComprovacaoDoCadastro
     private readonly RegrasDeComprovacaoDaVersao _regras;
     private readonly AvaliacaoFormulario _formulario;
     private readonly IReadOnlyDictionary<Guid, IReadOnlyList<ApresentacaoDocumento>> _apresentacoes;
-    private readonly IReadOnlySet<Guid> _exigenciasDeFasePosterior;
+    private readonly ExigenciasQueAguardamDados _exigenciasDeFasePosterior;
     private readonly IReadOnlySet<Guid>? _exigenciasSemVinculo;
     private readonly ResultadoDaComprovacao _peloEnvio;
 
     private ComprovacaoDoCadastro(RegrasDeComprovacaoDaVersao regras, AvaliacaoFormulario formulario,
         IReadOnlyDictionary<Guid, IReadOnlyList<ApresentacaoDocumento>> apresentacoes,
-        IReadOnlySet<Guid> exigenciasDeFasePosterior, ResultadoDaComprovacao peloEnvio, IReadOnlySet<Guid>? exigenciasSemVinculo)
+        ExigenciasQueAguardamDados exigenciasDeFasePosterior, ResultadoDaComprovacao peloEnvio, IReadOnlySet<Guid>? exigenciasSemVinculo)
     {
         _regras = regras;
         _formulario = formulario;
@@ -41,7 +41,7 @@ public sealed record ComprovacaoDoCadastro
     /// <returns>As recusas da avaliação das regras, quando elas ou as ocorrências do formulário são inválidas.</returns>
     public static Result<ComprovacaoDoCadastro> De(
         RegrasDeComprovacaoDaVersao regras, AvaliacaoFormulario formulario,
-        IReadOnlyDictionary<Guid, IReadOnlyList<ApresentacaoDocumento>> apresentacoes, IReadOnlySet<Guid> exigenciasDeFasePosterior, IReadOnlySet<Guid>? exigenciasSemVinculo = null)
+        IReadOnlyDictionary<Guid, IReadOnlyList<ApresentacaoDocumento>> apresentacoes, ExigenciasQueAguardamDados exigenciasDeFasePosterior, IReadOnlySet<Guid>? exigenciasSemVinculo = null)
     {
         ArgumentNullException.ThrowIfNull(regras);
         ArgumentNullException.ThrowIfNull(formulario);
@@ -62,7 +62,7 @@ public sealed record ComprovacaoDoCadastro
     internal RegraDeComprovacao? RegraDa(Guid exigenciaId) => _regras.RegrasSemGrupo.SelectMany(static regra => regra.EnumerarRegraEItens())
         .FirstOrDefault(regra => regra.DocumentoExigidoId == exigenciaId);
 
-    internal bool AguardaOutraFase(Guid exigenciaId) => _exigenciasDeFasePosterior.Contains(exigenciaId);
+    internal bool AguardaOutraFase(Guid exigenciaId, string? ocorrenciaId) => _exigenciasDeFasePosterior.Aguarda(exigenciaId, ocorrenciaId);
 
     /// <summary>Se o que foi enviado deixa a exigência sem atender e a falta dela muda o resultado.</summary>
     internal bool FaltaNoEnvio(Guid exigenciaId, string? ocorrenciaId) =>

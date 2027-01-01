@@ -51,7 +51,7 @@ public sealed record ItensDaAnalise
             return true;
         }
 
-        return !exigencia.Dispensada && !comprovacao.AguardaOutraFase(exigencia.ExigenciaId)
+        return !exigencia.Dispensada && !comprovacao.AguardaOutraFase(exigencia.ExigenciaId, exigencia.OcorrenciaId)
             && (exigencia.Obrigatoria || comprovacao.FaltaNoEnvio(exigencia.ExigenciaId, exigencia.OcorrenciaId));
     }
 
