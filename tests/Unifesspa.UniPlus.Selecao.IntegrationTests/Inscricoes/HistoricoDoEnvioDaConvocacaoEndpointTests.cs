@@ -92,7 +92,7 @@ public sealed class HistoricoDoEnvioDaConvocacaoEndpointTests(CascadingFixture f
         Guid antigo = (await AnexarVerificadoAsync(candidata, convocacao, DocumentoDeTodos)).Arquivo;
         await EnviarAceitoAsync(candidata, convocacao, await ETagAsync(candidata, convocacao));
         candidata.IrPara(SegundoEnvio);
-        Guid novo = await TrocarAsync(candidata, convocacao, antigo);
+        Guid novo = await TrocarAsync(candidata, convocacao, antigo, DocumentoDeTodos);
         (await HistoricoDosDocumentosAsync(candidata)).Should().ContainSingle("a troca preparada ainda não vale");
 
         await EnviarAceitoAsync(candidata, convocacao, await ETagAsync(candidata, convocacao));
@@ -128,13 +128,6 @@ public sealed class HistoricoDoEnvioDaConvocacaoEndpointTests(CascadingFixture f
         }
 
         return convocacao;
-    }
-
-    private static async Task<Guid> TrocarAsync(CandidataInscritaDeTeste candidata, Guid convocacao, Guid antigo)
-    {
-        using HttpResponseMessage removido = await candidata.RemoverArquivoAsync(convocacao, Habilitacao, antigo);
-        removido.IsSuccessStatusCode.Should().BeTrue(await removido.Content.ReadAsStringAsync());
-        return (await AnexarVerificadoAsync(candidata, convocacao, DocumentoDeTodos)).Arquivo;
     }
 
     private static async Task EnviarComFamiliaAsync(CandidataInscritaDeTeste candidata, Guid convocacao, params object[] familia)

@@ -23,7 +23,16 @@ internal sealed class AplicacaoDaCorrecaoNoEnvio(
         List<ApresentacaoDaCorrecaoPendente> apresentacoes = await contexto.ApresentacoesDaCorrecaoPendente
             .Where(a => ids.Contains(a.CorrecaoPendenteId)).ToListAsync(ct).ConfigureAwait(false);
         await AplicarCorrecoesAsync(selecionadas, apresentacoes, arquivos, arquivosAceitos, configuracaoDaVersao, agora, ct).ConfigureAwait(false);
+        await RegistrarSubstituicoesAsync(inscricaoId, ct).ConfigureAwait(false);
         await repositorio.GravarAsync(selecionadas, ct).ConfigureAwait(false);
+    }
+
+    // A regra vale para o envio inteiro: outro arquivo pode entrar por uma correção diferente da que retirou.
+    private async Task RegistrarSubstituicoesAsync(Guid inscricaoId, CancellationToken ct)
+    {
+        ArquivosNoEnvio noEnvio = await ArquivosNoEnvio.LerAsync(contexto, inscricaoId, ct).ConfigureAwait(false);
+        foreach (ArquivoNoEnvio item in noEnvio.Todos.Where(a => a.Arquivo.Situacao == SituacaoDoArquivoDoCandidato.Retirado && noEnvio.FoiSubstituido(a)))
+            item.Arquivo.RegistrarSubstituicao();
     }
 
     private async Task AplicarCorrecoesAsync(CorrecoesDaInscricao selecionadas, List<ApresentacaoDaCorrecaoPendente> apresentacoes,

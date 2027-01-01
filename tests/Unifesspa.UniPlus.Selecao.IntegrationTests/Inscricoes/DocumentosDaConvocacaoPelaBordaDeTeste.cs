@@ -150,6 +150,15 @@ internal static class DocumentosDaConvocacaoPelaBordaDeTeste
     internal static async Task<Guid> ConvocarAsync(CandidataInscritaDeTeste candidata) =>
         (await candidata.ConvocarAsync("LB_EP", candidata.InscricaoId))[0];
 
+    /// <summary>Retira um arquivo enviado e anexa outro verificado para o mesmo documento e a mesma pessoa.</summary>
+    internal static async Task<Guid> TrocarAsync(
+        CandidataInscritaDeTeste candidata, Guid convocacao, Guid antigo, string documento, string? pessoa = null)
+    {
+        using HttpResponseMessage removido = await candidata.RemoverArquivoAsync(convocacao, Habilitacao, antigo);
+        removido.IsSuccessStatusCode.Should().BeTrue(await removido.Content.ReadAsStringAsync());
+        return (await AnexarVerificadoAsync(candidata, convocacao, documento, pessoa)).Arquivo;
+    }
+
     private static IEnumerable<(string?, string)> Recusas(JsonElement corpo) => corpo.TryGetProperty("errors", out JsonElement erros)
         ? erros.EnumerateArray().Select(static e =>
             (e.TryGetProperty("field", out JsonElement campo) ? campo.GetString() : null, e.GetProperty("code").GetString()!))
