@@ -39,6 +39,13 @@ else
     echo "  (shellcheck ausente; etapa ignorada)"
 fi
 
+echo "== consulta local de conta"
+if python3 "$RAIZ/tools/test-consulta-de-conta.py"; then
+    ok "consulta local de conta"
+else
+    erro "consulta local de conta"
+fi
+
 echo "== endereços locais do Keycloak"
 criar_comandos_falsos() {
     mkdir -p "$TRABALHO/comandos"

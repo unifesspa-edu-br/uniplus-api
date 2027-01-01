@@ -510,6 +510,16 @@ curl -sf -X DELETE -H "Authorization: Bearer $TOKEN" \
     "$KC_URL/admin/realms/unifesspa/authentication/flows/$FLOW_ID"
 ```
 
+## Consulta local de conta
+
+O serviço `consulta-de-conta` existe somente no ambiente local e encontra qualquer conta habilitada do realm `unifesspa` pelo atributo `cpf`. Em homologação e produção, a consulta usa a operação do Keycloak institucional (ADR-0194). Para recriar o serviço junto com a API, em `docker/`, execute:
+
+```bash
+docker compose up -d --force-recreate uniplus-api consulta-de-conta
+```
+
+Para diagnosticar, confira o estado dos serviços e seus registros com `docker compose ps` e `docker compose logs consulta-de-conta`, sem imprimir CPF ou corpo de consulta.
+
 ## Política de senha
 
 O realm aplica a seguinte `passwordPolicy`:

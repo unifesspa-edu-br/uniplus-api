@@ -369,6 +369,13 @@ services:
       # via password grant, o override docker-compose.smoke.yml realinha para dev-local.
       Auth__Authority: "http://keycloak:8080/realms/unifesspa"
       Auth__Audience: "uniplus"
+      ContasPorCpf__BaseUrl: "http://127.0.0.1:8091"
+      ContasPorCpf__CaminhoDaConsulta: "/consulta"
+      ContasPorCpf__TokenEndpoint: "http://127.0.0.1:8091/token"
+      ContasPorCpf__ClientId: "${CONTAS_POR_CPF_CLIENT_ID:-consulta-local}"
+      ContasPorCpf__ClientSecret: "${CONTAS_POR_CPF_CLIENT_SECRET:-consulta-local-dev}"
+      ContasPorCpf__TempoMaximoDeEsperaEmSegundos: 5
+      ContasPorCpf__MargemDeRenovacaoDoTokenEmSegundos: 30
       # Anuncia a própria API como PRIMEIRO servidor do documento — é o que a interface seleciona
       # por padrão. Sem isto o "Try it out" dispara contra a URL de produção: além de falhar em CORS,
       # manda a requisição (e a credencial colada no Authorize) para o ambiente errado. No stack
@@ -433,6 +440,24 @@ services:
       timeout: 5s
       retries: 5
       start_period: 20s
+
+  consulta-de-conta:
+    image: python:3.13-alpine
+    entrypoint: ["python", "/servico.py"]
+    restart: unless-stopped
+    network_mode: service:uniplus-api
+    environment:
+      PYTHONDONTWRITEBYTECODE: "1"
+      CONTAS_POR_CPF_CLIENT_ID: "${CONTAS_POR_CPF_CLIENT_ID:-consulta-local}"
+      CONTAS_POR_CPF_CLIENT_SECRET: "${CONTAS_POR_CPF_CLIENT_SECRET:-consulta-local-dev}"
+      KEYCLOAK_ADMIN: "${KEYCLOAK_ADMIN:?defina KEYCLOAK_ADMIN no docker/.env}"
+      KEYCLOAK_ADMIN_PASSWORD: "${KEYCLOAK_ADMIN_PASSWORD:?defina KEYCLOAK_ADMIN_PASSWORD no docker/.env}"
+    volumes:
+      - ./keycloak/consulta-de-conta/servico.py:/servico.py:ro
+    depends_on:
+      uniplus-api:
+        condition: service_started
+        restart: true
 
   # Deixa o ambiente pronto depois que a API e o Keycloak sobem: configura o Keycloak (senha do admin, personas
   # fictícias, papel uniplus-instalacao) e instala os dois primeiros gestores de acessos pela API (ADR-0152).

@@ -76,6 +76,10 @@ cp docker/.env.example docker/.env
 dotnet run --project src/host/Unifesspa.UniPlus.Host
 ```
 
+No Compose, a consulta local de conta usa a imagem `python:3.13-alpine` e o arquivo
+`docker/keycloak/consulta-de-conta/servico.py`, montado somente para leitura. O serviço compartilha
+a rede da API e atende em `127.0.0.1:8091`, nas rotas `/token` e `/consulta`.
+
 Para o guia completo com troubleshooting, veja [docs/setup-ambiente-local.md](docs/setup-ambiente-local.md).
 
 ## Testes

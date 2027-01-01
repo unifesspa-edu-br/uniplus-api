@@ -19,6 +19,10 @@ services:
   uniplus-api:
     environment:
       Auth__Authority: "http://keycloak:8080/realms/unifesspa-dev-local"
+      ContasPorCpf__BaseUrl: ""
+
+  consulta-de-conta:
+    profiles: ["consulta-local"]
 
   geo-api:
     environment:

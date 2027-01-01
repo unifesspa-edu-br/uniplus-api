@@ -472,7 +472,7 @@ SELECT count(*), md5(string_agg(t::text, ',' ORDER BY t::text)) FROM configuraca
 SQL
 }
 retrato antes
-dc up -d --force-recreate --no-deps uniplus-api     # nunca down -v aqui
+dc up -d --force-recreate --no-deps uniplus-api consulta-de-conta     # nunca down -v aqui
 until curl -fsS "$API_URL/health" >/dev/null; do sleep 3; done
 retrato depois
 for f in td fato; do diff "$VAL_DIR/6.5-$f-antes.json" "$VAL_DIR/6.5-$f-depois.json" && echo "$f IGUAL"; done
