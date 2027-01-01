@@ -135,7 +135,7 @@ public static class HealthChecksServiceCollectionExtensions
         }
         catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException)
         {
-            return ConsultaDasChavesNoVault.CredencialNaoLida;
+            return MotivoDaFalhaNoVault.CredencialNaoLida;
         }
 
         return await consulta.ConsultarAsync(chave).ConfigureAwait(false);

@@ -31,25 +31,8 @@ internal sealed partial class VaultTransitEncryptionService : VaultConnectedCryp
         ArgumentNullException.ThrowIfNull(plaintext);
 
         // VaultSharp 1.17.5.1 Transit não expõe CancellationToken — parâmetro recebido mas não propagável.
-        try
-        {
-            return await ExecuteWithAuthRetryAsync(async vault =>
-            {
-                string base64Plain = Convert.ToBase64String(plaintext);
-                EncryptRequestOptions request = new() { Base64EncodedPlainText = base64Plain };
-
-                Secret<EncryptionResponse> response = await vault.V1.Secrets.Transit
-                    .EncryptAsync(keyName, request, _transitMount)
-                    .ConfigureAwait(false);
-
-                LogEncrypt(_logger, keyName);
-                return System.Text.Encoding.UTF8.GetBytes(response.Data.CipherText);
-            }, () => LogAuthRefresh(_logger, keyName)).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is not EncryptionFailureException)
-        {
-            throw new EncryptionFailureException(keyName, ex);
-        }
+        return await ExecutarOperacaoDeCifraAsync(_logger, keyName, vault => CifrarNoVaultAsync(vault, keyName, plaintext))
+            .ConfigureAwait(false);
     }
 
     public async Task<byte[]> DecryptAsync(string keyName, byte[] ciphertext, CancellationToken cancellationToken = default)
@@ -58,25 +41,34 @@ internal sealed partial class VaultTransitEncryptionService : VaultConnectedCryp
         ArgumentNullException.ThrowIfNull(ciphertext);
 
         // VaultSharp 1.17.5.1 Transit não expõe CancellationToken — parâmetro recebido mas não propagável.
-        try
-        {
-            return await ExecuteWithAuthRetryAsync(async vault =>
-            {
-                string vaultCiphertext = System.Text.Encoding.UTF8.GetString(ciphertext);
-                DecryptRequestOptions request = new() { CipherText = vaultCiphertext };
+        return await ExecutarOperacaoDeCifraAsync(_logger, keyName, vault => DecifrarNoVaultAsync(vault, keyName, ciphertext))
+            .ConfigureAwait(false);
+    }
 
-                Secret<DecryptionResponse> response = await vault.V1.Secrets.Transit
-                    .DecryptAsync(keyName, request, _transitMount)
-                    .ConfigureAwait(false);
+    private async Task<byte[]> CifrarNoVaultAsync(VaultClient vault, string keyName, byte[] plaintext)
+    {
+        string base64Plain = Convert.ToBase64String(plaintext);
+        EncryptRequestOptions request = new() { Base64EncodedPlainText = base64Plain };
 
-                LogDecrypt(_logger, keyName);
-                return Convert.FromBase64String(response.Data.Base64EncodedPlainText);
-            }, () => LogAuthRefresh(_logger, keyName)).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is not EncryptionFailureException)
-        {
-            throw new EncryptionFailureException(keyName, ex);
-        }
+        Secret<EncryptionResponse> response = await vault.V1.Secrets.Transit
+            .EncryptAsync(keyName, request, _transitMount)
+            .ConfigureAwait(false);
+
+        LogEncrypt(_logger, keyName);
+        return System.Text.Encoding.UTF8.GetBytes(response.Data.CipherText);
+    }
+
+    private async Task<byte[]> DecifrarNoVaultAsync(VaultClient vault, string keyName, byte[] ciphertext)
+    {
+        string vaultCiphertext = System.Text.Encoding.UTF8.GetString(ciphertext);
+        DecryptRequestOptions request = new() { CipherText = vaultCiphertext };
+
+        Secret<DecryptionResponse> response = await vault.V1.Secrets.Transit
+            .DecryptAsync(keyName, request, _transitMount)
+            .ConfigureAwait(false);
+
+        LogDecrypt(_logger, keyName);
+        return Convert.FromBase64String(response.Data.Base64EncodedPlainText);
     }
 
     private static EncryptionOptions RequireOptions(IOptions<EncryptionOptions> options)
@@ -90,7 +82,4 @@ internal sealed partial class VaultTransitEncryptionService : VaultConnectedCryp
 
     [LoggerMessage(Level = LogLevel.Debug, Message = "Vault decrypt concluído para chave '{KeyName}'")]
     private static partial void LogDecrypt(ILogger logger, string keyName);
-
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Vault retornou 403 para chave '{KeyName}'; recriando cliente com JWT atualizado e repetindo")]
-    private static partial void LogAuthRefresh(ILogger logger, string keyName);
 }

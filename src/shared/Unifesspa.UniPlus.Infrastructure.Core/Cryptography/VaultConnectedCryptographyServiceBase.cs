@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
 
+using Microsoft.Extensions.Logging;
+
 using VaultSharp;
 using VaultSharp.Core;
 using VaultSharp.V1.AuthMethods;
@@ -12,7 +14,7 @@ using VaultSharp.V1.AuthMethods.Token;
 /// rotacionado) não dependem de qual operação do transit engine é chamada por cima.
 /// O cliente cujo login falhou é trocado na operação seguinte, sem reiniciar a aplicação.
 /// </summary>
-internal abstract class VaultConnectedCryptographyServiceBase : IDisposable
+internal abstract partial class VaultConnectedCryptographyServiceBase : IDisposable
 {
     private readonly string _vaultAddress;
     private readonly string _jwtPath;
@@ -62,6 +64,25 @@ internal abstract class VaultConnectedCryptographyServiceBase : IDisposable
             Interlocked.CompareExchange(ref _cliente, null, cliente);
             ClienteDoVault novo = await ObterClienteAsync().ConfigureAwait(false);
             return await novo.ExecutarAsync(operation).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>
+    /// Executa uma operação de cifra com o retry de 403 da base e registra a falha com o motivo,
+    /// sem endereço, token nem mensagem do Vault; quem chamou recebe <see cref="EncryptionFailureException"/>.
+    /// </summary>
+    protected async Task<T> ExecutarOperacaoDeCifraAsync<T>(ILogger logger, string keyName, Func<VaultClient, Task<T>> operacao)
+    {
+        ArgumentNullException.ThrowIfNull(logger);
+        ArgumentNullException.ThrowIfNull(operacao);
+        try
+        {
+            return await ExecuteWithAuthRetryAsync(operacao, () => LogRefreshDeAutorizacao(logger, keyName)).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not EncryptionFailureException)
+        {
+            LogFalhaDaOperacaoDeCifra(logger, keyName, MotivoDaFalhaNoVault.Motivo(ex));
+            throw new EncryptionFailureException(keyName, ex);
         }
     }
 
@@ -168,4 +189,10 @@ internal abstract class VaultConnectedCryptographyServiceBase : IDisposable
             _refreshLock.Release();
         }
     }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Vault retornou 403 para chave '{KeyName}'; recriando cliente com JWT atualizado e repetindo")]
+    private static partial void LogRefreshDeAutorizacao(ILogger logger, string keyName);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Operação de cifra no Vault falhou para a chave '{KeyName}': {Motivo}")]
+    private static partial void LogFalhaDaOperacaoDeCifra(ILogger logger, string keyName, string motivo);
 }
