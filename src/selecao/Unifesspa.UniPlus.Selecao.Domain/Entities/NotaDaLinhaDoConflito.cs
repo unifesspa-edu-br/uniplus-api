@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.Entities;
 
+using Unifesspa.UniPlus.Kernel.Domain.Cadastros;
 using Unifesspa.UniPlus.Kernel.Domain.Interfaces;
 using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -24,7 +25,7 @@ public sealed class NotaDaLinhaDoConflito : IForensicEntity
             throw new ArgumentException("Área do ENEM desconhecida.", nameof(resultado));
         }
         ArgumentOutOfRangeException.ThrowIfNegative(resultado.Nota, nameof(resultado));
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(resultado.Nota, LancamentoDeNota.NotaMaxima, nameof(resultado));
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(resultado.Nota, EscalaDaNotaDoEnem.Maxima, nameof(resultado));
         if (!Enum.IsDefined(resultado.Situacao))
         {
             throw new ArgumentOutOfRangeException(nameof(resultado));

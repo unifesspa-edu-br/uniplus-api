@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos.Julgamento;
 
+using Unifesspa.UniPlus.Kernel.Domain.Cadastros;
 using Unifesspa.UniPlus.Kernel.Results;
 
 public static class JulgamentoDeRecursoErrors
@@ -7,7 +8,7 @@ public static class JulgamentoDeRecursoErrors
     public static DomainError PropostaNaoAceitaNota() => new(JulgamentoDeRecursoErrorCodes.PropostaNaoAceitaNota, "Esta proposta só aceita correções na classificação.");
     public static DomainError NotaDeEdicaoNaoIndicada() => new(JulgamentoDeRecursoErrorCodes.NotaDeEdicaoNaoIndicada, "Informe uma edição do ENEM indicada na inscrição.");
     public static DomainError NotaDeAreaInvalida() => new(JulgamentoDeRecursoErrorCodes.NotaDeAreaInvalida, "Informe uma das cinco áreas do ENEM.");
-    public static DomainError NotaInvalida() => new(JulgamentoDeRecursoErrorCodes.NotaInvalida, "Informe um valor de 0 a 1000, com até quatro casas decimais.");
+    public static DomainError NotaInvalida() => new(JulgamentoDeRecursoErrorCodes.NotaInvalida, $"Informe um valor de 0 a {EscalaDaNotaDoEnem.Maxima}, com até quatro casas decimais.");
     public static DomainError NotaComSituacaoInvalida() => new(JulgamentoDeRecursoErrorCodes.NotaComSituacaoInvalida, "Informe se a pessoa compareceu à prova.");
     public static DomainError NotaDeProvaAusente() => new(JulgamentoDeRecursoErrorCodes.NotaDeProvaAusente, "O valor de uma prova sem comparecimento deve ser zero.");
     public static DomainError NotaRepetida() => new(JulgamentoDeRecursoErrorCodes.NotaRepetida, "Esta área e edição já foram informadas.");

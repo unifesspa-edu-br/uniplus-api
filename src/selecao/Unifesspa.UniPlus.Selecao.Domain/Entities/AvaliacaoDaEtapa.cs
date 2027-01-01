@@ -18,8 +18,6 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </remarks>
 public sealed class AvaliacaoDaEtapa : IForensicEntity
 {
-    public const decimal NotaMaxima = 1000m;
-
     private static readonly JsonSerializerOptions OpcoesDasAreas = OpcoesJsonDeDocumento.Criar(new());
 
     public Guid Id { get; private init; } = Guid.CreateVersion7();

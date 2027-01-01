@@ -1,5 +1,8 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ClassificacaoDasInscricoes;
 
+using System.Globalization;
+
+using Unifesspa.UniPlus.Kernel.Domain.Cadastros;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
@@ -55,7 +58,7 @@ internal static class CausasQueImpedemOCalculo
     {
         MotivoDaFaltaDeCalculo.RegraDesconhecida => "não há cálculo para esta versão da regra.",
         MotivoDaFaltaDeCalculo.NotaNaoVemSoDoEnem => "só há cálculo quando a nota final vem de uma única etapa, a da nota do ENEM.",
-        MotivoDaFaltaDeCalculo.EscalaDaNotaFinal => "só há cálculo quando a nota final vai até 1.000, como a do ENEM.",
+        MotivoDaFaltaDeCalculo.EscalaDaNotaFinal => $"só há cálculo quando a nota final vai até {EscalaDaNotaDoEnem.Maxima.ToString("N0", CultureInfo.GetCultureInfo("pt-BR"))}, como a do ENEM.",
         MotivoDaFaltaDeCalculo.TetoDoAcrescimo => "não há regra que diga como aplicar o limite do acréscimo.",
         MotivoDaFaltaDeCalculo.ResultadoDaEtapaIndisponivel => "o sistema não recebe o resultado desta etapa.",
         MotivoDaFaltaDeCalculo.NotaDaEtapaComAcrescimo => "não há regra que diga se a nota da etapa é comparada com ou sem o acréscimo.",

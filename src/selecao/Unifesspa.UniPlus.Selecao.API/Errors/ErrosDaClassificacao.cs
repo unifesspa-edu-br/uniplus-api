@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.API.Errors;
 using Microsoft.AspNetCore.Http;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Errors;
+using Unifesspa.UniPlus.Kernel.Domain.Cadastros;
 
 /// <summary>
 /// Recusas da configuração de classificação: arredondamento, eliminação e quadro de pesos por área do ENEM.
@@ -71,7 +72,7 @@ internal static class ErrosDaClassificacao
         new("GrupoPesoAreaEnemCongelado.AreaRepetida", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.grupo_peso_area_enem_congelado.area_repetida", "A mesma área aparece mais de uma vez no grupo do quadro de pesos por área")),
         new("GrupoPesoAreaEnemCongelado.PesoNegativo", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.grupo_peso_area_enem_congelado.peso_negativo", "O peso de uma área do quadro de pesos por área não pode ser negativo")),
         new("GrupoPesoAreaEnemCongelado.PesosSomamZero", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.grupo_peso_area_enem_congelado.pesos_somam_zero", "Os pesos das áreas do grupo do quadro de pesos por área não podem somar zero")),
-        new("GrupoPesoAreaEnemCongelado.CorteForaDaFaixa", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.grupo_peso_area_enem_congelado.corte_fora_da_faixa", "O corte de uma área do quadro de pesos por área deve estar entre 0 e 1000")),
+        new("GrupoPesoAreaEnemCongelado.CorteForaDaFaixa", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.grupo_peso_area_enem_congelado.corte_fora_da_faixa", $"O corte de uma área do quadro de pesos por área deve estar entre 0 e {EscalaDaNotaDoEnem.Maxima}")),
         new("GrupoPesoAreaEnemCongelado.SemAreas", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.grupo_peso_area_enem_congelado.sem_areas", "Cada grupo do quadro de pesos por área precisa de ao menos uma área")),
     ];
 

@@ -45,6 +45,16 @@ public sealed class LeitorDeArquivoDoInepTests
         NotaDe(linha, AreaDoEnem.Redacao).Should().Be(960m);
     }
 
+    [Fact(DisplayName = "a nota 1000, no máximo da escala do ENEM, é aceita em uma área")]
+    public void Ler_NotaMaximaDaEscala_EAceita()
+    {
+        string[] notas = ["611.1", "722.2", "833.3", "544.4", "1000"];
+
+        LinhaDeRetorno linha = Ler(Bytes([Linha(Fernanda, 1, notas)])).Value!.Linhas.Single();
+
+        NotaDe(linha, AreaDoEnem.Redacao).Should().Be(1000m);
+    }
+
     [Fact(DisplayName = "o nome e o sexo da linha vêm do arquivo, sem espaços nas pontas")]
     public void Ler_NomeESexo_VemDoArquivo()
     {

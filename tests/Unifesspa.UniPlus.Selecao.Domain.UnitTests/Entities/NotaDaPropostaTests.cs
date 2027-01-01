@@ -17,6 +17,15 @@ public sealed class NotaDaPropostaTests
     }
 
     [Theory]
+    [InlineData(0)]
+    [InlineData(1000)]
+    public void Criar_NotaNasBordasDaFaixa_GuardaOValor(decimal valor)
+    {
+        NotaDaProposta nota = NotaDaProposta.Criar(Guid.NewGuid(), "2025", new(AreaDoEnem.Redacao, valor, SituacaoDaProvaNoEnem.Presente));
+        nota.Nota.Should().Be(valor);
+    }
+
+    [Theory]
     [InlineData(-0.0001)]
     [InlineData(1000.0001)]
     [InlineData(500.00001)]
