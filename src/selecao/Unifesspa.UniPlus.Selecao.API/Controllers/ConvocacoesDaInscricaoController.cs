@@ -6,7 +6,6 @@ using Application.Commands.Convocacoes;
 using Application.DTOs;
 using Application.DTOs.Comprovantes;
 using Application.Queries.Convocacoes;
-using Application.Services.ConfirmacaoDoEmail;
 using Application.Services.Convocacoes;
 
 using Http;
@@ -298,24 +297,18 @@ public sealed class ConvocacoesDaInscricaoController : ControllerBase
         Guid id, Guid convocacaoId, string codigo, [FromBody] PedirCodigoDoEmailRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        try
-        {
-            return Confirmacao(await _commandBus
-                .Send(new PedirCodigoDoEmailCommand(id, new(convocacaoId, codigo), request), cancellationToken)
-                .ConfigureAwait(false));
-        }
-        catch (AguardeParaNovoCodigoException espera)
-        {
-            return Aguarde(espera);
-        }
+        Result<ConfirmacaoDoEmailDto> resposta = await _commandBus
+            .Send(new PedirCodigoDoEmailCommand(id, new(convocacaoId, codigo), request), cancellationToken)
+            .ConfigureAwait(false);
+        return resposta.IsFailure && resposta.Errors[0].TempoRestante is { } tempoRestante
+            ? Aguarde(tempoRestante)
+            : Confirmacao(resposta);
     }
 
-    private IActionResult Aguarde(AguardeParaNovoCodigoException espera)
+    // O prazo do intervalo e do limite vem no Result: o cabeçalho leva o prazo e o corpo não muda.
+    private IActionResult Aguarde(TimeSpan tempoRestante)
     {
-        // Sobe para o segundo inteiro seguinte: quem espera o valor informado já encontra o pedido aceito.
-        Response.Headers.RetryAfter = Math.Max(1, (long)Math.Ceiling(espera.TempoRestante.TotalSeconds))
-            .ToString(CultureInfo.InvariantCulture);
-
+        Response.Headers.RetryAfter = PrazoDoRetryAfter.Segundos(tempoRestante).ToString(CultureInfo.InvariantCulture);
         return Result.Failure(ConfirmacaoDoEmailErrors.AguardeParaNovoCodigo()).ToActionResult(_mapper);
     }
 
