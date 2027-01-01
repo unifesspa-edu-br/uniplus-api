@@ -129,8 +129,6 @@ public sealed class HabilitacaoDaInscricao(
         PreliminarConsolidado item = PreliminaresConsolidados.DaFaseDaChamada(configuracao, chamada.FaseChave)
             .SingleOrDefault(p => identidades[p.ItemId].Chave == ato.OcorrenciaDaPublicacao?.ItemDoEdital)
             ?? throw DadoAusenteNaVersao.Erro(versao.VersaoConfiguracaoId, "o item do resultado publicado");
-        return [.. item.BancasDeMeritoIds.Select(id => BancaNaVersaoPublicada.Achar(versao, id))
-            .Where(static banca => banca.Tipo.AvaliaODecisao(TipoMotivoDeDecisao.AnaliseDocumental))
-            .Select(static banca => banca.Lugar)];
+        return LugaresDaAnaliseDocumentalDoItem.De(versao.Configuracao, versao.VersaoConfiguracaoId, item);
     }
 }
