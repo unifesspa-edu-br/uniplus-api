@@ -52,10 +52,11 @@ public sealed class AtualizarEmailInstitucionalDaPessoaCommandHandler(
             return Result.ValidationFailure(recusas);
         }
 
-        ContaProcurada conta = await busca.ProcurarContaAsync(decisao, cpf.Value!, cancellationToken).ConfigureAwait(false);
-        recusas.AddRange(RecusasDaConta(aberta, conta));
+        Result<ContaProcurada> conta = await busca.ProcurarContaAsync(decisao, cpf.Value!, cancellationToken).ConfigureAwait(false);
+        if (conta.IsFailure) return Result.ValidationFailure(conta.Errors);
+        recusas.AddRange(RecusasDaConta(aberta, conta.Value!));
         if (recusas.Count > 0) return Result.ValidationFailure(recusas);
-        return await GravarAsync(comando.ProcessoId, aberta, conta.Conta!, cancellationToken).ConfigureAwait(false);
+        return await GravarAsync(comando.ProcessoId, aberta, conta.Value!.Conta!, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<List<FieldError>> RecusasDaPessoaAsync(Guid processoId, PessoaAberta aberta, CancellationToken cancellationToken)

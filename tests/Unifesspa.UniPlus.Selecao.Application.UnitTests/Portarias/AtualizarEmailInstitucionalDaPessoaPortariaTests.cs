@@ -14,8 +14,10 @@ using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Commands.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Commands.Portarias;
+using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.Portarias;
 
 public sealed class AtualizarEmailInstitucionalDaPessoaPortariaTests
@@ -213,11 +215,45 @@ public sealed class AtualizarEmailInstitucionalDaPessoaPortariaTests
     }
 
     [Fact]
+    public async Task Atualizar_LimiteAtingido_RecusaSoDoLimiteSemGravarNemAvisar()
+    {
+        (CenarioDaConsultaPorPortaria c, PessoaDaPortaria pessoa) = Criar();
+        LimiteExcedido(c);
+
+        (Result resultado, IEnumerable<object> mensagens) = await c.AtualizacaoDeEmail.Handle(
+            new(c.Processo, c.Portaria.Id, pessoa.Id, CenarioDaConsultaPorPortaria.CpfFicticio), default);
+
+        resultado.Errors.Select(e => e.Error.Code).Should().Equal(ConsultaDeContaErrorCodes.LimiteDeConsultasExcedido);
+        resultado.Errors[0].TempoRestante.Should().Be(TimeSpan.FromSeconds(90));
+        mensagens.Should().BeEmpty();
+        await c.Contatos.DidNotReceiveWithAnyArgs().GravarEmailInstitucionalAsync(default, default!, default!, default);
+        await c.Unidade.DidNotReceiveWithAnyArgs().SalvarAlteracoesAsync(default);
+        await c.Registro.Received(1).RegistrarFinalAsync(
+            Arg.Any<RegistroDecisaoAcesso>(), SituacaoDaBuscaDeConta.BuscaNaoExecutada, null, default);
+    }
+
+    [Fact]
+    public async Task Atualizar_SemContatoELimiteAtingido_SaiSoARecusaDoLimite()
+    {
+        (CenarioDaConsultaPorPortaria c, PessoaDaPortaria pessoa) = Criar();
+        c.Contatos.ExisteAsync(default, default!, default).ReturnsForAnyArgs(false);
+        LimiteExcedido(c);
+
+        Result resultado = await Atualizar(c, pessoa);
+
+        resultado.Errors.Select(e => e.Error.Code).Should().Equal(ConsultaDeContaErrorCodes.LimiteDeConsultasExcedido);
+        await c.Contatos.DidNotReceiveWithAnyArgs().GravarEmailInstitucionalAsync(default, default!, default!, default);
+    }
+
+    [Fact]
     public void ToString_ComCpf_NaoMostraCpf()
     {
         AtualizarEmailInstitucionalDaPessoaCommand comando = new(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), CenarioDaConsultaPorPortaria.CpfFicticio);
         comando.ToString().Should().NotContain(CenarioDaConsultaPorPortaria.CpfFicticio);
     }
+
+    private static void LimiteExcedido(CenarioDaConsultaPorPortaria c) =>
+        c.Limite.ReservarAsync(default!, default!, default).ReturnsForAnyArgs(new LimiteDeConsultasExcedido(TimeSpan.FromSeconds(90)));
 
     private static (CenarioDaConsultaPorPortaria, PessoaDaPortaria) Criar()
     {

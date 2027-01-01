@@ -29,10 +29,12 @@ public sealed class IncluirPessoaNaPortariaCommandHandler(
     private async Task<(Result<PessoaIncluidaDto>, IEnumerable<object>)> IncluirAsync(
         IncluirPessoaNaPortariaCommand comando, PortariaConsultada portaria, CancellationToken cancellationToken)
     {
-        PessoaProcurada procurada = await busca.ProcurarAsync(portaria.Decisao, comando.Pedido, cancellationToken)
+        Result<PessoaProcurada> procurada = await busca.ProcurarAsync(portaria.Decisao, comando.Pedido, cancellationToken)
             .ConfigureAwait(false);
+        if (procurada.IsFailure) return (Result<PessoaIncluidaDto>.ValidationFailure(procurada.Errors), []);
+
         Result<InclusaoConferida> conferida = await conferencia
-            .ConferirAsync(portaria, comando.Pedido, procurada, cancellationToken)
+            .ConferirAsync(portaria, comando.Pedido, procurada.Value!, cancellationToken)
             .ConfigureAwait(false);
 
         return conferida.IsFailure

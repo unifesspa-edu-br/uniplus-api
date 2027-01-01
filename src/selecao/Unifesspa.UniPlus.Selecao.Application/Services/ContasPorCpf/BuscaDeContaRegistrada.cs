@@ -36,25 +36,35 @@ public sealed class BuscaDeContaRegistrada(ILimiteDeConsultasDeConta limite, ICo
     internal async Task<Result<ContaEncontrada>> BuscarAsync(
         RegistroDecisaoAcesso acessoPermitido, Cpf cpf, CancellationToken cancellationToken, Func<ContaEncontrada, bool>? serve = null)
     {
-        ContaProcurada procurada = await ProcurarAsync(acessoPermitido, cpf, serve, cancellationToken).ConfigureAwait(false);
+        Result<ContaProcurada> procurada = await ProcurarAsync(acessoPermitido, cpf, serve, cancellationToken).ConfigureAwait(false);
+        if (procurada.IsFailure)
+        {
+            return Result<ContaEncontrada>.ValidationFailure(procurada.Errors);
+        }
 
-        return procurada.Recusa is { } recusa
+        ContaProcurada achada = procurada.Value!;
+        return achada.Recusa is { } recusa
             ? Result<ContaEncontrada>.Failure(recusa)
-            : Result<ContaEncontrada>.Success(procurada.Conta!);
+            : Result<ContaEncontrada>.Success(achada.Conta!);
     }
 
     /// <summary>A mesma busca, que devolve a conta achada também quando ela é recusada, para a conferência que soma recusas.</summary>
-    internal async Task<ContaProcurada> ProcurarAsync(
+    internal async Task<Result<ContaProcurada>> ProcurarAsync(
         RegistroDecisaoAcesso acessoPermitido, Cpf cpf, Func<ContaEncontrada, bool>? serve, CancellationToken cancellationToken)
     {
-        await ReservarAsync(acessoPermitido, cancellationToken).ConfigureAwait(false);
+        Result reserva = await ReservarAsync(acessoPermitido, cancellationToken).ConfigureAwait(false);
+        if (reserva.IsFailure)
+        {
+            return Result<ContaProcurada>.ValidationFailure(reserva.Errors);
+        }
+
         await registro.RegistrarInicioAsync(acessoPermitido, cancellationToken).ConfigureAwait(false);
 
         ContaEncontrada? conta = await ObterContaAsync(acessoPermitido, cpf, cancellationToken).ConfigureAwait(false);
         (SituacaoDaBuscaDeConta situacao, DomainError? recusa) = Desfecho(conta, serve);
         await registro.RegistrarFinalAsync(acessoPermitido, situacao, null, cancellationToken).ConfigureAwait(false);
 
-        return new(conta, recusa);
+        return Result<ContaProcurada>.Success(new(conta, recusa));
     }
 
     private static (SituacaoDaBuscaDeConta, DomainError?) Desfecho(ContaEncontrada? conta, Func<ContaEncontrada, bool>? serve) =>
@@ -80,21 +90,22 @@ public sealed class BuscaDeContaRegistrada(ILimiteDeConsultasDeConta limite, ICo
     private Task RegistrarNaoExecutadaAsync(RegistroDecisaoAcesso acessoPermitido, CancellationToken cancellationToken) =>
         registro.RegistrarFinalAsync(acessoPermitido, SituacaoDaBuscaDeConta.BuscaNaoExecutada, null, cancellationToken);
 
-    private async Task ReservarAsync(RegistroDecisaoAcesso acessoPermitido, CancellationToken cancellationToken)
+    // O excesso é recusa esperada: sai no Result, com o prazo no FieldError para o 429. A reserva que não se confirmou é
+    // indisponibilidade: segue como exceção, para o 503.
+    private async Task<Result> ReservarAsync(RegistroDecisaoAcesso acessoPermitido, CancellationToken cancellationToken)
     {
         ResultadoDaReservaDeConsulta reserva = await limite.ReservarAsync(
             acessoPermitido.AtorEmissor, acessoPermitido.AtorContaId, cancellationToken).ConfigureAwait(false);
-        if (reserva is not ConsultaReservada)
+        if (reserva is ConsultaReservada)
         {
-            await RegistrarNaoExecutadaAsync(acessoPermitido, cancellationToken).ConfigureAwait(false);
-            throw RecusaDoLimite(reserva);
+            return Result.Success();
         }
-    }
 
-    // O excesso responde 429 com o prazo; a reserva que não se confirmou responde 503, como a consulta indisponível.
-    private static Exception RecusaDoLimite(ResultadoDaReservaDeConsulta reserva) => reserva is LimiteDeConsultasExcedido excedido
-        ? new LimiteDeConsultasExcedidoException(excedido.TempoRestante)
-        : new ContasIndisponiveisException();
+        await RegistrarNaoExecutadaAsync(acessoPermitido, cancellationToken).ConfigureAwait(false);
+        return reserva is LimiteDeConsultasExcedido excedido
+            ? Result.ValidationFailure([new(null, ConsultaDeContaErrors.LimiteDeConsultasExcedido(), TempoRestante: excedido.TempoRestante)])
+            : throw new ContasIndisponiveisException();
+    }
 
     // O provedor que falha deixa o desfecho registrado como falha na busca antes de a exceção seguir para o 503.
     private async Task<ContaEncontrada?> ObterContaAsync(RegistroDecisaoAcesso acessoPermitido, Cpf cpf, CancellationToken cancellationToken)

@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services.Portarias;
 
+using Unifesspa.UniPlus.Application.Abstractions.Authentication;
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Kernel.Domain.Interfaces;
@@ -17,7 +18,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 public sealed class BuscaDaPessoaAIncluir(
     BuscaDeContaRegistrada busca, IRegistroDaConsultaDeConta registro, IDominiosInstitucionais dominios)
 {
-    internal async Task<PessoaProcurada> ProcurarAsync(
+    internal async Task<Result<PessoaProcurada>> ProcurarAsync(
         DecisaoPermitida decisao, PedidoDeInclusaoNaPortaria pedido, CancellationToken cancellationToken)
     {
         Result<Cpf> cpf = Cpf.Criar(pedido.Cpf);
@@ -25,27 +26,33 @@ public sealed class BuscaDaPessoaAIncluir(
         if (cpf.IsFailure)
         {
             await RegistrarNaoExecutadaAsync(decisao, cancellationToken).ConfigureAwait(false);
-            return new(false, null, Contato(contato), null, [new("cpf", cpf.Error!), .. contato.Errors]);
+            return Result<PessoaProcurada>.Success(new(false, null, Contato(contato), null, [new("cpf", cpf.Error!), .. contato.Errors]));
         }
 
         return await ProcurarContaAsync(decisao, cpf.Value!, contato, cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task<PessoaProcurada> ProcurarContaAsync(
+    private async Task<Result<PessoaProcurada>> ProcurarContaAsync(
         DecisaoPermitida decisao, Cpf cpf, Result<ContatoInformado> contato, CancellationToken cancellationToken)
     {
-        ContaProcurada procurada = await ProcurarContaAsync(decisao, cpf, cancellationToken).ConfigureAwait(false);
-        PessoaDaBanca? pessoa = procurada.Conta is { } conta ? new(conta.Emissor, conta.ContaId, conta.NomeParaExibicao) : null;
-        DomainError? recusa = procurada.Conta is null ? PortariaErrors.PessoaSemConta() : procurada.Recusa;
+        Result<ContaProcurada> procurada = await ProcurarContaAsync(decisao, cpf, cancellationToken).ConfigureAwait(false);
+        if (procurada.IsFailure)
+        {
+            return Result<PessoaProcurada>.ValidationFailure(procurada.Errors);
+        }
+
+        ContaEncontrada? conta = procurada.Value!.Conta;
+        PessoaDaBanca? pessoa = conta is { } achada ? new(achada.Emissor, achada.ContaId, achada.NomeParaExibicao) : null;
+        DomainError? recusa = conta is null ? PortariaErrors.PessoaSemConta() : procurada.Value.Recusa;
         FieldError[] daConta = recusa is null ? [] : [new("cpf", recusa)];
 
-        Email? email = procurada.Conta is { Email: { } endereco } && recusa is null ? Email.Criar(endereco).Value : null;
-        return new(true, pessoa, Contato(contato), email, [.. contato.Errors, .. daConta]);
+        Email? email = conta is { Email: { } endereco } && recusa is null ? Email.Criar(endereco).Value : null;
+        return Result<PessoaProcurada>.Success(new(true, pessoa, Contato(contato), email, [.. contato.Errors, .. daConta]));
     }
 
     private static ContatoInformado? Contato(Result<ContatoInformado> contato) => contato.IsSuccess ? contato.Value : null;
 
-    internal Task<ContaProcurada> ProcurarContaAsync(DecisaoPermitida decisao, Cpf cpf, CancellationToken cancellationToken) =>
+    internal Task<Result<ContaProcurada>> ProcurarContaAsync(DecisaoPermitida decisao, Cpf cpf, CancellationToken cancellationToken) =>
         busca.ProcurarAsync(decisao.Registro, cpf,
             conta => EmailDaConta.EhInstitucional(conta, dominios) && Email.Criar(conta.Email).IsSuccess, cancellationToken);
 

@@ -5,6 +5,7 @@ using System.Text.Json.Nodes;
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.ComposicaoDasBancas;
@@ -17,6 +18,7 @@ public sealed class RecusasDaInclusaoNaPortariaEndpointTests(CascadingFixture fi
 {
     private const string EmailDeFora = "maria.ficticia@externo.test";
     private const string Prefixo = "uniplus.selecao.portaria.";
+    private const string CodigoDoLimite = "uniplus.selecao.banca.limite_de_consultas_excedido";
 
     [Theory(DisplayName = "A inclusão recusada devolve de uma vez tudo o que se corrige")]
     [InlineData(null, false, false, "pessoa_sem_conta,termo_obrigatorio")]
@@ -41,19 +43,41 @@ public sealed class RecusasDaInclusaoNaPortariaEndpointTests(CascadingFixture fi
         (await ApoioDaPortariaConcorrente.LerAsync(c.Contexto, portaria.Id)).Pessoas.Should().BeEmpty();
     }
 
-    [Fact(DisplayName = "Com o limite de consultas atingido, a inclusão responde 429 com Retry-After e nada é gravado")]
+    [Fact(DisplayName = "Com o limite de consultas atingido, a inclusão responde 429 com Retry-After, sem cache, com o código do limite, sem erro no log e nada é gravado")]
     public async Task Incluir_ComOLimiteAtingido_Responde429ComRetryAfter()
     {
         await using CenarioDeDesignacaoParaAutorizacao c = await CenarioDeDesignacaoParaAutorizacao.CriarAsync(
             () => ProcessoComUnidadeDasBancas.CriarContexto(fixture.ConnectionString), diasDeVigencia: 3650);
         await using PortariaNoHost host = new(fixture);
         host.Limite.Resultado = new LimiteDeConsultasExcedido(TimeSpan.FromSeconds(90.2));
+        PortariaDeDesignacao portaria = await PortariasNoBancoDeTeste.CadastrarAsync(
+            c.Contexto, c.ProcessoId, "33/2026", (await c.BancaDaEtapaAsync()).BancaId);
+        int marca = host.Registros.Quantidade;
 
-        using HttpResponseMessage resposta = await IncluirAsync(c, host, await host.ContaNaUnidadeAsync(UnidadesDeTeste.Ceps.OrigemId));
+        using HttpResponseMessage resposta = await host.EnviarAsync(
+            HttpMethod.Post, c.ProcessoId, $"portarias/{portaria.Id}/pessoas",
+            await host.ContaNaUnidadeAsync(UnidadesDeTeste.Ceps.OrigemId), PortariaNoHost.PedidoDeInclusao(null));
 
-        resposta.StatusCode.Should().Be(HttpStatusCode.TooManyRequests, await resposta.Content.ReadAsStringAsync());
-        resposta.Headers.RetryAfter!.Delta.Should().Be(TimeSpan.FromSeconds(91));
-        host.Contas.CpfsConsultados.Should().BeEmpty();
+        await ConferirRespostaDeLimiteAtingidoAsync(resposta, host.Registros, marca);
+        await ConferirNadaGravadoAsync(host, portaria.Id);
+    }
+
+    [Fact(DisplayName = "Repetido com a mesma chave de idempotência depois de o limite ceder, o mesmo pedido é aceito e a pessoa é gravada uma só vez")]
+    public async Task Incluir_RepetidoComAMesmaChaveDepoisDoLimite_GravaPessoaUmaVez()
+    {
+        await using CenarioDeDesignacaoParaAutorizacao c = await CenarioDeDesignacaoParaAutorizacao.CriarAsync(
+            () => ProcessoComUnidadeDasBancas.CriarContexto(fixture.ConnectionString), diasDeVigencia: 3650);
+        await using PortariaNoHost host = new(fixture);
+        host.Limite.Resultado = new LimiteDeConsultasExcedido(TimeSpan.FromSeconds(90.2));
+        PortariaDeDesignacao portaria = await PortariasNoBancoDeTeste.CadastrarAsync(
+            c.Contexto, c.ProcessoId, "34/2026", (await c.BancaDaEtapaAsync()).BancaId);
+        string conta = await host.ContaNaUnidadeAsync(UnidadesDeTeste.Ceps.OrigemId);
+        (Guid Id, string ETag) termo = await host.AbrirTermoAsync(c.ProcessoId, portaria.Id, conta);
+        object pedido = PortariaNoHost.PedidoDeInclusao(termo);
+        string chave = Guid.NewGuid().ToString();
+
+        await ConferirRepeticaoComAMesmaChaveAsync(c, host, portaria.Id, conta, pedido, chave);
+        (await ApoioDaPortariaConcorrente.LerAsync(c.Contexto, portaria.Id)).Pessoas.Should().ContainSingle();
     }
 
     [Fact(DisplayName = "Quem não tem a permissão de designar recebe 404 na inclusão, sem consulta ao provedor")]
@@ -98,5 +122,36 @@ public sealed class RecusasDaInclusaoNaPortariaEndpointTests(CascadingFixture fi
         JsonNode.Parse(corpo)!["errors"]!.AsArray().Select(erro => erro!["code"]!.GetValue<string>())
             .Should().Equal(codigos.Split(',').Select(codigo => Prefixo + codigo));
         corpo.Should().NotContain(EmailDeFora).And.NotContain(PortariaNoHost.EmailInstitucionalDaConta);
+    }
+
+    private static async Task ConferirRespostaDeLimiteAtingidoAsync(HttpResponseMessage resposta, ColetorDeRegistros registros, int marca)
+    {
+        string corpo = await resposta.Content.ReadAsStringAsync();
+        resposta.StatusCode.Should().Be(HttpStatusCode.TooManyRequests, corpo);
+        resposta.Headers.RetryAfter!.Delta.Should().Be(TimeSpan.FromSeconds(91));
+        resposta.Headers.CacheControl!.NoStore.Should().BeTrue();
+        JsonNode.Parse(corpo)!["code"]!.GetValue<string>().Should().Be(CodigoDoLimite);
+        registros.ConferirSemErroDepoisDe(marca);
+    }
+
+    private async Task ConferirNadaGravadoAsync(PortariaNoHost host, Guid portariaId)
+    {
+        host.Contas.CpfsConsultados.Should().BeEmpty();
+        await using UniPlusDbContext contextoNovo = ProcessoComUnidadeDasBancas.CriarContexto(fixture.ConnectionString);
+        (await ApoioDaPortariaConcorrente.LerAsync(contextoNovo, portariaId)).Pessoas.Should().BeEmpty();
+        (await EstadoDaRetificacaoNoBanco.MensagensPendentesQueCitamAsync(fixture.Factory.Services, portariaId))
+            .Should().Be(0, "nenhuma mensagem de saída foi gravada por causa do pedido");
+    }
+
+    private static async Task ConferirRepeticaoComAMesmaChaveAsync(
+        CenarioDeDesignacaoParaAutorizacao c, PortariaNoHost host, Guid portariaId, string conta, object pedido, string chave)
+    {
+        using HttpResponseMessage primeira = await host.EnviarAsync(
+            HttpMethod.Post, c.ProcessoId, $"portarias/{portariaId}/pessoas", conta, pedido, chave);
+        primeira.StatusCode.Should().Be(HttpStatusCode.TooManyRequests, await primeira.Content.ReadAsStringAsync());
+        host.Limite.Resultado = new ConsultaReservada();
+        using HttpResponseMessage segunda = await host.EnviarAsync(
+            HttpMethod.Post, c.ProcessoId, $"portarias/{portariaId}/pessoas", conta, pedido, chave);
+        segunda.StatusCode.Should().Be(HttpStatusCode.Created, await segunda.Content.ReadAsStringAsync());
     }
 }

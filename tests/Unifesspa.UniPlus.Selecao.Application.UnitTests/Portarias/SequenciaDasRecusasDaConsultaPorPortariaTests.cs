@@ -43,7 +43,7 @@ public sealed class SequenciaDasRecusasDaConsultaPorPortariaTests
         ["CPF vazio"] = new(null, "{}", [Permissao, Corpo, FinalNaoExecutada], "recusa:Cpf.Vazio"),
         ["CPF inválido"] = new(null, "{\"cpf\":\"529.982.247-24\"}", [Permissao, Corpo, FinalNaoExecutada], "recusa:Cpf.Invalido"),
         ["leitura do corpo falhando"] = new(LeituraDoCorpoFalhando, CorpoComCpf, [Permissao, Corpo, FinalNaoExecutada], "excecao:IOException"),
-        ["limite excedido"] = new(LimiteExcedido, CorpoComCpf, [Permissao, Corpo, Limite, FinalNaoExecutada], "excecao:LimiteDeConsultasExcedidoException:90"),
+        ["limite excedido"] = new(LimiteExcedido, CorpoComCpf, [Permissao, Corpo, Limite, FinalNaoExecutada], $"recusa:{ConsultaDeContaErrorCodes.LimiteDeConsultasExcedido}:90"),
         ["reserva não confirmada"] = new(ReservaRecusada, CorpoComCpf, [Permissao, Corpo, Limite, FinalNaoExecutada], "excecao:ContasIndisponiveisException"),
         ["registro de início falhando"] = new(RegistroDeInicioFalhando, CorpoComCpf, [Permissao, Corpo, Limite, Inicio], "excecao:RegistroDeAcessoNaoGravadoException"),
         ["conta ausente"] = new(ContaAusente, CorpoComCpf, [Permissao, Corpo, Limite, Inicio, Busca, "registro.final:SemContaDisponivel"], $"recusa:{ConsultaDeContaErrorCodes.ContaNaoEncontrada}"),
@@ -77,17 +77,18 @@ public sealed class SequenciaDasRecusasDaConsultaPorPortariaTests
         {
             Result<ContaParaPortariaDto> resultado = await c.ConsultarComCorpoAsync(Encoding.UTF8.GetBytes(caso.Corpo));
 
-            return resultado.IsSuccess ? "sucesso" : $"recusa:{resultado.Error!.Code}";
-        }
-        catch (LimiteDeConsultasExcedidoException excedido)
-        {
-            return $"excecao:{nameof(LimiteDeConsultasExcedidoException)}:{excedido.TempoRestante.TotalSeconds}";
+            return resultado.IsSuccess ? "sucesso" : DescreverRecusa(resultado);
         }
         catch (Exception falha) when (falha is ContasIndisponiveisException or RegistroDeAcessoNaoGravadoException or IOException)
         {
             return $"excecao:{falha.GetType().Name}";
         }
     }
+
+    // O limite é recusa no Result, com o prazo que vai para o Retry-After; as demais falhas seguem exceção.
+    private static string DescreverRecusa(Result<ContaParaPortariaDto> resultado) => resultado.Errors[0].TempoRestante is { } prazo
+        ? $"recusa:{resultado.Error!.Code}:{prazo.TotalSeconds}"
+        : $"recusa:{resultado.Error!.Code}";
 
     private static void SemSujeitoNaRequisicao(CenarioDaConsultaPorPortaria c)
     {

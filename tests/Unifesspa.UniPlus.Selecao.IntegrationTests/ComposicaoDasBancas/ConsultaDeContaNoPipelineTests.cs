@@ -128,13 +128,14 @@ public sealed class ConsultaDeContaNoPipelineTests(CascadingFixture fixture)
         host.Registro.DaConta(conta).Select(r => r.ConsultaDeConta!.Momento).Should().Equal(MomentoDaConsultaDeConta.Inicio);
     }
 
-    [Fact(DisplayName = "Limite de consultas atingido: 429 com Retry-After em segundos inteiros, sem cache e sem chamar o provedor")]
+    [Fact(DisplayName = "Limite de consultas atingido: 429 com Retry-After em segundos inteiros, sem cache, sem chamar o provedor e sem erro no log")]
     public async Task LimiteAtingido_Responde429ComRetryAfter()
     {
         await using ConsultaDeContaNoHost host = await ConsultaDeContaNoHost.CriarAsync(fixture);
         host.Limite.Resultado = new LimiteDeConsultasExcedido(TimeSpan.FromSeconds(90.2));
         string conta = NovaConta();
         await host.ConcederPermissaoDeDesignarAsync(conta);
+        int marca = host.Registros.Quantidade;
 
         using HttpResponseMessage resposta = await host.ConsultarAsync(conta, ConsultaDeContaNoHost.Json(ConsultaDeContaNoHost.CorpoDoPedido));
 
@@ -143,6 +144,7 @@ public sealed class ConsultaDeContaNoPipelineTests(CascadingFixture fixture)
         resposta.Headers.CacheControl!.NoStore.Should().BeTrue();
         host.Contas.CpfsConsultados.Should().BeEmpty();
         ConferirBuscaNaoExecutada(host, conta, permitido: true, reservas: 1);
+        host.Registros.ConferirSemErroDepoisDe(marca);
     }
 
     private static string NovaConta() => $"consulta-{Guid.NewGuid():N}";
