@@ -123,11 +123,17 @@ internal sealed class CenarioDoResultadoDaChamada
 
     internal LocalizacaoDaChamada Localizacao() => new(Vigentes, new ChamadasDoProcesso(Chamadas, Processos, Codecs), Convocacoes);
 
-    internal void PermitirNasUnidades(params UnidadeResponsavelSnapshot[] unidades) =>
+    internal void PermitirNasUnidades(params UnidadeResponsavelSnapshot[] unidades)
+    {
         Verificador.PodeAsync(Arg.Any<PermissionRequirement>(), Arg.Any<ResourceContext?>(), Arg.Any<CancellationToken>())
-            .Returns(chamada => unidades.Any(unidade => unidade.OrigemId == chamada.Arg<ResourceContext?>()!.UnidadeProprietariaId)
-                ? ResultadoDoAcesso.Permitido
-                : ResultadoDoAcesso.Negado);
+            .Returns(chamada => ResultadoPara(unidades, chamada.Arg<ResourceContext?>()));
+        Verificador.AvaliarAsync(Arg.Any<PermissionRequirement>(), Arg.Any<ResourceContext?>(), Arg.Any<CancellationToken>())
+            .Returns(chamada => DecisaoDeAcessoDeTeste.Tomada(ResultadoPara(unidades, chamada.Arg<ResourceContext?>()),
+                chamada.Arg<PermissionRequirement>(), chamada.Arg<ResourceContext?>()));
+    }
+
+    private static ResultadoDoAcesso ResultadoPara(UnidadeResponsavelSnapshot[] unidades, ResourceContext? recurso) =>
+        unidades.Any(unidade => unidade.OrigemId == recurso!.UnidadeProprietariaId) ? ResultadoDoAcesso.Permitido : ResultadoDoAcesso.Negado;
 
     /// <summary>Publica uma versão do edital, a primeira ou a que retifica a anterior.</summary>
     internal VersaoConfiguracao Publicar(ConfiguracaoDaVersaoDeTeste declarada)

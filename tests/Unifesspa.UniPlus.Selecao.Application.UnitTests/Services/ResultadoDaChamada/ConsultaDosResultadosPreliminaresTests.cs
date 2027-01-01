@@ -4,9 +4,12 @@ using AwesomeAssertions;
 
 using NSubstitute;
 
+using Unifesspa.UniPlus.Authorization.Abstractions;
+using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Ingresso.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.ResultadoDaChamada;
+using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Testes.Compartilhado;
@@ -129,14 +132,51 @@ public sealed class ConsultaDosResultadosPreliminaresTests
         (await ListarAsync()).Should().BeEmpty();
     }
 
-    [Fact(DisplayName = "Quem não publica em nenhuma fase recebe a recusa única, sem que as chamadas sejam lidas")]
-    public async Task Listar_SemPermissaoEmNenhumaFase_NaoEncontradoSemLer()
+    [Theory(DisplayName = "Quem não publica em nenhuma fase recebe a mesma recusa, e cada fase é registrada em uma só chamada")]
+    [InlineData(ResultadoDoAcesso.Negado, ResultadoDoAcesso.Impedido)]
+    [InlineData(ResultadoDoAcesso.Impedido, ResultadoDoAcesso.Negado)]
+    public async Task Listar_SemPermissaoEmNenhumaFase_RegistraAsDuasRecusas(ResultadoDoAcesso naHabilitacao, ResultadoDoAcesso naMatricula)
+    {
+        FaseCronograma matricula = Fase(Matricula, "MATRICULA", 2, Guid.CreateVersion7(), UnidadesDeTeste.Cga);
+        _cenario.Chamar(_cenario.Publicar(new(_habilitacao, matricula)));
+        Responder(_habilitacao, naHabilitacao);
+        Responder(matricula, naMatricula);
+
+        await ConferirRecusaAsync(ResultadoDaChamadaErrorCodes.NaoEncontrado);
+
+        await ConferirRegistrosAsync((_habilitacao, naHabilitacao), (matricula, naMatricula));
+        await _cenario.Chamadas.DidNotReceiveWithAnyArgs().DoProcessoAsync(default, default);
+    }
+
+    [Fact(DisplayName = "Uma fase que permite depois de uma que recusa não registra a recusa de novo")]
+    public async Task Listar_PermitidaDepoisDeRecusa_NaoRegistra()
+    {
+        FaseCronograma matricula = Fase(Matricula, "MATRICULA", 2, Guid.CreateVersion7(), UnidadesDeTeste.Cga);
+        VersaoConfiguracao versao = _cenario.Publicar(new(_habilitacao, matricula));
+        _cenario.Chamar(versao, faseChave: Matricula);
+        Responder(_habilitacao, ResultadoDoAcesso.Impedido);
+        Responder(matricula, ResultadoDoAcesso.Permitido);
+
+        IReadOnlyList<ResultadoPreliminarDaChamadaDto> resultados = await ListarAsync();
+
+        resultados.Select(static resultado => resultado.FaseId).Should().Equal(matricula.Id);
+        await _cenario.Verificador.DidNotReceiveWithAnyArgs().RegistrarDesfechoAsync(default!, default, default);
+    }
+
+    [Fact(DisplayName = "Quando o registro da recusa falha, a exceção sobe e nenhuma chamada é lida")]
+    public async Task Listar_RegistroDaRecusaFalha_NaoLe()
     {
         _cenario.Chamar(_cenario.Publicar(new(_habilitacao)));
         _cenario.PermitirNasUnidades(UnidadesDeTeste.Ceps);
+        _cenario.Verificador.RegistrarDesfechoAsync(default!, default, default).ReturnsForAnyArgs(
+            Task.FromException(new RegistroDeAcessoNaoGravadoException(new InvalidOperationException("sem registro"))));
 
-        await ConferirRecusaAsync(ResultadoDaChamadaErrorCodes.NaoEncontrado);
+        Func<Task> listar = () => _cenario.Consulta().ListarAsync(_cenario.ProcessoId, CancellationToken.None);
+
+        await listar.Should().ThrowAsync<RegistroDeAcessoNaoGravadoException>();
         await _cenario.Chamadas.DidNotReceiveWithAnyArgs().DoProcessoAsync(default, default);
+        await _cenario.Processos.DidNotReceiveWithAnyArgs().ObterVersoesAsync(default, default);
+        await _cenario.Atos.DidNotReceiveWithAnyArgs().ListarDoProcessoAsync(default, default);
     }
 
     [Fact(DisplayName = "O processo sem versão vigente recebe a mesma recusa")]
@@ -184,4 +224,29 @@ public sealed class ConsultaDosResultadosPreliminaresTests
 
     private async Task ConferirRecusaAsync(string codigo) =>
         (await _cenario.Consulta().ListarAsync(_cenario.ProcessoId, CancellationToken.None)).Error!.Code.Should().Be(codigo);
+
+    private void Responder(FaseCronograma fase, ResultadoDoAcesso resultado) => _cenario.Verificador
+        .AvaliarAsync(PermissaoSelecao.DocumentosDaFasePublicar.Requisito, Arg.Is<ResourceContext?>(recurso => EhDaFase(recurso, fase)),
+            Arg.Any<CancellationToken>())
+        .Returns(chamada => DecisaoDeAcessoDeTeste.Tomada(resultado, chamada.Arg<PermissionRequirement>(), chamada.Arg<ResourceContext?>()));
+
+    private bool EhDaFase(ResourceContext? recurso, FaseCronograma fase) =>
+        recurso?.ResourceId == fase.Id && recurso.UnidadeProprietariaId == fase.UnidadeResponsavel!.OrigemId && recurso.ProcessoId == _cenario.ProcessoId;
+
+    private async Task ConferirRegistrosAsync(params (FaseCronograma Fase, ResultadoDoAcesso Resultado)[] esperadas)
+    {
+        await _cenario.Verificador.Received(1).RegistrarDesfechoAsync(
+            Arg.Is<IReadOnlyCollection<DecisaoDeAcesso>>(decisoes => decisoes.Count == esperadas.Length
+                && decisoes.Zip(esperadas).All(par => par.First.Resultado == par.Second.Resultado
+                    && EhDaFase(Recurso(par.First), par.Second.Fase))),
+            IntencaoDoRegistro.Pedido, Arg.Any<CancellationToken>());
+        await _cenario.Verificador.ReceivedWithAnyArgs(1).RegistrarDesfechoAsync(default!, default, default);
+    }
+
+    private static ResourceContext? Recurso(DecisaoDeAcesso decisao) => decisao switch
+    {
+        DecisaoPermitida permitida => permitida.Resource,
+        DecisaoNegada negada => negada.Resource,
+        _ => null,
+    };
 }
