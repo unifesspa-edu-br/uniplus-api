@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.Entities;
 
+using Unifesspa.UniPlus.Kernel.Domain.Cadastros;
 using Unifesspa.UniPlus.Kernel.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 
@@ -9,8 +10,6 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 /// </summary>
 public sealed class LancamentoDeNota : IForensicEntity
 {
-    public const decimal NotaMaxima = 1000m;
-
     public Guid Id { get; private init; } = Guid.CreateVersion7();
 
     public TipoDeOrigemDoLancamento TipoDeOrigem { get; private init; }
@@ -87,7 +86,7 @@ public sealed class LancamentoDeNota : IForensicEntity
     private static void ConferirNotaESituacao(decimal nota, SituacaoDaProvaNoEnem situacao)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(nota, 0m);
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(nota, NotaMaxima);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(nota, EscalaDaNotaDoEnem.Maxima);
         if (decimal.Round(nota, 4) != nota)
         {
             throw new ArgumentOutOfRangeException(nameof(nota), "A nota deve ter até quatro casas decimais.");

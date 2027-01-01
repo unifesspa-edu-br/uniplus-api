@@ -2,6 +2,8 @@ namespace Unifesspa.UniPlus.Selecao.Domain.Leiautes;
 
 using System.Globalization;
 
+using Unifesspa.UniPlus.Kernel.Domain.Cadastros;
+
 /// <summary>
 /// A nota de uma área: ponto como separador decimal, no máximo uma casa, de 0 a 1000. Vírgula,
 /// duas ou mais casas, sinal e espaços são recusados — um formato diferente do esperado indica que
@@ -9,14 +11,12 @@ using System.Globalization;
 /// </summary>
 public sealed class LeitorDeNotaDoEnem : ILeitorDeColuna
 {
-    private const decimal NotaMaxima = 1000m;
-
     public string Codigo => "notaDoEnem";
 
     public IReadOnlyDictionary<string, string> Parametros { get; } = new Dictionary<string, string>
     {
         ["casasDecimais"] = "1",
-        ["maximo"] = "1000",
+        ["maximo"] = EscalaDaNotaDoEnem.Maxima.ToString(CultureInfo.InvariantCulture),
     };
 
     public LeituraDeCelula Ler(ReadOnlySpan<char> celula)
@@ -35,7 +35,7 @@ public sealed class LeitorDeNotaDoEnem : ILeitorDeColuna
 
         decimal nota = decimal.Parse(celula, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture);
 
-        return nota <= NotaMaxima
+        return nota <= EscalaDaNotaDoEnem.Maxima
             ? LeituraDeCelula.Com(nota)
             : LeituraDeCelula.Invalida(FalhaDeCelula.FormatoInvalido);
     }

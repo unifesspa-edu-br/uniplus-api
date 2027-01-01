@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.Entities;
 
+using Unifesspa.UniPlus.Kernel.Domain.Cadastros;
 using Unifesspa.UniPlus.Kernel.Domain.Interfaces;
 using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -48,7 +49,7 @@ public sealed class NotaDaProposta : IForensicEntity
     }
 
     internal static bool AreaValida(string? codigo) => AreaDoEnem.Todas.Contains(codigo, StringComparer.Ordinal);
-    internal static bool ValorValido(decimal? nota) => nota is >= 0 and <= LancamentoDeNota.NotaMaxima &&
+    internal static bool ValorValido(decimal? nota) => nota is >= 0 and <= EscalaDaNotaDoEnem.Maxima &&
         PrecisaoDecimal.CabePeloValor(nota.Value, DigitosDaNota, CasasDaNota);
     internal static bool SituacaoValida(SituacaoDaProvaNoEnem? situacao) => situacao is { } valor && Enum.IsDefined(valor);
     internal static bool NotaCompativelComSituacao(decimal? nota, SituacaoDaProvaNoEnem? situacao) =>

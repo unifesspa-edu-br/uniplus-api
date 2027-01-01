@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ClassificacaoDasIn
 
 using System.Collections.Frozen;
 
+using Unifesspa.UniPlus.Kernel.Domain.Cadastros;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -15,7 +16,6 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// <summary>Confere se há cálculo para tudo o que a versão publicada declara sobre a classificação.</summary>
 public static class RegrasDoCalculoDaClassificacao
 {
-    private const decimal EscalaDoEnem = 1000m;
     private const string NoCalculo = "na regra de cálculo da classificação";
     private const string NaAlocacao = "na regra de ordem de alocação da classificação";
 
@@ -81,7 +81,7 @@ public static class RegrasDoCalculoDaClassificacao
                 yield return Sem(citada, MotivoDaFaltaDeCalculo.RegraDesconhecida, local);
         if (!classificacao.BaseadoEmEnem || etapaId is null)
             yield return Sem(calculo, MotivoDaFaltaDeCalculo.NotaNaoVemSoDoEnem, NoCalculo);
-        if (classificacao.EscalaNotaFinal != EscalaDoEnem)
+        if (classificacao.EscalaNotaFinal != EscalaDaNotaDoEnem.Maxima)
             yield return Sem(calculo, MotivoDaFaltaDeCalculo.EscalaDaNotaFinal, NoCalculo);
     }
 

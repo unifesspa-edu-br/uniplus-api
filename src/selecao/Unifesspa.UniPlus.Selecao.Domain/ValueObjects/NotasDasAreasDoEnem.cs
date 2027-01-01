@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
+using Unifesspa.UniPlus.Kernel.Domain.Cadastros;
 using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -11,7 +12,6 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 public sealed record NotasDasAreasDoEnem
 {
     public const int Casas = 3;
-    private const decimal Maxima = 1000m;
 
     public decimal Redacao { get; private init; }
     public SituacaoDaProvaNoEnem SituacaoDaRedacao { get; private init; }
@@ -35,8 +35,8 @@ public sealed record NotasDasAreasDoEnem
         ArgumentNullException.ThrowIfNull(areas);
         if (areas.Count != AreaDoEnem.Todas.Count || !areas.Select(static area => area.AreaCodigo).ToHashSet(StringComparer.Ordinal).SetEquals(AreaDoEnem.Todas))
             throw new ArgumentException("As notas precisam ser as das cinco áreas do ENEM, uma de cada.", nameof(areas));
-        if (areas.Any(static area => area.Nota is < 0 or > Maxima || decimal.Round(area.Nota, Casas) != area.Nota))
-            throw new ArgumentException($"A nota de uma área do ENEM fica entre 0 e 1000, com até {Casas} casas decimais.", nameof(areas));
+        if (areas.Any(static area => area.Nota is < 0 or > EscalaDaNotaDoEnem.Maxima || decimal.Round(area.Nota, Casas) != area.Nota))
+            throw new ArgumentException($"A nota de uma área do ENEM fica entre 0 e {EscalaDaNotaDoEnem.Maxima}, com até {Casas} casas decimais.", nameof(areas));
         return Montar(areas.ToDictionary(static area => area.AreaCodigo, StringComparer.Ordinal));
     }
 

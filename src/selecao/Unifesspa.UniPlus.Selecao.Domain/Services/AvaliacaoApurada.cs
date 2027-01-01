@@ -1,6 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.Services;
 
-using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Kernel.Domain.Cadastros;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -42,8 +42,8 @@ public sealed record AvaliacaoApurada(
             return "Só a avaliação apurada tem nota, e toda avaliação apurada tem.";
         }
 
-        return Nota is { } nota && (nota < 0m || nota > AvaliacaoDaEtapa.NotaMaxima)
-            ? $"A nota fica entre 0 e {AvaliacaoDaEtapa.NotaMaxima}."
+        return Nota is { } nota && (nota < 0m || nota > EscalaDaNotaDoEnem.Maxima)
+            ? $"A nota fica entre 0 e {EscalaDaNotaDoEnem.Maxima}."
             : null;
     }
 }
