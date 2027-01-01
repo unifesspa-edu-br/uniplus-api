@@ -1,7 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.ChangeTracking;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -20,40 +19,17 @@ internal sealed class HistoricoDosDocumentosNoEnvio(UniPlusDbContext contexto, I
     {
         ArgumentNullException.ThrowIfNull(autoria);
         ArgumentNullException.ThrowIfNull(enviados);
-        List<ArquivoNoEnvio> arquivos = await ArquivosAsync(autoria.InscricaoId, cancellationToken).ConfigureAwait(false);
+        ArquivosNoEnvio noEnvio = await ArquivosNoEnvio.LerAsync(contexto, autoria.InscricaoId, cancellationToken).ConfigureAwait(false);
         ArquivosDosComprovantes anteriores = await DosComprovantesAnterioresAsync(autoria.InscricaoId, cancellationToken).ConfigureAwait(false);
         ArquivosDosComprovantes atuais = new(enviados);
-        HashSet<(Guid, string?)> comArquivoNovo = [.. arquivos.Where(static a => a.Integrado).Select(static a => (a.Documento.ExigenciaId, a.Documento.MembroId))];
         List<HistoricoDoDocumento> registros =
         [
-            .. arquivos.Where(a => a.Saiu && a.ConstaEm(anteriores)).Select(a => Registro(autoria, a,
-                comArquivoNovo.Contains((a.Documento.ExigenciaId, a.Documento.MembroId)) ? OperacaoDoHistoricoDoDocumento.Substituido : OperacaoDoHistoricoDoDocumento.Removido)),
-            .. arquivos.Where(a => !a.Saiu && a.ConstaEm(atuais) && (a.Integrado || !a.ConstaEm(anteriores)))
+            .. noEnvio.Todos.Where(a => a.Saiu && a.ConstaEm(anteriores)).Select(a => Registro(autoria, a,
+                noEnvio.FoiSubstituido(a) ? OperacaoDoHistoricoDoDocumento.Substituido : OperacaoDoHistoricoDoDocumento.Removido)),
+            .. noEnvio.Todos.Where(a => !a.Saiu && a.ConstaEm(atuais) && (a.Integrado || !a.ConstaEm(anteriores)))
                 .Select(a => Registro(autoria, a, OperacaoDoHistoricoDoDocumento.Enviado)),
         ];
         await CompletarAsync(autoria.InscricaoId, registros, cancellationToken).ConfigureAwait(false);
-    }
-
-    private async Task<List<ArquivoNoEnvio>> ArquivosAsync(Guid inscricaoId, CancellationToken cancellationToken)
-    {
-        await contexto.ArquivosDaApresentacao.ForaDeRecurso(contexto.ApresentacoesDeDocumento)
-            .Where(a => a.InscricaoId == inscricaoId).LoadAsync(cancellationToken).ConfigureAwait(false);
-        Dictionary<Guid, ApresentacaoDeDocumento> documentos = (await ComMudancasAsync(
-            contexto.ApresentacoesDeDocumento.ForaDeRecurso().Where(d => d.InscricaoId == inscricaoId), cancellationToken).ConfigureAwait(false))
-            .Where(static d => d.RecursoId is null).ToDictionary(static d => d.Id);
-        return [.. contexto.ChangeTracker.Entries<ArquivoDaApresentacao>()
-            .Where(e => e.Entity.InscricaoId == inscricaoId && e.Entity.RecursoId is null)
-            .Select(e => NoEnvio(e, documentos)).OfType<ArquivoNoEnvio>()];
-    }
-
-    /// <summary>Nulo quando o arquivo não pertence a documento da inscrição, nem antes nem depois do envio.</summary>
-    private static ArquivoNoEnvio? NoEnvio(EntityEntry<ArquivoDaApresentacao> entrada, Dictionary<Guid, ApresentacaoDeDocumento> documentos)
-    {
-        Guid? antes = entrada.Property(static a => a.ApresentacaoId).OriginalValue;
-        Guid? depois = entrada.State == EntityState.Deleted ? null : entrada.Entity.ApresentacaoId;
-        return (depois ?? antes) is { } documentoId && documentos.TryGetValue(documentoId, out ApresentacaoDeDocumento? documento)
-            ? new(entrada.Entity, documento, Saiu: depois is null, Integrado: depois is not null && antes != depois)
-            : null;
     }
 
     /// <summary>As linhas do banco e as que o envio acrescentou, alterou ou marcou para apagar, todas ainda por gravar.</summary>
@@ -114,12 +90,5 @@ internal sealed class HistoricoDosDocumentosNoEnvio(UniPlusDbContext contexto, I
                 OcorrenciaId = pessoas.Find(p => p.InscricaoId == inscricaoId && p.GrupoCodigo == registro.GrupoCodigo && p.MembroId == registro.MembroId)?.Id,
             });
         }
-    }
-
-    /// <param name="Documento">O documento a que o arquivo pertence depois do envio ou, se saiu, a que pertencia antes dele.</param>
-    /// <param name="Integrado">O arquivo passou a pertencer ao documento neste envio.</param>
-    private sealed record ArquivoNoEnvio(ArquivoDaApresentacao Arquivo, ApresentacaoDeDocumento Documento, bool Saiu, bool Integrado)
-    {
-        public bool ConstaEm(ArquivosDosComprovantes comprovantes) => comprovantes.Contem(Documento, Arquivo);
     }
 }
