@@ -220,19 +220,37 @@ public sealed class AnexosNaAnaliseDaRetificacaoTests
     private static async Task ConferirAnaliseAsync(CenarioDeRetificacaoPublicada cenario, RetificarProcessoSeletivoCommand comando,
         (string?, string)[] esperadas, IEsquemaDoDocumentoDaConfiguracao? esquema = null, string? baseDocumento = null)
     {
+        Result envio = await EnviarAsync(cenario, comando, esquema, baseDocumento);
         Result<AnaliseDaRetificacaoDto> analise = await AnalisarAsync(cenario, comando,
             new EditalDaAnalise(comando.Edital.Anexos), esquema, baseDocumento);
-        analise.IsSuccess.Should().BeTrue(analise.Error?.Message);
+        envio.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(esperadas);
         analise.Value!.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(esperadas);
+        analise.Value.Errors.Select(static erro => (erro.Field, erro.Error.Code))
+            .Should().Equal(envio.Errors.Select(static erro => (erro.Field, erro.Error.Code)));
         await AfirmarDescarteAsync(cenario.Servicos);
     }
 
     private static async Task ConferirInterrupcaoAsync(CenarioDeRetificacaoPublicada cenario, string codigo)
     {
+        Result envio = await EnviarAsync(cenario, Comando(cenario.Processo.Id), null, null);
         Result<AnaliseDaRetificacaoDto> analise = await AnalisarAsync(cenario, Comando(cenario.Processo.Id), new EditalDaAnalise(null));
+        envio.Errors.Should().ContainSingle().Which.Error.Code.Should().Be(codigo);
         analise.IsFailure.Should().BeTrue();
-        analise.Errors.Should().ContainSingle().Which.Error.Code.Should().Be(codigo);
+        analise.Errors.Select(static erro => (erro.Field, erro.Error.Code))
+            .Should().Equal(envio.Errors.Select(static erro => (erro.Field, erro.Error.Code)));
         await AfirmarDescarteAsync(cenario.Servicos);
+    }
+
+    private static async Task<Result> EnviarAsync(CenarioDeRetificacaoPublicada cenario, RetificarProcessoSeletivoCommand comando,
+        IEsquemaDoDocumentoDaConfiguracao? esquema, string? baseDocumento)
+    {
+        if (esquema is null)
+        {
+            (Result envio, _) = await cenario.Servicos.RetificarAsync(comando);
+            return envio;
+        }
+        (Result comEsquema, _) = await cenario.Servicos.RetificarAsync(comando, esquema, (JsonObject)JsonNode.Parse(baseDocumento ?? "{}")!);
+        return comEsquema;
     }
 
     private static async Task<Result<AnaliseDaRetificacaoDto>> AnalisarAsync(CenarioDeRetificacaoPublicada cenario,
