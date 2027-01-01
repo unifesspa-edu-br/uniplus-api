@@ -11,12 +11,14 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// <param name="Lugar">A fase ou a etapa que declara a banca, onde se escolhem os motivos dela.</param>
 internal sealed record BancaNaVersaoPublicada(TipoDeBancaCopiado Tipo, FaseCronograma Fase, LugarDaDecisao Lugar)
 {
-    public static BancaNaVersaoPublicada Achar(ConfiguracaoVigente versao, Guid bancaId)
+    public static BancaNaVersaoPublicada Achar(ConfiguracaoVigente versao, Guid bancaId) =>
+        Achar(versao.Configuracao, versao.VersaoConfiguracaoId, bancaId);
+
+    internal static BancaNaVersaoPublicada Achar(ConfiguracaoPublicada configuracao, Guid versaoId, Guid bancaId)
     {
-        ConfiguracaoPublicada configuracao = versao.Configuracao;
         if (BancasResolvidasDaConfiguracao.Das(configuracao).Buscar(bancaId) is not { } banca)
         {
-            throw DadoAusenteNaVersao.Erro(versao.VersaoConfiguracaoId, "a banca do parecer");
+            throw DadoAusenteNaVersao.Erro(versaoId, "a banca do parecer");
         }
 
         FaseCronograma fase = configuracao.Cronograma.CronogramaFases.Single(item => item.Id == banca.FaseId);
