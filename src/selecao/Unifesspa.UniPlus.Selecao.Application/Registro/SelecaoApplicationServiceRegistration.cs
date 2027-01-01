@@ -35,6 +35,7 @@ using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos.Retificacao;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProdutosPrevistos;
+using Unifesspa.UniPlus.Selecao.Application.Queries.Rascunhos;
 using Unifesspa.UniPlus.Selecao.Application.Services.ConfirmacaoDoEmail;
 using Unifesspa.UniPlus.Selecao.Contracts;
 
@@ -193,12 +194,18 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<BloqueioDoRascunhoDeProcessoSeletivo>();
         services.AddScoped<BloqueioDoProcessoSeletivo>();
         services.AddScoped<ConferenciaDaProvaPresencialDoDocumento>();
-        services.AddScoped<ConferenciaDosAssinantesDoDocumento>();
+        AddAssinantesDoRascunho(services);
         services.AddScoped<DiagnosticoDoRascunho>();
         services.AddScoped<ConfiguracaoDoRascunhoAPublicar>();
         services.AddScoped<RegistroDoProcessoDoRascunho>();
         services.AddScoped<CadastroDoProcessoDoRascunho>();
         AddExportacaoDoRascunho(services);
+    }
+
+    private static void AddAssinantesDoRascunho(IServiceCollection services)
+    {
+        services.AddScoped<ConferenciaDosAssinantesDoDocumento>();
+        services.AddScoped<ConsultaDosAssinantesElegiveisDoRascunho>();
     }
 
     private static void AddLeituraDosCadastrosCitados(IServiceCollection services)
