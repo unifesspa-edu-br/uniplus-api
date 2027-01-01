@@ -204,7 +204,7 @@ internal sealed class CenarioDoRascunhoDaConvocacao
         ProcessoId, new(ConvocacaoId, Formulario), _usuario, CancellationToken.None)).Value!;
 
     internal AberturaDoFormularioDaConvocacao Abertura() =>
-        new(Preenchimentos, _registro, Substitute.For<IEnderecoNoAcervoPublico>(), SemArquivos(), Comprovantes, Avaliacao(), Entregues());
+        new(Preenchimentos, _registro, Substitute.For<IEnderecoNoAcervoPublico>(), SemArquivos(), Comprovantes, Avaliacao(), new(Entregues(), new(Avaliacoes)));
 
     internal LeituraDaConfirmacaoDoEmail Leitura() => new(
         Confirmacoes, Preenchimentos, Abertura(), Options.Create(new ConfirmacaoDoEmailDaBancaOptions()), new RelogioFixo(Agora));
@@ -216,7 +216,8 @@ internal sealed class CenarioDoRascunhoDaConvocacao
     /// <summary>Os resumos da lista, com as correções e os documentos dados.</summary>
     internal ResumosDasConvocacoes Resumos(ICorrecaoPendenteRepository correcoes, IDocumentoDaInscricaoRepository documentos) => new(
         Preenchimentos, Comprovantes, correcoes,
-        new(documentos, correcoes, new CenarioDosDocumentosDaInscricaoDeTeste().ResolverPermissao()), Entregues());
+        new(documentos, correcoes, new CenarioDosDocumentosDaInscricaoDeTeste().ResolverPermissao()),
+        new(Entregues(), new(Avaliacoes)));
 
     /// <summary>O que as pré-análises entregaram à pessoa; sem conclusão registrada, nada.</summary>
     internal PedidosEntreguesDaConvocacao Entregues() => new(Avaliacoes, Comprovantes, new(Preenchimentos, Cifrador));

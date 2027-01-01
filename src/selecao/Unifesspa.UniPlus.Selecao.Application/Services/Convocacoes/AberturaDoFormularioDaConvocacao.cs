@@ -16,7 +16,6 @@ using Kernel.Results;
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Regras.ValueObjects;
-using Unifesspa.UniPlus.Selecao.Application.Services.PreAnalise;
 
 /// <summary>Monta o formulário de uma convocação com o que a pessoa já guardou e os documentos que as respostas exigem.</summary>
 public sealed class AberturaDoFormularioDaConvocacao(
@@ -26,7 +25,7 @@ public sealed class AberturaDoFormularioDaConvocacao(
     ArquivosDoFormularioDaConvocacao arquivosDoFormulario,
     IComprovanteDaInscricaoRepository comprovantes,
     AvaliacaoDoFormularioDaConvocacao avaliacaoDoFormulario,
-    PedidosEntreguesDaConvocacao entregues)
+    PreAnaliseNoResumo preAnalise)
 {
     private static readonly CodigoComRotulo<SituacaoDoPrazoDeEnvio> PrazoAberto = CodigoComRotulo<SituacaoDoPrazoDeEnvio>.De(SituacaoDoPrazoDeEnvio.Aberto);
 
@@ -61,16 +60,13 @@ public sealed class AberturaDoFormularioDaConvocacao(
     private async Task<FormularioDaConvocacaoResumoDto> ResumoAsync(
         FormularioDeUmaConvocacao pedido, ArquivosLidosDaConvocacao lidos, CancellationToken cancellationToken)
     {
-        EntregaDaPreAnalise entrega = await entregues
-            .LerAsync(pedido.Inscricao.Id, pedido.Convocacao, lidos.Envio.Instante, cancellationToken).ConfigureAwait(false);
         EnviosNoResumo envios = new(
             lidos.Preenchimento.Situacoes,
             await comprovantes.ContarComprovantesDasConvocacoesAsync(pedido.Inscricao.Id, cancellationToken).ConfigureAwait(false),
-            lidos.Arquivos.FormulariosComArquivoAlterado())
-        {
-            Pedidos = entrega.PorFormulario(),
-        };
-        return ResumoDoFormularioDaConvocacao.De(pedido.Convocacao.Convocacao.Id, pedido.Pedido, envios, lidos.Envio);
+            lidos.Arquivos.FormulariosComArquivoAlterado());
+        EnviosNoResumo comAPreAnalise = await preAnalise.CompletarAsync(pedido.Inscricao.Id, pedido.Convocacao, [pedido.Pedido], envios,
+            lidos.Envio.Instante, cancellationToken).ConfigureAwait(false);
+        return ResumoDoFormularioDaConvocacao.De(pedido.Convocacao.Convocacao.Id, pedido.Pedido, comAPreAnalise, lidos.Envio);
     }
 
     private Result<FormularioDaConvocacaoDto> Montar(
