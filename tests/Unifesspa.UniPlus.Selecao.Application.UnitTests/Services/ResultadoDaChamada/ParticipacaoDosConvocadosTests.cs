@@ -4,6 +4,8 @@ using System.Text.Json;
 
 using AwesomeAssertions;
 
+using NSubstitute;
+
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 using Unifesspa.UniPlus.Ingresso.Contracts;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
@@ -13,6 +15,7 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.ResultadoDaChamada;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.DadosDaEtapa;
+using Unifesspa.UniPlus.Selecao.Domain.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
@@ -70,6 +73,47 @@ public sealed class ParticipacaoDosConvocadosTests
 
         await ConferirPendenteAsync(SituacaoDaAnaliseDaPessoa.Pendente);
         (await ObterAsync()).Analises!.Single().Motivos.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Pessoa_ComFaltaVigente_AvaliadaIndeferidaComMotivo()
+    {
+        Guid motivo = _cenario.Escolher(DaFase, "AUSENCIA", "Não compareceu");
+        _cenario.RegistrarFalta(_cenario.QueEnviou(_chamada, SemHeteroidentificacao), _documental.Id, motivo);
+
+        PessoaDoResultadoPreliminarDto pessoa = await ObterAsync();
+
+        pessoa.Participacao!.Codigo.Should().Be(ParticipacaoNoResultadoPreliminar.Avaliada.Codigo());
+        AnaliseDaPessoaDto analise = pessoa.Analises!.Should().ContainSingle().Subject;
+        analise.Situacao.Codigo.Should().Be(SituacaoDaAnaliseDaPessoa.Indeferida.Codigo());
+        analise.Motivos.Should().ContainSingle().Which.Should().BeEquivalentTo(new MotivoDaAnaliseDto("AUSENCIA", "Não compareceu", []));
+    }
+
+    [Fact]
+    public async Task Pessoa_ComFaltaEOutraAnaliseDeferida_Avaliada()
+    {
+        ConvocacaoView pessoa = _cenario.QueEnviou(_chamada, ComHeteroidentificacao);
+        FaltaVigente falta = _cenario.RegistrarFalta(pessoa, _documental.Id, null);
+        _cenario.Concluir(pessoa, _etapa.Bancas.Single().Id, deferida: true);
+
+        PessoaDoResultadoPreliminarDto resultado = await ObterAsync();
+
+        resultado.Participacao!.Codigo.Should().Be(ParticipacaoNoResultadoPreliminar.Avaliada.Codigo());
+        resultado.Analises!.Select(static analise => analise.Situacao.Codigo)
+            .Should().Equal(SituacaoDaAnaliseDaPessoa.Indeferida.Codigo(), SituacaoDaAnaliseDaPessoa.Deferida.Codigo());
+        resultado.Analises![0].Motivos.Should().BeEmpty();
+        await _cenario.Chamadas.Agenda.Received(1).ListarFaltasVigentesAsync(
+            Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Count == 1 && ids.Contains(falta.AvaliacaoId)), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Pessoa_FaltaCorrigidaParaPresenca_Pendente()
+    {
+        _cenario.RegistrarFalta(_cenario.QueEnviou(_chamada, SemHeteroidentificacao), _documental.Id, null);
+        _cenario.Chamadas.Agenda.ListarFaltasVigentesAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(Array.Empty<FaltaVigente>());
+
+        await ConferirPendenteAsync(SituacaoDaAnaliseDaPessoa.Pendente);
     }
 
     [Fact(DisplayName = "Quando as respostas não permitem saber se a pessoa passa pela análise, ela fica pendente")]

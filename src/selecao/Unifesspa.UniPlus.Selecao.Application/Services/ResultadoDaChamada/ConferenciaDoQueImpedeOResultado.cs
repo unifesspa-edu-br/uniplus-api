@@ -14,7 +14,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// <param name="Tipo">Nulo quando o tipo do ato é recusado.</param>
 internal sealed record SituacaoDoResultado(
     IReadOnlyList<FieldError> Impedimentos, IReadOnlyList<FieldError> DoItem, TipoAtoPublicadoView? Tipo, PrazoDaPublicacao Prazo,
-    IReadOnlyList<AnaliseDoConvocado> ComParecer)
+    IReadOnlyList<AnaliseDoConvocado> Concluidas)
 {
     /// <summary>As convocações de quem não concluiu o envio no prazo, que não passam por banca.</summary>
     public IReadOnlyList<ConvocacaoDaChamada> SemEnvio { get; init; } = [];
@@ -94,10 +94,10 @@ public sealed class ConferenciaDoQueImpedeOResultado(
         // Quem não passa por nenhuma banca do resultado também impede: publicado, ficaria sem resultado sem ninguém ver.
         int semBanca = convocados.Count(inscricaoId =>
             !porPessoa.Contains(inscricaoId) || porPessoa[inscricaoId].Any(static analise => analise.AvaliacaoId is null));
-        int semParecer = todas.Count(static analise => analise.AvaliacaoId is not null && analise.ParecerVigenteId is null);
+        int semParecer = todas.Count(static analise => analise.AvaliacaoId is not null && !analise.Concluida);
         List<FieldError> impedimentos = [];
         if (semBanca > 0) impedimentos.Add(new(null, ResultadoDaChamadaErrors.EncaminhamentoPendente(semBanca)));
         if (semParecer > 0) impedimentos.Add(new(null, ResultadoDaChamadaErrors.AvaliacaoPendente(semParecer)));
-        return doItem with { Impedimentos = impedimentos, ComParecer = [.. todas.Where(static analise => analise.ParecerVigenteId is not null)] };
+        return doItem with { Impedimentos = impedimentos, Concluidas = [.. todas.Where(static analise => analise.Concluida)] };
     }
 }

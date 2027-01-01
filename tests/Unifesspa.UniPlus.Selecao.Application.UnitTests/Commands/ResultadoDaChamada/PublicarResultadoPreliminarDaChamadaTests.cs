@@ -8,6 +8,7 @@ using Unifesspa.UniPlus.Ingresso.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Commands.AtosDoProcesso;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
+using Unifesspa.UniPlus.Selecao.Domain.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
@@ -37,6 +38,23 @@ public sealed class PublicarResultadoPreliminarDaChamadaTests
         ato.Id.Should().Be(resposta.Value!.AtoId);
         ConferirAto(ato, chamada);
         ConferirPrazoEResultados(ato.Id, versao.Id);
+    }
+
+    [Fact]
+    public async Task Publicar_ComFaltaVigente_GravaResultadoComPresenca()
+    {
+        ChamadaPublicadaView chamada = _cenario.Chamadas.Chamar(_cenario.PublicarVersao());
+        _cenario.ConvocarNaBanca(chamada);
+        Guid presencaId = Guid.CreateVersion7();
+        _cenario.Chamadas.Agenda.ListarFaltasVigentesAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(pedido => [new FaltaVigente(pedido.Arg<IReadOnlyCollection<Guid>>().Single(), presencaId, null)]);
+
+        Result<AtoPublicadoDto> resposta = await _cenario.PublicarAsync(_cenario.Pedido(chamada));
+
+        resposta.IsSuccess.Should().BeTrue(resposta.Error?.Message);
+        ResultadoDaAvaliacao resultado = _cenario.ResultadosGravados.Should().ContainSingle().Subject;
+        resultado.Origem.Should().Be(OrigemDoResultadoDaAvaliacao.Falta);
+        resultado.PresencaId.Should().Be(presencaId);
     }
 
     [Fact(DisplayName = "Quem não concluiu o envio não impede a publicação, que grava a falta de envio junto dos pareceres")]

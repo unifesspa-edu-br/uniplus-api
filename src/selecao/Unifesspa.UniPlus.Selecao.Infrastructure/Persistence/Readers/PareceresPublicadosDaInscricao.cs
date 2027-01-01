@@ -7,7 +7,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.AnaliseDosDocumentos;
 
 public sealed class PareceresPublicadosDaInscricao(
-    IAvaliacoesDaConvocacaoRepository avaliacoes, ICifradorDoParecer cifrador)
+    IAvaliacoesDaConvocacaoRepository avaliacoes, ICifradorDoParecer cifrador, IAgendaDasBancasRepository agenda)
     : IPareceresPublicadosDaInscricao
 {
     public async Task<IReadOnlyList<ParecerPublicadoDaInscricao>> ListarAsync(
@@ -21,12 +21,17 @@ public sealed class PareceresPublicadosDaInscricao(
         IReadOnlyList<DecisoesDoParecer> decisoes = pareceres.Count == 0 ? []
             : await cifrador.DecifrarDecisoesAsync(pareceres, cancellationToken).ConfigureAwait(false);
         Dictionary<Guid, DecisoesDoParecer> porParecer = decisoes.ToDictionary(static d => d.Conteudo.ParecerId);
-        return [.. linhas.Select(linha => Ler(linha, porId, porParecer))];
+        Dictionary<Guid, Guid> motivosDasFaltas = [];
+        foreach (FaltaPublicadaDaAvaliacao falta in linhas.Select(static linha => linha.Falta).OfType<FaltaPublicadaDaAvaliacao>())
+            motivosDasFaltas[falta.PresencaId] = await agenda.LerMotivoDaFaltaPublicadaAsync(falta, cancellationToken).ConfigureAwait(false);
+        return [.. linhas.Select(linha => Ler(linha, porId, porParecer, motivosDasFaltas))];
     }
 
     private static void Validar(ResultadoPublicadoDaAvaliacao linha, Dictionary<Guid, ParecerDaBanca> pareceres)
     {
         if (linha.Origem == OrigemDoResultadoDaAvaliacao.SemEnvio && linha.Avaliacao is null)
+            return;
+        if (linha.Origem == OrigemDoResultadoDaAvaliacao.Falta && linha.Falta is not null && linha.Avaliacao is null)
             return;
         if (linha.Origem != OrigemDoResultadoDaAvaliacao.Parecer)
             throw new InvalidOperationException("O resultado publicado tem origem inválida.");
@@ -35,9 +40,11 @@ public sealed class PareceresPublicadosDaInscricao(
     }
 
     private static ParecerPublicadoDaInscricao Ler(ResultadoPublicadoDaAvaliacao linha,
-        Dictionary<Guid, ParecerDaBanca> pareceres, Dictionary<Guid, DecisoesDoParecer> decisoes)
+        Dictionary<Guid, ParecerDaBanca> pareceres, Dictionary<Guid, DecisoesDoParecer> decisoes, Dictionary<Guid, Guid> faltas)
     {
         if (linha.Origem == OrigemDoResultadoDaAvaliacao.SemEnvio) return new(null, false, [], linha.Origem);
+        if (linha.Falta is { } falta)
+            return new(falta.BancaId, false, [new(faltas[falta.PresencaId], [], null)], linha.Origem);
         AvaliacaoComParecerPublicado avaliacao = linha.Avaliacao!;
         ParecerDaBanca parecer = pareceres[avaliacao.ParecerId];
         DecisoesDoParecer decisao = decisoes[parecer.Id];

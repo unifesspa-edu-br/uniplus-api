@@ -63,7 +63,8 @@ public abstract class DecisoesDaPessoaNasBancas(LeituraDaPessoaNasBancas leitura
             return ParticipacaoNoResultado.Desconhecida;
         }
 
-        if (linhas.SingleOrDefault(linha => linha.Avaliacao is { } avaliacao && procura.Decisao.Bancas.Contains(avaliacao.BancaId))
+        if (linhas.SingleOrDefault(linha => (linha.Avaliacao?.BancaId ?? linha.Falta?.BancaId) is { } banca
+                && procura.Decisao.Bancas.Contains(banca))
             is { } daBanca)
         {
             return await DaLinhaAsync(procura, daBanca, cancellationToken).ConfigureAwait(false);
@@ -83,6 +84,8 @@ public abstract class DecisoesDaPessoaNasBancas(LeituraDaPessoaNasBancas leitura
     private async Task<ParticipacaoNoResultado> DaLinhaAsync(
         Procura procura, ResultadoPublicadoDaAvaliacao linha, CancellationToken cancellationToken)
     {
+        if (linha is { Origem: OrigemDoResultadoDaAvaliacao.Falta, Falta: not null })
+            return Participou(procura, desfavoravel: true);
         if (linha is not { Origem: OrigemDoResultadoDaAvaliacao.Parecer, Avaliacao.ParecerId: var parecerId })
         {
             return ParticipacaoNoResultado.Desconhecida;

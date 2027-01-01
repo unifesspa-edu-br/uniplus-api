@@ -175,7 +175,9 @@ public sealed class PublicacaoDoAtoDoProcesso(
     {
         ResultadoDaAvaliacao[] resultados =
         [
-            .. ato.Resultados.Select(resultado => ResultadoDaAvaliacao.DoParecerVigente(atoId, resultado.AvaliacaoId, resultado.ParecerId)),
+            .. ato.Resultados.Select(resultado => resultado.ParecerId is { } parecerId
+                ? ResultadoDaAvaliacao.DoParecerVigente(atoId, resultado.AvaliacaoId, parecerId)
+                : ResultadoDaAvaliacao.DaFaltaVigente(atoId, resultado.AvaliacaoId, resultado.PresencaId!.Value)),
             .. ato.SemEnvio.Select(convocacao => ResultadoDaAvaliacao.DeQuemNaoEnviou(atoId, convocacao)),
         ];
         if (resultados.Length > 0)

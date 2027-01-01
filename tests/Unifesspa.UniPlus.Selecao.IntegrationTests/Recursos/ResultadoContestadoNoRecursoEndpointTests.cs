@@ -8,7 +8,9 @@ using AwesomeAssertions;
 using Microsoft.AspNetCore.Mvc.Testing;
 
 using Unifesspa.UniPlus.Host;
+using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.PareceresDaClassificacao;
 
@@ -69,6 +71,20 @@ public sealed class ResultadoContestadoNoRecursoEndpointTests(CascadingFixture f
             cenario.Cadastro.Arquivos.Select(static arquivo => arquivo.Id));
         ConferirDocumentoAberto(documentos[1], cenario, ChamadaContestadaDeTeste.TextoDoRegistro, [cenario.ArquivoDoRegistro]);
         corpo.Should().NotContain(cenario.ContaDeQuemAvaliou);
+    }
+
+    [Fact]
+    public async Task Conteudo_FaltaPublicada_TrazResultadoIndeferidoEMotivo()
+    {
+        await using CenarioDoRecursoDeQuemFaltou cenario = await CenarioDoRecursoDeQuemFaltou.CriarAsync(fixture, TipoMotivoDeDecisao.Heteroidentificacao);
+        MotivoDeDecisao motivo = await cenario.OferecerMotivoDaFaltaAsync();
+        await cenario.RegistrarAsync(SituacaoDaPresenca.Falta, motivo.Id);
+        (string corpo, JsonElement contestado) = await LerContestadoAsync(cenario.ConsultarResultadoContestadoAsync());
+        Codigo(contestado, "situacao").Should().Be("FALTA");
+        Codigo(contestado, "resultado").Should().Be("INDEFERIDA");
+        Codigo(contestado, "motivo").Should().Be(motivo.Codigo.Valor);
+        contestado.GetProperty("motivo").GetProperty("nome").GetString().Should().Be(motivo.Descricao);
+        corpo.Should().NotContain("conta-de-teste");
     }
 
     private Task<JulgamentoDeRecurso> RecorrerDoResultadoDoItemAsync(CenarioDaVotacaoPelaApi cenario) =>

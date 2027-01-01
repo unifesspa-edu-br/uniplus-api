@@ -117,27 +117,43 @@ internal sealed class AgendaDasBancasRepository(UniPlusDbContext contexto, IOpti
         return resultado;
     }
 
-    public async Task<bool> TemFaltaVigenteAsync(Guid avaliacaoId, CancellationToken cancellationToken)
+    public async Task<bool> TemFaltaVigenteAsync(Guid avaliacaoId, CancellationToken cancellationToken) =>
+        (await ListarFaltasVigentesAsync([avaliacaoId], cancellationToken).ConfigureAwait(false)).Count > 0;
+
+    public async Task<Guid> LerMotivoDaFaltaPublicadaAsync(FaltaPublicadaDaAvaliacao falta, CancellationToken cancellationToken)
     {
-        bool temFalta = false;
+        PresencaNaSessao presenca = await (from registro in contexto.PresencasNaSessao.AsNoTracking()
+                                           join participante in contexto.ParticipantesDaSessao on registro.ParticipacaoId equals participante.Id
+                                           where registro.Id == falta.PresencaId && participante.AvaliacaoId == falta.AvaliacaoId
+                                           select registro).SingleAsync(cancellationToken).ConfigureAwait(false);
+        await _guarda.RestaurarAsync(presenca, cancellationToken).ConfigureAwait(false);
+        return presenca.Situacao == SituacaoDaPresenca.Falta && presenca.MotivoId is { } motivo
+            ? motivo : throw new InvalidOperationException("O registro publicado não contém uma falta com motivo.");
+    }
+
+    public async Task<IReadOnlyList<FaltaVigente>> ListarFaltasVigentesAsync(
+        IReadOnlyCollection<Guid> avaliacaoIds, CancellationToken cancellationToken)
+    {
+        List<FaltaVigente> faltas = [];
         int deslocamento = 0;
-        List<PresencaNaSessao> presencas;
+        List<PresencaDaAvaliacao> presencas;
         do
         {
-            presencas = await FaltasDaAvaliacao(avaliacaoId).AsNoTracking().OrderBy(presenca => presenca.Id)
+            presencas = await FaltasDasAvaliacoes(avaliacaoIds).AsNoTracking()
                 .Skip(deslocamento).Take(100).ToListAsync(cancellationToken).ConfigureAwait(false);
-            temFalta |= await RestaurarEConferirFaltasAsync(presencas, cancellationToken).ConfigureAwait(false);
+            faltas.AddRange(await RestaurarFaltasAsync(presencas, cancellationToken).ConfigureAwait(false));
             deslocamento += presencas.Count;
         }
         while (presencas.Count == 100);
-        return temFalta;
+        return faltas;
     }
 
-    private async Task<bool> RestaurarEConferirFaltasAsync(List<PresencaNaSessao> presencas, CancellationToken cancellationToken)
+    private async Task<List<FaltaVigente>> RestaurarFaltasAsync(List<PresencaDaAvaliacao> presencas, CancellationToken cancellationToken)
     {
-        foreach (PresencaNaSessao presenca in presencas)
-            await _guarda.RestaurarAsync(presenca, cancellationToken).ConfigureAwait(false);
-        return presencas.Any(static presenca => presenca.Situacao == SituacaoDaPresenca.Falta);
+        foreach (PresencaDaAvaliacao registro in presencas)
+            await _guarda.RestaurarAsync(registro.Presenca, cancellationToken).ConfigureAwait(false);
+        return [.. presencas.Where(static registro => registro.Presenca.Situacao == SituacaoDaPresenca.Falta)
+            .Select(static registro => new FaltaVigente(registro.AvaliacaoId, registro.Presenca.Id, registro.Presenca.MotivoId))];
     }
 
     public Task<ChamadaNaBanca?> ObterChamadaAsync(BancaNaChamada banca, CancellationToken cancellationToken)
@@ -252,11 +268,14 @@ internal sealed class AgendaDasBancasRepository(UniPlusDbContext contexto, IOpti
     internal IQueryable<ParticipacaoComPresenca> RegistrosDasParticipacoes(IReadOnlyCollection<Guid> participacaoIds) =>
         RegistrosDaBanca.DasParticipacoes(contexto, participacaoIds);
 
-    internal IQueryable<PresencaNaSessao> FaltasDaAvaliacao(Guid avaliacaoId) =>
+    internal IQueryable<PresencaDaAvaliacao> FaltasDasAvaliacoes(IReadOnlyCollection<Guid> avaliacaoIds) =>
         from participante in ParticipacaoVigente.Entre(contexto.ParticipantesDaSessao)
         join presenca in PresencasVigentes.Todas(contexto) on participante.Id equals presenca.ParticipacaoId
-        where participante.AvaliacaoId == avaliacaoId
-        select presenca;
+        where avaliacaoIds.Contains(participante.AvaliacaoId)
+        orderby presenca.Id
+        select new PresencaDaAvaliacao(participante.AvaliacaoId, presenca);
+
+    internal sealed record PresencaDaAvaliacao(Guid AvaliacaoId, PresencaNaSessao Presenca);
 
     internal IQueryable<AvaliacaoComParticipacao> NaAgenda(BancaNaChamada banca, IReadOnlyCollection<Guid> convocacaoIds)
     {

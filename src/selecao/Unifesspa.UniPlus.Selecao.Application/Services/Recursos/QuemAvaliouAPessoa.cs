@@ -10,31 +10,63 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// <summary>
 /// Diz quem avaliou a pessoa na decisão que cada julgamento contesta: a da mesma inscrição, no mesmo item e na mesma chamada.
 /// É o único lugar que define o que conta como ter avaliado. Fora de chamada o sistema não sabe quem avaliou. Chame com o
-/// acesso já conferido: o que devolve não vai a resposta nem a log.
+/// acesso já conferido: o que devolve não vai a resposta nem a log. Quem falta à sessão não foi avaliado; sem falta registrada e sem
+/// parecer, não se sabe.
 /// </summary>
 public sealed class QuemAvaliouAPessoa(
     IAvaliacoesDaConvocacaoRepository avaliacoes,
     IResultadosDasAvaliacoesRepository resultados,
-    IConvocacaoReader convocacoes)
+    IConvocacaoReader convocacoes,
+    IAgendaDasBancasRepository agenda)
 {
     /// <summary>O último parecer da decisão contestada, por julgamento.</summary>
     internal async Task<IReadOnlyDictionary<Guid, ParecerDaDecisaoContestada>> UltimoParecerAsync(
         IReadOnlyList<DecisaoAConferir> decisoes, CancellationToken cancellationToken)
     {
         Dictionary<Guid, Guid[]> avaliacoesDasDecisoes = await AvaliacoesDasDecisoesAsync(decisoes, cancellationToken).ConfigureAwait(false);
+        Dictionary<Guid, UltimoParecer?> pareceres = await PareceresAsync(avaliacoesDasDecisoes, cancellationToken).ConfigureAwait(false);
+        Guid[] semParecer = [.. avaliacoesDasDecisoes.Where(par => pareceres[par.Key] is null)
+            .SelectMany(static par => par.Value).Distinct()];
+        HashSet<Guid> faltas = await FaltasAsync(semParecer, cancellationToken).ConfigureAwait(false);
+        return await ResultadosDosPareceresAsync(decisoes, avaliacoesDasDecisoes, pareceres, faltas, cancellationToken).ConfigureAwait(false);
+    }
+
+    // Sem falta registrada e sem parecer, não se sabe se houve avaliação.
+    private async Task<Dictionary<Guid, ParecerDaDecisaoContestada>> ResultadosDosPareceresAsync(
+        IReadOnlyList<DecisaoAConferir> decisoes, Dictionary<Guid, Guid[]> avaliacoesDasDecisoes,
+        Dictionary<Guid, UltimoParecer?> pareceres, HashSet<Guid> faltas, CancellationToken cancellationToken)
+    {
         Dictionary<Guid, ParecerDaDecisaoContestada> porJulgamento = [];
         foreach (JulgamentoDeRecurso julgamento in decisoes.Select(static decisao => decisao.Julgamento))
         {
             Guid[] ids = avaliacoesDasDecisoes.GetValueOrDefault(julgamento.Id) ?? [];
-            UltimoParecer? parecer = ids.Length > 0
-                ? await avaliacoes.ObterUltimoRegistradoAsync(ids, cancellationToken).ConfigureAwait(false)
-                : null;
+            UltimoParecer? parecer = pareceres.GetValueOrDefault(julgamento.Id);
             porJulgamento[julgamento.Id] = parecer is not null ? ParecerDaDecisaoContestada.Conhecido(parecer)
-                : ids.Length == 0 && await NaoHouveEnvioAsync(julgamento, cancellationToken).ConfigureAwait(false)
+                : await NinguemAvaliouAsync(julgamento, ids, faltas, cancellationToken).ConfigureAwait(false)
                     ? ParecerDaDecisaoContestada.SemParecer : ParecerDaDecisaoContestada.Desconhecido;
         }
 
         return porJulgamento;
+    }
+
+    // A pessoa faltou em todas as avaliações da decisão ou, sem avaliação nenhuma, não enviou os documentos.
+    private async Task<bool> NinguemAvaliouAsync(
+        JulgamentoDeRecurso julgamento, Guid[] avaliacaoIds, HashSet<Guid> faltas, CancellationToken cancellationToken) =>
+        avaliacaoIds.Length > 0
+            ? Array.TrueForAll(avaliacaoIds, faltas.Contains)
+            : await NaoHouveEnvioAsync(julgamento, cancellationToken).ConfigureAwait(false);
+
+    private async Task<Dictionary<Guid, UltimoParecer?>> PareceresAsync(
+        Dictionary<Guid, Guid[]> avaliacoesDasDecisoes, CancellationToken cancellationToken)
+    {
+        Dictionary<Guid, UltimoParecer?> pareceres = [];
+        foreach ((Guid julgamentoId, Guid[] ids) in avaliacoesDasDecisoes)
+        {
+            pareceres[julgamentoId] = ids.Length == 0 ? null
+                : await avaliacoes.ObterUltimoRegistradoAsync(ids, cancellationToken).ConfigureAwait(false);
+        }
+
+        return pareceres;
     }
 
     /// <returns>Por julgamento, um resultado para cada decisão informada.</returns>
@@ -44,25 +76,39 @@ public sealed class QuemAvaliouAPessoa(
         Dictionary<Guid, Guid[]> daDecisao = await AvaliacoesDasDecisoesAsync(decisoes, cancellationToken).ConfigureAwait(false);
         ILookup<Guid, PessoaDaBanca> pessoas = await avaliacoes.ListarQuemAvaliouAsync(
             [.. daDecisao.Values.SelectMany(static ids => ids).Distinct()], cancellationToken).ConfigureAwait(false);
+        Guid[] semRegistro = [.. daDecisao.Values.SelectMany(static ids => ids).Distinct().Where(id => !pessoas.Contains(id))];
+        HashSet<Guid> faltas = await FaltasAsync(semRegistro, cancellationToken).ConfigureAwait(false);
+        return await ResultadosDeQuemAvaliouAsync(decisoes, daDecisao, pessoas, faltas, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<Dictionary<Guid, QuemAvaliou>> ResultadosDeQuemAvaliouAsync(
+        IReadOnlyList<DecisaoAConferir> decisoes, Dictionary<Guid, Guid[]> daDecisao,
+        ILookup<Guid, PessoaDaBanca> pessoas, HashSet<Guid> faltas, CancellationToken cancellationToken)
+    {
         Dictionary<Guid, QuemAvaliou> porJulgamento = [];
         foreach (JulgamentoDeRecurso julgamento in decisoes.Select(static decisao => decisao.Julgamento))
         {
             porJulgamento[julgamento.Id] = daDecisao.GetValueOrDefault(julgamento.Id) is { Length: > 0 } ids
-                ? DasAvaliacoes(ids, pessoas)
+                ? DasAvaliacoes(ids, pessoas, faltas)
                 : await SemAvaliacaoAsync(julgamento, cancellationToken).ConfigureAwait(false);
         }
 
         return porJulgamento;
     }
 
-    // Com alguma avaliação sem ninguém registrado, o conhecimento é incompleto: quem a fez pode estar na banca.
-    private static QuemAvaliou DasAvaliacoes(Guid[] avaliacaoIds, ILookup<Guid, PessoaDaBanca> pessoas)
+    // Sem pessoa registrada nem falta vigente, não se sabe quem avaliou.
+    private static QuemAvaliou DasAvaliacoes(Guid[] avaliacaoIds, ILookup<Guid, PessoaDaBanca> pessoas, HashSet<Guid> faltas)
     {
         IEnumerable<PessoaDaBanca> registradas = avaliacaoIds.SelectMany(id => pessoas[id]);
-        return Array.TrueForAll(avaliacaoIds, pessoas.Contains)
+        return Array.TrueForAll(avaliacaoIds, id => pessoas.Contains(id) || faltas.Contains(id))
             ? QuemAvaliou.Conhecido(registradas)
             : QuemAvaliou.Incompleto(registradas);
     }
+
+    private async Task<HashSet<Guid>> FaltasAsync(Guid[] ids, CancellationToken cancellationToken) => ids.Length == 0
+        ? []
+        : [.. (await agenda.ListarFaltasVigentesAsync(ids, cancellationToken).ConfigureAwait(false))
+            .Select(static falta => falta.AvaliacaoId)];
 
     // Uma leitura por chamada, com todas as inscrições dela.
     private async Task<Dictionary<Guid, Guid[]>> AvaliacoesDasDecisoesAsync(

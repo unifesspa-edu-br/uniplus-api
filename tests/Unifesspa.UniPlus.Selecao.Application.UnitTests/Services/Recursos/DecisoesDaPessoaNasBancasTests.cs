@@ -29,6 +29,24 @@ public sealed class DecisoesDaPessoaNasBancasTests
     private readonly IConvocacaoReader _convocacoes = Substitute.For<IConvocacaoReader>();
     private readonly Guid _chamadaId = Guid.CreateVersion7();
 
+    [Fact]
+    public async Task Obter_ComFaltaPublicada_ParticipouComDecisaoDesfavoravelSemLerParecer()
+    {
+        EditalComAnaliseDocumentalDeTeste edital = new();
+        Inscricao inscricao = Inscricao(edital);
+        ForamEncaminhadas(edital, inscricao, edital.Bancas[0]);
+        _resultados.ListarDoAtoAsync(default, default, default!, default).ReturnsForAnyArgs(
+            [new ResultadoPublicadoDaAvaliacao(Guid.NewGuid(), inscricao.Id, OrigemDoResultadoDaAvaliacao.Falta, null,
+                new(Guid.NewGuid(), edital.Bancas[0], Guid.NewGuid()))]);
+
+        ParticipacaoNoResultado participacao = await ObterAsync(edital, inscricao);
+
+        participacao.Conhecida.Should().BeTrue();
+        participacao.Decisoes.Should().ContainSingle().Which.Desfavoravel.Should().BeTrue();
+        await _avaliacoes.DidNotReceiveWithAnyArgs().ListarPareceresAsync(default!, default);
+        await _cifrador.DidNotReceiveWithAnyArgs().DecifrarParecerAsync(default, default!, default);
+    }
+
     [Theory(DisplayName = "Com parecer publicado, a decisão da análise documental é desfavorável quando ele não defere")]
     [InlineData(true)]
     [InlineData(false)]

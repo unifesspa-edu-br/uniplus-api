@@ -46,7 +46,7 @@ internal sealed class PareceresDaChamadaDeTeste(
 
     internal static async Task<PareceresDaChamadaDeTeste> CriarAsync(
         UniPlusDbContext db, ICifradorDoParecer cifrador, ConvocadosDaChamadaDeTeste convocados, BancaRequerida banca, Guid tipoFaseOrigemId,
-        string? nomeDaAvaliadora = null)
+        string? nomeDaAvaliadora = null, string? descricaoDoMotivo = null)
     {
         Chamada chamada = convocados.Chamada;
         PortariaDeDesignacao portaria = await PortariasNoBancoDeTeste.CadastrarAsync(db, chamada.ProcessoSeletivoId, $"{chamada.Numero}", banca.Id);
@@ -56,7 +56,7 @@ internal sealed class PareceresDaChamadaDeTeste(
         avaliadora.Designar(portaria.Id, chamada.VersaoConfiguracaoId, pessoa, InicioDoEnvio);
         db.Add(avaliadora);
         await db.SaveChangesAsync();
-        return new(db, cifrador, convocados, avaliadora, await EscolherMotivoAsync(db, chamada.ProcessoSeletivoId, tipoFaseOrigemId));
+        return new(db, cifrador, convocados, avaliadora, await EscolherMotivoAsync(db, chamada.ProcessoSeletivoId, tipoFaseOrigemId, descricaoDoMotivo));
     }
 
     /// <summary>A pessoa vai à banca, que indefere porque não aceita o documento dela.</summary>
@@ -155,10 +155,10 @@ internal sealed class PareceresDaChamadaDeTeste(
         new HashSet<Guid>()).Value!;
 
     // O processo já está publicado: a escolha entra direto no banco, como se fosse da primeira versão.
-    private static async Task<Guid> EscolherMotivoAsync(UniPlusDbContext db, Guid processoId, Guid tipoFaseOrigemId)
+    private static async Task<Guid> EscolherMotivoAsync(UniPlusDbContext db, Guid processoId, Guid tipoFaseOrigemId, string? descricao)
     {
         MotivoDeDecisao motivo = MotivoDeDecisao.Criar(new CamposDoMotivo(TipoMotivoDeDecisao.AnaliseDocumental.Codigo(),
-            $"TESTE_{Guid.NewGuid():N}"[..30].ToUpperInvariant(), DescricaoDoMotivo, null, SentidoDoMotivo.Desfavoravel)).Value!;
+            $"TESTE_{Guid.NewGuid():N}"[..30].ToUpperInvariant(), descricao ?? DescricaoDoMotivo, null, SentidoDoMotivo.Desfavoravel)).Value!;
         db.MotivosDeDecisao.Add(motivo);
         await db.SaveChangesAsync();
         await db.Database.ExecuteSqlAsync($"""

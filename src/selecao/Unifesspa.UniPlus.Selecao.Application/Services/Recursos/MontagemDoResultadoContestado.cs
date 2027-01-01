@@ -24,7 +24,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Services;
 /// </summary>
 public sealed class MontagemDoResultadoContestado(
     LeituraDaPessoaNasBancas leitura, IAvaliacoesDaConvocacaoRepository avaliacoes, ICifradorDoParecer cifrador,
-    LeituraDoCadastroContestado cadastros, IMotivoDeDecisaoDoProcessoRepository motivos)
+    LeituraDoCadastroContestado cadastros, IMotivoDeDecisaoDoProcessoRepository motivos, IAgendaDasBancasRepository agenda)
 {
     /// <summary>Quem chama já abriu o recurso contra o resultado de uma chamada.</summary>
     internal async Task<Result<ResultadoContestadoParaABancaDto>> MontarAsync(
@@ -40,6 +40,9 @@ public sealed class MontagemDoResultadoContestado(
             return Result<ResultadoContestadoParaABancaDto>.Success(SemEnvio());
         }
 
+        FaltaPublicadaDaAvaliacao? falta = linhas.Select(static linha => linha.Falta).OfType<FaltaPublicadaDaAvaliacao>()
+            .SingleOrDefault(item => decisao.Bancas.Contains(item.BancaId));
+        if (falta is not null) return await DaFaltaAsync(aberto, falta, decisao.Lugar, cancellationToken).ConfigureAwait(false);
         AvaliacaoComParecerPublicado publicada = linhas.Select(static linha => linha.Avaliacao).OfType<AvaliacaoComParecerPublicado>()
             .Single(avaliacao => decisao.Bancas.Contains(avaliacao.BancaId));
 
@@ -54,7 +57,7 @@ public sealed class MontagemDoResultadoContestado(
     private async Task<Result<ResultadoContestadoParaABancaDto>> DoParecerAsync(RecursoAbertoPelaBanca aberto,
         AvaliacaoComParecerPublicado publicada, LugarDaDecisao lugar, CancellationToken cancellationToken)
     {
-        Result<CadastroContestado> cadastro = await cadastros.LerAsync(aberto, publicada, cancellationToken).ConfigureAwait(false);
+        Result<CadastroContestado> cadastro = await cadastros.LerAsync(aberto, publicada.AvaliacaoId, publicada.BancaId, cancellationToken).ConfigureAwait(false);
         if (cadastro.IsFailure) { return Result<ResultadoContestadoParaABancaDto>.Failure(cadastro.Error!); }
         ParecerDaBanca parecer = (await avaliacoes.ListarPareceresAsync([publicada.ParecerId], cancellationToken).ConfigureAwait(false)).Single();
         DecisoesDoParecer decisoes = DocumentosDaDecisaoContestada.ParaQuemLe(
@@ -68,6 +71,21 @@ public sealed class MontagemDoResultadoContestado(
 
         return Result<ResultadoContestadoParaABancaDto>.Success(Montar(publicacao, decisoes,
             DocumentosDaDecisaoContestada.De(parecer, decisoes, cadastro.Value!.Cadastro, evidencia)));
+    }
+
+    private async Task<Result<ResultadoContestadoParaABancaDto>> DaFaltaAsync(RecursoAbertoPelaBanca aberto,
+        FaltaPublicadaDaAvaliacao falta, LugarDaDecisao lugar, CancellationToken cancellationToken)
+    {
+        Result<CadastroContestado> cadastro = await cadastros.LerAsync(aberto, falta.AvaliacaoId, falta.BancaId, cancellationToken).ConfigureAwait(false);
+        if (cadastro.IsFailure) return Result<ResultadoContestadoParaABancaDto>.Failure(cadastro.Error!);
+        Guid motivoId = await agenda.LerMotivoDaFaltaPublicadaAsync(falta, cancellationToken).ConfigureAwait(false);
+        ConfiguracaoVigente versao = cadastro.Value!.Versao;
+        IReadOnlyList<MotivoDeDecisaoDoProcesso> escolhidos = await motivos.ListarDaVersaoPublicadaAsync(
+            aberto.Julgamento.ProcessoSeletivoId, versao.NumeroDaVersao, cancellationToken).ConfigureAwait(false) ?? [];
+        Publicacao publicacao = new(versao, escolhidos, aberto.Julgamento.TipoDeDecisao, lugar);
+        return Result<ResultadoContestadoParaABancaDto>.Success(new(
+            CodigoComRotulo<SituacaoDoResultadoContestado>.De(SituacaoDoResultadoContestado.Falta),
+            CodigoComRotulo<ResultadoDoParecer>.De(ResultadoDoParecer.Indeferida), publicacao.Motivo(motivoId), null, [], []));
     }
 
     private static ResultadoContestadoParaABancaDto Montar(

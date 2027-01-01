@@ -61,6 +61,12 @@ public interface IAgendaDasBancasRepository
     /// <summary>Se a pessoa da avaliação tem falta que vale na sessão em que está.</summary>
     Task<bool> TemFaltaVigenteAsync(Guid avaliacaoId, CancellationToken cancellationToken);
 
+    /// <summary>As faltas vigentes das avaliações informadas.</summary>
+    Task<IReadOnlyList<FaltaVigente>> ListarFaltasVigentesAsync(IReadOnlyCollection<Guid> avaliacaoIds, CancellationToken cancellationToken);
+
+    /// <summary>Lê o motivo do registro de falta publicado, depois da autorização e do registro de acesso.</summary>
+    Task<Guid> LerMotivoDaFaltaPublicadaAsync(FaltaPublicadaDaAvaliacao falta, CancellationToken cancellationToken);
+
     /// <summary>A chamada na banca, ou nula quando ela não encaminhou nenhuma convocação à banca.</summary>
     Task<ChamadaNaBanca?> ObterChamadaAsync(BancaNaChamada banca, CancellationToken cancellationToken);
 

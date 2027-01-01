@@ -60,7 +60,7 @@ internal sealed class CenarioDasFormasDeEncaminhamento(CascadingFixture fixture,
     {
         CenarioDasFormasDeEncaminhamento cenario = new(fixture, cliente);
         ProcessoSeletivo processo = ProcessoSeletivoPublicacaoSeeder.NovoProcessoConforme(
-            $"Modo de distribuição {Guid.CreateVersion7()}", fase: FaseEmChamadas(documentais, duasBancasDeRecurso));
+            $"Modo de distribuição {Guid.CreateVersion7()}", fase: FaseEmChamadas(documentais, bancasDeRecurso: duasBancasDeRecurso ? 2 : 1));
         if (comBancaNaEtapa)
         {
             cenario.DaEtapa = DeclararBancaNaEtapa(processo, declararNaBancaDaEtapa);
@@ -149,7 +149,7 @@ internal sealed class CenarioDasFormasDeEncaminhamento(CascadingFixture fixture,
         return (etapa.Id, etapa.Bancas.Single().Id);
     }
 
-    private static FaseCronograma FaseEmChamadas(int documentais, bool duasBancasDeRecurso) => FaseCronograma.Criar(
+    internal static FaseCronograma FaseEmChamadas(int documentais, int bancasDeRecurso) => FaseCronograma.Criar(
         ChaveLocal.Criar("fase").Value!,
         OrigensDoTipoDeFaseDeTeste.Da(Guid.CreateVersion7(), "RESULTADO_FINAL", OrigemDataFase.NoEdital, agrupaEtapas: true,
             permitePedidoDeReenvio: false, coletaInscricao: true, coletaSolicitacaoIsencao: false).ComChamadas(true),
@@ -159,13 +159,15 @@ internal sealed class CenarioDasFormasDeEncaminhamento(CascadingFixture fixture,
         [
             .. Enumerable.Range(1, documentais).Select(static numero => Documental($"documental_{numero}")),
             BancasDeTeste.DaFase(TipoDeBanca.PreAnaliseDocumental, ChaveLocal.Criar("pre_analise").Value!, PapelDaBanca.ConfereEPedeReenvio),
-            BancasDeTeste.DaHomologacaoDasInscricoesDaFase(), BancasDeTeste.DeRecursosDaFase(),
-            .. SegundaBancaDeRecurso(duasBancasDeRecurso),
+            BancasDeTeste.DaHomologacaoDasInscricoesDaFase(),
+            .. BancasSoDeRecurso().Take(bancasDeRecurso),
         ]).Value!;
 
-    private static BancaRequerida[] SegundaBancaDeRecurso(bool declarar) => declarar
-        ? [BancasDeTeste.DaFase(TipoDeBanca.AnaliseDeRecursos, ChaveLocal.Criar(SegundaDeRecursos).Value!, PapelDaBanca.JulgaAPrimeiraInstancia)]
-        : [];
+    private static BancaRequerida[] BancasSoDeRecurso() =>
+    [
+        BancasDeTeste.DeRecursosDaFase(),
+        BancasDeTeste.DaFase(TipoDeBanca.AnaliseDeRecursos, ChaveLocal.Criar(SegundaDeRecursos).Value!, PapelDaBanca.JulgaAPrimeiraInstancia),
+    ];
 
     // A fase com banca documental declara o tipo de decisão da análise e o procedimento de recurso dela; sem os dois, o processo
     // não é publicado.

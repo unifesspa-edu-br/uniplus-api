@@ -70,6 +70,40 @@ public sealed class GravacaoDoResultadoDaChamadaTests(CascadingFixture fixture, 
         (await PublicacoesAsync()).Should().Be(0);
     }
 
+    [Fact]
+    public async Task Publicar_FaltaEParecerNaMesmaChamada_GravaAsDuasOrigens()
+    {
+        ConvocadosDaChamadaDeTeste convocados = await _publicacao.ConvocarAsync(numero: 1, pessoas: 2, comParecer: 1);
+        Guid presenca = await RegistrarFaltaAsync(convocados);
+        Result<AtoPublicadoDto> resposta = await _publicacao.PublicarAsync(convocados.Chamada.Id);
+        resposta.IsSuccess.Should().BeTrue(resposta.Error?.Message);
+        List<ResultadoDaAvaliacao> resultados = await _host.NoBancoAsync(db => db.ResultadosDasAvaliacoes.AsNoTracking()
+            .Where(resultado => resultado.AtoId == resposta.Value!.AtoId).ToListAsync());
+        resultados.Should().HaveCount(2);
+        resultados.Should().ContainSingle(resultado => resultado.Origem == OrigemDoResultadoDaAvaliacao.Falta && resultado.PresencaId == presenca);
+        resultados.Should().ContainSingle(resultado => resultado.Origem == OrigemDoResultadoDaAvaliacao.Parecer && resultado.ParecerId != null);
+    }
+
+    [Fact]
+    public async Task Publicar_FaltaCorrigidaParaPresenca_RecusaAvaliacaoPendente()
+    {
+        ConvocadosDaChamadaDeTeste convocados = await _publicacao.ConvocarAsync(numero: 1, pessoas: 2, comParecer: 1);
+        Guid falta = await RegistrarFaltaAsync(convocados);
+        await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
+        UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
+        Guid participacao = await db.Set<PresencaNaSessao>().Where(p => p.Id == falta).Select(p => p.ParticipacaoId).SingleAsync();
+        await PresencaNaChamadaDeTeste.RegistrarAsync(escopo.ServiceProvider, participacao, 2, SituacaoDaPresenca.Presente);
+        Result<AtoPublicadoDto> resposta = await _publicacao.PublicarAsync(convocados.Chamada.Id);
+        resposta.Errors.Select(static recusa => recusa.Error.Code).Should().Equal(ResultadoDaChamadaErrorCodes.AvaliacaoPendente);
+        (await PublicacoesAsync()).Should().Be(0);
+    }
+
+    private async Task<Guid> RegistrarFaltaAsync(ConvocadosDaChamadaDeTeste convocados)
+    {
+        await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
+        return await PresencaNaChamadaDeTeste.RegistrarFaltaAsync(escopo.ServiceProvider, convocados, convocados.Pessoas[1], Guid.CreateVersion7());
+    }
+
     [Fact(DisplayName = "Duas publicações simultâneas da mesma chamada: uma grava, e a outra encontra o resultado já publicado")]
     public async Task Publicar_DuasAoMesmoTempo_UmaGrava()
     {

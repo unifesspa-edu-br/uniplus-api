@@ -66,6 +66,8 @@ internal sealed class CenarioDoResultadoContestado
 
     internal IMotivoDeDecisaoDoProcessoRepository Motivos { get; } = Substitute.For<IMotivoDeDecisaoDoProcessoRepository>();
 
+    internal IAgendaDasBancasRepository Agenda { get; } = Substitute.For<IAgendaDasBancasRepository>();
+
     internal IComprovanteDaInscricaoRepository Comprovantes { get; } = Substitute.For<IComprovanteDaInscricaoRepository>();
 
     internal MontagemDoResultadoContestado Montagem => new(
@@ -73,7 +75,7 @@ internal sealed class CenarioDoResultadoContestado
         Avaliacoes, Cifrador,
         new LeituraDoCadastroContestado(
             Encaminhamentos, Cadastros.Processo.Configuracoes, Cadastros.ItensAbertos(), Comprovantes),
-        Motivos);
+        Motivos, Agenda);
 
     /// <summary>O resultado contestado como a consulta do recurso o monta.</summary>
     internal async Task<ResultadoContestadoParaABancaDto> MontarAsync(CadastroALer cadastro)
@@ -86,6 +88,16 @@ internal sealed class CenarioDoResultadoContestado
 
     /// <summary>O ato publica que a pessoa não concluiu o envio.</summary>
     internal void PublicarSemEnvio() => Publicar(OrigemDoResultadoDaAvaliacao.SemEnvio, avaliacao: null);
+
+    internal async Task<FaltaPublicadaDaAvaliacao> PublicarFaltaAsync(CadastroALer cadastro)
+    {
+        ParecerDaBanca parecer = await PublicarParecerAsync(cadastro);
+        FaltaPublicadaDaAvaliacao falta = new(parecer.AvaliacaoId, cadastro.Cadastro.Banca.Id, Guid.NewGuid());
+        Resultados.ListarDoAtoAsync(default, default, default!, default).ReturnsForAnyArgs(
+            [new ResultadoPublicadoDaAvaliacao(Guid.NewGuid(), Cadastros.Processo.InscricaoId, OrigemDoResultadoDaAvaliacao.Falta, null, falta)]);
+        Agenda.LerMotivoDaFaltaPublicadaAsync(falta, default).ReturnsForAnyArgs(_motivo.Id);
+        return falta;
+    }
 
     /// <summary>
     /// O ato publica o parecer de um ato individual, tomado sobre os documentos como estão agora: indeferido quando algum documento

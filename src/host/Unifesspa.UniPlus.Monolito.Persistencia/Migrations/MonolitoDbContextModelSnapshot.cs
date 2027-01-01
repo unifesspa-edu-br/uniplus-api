@@ -24573,12 +24573,17 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)")
                         .HasColumnName("origem")
-                        .HasComment("Se o resultado vem do parecer da banca ou da falta de envio no prazo. Códigos: PARECER, SEM_ENVIO.");
+                        .HasComment("Se o resultado vem do parecer da banca ou da falta de envio no prazo. Códigos: PARECER, SEM_ENVIO, FALTA.");
 
                     b.Property<Guid?>("ParecerId")
                         .HasColumnType("uuid")
                         .HasColumnName("parecer_id")
                         .HasComment("Parecer da mesma avaliação que valia na publicação, vazio quando a pessoa não concluiu o envio.");
+
+                    b.Property<Guid?>("PresencaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("presenca_id")
+                        .HasComment("Registro de falta à sessão que valia na publicação.");
 
                     b.HasKey("Id")
                         .HasName("pk_resultados_das_avaliacoes");
@@ -24589,6 +24594,10 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.HasIndex("InscricaoId")
                         .HasDatabaseName("ix_resultados_das_avaliacoes_inscricao")
                         .HasFilter("inscricao_id IS NOT NULL");
+
+                    b.HasIndex("PresencaId")
+                        .HasDatabaseName("ix_resultados_das_avaliacoes_presenca")
+                        .HasFilter("presenca_id IS NOT NULL");
 
                     b.HasIndex("AtoId", "AvaliacaoId")
                         .IsUnique()
@@ -24617,9 +24626,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_resultados_das_avaliacoes_convocacao", "num_nonnulls(avaliacao_id, convocacao_id) = 1 AND (convocacao_id IS NULL) = (inscricao_id IS NULL)");
 
-                            t.HasCheckConstraint("ck_resultados_das_avaliacoes_origem", "origem IN ('PARECER', 'SEM_ENVIO')");
+                            t.HasCheckConstraint("ck_resultados_das_avaliacoes_origem", "origem IN ('PARECER', 'SEM_ENVIO', 'FALTA')");
 
                             t.HasCheckConstraint("ck_resultados_das_avaliacoes_parecer", "(origem = 'PARECER') = (parecer_id IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_resultados_das_avaliacoes_presenca", "(origem = 'FALTA') = (presenca_id IS NOT NULL)");
                         });
                 });
 
@@ -36173,6 +36184,12 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasForeignKey("InscricaoId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_resultados_das_avaliacoes_inscricao");
+
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.PresencaNaSessao", null)
+                        .WithMany()
+                        .HasForeignKey("PresencaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_resultados_das_avaliacoes_presenca");
 
                     b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.ParecerDaBanca", null)
                         .WithMany()

@@ -30,17 +30,17 @@ public sealed class LeituraDoCadastroContestado(
 
     /// <summary>Quem chama já abriu o recurso contra o resultado de uma chamada.</summary>
     internal async Task<Result<CadastroContestado>> LerAsync(
-        RecursoAbertoPelaBanca aberto, AvaliacaoComParecerPublicado avaliacao, CancellationToken cancellationToken)
+        RecursoAbertoPelaBanca aberto, Guid avaliacaoId, Guid bancaId, CancellationToken cancellationToken)
     {
         JulgamentoDeRecurso julgamento = aberto.Julgamento;
         IReadOnlyList<EncaminhamentoDaConvocacao> daChamada = await encaminhamentos
             .ListarDaInscricaoNaChamadaAsync(julgamento.InscricaoId, julgamento.ChamadaId!.Value, cancellationToken).ConfigureAwait(false);
-        EncaminhamentoDaConvocacao encaminhamento = daChamada.Single(item => item.BancaId == avaliacao.BancaId);
+        EncaminhamentoDaConvocacao encaminhamento = daChamada.Single(item => item.BancaId == bancaId);
         Result<ConfiguracaoVigente> versao = await configuracoes.LerDaVersaoAsync(
             julgamento.ProcessoSeletivoId, encaminhamento.VersaoConfiguracaoId, cancellationToken).ConfigureAwait(false);
         if (versao.IsFailure) { return Result<CadastroContestado>.Failure(versao.Error!); }
 
-        Result<ItensDoCadastro> cadastro = await itens.ListarAsync(avaliacao.AvaliacaoId,
+        Result<ItensDoCadastro> cadastro = await itens.ListarAsync(avaliacaoId,
             NaVersao(versao.Value!, encaminhamento), aberto.Decisao, cancellationToken).ConfigureAwait(false);
 
         return cadastro.IsFailure

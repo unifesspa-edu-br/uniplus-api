@@ -6,12 +6,16 @@ using System.Text.Json;
 using AwesomeAssertions;
 
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
+using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -22,6 +26,7 @@ public sealed class ResultadoDaHabilitacaoDaInscricaoEndpointTests(CascadingFixt
 {
     private const string NomeDaAvaliadora = "Avaliadora de teste";
     private const string ItemDoEdital = "9.1";
+    private const string DescricaoDaFalta = "A pessoa não compareceu à sessão.";
     private ResultadoDaChamadaNoHostDeTeste _host = null!;
     private PublicacaoDoResultadoNoHostDeTeste _publicacao = null!;
 
@@ -59,6 +64,58 @@ public sealed class ResultadoDaHabilitacaoDaInscricaoEndpointTests(CascadingFixt
         resposta.StatusCode.Should().Be(HttpStatusCode.OK, texto);
         ConferirAnalise(texto, cenario.CodigoDoMotivo, cenario.NomeDoDocumento);
         texto.Should().NotContainAny(PareceresDaChamadaDeTeste.ContaDaAvaliadora, NomeDaAvaliadora, "voto", "numeroDoParecer");
+    }
+
+    [Fact]
+    public async Task Listar_FaltaPublicada_MostraMotivoSomenteDepoisDaPublicacao()
+    {
+        (Guid chamada, string codigo) = await PrepararFaltaAsync();
+        using HttpResponseMessage antes = await ListarAsync();
+        string textoAntes = await antes.Content.ReadAsStringAsync();
+        antes.StatusCode.Should().Be(HttpStatusCode.OK, textoAntes);
+        JsonElement.Parse(textoAntes).EnumerateArray().Should().NotContain(item => item.GetProperty("habilitacao").ValueKind != JsonValueKind.Null);
+        Result<AtoPublicadoDto> publicacao = await _publicacao.PublicarAsync(chamada);
+        publicacao.IsSuccess.Should().BeTrue(publicacao.Error?.Message);
+        using HttpResponseMessage depois = await ListarAsync();
+        string texto = await depois.Content.ReadAsStringAsync();
+        depois.StatusCode.Should().Be(HttpStatusCode.OK, texto);
+        ConferirFalta(texto, codigo);
+    }
+
+    private async Task<(Guid Chamada, string Codigo)> PrepararFaltaAsync()
+    {
+        Guid inscricao = await _host.InscreverAsync(InscricaoPelaBordaDeTeste.Dono, PersonasDeTeste.FernandaDrumond);
+        await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
+        UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
+        BancaRequerida banca = _host.Fase.BancasRequeridas.Single(b => b.Tipo.Codigo == TipoDeBanca.AnaliseDocumental);
+        ConvocadosDaChamadaDeTeste convocados = await ConvocadosDaChamadaDeTeste.ConvocarAsync(db, _host.Processo, 1, 0, jaInscrita: inscricao);
+        string codigo = await EncaminharERegistrarFaltaAsync(escopo.ServiceProvider, db, convocados, banca);
+        return (convocados.Chamada.Id, codigo);
+    }
+
+    private async Task<string> EncaminharERegistrarFaltaAsync(IServiceProvider servicos, UniPlusDbContext db,
+        ConvocadosDaChamadaDeTeste convocados, BancaRequerida banca)
+    {
+        PareceresDaChamadaDeTeste pareceres = await PareceresDaChamadaDeTeste.CriarAsync(db,
+            servicos.GetRequiredService<ICifradorDoParecer>(), convocados, banca, _host.Fase.TipoFaseOrigemId, descricaoDoMotivo: DescricaoDaFalta);
+        ConvocadoDeTeste pessoa = convocados.Pessoas.Single();
+        await convocados.EnviarAsync(pessoa);
+        await convocados.EncaminharAsync(pessoa, banca.Id);
+        await PresencaNaChamadaDeTeste.RegistrarFaltaAsync(servicos, convocados, pessoa, pareceres.MotivoId);
+        MotivoDeDecisao motivo = await db.Set<MotivoDeDecisao>().SingleAsync(m => m.Id == pareceres.MotivoId);
+        return motivo.Codigo.Valor;
+    }
+
+    private static void ConferirFalta(string texto, string codigo)
+    {
+        JsonElement analise = JsonElement.Parse(texto).EnumerateArray().Single().GetProperty("habilitacao")
+            .GetProperty("analises").EnumerateArray().Single();
+        analise.GetProperty("situacao").GetProperty("codigo").GetString().Should().Be("INDEFERIDA");
+        JsonElement motivo = analise.GetProperty("motivos").EnumerateArray().Single();
+        motivo.GetProperty("codigo").GetString().Should().Be(codigo);
+        motivo.GetProperty("descricao").GetString().Should().Be(DescricaoDaFalta);
+        motivo.GetProperty("texto").ValueKind.Should().Be(JsonValueKind.Null);
+        texto.Should().NotContainAny("conta-de-teste", "registradaPor", "justificativa");
     }
 
     [Fact(DisplayName = "A pessoa recebe o texto do parecer final da votação, sem votos nem integrantes")]

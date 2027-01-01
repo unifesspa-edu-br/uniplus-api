@@ -18,6 +18,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Events;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 
 /// <summary>
@@ -90,7 +91,8 @@ internal sealed class ConsumoDoRecursoApresentado : IAsyncDisposable
             new AptidaoDasBancasDoRecurso(new ComposicaoDaBancaRepository(_contexto, Options.Create(new TravaDoProcessoOptions())),
                 new CadastroDaBancaRepository(_contexto), new QuemAvaliouAPessoa(
                     new AvaliacoesDaConvocacaoRepository(_contexto, Options.Create(new TravaDoProcessoOptions())),
-                    new ResultadosDasAvaliacoesRepository(_contexto), new ConvocacaoReader(_contexto, TimeProvider.System)), _julgamentos, TimeProvider.System)),
+                    new ResultadosDasAvaliacoesRepository(_contexto), new ConvocacaoReader(_contexto, TimeProvider.System),
+                    ComandosDaAgendaNaTransacao.Repositorio(_contexto)), _julgamentos, TimeProvider.System)),
         new CadastroDaBancaSobTrava(
             null!, new ComposicaoDaBancaRepository(_contexto, Options.Create(new TravaDoProcessoOptions())),
             new CadastroDaBancaRepository(_contexto)),

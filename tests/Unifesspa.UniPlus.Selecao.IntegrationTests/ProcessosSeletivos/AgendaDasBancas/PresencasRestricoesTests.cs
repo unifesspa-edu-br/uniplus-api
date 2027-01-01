@@ -16,7 +16,7 @@ public sealed class PresencasRestricoesTests(ProcessoSeletivoDbFixture fixture) 
     [Theory]
     [InlineData("UPDATE selecao.presencas_na_sessao SET registrada_em = registrada_em WHERE participacao_id = {0}")]
     [InlineData("DELETE FROM selecao.presencas_na_sessao WHERE participacao_id = {0}")]
-    [InlineData("TRUNCATE selecao.presencas_na_sessao")]
+    [InlineData("TRUNCATE selecao.presencas_na_sessao CASCADE")]
     public async Task Alterar_RegistroGravado_Recusa(string sql)
     {
         await using AgendaDasBancasNoBancoDeTeste cenario = await CriarAsync(fixture);

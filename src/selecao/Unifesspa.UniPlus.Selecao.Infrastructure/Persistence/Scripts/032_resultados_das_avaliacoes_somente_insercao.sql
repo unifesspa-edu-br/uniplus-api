@@ -21,10 +21,23 @@ BEGIN
         RAISE EXCEPTION 'O ato não é a publicação do preliminar da chamada e da banca da avaliação.'
             USING ERRCODE = '23514', CONSTRAINT = 'ck_resultados_das_avaliacoes_publicacao';
     END IF;
-    IF NOT EXISTS (
+    IF NEW.origem = 'PARECER' AND NOT EXISTS (
         SELECT 1 FROM selecao.avaliacoes_da_convocacao WHERE id = NEW.avaliacao_id AND parecer_vigente_id = NEW.parecer_id) THEN
         RAISE EXCEPTION 'O parecer não é o que vale para a avaliação.'
             USING ERRCODE = '23514', CONSTRAINT = 'ck_resultados_das_avaliacoes_parecer_vigente';
+    END IF;
+    IF NEW.origem = 'FALTA' AND NOT EXISTS (
+        SELECT 1 FROM selecao.presencas_na_sessao presenca
+        JOIN selecao.participantes_da_sessao participacao ON participacao.id = presenca.participacao_id
+        JOIN selecao.sessoes_da_banca sessao ON sessao.id = participacao.sessao_id
+        WHERE presenca.id = NEW.presenca_id AND participacao.avaliacao_id = NEW.avaliacao_id
+            AND presenca.numero_da_remarcacao = sessao.numero_da_remarcacao
+            AND NOT EXISTS (SELECT 1 FROM selecao.presencas_na_sessao outra
+                WHERE outra.participacao_id = participacao.id AND outra.numero > presenca.numero)
+            AND NOT EXISTS (SELECT 1 FROM selecao.participantes_da_sessao outra
+                WHERE outra.participacao_anterior_id = participacao.id)) THEN
+        RAISE EXCEPTION 'A presença não é a que vale para a avaliação.'
+            USING ERRCODE = '23514', CONSTRAINT = 'ck_resultados_das_avaliacoes_presenca_vigente';
     END IF;
     RETURN NULL;
 END;

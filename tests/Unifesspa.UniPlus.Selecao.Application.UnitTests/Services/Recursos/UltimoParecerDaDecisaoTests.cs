@@ -7,6 +7,7 @@ using NSubstitute;
 using Unifesspa.UniPlus.Ingresso.Contracts;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Services.Recursos;
+using Unifesspa.UniPlus.Selecao.Domain.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
@@ -18,6 +19,10 @@ public sealed class UltimoParecerDaDecisaoTests
     private readonly IAvaliacoesDaConvocacaoRepository _avaliacoes = Substitute.For<IAvaliacoesDaConvocacaoRepository>();
     private readonly IResultadosDasAvaliacoesRepository _resultados = Substitute.For<IResultadosDasAvaliacoesRepository>();
     private readonly IConvocacaoReader _convocacoes = Substitute.For<IConvocacaoReader>();
+    private readonly IAgendaDasBancasRepository _agenda = Substitute.For<IAgendaDasBancasRepository>();
+
+    public UltimoParecerDaDecisaoTests() =>
+        _agenda.ListarFaltasVigentesAsync(default!, default).ReturnsForAnyArgs(Array.Empty<FaltaVigente>());
 
     [Fact]
     public async Task UltimoParecerAsync_ComAvaliacaoEParecer_Conhecido()
@@ -47,7 +52,7 @@ public sealed class UltimoParecerDaDecisaoTests
         CenarioDaBancaQueJulga cenario = CenarioDaBancaQueJulga.DeUmaChamada();
         cenario.NaoConcluiuOEnvio();
         DecisaoAConferir decisao = Decisao(cenario);
-        QuemAvaliouAPessoa consulta = new(cenario.Avaliacoes, cenario.Resultados, cenario.Convocacoes);
+        QuemAvaliouAPessoa consulta = new(cenario.Avaliacoes, cenario.Resultados, cenario.Convocacoes, cenario.Agenda);
 
         (await consulta.UltimoParecerAsync([decisao], CancellationToken.None))[decisao.Julgamento.Id]
             .Should().Be(ParecerDaDecisaoContestada.SemParecer);
@@ -88,7 +93,7 @@ public sealed class UltimoParecerDaDecisaoTests
 
     private async Task<ParecerDaDecisaoContestada> ConsultarAsync(DecisaoAConferir decisao)
     {
-        QuemAvaliouAPessoa consulta = new(_avaliacoes, _resultados, _convocacoes);
+        QuemAvaliouAPessoa consulta = new(_avaliacoes, _resultados, _convocacoes, _agenda);
         return (await consulta.UltimoParecerAsync([decisao], CancellationToken.None))[decisao.Julgamento.Id];
     }
 }

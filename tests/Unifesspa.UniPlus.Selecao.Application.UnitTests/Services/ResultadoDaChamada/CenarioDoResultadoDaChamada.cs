@@ -76,6 +76,7 @@ internal sealed class CenarioDoResultadoDaChamada
     internal List<ConvocacaoView> Convocados { get; } = [];
     internal List<FormularioEnviado> Enviados { get; } = [];
     internal IAvaliacoesDaConvocacaoRepository Avaliacoes { get; } = Substitute.For<IAvaliacoesDaConvocacaoRepository>();
+    internal IAgendaDasBancasRepository Agenda { get; } = Substitute.For<IAgendaDasBancasRepository>();
     internal ILeitorDosEnviosDasInscricoes Envios { get; } = Substitute.For<ILeitorDosEnviosDasInscricoes>();
     internal IPreenchimentoDaConvocacaoRepository Preenchimentos { get; } = Substitute.For<IPreenchimentoDaConvocacaoRepository>();
     internal EncaminhamentosEmMemoria Encaminhamentos { get; } = new();
@@ -110,7 +111,7 @@ internal sealed class CenarioDoResultadoDaChamada
         new(Avaliacoes, new EnvioDosConvocados(Envios), new EncaminhamentoDosConvocados(AnalisesDevidas()));
 
     internal ConferenciaDoQueImpedeOResultado ConferenciaDosImpedimentos() => new(
-        new AnalisesDosConvocados(Avaliacoes, Passagem), Fusos, Prazos(), new ConferenciaDoTipoDoItem(new ConferenciaDoTipoDeAto(Tipos)),
+        new AnalisesDosConvocados(Avaliacoes, Passagem, Agenda), Fusos, Prazos(), new ConferenciaDoTipoDoItem(new ConferenciaDoTipoDeAto(Tipos)),
         new EnvioDosConvocados(Envios));
 
     internal void TipoVigente(bool vigente) => Tipos.ObterVigenteAsync(Ato, Arg.Any<DateOnly>(), Arg.Any<CancellationToken>())

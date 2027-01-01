@@ -61,9 +61,9 @@ public sealed class AgendaDasBancasQueryTests : IDisposable
     }
 
     [Fact]
-    public void FaltasDaAvaliacao_ConsultaAoBanco_TrazRegistrosDaAvaliacao() =>
-        Agenda().FaltasDaAvaliacao(Guid.CreateVersion7()).ToQueryString().Should()
-            .Contain("situacao_cifrada").And.Contain("avaliacao_id = @").And.Contain("numero_da_remarcacao");
+    public void FaltasDasAvaliacoes_ConsultaAoBanco_TrazRegistrosDaAvaliacao() =>
+        Agenda().FaltasDasAvaliacoes([Guid.CreateVersion7()]).Skip(0).Take(100).ToQueryString().Should()
+            .Contain("situacao_cifrada").And.Contain("avaliacao_id = ANY (").And.Contain("numero_da_remarcacao");
 
     [Fact(DisplayName = "O que decide a remarcação vem das participações vigentes da sessão")]
     public void RegistrosDaSessao_TraduzOQueDecideARemarcacao()
