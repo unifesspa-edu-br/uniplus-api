@@ -42,7 +42,7 @@ public sealed class ConsultaDasChavesNoVaultTests
     {
         await using TransitDeTeste transit = await IniciarQueDecifraAsync(static _ => "b3V0cm8=");
 
-        (await ConsultarAsync(transit, ChaveDeCifra)).Should().Be(ConsultaDasChavesNoVault.RespostaInvalida);
+        (await ConsultarAsync(transit, ChaveDeCifra)).Should().Be(MotivoDaFalhaNoVault.RespostaInvalida);
     }
 
     [Fact]
@@ -61,7 +61,7 @@ public sealed class ConsultaDasChavesNoVaultTests
     {
         await using TransitDeTeste transit = await TransitDeTeste.IniciarAsync(static _ => TransitDeTeste.Dados(new { hmac = "" }));
 
-        (await ConsultarAsync(transit, ChaveDeHmac)).Should().Be(ConsultaDasChavesNoVault.RespostaInvalida);
+        (await ConsultarAsync(transit, ChaveDeHmac)).Should().Be(MotivoDaFalhaNoVault.RespostaInvalida);
     }
 
     [Theory]
@@ -74,7 +74,7 @@ public sealed class ConsultaDasChavesNoVaultTests
         await using TransitDeTeste transit = await TransitDeTeste.IniciarAsync(_ => Results.Text(corpo, "application/json"));
         ChaveDoVault chave = nome == CifraSemDados ? ChaveDeCifra : ChaveDeHmac;
 
-        (await ConsultarAsync(transit, chave)).Should().Be(ConsultaDasChavesNoVault.RespostaInvalida);
+        (await ConsultarAsync(transit, chave)).Should().Be(MotivoDaFalhaNoVault.RespostaInvalida);
     }
 
     [Theory]
@@ -86,7 +86,7 @@ public sealed class ConsultaDasChavesNoVaultTests
             ? TransitDeTeste.Dados(new { ciphertext = "vault:v1:cifrado" })
             : Results.Text(corpo, "application/json"));
 
-        (await ConsultarAsync(transit, ChaveDeCifra)).Should().Be(ConsultaDasChavesNoVault.RespostaInvalida);
+        (await ConsultarAsync(transit, ChaveDeCifra)).Should().Be(MotivoDaFalhaNoVault.RespostaInvalida);
     }
 
     [Theory]
@@ -107,7 +107,7 @@ public sealed class ConsultaDasChavesNoVaultTests
     {
         await using TransitDeTeste transit = await TransitDeTeste.IniciarAsync(static _ => Results.Text("<html></html>"));
 
-        (await ConsultarAsync(transit, ChaveDeCifra)).Should().Be(ConsultaDasChavesNoVault.RespostaInvalida);
+        (await ConsultarAsync(transit, ChaveDeCifra)).Should().Be(MotivoDaFalhaNoVault.RespostaInvalida);
     }
 
     [Fact]
@@ -115,7 +115,7 @@ public sealed class ConsultaDasChavesNoVaultTests
     {
         using ConsultaDasChavesNoVault consulta = TransitDeTeste.CriarConsulta("http://127.0.0.1:1");
 
-        (await consulta.ConsultarAsync(ChaveDeCifra)).Should().Be(ConsultaDasChavesNoVault.SemConexao);
+        (await consulta.ConsultarAsync(ChaveDeCifra)).Should().Be(MotivoDaFalhaNoVault.SemConexao);
     }
 
     [Fact]

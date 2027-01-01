@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
+using VaultSharp;
 using VaultSharp.V1.Commons;
 using VaultSharp.V1.SecretsEngines.Transit;
 
@@ -31,31 +32,26 @@ internal sealed partial class VaultTransitBlindIndexService : VaultConnectedCryp
         ArgumentException.ThrowIfNullOrEmpty(keyName);
 
         // VaultSharp 1.17.5.1 Transit não expõe CancellationToken — parâmetro recebido mas não propagável.
-        try
-        {
-            return await ExecuteWithAuthRetryAsync(async vault =>
-            {
-                HmacRequestOptions request = new()
-                {
-                    Base64EncodedInput = Convert.ToBase64String(valor.Span),
-                    // Versão fixa (ADR-0121): nunca acompanha a versão mais recente da chave —
-                    // trocar exige o procedimento de rotação (recálculo de todos os índices),
-                    // nunca um efeito colateral de rotacionar a chave no Vault.
-                    KeyVersion = _options.ResolveBlindIndexKeyVersion(keyName),
-                };
+        return await ExecutarOperacaoDeCifraAsync(_logger, keyName, vault => CalcularHmacNoVaultAsync(vault, keyName, valor))
+            .ConfigureAwait(false);
+    }
 
-                Secret<HmacResponse> response = await vault.V1.Secrets.Transit
-                    .GenerateHmacAsync(keyName, request, _transitMount)
-                    .ConfigureAwait(false);
-
-                LogComputado(_logger, keyName);
-                return DecodificarHmac(response.Data.Hmac);
-            }, () => LogAuthRefresh(_logger, keyName)).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is not EncryptionFailureException)
+    private async Task<byte[]> CalcularHmacNoVaultAsync(VaultClient vault, string keyName, ReadOnlyMemory<byte> valor)
+    {
+        HmacRequestOptions pedido = new()
         {
-            throw new EncryptionFailureException(keyName, ex);
-        }
+            Base64EncodedInput = Convert.ToBase64String(valor.Span),
+            // Versão fixa (ADR-0121): nunca acompanha a versão mais recente da chave —
+            // trocar exige o procedimento de rotação (recálculo de todos os índices),
+            // nunca um efeito colateral de rotacionar a chave no Vault.
+            KeyVersion = _options.ResolveBlindIndexKeyVersion(keyName),
+        };
+        Secret<HmacResponse> resposta = await vault.V1.Secrets.Transit
+            .GenerateHmacAsync(keyName, pedido, _transitMount)
+            .ConfigureAwait(false);
+
+        LogComputado(_logger, keyName);
+        return DecodificarHmac(resposta.Data.Hmac);
     }
 
     // O Vault devolve o HMAC prefixado com a versão da chave (ex.: "vault:v1:<base64>") — a
@@ -75,7 +71,4 @@ internal sealed partial class VaultTransitBlindIndexService : VaultConnectedCryp
 
     [LoggerMessage(Level = LogLevel.Debug, Message = "Índice cego Vault computado para chave '{KeyName}'")]
     private static partial void LogComputado(ILogger logger, string keyName);
-
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Vault retornou 403 para chave '{KeyName}'; recriando cliente com JWT atualizado e repetindo")]
-    private static partial void LogAuthRefresh(ILogger logger, string keyName);
 }

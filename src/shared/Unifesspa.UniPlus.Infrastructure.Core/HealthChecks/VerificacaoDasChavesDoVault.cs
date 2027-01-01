@@ -69,7 +69,7 @@ internal sealed class VerificacaoDasChavesDoVault(
         }
         catch (TimeoutException)
         {
-            return (chave, ConsultaDasChavesNoVault.SemRespostaNoPrazo);
+            return (chave, MotivoDaFalhaNoVault.SemRespostaNoPrazo);
         }
     }
 }
