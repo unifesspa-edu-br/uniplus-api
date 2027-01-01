@@ -31,6 +31,7 @@ public sealed class PedidoCanceladoPeloClienteNoMiddlewareTests
         { "pedido", 499 }, { "vazio", 500 }, { "vinculado", 500 }, { "outro", 500 },
         { "nao abortado", 500 }, { "desligamento", 500 }, { "banco", 500 },
         { "envolvida", 500 }, { "agregado", 500 }, { "io", 500 }, { "limite", 413 }, { "registro", 503 },
+        { "corpo incompleto", 499 }, { "corpo incompleto sem sinal", 500 }, { "corpo incompleto no desligamento", 500 },
     };
 
     [Theory]
@@ -212,11 +213,11 @@ internal sealed class CenarioDeCancelamento : IDisposable
 
     private void PrepararCancelamentos(string caso)
     {
-        if (caso != "nao abortado")
+        if (caso != "nao abortado" && caso != "corpo incompleto sem sinal")
         {
             _pedido.Cancel();
         }
-        if (caso == "desligamento")
+        if (caso == "desligamento" || caso == "corpo incompleto no desligamento")
         {
             _parada.Cancel();
         }
@@ -236,6 +237,8 @@ internal sealed class CenarioDeCancelamento : IDisposable
         "agregado" => new AggregateException(new OperationCanceledException(Token), new IOException()),
         "io" => new IOException(),
         "limite" => new BadHttpRequestException("limite", 413),
+        "corpo incompleto" or "corpo incompleto sem sinal" or "corpo incompleto no desligamento" =>
+            new BadHttpRequestException("corpo", 400),
         "registro" => new RegistroDeAcessoNaoGravadoException(new OperationCanceledException(Token)),
         _ => new OperationCanceledException(Token),
     };
