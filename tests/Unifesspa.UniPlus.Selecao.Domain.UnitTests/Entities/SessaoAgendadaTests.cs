@@ -14,6 +14,44 @@ using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios.SessaoAgendadaB
 public sealed class SessaoAgendadaTests
 {
     [Fact]
+    public void MarcadaPeloSistema_SessaoMarcadaPorPessoa_RetornaFalso()
+    {
+        SessaoAgendada sessao = new SessaoAgendadaBuilder().Build();
+        sessao.MarcadaPeloSistema.Should().BeFalse();
+    }
+
+    [Fact]
+    public void MarcadaPeloSistema_SessaoMarcadaPeloSistema_RetornaVerdadeiro()
+    {
+        AgendamentoConferido conferido = new SessaoAgendadaBuilder().Conferir().Value!;
+        SessaoAgendada sessao = SessaoAgendada.Agendar(conferido, null, null).Sessao;
+        sessao.MarcadaPeloSistema.Should().BeTrue();
+    }
+
+    [Fact]
+    public void MarcadaPeloSistema_HorarioRemarcadoPorPessoa_RetornaFalso()
+    {
+        AgendamentoConferido conferido = new SessaoAgendadaBuilder().Conferir().Value!;
+        SessaoAgendada sessao = SessaoAgendada.Agendar(conferido, null, null).Sessao;
+        SessaoPedida pedida = new SessaoAgendadaBuilder().Das(Inicio.AddHours(1), Termino.AddHours(1)).Pedida();
+        AlteracaoConferida alteracao = sessao.ConferirAlteracao(pedida, PrimeiroDia, SemRegistro, [], Agora).Value!;
+        sessao.Alterar(alteracao, null, Autor, []);
+        sessao.MarcadaPeloSistema.Should().BeFalse();
+        (sessao.AgendadaPorEmissor, sessao.AgendadaPorContaId).Should().Be((null, null));
+    }
+
+    [Fact]
+    public void MarcadaPeloSistema_LocalAlteradoPorPessoa_ContinuaVerdadeiro()
+    {
+        AgendamentoConferido conferido = new SessaoAgendadaBuilder().Presencial().Conferir().Value!;
+        SessaoAgendada sessao = SessaoAgendada.Agendar(conferido, null, null).Sessao;
+        SessaoPedida pedida = new SessaoAgendadaBuilder().ComLocal("Sala 9").Pedida();
+        AlteracaoConferida alteracao = sessao.ConferirAlteracao(pedida, PrimeiroDia, SemRegistro, [], Agora).Value!;
+        sessao.Alterar(alteracao, null, Autor, []);
+        sessao.MarcadaPeloSistema.Should().BeTrue();
+    }
+
+    [Fact]
     public void Agendar_PeloSistema_GravaAutoriaNulaNaSessaoENaParticipacao()
     {
         AgendamentoConferido conferido = new SessaoAgendadaBuilder().Conferir().Value!;

@@ -27,6 +27,7 @@ public sealed class SessaoAgendadaConfiguration : IEntityTypeConfiguration<Sessa
         ConfigurarVinculos(builder);
         builder.Ignore(s => s.Periodo);
         builder.Ignore(s => s.ETag);
+        builder.Ignore(s => s.MarcadaPeloSistema);
     }
 
     private static void ConfigurarTabela(EntityTypeBuilder<SessaoAgendada> builder)

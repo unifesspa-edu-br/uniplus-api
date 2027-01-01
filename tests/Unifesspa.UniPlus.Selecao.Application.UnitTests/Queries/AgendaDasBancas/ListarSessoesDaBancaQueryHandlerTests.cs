@@ -37,6 +37,7 @@ public sealed class ListarSessoesDaBancaQueryHandlerTests
 
         sessao.Acoes.Should().Be(new AcoesDaSessaoDto(new(true, null), new(true, null, false), new(true, null), new(true, null)));
         (sessao.Id, sessao.VersaoDaSessao, sessao.PrecisaRemarcar).Should().Be((item.Sessao.Id, item.Sessao.VersaoDaSessao, false));
+        sessao.MarcadaPeloSistema.Should().BeFalse();
     }
 
     [Fact(DisplayName = "As ações são as que a própria sessão calcula, com as pessoas que já passaram por ela")]

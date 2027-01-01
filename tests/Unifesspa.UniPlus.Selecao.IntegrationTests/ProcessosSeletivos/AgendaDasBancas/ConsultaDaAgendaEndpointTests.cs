@@ -29,7 +29,7 @@ public sealed class ConsultaDaAgendaEndpointTests(CascadingFixture fixture, Apis
 
         JsonElement sessao = (await agenda.CorpoAsync(Sessoes, "sessao-da-banca")).EnumerateArray().Single();
 
-        LeituraPelaRotaDeTeste.Campos(sessao).Should().BeEquivalentTo("id", "chamadaId", "versaoDaSessao", "inicio", "termino", "forma",
+        LeituraPelaRotaDeTeste.Campos(sessao).Should().BeEquivalentTo("id", "chamadaId", "versaoDaSessao", "marcadaPeloSistema", "inicio", "termino", "forma",
             "linkDaEntrevistaInformado", "linkDaDiscussaoInformado", "precisaRemarcar", "participantes", "acoes");
         (sessao.GetProperty("id").GetGuid(), sessao.GetProperty("versaoDaSessao").GetInt32()).Should().Be((id, 1));
         LeituraPelaRotaDeTeste.Campos(sessao.GetProperty("acoes")).Should()
@@ -50,7 +50,7 @@ public sealed class ConsultaDaAgendaEndpointTests(CascadingFixture fixture, Apis
 
         JsonElement sessao = (await agenda.CorpoAsync(Sessoes, "sessao-da-banca")).EnumerateArray().Single();
 
-        LeituraPelaRotaDeTeste.Campos(sessao).Should().BeEquivalentTo("id", "chamadaId", "versaoDaSessao", "inicio", "termino", "forma",
+        LeituraPelaRotaDeTeste.Campos(sessao).Should().BeEquivalentTo("id", "chamadaId", "versaoDaSessao", "marcadaPeloSistema", "inicio", "termino", "forma",
             "local", "precisaRemarcar", "participantes");
     }
 
