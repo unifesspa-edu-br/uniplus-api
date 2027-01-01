@@ -38,6 +38,7 @@ public sealed class ResultadoDaAvaliacaoNoModeloTests
     [InlineData("fk_resultados_das_avaliacoes_ato", "AtoId")]
     [InlineData("fk_resultados_das_avaliacoes_avaliacao", "AvaliacaoId")]
     [InlineData("fk_resultados_das_avaliacoes_parecer", "ParecerId", "AvaliacaoId")]
+    [InlineData("fk_resultados_das_avaliacoes_presenca", "PresencaId")]
     [InlineData("fk_resultados_das_avaliacoes_inscricao", "InscricaoId")]
     public void Vinculos_ExigemOAtoAInscricaoEOParecerDaMesmaAvaliacao(string nome, params string[] propriedades)
     {
@@ -48,8 +49,9 @@ public sealed class ResultadoDaAvaliacaoNoModeloTests
     }
 
     [Theory]
-    [InlineData("ck_resultados_das_avaliacoes_origem", "origem IN ('PARECER', 'SEM_ENVIO')")]
+    [InlineData("ck_resultados_das_avaliacoes_origem", "origem IN ('PARECER', 'SEM_ENVIO', 'FALTA')")]
     [InlineData("ck_resultados_das_avaliacoes_parecer", "(origem = 'PARECER') = (parecer_id IS NOT NULL)")]
+    [InlineData("ck_resultados_das_avaliacoes_presenca", "(origem = 'FALTA') = (presenca_id IS NOT NULL)")]
     [InlineData("ck_resultados_das_avaliacoes_avaliacao", "(origem = 'SEM_ENVIO') = (avaliacao_id IS NULL)")]
     [InlineData("ck_resultados_das_avaliacoes_convocacao",
         "num_nonnulls(avaliacao_id, convocacao_id) = 1 AND (convocacao_id IS NULL) = (inscricao_id IS NULL)")]
@@ -58,5 +60,5 @@ public sealed class ResultadoDaAvaliacaoNoModeloTests
 
     [Fact]
     public void Tabela_DescreveTodasAsColunas() =>
-        ComentariosDoModeloTests.ConferirTabelaEColunas(typeof(ResultadoDaAvaliacao), Tabela).Should().HaveCount(7);
+        ComentariosDoModeloTests.ConferirTabelaEColunas(typeof(ResultadoDaAvaliacao), Tabela).Should().HaveCount(8);
 }

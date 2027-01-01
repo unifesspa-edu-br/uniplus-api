@@ -85,12 +85,12 @@ internal static class JulgamentoComRecursoNoBanco
     /// </summary>
     internal static async Task<(JulgamentoDeRecurso Julgamento, Guid AtoId)> GravarDaInscricaoAsync(
         IServiceProvider servicos, CenarioDeDesignacaoParaAutorizacao cenario, Guid inscricaoId,
-        (DecisaoContestada Contestada, IdentidadeDoItemDoEdital? Item) resultado, Guid banca)
+        (DecisaoContestada Contestada, IdentidadeDoItemDoEdital? Item) resultado, params Guid[] bancas)
     {
         await using AsyncServiceScope escopo = servicos.CreateAsyncScope();
         InscricaoDoRecurso inscricao = await DaInscricaoAsync(escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>(), inscricaoId);
         return await RecorrerAsync(
-            escopo.ServiceProvider, cenario, inscricao, DateTimeOffset.UtcNow.AddHours(-1), resultado, banca);
+            escopo.ServiceProvider, cenario, inscricao, DateTimeOffset.UtcNow.AddHours(-1), resultado, bancas);
     }
 
     /// <summary>Publica o resultado da chamada como o item do edital e abre o prazo de recurso, sem recurso nenhum nele.</summary>

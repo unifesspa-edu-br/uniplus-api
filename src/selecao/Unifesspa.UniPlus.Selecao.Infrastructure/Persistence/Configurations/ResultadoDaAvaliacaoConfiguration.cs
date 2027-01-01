@@ -20,6 +20,7 @@ public sealed class ResultadoDaAvaliacaoConfiguration : IEntityTypeConfiguration
         ConfigurarColunas(builder);
         ConfigurarAtoEAvaliacao(builder);
         ConfigurarParecer(builder);
+        ConfigurarPresenca(builder);
         ConfigurarConvocacaoSemEnvio(builder);
     }
 
@@ -31,6 +32,7 @@ public sealed class ResultadoDaAvaliacaoConfiguration : IEntityTypeConfiguration
             tabela.HasCheckConstraint("ck_resultados_das_avaliacoes_origem",
                 $"origem IN ({SqlDosCodigosDeContrato.Lista<OrigemDoResultadoDaAvaliacao>()})");
             tabela.HasCheckConstraint("ck_resultados_das_avaliacoes_parecer", "(origem = 'PARECER') = (parecer_id IS NOT NULL)");
+            tabela.HasCheckConstraint("ck_resultados_das_avaliacoes_presenca", "(origem = 'FALTA') = (presenca_id IS NOT NULL)");
             tabela.HasCheckConstraint("ck_resultados_das_avaliacoes_avaliacao", "(origem = 'SEM_ENVIO') = (avaliacao_id IS NULL)");
             tabela.HasCheckConstraint("ck_resultados_das_avaliacoes_convocacao",
                 "num_nonnulls(avaliacao_id, convocacao_id) = 1 AND (convocacao_id IS NULL) = (inscricao_id IS NULL)");
@@ -48,6 +50,7 @@ public sealed class ResultadoDaAvaliacaoConfiguration : IEntityTypeConfiguration
             .HasComment("Se o resultado vem do parecer da banca ou da falta de envio no prazo.");
         builder.Property(r => r.ParecerId)
             .HasComment("Parecer da mesma avaliação que valia na publicação, vazio quando a pessoa não concluiu o envio.");
+        builder.Property(r => r.PresencaId).HasComment("Registro de falta à sessão que valia na publicação.");
         builder.Property(r => r.ConvocacaoId)
             .HasComment("Convocação do Ingresso de quem não concluiu o envio, sem chave estrangeira. Vazia quando há avaliação.");
         builder.Property(r => r.InscricaoId).HasComment("Inscrição de quem não concluiu o envio. Vazia quando há avaliação.");
@@ -83,5 +86,13 @@ public sealed class ResultadoDaAvaliacaoConfiguration : IEntityTypeConfiguration
             .HasDatabaseName("ux_resultados_das_avaliacoes_ato_inscricao");
         builder.HasIndex(r => r.InscricaoId).HasFilter("inscricao_id IS NOT NULL")
             .HasDatabaseName("ix_resultados_das_avaliacoes_inscricao");
+    }
+
+    private static void ConfigurarPresenca(EntityTypeBuilder<ResultadoDaAvaliacao> builder)
+    {
+        builder.HasOne<PresencaNaSessao>().WithMany().HasForeignKey(r => r.PresencaId)
+            .HasConstraintName("fk_resultados_das_avaliacoes_presenca").OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(r => r.PresencaId).HasFilter("presenca_id IS NOT NULL")
+            .HasDatabaseName("ix_resultados_das_avaliacoes_presenca");
     }
 }

@@ -51,7 +51,7 @@ public sealed class ParticipacaoDosConvocados(
     private static SituacaoDoConvocado ComEnvio(IEnumerable<AnaliseDoConvocado> daPessoa, PareceresDosConvocados pareceres)
     {
         AnaliseDoConvocado[] analises = [.. daPessoa];
-        return new(analises.Length > 0 && analises.All(static analise => analise.ParecerVigenteId is not null)
+        return new(analises.Length > 0 && analises.All(static analise => analise.Concluida)
                 ? ParticipacaoNoResultadoPreliminar.Avaliada
                 : ParticipacaoNoResultadoPreliminar.Pendente,
             [.. analises.Select(analise => Analise(analise, pareceres))]);
@@ -60,6 +60,10 @@ public sealed class ParticipacaoDosConvocados(
     private static AnaliseDaPessoaDto Analise(AnaliseDoConvocado analise, PareceresDosConvocados pareceres)
     {
         CodigoComRotulo<TipoDeBanca> assunto = CodigoComRotulo<TipoDeBanca>.De(analise.Tipo);
+        if (analise.Falta is { } falta)
+            return new(assunto, CodigoComRotulo<SituacaoDaAnaliseDaPessoa>.De(SituacaoDaAnaliseDaPessoa.Indeferida),
+                [.. pareceres.MotivoDaFalta(falta.MotivoId, analise.Lugar)
+                    .Select(static motivo => new MotivoDaAnaliseDto(motivo.Motivo.Codigo.Valor, motivo.Motivo.Descricao, motivo.ItensDoEdital))]);
         return analise.ParecerVigenteId is not { } parecerId
             ? new(assunto, CodigoComRotulo<SituacaoDaAnaliseDaPessoa>.De(SituacaoDaAnaliseDaPessoa.Pendente), [])
             : new(assunto,

@@ -14,6 +14,7 @@ using Unifesspa.UniPlus.Selecao.Application.DTOs.ResultadoDaChamada;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.ResultadoDaChamada;
+using Unifesspa.UniPlus.Selecao.Domain.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -70,6 +71,15 @@ internal sealed class CenarioDasPessoasDoResultado
     internal void Encaminhar(ConvocacaoView convocado, Guid bancaId, Guid? parecerId = null) =>
         _avaliacoes.Add((convocado.InscricaoId, new(convocado.Id, bancaId, Guid.CreateVersion7(), parecerId, convocado.InscricaoId)));
 
+    internal FaltaVigente RegistrarFalta(ConvocacaoView convocado, Guid bancaId, Guid? motivoId)
+    {
+        Encaminhar(convocado, bancaId);
+        FaltaVigente falta = new(_avaliacoes[^1].Avaliacao.AvaliacaoId, Guid.CreateVersion7(), motivoId);
+        Chamadas.Agenda.ListarFaltasVigentesAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(chamada => chamada.Arg<IReadOnlyCollection<Guid>>().Contains(falta.AvaliacaoId) ? [falta] : []);
+        return falta;
+    }
+
     /// <summary>A banca concluiu a análise da pessoa.</summary>
     internal void Concluir(ConvocacaoView convocado, Guid bancaId, bool deferida, Guid? motivoId = null, params ConteudoDoItemDoParecer[] documentos)
     {
@@ -109,7 +119,7 @@ internal sealed class CenarioDasPessoasDoResultado
     {
         AcessoNaFaseDoProcesso acessos = new(Verificador, _fases, new ProjetorDeItens(Verificador, Substitute.For<IDecisoesDaRequisicao>()));
         ParticipacaoDosConvocados situacoes = new(new EnvioDosConvocados(Chamadas.Envios),
-            new AnalisesDosConvocados(Chamadas.Avaliacoes, Chamadas.Passagem),
+            new AnalisesDosConvocados(Chamadas.Avaliacoes, Chamadas.Passagem, Chamadas.Agenda),
             new LeituraDosPareceresDosConvocados(Chamadas.Avaliacoes, Cifrador, _motivosDoProcesso));
         return new PessoasDoResultadoPreliminar(Chamadas.Localizacao(), _leitor, acessos, situacoes, new RelogioFixo(Chamadas.Agora)).ListarAsync(
             new(Chamadas.ProcessoId, fase.Id, chamada.ChamadaId, produtoId ?? fase.Produtos.Single().Id,

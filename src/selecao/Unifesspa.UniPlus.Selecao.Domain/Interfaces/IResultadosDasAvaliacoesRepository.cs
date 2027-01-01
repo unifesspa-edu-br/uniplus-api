@@ -10,13 +10,20 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 /// <param name="Origem">Se o resultado vem do parecer da banca ou da falta de envio.</param>
 /// <param name="Avaliacao">A avaliação que sustenta o resultado; ausente quando a pessoa não concluiu o envio.</param>
 public sealed record ResultadoPublicadoDaAvaliacao(
-    Guid AtoId, Guid InscricaoId, OrigemDoResultadoDaAvaliacao Origem, AvaliacaoComParecerPublicado? Avaliacao)
+    Guid AtoId, Guid InscricaoId, OrigemDoResultadoDaAvaliacao Origem, AvaliacaoComParecerPublicado? Avaliacao,
+    FaltaPublicadaDaAvaliacao? Falta = null)
 {
     /// <summary>Se a falta de envio é o resultado da decisão informada.</summary>
     public bool RepresentaResultadoSemEnvio(TipoMotivoDeDecisao tipo) =>
         Origem == OrigemDoResultadoDaAvaliacao.SemEnvio && tipo == TipoMotivoDeDecisao.AnaliseDocumental;
 
     public override string ToString() => nameof(ResultadoPublicadoDaAvaliacao);
+}
+
+/// <summary>A avaliação, a banca e o registro da falta publicado.</summary>
+public sealed record FaltaPublicadaDaAvaliacao(Guid AvaliacaoId, Guid BancaId, Guid PresencaId)
+{
+    public override string ToString() => nameof(FaltaPublicadaDaAvaliacao);
 }
 
 /// <summary>A avaliação, a banca que a fez e o parecer que valia na publicação.</summary>

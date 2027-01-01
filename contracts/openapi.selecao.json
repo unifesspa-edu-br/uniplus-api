@@ -74894,10 +74894,11 @@
           "PARECER",
           "SEM_ENVIO",
           "SEM_CALCULO",
-          "SEM_PARECER"
+          "SEM_PARECER",
+          "FALTA"
         ],
         "type": "string",
-        "description": "- \u0060PARECER\u0060: Parecer da banca\n- \u0060SEM_ENVIO\u0060: N\u00E3o concluiu o envio dos documentos no prazo\n- \u0060SEM_CALCULO\u0060: Sem c\u00E1lculo da classifica\u00E7\u00E3o para a inscri\u00E7\u00E3o\n- \u0060SEM_PARECER\u0060: C\u00E1lculo publicado sem parecer da banca"
+        "description": "- \u0060PARECER\u0060: Parecer da banca\n- \u0060SEM_ENVIO\u0060: N\u00E3o concluiu o envio dos documentos no prazo\n- \u0060SEM_CALCULO\u0060: Sem c\u00E1lculo da classifica\u00E7\u00E3o para a inscri\u00E7\u00E3o\n- \u0060SEM_PARECER\u0060: C\u00E1lculo publicado sem parecer da banca\n- \u0060FALTA\u0060: Falta \u00E0 sess\u00E3o"
       },
       "SituacaoDoResultadoPreliminar": {
         "required": [

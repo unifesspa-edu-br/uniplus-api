@@ -11,6 +11,7 @@ public sealed class ResultadoDaAvaliacaoTests
     private static readonly Guid Ato = Guid.CreateVersion7();
     private static readonly Guid Avaliacao = Guid.CreateVersion7();
     private static readonly Guid Parecer = Guid.CreateVersion7();
+    private static readonly Guid Presenca = Guid.CreateVersion7();
     private static readonly ConvocacaoDaChamada Convocacao = new(Guid.CreateVersion7(), Guid.CreateVersion7(), "AC");
 
     [Fact]
@@ -32,6 +33,27 @@ public sealed class ResultadoDaAvaliacaoTests
                 ausente == "atoId" ? Guid.Empty : Ato,
                 ausente == "avaliacaoId" ? Guid.Empty : Avaliacao,
                 ausente == "parecerId" ? Guid.Empty : Parecer))
+            .Should().Throw<ArgumentOutOfRangeException>().Which.ParamName.Should().Be(ausente);
+
+    [Fact]
+    public void DaFaltaVigente_ComReferencias_GuardaAFalta()
+    {
+        ResultadoDaAvaliacao resultado = ResultadoDaAvaliacao.DaFaltaVigente(Ato, Avaliacao, Presenca);
+
+        (resultado.AtoId, resultado.AvaliacaoId, resultado.PresencaId, resultado.Origem).Should()
+            .Be((Ato, Avaliacao, Presenca, OrigemDoResultadoDaAvaliacao.Falta));
+        resultado.ParecerId.Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData("atoId")]
+    [InlineData("avaliacaoId")]
+    [InlineData("presencaId")]
+    public void DaFaltaVigente_SemUmaDasReferencias_Lanca(string ausente) =>
+        FluentActions.Invoking(() => ResultadoDaAvaliacao.DaFaltaVigente(
+                ausente == "atoId" ? Guid.Empty : Ato,
+                ausente == "avaliacaoId" ? Guid.Empty : Avaliacao,
+                ausente == "presencaId" ? Guid.Empty : Presenca))
             .Should().Throw<ArgumentOutOfRangeException>().Which.ParamName.Should().Be(ausente);
 
     [Fact]

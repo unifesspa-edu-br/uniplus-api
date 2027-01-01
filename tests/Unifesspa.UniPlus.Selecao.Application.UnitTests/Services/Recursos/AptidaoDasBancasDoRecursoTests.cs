@@ -183,7 +183,7 @@ public sealed class AptidaoDasBancasDoRecursoTests
         new(_cenario.VersaoRegente.Id, bancas, bancas.Select(static banca => banca.Id).ToHashSet(), null) { Configuracao = _configuracao };
 
     private AptidaoDasBancasDoRecurso Servico() => new(_cenario.Composicoes, _cadastros,
-        new QuemAvaliouAPessoa(_cenario.Avaliacoes, _cenario.Resultados, _cenario.Convocacoes), _cenario.Julgamentos, _cenario.Relogio);
+        new QuemAvaliouAPessoa(_cenario.Avaliacoes, _cenario.Resultados, _cenario.Convocacoes, _cenario.Agenda), _cenario.Julgamentos, _cenario.Relogio);
 
     private Task<LeituraDaAptidao> LerAsync(params BancaDeclarada[] bancas) => Servico().LerAsync(
         _cenario.Julgamento.ProcessoSeletivoId, new Dictionary<JulgamentoDeRecurso, BancasDoRecurso>

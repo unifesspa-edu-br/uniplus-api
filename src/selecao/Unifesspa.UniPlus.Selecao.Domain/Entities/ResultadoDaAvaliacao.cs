@@ -5,10 +5,10 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
-/// O que sustenta um resultado na publicação do preliminar da chamada: o parecer que valia para a avaliação ou a falta de envio de quem
-/// foi convocado. Não se altera nem se exclui: o ciclo seguinte é outra publicação, com registros próprios.
+/// O que sustenta um resultado no preliminar da chamada: parecer, falta à sessão ou falta de envio. Não se altera nem se exclui:
+/// o ciclo seguinte é outra publicação, com registros próprios.
 /// </summary>
-/// <remarks>Não guarda se a pessoa foi deferida: isso se lê no parecer, que é cifrado.</remarks>
+/// <remarks>Não guarda a decisão: ela vem do parecer cifrado ou é desfavorável pela falta.</remarks>
 public sealed class ResultadoDaAvaliacao : IForensicEntity
 {
     public Guid Id { get; private init; }
@@ -23,6 +23,9 @@ public sealed class ResultadoDaAvaliacao : IForensicEntity
 
     /// <summary>O parecer que valia na publicação; presente só quando a origem é o parecer.</summary>
     public Guid? ParecerId { get; private init; }
+
+    /// <summary>O registro de falta que valia na publicação.</summary>
+    public Guid? PresencaId { get; private init; }
 
     /// <summary>A convocação de quem não concluiu o envio; com parecer, a convocação se lê no encaminhamento à banca.</summary>
     public Guid? ConvocacaoId { get; private init; }
@@ -47,6 +50,22 @@ public sealed class ResultadoDaAvaliacao : IForensicEntity
             AvaliacaoId = avaliacaoId,
             Origem = OrigemDoResultadoDaAvaliacao.Parecer,
             ParecerId = parecerId,
+        };
+    }
+
+    /// <summary>O resultado da avaliação encerrada pela falta à sessão.</summary>
+    public static ResultadoDaAvaliacao DaFaltaVigente(Guid atoId, Guid avaliacaoId, Guid presencaId)
+    {
+        ArgumentOutOfRangeException.ThrowIfEqual(atoId, Guid.Empty);
+        ArgumentOutOfRangeException.ThrowIfEqual(avaliacaoId, Guid.Empty);
+        ArgumentOutOfRangeException.ThrowIfEqual(presencaId, Guid.Empty);
+        return new()
+        {
+            Id = Guid.CreateVersion7(),
+            AtoId = atoId,
+            AvaliacaoId = avaliacaoId,
+            Origem = OrigemDoResultadoDaAvaliacao.Falta,
+            PresencaId = presencaId,
         };
     }
 

@@ -52,7 +52,7 @@ public sealed class ConferenciaDoResultadoAPublicar(ConferenciaDoQueImpedeOResul
             : PoliticaConferida.NaoConferida;
 
         return new(situacao.Impedimentos, situacao.DoItem, politica.Recusas,
-            situacao.Tipo, politica.ContaId, situacao.Prazo.Aberto, Resultados(situacao.ComParecer))
+            situacao.Tipo, politica.ContaId, situacao.Prazo.Aberto, Resultados(situacao.Concluidas))
         {
             SemEnvio = situacao.SemEnvio,
         };
@@ -67,6 +67,6 @@ public sealed class ConferenciaDoResultadoAPublicar(ConferenciaDoQueImpedeOResul
             : await impedimentos.ConferirAsync(chamada, envio.Value!, cancellationToken).ConfigureAwait(false);
     }
 
-    private static ResultadoAPublicar[] Resultados(IReadOnlyList<AnaliseDoConvocado> comParecer) =>
-        [.. comParecer.Select(static analise => new ResultadoAPublicar(analise.AvaliacaoId!.Value, analise.ParecerVigenteId!.Value))];
+    private static ResultadoAPublicar[] Resultados(IReadOnlyList<AnaliseDoConvocado> concluidas) =>
+        [.. concluidas.Select(static analise => new ResultadoAPublicar(analise.AvaliacaoId!.Value, analise.ParecerVigenteId, analise.Falta?.PresencaId))];
 }

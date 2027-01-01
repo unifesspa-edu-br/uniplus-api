@@ -37,7 +37,8 @@ internal sealed class ResultadosDasAvaliacoesRepository(UniPlusDbContext context
         List<ResultadoPublicadoDaAvaliacao> lidos = await ComParecerDaInscricao(processoSeletivoId, inscricaoId)
             .ToListAsync(cancellationToken).ConfigureAwait(false);
         lidos.AddRange(await SemEnvioDaInscricao(processoSeletivoId, inscricaoId).ToListAsync(cancellationToken).ConfigureAwait(false));
-        return lidos;
+        lidos.AddRange(await FaltasDaInscricao(processoSeletivoId, inscricaoId).ToListAsync(cancellationToken).ConfigureAwait(false));
+        return Ordenar(lidos);
     }
 
     private IQueryable<ResultadoPublicadoDaAvaliacao> ComParecerDaInscricao(Guid processoSeletivoId, Guid inscricaoId) =>
@@ -46,6 +47,8 @@ internal sealed class ResultadosDasAvaliacoesRepository(UniPlusDbContext context
         join avaliacao in contexto.AvaliacoesDaConvocacao on resultado.AvaliacaoId equals avaliacao.Id
         join encaminhamento in contexto.EncaminhamentosDaConvocacao on avaliacao.EncaminhamentoId equals encaminhamento.Id
         where ato.ProcessoSeletivoId == processoSeletivoId && encaminhamento.InscricaoId == inscricaoId
+            && resultado.Origem == OrigemDoResultadoDaAvaliacao.Parecer
+        orderby resultado.AtoId, avaliacao.Id
         select new ResultadoPublicadoDaAvaliacao(resultado.AtoId, inscricaoId, resultado.Origem,
             new AvaliacaoComParecerPublicado(avaliacao.Id, encaminhamento.BancaId, resultado.ParecerId!.Value));
 
@@ -54,6 +57,17 @@ internal sealed class ResultadosDasAvaliacoesRepository(UniPlusDbContext context
         join ato in contexto.AtosDoProcesso on resultado.AtoId equals ato.Id
         where ato.ProcessoSeletivoId == processoSeletivoId && resultado.InscricaoId == inscricaoId
         select new ResultadoPublicadoDaAvaliacao(resultado.AtoId, inscricaoId, resultado.Origem, null);
+
+    private IQueryable<ResultadoPublicadoDaAvaliacao> FaltasDaInscricao(Guid processoSeletivoId, Guid inscricaoId) =>
+        from resultado in contexto.ResultadosDasAvaliacoes.AsNoTracking()
+        join ato in contexto.AtosDoProcesso on resultado.AtoId equals ato.Id
+        join avaliacao in contexto.AvaliacoesDaConvocacao on resultado.AvaliacaoId equals avaliacao.Id
+        join encaminhamento in contexto.EncaminhamentosDaConvocacao on avaliacao.EncaminhamentoId equals encaminhamento.Id
+        where ato.ProcessoSeletivoId == processoSeletivoId && encaminhamento.InscricaoId == inscricaoId
+            && resultado.Origem == OrigemDoResultadoDaAvaliacao.Falta
+        orderby resultado.AtoId, avaliacao.Id
+        select new ResultadoPublicadoDaAvaliacao(resultado.AtoId, inscricaoId, resultado.Origem, null,
+            new FaltaPublicadaDaAvaliacao(avaliacao.Id, encaminhamento.BancaId, resultado.PresencaId!.Value));
 
     private async Task<PublicacaoDoItemDoEdital> ObterPreliminarAsync(Guid processoSeletivoId, Guid atoId, CancellationToken cancellationToken)
     {
@@ -66,7 +80,7 @@ internal sealed class ResultadosDasAvaliacoesRepository(UniPlusDbContext context
             : throw new InvalidOperationException($"O ato {atoId} não é um preliminar da chamada no processo {processoSeletivoId}.");
     }
 
-    // São duas consultas porque o índice por ato de cada tipo de resultado só tem as linhas dele.
+    // Cada tipo de resultado usa seu próprio índice por ato.
     private async Task<IReadOnlyList<ResultadoPublicadoDaAvaliacao>> ListarLinhasDoAtoAsync(
         Guid atoId, IReadOnlyCollection<Guid> inscricaoIds, CancellationToken cancellationToken)
     {
@@ -81,16 +95,32 @@ internal sealed class ResultadosDasAvaliacoesRepository(UniPlusDbContext context
         List<ResultadoPublicadoDaAvaliacao> semEnvio =
             await SemEnvio(atoId, ids).ToListAsync(cancellationToken).ConfigureAwait(false);
 
-        return [.. comParecer.Concat(semEnvio).OrderBy(static r => r.InscricaoId).ThenBy(static r => r.Avaliacao?.AvaliacaoId)];
+        List<ResultadoPublicadoDaAvaliacao> faltas = await Faltas(atoId, ids).ToListAsync(cancellationToken).ConfigureAwait(false);
+        return Ordenar(comParecer.Concat(semEnvio).Concat(faltas));
     }
+
+    private static ResultadoPublicadoDaAvaliacao[] Ordenar(IEnumerable<ResultadoPublicadoDaAvaliacao> linhas) =>
+        [.. linhas.OrderBy(static r => r.InscricaoId).ThenBy(static r => r.Avaliacao?.AvaliacaoId ?? r.Falta?.AvaliacaoId)];
 
     private IQueryable<ResultadoPublicadoDaAvaliacao> ComParecer(Guid atoId, Guid[] inscricaoIds) =>
         from resultado in contexto.ResultadosDasAvaliacoes.AsNoTracking()
         join avaliacao in contexto.AvaliacoesDaConvocacao on resultado.AvaliacaoId equals avaliacao.Id
         join encaminhamento in contexto.EncaminhamentosDaConvocacao on avaliacao.EncaminhamentoId equals encaminhamento.Id
         where resultado.AtoId == atoId && inscricaoIds.Contains(encaminhamento.InscricaoId)
+            && resultado.Origem == OrigemDoResultadoDaAvaliacao.Parecer
+        orderby encaminhamento.InscricaoId, avaliacao.Id
         select new ResultadoPublicadoDaAvaliacao(resultado.AtoId, encaminhamento.InscricaoId, resultado.Origem,
             new AvaliacaoComParecerPublicado(avaliacao.Id, encaminhamento.BancaId, resultado.ParecerId!.Value));
+
+    private IQueryable<ResultadoPublicadoDaAvaliacao> Faltas(Guid atoId, Guid[] inscricaoIds) =>
+        from resultado in contexto.ResultadosDasAvaliacoes.AsNoTracking()
+        join avaliacao in contexto.AvaliacoesDaConvocacao on resultado.AvaliacaoId equals avaliacao.Id
+        join encaminhamento in contexto.EncaminhamentosDaConvocacao on avaliacao.EncaminhamentoId equals encaminhamento.Id
+        where resultado.AtoId == atoId && inscricaoIds.Contains(encaminhamento.InscricaoId)
+            && resultado.Origem == OrigemDoResultadoDaAvaliacao.Falta
+        orderby encaminhamento.InscricaoId, avaliacao.Id
+        select new ResultadoPublicadoDaAvaliacao(resultado.AtoId, encaminhamento.InscricaoId, resultado.Origem, null,
+            new FaltaPublicadaDaAvaliacao(avaliacao.Id, encaminhamento.BancaId, resultado.PresencaId!.Value));
 
     private IQueryable<ResultadoPublicadoDaAvaliacao> SemEnvio(Guid atoId, Guid[] inscricaoIds) =>
         from resultado in contexto.ResultadosDasAvaliacoes.AsNoTracking()

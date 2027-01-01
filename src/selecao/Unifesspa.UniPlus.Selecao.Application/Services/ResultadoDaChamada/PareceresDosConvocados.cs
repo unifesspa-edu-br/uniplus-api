@@ -21,20 +21,32 @@ public sealed class LeituraDosPareceresDosConvocados(
 {
     internal async Task<PareceresDosConvocados> LerAsync(
         ChamadaLocalizada chamada, IEnumerable<AnaliseDoConvocado> analises, CancellationToken cancellationToken)
-        => await LerAsync(chamada.Origem.ProcessoId, chamada.Versao.Congelada.NumeroVersao,
-            analises.Select(static analise => analise.ParecerVigenteId).OfType<Guid>(), cancellationToken).ConfigureAwait(false);
+    {
+        AnaliseDoConvocado[] lidas = [.. analises];
+        Guid[] ids = [.. lidas.Select(static analise => analise.ParecerVigenteId).OfType<Guid>()];
+        Guid processoId = chamada.Origem.ProcessoId;
+        int numeroDaVersao = chamada.Versao.Congelada.NumeroVersao;
+        bool temMotivoDaFalta = lidas.Any(static analise => analise.Falta?.MotivoId is not null);
+        return await LerAsync(processoId, numeroDaVersao, ids, temMotivoDaFalta, cancellationToken).ConfigureAwait(false);
+    }
 
     internal async Task<PareceresDosConvocados> LerAsync(
         Guid processoId, int numeroDaVersao, IEnumerable<Guid> parecerIds, CancellationToken cancellationToken)
+        => await LerAsync(processoId, numeroDaVersao, parecerIds, false, cancellationToken).ConfigureAwait(false);
+
+    private async Task<PareceresDosConvocados> LerAsync(Guid processoId, int numeroDaVersao,
+        IEnumerable<Guid> parecerIds, bool temMotivoDaFalta, CancellationToken cancellationToken)
     {
         Guid[] ids = [.. parecerIds.Distinct()];
-        if (ids.Length == 0)
+        if (ids.Length == 0 && !temMotivoDaFalta)
         {
             return new([], []);
         }
 
-        IReadOnlyList<ParecerDaBanca> gravados = await avaliacoes.ListarPareceresAsync(ids, cancellationToken).ConfigureAwait(false);
-        IReadOnlyList<DecisoesDoParecer> decisoes = await cifrador.DecifrarDecisoesAsync(gravados, cancellationToken).ConfigureAwait(false);
+        IReadOnlyList<ParecerDaBanca> gravados = ids.Length == 0 ? []
+            : await avaliacoes.ListarPareceresAsync(ids, cancellationToken).ConfigureAwait(false);
+        IReadOnlyList<DecisoesDoParecer> decisoes = ids.Length == 0 ? []
+            : await cifrador.DecifrarDecisoesAsync(gravados, cancellationToken).ConfigureAwait(false);
         IReadOnlyList<MotivoDeDecisaoDoProcesso>? daVersao = await motivos.ListarDaVersaoPublicadaAsync(
             processoId, numeroDaVersao, cancellationToken).ConfigureAwait(false);
 
@@ -49,6 +61,9 @@ internal sealed class PareceresDosConvocados(IReadOnlyList<DecisoesDoParecer> pa
     private readonly ILookup<Guid, MotivoDeDecisaoDoProcesso> _motivos = daVersao.ToLookup(static motivo => motivo.MotivoDeDecisaoOrigemId);
 
     internal bool Deferido(Guid parecerId) => _porId[parecerId].Conteudo.Deferida;
+
+    internal IReadOnlyList<MotivoDoResultado> MotivoDaFalta(Guid? motivoId, LugarDaDecisao lugar) =>
+        motivoId is { } id ? [new MotivoDoResultado(Publicado(id, lugar), [])] : [];
 
     /// <summary>
     /// Os motivos dos documentos não aceitos, cada um uma vez, com os itens do edital de todos os documentos que o têm; sem nenhum

@@ -12,4 +12,8 @@ public enum OrigemDoResultadoDaAvaliacao
     /// <summary>A pessoa não enviou os documentos até o fim do prazo, e por isso não houve o que avaliar.</summary>
     [CodigoDeContrato("SEM_ENVIO", "Não concluiu o envio dos documentos no prazo")]
     SemEnvio = 2,
+
+    /// <summary>A pessoa faltou à sessão da banca.</summary>
+    [CodigoDeContrato("FALTA", "Falta à sessão")]
+    Falta = 3,
 }

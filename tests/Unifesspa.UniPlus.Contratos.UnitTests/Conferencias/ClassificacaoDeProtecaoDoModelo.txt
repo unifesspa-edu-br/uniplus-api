@@ -3063,6 +3063,7 @@ selecao.resultados_das_avaliacoes.id: Interno
 selecao.resultados_das_avaliacoes.inscricao_id: Interno
 selecao.resultados_das_avaliacoes.origem: Sensivel
 selecao.resultados_das_avaliacoes.parecer_id: Interno
+selecao.resultados_das_avaliacoes.presenca_id: Interno
 selecao.revisoes_de_convites_da_sessao.finalidade: Interno
 selecao.revisoes_de_convites_da_sessao.numero: Interno
 selecao.revisoes_de_convites_da_sessao.numero_da_remarcacao: Interno

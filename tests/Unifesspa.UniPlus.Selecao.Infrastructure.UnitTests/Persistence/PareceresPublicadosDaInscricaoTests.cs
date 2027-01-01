@@ -83,5 +83,5 @@ public sealed class PareceresPublicadosDaInscricaoTests
         return avaliacao.ConcluirPelaVotacao(votacao, presidencia, preparado, [Guid.NewGuid()], null, instante);
     }
 
-    private PareceresPublicadosDaInscricao Leitor() => new(_avaliacoes, _cifrador);
+    private PareceresPublicadosDaInscricao Leitor() => new(_avaliacoes, _cifrador, Substitute.For<IAgendaDasBancasRepository>());
 }

@@ -33,13 +33,14 @@ internal static class PassosDaChamadaContestadaDeTeste
     private const string Ato = "RESULTADO_DA_PROVA";
 
     /// <summary>A etapa publica o preliminar, que abre o recurso, e o definitivo, que a publicação do edital exige de quem publica o preliminar.</summary>
-    internal static void DeclararORecursoDaEtapa(ProcessoSeletivo processo, TipoMotivoDeDecisao materia)
+    /// <param name="hashDaConferencia">O caractere do hash da regra de conferência; quem publica pela conferência do catálogo informa o dele.</param>
+    internal static void DeclararORecursoDaEtapa(ProcessoSeletivo processo, TipoMotivoDeDecisao materia, char hashDaConferencia = 'd')
     {
         EtapaProcesso etapa = processo.Etapas.Single();
         ProdutoDaEtapa preliminar = ProdutoDaEtapa.Criar(Ato, PapelDaPublicacaoPrevista.Preliminar);
         etapa.DefinirTiposDeDecisao([materia.Codigo()]).IsSuccess.Should().BeTrue();
         etapa.DefinirProdutos([preliminar, ProdutoDaEtapa.Criar(Ato, PapelDaPublicacaoPrevista.Definitivo)]).IsSuccess.Should().BeTrue();
-        etapa.DefinirRecursos([RecursoComConferencia(processo, preliminar.Id, materia)]).IsSuccess.Should().BeTrue();
+        etapa.DefinirRecursos([RecursoComConferencia(processo, preliminar.Id, materia, hashDaConferencia)]).IsSuccess.Should().BeTrue();
     }
 
     /// <summary>Um motivo desfavorável da matéria, oferecido à etapa da banca.</summary>
@@ -116,13 +117,14 @@ internal static class PassosDaChamadaContestadaDeTeste
     internal static string RotaDoJulgamento(Guid processoId, VinculosDaBanca banca, Guid julgamentoId) =>
         $"/api/selecao/processos-seletivos/{processoId}/fases/{banca.FaseId}/bancas/{banca.BancaId}/julgamentos-de-recurso/{julgamentoId}";
 
-    private static RecursoDaEtapa RecursoComConferencia(ProcessoSeletivo processo, Guid preliminarId, TipoMotivoDeDecisao materia) =>
+    private static RecursoDaEtapa RecursoComConferencia(
+        ProcessoSeletivo processo, Guid preliminarId, TipoMotivoDeDecisao materia, char hashDaConferencia) =>
         RecursoDaEtapa.Criar(
             Regra(RegraDePrazoDoRecurso.ContadoDaPublicacaoDoAto.Codigo()),
             ParametrosDoRecursoDeTeste.DeclaradosDe(processo.CronogramaFases.Single().RegraRecurso!.Parametros),
             preliminarId,
             ProcedimentosDeRecurso.De([ProcedimentoDeRecursoDeclarado.De(
-                materia, null, Regra(RegraDeProcedimentoDoRecurso.Conferencia.Codigo()))])).Value!;
+                materia, null, Regra(RegraDeProcedimentoDoRecurso.Conferencia.Codigo(), hashDaConferencia))])).Value!;
 
-    private static ReferenciaRegra Regra(string codigo) => ReferenciaRegra.De(codigo, "v1", new string('d', 64));
+    private static ReferenciaRegra Regra(string codigo, char hash = 'd') => ReferenciaRegra.De(codigo, "v1", new string(hash, 64));
 }

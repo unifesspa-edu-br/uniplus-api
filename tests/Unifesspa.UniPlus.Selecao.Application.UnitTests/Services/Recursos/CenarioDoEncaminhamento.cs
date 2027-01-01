@@ -12,6 +12,7 @@ using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.CadastroDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Services.Recursos;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
+using Unifesspa.UniPlus.Selecao.Domain.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -45,6 +46,7 @@ internal sealed class CenarioDoEncaminhamento
         Avaliacoes.ListarDasInscricoesAsync(default!, default!, default).ReturnsForAnyArgs(Array.Empty<AvaliacaoNaAnalise>());
         Avaliacoes.ListarQuemAvaliouAsync(default!, default).ReturnsForAnyArgs(Array.Empty<(Guid Id, PessoaDaBanca Pessoa)>()
             .ToLookup(static item => item.Id, static item => item.Pessoa));
+        Agenda.ListarFaltasVigentesAsync(default!, default).ReturnsForAnyArgs(Array.Empty<FaltaVigente>());
         _encaminhamento = new(
             Julgamentos, new DestinoForaDeChamada(_prazos, new ConfiguracaoVigenteDoProcesso(Processos, new EnvelopeCodec())),
             new DistribuicaoDoRecursoDeChamada(new BancasDoRecursoDaChamada(Convocacoes, new ConfiguracaoVigenteDoProcesso(Processos, LeitorDaChamada)), Formas, Aptidao),
@@ -55,10 +57,12 @@ internal sealed class CenarioDoEncaminhamento
 
     internal IAvaliacoesDaConvocacaoRepository Avaliacoes { get; } = Substitute.For<IAvaliacoesDaConvocacaoRepository>();
 
+    internal IAgendaDasBancasRepository Agenda { get; } = Substitute.For<IAgendaDasBancasRepository>();
+
     internal IResultadosDasAvaliacoesRepository Resultados { get; } = Substitute.For<IResultadosDasAvaliacoesRepository>();
 
     internal AptidaoDasBancasDoRecurso Aptidao => new(Composicoes, Cadastros,
-        new QuemAvaliouAPessoa(Avaliacoes, Resultados, Convocacoes), Julgamentos, Relogio);
+        new QuemAvaliouAPessoa(Avaliacoes, Resultados, Convocacoes, Agenda), Julgamentos, Relogio);
 
     private static ComposicaoDaBanca ComposicaoCompleta(Guid id)
     {

@@ -25,6 +25,7 @@ using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Application.Services.AtribuicaoDosCadastros;
 using Unifesspa.UniPlus.Selecao.Application.Services.Recursos;
 using Unifesspa.UniPlus.Selecao.Contracts;
+using Unifesspa.UniPlus.Selecao.Domain.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -69,7 +70,7 @@ internal sealed class CenarioDaBancaQueJulga
             VinculosDaBanca.From(Guid.CreateVersion7(), BancaId, null, VersaoRegente.Id).Value!);
         ReceberEEncaminhar();
         Montagem = new(new ConfiguracaoVigenteDoProcesso(Processos, leituraDoEdital ?? new EnvelopeCodec()), Inicios, Composicoes,
-            Designacoes, new MotivosDoJulgamento(Motivos, Origem), Usuario, new QuemAvaliouAPessoa(Avaliacoes, Resultados, Convocacoes));
+            Designacoes, new MotivosDoJulgamento(Motivos, Origem), Usuario, new QuemAvaliouAPessoa(Avaliacoes, Resultados, Convocacoes, Agenda));
         ResponderPeloCifrador();
         ResponderAsLeituras();
         PrepararAcessoDaPresidencia();
@@ -153,6 +154,7 @@ internal sealed class CenarioDaBancaQueJulga
     internal IDesignacoesDeQuemAvaliaRepository Designacoes { get; } = Substitute.For<IDesignacoesDeQuemAvaliaRepository>();
     internal IInscricaoDoSujeitoNoProcesso Inscricoes { get; } = Substitute.For<IInscricaoDoSujeitoNoProcesso>();
     internal IAvaliacoesDaConvocacaoRepository Avaliacoes { get; } = Substitute.For<IAvaliacoesDaConvocacaoRepository>();
+    internal IAgendaDasBancasRepository Agenda { get; } = Substitute.For<IAgendaDasBancasRepository>();
     internal IResultadosDasAvaliacoesRepository Resultados { get; } = Substitute.For<IResultadosDasAvaliacoesRepository>();
     internal IConvocacaoReader Convocacoes { get; } = Substitute.For<IConvocacaoReader>();
 
@@ -408,6 +410,7 @@ internal sealed class CenarioDaBancaQueJulga
 
     private void ResponderAsLeituras()
     {
+        Agenda.ListarFaltasVigentesAsync(default!, default).ReturnsForAnyArgs(Array.Empty<FaltaVigente>());
         Guid processoId = Julgamento.ProcessoSeletivoId;
         Processos.ObterVersaoVigenteAsync(processoId, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(VersaoRegente);
         Processos.ObterVersaoDoProcessoAsync(processoId, VersaoRegente.Id, Arg.Any<CancellationToken>()).Returns(VersaoRegente);

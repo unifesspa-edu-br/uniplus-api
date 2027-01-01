@@ -17,6 +17,7 @@ using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.CadastrosDaBanca;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.DadosDaEtapa;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using static Unifesspa.UniPlus.Testes.Compartilhado.ExigenciaDaEtapaDeTeste;
@@ -25,6 +26,24 @@ using static Unifesspa.UniPlus.Testes.Compartilhado.ExigenciaDaEtapaDeTeste;
 public sealed class ResultadoContestadoDoRecursoTests
 {
     private const string NomeDaMae = "Mãe Fictícia de Teste";
+
+    [Fact]
+    public async Task Falta_Publicada_MostraMotivoDepoisDeRegistrarAcesso()
+    {
+        Caso caso = await Caso.ComDoisDocumentosAsync();
+        FaltaPublicadaDaAvaliacao falta = await caso.Cenario.PublicarFaltaAsync(caso.Cadastro);
+
+        ResultadoContestadoParaABancaDto resultado = await caso.MontarAsync();
+
+        (resultado.Situacao.Rotulo, resultado.Resultado!.Codigo, resultado.Motivo!.Nome)
+            .Should().Be(("Falta à sessão", "INDEFERIDA", CenarioDoResultadoContestado.MotivoDescrito));
+        Received.InOrder(() =>
+        {
+            _ = caso.Cenario.Cadastros.Verificador.RegistrarParaCadaAsync(Arg.Any<DecisaoPermitida>(), Arg.Any<string>(),
+                Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<bool>(), Arg.Any<CancellationToken>());
+            _ = caso.Cenario.Agenda.LerMotivoDaFaltaPublicadaAsync(falta, Arg.Any<CancellationToken>());
+        });
+    }
 
     [Fact(DisplayName = "Mostra o resultado, o motivo e a decisão sobre cada documento, com os arquivos avaliados")]
     public async Task Parecer_MostraADecisaoDeCadaDocumento()

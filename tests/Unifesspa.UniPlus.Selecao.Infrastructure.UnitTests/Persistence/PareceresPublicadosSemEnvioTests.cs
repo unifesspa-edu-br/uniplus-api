@@ -16,7 +16,8 @@ public sealed class PareceresPublicadosSemEnvioTests
     {
         Guid atoId = Guid.NewGuid(), inscricaoId = Guid.NewGuid();
         ResultadoPublicadoDaAvaliacao linha = new(atoId, inscricaoId, OrigemDoResultadoDaAvaliacao.SemEnvio, null);
-        PareceresPublicadosDaInscricao leitor = new(Substitute.For<IAvaliacoesDaConvocacaoRepository>(), Substitute.For<ICifradorDoParecer>());
+        PareceresPublicadosDaInscricao leitor = new(Substitute.For<IAvaliacoesDaConvocacaoRepository>(),
+            Substitute.For<ICifradorDoParecer>(), Substitute.For<IAgendaDasBancasRepository>());
 
         IReadOnlyList<ParecerPublicadoDaInscricao> lidos = await leitor.ListarAsync([linha], CancellationToken.None);
 

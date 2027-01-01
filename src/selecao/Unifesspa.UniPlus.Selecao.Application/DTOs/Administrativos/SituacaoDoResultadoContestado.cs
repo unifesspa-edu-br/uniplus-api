@@ -20,4 +20,8 @@ public enum SituacaoDoResultadoContestado
     /// <summary>No recurso contra a classificação, o cálculo publicado traz a inscrição, e não há parecer que valha para ela.</summary>
     [CodigoDeContrato("SEM_PARECER", "Cálculo publicado sem parecer da banca")]
     SemParecer = 4,
+
+    /// <summary>O ato publicou a falta à sessão.</summary>
+    [CodigoDeContrato("FALTA", "Falta à sessão")]
+    Falta = 5,
 }
