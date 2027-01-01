@@ -37,20 +37,38 @@ internal static class ProcessoComFamiliaNaHabilitacaoDeTeste
             },
         };
 
-    internal static ProcessoSeletivo Montar(string nome, bool perguntaOCpfDosMembros = false, string classificacaoDoNome = "PESSOAL")
+    internal static ProcessoSeletivo Montar(string nome, bool perguntaOCpfDosMembros = false, string classificacaoDoNome = "PESSOAL") =>
+        MontarCom(nome, Familia(perguntaOCpfDosMembros, classificacaoDoNome), static fase =>
+        [
+            Documento(fase, "RG", 0), Documento(fase, "CPF", 1),
+            IdentidadeDoMembro(fase, 2), CpfDoMembro(fase, 3), DocumentosDoMenor(fase, 4),
+        ]);
+
+    /// <summary>
+    /// Pede dois itens entre o comprovante de residência e a identidade ou a CNH de cada pessoa da família que não é a candidata.
+    /// </summary>
+    internal static ProcessoSeletivo MontarComMinimoDeDoisDocumentos(string nome) =>
+        MontarCom(nome, Familia(perguntaOCpfDosMembros: false, "PESSOAL"), static fase =>
+        [
+            RegraDeComprovacao.CriarGrupo(new(FormaDeComprovacao.QuantidadeMinimaDeItens, 2, null), 0, [],
+            [
+                Documento(fase, "COMPROVANTE_DE_RESIDENCIA", 0),
+                AoMenosUm(1, repete: true, Documento(fase, "RG_DO_MEMBRO", 0, OutraPessoa()), Documento(fase, "CNH_DO_MEMBRO", 1, OutraPessoa())),
+            ]).Value!,
+        ]);
+
+    private static ProcessoSeletivo MontarCom(string nome, GrupoColetado familia, Func<Guid, RegraDeComprovacao[]> exigencias)
     {
         ProcessoSeletivo processo = Novo(nome);
         ProcessosDeInscricaoDeTeste.RetirarComposicaoFamiliar(processo);
         Guid fase = AcrescentarHabilitacao(processo, ordem: 2);
         processo.DefinirReferenciaTemporalDados(ReferenciaTemporalDados.Criar(ReferenciaTipo.FimInscricao, null, null).Value!).IsSuccess.Should().BeTrue();
-        DefinirFormularioDaHabilitacao(processo, fase, Familia(perguntaOCpfDosMembros, classificacaoDoNome));
-        processo.DefinirDocumentosExigidos(
-        [
-            Documento(fase, "RG", 0), Documento(fase, "CPF", 1),
-            IdentidadeDoMembro(fase, 2), CpfDoMembro(fase, 3), DocumentosDoMenor(fase, 4),
-        ]).IsSuccess.Should().BeTrue();
+        DefinirFormularioDaHabilitacao(processo, fase, familia);
+        processo.DefinirDocumentosExigidos(exigencias(fase)).IsSuccess.Should().BeTrue();
         return processo;
     }
+
+    private static CondicaoGatilho[] OutraPessoa() => [Condicao(Parentesco, Operador.Diferente, CandidatoComoMembro.ProprioCandidato)];
 
     private static GrupoColetado Familia(bool perguntaOCpfDosMembros, string classificacaoDoNome) => GrupoColetadoDeTeste.Agrupando(GrupoDaFamilia, 0)
         .ComOcorrencias(1, 10)
