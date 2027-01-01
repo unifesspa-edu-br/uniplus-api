@@ -228,7 +228,7 @@ public sealed class EncaminhamentoDaConvocacaoAsBancasTests
         ConvocacaoView convocacao = _cenario.QueEnviou(Ppi);
 
         (await _cenario.EncaminharAsync(convocacao)).Should().Be(new ResultadoDoEncaminhamento(1, 0, 0, 0));
-        (await _cenario.Servico().TemParaOndeIrAsync(convocacao, CancellationToken.None)).Should().BeFalse();
+        (await _cenario.Servico().TemParaOndeIrAsync(convocacao, [], CancellationToken.None)).Should().BeFalse();
 
         _cenario.QueReceberam.Should().Equal(entrevista.Id);
     }

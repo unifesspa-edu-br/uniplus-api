@@ -1,14 +1,70 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.EncaminhamentoAsBancas;
 
 using AwesomeAssertions;
+
 using NSubstitute;
+
 using Unifesspa.UniPlus.Selecao.Application.Commands.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Services.EncaminhamentoAsBancas;
 using Unifesspa.UniPlus.Selecao.Domain.AgendaDasBancas;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Events;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 
 public sealed class MarcacaoDasEntrevistasDaAnaliseTests
 {
+    [Fact]
+    public async Task Encaminhar_EntrevistaAutomatica_MarcaEDevolveMensagens()
+    {
+        CenarioDaMarcacaoDasEntrevistas cenario = new();
+        await cenario.PrepararAsync(1);
+        cenario.Periodos(TimeSpan.FromMinutes(30), CenarioDaMarcacaoDasEntrevistas.Inicio.AddHours(1));
+        ResultadoDoEncaminhamento resultado = await cenario.Encaminhamento(FormaDeEncaminhamento.Automatica)
+            .EncaminharAsync(cenario.Pessoas[0], CancellationToken.None);
+        resultado.Encaminhadas.Should().Be(1);
+        resultado.Mensagens.OfType<SessaoDoParticipanteDefinidaEvent>().Should().ContainSingle();
+        resultado.Mensagens.OfType<AtualizarSalasDaSessao>().Should().ContainSingle();
+        cenario.Sessoes.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task Encaminhar_EntrevistaManual_NaoMarca()
+    {
+        CenarioDaMarcacaoDasEntrevistas cenario = new();
+        await cenario.PrepararAsync(1);
+        ResultadoDoEncaminhamento resultado = await cenario.Encaminhamento(FormaDeEncaminhamento.Manual)
+            .EncaminharAsync(cenario.Pessoas[0], CancellationToken.None);
+        resultado.Mensagens.Should().BeEmpty();
+        cenario.Sessoes.Should().BeEmpty();
+        cenario.Indicacao.Encaminhamentos.Gravados.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Encaminhar_EntrevistaEOutraAnalise_EncaminhaAmbas()
+    {
+        CenarioDaMarcacaoDasEntrevistas cenario = new();
+        await cenario.PrepararAsync(1, incluirOutraAnalise: true);
+        cenario.Periodos(TimeSpan.FromMinutes(30), CenarioDaMarcacaoDasEntrevistas.Inicio.AddHours(1));
+        ResultadoDoEncaminhamento resultado = await cenario.Encaminhamento(FormaDeEncaminhamento.Automatica)
+            .EncaminharAsync(cenario.Pessoas[0], CancellationToken.None);
+        resultado.Encaminhadas.Should().Be(2);
+        cenario.Indicacao.Encaminhamentos.Gravados.Should().HaveCount(2);
+        cenario.Sessoes.Should().ContainSingle();
+        resultado.Mensagens.OfType<SessaoDoParticipanteDefinidaEvent>().Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task EhEntrevista_BancasPorVideoEPresencial_NaoMarcaAutomaticamente()
+    {
+        CenarioDaMarcacaoDasEntrevistas cenario = new();
+        await cenario.PrepararAsync(1, cadastrarOutra: true);
+        SessaoDaBanca presencial = SessaoDaBanca.Criar("PRESENCIAL", "Sala", null, "banca").Value
+            ?? throw new InvalidOperationException("A sessão deve ser válida.");
+        AnaliseDevida mista = cenario.Analise with { Bancas = [cenario.Analise.Bancas[0], cenario.Analise.Bancas[1] with { Sessao = presencial }] };
+        EncaminhamentoDaConvocacaoAsBancas.EhEntrevista(cenario.Analise).Should().BeTrue();
+        EncaminhamentoDaConvocacaoAsBancas.EhEntrevista(mista).Should().BeFalse();
+    }
+
     [Fact]
     public async Task AgendarEspera_DuasPessoas_RespeitaOrdemEHorariosSeguidos()
     {

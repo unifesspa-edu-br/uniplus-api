@@ -13,6 +13,7 @@ using Unifesspa.UniPlus.Selecao.Application.Commands.Convocacoes;
 using Unifesspa.UniPlus.Selecao.Application.Services.EncaminhamentoAsBancas;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.EncaminhamentoAsBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 
 public sealed class ConferirEncaminhamentosPendentesCommandHandlerTests
 {
@@ -82,6 +83,62 @@ public sealed class ConferirEncaminhamentosPendentesCommandHandlerTests
 
         pagina.UltimaConvocacaoId.Should().BeNull();
         mensagens.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Handle_DuasConvocacoesEsperamEntrevista_PedeUmaVezNaPagina()
+    {
+        CenarioDoEncaminhamento cenario = new();
+        PrepararEntrevista(cenario);
+        ConvocacaoView primeira = Registrar(cenario, Ppi);
+        Registrar(cenario, Ppi);
+        (PaginaDeEnviosConferida _, IEnumerable<object> mensagens) = await ConferirEncaminhamentosPendentesCommandHandler.Handle(
+            new(null), cenario.Encaminhamentos, _convocacoes, cenario.Servico(), Options.Create(new EncaminhamentoAsBancasOptions { TamanhoDaPagina = 10 }),
+            NullLogger.Instance, CancellationToken.None);
+        mensagens.Should().Equal(new EncaminharConvocacaoAsBancas(cenario.ProcessoId, primeira.InscricaoId, primeira.Id));
+    }
+
+    [Fact]
+    public async Task Handle_AnaliseComVideoEPresencial_SoPedeSeHouverBancaPronta()
+    {
+        CenarioDoEncaminhamento cenario = new();
+        BancaDaEtapa video = cenario.Banca("video", TipoDeBanca.Entrevista, Ppi);
+        BancaDaEtapa presencial = cenario.Banca("presencial", TipoDeBanca.Entrevista, Ppi);
+        DeclararSessoes(video, presencial);
+        cenario.ComEtapas(CenarioDoEncaminhamento.Etapa(1, video, presencial));
+        cenario.SemComposicao(video, presencial);
+        Registrar(cenario, Ppi);
+        (PaginaDeEnviosConferida _, IEnumerable<object> mensagens) = await ConferirEncaminhamentosPendentesCommandHandler.Handle(
+            new(null), cenario.Encaminhamentos, _convocacoes, cenario.Servico(), Options.Create(new EncaminhamentoAsBancasOptions { TamanhoDaPagina = 10 }),
+            NullLogger.Instance, CancellationToken.None);
+        mensagens.Should().BeEmpty();
+    }
+
+    private static void DeclararSessoes(BancaDaEtapa video, BancaDaEtapa presencial)
+    {
+        SessaoDaBanca porVideo = SessaoDaBanca.Criar("VIDEOCONFERENCIA", null, "https://salas.example.org/banca", "banca").Value
+            ?? throw new InvalidOperationException("A sessão deve ser válida.");
+        SessaoDaBanca naSala = SessaoDaBanca.Criar("PRESENCIAL", "Sala", null, "banca").Value
+            ?? throw new InvalidOperationException("A sessão deve ser válida.");
+        video.DeclararSessaoELiberacao(porVideo, null);
+        presencial.DeclararSessaoELiberacao(naSala, null);
+    }
+
+    private static void PrepararEntrevista(CenarioDoEncaminhamento cenario)
+    {
+        BancaDaEtapa banca = cenario.Banca("entrevista", TipoDeBanca.Entrevista, Ppi);
+        SessaoDaBanca sessao = SessaoDaBanca.Criar("VIDEOCONFERENCIA", null, "https://salas.example.org/banca", "banca").Value
+            ?? throw new InvalidOperationException("A sessão deve ser válida.");
+        banca.DeclararSessaoELiberacao(sessao, null);
+        cenario.ComEtapas(CenarioDoEncaminhamento.Etapa(1, banca));
+    }
+
+    private ConvocacaoView Registrar(CenarioDoEncaminhamento cenario, string modalidade)
+    {
+        ConvocacaoView convocacao = cenario.QueEnviou(modalidade);
+        _convocacoes.DaInscricaoAsync(convocacao.InscricaoId, Arg.Any<CancellationToken>()).Returns([convocacao]);
+        cenario.Encaminhamentos.Envios.Add(new(cenario.ProcessoId, convocacao.InscricaoId, convocacao.Id));
+        return convocacao;
     }
 
     [Fact(DisplayName = "A convocação que não se consegue apurar e a que não existe mais não impedem as outras")]

@@ -40,9 +40,10 @@ public static partial class ConferirEncaminhamentosPendentesCommandHandler
         EncaminhamentoDaConvocacaoAsBancas encaminhamento, ILogger logger, CancellationToken cancellationToken)
     {
         List<object> pedidos = [];
+        HashSet<(Guid, Guid)> entrevistas = [];
         foreach (EnvioAConferir envio in envios)
         {
-            if (await TemParaOndeIrAsync(envio, convocacoes, encaminhamento, logger, cancellationToken).ConfigureAwait(false))
+            if (await TemParaOndeIrAsync(envio, convocacoes, encaminhamento, entrevistas, logger, cancellationToken).ConfigureAwait(false))
                 pedidos.Add(new EncaminharConvocacaoAsBancas(envio.ProcessoSeletivoId, envio.InscricaoId, envio.ConvocacaoId));
         }
         return pedidos;
@@ -50,13 +51,13 @@ public static partial class ConferirEncaminhamentosPendentesCommandHandler
 
     // A convocação que não se consegue apurar fica registrada e não impede a conferência das outras.
     private static async Task<bool> TemParaOndeIrAsync(EnvioAConferir envio, IConvocacaoReader convocacoes,
-        EncaminhamentoDaConvocacaoAsBancas encaminhamento, ILogger logger, CancellationToken cancellationToken)
+        EncaminhamentoDaConvocacaoAsBancas encaminhamento, HashSet<(Guid, Guid)> entrevistas, ILogger logger, CancellationToken cancellationToken)
     {
         IReadOnlyList<ConvocacaoView> daInscricao = await convocacoes.DaInscricaoAsync(envio.InscricaoId, cancellationToken).ConfigureAwait(false);
         if (daInscricao.SingleOrDefault(lida => lida.Id == envio.ConvocacaoId) is not { } convocacao) return false;
         try
         {
-            return await encaminhamento.TemParaOndeIrAsync(convocacao, cancellationToken).ConfigureAwait(false);
+            return await encaminhamento.TemParaOndeIrAsync(convocacao, entrevistas, cancellationToken).ConfigureAwait(false);
         }
         catch (InvalidOperationException ex)
         {
