@@ -15,6 +15,24 @@ using static ArchUnitNET.Fluent.ArchRuleDefinition;
 public sealed class ConferenciaDosCodigosDeContratoTests
 {
     [Fact]
+    public void Rotulos_DeMembrosComPalavrasJuntas_SaoDiferentesDoNome()
+    {
+        FieldMember[] membros = [.. FieldMembers().That().HaveAnyAttributes(typeof(CodigoDeContratoAttribute))
+            .GetObjects(ArquiteturaDasTravas.Produto)];
+        membros.Should().NotBeEmpty();
+        (FieldMember Membro, string? Rotulo)[] rotulos = [.. membros.Select(static membro => (Membro: membro,
+            Rotulo: membro.AttributeInstances
+            .Single(static atributo => atributo.Type.FullName == typeof(CodigoDeContratoAttribute).FullName)
+            .AttributeArguments.Select(static argumento => argumento.Value).Skip(1).FirstOrDefault() as string))];
+        rotulos.Should().OnlyContain(static item => item.Rotulo != null);
+        string[] falhas = [.. rotulos.Where(static item => Enumerable.Range(1, item.Membro.Name.Length - 1)
+                .Any(indice => char.IsLower(item.Membro.Name[indice - 1]) && char.IsUpper(item.Membro.Name[indice])))
+            .Where(static item => item.Membro.Name == item.Rotulo)
+            .Select(static item => $"{item.Membro.DeclaringType.FullName}.{item.Membro.Name}: {item.Rotulo}")];
+        falhas.Should().BeEmpty();
+    }
+
+    [Fact]
     public void CodigosDePermissao_NaoUsamCodigoDeContrato()
     {
         Architecture arquitetura = ArquiteturaDasTravas.Produto;

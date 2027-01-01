@@ -4,12 +4,12 @@ using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 
 public enum OperacaoDoHistoricoDoDocumento
 {
-    [CodigoDeContrato("ENVIADO", "Enviado", Descricao = "Enviado")]
+    [CodigoDeContrato("ENVIADO", "Enviado")]
     Enviado = 1,
-    [CodigoDeContrato("SUBSTITUIDO", "Substituido", Descricao = "Substituido")]
+    [CodigoDeContrato("SUBSTITUIDO", "Substituído")]
     Substituido,
-    [CodigoDeContrato("REMOVIDO", "Removido", Descricao = "Removido")]
+    [CodigoDeContrato("REMOVIDO", "Removido")]
     Removido,
-    [CodigoDeContrato("ARQUIVO_ELIMINADO", "ArquivoEliminado", Descricao = "ArquivoEliminado")]
+    [CodigoDeContrato("ARQUIVO_ELIMINADO", "Arquivo eliminado")]
     ArquivoEliminado,
 }

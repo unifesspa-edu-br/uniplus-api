@@ -4,10 +4,10 @@ using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 
 public enum FuncaoNaBanca
 {
-    [CodigoDeContrato("PRESIDENCIA", "Presidencia", Descricao = "Presidência")]
+    [CodigoDeContrato("PRESIDENCIA", "Presidência")]
     Presidencia = 1,
-    [CodigoDeContrato("VICE_PRESIDENCIA", "VicePresidencia", Descricao = "Vice-presidência")]
+    [CodigoDeContrato("VICE_PRESIDENCIA", "Vice-presidência")]
     VicePresidencia,
-    [CodigoDeContrato("INTEGRANTE", "Integrante", Descricao = "Integrante")]
+    [CodigoDeContrato("INTEGRANTE", "Integrante")]
     Integrante,
 }
