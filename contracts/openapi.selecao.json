@@ -60114,7 +60114,8 @@
         "required": [
           "codigo",
           "rotulo",
-          "ocorrencias"
+          "ocorrencias",
+          "ordem"
         ],
         "type": "object",
         "properties": {
@@ -60129,6 +60130,11 @@
             "items": {
               "$ref": "#/components/schemas/OcorrenciaDaInscricaoDto"
             }
+          },
+          "ordem": {
+            "type": "integer",
+            "description": "A posi\u00E7\u00E3o do grupo no formul\u00E1rio, na mesma numera\u00E7\u00E3o das perguntas da se\u00E7\u00E3o.",
+            "format": "int32"
           }
         }
       },
@@ -60217,7 +60223,8 @@
         "required": [
           "codigo",
           "rotulo",
-          "ocorrencias"
+          "ocorrencias",
+          "ordem"
         ],
         "type": "object",
         "properties": {
@@ -60232,6 +60239,11 @@
             "items": {
               "$ref": "#/components/schemas/OcorrenciaDoComprovanteDto"
             }
+          },
+          "ordem": {
+            "type": "integer",
+            "description": "A posi\u00E7\u00E3o do grupo no formul\u00E1rio, na mesma numera\u00E7\u00E3o das perguntas da se\u00E7\u00E3o.",
+            "format": "int32"
           }
         }
       },
@@ -62013,6 +62025,14 @@
               }
             ]
           },
+          "ordem": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "A posi\u00E7\u00E3o da pergunta no formul\u00E1rio, na mesma numera\u00E7\u00E3o dos grupos da se\u00E7\u00E3o; dentro de um grupo, a posi\u00E7\u00E3o no grupo. Ausente no dado calculado pelo sistema.",
+            "format": "int32"
+          },
           "podeRevelar": {
             "type": "boolean"
           }
@@ -62157,6 +62177,14 @@
                 "$ref": "#/components/schemas/JsonElement"
               }
             ]
+          },
+          "ordem": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "A posi\u00E7\u00E3o da pergunta no formul\u00E1rio, na mesma numera\u00E7\u00E3o dos grupos da se\u00E7\u00E3o; dentro de um grupo, a posi\u00E7\u00E3o no grupo. Ausente no dado calculado pelo sistema.",
+            "format": "int32"
           }
         }
       },

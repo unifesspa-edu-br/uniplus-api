@@ -55,7 +55,8 @@ internal static class ItensDoComprovante
             grupo.Codigo,
             grupo.Rotulo,
             [.. grupo.Ocorrencias.Select(o => new OcorrenciaDoComprovanteDto(
-                o.Id, titulos.GetValueOrDefault((grupo.Codigo, o.Id), o.Id), Itens(ComCpfsDoDono(grupo.Codigo, o, numeros))))]);
+                o.Id, titulos.GetValueOrDefault((grupo.Codigo, o.Id), o.Id), Itens(ComCpfsDoDono(grupo.Codigo, o, numeros))))],
+            grupo.Ordem);
 
     // Toda resposta com formato de CPF é montada mascarada. A que veio da área cifrada só chega ao dono, que a vê completa; os
     // demais números de documento já saem completos para ele.
@@ -73,7 +74,7 @@ internal static class ItensDoComprovante
             : numero;
 
     private static List<ItemDoComprovanteDto> Itens(IEnumerable<ItemDeRespostaDto> itens) =>
-        [.. itens.Select(static i => new ItemDoComprovanteDto(i.Rotulo, i.Descricao, i.Tipo, i.Componente, ValorInformado(i.Valor)))];
+        [.. itens.Select(static i => new ItemDoComprovanteDto(i.Rotulo, i.Descricao, i.Tipo, i.Componente, ValorInformado(i.Valor), i.Ordem))];
 
     // O nulo do JSON não é omitido na saída, e o contrato diz que o item não respondido sai sem o valor.
     private static JsonElement? ValorInformado(JsonElement? valor) => valor is { ValueKind: JsonValueKind.Null } ? null : valor;

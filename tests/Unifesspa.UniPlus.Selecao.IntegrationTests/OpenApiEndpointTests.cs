@@ -348,6 +348,26 @@ public sealed class OpenApiEndpointTests
             .And.Contain("Quem grava devolve a regra lida");
     }
 
+    [Fact(DisplayName = "No contrato, a ordem é obrigatória nos grupos e opcional nas perguntas, para o dado calculado sair sem posição")]
+    public async Task Ordem_NoContrato_ObrigatoriaNosGruposEOpcionalNosItens()
+    {
+        using JsonDocument spec = await LerSpecAsync();
+        JsonElement schemas = spec.RootElement.GetProperty("components").GetProperty("schemas");
+
+        ConferirOrdemObrigatoria(schemas, "GrupoDaInscricaoDto", obrigatoria: true);
+        ConferirOrdemObrigatoria(schemas, "GrupoDoComprovanteDto", obrigatoria: true);
+        ConferirOrdemObrigatoria(schemas, "ItemDeRespostaDto", obrigatoria: false);
+        ConferirOrdemObrigatoria(schemas, "ItemDoComprovanteDto", obrigatoria: false);
+    }
+
+    private static void ConferirOrdemObrigatoria(JsonElement schemas, string nome, bool obrigatoria)
+    {
+        JsonElement definicao = schemas.GetProperty(nome);
+        definicao.GetProperty("properties").TryGetProperty("ordem", out _).Should().BeTrue($"{nome} traz a ordem");
+        definicao.GetProperty("required").EnumerateArray().Select(static e => e.GetString())
+            .Contains("ordem").Should().Be(obrigatoria, $"{nome}.ordem {(obrigatoria ? "é" : "não é")} obrigatória");
+    }
+
     private async Task<JsonDocument> LerSpecAsync()
     {
         using HttpClient client = _fixture.Factory.CreateClient();

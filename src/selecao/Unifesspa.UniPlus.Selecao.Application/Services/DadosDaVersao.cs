@@ -178,7 +178,7 @@ internal sealed record DadosDaVersao(
             Classificacao(derivado.ClassificacaoProtecao),
             string.IsNullOrWhiteSpace(derivado.HipoteseLegal) ? null : derivado.HipoteseLegal,
             Secao: null,
-            Ordem: 0,
+            Ordem: null,
             OpcoesDoDerivado(derivado.Codigo, envelope),
             EhCpf: false);
 

@@ -78,7 +78,13 @@ public sealed record SecaoDaInscricaoDto(
 /// <param name="Codigo">O código do grupo.</param>
 /// <param name="Rotulo">O rótulo do grupo, congelado no processo.</param>
 /// <param name="Ocorrencias">As ocorrências, na ordem em que foram respondidas.</param>
-public sealed record GrupoDaInscricaoDto(string Codigo, string Rotulo, IReadOnlyList<OcorrenciaDaInscricaoDto> Ocorrencias);
+/// <param name="Ordem">A posição do grupo no formulário, na mesma numeração das perguntas da seção.</param>
+public sealed record GrupoDaInscricaoDto(
+    string Codigo,
+    string Rotulo,
+    IReadOnlyList<OcorrenciaDaInscricaoDto> Ocorrencias,
+    [property: Description(DescricaoDaOrdem.DoGrupo)]
+    int Ordem);
 
 /// <summary>Uma ocorrência de grupo, pelo identificador estável dela.</summary>
 /// <param name="Id">O identificador da ocorrência, que a revelação de um campo do grupo cita.</param>
@@ -119,6 +125,11 @@ public sealed record ItemDeRespostaDto : ItemClassificado
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     [Description(DescricaoDoValorDoItem.Texto)]
     public JsonElement? Valor { get; init; }
+
+    /// <summary>A posição da pergunta no formulário; nula no dado calculado pelo sistema.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    [Description(DescricaoDaOrdem.DaPergunta)]
+    public int? Ordem { get; init; }
 
     /// <summary>
     /// Se a pessoa pode revelar o valor completo do identificador; falso nos demais itens. Vem da consulta de capacidade,

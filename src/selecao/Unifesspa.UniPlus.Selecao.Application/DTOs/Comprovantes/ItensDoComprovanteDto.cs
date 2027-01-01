@@ -19,7 +19,13 @@ public sealed record SecaoDoComprovanteDto(
     IReadOnlyList<GrupoDoComprovanteDto> Grupos);
 
 /// <summary>Um grupo repetível com as ocorrências que o envio respondeu.</summary>
-public sealed record GrupoDoComprovanteDto(string Codigo, string Rotulo, IReadOnlyList<OcorrenciaDoComprovanteDto> Ocorrencias);
+/// <param name="Ordem">A posição do grupo no formulário, na mesma numeração das perguntas da seção.</param>
+public sealed record GrupoDoComprovanteDto(
+    string Codigo,
+    string Rotulo,
+    IReadOnlyList<OcorrenciaDoComprovanteDto> Ocorrencias,
+    [property: Description(DescricaoDaOrdem.DoGrupo)]
+    int Ordem);
 
 /// <summary>Uma ocorrência de grupo: o título é <c>Você (candidato)</c>, o nome informado do familiar ou, sem ele, <c>Integrante n</c>.</summary>
 public sealed record OcorrenciaDoComprovanteDto(string Id, string Titulo, IReadOnlyList<ItemDoComprovanteDto> Itens)
@@ -39,4 +45,7 @@ public sealed record ItemDoComprovanteDto(
     CodigoComRotulo<ExibicaoDoValorDoItem> Componente,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     [property: Description(DescricaoDoValorDoItem.Texto)]
-    JsonElement? Valor);
+    JsonElement? Valor,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    [property: Description(DescricaoDaOrdem.DaPergunta)]
+    int? Ordem);
