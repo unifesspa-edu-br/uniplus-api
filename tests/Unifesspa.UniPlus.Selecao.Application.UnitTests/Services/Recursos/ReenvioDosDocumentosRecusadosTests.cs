@@ -46,6 +46,23 @@ public sealed class ReenvioDosDocumentosRecusadosTests
         cenario.Documentos.Arquivos.Should().OnlyContain(a => a.HashSha256 == new string('a', 64));
     }
 
+    [Fact(DisplayName = "O mesmo conteúdo anexado de novo grava o documento reenviado para reexame")]
+    public async Task Apresentar_MesmoConteudoAnexadoDeNovo_GravaOReenviado()
+    {
+        HabilitacaoDoRecurso habilitacao = new();
+        CenarioDosDocumentosDoRecurso cenario = new(habilitacao: habilitacao);
+        await EnviarTodosAsync(cenario);
+        foreach (ArquivoDaApresentacao arquivo in cenario.Documentos.Arquivos)
+        {
+            arquivo.RegistrarVerificado(1024, new string('a', 64), FormatoPermitido.Pdf).Should().BeTrue();
+        }
+
+        Result<RecursoRecebidoDto> resposta = await cenario.Recurso.Apresentar(CenarioDoRecurso.Pedido(decisoes: habilitacao.DecisaoDaAnalise));
+
+        resposta.Errors.Should().BeEmpty();
+        ConferirReenviados(cenario);
+    }
+
     [Fact(DisplayName = "Os dois documentos recusados da mesma comprovação são exigidos")]
     public async Task Apresentar_DoisDocumentosDaMesmaComprovacao_IndicaOsDois()
     {
@@ -58,6 +75,20 @@ public sealed class ReenvioDosDocumentosRecusadosTests
         resposta.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
             ($"documentos.{HabilitacaoDoRecurso.Identidade}", RecursoErrorCodes.DocumentoNaoAceitoNaoAnexado),
             ($"documentos.{HabilitacaoDoRecurso.Residencia}", RecursoErrorCodes.DocumentoNaoAceitoNaoAnexado));
+    }
+
+    private static void ConferirReenviados(CenarioDosDocumentosDoRecurso cenario)
+    {
+        cenario.Recurso.Recursos.Reenviados.Select(static d => (d.ExigenciaId, d.OcorrenciaId)).Should().BeEquivalentTo(new (Guid, string?)[]
+        {
+            (HabilitacaoDoRecurso.Identidade, null), (HabilitacaoDoRecurso.RendaDaFamilia, HabilitacaoDoRecurso.PrimeiraPessoa),
+            (HabilitacaoDoRecurso.RendaDaFamilia, HabilitacaoDoRecurso.SegundaPessoa),
+        });
+        cenario.Recurso.Recursos.Reenviados.Should().OnlyContain(static d => d.ItemDoParecerId != Guid.Empty && d.BancaId != Guid.Empty);
+        Guid versao = cenario.Recurso.Recursos.Versoes.Single().Id;
+        cenario.Recurso.Recursos.Reenviados.Should().OnlyContain(d => d.VersaoDoRecursoId == versao);
+        Guid[] anexados = [.. cenario.Documentos.Arquivos.Select(static arquivo => arquivo.Id)];
+        cenario.Recurso.Recursos.Reenviados.Should().OnlyContain(d => anexados.Contains(d.ArquivoId));
     }
 
     private static async Task EnviarTodosAsync(CenarioDosDocumentosDoRecurso cenario)

@@ -62,6 +62,8 @@ internal sealed class ResultadoIndeferidoNaAnaliseDeTeste : IAsyncDisposable
 
     internal Guid InscricaoId => _cadastro.InscricaoId;
 
+    internal Guid AvaliacaoId => _cadastro.CadastroId;
+
     internal Guid ProcessoId => Designacoes.ProcessoId;
 
     internal LeituraPelaRotaDeTeste Leitura => _cadastros.Leitura;
