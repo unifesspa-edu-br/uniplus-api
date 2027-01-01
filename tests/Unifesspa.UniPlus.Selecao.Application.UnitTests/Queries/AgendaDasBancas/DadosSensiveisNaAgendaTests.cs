@@ -33,8 +33,17 @@ public sealed class DadosSensiveisNaAgendaTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public Task Listar_QuemSoConsulta_RegistraConsulta(bool sessao) =>
-        ConferirAsync(sessao, PermissaoSelecao.SessoesDaBancaConsultar, false, PermissaoSelecao.SessoesDaBancaConsultar);
+    public Task Listar_IntegranteQueAgenda_RegistraDesignacao(bool sessao) =>
+        ConferirAsync(sessao, PermissaoSelecao.SessoesDaBancaAgendar, true, PermissaoSelecao.SessoesDaBancaConsultar,
+            PermissaoSelecao.SessoesDaBancaConsultar);
+
+    [Fact]
+    public Task Listar_QuemSoConsulta_RegistraConsulta() =>
+        ConferirAsync(true, PermissaoSelecao.SessoesDaBancaConsultar, true, PermissaoSelecao.SessoesDaBancaConsultar);
+
+    [Fact]
+    public Task Listar_QuemRegistraPresenca_RegistraAcesso() =>
+        ConferirAsync(true, PermissaoSelecao.SessoesDaBancaRegistrarPresenca, true, PermissaoSelecao.SessoesDaBancaRegistrarPresenca);
 
     private static async Task ConferirAsync(bool sessao, PermissaoSelecao entrada, bool podeVer, PermissaoSelecao registrada,
         params PermissaoSelecao[] outras)
@@ -45,7 +54,9 @@ public sealed class DadosSensiveisNaAgendaTests
         else await cenario.ListarSemSessaoAsync();
         cenario.Acesso.PodeVerDadosSensiveis.Should().Be(podeVer);
         ConferirOrdem(cenario, registrada);
-        await cenario.Verificador.Received(1).RegistrarParaCadaAsync(cenario.Acesso.DecisaoParaRegistro, ResourceTiposSelecao.Inscricao,
+        string codigo = registrada.Codigo;
+        await cenario.Verificador.Received(1).RegistrarParaCadaAsync(
+            Arg.Is<DecisaoPermitida>(d => d.Requisito.Permissao == codigo), ResourceTiposSelecao.Inscricao,
             Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Count == 1), true, Arg.Any<CancellationToken>());
         await cenario.Verificador.DidNotReceiveWithAnyArgs().RegistrarDesfechoAsync(default!, default, default);
     }

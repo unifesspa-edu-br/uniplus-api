@@ -16,10 +16,10 @@ public sealed record AcessoAAgendaDasBancas(AtoAutorizadoDaBanca Ato, DecisaoPer
     /// <summary>A decisão registrada para as inscrições exibidas.</summary>
     public DecisaoPermitida DecisaoParaRegistro => DecisaoDosDadosSensiveis ?? Decisao;
 
-    /// <summary>Se a agenda pode mostrar modalidade e deficiências.</summary>
-    public bool PodeVerDadosSensiveis => PelaConducao || DecisaoDosDadosSensiveis is not null;
+    /// <summary>Se a agenda pode mostrar deficiências.</summary>
+    public bool PodeVerDadosSensiveis => ComoBanca || DecisaoDosDadosSensiveis is not null;
 
-    /// <summary>Decide a permissão sensível na unidade da banca, sem registrar a negativa de projeção.</summary>
+    /// <summary>Para quem agenda pela unidade, decide primeiro pela designação à banca e depois pela permissão sensível, sem registrar negativas de projeção.</summary>
     public Task<DecisaoDeAcesso?> DecidirDadosSensiveisAsync(IVerificadorDeAcesso verificador, Guid processoId, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(verificador);
@@ -27,10 +27,15 @@ public sealed record AcessoAAgendaDasBancas(AtoAutorizadoDaBanca Ato, DecisaoPer
             ? AvaliarDadosSensiveisAsync(verificador, processoId, cancellationToken) : Task.FromResult<DecisaoDeAcesso?>(null);
     }
 
-    private async Task<DecisaoDeAcesso?> AvaliarDadosSensiveisAsync(IVerificadorDeAcesso verificador, Guid processoId, CancellationToken cancellationToken) =>
-        await verificador.AvaliarAsync(PermissaoSelecao.DadosSensiveisConsultar.Requisito,
+    private async Task<DecisaoDeAcesso?> AvaliarDadosSensiveisAsync(IVerificadorDeAcesso verificador, Guid processoId, CancellationToken cancellationToken)
+    {
+        DecisaoDeAcesso? designacao = await PermissaoNaBanca.AvaliarAsync(verificador, Ato, processoId,
+            PermissaoSelecao.SessoesDaBancaConsultar.Requisito, cancellationToken).ConfigureAwait(false);
+        if (designacao is DecisaoPermitida) return designacao;
+        return await verificador.AvaliarAsync(PermissaoSelecao.DadosSensiveisConsultar.Requisito,
             AcessoAoProcesso.ResourceDaInscricao(Ato.Fase.UnidadeId, processoId, null)
                 .ComSensibilidade(PermissaoSelecao.DadosSensiveisConsultar.Requisito.Sensibilidade), cancellationToken).ConfigureAwait(false);
+    }
 
     /// <summary>As permissões que deixam marcar e alterar as sessões, na ordem em que são conferidas.</summary>
     internal static IReadOnlyList<PermissaoSelecao> PermissoesDeAgendar { get; } =

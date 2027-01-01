@@ -43,15 +43,11 @@ public sealed class LeituraDasPessoasDaPagina(IVerificadorDeAcesso verificador, 
             daPresenca is null ? null : await presencas.LerAsync(acesso, processoId, sessoes, agora, cancellationToken).ConfigureAwait(false),
             acesso.PodeAgendar ? await ParaRemarcarAsync(vigentes, cancellationToken).ConfigureAwait(false) : null)
         {
-            Ofertas = await OfertasAsync(acesso, processoId, vigentes, cancellationToken).ConfigureAwait(false),
+            Ofertas = await ofertas.LerAsync(processoId, [.. vigentes.Select(static p => p.ConvocacaoId).Distinct()],
+                acesso.PodeVerDadosSensiveis, cancellationToken).ConfigureAwait(false),
             Gmails = await GmailsAsync(acesso, vigentes, cancellationToken).ConfigureAwait(false),
         };
     }
-
-    private async Task<IReadOnlyDictionary<Guid, DadosDaOfertaNaAgenda>> OfertasAsync(
-        AcessoAAgendaDasBancas acesso, Guid processoId, ParticipacaoNaSessao[] vigentes, CancellationToken ct) =>
-        acesso.PodeAgendar ? await ofertas.LerAsync(processoId, [.. vigentes.Select(static p => p.ConvocacaoId).Distinct()],
-            acesso.PodeVerDadosSensiveis, ct).ConfigureAwait(false) : new Dictionary<Guid, DadosDaOfertaNaAgenda>();
 
     private async Task<IReadOnlyDictionary<Guid, GmailDaConvocacao>> GmailsAsync(
         AcessoAAgendaDasBancas acesso, ParticipacaoNaSessao[] vigentes, CancellationToken ct) =>
