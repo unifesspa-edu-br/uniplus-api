@@ -11,7 +11,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 public sealed class OfertasNaAgenda(IConvocacaoReader convocacoes, ConfiguracaoVigenteDoProcesso configuracoes, DadosDasPessoasNaAnalise pessoas)
 {
     internal async Task<IReadOnlyDictionary<Guid, DadosDaOfertaNaAgenda>> LerAsync(
-        Guid processoId, IReadOnlyCollection<Guid> convocacaoIds, bool incluirSensiveis, CancellationToken cancellationToken)
+        Guid processoId, IReadOnlyCollection<Guid> convocacaoIds, bool incluirDeficiencias, CancellationToken cancellationToken)
     {
         IReadOnlyList<ConvocacaoView> lidas = await ConvocacoesDoProcessoAsync(processoId, convocacaoIds, cancellationToken).ConfigureAwait(false);
         Dictionary<Guid, DadosDaOfertaNaAgenda> ofertas = [];
@@ -21,11 +21,11 @@ public sealed class OfertasNaAgenda(IConvocacaoReader convocacoes, ConfiguracaoV
             ConfiguracaoVigente versao = await VersaoAsync(processoId, grupo.Key, cancellationToken).ConfigureAwait(false);
             foreach (ConvocacaoView convocacao in grupo)
             {
-                ofertas.Add(convocacao.Id, DadosDaOfertaNaAgenda.De(OfertaDaConvocacao.Obter(versao, convocacao)));
-                if (incluirSensiveis) naVersao.Add(new(convocacao, versao));
+                ofertas.Add(convocacao.Id, DadosDaOfertaNaAgenda.De(versao, convocacao));
+                if (incluirDeficiencias) naVersao.Add(new(convocacao, versao));
             }
         }
-        if (incluirSensiveis) await IncluirSensiveisAsync(ofertas, naVersao, cancellationToken).ConfigureAwait(false);
+        if (incluirDeficiencias) await IncluirDeficienciasAsync(ofertas, naVersao, cancellationToken).ConfigureAwait(false);
         return ofertas;
     }
 
@@ -44,20 +44,14 @@ public sealed class OfertasNaAgenda(IConvocacaoReader convocacoes, ConfiguracaoV
             : throw new InvalidOperationException($"Não foi possível ler a versão da chamada ({versao.Error!.Code}).");
     }
 
-    private async Task IncluirSensiveisAsync(Dictionary<Guid, DadosDaOfertaNaAgenda> ofertas,
+    private async Task IncluirDeficienciasAsync(Dictionary<Guid, DadosDaOfertaNaAgenda> ofertas,
         List<ConvocacaoNaVersao> convocacoes, CancellationToken cancellationToken)
     {
         IReadOnlyDictionary<Guid, IReadOnlyList<TipoDeDeficienciaNaAnaliseDto>> deficiencias =
             await pessoas.DeficienciasAsync(convocacoes, cancellationToken).ConfigureAwait(false);
         foreach (ConvocacaoNaVersao item in convocacoes)
-        {
-            GrupoDeVagasDeOrigemView grupo = item.Convocacao.GrupoDeVagasDeOrigem;
-            ModalidadeSelecionada modalidade = item.Versao.Configuracao.Vagas.DistribuicaoVagas
-                .First(oferta => oferta.OfertaCursoOrigemId == grupo.OfertaCursoId).Modalidades
-                .First(valor => valor.Codigo == grupo.ModalidadeCodigo);
             ofertas[item.Convocacao.Id] = ofertas[item.Convocacao.Id] with
-            { Modalidade = new(modalidade.Codigo, modalidade.Nome), Deficiencias = deficiencias[item.Convocacao.Id] };
-        }
+            { Deficiencias = deficiencias[item.Convocacao.Id] };
     }
 }
 
@@ -65,6 +59,14 @@ internal sealed record DadosDaOfertaNaAgenda(string Curso, string Cidade)
 {
     internal ModalidadeNaAnaliseDto? Modalidade { get; init; }
     internal IReadOnlyList<TipoDeDeficienciaNaAnaliseDto>? Deficiencias { get; init; }
-    internal static DadosDaOfertaNaAgenda De(CopiaDaOfertaDeCurso oferta) => new(oferta.CursoNome, oferta.CidadeDoLocalDeOferta);
+    internal static DadosDaOfertaNaAgenda De(ConfiguracaoVigente versao, ConvocacaoView convocacao)
+    {
+        CopiaDaOfertaDeCurso oferta = OfertaDaConvocacao.Obter(versao, convocacao);
+        GrupoDeVagasDeOrigemView grupo = convocacao.GrupoDeVagasDeOrigem;
+        ModalidadeSelecionada modalidade = versao.Configuracao.Vagas.DistribuicaoVagas
+            .First(item => item.OfertaCursoOrigemId == grupo.OfertaCursoId).Modalidades
+            .First(item => item.Codigo == grupo.ModalidadeCodigo);
+        return new(oferta.CursoNome, oferta.CidadeDoLocalDeOferta) { Modalidade = new(modalidade.Codigo, modalidade.Nome) };
+    }
     public override string ToString() => nameof(DadosDaOfertaNaAgenda);
 }

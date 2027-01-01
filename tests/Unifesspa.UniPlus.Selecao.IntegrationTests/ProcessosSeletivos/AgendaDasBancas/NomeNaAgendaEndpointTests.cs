@@ -73,7 +73,7 @@ public sealed class NomeNaAgendaEndpointTests(CascadingFixture fixture, ApisDaAg
         pessoa.GetProperty("cidadeDoLocalDeOferta").GetString().Should().NotBeNullOrWhiteSpace();
     }
 
-    [Fact(DisplayName = "Quem agenda pela unidade e está designado recebe o nome e as ações, com o acesso registrado pela permissão de agendar")]
+    [Fact(DisplayName = "Quem agenda pela unidade e está designado recebe o nome e as ações, com o acesso registrado pela designação, que libera o tipo de deficiência")]
     public async Task Sessoes_DaUnidadeEDaBanca_TrazemONomeEAsAcoes()
     {
         await using AgendaPelaRotaDeTeste agenda = await CriarAsync(apis, fixture);
@@ -86,7 +86,7 @@ public sealed class NomeNaAgendaEndpointTests(CascadingFixture fixture, ApisDaAg
         sessao.GetProperty("participantes")[0].GetProperty("nome").GetString().Should().Be(NomeSocial);
         sessao.TryGetProperty("acoes", out _).Should().BeTrue();
         RegistroDecisaoAcesso registro = agenda.Registros.Single(static registro => registro.ResourceTipo == ResourceTiposSelecao.Inscricao);
-        (registro.InscricaoId, registro.Permissao).Should().Be((convocacao.InscricaoId, PermissaoSelecao.SessoesDaBancaAgendar.Codigo));
+        (registro.InscricaoId, registro.Permissao).Should().Be((convocacao.InscricaoId, PermissaoSelecao.SessoesDaBancaConsultar.Codigo));
     }
 
     private static async Task<JsonElement> ParticipanteAsync(AgendaPelaRotaDeTeste agenda) =>

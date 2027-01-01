@@ -45,14 +45,26 @@ public sealed class DadosSensiveisNaAgendaEndpointTests(CascadingFixture fixture
     }
 
     [Fact]
-    public async Task Sessoes_IntegranteSemPermissaoSensivel_OmiteDados()
+    public async Task Sessoes_IntegranteSemPermissaoSensivel_MostraDadosSemGmail()
     {
         await using AgendaPelaRotaDeTeste agenda = await CriarAsync(apis, fixture);
         await agenda.ConcederAsync(PermissaoSelecao.SessoesDaBancaAgendar);
         await PrepararPessoaAsync(agenda, true);
         agenda.EntrarOutraPessoa();
         await agenda.HabilitarParaConsultarAsync();
-        ConferirDados(await PessoaAsync(agenda, true), false, false);
+        ConferirDados(await PessoaAsync(agenda, true), true, false);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Listas_IntegranteQueAgendaSemPermissaoSensivel_MostraDados(bool sessao)
+    {
+        await using AgendaPelaRotaDeTeste agenda = await CriarAsync(apis, fixture);
+        await agenda.ConcederAsync(PermissaoSelecao.SessoesDaBancaAgendar);
+        await agenda.HabilitarParaConsultarAsync();
+        await PrepararPessoaAsync(agenda, sessao);
+        ConferirDados(await PessoaAsync(agenda, sessao), true, true);
     }
 
     [Fact]
@@ -79,6 +91,19 @@ public sealed class DadosSensiveisNaAgendaEndpointTests(CascadingFixture fixture
         resposta.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
+    [Fact]
+    public async Task Sessoes_IntegranteComDesignacaoEncerrada_Recusa()
+    {
+        await using AgendaPelaRotaDeTeste agenda = await CriarAsync(apis, fixture);
+        await agenda.ConcederAsync(PermissaoSelecao.SessoesDaBancaConsultar);
+        DesignacaoNaBanca designacao = await agenda.DesignarAsync();
+        DesignacaoNaBanca gravada = await agenda.Cenario.Contexto.Set<DesignacaoNaBanca>().SingleAsync(item => item.Id == designacao.Id);
+        gravada.Revogar(new PessoaDaBanca(TestAuthHandler.DefaultIssuer, agenda.Conta), DateTimeOffset.UtcNow).IsSuccess.Should().BeTrue();
+        await agenda.Cenario.Contexto.SaveChangesAsync();
+        using HttpResponseMessage resposta = await agenda.ObterAsync(Sessoes);
+        resposta.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
     private static async Task PrepararPessoaAsync(AgendaPelaRotaDeTeste agenda, bool sessao)
     {
         (ConvocacaoDaChamada convocacao, Guid chamadaId) = await agenda.NovaConvocacaoComChamadaAsync(2);
@@ -95,15 +120,14 @@ public sealed class DadosSensiveisNaAgendaEndpointTests(CascadingFixture fixture
 
     private static void ConferirDados(JsonElement pessoa, bool permitido, bool podeAgendar)
     {
-        pessoa.TryGetProperty("curso", out _).Should().Be(podeAgendar);
-        pessoa.TryGetProperty("cidadeDoLocalDeOferta", out _).Should().Be(podeAgendar);
+        pessoa.GetProperty("curso").GetString().Should().NotBeNullOrWhiteSpace();
+        pessoa.GetProperty("cidadeDoLocalDeOferta").GetString().Should().NotBeNullOrWhiteSpace();
         ConferirGmail(pessoa, podeAgendar);
-        pessoa.TryGetProperty("modalidade", out JsonElement modalidade).Should().Be(permitido);
+        JsonElement modalidade = pessoa.GetProperty("modalidade");
         pessoa.TryGetProperty("deficiencias", out JsonElement deficiencias).Should().Be(permitido);
-        if (!permitido) return;
         modalidade.GetProperty("codigo").GetString().Should().NotBeNullOrWhiteSpace();
         modalidade.GetProperty("nome").GetString().Should().NotBeNullOrWhiteSpace();
-        deficiencias.GetArrayLength().Should().Be(0);
+        if (permitido) deficiencias.GetArrayLength().Should().Be(0);
     }
 
     private static void ConferirGmail(JsonElement pessoa, bool podeAgendar)

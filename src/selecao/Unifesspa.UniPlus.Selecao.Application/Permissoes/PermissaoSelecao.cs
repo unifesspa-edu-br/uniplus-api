@@ -442,7 +442,7 @@ public enum PermissaoSelecao
     [Permissao(
         "selecao:sessoes-da-banca:agendar",
         "Agendar as sessões das bancas",
-        "Marca e altera as sessões em que as bancas recebem as pessoas convocadas, escolhe quem participa de cada uma e vê o número de inscrição e o nome de quem tem e de quem não tem sessão, na unidade que cuida das bancas. Não abre os links das salas.",
+        "Marca e altera as sessões em que as bancas recebem as pessoas convocadas, escolhe quem participa de cada uma e vê o número de inscrição, o nome, o Gmail do convite, o curso, o local de oferta e a modalidade de quem tem e de quem não tem sessão, na unidade que cuida das bancas. O tipo de deficiência aparece só com a permissão de consultar dados sensíveis. Não abre os links das salas.",
         ClassificacaoDeProtecao.Sensivel,
         BaseLegal = "Lei nº 13.709/2018 (LGPD), art. 11, II, a",
         EscopoNaBanca = EscopoNaBanca.Etapa)]
@@ -452,7 +452,7 @@ public enum PermissaoSelecao
     [Permissao(
         "selecao:sessoes-da-banca:consultar",
         "Consultar as sessões da banca",
-        "Vê as sessões da banca, o número de inscrição e o nome de quem participa de cada uma e os links das salas, na unidade que cuida das bancas, quando a pessoa está designada à banca da etapa. Serve para a banca saber quem recebe, quando e onde.",
+        "Vê as sessões da banca, o número de inscrição, o nome, o curso, o local de oferta, a modalidade e o tipo de deficiência de quem participa de cada uma e os links das salas, na unidade que cuida das bancas, quando a pessoa está designada à banca da etapa. Serve para a banca saber quem recebe, quando e onde.",
         ClassificacaoDeProtecao.Sensivel,
         BaseLegal = "Lei nº 13.709/2018 (LGPD), art. 11, II, a",
         EscopoNaBanca = EscopoNaBanca.Etapa,
@@ -463,7 +463,7 @@ public enum PermissaoSelecao
     [Permissao(
         "selecao:sessoes-da-banca:conduzir",
         "Agendar as sessões da banca que conduz",
-        "Marca e altera as sessões em que a banca recebe as pessoas convocadas, escolhe quem participa de cada uma, vê o número de inscrição e o nome de quem tem e de quem não tem sessão, e informa à mão os links das salas da videoconferência, na unidade que cuida das bancas, quando a pessoa está na presidência ou na vice-presidência da banca da etapa ou substitui uma delas. Serve para a banca organizar o próprio atendimento e não abre os links das salas.",
+        "Marca e altera as sessões em que a banca recebe as pessoas convocadas, escolhe quem participa de cada uma, vê o número de inscrição, o nome, o Gmail do convite, o curso, o local de oferta, a modalidade e o tipo de deficiência de quem tem e de quem não tem sessão, e informa à mão os links das salas da videoconferência, na unidade que cuida das bancas, quando a pessoa está na presidência ou na vice-presidência da banca da etapa ou substitui uma delas. Serve para a banca organizar o próprio atendimento e não abre os links das salas.",
         ClassificacaoDeProtecao.Sensivel,
         BaseLegal = "Lei nº 13.709/2018 (LGPD), art. 11, II, a",
         EscopoNaBanca = EscopoNaBanca.Etapa,
@@ -493,7 +493,7 @@ public enum PermissaoSelecao
     [Permissao(
         "selecao:sessoes-da-banca:registrar-presenca",
         "Registrar presença e falta nas sessões da banca",
-        "Registra e corrige, com justificativa, a presença ou a falta das pessoas convocadas nas sessões da banca e vê o que já foi registrado, na unidade que cuida das bancas, quando a pessoa está na presidência ou na vice-presidência da banca da etapa ou substitui uma delas. Serve para a banca guardar quem compareceu e não permite marcar nem alterar sessões.",
+        "Registra e corrige, com justificativa, a presença ou a falta das pessoas convocadas nas sessões da banca e vê o que já foi registrado, o curso, o local de oferta, a modalidade e o tipo de deficiência de quem participa de cada sessão, na unidade que cuida das bancas, quando a pessoa está na presidência ou na vice-presidência da banca da etapa ou substitui uma delas. Serve para a banca guardar quem compareceu e não permite marcar nem alterar sessões.",
         ClassificacaoDeProtecao.Sensivel,
         BaseLegal = "Lei nº 13.709/2018 (LGPD), art. 11, II, a",
         EscopoNaBanca = EscopoNaBanca.Etapa,

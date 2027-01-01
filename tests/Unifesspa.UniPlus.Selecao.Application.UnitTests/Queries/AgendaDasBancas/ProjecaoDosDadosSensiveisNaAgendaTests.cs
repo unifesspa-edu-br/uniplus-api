@@ -57,6 +57,23 @@ public sealed class ProjecaoDosDadosSensiveisNaAgendaTests
         deficiencia.GetProperty("Nome").GetString().Should().Be("VISUAL");
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Listar_IntegranteQueAgenda_TrazDeficiencia(bool sessao)
+    {
+        CenarioDasConsultasDaAgenda cenario = Preparar(PermissaoSelecao.SessoesDaBancaAgendar, outras: [PermissaoSelecao.SessoesDaBancaConsultar]);
+        CenarioDosDadosAnalisados dados = new();
+        dados.Publicar([]);
+        cenario.Respostas.LerAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<RespostasPedidas>(), Arg.Any<CancellationToken>())
+            .Returns(chamada => (IReadOnlyList<RespostasLidas>)[dados.Lida(chamada.Arg<RespostasPedidas>(),
+                comVariosValores: new Dictionary<string, string[]> { ["TIPO_DEFICIENCIA"] = ["VISUAL"] })
+                with { InscricaoId = chamada.Arg<IReadOnlyCollection<Guid>>().Single() }]);
+        await cenario.DecidirDadosSensiveisAsync();
+        JsonElement deficiencia = (await PessoaAsync(cenario, sessao)).GetProperty("Deficiencias")[0];
+        deficiencia.GetProperty("Codigo").GetString().Should().Be("VISUAL");
+    }
+
     [Fact]
     public async Task Listar_SegundaOpcao_UsaModalidadeDaConvocacao()
     {
@@ -68,24 +85,33 @@ public sealed class ProjecaoDosDadosSensiveisNaAgendaTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task Listar_UnidadeSemPermissao_OmiteENaoLeDeficiencias(bool sessao)
+    public async Task Listar_QuemSoAgenda_MostraModalidadeEOmiteENaoLeDeficiencias(bool sessao)
     {
         CenarioDasConsultasDaAgenda cenario = Preparar(PermissaoSelecao.SessoesDaBancaAgendar);
         JsonElement pessoa = await PessoaAsync(cenario, sessao);
-        pessoa.TryGetProperty("Modalidade", out _).Should().BeFalse();
+        pessoa.GetProperty("Modalidade").GetProperty("Codigo").GetString().Should().Be("AC");
+        pessoa.GetProperty("Modalidade").GetProperty("Nome").GetString().Should().NotBeNullOrWhiteSpace().And.NotBe("Nome anterior");
         pessoa.TryGetProperty("Deficiencias", out _).Should().BeFalse();
         await cenario.Respostas.DidNotReceiveWithAnyArgs().LerAsync(default!, default!, default);
     }
 
-    [Fact]
-    public async Task Listar_QuemSoConsulta_OmiteCamposNovos()
+    [Theory]
+    [MemberData(nameof(PermissoesDaBanca))]
+    public async Task Listar_Integrante_MostraDadosDaPessoaSemGmail(PermissaoSelecao permissao)
     {
-        CenarioDasConsultasDaAgenda cenario = Preparar(PermissaoSelecao.SessoesDaBancaConsultar);
+        CenarioDasConsultasDaAgenda cenario = Preparar(permissao);
         JsonElement pessoa = await PessoaAsync(cenario, true);
-        foreach (string campo in new[] { "Modalidade", "Deficiencias", "Curso", "CidadeDoLocalDeOferta", "Gmail" })
-            pessoa.TryGetProperty(campo, out _).Should().BeFalse();
-        await cenario.Respostas.DidNotReceiveWithAnyArgs().LerAsync(default!, default!, default);
+        pessoa.GetProperty("Curso").GetString().Should().Be("Curso de teste");
+        pessoa.GetProperty("CidadeDoLocalDeOferta").GetString().Should().Be("Cidade de teste");
+        pessoa.GetProperty("Modalidade").GetProperty("Codigo").GetString().Should().Be("AC");
+        pessoa.GetProperty("Deficiencias").GetArrayLength().Should().Be(0);
+        pessoa.TryGetProperty("Gmail", out _).Should().BeFalse();
+        pessoa.TryGetProperty("GmailConfirmado", out _).Should().BeFalse();
+        await cenario.Respostas.Received(1).LerAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<RespostasPedidas>(), Arg.Any<CancellationToken>());
     }
+
+    public static TheoryData<PermissaoSelecao> PermissoesDaBanca =>
+        [PermissaoSelecao.SessoesDaBancaConsultar, PermissaoSelecao.SessoesDaBancaRegistrarPresenca];
 
     private static CenarioDasConsultasDaAgenda Preparar(PermissaoSelecao permissao, string modalidade = "AC", params PermissaoSelecao[] outras)
     {
