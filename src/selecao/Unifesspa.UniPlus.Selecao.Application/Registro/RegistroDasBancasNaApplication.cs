@@ -15,6 +15,7 @@ using Services.EncaminhamentoAsBancas;
 using Services.IndicacaoDaBanca;
 using Services.MarcacoesDaConferencia;
 using Services.PreAnalise;
+using Services.Recursos;
 using Services.VotacaoNasBancas;
 
 using Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
@@ -266,6 +267,7 @@ internal static class RegistroDasBancasNaApplication
         services.AddScoped<AutoriaDoAto>();
         services.AddScoped<SubstituicaoComSuplenteDaPortaria>();
         services.AddScoped<SubstituicaoComDesignacaoExistente>();
+        services.AddScoped<ImpedimentoDaSubstituta>();
         services.AddScoped<LugarDaBancaNaVersao>();
         services.AddScoped<AnalisesNaVersaoVigente>();
         services.AddScoped<AcessoAsAnalisesDaFase>();

@@ -10,7 +10,9 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Services.ComposicaoDasBancas;
+using Unifesspa.UniPlus.Selecao.Application.Services.Recursos;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Portarias;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -149,9 +151,11 @@ internal sealed class CenarioDasOperacoesDaComposicao(Guid? banca = null)
         IAtuacoesDaPessoaNasBancas emOutrasBancas = Substitute.For<IAtuacoesDaPessoaNasBancas>();
         emOutrasBancas.ObterEmOutrasBancasAsync(default, default, default!, default!, default).ReturnsForAnyArgs([]);
         _cifrador.CifrarAsync(Arg.Any<TextoSensivel>(), Arg.Any<CancellationToken>()).Returns(TextoSensivelCifrado.Reidratar([1]));
+        CenarioDaBancaQueJulga recursos = CenarioDaBancaQueJulga.DeUmaChamada();
+        ImpedimentoDaSubstituta impedimento = new(recursos.Julgamentos, recursos.Montagem);
         RegistroDaSubstituicaoNaBancaHandler handler = new(SobTrava, Repositorio,
-            new SubstituicaoComDesignacaoExistente(new(emOutrasBancas, leitura), _cifrador, Autoria(), Portarias.Escolhas),
-            new SubstituicaoComSuplenteDaPortaria(leitura, Autoria(), _cifrador, Portarias.Escolhas), UnidadeDeTrabalho);
+            new SubstituicaoComDesignacaoExistente(new(emOutrasBancas, leitura), _cifrador, Autoria(), Portarias.Escolhas, impedimento),
+            new SubstituicaoComSuplenteDaPortaria(leitura, Autoria(), _cifrador, Portarias.Escolhas, impedimento), UnidadeDeTrabalho);
         return (await handler.Handle(new RegistrarSubstituicaoNaBancaCommand(Processo, Fase, etapa, Banca, _substituida,
             new SubstitutaIndicada(_substituta, null), new DadosDaSubstituicao(_agora, _agora.AddDays(5), "motivo fictício")), CancellationToken.None)).Resposta;
     }

@@ -31,7 +31,6 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
-using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.ParecerDosDocumentos;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using Chamada = Unifesspa.UniPlus.Ingresso.Domain.Entities.Chamada;
@@ -140,14 +139,8 @@ internal sealed partial class CenarioDaVotacaoPelaApi : IAsyncDisposable
     /// Grava o parecer que a pessoa designada na banca de homologação deu sobre os documentos da inscrição que recorre, na chamada
     /// contestada.
     /// </summary>
-    internal async Task AvaliadaPorAsync(DesignacaoNaBanca quem)
-    {
-        ConvocacaoDaChamada convocacao = new(Guid.CreateVersion7(), Julgamento.InscricaoId, "AC");
-        AvaliacaoDaConvocacao avaliacao = EncaminhamentosDeTeste.Incluir(
-            Processo, convocacao, Processo.Banca.BancaId, chamadaId: Julgamento.ChamadaId);
-        await Processo.Contexto.SaveChangesAsync();
-        await (await CadastroComParecerDeTeste.IncluirNaAsync(Processo, avaliacao, quem)).ConcluirEGravarAsync();
-    }
+    internal Task AvaliadaPorAsync(DesignacaoNaBanca quem) => EncaminhamentosDeTeste.AvaliadaPorAsync(
+        Processo, new(Guid.CreateVersion7(), Julgamento.InscricaoId, "AC"), Julgamento.ChamadaId, quem);
 
     /// <summary>A pessoa informada passa a integrar a banca de recurso.</summary>
     internal Task<DesignacaoNaBanca> IncluirNaBancaAsync(PessoaDaBanca pessoa) =>

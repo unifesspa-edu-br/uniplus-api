@@ -40,6 +40,7 @@ internal static class ErrosDaComposicaoDaBanca
     [
         new(ComposicaoDaBancaErrorCodes.PeriodoForaDaVigencia, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.periodo_fora_da_vigencia", "O período está fora da vigência da designação")),
         new(ComposicaoDaBancaErrorCodes.PeriodoDaSubstituicaoInvalido, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.periodo_da_substituicao_invalido", "O período da substituição é inválido")),
+        new(ComposicaoDaBancaErrorCodes.SubstituicaoNaoPermitida, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.substituicao_nao_permitida", "A substituição não pode ser registrada")),
         new(ComposicaoDaBancaErrorCodes.SubstituidaNaoETitular, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.substituida_nao_e_titular", "A designação substituída não é de titular da banca")),
         new(ComposicaoDaBancaErrorCodes.FormaDaSubstitutaInvalida, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.forma_da_substituta_invalida", "Informe uma forma de substituta")),
         new(ComposicaoDaBancaErrorCodes.SubstitutaNaoEVice, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.substituta_nao_e_vice", "A designação substituta não é da vice-presidência")),

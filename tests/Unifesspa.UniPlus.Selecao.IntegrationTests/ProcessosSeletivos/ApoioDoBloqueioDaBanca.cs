@@ -14,11 +14,15 @@ using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Ingresso.Contracts;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
+using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Services.Portarias;
+using Unifesspa.UniPlus.Selecao.Application.Services.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -52,8 +56,22 @@ internal static class ApoioDoBloqueioDaBanca
         AutoriaDoAto autoria = new(usuario, new FakeTimeProvider(CenarioDeDesignacaoParaAutorizacao.Inicio.AddDays(1)));
         CifradorDeTextoSensivel cifrador = new(cifra);
         EscolhaNaPortaria escolhas = MontarEscolha(t);
-        return new(MontarAbertura(t, acesso ?? acessoPadrao, fases), repositorio, new(atuacoes, cifrador, autoria, escolhas),
-            new(leitura, autoria, cifrador, escolhas), unidade);
+        ImpedimentoDaSubstituta impedimento = MontarImpedimento(t, cifra, repositorio, usuario);
+        return new(MontarAbertura(t, acesso ?? acessoPadrao, fases), repositorio, new(atuacoes, cifrador, autoria, escolhas, impedimento),
+            new(leitura, autoria, cifrador, escolhas, impedimento), unidade);
+    }
+
+    private static ImpedimentoDaSubstituta MontarImpedimento(TransacaoQueRetemBloqueios t, IUniPlusEncryptionService cifra,
+        ComposicaoDaBancaRepository composicoes, IUserContext usuario)
+    {
+        MontagemDaAtuacaoNoJulgamento montagem = new(
+            new(Substitute.For<IProcessoSeletivoRepository>(), Substitute.For<IRegistroCodecsEnvelope>()),
+            new(Substitute.For<IPrazoDeRecursoRepository>(), Substitute.For<IReexamesDosRecursos>()), composicoes,
+            Substitute.For<IDesignacoesDeQuemAvaliaRepository>(),
+            new(Substitute.For<IMotivoDeDecisaoDoProcessoRepository>(), Substitute.For<IOrigemDoResultadoContestado>()), usuario,
+            new(Substitute.For<IAvaliacoesDaConvocacaoRepository>(), Substitute.For<IResultadosDasAvaliacoesRepository>(),
+                Substitute.For<IConvocacaoReader>(), Substitute.For<IAgendaDasBancasRepository>()));
+        return new(new JulgamentosDeRecursoRepository(t.Contexto, cifra, Substitute.For<IUniPlusBlindIndexService>()), montagem);
     }
 
     internal static async Task<Result> ConfirmarAsync(TransacaoQueRetemBloqueios t, CenarioDeDesignacaoParaAutorizacao c, VinculosDaBanca b, DateTimeOffset instante,

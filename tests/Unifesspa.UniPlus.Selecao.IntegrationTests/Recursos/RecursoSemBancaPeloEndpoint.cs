@@ -24,6 +24,7 @@ using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using Chamada = Unifesspa.UniPlus.Ingresso.Domain.Entities.Chamada;
+using Convocacao = Unifesspa.UniPlus.Ingresso.Domain.Entities.Convocacao;
 
 internal sealed class RecursoSemBancaPeloEndpoint(
     HttpClient cliente, CenarioDasFormasDeEncaminhamento formas,
@@ -39,11 +40,14 @@ internal sealed class RecursoSemBancaPeloEndpoint(
     internal Guid OutraBancaId => formas.OutraBancaDeRecursos!.Value;
     internal Guid BancaDeOutraAnaliseId => formas.PrimeiraDocumental;
     internal string Conta => conta;
+    internal CenarioDeDesignacaoParaAutorizacao Processo => processo;
+    internal VinculosDaBanca Banca => VinculosDaBanca.From(FaseId, BancaId).ValorEsperado();
 
-    internal static async Task<RecursoSemBancaPeloEndpoint> CriarAsync(CascadingFixture fixture, bool comBancasCompostas = true)
+    internal static async Task<RecursoSemBancaPeloEndpoint> CriarAsync(CascadingFixture fixture, bool comBancasCompostas = true, bool impedeQuemAvaliou = false)
     {
         HttpClient cliente = fixture.Factory.CreateClient();
-        CenarioDasFormasDeEncaminhamento formas = await CenarioDasFormasDeEncaminhamento.CriarAsync(fixture, cliente, duasBancasDeRecurso: true);
+        CenarioDasFormasDeEncaminhamento formas = await CenarioDasFormasDeEncaminhamento.CriarAsync(
+            fixture, cliente, duasBancasDeRecurso: true, impedeQuemAvaliou: impedeQuemAvaliou);
         CenarioDeDesignacaoParaAutorizacao processo = await CenarioDeDesignacaoParaAutorizacao.SobrePublicadoAsync(
             formas.CriarContexto(), formas.ProcessoId, 3650);
         if (comBancasCompostas)
@@ -58,6 +62,36 @@ internal sealed class RecursoSemBancaPeloEndpoint(
     }
 
     internal Task ComporBancaAsync() => ComporAsync(processo, BancaId);
+
+    internal async Task AvaliadaPorAsync(DesignacaoNaBanca quem)
+    {
+        Convocacao convocacao = await processo.Contexto.Set<Convocacao>()
+            .SingleAsync(item => item.ChamadaId == julgamento.ChamadaId && item.InscricaoId == julgamento.InscricaoId);
+        VinculosDaBanca documental = VinculosDaBanca.From(FaseId, formas.PrimeiraDocumental).ValorEsperado();
+        DesignacaoNaBanca avaliadora = await processo.DesignarAsync(documental, quem.Pessoa with { }, FuncaoNaBanca.Integrante);
+        await EncaminhamentosDeTeste.AvaliadaPorAsync(
+            processo, new(convocacao.Id, convocacao.InscricaoId, "AC"), julgamento.ChamadaId, avaliadora, documental.BancaId);
+    }
+
+    internal Task<string> ContaComAsync(params PermissaoSelecao[] permissoes) => formas.ContaComAsync(permissoes);
+
+    internal Task<DesignacaoNaBanca> IntegranteAsync() => processo.Contexto.Set<DesignacaoNaBanca>()
+        .SingleAsync(item => item.BancaId == BancaId && item.FuncaoNaBanca == FuncaoNaBanca.Integrante && item.Titularidade == TitularidadeNaBanca.Titular);
+
+    internal Task<HttpResponseMessage> RegistrarSubstituicaoAsync(DesignacaoNaBanca titular, DesignacaoNaBanca suplente, string por) =>
+        formas.EnviarAsync(HttpMethod.Post, $"/api/selecao/processos-seletivos/{ProcessoId}/fases/{FaseId}/bancas/{BancaId}/substituicoes", por,
+            pedido =>
+            {
+                pedido.Headers.TryAddWithoutValidation("Idempotency-Key", Guid.NewGuid().ToString());
+                pedido.Content = JsonContent.Create(new
+                {
+                    designacaoSubstituidaId = titular.Id,
+                    designacaoSubstitutaId = suplente.Id,
+                    inicio = DateTimeOffset.UtcNow.AddMinutes(-1),
+                    fim = DateTimeOffset.UtcNow.AddHours(1),
+                    motivo = "Motivo fictício",
+                });
+            });
 
     private static async Task ComporAsync(CenarioDeDesignacaoParaAutorizacao processo, Guid bancaId)
     {

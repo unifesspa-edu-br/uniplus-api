@@ -20,6 +20,7 @@ public static class ComposicaoDaBancaErrors
     public static DomainError PeriodoSobreposto(Guid id) => new(ComposicaoDaBancaErrorCodes.PeriodoSobreposto, $"O período se sobrepõe ao de outra substituição da designação {id}.");
     public static DomainError PeriodoForaDaVigencia(Guid id) => new(ComposicaoDaBancaErrorCodes.PeriodoForaDaVigencia, $"O período está fora da vigência da designação {id}.");
     public static DomainError PeriodoDaSubstituicaoInvalido() => new(ComposicaoDaBancaErrorCodes.PeriodoDaSubstituicaoInvalido, "O período da substituição deve ter fim posterior ao início.");
+    public static DomainError SubstituicaoNaoPermitida() => new(ComposicaoDaBancaErrorCodes.SubstituicaoNaoPermitida, "Esta pessoa não pode ser substituta nesta banca. Indique outra pessoa.");
     public static DomainError SubstituidaNaoETitular(Guid id) => new(ComposicaoDaBancaErrorCodes.SubstituidaNaoETitular, $"A designação {id} não é de titular registrada da banca.");
     public static DomainError FormaDaSubstitutaInvalida() => new(ComposicaoDaBancaErrorCodes.FormaDaSubstitutaInvalida, "Informe exatamente uma forma de substituta: designação existente ou suplente da portaria.");
     public static DomainError SubstitutaNaoEVice() => new(ComposicaoDaBancaErrorCodes.SubstitutaNaoEVice, "A substituta indicada não é a vice-presidência vigente.");

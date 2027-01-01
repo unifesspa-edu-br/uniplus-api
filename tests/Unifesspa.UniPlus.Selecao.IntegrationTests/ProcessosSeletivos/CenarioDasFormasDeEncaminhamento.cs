@@ -55,12 +55,16 @@ internal sealed class CenarioDasFormasDeEncaminhamento(CascadingFixture fixture,
     /// <summary>A etapa da fase e a banca de heteroidentificação dela, quando o cenário as declara.</summary>
     internal (Guid EtapaId, Guid BancaId) DaEtapa { get; private set; }
 
+    private static void ImpedirQuemAvaliou(ProcessoSeletivo processo) => processo.CronogramaFases.Single().BancasRequeridas
+        .First(static banca => banca.Tipo.Codigo == TipoDeBanca.AnaliseDeRecursos).DeclararImpedimentoDeQuemAvaliou(true);
+
     internal static async Task<CenarioDasFormasDeEncaminhamento> CriarAsync(CascadingFixture fixture, HttpClient cliente, bool comBancaNaEtapa = false, int documentais = 2,
-        bool duasBancasDeRecurso = false, Action<BancaDaEtapa>? declararNaBancaDaEtapa = null)
+        bool duasBancasDeRecurso = false, Action<BancaDaEtapa>? declararNaBancaDaEtapa = null, bool impedeQuemAvaliou = false)
     {
         CenarioDasFormasDeEncaminhamento cenario = new(fixture, cliente);
         ProcessoSeletivo processo = ProcessoSeletivoPublicacaoSeeder.NovoProcessoConforme(
             $"Modo de distribuição {Guid.CreateVersion7()}", fase: FaseEmChamadas(documentais, bancasDeRecurso: duasBancasDeRecurso ? 2 : 1));
+        if (impedeQuemAvaliou) { ImpedirQuemAvaliou(processo); }
         if (comBancaNaEtapa)
         {
             cenario.DaEtapa = DeclararBancaNaEtapa(processo, declararNaBancaDaEtapa);
