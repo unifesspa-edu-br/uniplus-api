@@ -23,6 +23,7 @@ internal static class FotoERgReunidosDeTeste
     private const string Membro = "NOME_DA_PESSOA";
     private const string Grupo = "PESSOAS_DA_FAMILIA";
     private const string FormularioDaFamilia = "ZZZ_FAMILIA";
+    private const string FaseRecusada = "fase_recusada";
 
     public enum DefeitoDoFormulario
     {
@@ -35,6 +36,7 @@ internal static class FotoERgReunidosDeTeste
     {
         FaseInexistente,
         ValidaNoFormularioDaFamilia,
+        NoFormularioDeFaseRecusada,
     }
 
     public static DadoCandidatoView DadoDeMembro() =>
@@ -53,7 +55,12 @@ internal static class FotoERgReunidosDeTeste
         bool somenteFoto = false)
     {
         JsonObject enviado = (JsonObject)publicado.DeepClone();
-        IncluirFormularioComGrupo(enviado, defeito);
+        if (situacaoDaFoto == SituacaoDaFoto.NoFormularioDeFaseRecusada)
+        {
+            IncluirFaseRecusada(enviado);
+        }
+
+        IncluirFormularioComGrupo(enviado, defeito, situacaoDaFoto);
 
         JsonArray exigencias = enviado["documentosExigidos"]!["exigencias"]!.AsArray();
         JsonArray regras = enviado["documentosExigidos"]!["regrasDeComprovacao"]!.AsArray();
@@ -66,7 +73,7 @@ internal static class FotoERgReunidosDeTeste
             foto["faseChave"] = "fase_inexistente";
         }
 
-        if (situacaoDaFoto == SituacaoDaFoto.ValidaNoFormularioDaFamilia)
+        if (situacaoDaFoto is SituacaoDaFoto.ValidaNoFormularioDaFamilia or SituacaoDaFoto.NoFormularioDeFaseRecusada)
         {
             foto["formularioCodigo"] = FormularioDaFamilia;
         }
@@ -99,8 +106,17 @@ internal static class FotoERgReunidosDeTeste
         return enviado;
     }
 
+    // A fase acrescentada tem tipo fora do catálogo: a leitura recusa a fase, e o formulário ligado a ela é cortado sem causa própria.
+    private static void IncluirFaseRecusada(JsonObject enviado) =>
+        enviado["cronograma"]!["fases"]!.AsArray().Add(new JsonObject
+        {
+            ["chave"] = FaseRecusada,
+            ["tipoFaseCodigo"] = "TIPO_FORA_DO_CATALOGO",
+            ["unidadeResponsavelCodigo"] = "CEPS",
+        });
+
     // O formulário leva sempre o grupo padrão, para a regra poder declarar outro grupo — o que não existe no processo.
-    private static void IncluirFormularioComGrupo(JsonObject enviado, DefeitoDoFormulario defeito)
+    private static void IncluirFormularioComGrupo(JsonObject enviado, DefeitoDoFormulario defeito, SituacaoDaFoto situacaoDaFoto)
     {
         JsonObject obrigatoriedadeSempre = new() { ["tipo"] = "SEMPRE" };
         JsonObject subitem = new() { ["codigoDoDado"] = Membro, ["ordem"] = 0, ["rotulo"] = "Nome", ["obrigatoriedade"] = obrigatoriedadeSempre };
@@ -129,7 +145,9 @@ internal static class FotoERgReunidosDeTeste
         };
         formulario["faseChave"] = defeito == DefeitoDoFormulario.FaseForaDoCronograma
             ? "fase_fora_do_cronograma"
-            : enviado["cronograma"]!["fases"]![0]!["chave"]!.DeepClone();
+            : situacaoDaFoto == SituacaoDaFoto.NoFormularioDeFaseRecusada
+                ? FaseRecusada
+                : enviado["cronograma"]!["fases"]![0]!["chave"]!.DeepClone();
         enviado["formularios"]!.AsArray().Add(formulario);
     }
 }

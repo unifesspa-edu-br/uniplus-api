@@ -41,6 +41,62 @@ public sealed class PrimeiraPublicacaoDoRascunhoTests
         }
         """;
 
+    // A primeira fase tem tipo fora do catálogo: a leitura recusa a fase e corta o formulário ligado a ela, sem causa própria.
+    private const string DocumentoComFormularioDeFaseRecusada = """
+        {
+          "identificacao": { "nome": "Processo de Teste", "unidadeAdministradoraCodigo": "CEPS" },
+          "cronograma": { "fases": [
+            { "chave": "sem_tipo", "tipoFaseCodigo": "TIPO_INEXISTENTE", "unidadeResponsavelCodigo": "CEPS" },
+            { "chave": "inscricao", "tipoFaseCodigo": "INSCRICAO", "unidadeResponsavelCodigo": "CEPS" },
+            { "chave": "recurso", "tipoFaseCodigo": "RECURSO", "unidadeResponsavelCodigo": "CEPS" }
+          ] },
+          "formularios": [
+            {
+              "codigo": "FORMULARIO_DA_FASE_RECUSADA",
+              "obrigatorio": true,
+              "titulo": "Fase recusada",
+              "faseChave": "sem_tipo",
+              "paginas": [
+                { "codigo": "DADOS", "tipo": "SECAO", "titulo": "Dados" },
+                { "codigo": "REVISAO", "tipo": "BLOCO", "bloco": "REVISAO_E_ACEITE", "titulo": "Revisão" }
+              ]
+            }
+          ],
+          "documentosExigidos": {
+            "exigencias": [
+              { "chave": "foto", "faseChave": "inscricao", "tipoDocumentoCodigo": "LAUDO_MEDICO", "aplicabilidade": "GERAL", "obrigatorio": true, "formularioCodigo": "FORMULARIO_DA_FASE_RECUSADA" }
+            ],
+            "regrasDeComprovacao": [
+              { "forma": "TODOS_OS_ITENS", "itens": [ { "forma": "DOCUMENTO", "exigenciaChave": "foto" } ] }
+            ]
+          }
+        }
+        """;
+
+    // A lista completa da conferência do documento acima: as pendências do documento montado à mão e a recusa da fase, sem a do formulário.
+    private static readonly (string? Campo, string Codigo)[] RecusasDaConferencia =
+    [
+        ("/identificacao/tipoProcessoCodigo", "ProcessoSeletivo.TipoProcessoAusente"),
+        ("/identificacao/origemCandidatos", "ProcessoSeletivo.OrigemCandidatosAusente"),
+        ("/identificacao/identificadorLegivel", "ProcessoSeletivo.IdentificadorLegivelAusente"),
+        ("/identificacao/localidadeCodigoIbge", "ProcessoSeletivo.LocalidadeAusente"),
+        ("/distribuicaoVagas", "ProcessoSeletivo.ConformidadeInsuficiente"),
+        ("/distribuicaoVagas", "ProcessoSeletivo.ConformidadeInsuficiente"),
+        ("/classificacao", "ProcessoSeletivo.ConformidadeInsuficiente"),
+        ("/taxaDeInscricao", "ProcessoSeletivo.ConformidadeInsuficiente"),
+        ("/fada", "ProcessoSeletivo.ConformidadeInsuficiente"),
+        ("/cronograma/fases/0/tipoFaseCodigo", "FaseCronograma.TipoFaseNaoEncontrado"),
+        ("/cronograma/fases/1", "FaseCronograma.JanelaObrigatoriaEmDataNoEdital"),
+        ("/cronograma/fases/2", "FaseCronograma.JanelaObrigatoriaEmDataNoEdital"),
+        ("/documentosExigidos/exigencias/0/prazoDeEmissao", "PrazoDeEmissao.EscolhaNaoDeclarada"),
+        ("/documentosExigidos/exigencias/0/validade", "ValidadeDoDocumento.EscolhaNaoDeclarada"),
+        ("/documentosExigidos/exigencias/0", "ProcessoSeletivo.ConformidadeInsuficiente"),
+        ("/provaPresencial", "ProvaPresencial.PorDeclarar"),
+        ("/importacao", "ImportacaoDoResultado.PorDeclarar"),
+        ("periodoInscricaoInicio", "ProcessoSeletivo.PeriodoInscricaoObrigatorioSemFaseDeColeta"),
+        ("periodoInscricaoFim", "ProcessoSeletivo.PeriodoInscricaoObrigatorioSemFaseDeColeta"),
+    ];
+
     private static readonly DateTimeOffset InstanteLido = new(2026, 11, 28, 9, 30, 0, TimeSpan.Zero);
 
     [Fact(DisplayName = "O instante é o que o comando já leu: o relógio não é consultado de novo")]
@@ -114,6 +170,22 @@ public sealed class PrimeiraPublicacaoDoRascunhoTests
         string?[] campos = [.. conferida.Errors.Select(static causa => causa.Field)];
         campos.Should().Contain(campo => campo!.StartsWith("/cronograma/fases/1", StringComparison.Ordinal));
         campos.Should().NotContain(campo => campo!.StartsWith("/cronograma/fases/0", StringComparison.Ordinal));
+    }
+
+    [Fact(DisplayName = "A conferência da primeira publicação não acusa o documento de fase aceita de formulário inexistente quando a fase do formulário foi recusada")]
+    public async Task Conferencia_FaseRecusadaComFormularioCitadoPorDocumentoDeFaseAceita_SaiASemInexistencia()
+    {
+        CenarioDoRascunho cenario = new();
+        cenario.TiposFase.ListarVivasPorCodigosAsync(default!, default).ReturnsForAnyArgs([Fase("INSCRICAO"), Fase("RECURSO")]);
+        cenario.TiposDeDocumento.ListarVivosPorCodigosAsync(default!, default).ReturnsForAnyArgs([CadastrosVivos.TipoDocumento("LAUDO_MEDICO")]);
+
+        Result<ConfiguracaoLida> lida = await cenario.Leitura.LerAsync(
+            JsonNode.Parse(DocumentoComFormularioDeFaseRecusada)!.AsObject(), VersaoConfiguracao.NumeroDaAbertura, CancellationToken.None);
+        lida.IsSuccess.Should().BeTrue(lida.Error?.Message);
+        ProcessoSeletivo processo = ProcessoSeletivo.NascerDoDocumentoDoRascunho(Guid.CreateVersion7(), CenarioDoRascunho.Ceps.Id, lida.Value!.Configuracao);
+        PrimeiraPublicacaoDoRascunho origem = OrigemDoRascunho(lida.Value);
+        Result<ConfiguracaoConferida> conferida = await ConferirAsync(processo, origem, ServicosComAUnidadeDoRascunho(processo));
+        conferida.Errors.Select(static causa => (causa.Field, causa.Error.Code)).Should().Equal(RecusasDaConferencia);
     }
 
     [Fact(DisplayName = "Os motivos escolhidos vêm do documento e a conferência não consulta os gravados para o processo")]
@@ -195,6 +267,12 @@ public sealed class PrimeiraPublicacaoDoRascunhoTests
 
         return await servicos.Conferencia().ConferirAsync(processo, edital, ato.Value!, origem, CancellationToken.None);
     }
+
+    // A conferência reconfere a unidade de cada fase no cadastro vivo: a do rascunho tem id próprio e precisa estar viva para a conferência julgar a configuração.
+    private static ServicosDoCongelamentoDeTeste ServicosComAUnidadeDoRascunho(ProcessoSeletivo processo) =>
+        ServicosDoCongelamentoDeTeste.Para(processo).ComUnidades(
+            ResolvedorDeUnidadeDeTeste.Com(new UnidadeResponsavelSnapshot(
+                CenarioDoRascunho.Ceps.Id, CenarioDoRascunho.Ceps.Codigo, CenarioDoRascunho.Ceps.Sigla, CenarioDoRascunho.Ceps.Nome)));
 
     private static TipoFaseView Fase(string codigo) =>
         new(Guid.CreateVersion7(), codigo, $"Fase {codigo}", null, false, false, null, false, false, false, "NO_EDITAL");

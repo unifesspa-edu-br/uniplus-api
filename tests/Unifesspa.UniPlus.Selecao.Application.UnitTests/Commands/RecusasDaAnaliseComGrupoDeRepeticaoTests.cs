@@ -74,6 +74,34 @@ public sealed class RecusasDaAnaliseComGrupoDeRepeticaoTests
         FotoERgReunidosDeTeste.Montar(cenario.Documento, repete: true, rgComCondicao: false, defeito: defeito,
             situacaoDaFoto: FotoERgReunidosDeTeste.SituacaoDaFoto.ValidaNoFormularioDaFamilia);
 
+    [Fact(DisplayName = "A análise da retificação que acrescenta fase recusada com formulário não acusa o documento de fase publicada de formulário inexistente")]
+    public async Task Analisar_FaseRecusadaComFormularioCitado_DevolveSoARecusaDaFase()
+    {
+        CenarioDasExigenciasNaRetificacao cenario = CenarioComDadoDeMembro();
+        JsonObject enviado = DocumentoComFaseRecusada(cenario);
+
+        Result<AnaliseDaRetificacaoDto> resultado = await cenario.ResultadoDaAnaliseAsync(enviado);
+
+        resultado.Value!.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(
+            ($"/cronograma/fases/{PosicaoDaFaseAcrescentada(enviado)}/tipoFaseCodigo", FaseCronogramaErrorCodes.TipoFaseNaoEncontrado));
+    }
+
+    [Fact(DisplayName = "O envio da retificação que acrescenta fase recusada com formulário não acusa o documento de fase publicada de formulário inexistente")]
+    public async Task Retificar_FaseRecusadaComFormularioCitado_DevolveSoARecusaDaFase()
+    {
+        CenarioDasExigenciasNaRetificacao cenario = CenarioComDadoDeMembro();
+        JsonObject enviado = DocumentoComFaseRecusada(cenario);
+
+        Result resultado = await cenario.RetificarAsync(enviado);
+
+        resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(
+            ($"/cronograma/fases/{PosicaoDaFaseAcrescentada(enviado)}/tipoFaseCodigo", FaseCronogramaErrorCodes.TipoFaseNaoEncontrado));
+    }
+
+    private static JsonObject DocumentoComFaseRecusada(CenarioDasExigenciasNaRetificacao cenario) =>
+        FotoERgReunidosDeTeste.Montar(cenario.Documento, repete: true, somenteFoto: true,
+            situacaoDaFoto: FotoERgReunidosDeTeste.SituacaoDaFoto.NoFormularioDeFaseRecusada);
+
     [Fact(DisplayName = "A análise devolve a recusa do grupo inexistente junto com a da fase da foto")]
     public async Task Analisar_GrupoInexistenteEFotoComFaseInexistente_DevolveAsDuas()
     {
@@ -127,6 +155,8 @@ public sealed class RecusasDaAnaliseComGrupoDeRepeticaoTests
     }
 
     private static int PosicaoDoFormularioAcrescentado(JsonObject enviado) => enviado["formularios"]!.AsArray().Count - 1;
+
+    private static int PosicaoDaFaseAcrescentada(JsonObject enviado) => enviado["cronograma"]!["fases"]!.AsArray().Count - 1;
 
     private static CenarioDasExigenciasNaRetificacao CenarioComDadoDeMembro()
     {
