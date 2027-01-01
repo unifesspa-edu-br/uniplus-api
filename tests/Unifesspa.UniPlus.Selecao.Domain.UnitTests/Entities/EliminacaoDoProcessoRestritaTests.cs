@@ -40,11 +40,60 @@ public sealed class EliminacaoDoProcessoRestritaTests
     }
 
     [Fact]
+    public void PublicarERetificar_ComAvisoDeEliminacaoRestrita_SaoAceitas()
+    {
+        ProcessoSeletivo processo = ProcessoComCota();
+        ContagemDePrazosDeTeste.DeclararConvencao(processo);
+        FormularioDoRecursoDeTeste.Definir(processo, processo.CronogramaFases.Single().Id);
+        Definir(processo, Documento(Exigencia(processo, Modalidade("LB_PPI"))));
+
+        ConferirAvisoDaModalidade(processo);
+        Result<VersaoConfiguracao> publicacao = processo.Publicar(CenarioDoEdital());
+        publicacao.IsSuccess.Should().BeTrue(publicacao.Error?.Message);
+
+        ConferirAvisoDaModalidade(processo);
+        Result<VersaoConfiguracao> retificacao = processo.Retificar(CenarioDoEdital(), publicacao.Value!, "Correção do prazo");
+        retificacao.IsSuccess.Should().BeTrue(retificacao.Error?.Message);
+    }
+
+    [Fact]
     public void Avisos_ExigenciaPedidaTambemNaAmpla_NaoAvisa()
     {
         ProcessoSeletivo processo = ProcessoComCota();
         Definir(processo, Documento(Exigencia(processo, Modalidade("AC"))));
 
+        Avisos(processo).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Avisos_ExigenciaPedidaDeTodosComEliminacao_NaoAvisa()
+    {
+        ProcessoSeletivo processo = ProcessoComCota();
+        Definir(processo, Documento(ExigenciaPedidaDeTodos(processo)));
+
+        ExigenciaUnica(processo, Aplicabilidade.Geral, ConsequenciaDoDescumprimento.EliminaDoProcesso).Condicoes.Should().BeEmpty();
+        Avisos(processo).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Avisos_ExigenciaQueSoRetiraAModalidade_NaoAvisa()
+    {
+        ProcessoSeletivo processo = ProcessoComCota();
+        Definir(processo, Documento(ExigenciaComConsequencia(processo, "RETIRA_A_MODALIDADE", Modalidade("LB_PPI"))));
+
+        DocumentoExigido exigencia = ExigenciaUnica(processo, Aplicabilidade.Condicional, ConsequenciaDoDescumprimento.RetiraAModalidade);
+        exigencia.Condicoes.Should().ContainSingle().Which.Valor.GetString().Should().Be("LB_PPI");
+        Avisos(processo).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Avisos_ExigenciaQueSoRetiraOAcrescimo_NaoAvisa()
+    {
+        ProcessoSeletivo processo = ProcessoComAcrescimo();
+        Definir(processo, Documento(ExigenciaComConsequencia(processo, "RETIRA_O_ACRESCIMO", PeloAcrescimo(true))));
+
+        DocumentoExigido exigencia = ExigenciaUnica(processo, Aplicabilidade.Condicional, ConsequenciaDoDescumprimento.RetiraOAcrescimo);
+        exigencia.Condicoes.Should().ContainSingle().Which.Valor.GetBoolean().Should().BeTrue();
         Avisos(processo).Should().BeEmpty();
     }
 

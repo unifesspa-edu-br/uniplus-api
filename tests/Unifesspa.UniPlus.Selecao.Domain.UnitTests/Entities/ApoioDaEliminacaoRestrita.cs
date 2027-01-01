@@ -52,6 +52,14 @@ internal static class ApoioDaEliminacaoRestrita
     internal static DocumentoExigido Exigencia(ProcessoSeletivo processo, params CondicaoGatilho[] condicoes) =>
         Construir(processo, new IndeferimentoDoDocumento(false, Eliminacao, [BaseLegalResolvidaQualquer()]), condicoes);
 
+    /// <summary>A exigência pedida a todos, com eliminação: alcança todas as modalidades, inclusive a ampla.</summary>
+    internal static DocumentoExigido ExigenciaPedidaDeTodos(ProcessoSeletivo processo) =>
+        Construir(processo, new IndeferimentoDoDocumento(false, Eliminacao, [BaseLegalResolvidaQualquer()]), [], Aplicabilidade.Geral);
+
+    /// <summary>A exigência com a consequência dada no descumprimento.</summary>
+    internal static DocumentoExigido ExigenciaComConsequencia(ProcessoSeletivo processo, string consequencia, params CondicaoGatilho[] condicoes) =>
+        Construir(processo, new IndeferimentoDoDocumento(false, consequencia, [BaseLegalResolvidaQualquer()]), condicoes);
+
     /// <summary>A exigência que só o grupo leva à consequência.</summary>
     internal static DocumentoExigido ItemDoGrupo(ProcessoSeletivo processo, params CondicaoGatilho[] condicoes) =>
         Construir(processo, new IndeferimentoDoDocumento(false, null, []), condicoes);
@@ -70,10 +78,23 @@ internal static class ApoioDaEliminacaoRestrita
     internal static AvisoConformidade[] Avisos(ProcessoSeletivo processo) =>
         [.. AvisosDaEliminacao.Da(processo.Declaracao(), DadosDeModalidadeDeTeste.DoCatalogo)];
 
-    private static DocumentoExigido Construir(ProcessoSeletivo processo, IndeferimentoDoDocumento indeferimento, CondicaoGatilho[] condicoes) =>
+    internal static void ConferirAvisoDaModalidade(ProcessoSeletivo processo) =>
+        Avisos(processo).Should().ContainSingle(aviso => aviso.Codigo == CodigosDeAvisoDeConformidade.EliminacaoRestritaAModalidade);
+
+    internal static DocumentoExigido ExigenciaUnica(ProcessoSeletivo processo, Aplicabilidade aplicabilidade, ConsequenciaDoDescumprimento consequencia)
+    {
+        DocumentoExigido exigencia = processo.DocumentosExigidos.Should().ContainSingle().Subject;
+        exigencia.Aplicabilidade.Should().Be(aplicabilidade);
+        exigencia.ConsequenciaDoDescumprimento.Should().Be(consequencia);
+        return exigencia;
+    }
+
+    private static DocumentoExigido Construir(
+        ProcessoSeletivo processo, IndeferimentoDoDocumento indeferimento, CondicaoGatilho[] condicoes,
+        Aplicabilidade aplicabilidade = Aplicabilidade.Condicional) =>
         new DocumentoExigidoBuilder()
             .ComMomento(new MomentoDaExigencia(processo.CronogramaFases.Single().Id, null, FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Inscricao)))
-            .ComAplicabilidade(new AplicabilidadeDaExigencia(Aplicabilidade.Condicional, condicoes))
+            .ComAplicabilidade(new AplicabilidadeDaExigencia(aplicabilidade, condicoes))
             .ComIndeferimento(indeferimento)
             .ComPrazoDeEmissao(new PrazoDeEmissaoBuilder().SemPrazo().Construir())
             .ComValidade(new ValidadeDoDocumentoBuilder().NaoExige().Construir())
