@@ -30115,6 +30115,23 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.preenchimento_da_convocacao.cadastro_em_analise",
+      "requisitos": [
+        "UNI-REQ-0625"
+      ],
+      "oQueAconteceu": [
+        "O formulário não aceita novo envio enquanto alguém está analisando o seu cadastro\nnesta convocação. O primeiro envio e o envio depois de a análise terminar continuam\naceitos."
+      ],
+      "comoResolver": [
+        "Aguarde a conclusão da análise do seu cadastro e envie o formulário de novo, dentro\ndo prazo. Se precisar de orientação, procure o atendimento do processo seletivo."
+      ],
+      "ondeAparece": [
+        "Lista das convocações da inscrição",
+        "Abertura do formulário de uma convocação",
+        "Envio do formulário de uma convocação"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.preenchimento_da_convocacao.convocacao_nao_encontrada",
       "requisitos": [
         "UNI-REQ-0552"

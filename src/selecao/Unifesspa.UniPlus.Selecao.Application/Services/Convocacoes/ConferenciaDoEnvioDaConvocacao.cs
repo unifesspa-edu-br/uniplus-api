@@ -15,14 +15,14 @@ using Unifesspa.UniPlus.Application.Abstractions.Authentication;
 
 /// <summary>
 /// Confere o envio de um formulário de convocação antes de qualquer gravação. As recusas saem juntas, nesta ordem: o prazo; o
-/// envio já feito por outra convocação; a forma, o endereço e os valores; as de quem envia, dos documentos e dos aceites; os
-/// obrigatórios, os termos e os municípios; a exigência que falta dado para decidir; e o endereço sem confirmação, quando ela é
-/// obrigatória. O Geo fora do ar só responde quando não há outra recusa.
+/// envio já feito por outra convocação; o cadastro em análise; a forma, o endereço e os valores; as de quem envia, dos documentos e
+/// dos aceites; os obrigatórios, os termos e os municípios; a exigência que falta dado para decidir; e o endereço sem confirmação,
+/// quando ela é obrigatória. O Geo fora do ar só responde quando não há outra recusa.
 /// </summary>
 public sealed class ConferenciaDoEnvioDaConvocacao(
     AberturaDoPreenchimentoDaConvocacao abertura, ConferenciaDasRespostasDoEnvio conferencia,
     ArquivosDoFormularioDaConvocacao arquivos, AvaliacaoDoFormularioDaConvocacao avaliacaoDoFormulario,
-    ExigenciaDoEmailConfirmado emailConfirmado)
+    ExigenciaDoEmailConfirmado emailConfirmado, CadastroEmAnaliseNaConvocacao emAnalise)
 {
     internal async Task<Result<EnvioConferidoDaConvocacao>> ConferirAsync(
         FormularioDeUmaConvocacao pedido, RascunhoDaConvocacaoRequest recebido, IUserContext userContext, CancellationToken cancellationToken)
@@ -33,10 +33,21 @@ public sealed class ConferenciaDoEnvioDaConvocacao(
             return Result<EnvioConferidoDaConvocacao>.ValidationFailure(aberto.Errors);
         }
 
+        PreenchimentoAbertoDaConvocacao comAAnalise = await ComAAnaliseAsync(aberto.Value!, cancellationToken).ConfigureAwait(false);
         Result<CorpoDoRascunho> corpo = CorpoDoRascunho.De(recebido.Respostas, recebido.Grupos, recebido.Aceites);
         return corpo.IsFailure
-            ? Interrompido(aberto.Value!, corpo.Errors)
-            : await ConferirRespostasAsync(aberto.Value!, corpo.Value!, cancellationToken).ConfigureAwait(false);
+            ? Interrompido(comAAnalise, corpo.Errors)
+            : await ConferirRespostasAsync(comAAnalise, corpo.Value!, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<PreenchimentoAbertoDaConvocacao> ComAAnaliseAsync(
+        PreenchimentoAbertoDaConvocacao aberto, CancellationToken cancellationToken)
+    {
+        FormularioDeUmaConvocacao pedido = aberto.Pedido;
+        FormularioDaChamada[] enviados = aberto.Preenchimento.EnviadoNestaConvocacao ? [pedido.Pedido] : [];
+        IReadOnlySet<string> fechados = await emAnalise
+            .FechadosAsync(pedido.Inscricao.Id, pedido.Convocacao, enviados, cancellationToken).ConfigureAwait(false);
+        return aberto with { CadastroEmAnalise = fechados.Count > 0 };
     }
 
     // Duas pessoas com o mesmo identificador impedem avaliar o que cada uma respondeu.

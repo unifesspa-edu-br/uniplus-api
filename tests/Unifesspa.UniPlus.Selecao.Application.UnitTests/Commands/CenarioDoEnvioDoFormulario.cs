@@ -95,7 +95,7 @@ internal sealed class CenarioDoEnvioDoFormulario
         ConferenciaDoEnvioDaConvocacao conferencia = new(new AberturaDoPreenchimentoDaConvocacao(Convocacao.Preenchimentos, relogio),
             new ConferenciaDasRespostasDoEnvio(new ConferenciaDoEnderecoDaInscricao(Geo), new ConferenciaDosMunicipiosDaInscricao(Geo)),
             new ArquivosDoFormularioDaConvocacao(enviados, Convocacao.Preenchimentos, _correcoes, relogio), Convocacao.Avaliacao(),
-            new ExigenciaDoEmailConfirmado(Confirmacoes, Options.Create(OpcoesDaConfirmacao)));
+            new ExigenciaDoEmailConfirmado(Confirmacoes, Options.Create(OpcoesDaConfirmacao)), new CadastroEmAnaliseNaConvocacao(Avaliacoes));
         return new(conferencia, Convocacao.Inscricoes, Avaliacoes,
             new RegistroDoEnvioDaConvocacao(Convocacao.Preenchimentos, Vinculo, HistoricoDosDocumentos, Comprovantes));
     }

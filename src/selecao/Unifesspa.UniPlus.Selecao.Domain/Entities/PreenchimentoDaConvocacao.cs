@@ -4,6 +4,7 @@ using System.Text.Json;
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -30,7 +31,12 @@ public sealed class PreenchimentoDaConvocacao
         Conteudo = conteudo;
         _enviadoEmAlgumaConvocacao = situacoes.Any(s => s.EnvioDe(formularioCodigo));
         _enviadoEmOutraConvocacao = FormularioEnviadoEmOutraConvocacao.RecusaDoEnvio(convocacao.Id, formularioCodigo, situacoes);
+        EnviadoNestaConvocacao = situacoes.Any(s => s.ConvocacaoId == convocacao.Id && s.FormularioCodigo == formularioCodigo
+            && s.Situacao == SituacaoDoPreenchimento.Enviado);
     }
+
+    /// <summary>Se esta convocação já enviou o formulário: o que se tentar enviar agora é um novo envio.</summary>
+    public bool EnviadoNestaConvocacao { get; }
 
     public Guid InscricaoId => _inscricao.Id;
 
@@ -88,9 +94,14 @@ public sealed class PreenchimentoDaConvocacao
     {
         ArgumentNullException.ThrowIfNull(momento);
 
-        return enviadoEmOutraConvocacao is { } recusa
-            ? [.. momento.RecusasDoPrazo(), new FieldError(null, recusa)] : [.. momento.RecusasDoPrazo()];
+        DomainError?[] recusas = [enviadoEmOutraConvocacao, momento.CadastroEmAnalise ? NovoEnvioDuranteAAnalise() : null];
+        return [.. momento.RecusasDoPrazo(), .. recusas.OfType<DomainError>().Select(static recusa => new FieldError(null, recusa))];
     }
+
+    // A mensagem chega à própria pessoa e não diz quem está com o cadastro.
+    private static DomainError NovoEnvioDuranteAAnalise() => new(
+        PreenchimentoDaConvocacaoErrorCodes.CadastroEmAnalise,
+        "Seu cadastro está em análise. Não é possível enviar o formulário de novo neste momento.");
 
     /// <summary>
     /// Guarda as respostas sem enviar. A resposta ausente fica como estava, a nula é retirada, o grupo recebido substitui a

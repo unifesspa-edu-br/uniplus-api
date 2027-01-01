@@ -53,7 +53,11 @@ public sealed class AberturaDoPreenchimentoDaConvocacao(IPreenchimentoDaConvocac
 public sealed record PreenchimentoAbertoDaConvocacao(
     FormularioDeUmaConvocacao Pedido, ContextoDaVersaoFixada Contexto, EnvioDasRespostas Envio, PreenchimentoDaConvocacao Preenchimento)
 {
-    public MomentoDoPreenchimento Momento => new(Pedido.Pedido.Prazo, Envio.Instante, Envio.Fuso);
+    /// <summary>Se o formulário não aceita novo envio porque o cadastro está em análise; só o envio o pergunta.</summary>
+    public bool CadastroEmAnalise { get; init; }
+
+    public MomentoDoPreenchimento Momento =>
+        new(Pedido.Pedido.Prazo, Envio.Instante, Envio.Fuso) { CadastroEmAnalise = CadastroEmAnalise };
 
     /// <summary>O corpo com o número da CIN do titular, como o rascunho e o envio o conferem e gravam.</summary>
     public CorpoDoRascunho ComONumeroDaCinDoTitular(CorpoDoRascunho corpo)

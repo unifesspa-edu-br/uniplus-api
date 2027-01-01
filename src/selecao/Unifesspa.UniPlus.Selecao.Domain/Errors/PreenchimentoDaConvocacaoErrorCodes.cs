@@ -10,4 +10,5 @@ public static class PreenchimentoDaConvocacaoErrorCodes
     public const string ExigenciaSemDecisao = "PreenchimentoDaConvocacao.ExigenciaSemDecisao";
     public const string VinculoNaoVerificado = "PreenchimentoDaConvocacao.VinculoNaoVerificado";
     public const string EmailNaoConfirmado = "PreenchimentoDaConvocacao.EmailNaoConfirmado";
+    public const string CadastroEmAnalise = "PreenchimentoDaConvocacao.CadastroEmAnalise";
 }
