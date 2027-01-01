@@ -14,6 +14,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
+using static EditalComDocumentoPorPessoaDeTeste;
 using static FormularioDoEnvioDeTeste;
 using static SubmeterDeTeste;
 
@@ -34,6 +35,23 @@ public sealed class SubmeterInscricaoSequenciaDasRecusasTests
         ("NATURALIDADE_MUNICIPIO", ConferenciaEnderecoGeoErrorCodes.MunicipioNaoEncontrado),
     ];
 
+    private static readonly (string?, string, string)[] AntesDosDocumentos =
+    [
+        ("CAMPO_DESCONHECIDO", InscricaoErrorCodes.DadoForaDoFormulario, "Este campo não pertence ao formulário desta inscrição."),
+        ("ENDERECO_RESIDENCIAL.logradouro", InscricaoErrorCodes.EnderecoLogradouroObrigatorio, "Informe o logradouro (rua, avenida ou similar) do seu endereço."),
+        ("ENDERECO_RESIDENCIAL.bairro", InscricaoErrorCodes.EnderecoBairroObrigatorio, "Informe o bairro do seu endereço."),
+        ("ENDERECO_RESIDENCIAL", InscricaoErrorCodes.EnderecoCepNaoConfirmado, "O CEP informado não corresponde a uma rua cadastrada nos Correios. Confira o número; se o seu endereço usa o CEP geral da cidade ou do bairro, confirme no formulário."),
+        ("APELIDO", InscricaoErrorCodes.ValorForaDoTipo, "A resposta não tem o tipo que o campo pede."),
+        ("CPF", InscricaoErrorCodes.CpfDiferenteDoDono, "O CPF informado tem de ser o do titular da conta."),
+    ];
+
+    private static readonly (string?, string, string)[] DepoisDosDocumentos =
+    [
+        ("ESCOLA", InscricaoErrorCodes.ItemObrigatorioAusente, "O item 'ESCOLA' é obrigatório e está sem resposta."),
+        ("INSCRICAO:TERMO_VERACIDADE", InscricaoErrorCodes.TermoNaoAceito, "O termo «Termo de veracidade» é obrigatório e não foi aceito."),
+        ("NATURALIDADE_MUNICIPIO", ConferenciaEnderecoGeoErrorCodes.MunicipioNaoEncontrado, "Município inexistente (dublê de teste)."),
+    ];
+
     [Fact(DisplayName = "Endereço, valores, documento, itens obrigatórios, termo e município recusados saem juntos, nesta ordem")]
     public async Task Handle_RecusasDeVariasOrigens_SaemJuntasNaOrdem()
     {
@@ -46,6 +64,24 @@ public sealed class SubmeterInscricaoSequenciaDasRecusasTests
         // O campo do documento leva o identificador da exigência, que muda a cada execução.
         resultado.Errors.Select(static e => (e.Field!.Split('.')[0] == "documentos" ? "documentos" : e.Field!, e.Error.Code))
             .Should().Equal(RecusasNaOrdem);
+    }
+
+    [Fact(DisplayName = "A falta da residência e a de cada pessoa da família saem juntas das demais recusas, nesta ordem")]
+    public async Task Handle_FaltasDaFamilia_SaemJuntasDasDemaisNaOrdem()
+    {
+        (CenarioDoEnvioDeTeste cenario, EditalComDocumentoPorPessoaDeTeste edital) = NaInscricao(ItemEscolaObrigatorio());
+
+        Result<ReciboDaInscricaoDto> resultado = await cenario.SubmeterAsync(
+            PedidoComVariosProblemas(cenario) with { Grupos = Pessoas() }, geo: GeoQueConhece().ComCep("99999000", Belem, "PA", "faixa-cidade"));
+
+        Sequencia(resultado.Errors).Should().Equal(
+        [
+            .. AntesDosDocumentos,
+            edital.FaltaDaResidencia,
+            edital.FaltaDe(Marina),
+            edital.FaltaDe(Otavio),
+            .. DepoisDosDocumentos,
+        ]);
     }
 
     private static InscricaoRequest PedidoComVariosProblemas(CenarioDoEnvioDeTeste cenario)

@@ -24,6 +24,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
+using static EditalComDocumentoPorPessoaDeTeste;
 using static FormularioDoEnvioDeTeste;
 using static SubmeterDeTeste;
 
@@ -93,6 +94,61 @@ public sealed class SubmeterInscricaoDocumentosTests
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
         arquivo.Situacao.Should().Be(SituacaoDoArquivoDoCandidato.Verificado);
         await documentos.DidNotReceive().RemoverArquivoAsync(arquivo, Arg.Any<CancellationToken>());
+    }
+
+    [Fact(DisplayName = "Com a residência e o RG de Marina, o envio recusa por Otávio, no campo dele")]
+    public async Task Handle_FaltaODocumentoDeUmaPessoa_RecusaPorEla()
+    {
+        (CenarioDoEnvioDeTeste cenario, EditalComDocumentoPorPessoaDeTeste edital) = NaInscricao();
+        Anexar(cenario, (edital.Residencia, null, true), (edital.Rg, Marina, true));
+
+        Result<ReciboDaInscricaoDto> resultado = await cenario.SubmeterAsync(cenario.Pedido with { Grupos = Pessoas() });
+
+        Sequencia(resultado.Errors).Should().Equal(edital.FaltaDe(Otavio));
+    }
+
+    [Fact(DisplayName = "Com a residência, o RG de Marina e a CNH de Otávio, o envio é aceito")]
+    public async Task Handle_DocumentoDeCadaPessoa_Aceita()
+    {
+        (CenarioDoEnvioDeTeste cenario, EditalComDocumentoPorPessoaDeTeste edital) = NaInscricao();
+        Anexar(cenario, (edital.Residencia, null, true), (edital.Rg, Marina, true), (edital.Cnh, Otavio, true));
+
+        Result<ReciboDaInscricaoDto> resultado = await cenario.SubmeterAsync(cenario.Pedido with { Grupos = Pessoas() });
+
+        resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
+    }
+
+    [Fact(DisplayName = "Só com a residência, o envio recusa por Marina e por Otávio")]
+    public async Task Handle_SoODocumentoComum_RecusaPorCadaPessoa()
+    {
+        (CenarioDoEnvioDeTeste cenario, EditalComDocumentoPorPessoaDeTeste edital) = NaInscricao();
+        Anexar(cenario, (edital.Residencia, null, true));
+
+        Result<ReciboDaInscricaoDto> resultado = await cenario.SubmeterAsync(cenario.Pedido with { Grupos = Pessoas() });
+
+        Sequencia(resultado.Errors).Should().Equal(edital.FaltaDe(Marina), edital.FaltaDe(Otavio));
+    }
+
+    [Fact(DisplayName = "Com a CNH de Otávio ainda em verificação, o envio pede para esperar, no campo dele")]
+    public async Task Handle_DocumentoDaPessoaEmVerificacao_PedeEspera()
+    {
+        (CenarioDoEnvioDeTeste cenario, EditalComDocumentoPorPessoaDeTeste edital) = NaInscricao();
+        Anexar(cenario, (edital.Residencia, null, true), (edital.Rg, Marina, true), (edital.Cnh, Otavio, false));
+
+        Result<ReciboDaInscricaoDto> resultado = await cenario.SubmeterAsync(cenario.Pedido with { Grupos = Pessoas() });
+
+        Sequencia(resultado.Errors).Should().Equal(($"documentos.{edital.Rg.Id}.{Otavio}", InscricaoErrorCodes.DocumentoObrigatorioEmVerificacao,
+            "Aguarde a verificação completa dos documentos obrigatórios para enviar a inscrição."));
+    }
+
+    // Os arquivos que o repositório devolve para a inscrição, cada um na apresentação da exigência e da pessoa.
+    private static void Anexar(CenarioDoEnvioDeTeste cenario, params (DocumentoExigido Documento, string? Pessoa, bool Verificado)[] anexos)
+    {
+        List<ApresentacaoDeDocumento> apresentacoes = [.. anexos.Select(a => ApresentacaoDeDocumento.Criar(
+            cenario.Inscricao.Id, Guid.NewGuid(), a.Documento, a.Pessoa is null ? null : Grupo, a.Pessoa).Value!)];
+        cenario.Documentos.ListarApresentacoesDaInscricaoAsync(cenario.Inscricao.Id, Arg.Any<CancellationToken>()).Returns(apresentacoes);
+        cenario.Documentos.ListarArquivosDaInscricaoAsync(cenario.Inscricao.Id, Arg.Any<CancellationToken>())
+            .Returns([.. anexos.Zip(apresentacoes, (a, apresentacao) => Confirmado(cenario.Inscricao, apresentacao, a.Documento, a.Verificado))]);
     }
 
     private (IReadOnlyList<DocumentoExigido>, IReadOnlyList<RegraDeComprovacao>) Exigencias(ProcessoSeletivo processo)

@@ -70,10 +70,10 @@ internal sealed class CenarioDoEnvioDoFormulario
         Convocacao.Processos, Convocacao.Acesso(), Envio(), Convocacao.Usuario, Convocacao.UnidadeDeTrabalho, CancellationToken.None);
 
     /// <summary>Um arquivo da convocação para a exigência, verificado ou ainda à espera da verificação.</summary>
-    internal ArquivoDaApresentacao Anexar(DocumentoExigido exigencia, bool verificado = true)
+    internal ArquivoDaApresentacao Anexar(DocumentoExigido exigencia, bool verificado = true, (string Grupo, string Pessoa)? daPessoa = null)
     {
         RelogioFixo relogio = new(Convocacao.Agora);
-        ApresentacaoDeDocumento documento = ApresentacaoDeDocumento.Criar(Convocacao.InscricaoId, Preenchimento, exigencia, null, null).Value!;
+        ApresentacaoDeDocumento documento = ApresentacaoDeDocumento.Criar(Convocacao.InscricaoId, Preenchimento, exigencia, daPessoa?.Grupo, daPessoa?.Pessoa).Value!;
         ArquivoDaApresentacao arquivo = ArquivoDaApresentacao.IniciarPendente(DocumentoDoArquivo.DoPreenchimento(documento.Id),
             Convocacao.InscricaoId, exigencia, "application/pdf", 2048, relogio, PrazosDoArquivoEnviado.Envio).Value!;
         arquivo.Confirmar("\"etag-do-put\"", relogio);
