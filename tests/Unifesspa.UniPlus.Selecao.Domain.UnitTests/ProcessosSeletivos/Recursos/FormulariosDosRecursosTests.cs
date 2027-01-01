@@ -6,6 +6,7 @@ using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
@@ -46,6 +47,20 @@ public sealed class FormulariosDosRecursosTests
     {
         ConfiguracaoDeclarada configuracao = ApoioDosFormulariosDosRecursos.Configuracao("RECURSO", null, false);
         Codigos(ComParteRecusada(configuracao, "formularios")).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Causas_RecursoCitaFormularioDeFaseRecusada_NaoAfirmaInexistencia()
+    {
+        ConfiguracaoDeclarada configuracao = ApoioDosFormulariosDosRecursos.Configuracao("RECURSO", null, false);
+        Codigos(ComFaseRecusada(configuracao, "RECURSO")).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Causas_RecursoCitaFormularioNuncaEnviado_ComFaseRecusada_SoiAInexistencia()
+    {
+        ConfiguracaoDeclarada configuracao = ApoioDosFormulariosDosRecursos.Configuracao("FORMULARIO_NUNCA_ENVIADO", null, false);
+        Codigos(ComFaseRecusada(configuracao)).Should().Equal(FormularioDoRecursoErrorCodes.Inexistente);
     }
 
     [Fact]
@@ -112,6 +127,14 @@ public sealed class FormulariosDosRecursosTests
     }
 
     [Fact]
+    public void Painel_FormularioDeFaseRecusadaDoRecurso_FicaPendente()
+    {
+        ConfiguracaoDeclarada configuracao = ApoioDosFormulariosDosRecursos.Configuracao("RECURSO", null, false);
+        ChecklistDeConformidade.AvaliarConformidade(ComFaseRecusada(configuracao, "RECURSO"), CadastrosDeTeste.Padrao)
+            .Single(static item => item.Codigo == "cronograma_formulario_do_recurso").Ok.Should().BeFalse();
+    }
+
+    [Fact]
     public void Codigos_RecursoDaFaseEDaEtapa_SemCitarORecursoSemFormulario()
     {
         FaseCronograma[] fases =
@@ -135,6 +158,17 @@ public sealed class FormulariosDosRecursosTests
         OrigemNoDocumento origem = OrigemNoDocumento.SoComPartesRecusadas([new ParteRecusada(caminho, null, 0, erro)]);
         return configuracao.ComOrigemDoDocumento(origem);
     }
+
+    private static readonly ParteRecusada FaseRecusadaNoDocumento = new("fases", "resultado", 1,
+        new FieldError("/cronograma/fases/1/tipoFaseCodigo",
+            new DomainError(FaseCronogramaErrorCodes.TipoFaseNaoEncontrado, "O tipo de fase citado pela fase não existe no catálogo ou foi removido.")));
+
+    private static ConfiguracaoDeclarada ComFaseRecusada(ConfiguracaoDeclarada configuracao, params string[] formulariosNaoAdotados) =>
+        configuracao.ComOrigemDoDocumento(OrigemNoDocumento.Reunir(
+        [
+            OrigemNoDocumento.SoComPartesRecusadas([FaseRecusadaNoDocumento]),
+            OrigemNoDocumento.DasPartesNaoAdotadas([], formulariosNaoAdotados),
+        ]));
 
     private static string[] Codigos(ConfiguracaoDeclarada configuracao) =>
         [.. FormulariosDosRecursos.Causas(configuracao, CronogramaDoProcesso.Do(configuracao.Cronograma.CronogramaFases, configuracao.Origem))
