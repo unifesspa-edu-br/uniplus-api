@@ -5,6 +5,7 @@ using NSubstitute;
 using Unifesspa.UniPlus.Application.Abstractions.Authentication;
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Authorization.Abstractions;
+using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Configuracao.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Publicacoes.Contracts;
@@ -12,6 +13,7 @@ using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos;
+using Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos.Retificacao;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Services.DocumentoDaConfiguracao;
@@ -311,6 +313,17 @@ internal sealed class ServicosDoCongelamentoDeTeste
     public IAssinanteReader CadastroDeAssinantes { get; } = Substitute.For<IAssinanteReader>();
 
     public LeituraDosAssinantesDaConfiguracao Assinantes() => new(CadastroDeAssinantes, Substitute.For<Unifesspa.UniPlus.Governance.Contracts.IUnidadeReader>());
+
+    /// <summary>A leitura de assinantes da análise, com acesso permitido e cadastro vazio, para os cenários que não descrevem assinantes.</summary>
+    public AssinantesDasFasesNaAnalise AssinantesDasFasesNaAnalise()
+    {
+        CadastroDeAssinantes.ListarPorCodigosAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>())
+            .Returns(Array.Empty<AssinanteView>());
+        IVerificadorDeAcesso verificador = Substitute.For<IVerificadorDeAcesso>();
+        verificador.AvaliarAsync(default!, default!, default).ReturnsForAnyArgs(new DecisaoPermitida(null!, null!, null!));
+        return new(Assinantes(), Substitute.For<Unifesspa.UniPlus.Governance.Contracts.IUnidadeReader>(),
+            new RegistroDaLeituraDosAssinantes(verificador));
+    }
 
     public LeituraDoContextoDeContagemDePrazos Contextos() => new(Calendario, Fuso);
 

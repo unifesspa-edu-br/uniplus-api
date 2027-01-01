@@ -81,7 +81,7 @@ public sealed class DeclaracoesAusentesNaRetificacaoTests
         IVerificadorDeAcesso verificador = Substitute.For<IVerificadorDeAcesso>();
         verificador.ExigirAsync(default!, default, default).ReturnsForAnyArgs(ResultadoDoAcesso.Permitido);
         ConferenciaDaAnaliseDaRetificacao conferencia = new(servicos.Comparacao, servicos.LeituraDoInstante(), servicos.AtoEDocumento(),
-            servicos.Repositorio, servicos.Aplicacao(), servicos.Conferencia());
+            servicos.Repositorio, servicos.Aplicacao(), servicos.Conferencia(), servicos.AssinantesDasFasesNaAnalise());
         return new(servicos.Repositorio, verificador, servicos.UnitOfWork, servicos.LeituraDoPedido(ServicosDoCongelamentoDeTeste.EsquemaVazio()), servicos.LeituraDaBase(), conferencia);
     }
 

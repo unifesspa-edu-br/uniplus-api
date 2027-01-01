@@ -174,7 +174,7 @@ internal sealed class CenarioDasExigenciasNaRetificacao
 
     private AnaliseDaRetificacao Analise(IVerificadorDeAcesso acesso)
     {
-        ConferenciaDaAnaliseDaRetificacao conferencia = new(Servicos.Comparacao, Servicos.LeituraDoInstante(), Servicos.AtoEDocumento(), Servicos.Repositorio, Servicos.Aplicacao(), Servicos.Conferencia());
+        ConferenciaDaAnaliseDaRetificacao conferencia = new(Servicos.Comparacao, Servicos.LeituraDoInstante(), Servicos.AtoEDocumento(), Servicos.Repositorio, Servicos.Aplicacao(), Servicos.Conferencia(), Servicos.AssinantesDasFasesNaAnalise());
         return new(Servicos.Repositorio, acesso, Servicos.UnitOfWork, Servicos.LeituraDoPedido(_esquema), Servicos.LeituraDaBase(), conferencia);
     }
 
