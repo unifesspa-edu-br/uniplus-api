@@ -282,7 +282,7 @@ docker compose down
 docker compose down -v
 
 # Rebuild da API UniPlus (monólito) após alteração de código
-docker compose up -d --build uniplus-api
+docker compose up -d --build uniplus-api consulta-de-conta
 
 # Build da solution
 dotnet build UniPlus.slnx

@@ -179,7 +179,7 @@ mesma porta:
 ```bash
 docker compose -f docker/docker-compose.yml -f docker/docker-compose.override.yml \
   up -d postgres redis kafka minio apicurio keycloak \
-        uniplus-api geo-api portal-api traefik
+        uniplus-api consulta-de-conta geo-api portal-api traefik
 # em uniplus-web:
 npx nx serve selecao        # → :4200, apiUrl=http://localhost:5000
 ```
