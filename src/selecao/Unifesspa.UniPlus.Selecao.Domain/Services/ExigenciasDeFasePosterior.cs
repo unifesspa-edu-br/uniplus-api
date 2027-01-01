@@ -56,11 +56,11 @@ public static class ExigenciasDeFasePosterior
 
         return Bloqueadas(regras, (documento, grupoRepetido) =>
         {
-            if (grupoRepetido is null) return ParaTodas(AguardaDadoPosterior(documento, formulario.Dados, deFasePosterior, exigenciasSemVinculo));
+            bool Aguarda(IReadOnlyDictionary<string, DadoResolvido> dados) => AguardaDadoPosterior(documento, dados, deFasePosterior, exigenciasSemVinculo);
+            if (grupoRepetido is null) return ParaTodas(Aguarda(formulario.Dados));
             IReadOnlyList<OcorrenciaDoGrupo> membros = ocorrencias.GetValueOrDefault(grupoRepetido, []);
-            return membros.Count == 0
-                ? ParaTodas(deFasePosterior.Grupo(grupoRepetido))
-                : ParaTodas(membros.Any(membro => AguardaDadoPosterior(documento, membro.ComOsDadosDaPessoa(formulario.Dados), deFasePosterior, exigenciasSemVinculo)));
+            return membros.Count == 0 ? ParaTodas(deFasePosterior.Grupo(grupoRepetido))
+                : [.. membros.Where(m => Aguarda(m.ComOsDadosDaPessoa(formulario.Dados))).Select(static m => m.OcorrenciaId)];
         });
     }
 

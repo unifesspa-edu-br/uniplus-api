@@ -32,9 +32,11 @@ public sealed class ExigenciaDeFasePosteriorNaEtapaTests
     private const string Parentesco = "PARENTESCO";
     private const string Habilitacao = "HABILITACAO";
     private const string Matricula = "MATRICULA";
+    private const string DadoDoFamiliar = "SITUACAO_DO_FAMILIAR";
 
     private static readonly EtapaProcesso Etapa = BancasDaChamadaDeTeste.Etapa(1, null);
     private static readonly RegraDeComprovacao ParaTodos = Exigir(Etapa.Id, ClassificacaoDeProtecao.Pessoal);
+    private static readonly (string Dado, string Fase)[] CatalogoDosDoisDados = [(Dado, Matricula), (DadoDoFamiliar, Matricula)];
 
     [Fact(DisplayName = "A exigência que depende de fase posterior não pede decisão nem conta para o resultado")]
     public void DadoDeFasePosterior_NaoPedeDecisaoNemContaParaOResultado()
@@ -156,6 +158,126 @@ public sealed class ExigenciaDeFasePosteriorNaEtapaTests
         Analise(apurados).ADecidir.Should().BeEmpty();
     }
 
+    [Fact(DisplayName = "A espera vale só para a pessoa sem resposta: quem não tem a condição não é exigido e quem tem fica pendente")]
+    public void EsperaValeSoParaQuemNaoTemResposta()
+    {
+        RegraDeComprovacao porMembro = PorMembro(Familia, Etapa.Id, ClassificacaoDeProtecao.Pessoal, (Dado, "ATIVO"));
+        AvaliacaoFormulario formulario = FormularioDaFamilia(Pessoa("ana"), Pessoa("bruno", (Dado, "INATIVO")), Pessoa("carla", (Dado, "ATIVO")));
+
+        DocumentosDaEtapa apurados = Apurar([porMembro], Matricula, formulario);
+
+        Situacao(apurados, porMembro, "ana").Should().Be(SituacaoDoDocumento.DependeDeFasePosterior);
+        Situacao(apurados, porMembro, "carla").Should().Be(SituacaoDoDocumento.Pendente);
+        apurados.Documentos.Should().NotContain(documento => documento.OcorrenciaId == "bruno");
+        ItensDaAnalise analise = Analise(apurados);
+        ItemDaAnalise item = analise.ADecidir.Should().ContainSingle().Which;
+        item.OcorrenciaId.Should().Be("carla");
+        CalculoDoResultadoDasExigencias.Calcular(analise, [new(item.ItemId, "NAO_ACEITO", null, null, null, null, null)])
+            .Should().Be(ResultadoDasExigencias.ComExigenciaNaoAtendida);
+    }
+
+    [Fact(DisplayName = "O arquivo da pessoa à espera põe a falta dela na decisão; o de quem não é exigida não entra")]
+    public void ArquivoDaPessoaSemRespostaEntraNaDecisao()
+    {
+        RegraDeComprovacao porMembro = PorMembro(Familia, Etapa.Id, ClassificacaoDeProtecao.Pessoal, (Dado, "ATIVO"));
+        AvaliacaoFormulario formulario = FormularioDaFamilia(Pessoa("ana"), Pessoa("bruno", (Dado, "INATIVO")), Pessoa("carla", (Dado, "ATIVO")));
+        IReadOnlyDictionary<Guid, IReadOnlyList<ApresentacaoDocumento>> daAna = Arquivo(porMembro, "ana");
+        IReadOnlyDictionary<Guid, IReadOnlyList<ApresentacaoDocumento>> doBruno = Arquivo(porMembro, "bruno");
+
+        ItensDaAnalise comArquivoDaAna = Analise(Apurar([porMembro], Matricula, formulario, daAna), daAna);
+        comArquivoDaAna.ADecidir.Select(item => item.OcorrenciaId).Should().BeEquivalentTo(["ana", "carla"]);
+        ItensDaAnalise comArquivoDeBruno = Analise(Apurar([porMembro], Matricula, formulario, doBruno), doBruno);
+        comArquivoDeBruno.ADecidir.Select(item => item.OcorrenciaId).Should().Equal("carla");
+    }
+
+    [Fact(DisplayName = "Com a resposta de cada pessoa, ninguém fica à espera da fase posterior")]
+    public void TodasComResposta_NinguemFicaAEspera()
+    {
+        RegraDeComprovacao porMembro = PorMembro(Familia, Etapa.Id, ClassificacaoDeProtecao.Pessoal, (Dado, "ATIVO"));
+        AvaliacaoFormulario formulario = FormularioDaFamilia(Pessoa("ana", (Dado, "ATIVO")), Pessoa("bruno", (Dado, "INATIVO")), Pessoa("carla", (Dado, "ATIVO")));
+
+        DocumentosDaEtapa apurados = Apurar([porMembro], Matricula, formulario);
+
+        apurados.Documentos.Should().NotContain(documento => documento.Situacao == SituacaoDoDocumento.DependeDeFasePosterior);
+        Analise(apurados).ADecidir.Select(item => item.OcorrenciaId).Should().BeEquivalentTo(["ana", "carla"]);
+    }
+
+    [Fact(DisplayName = "O familiar que atende à condição e apresenta o arquivo fica satisfeito")]
+    public void FamiliarComRespostaEArquivo_FicaSatisfeito()
+    {
+        RegraDeComprovacao porMembro = PorMembro(Familia, Etapa.Id, ClassificacaoDeProtecao.Pessoal, (Dado, "ATIVO"));
+        AvaliacaoFormulario formulario = FormularioDaFamilia(Pessoa("carla", (Dado, "ATIVO")));
+        IReadOnlyDictionary<Guid, IReadOnlyList<ApresentacaoDocumento>> daCarla = Arquivo(porMembro, "carla");
+
+        DocumentosDaEtapa apurados = Apurar([porMembro], Matricula, formulario, daCarla);
+
+        Situacao(apurados, porMembro, "carla").Should().Be(SituacaoDoDocumento.Satisfeita);
+        Analise(apurados, daCarla).ADecidir.Select(item => item.OcorrenciaId).Should().Equal("carla");
+    }
+
+    [Fact(DisplayName = "Na regra E, com a condição da candidata falsa, ninguém é exigido")]
+    public void RegraE_CandidataFalsa_NinguemEExigido()
+    {
+        RegraDeComprovacao regra = RegraE();
+        DocumentosDaEtapa apurados = Apurar([regra], CatalogoDosDoisDados, FormularioDaFamilia(false, ("sem", null), ("nao", false), ("sim", true)));
+
+        apurados.Documentos.Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "Na regra E, com a condição da candidata verdadeira, decide a condição de cada familiar")]
+    public void RegraE_CandidataVerdadeira_DecideACadaFamiliar()
+    {
+        RegraDeComprovacao regra = RegraE();
+        DocumentosDaEtapa apurados = Apurar([regra], CatalogoDosDoisDados, FormularioDaFamilia(true, ("sem", null), ("nao", false), ("sim", true)));
+
+        Situacao(apurados, regra, "sem").Should().Be(SituacaoDoDocumento.DependeDeFasePosterior);
+        Situacao(apurados, regra, "sim").Should().Be(SituacaoDoDocumento.Pendente);
+        apurados.Documentos.Should().NotContain(documento => documento.OcorrenciaId == "nao");
+    }
+
+    [Fact(DisplayName = "Na regra E, com a condição da candidata ausente e de fase posterior, o familiar sem a resposta esperada fica à espera")]
+    public void RegraE_CandidataAusente_EsperaQuemNaoTemAResposta()
+    {
+        RegraDeComprovacao regra = RegraE();
+        DocumentosDaEtapa apurados = Apurar([regra], CatalogoDosDoisDados, FormularioDaFamilia(null, ("sem", null), ("nao", false), ("sim", true)));
+
+        Situacao(apurados, regra, "sem").Should().Be(SituacaoDoDocumento.DependeDeFasePosterior);
+        Situacao(apurados, regra, "sim").Should().Be(SituacaoDoDocumento.DependeDeFasePosterior);
+        apurados.Documentos.Should().NotContain(documento => documento.OcorrenciaId == "nao");
+    }
+
+    [Fact(DisplayName = "Na regra OU, com a condição da candidata falsa, decide a condição de cada familiar")]
+    public void RegraOu_CandidataFalsa_DecideACadaFamiliar()
+    {
+        RegraDeComprovacao regra = RegraOu();
+        DocumentosDaEtapa apurados = Apurar([regra], CatalogoDosDoisDados, FormularioDaFamilia(false, ("sem", null), ("nao", false), ("sim", true)));
+
+        Situacao(apurados, regra, "sem").Should().Be(SituacaoDoDocumento.DependeDeFasePosterior);
+        Situacao(apurados, regra, "sim").Should().Be(SituacaoDoDocumento.Pendente);
+        apurados.Documentos.Should().NotContain(documento => documento.OcorrenciaId == "nao");
+    }
+
+    [Fact(DisplayName = "Na regra OU, com a condição da candidata verdadeira, todas as pessoas são exigidas")]
+    public void RegraOu_CandidataVerdadeira_TodasExigidas()
+    {
+        RegraDeComprovacao regra = RegraOu();
+        DocumentosDaEtapa apurados = Apurar([regra], CatalogoDosDoisDados, FormularioDaFamilia(true, ("sem", null), ("nao", false), ("sim", true)));
+
+        apurados.Documentos.Should().NotContain(documento => documento.Situacao == SituacaoDoDocumento.DependeDeFasePosterior);
+        Analise(apurados).ADecidir.Select(item => item.OcorrenciaId).Should().BeEquivalentTo(["sem", "nao", "sim"]);
+    }
+
+    [Fact(DisplayName = "Na regra OU, com a condição da candidata ausente e de fase posterior, só a resposta que exige já decide")]
+    public void RegraOu_CandidataAusente_SoARespostaQueExigeJaDecide()
+    {
+        RegraDeComprovacao regra = RegraOu();
+        DocumentosDaEtapa apurados = Apurar([regra], CatalogoDosDoisDados, FormularioDaFamilia(null, ("sem", null), ("nao", false), ("sim", true)));
+
+        Situacao(apurados, regra, "sim").Should().Be(SituacaoDoDocumento.Pendente);
+        Situacao(apurados, regra, "sem").Should().Be(SituacaoDoDocumento.DependeDeFasePosterior);
+        Situacao(apurados, regra, "nao").Should().Be(SituacaoDoDocumento.DependeDeFasePosterior);
+    }
+
     private static RegraDeComprovacao ExigenciaComVinculo(string? grupo)
     {
         DocumentoExigido documento = DocumentoExigidoDeTeste.Novo().NaEtapa(Etapa.Id).Condicional([
@@ -178,27 +300,75 @@ public sealed class ExigenciaDeFasePosteriorNaEtapaTests
             .ApurarComDocumentos(formulario, new Dictionary<Guid, IReadOnlyList<ApresentacaoDocumento>>(), semVinculo).Value!;
     }
 
+    private static AvaliacaoOcorrencia Pessoa(string identificacao, params (string Dado, string Valor)[] dados) =>
+        new(identificacao, [], Resolvidos(dados), EstadoDado.Resolvido);
+
+    private static AvaliacaoFormulario FormularioDaFamilia(params AvaliacaoOcorrencia[] pessoas) => new(Resolvidos(), [], [],
+        [new AvaliacaoGrupo(Familia, "PAGINA", Ternario.Verdadeiro, Ternario.Falso, EstadoDado.Resolvido, true, true, pessoas)], []);
+
+    private static AvaliacaoFormulario FormularioDaFamilia(bool? daCandidata, params (string Pessoa, bool? DoFamiliar)[] membros) => new(
+        daCandidata is null ? Resolvidos() : new Dictionary<string, DadoResolvido>(StringComparer.Ordinal) { [Dado] = ResolvidoDe(daCandidata.Value) }, [], [],
+        [new AvaliacaoGrupo(Familia, "PAGINA", Ternario.Verdadeiro, Ternario.Falso, EstadoDado.Resolvido, true, true,
+            [.. membros.Select(membro => new AvaliacaoOcorrencia(membro.Pessoa, [], DadosDoMembro(membro.DoFamiliar), EstadoDado.Resolvido))])], []);
+
+    private static Dictionary<string, DadoResolvido> DadosDoMembro(bool? doFamiliar) =>
+        doFamiliar is null ? Resolvidos() : new Dictionary<string, DadoResolvido>(StringComparer.Ordinal) { [DadoDoFamiliar] = ResolvidoDe(doFamiliar.Value) };
+
+    private static DadoResolvido ResolvidoDe(bool valor) => DadoResolvido.Resolvido(JsonSerializer.SerializeToElement(valor));
+
+    private static RegraDeComprovacao RegraE() => RegraCom([(0, Dado), (0, DadoDoFamiliar)]);
+
+    private static RegraDeComprovacao RegraOu() => RegraCom([(0, Dado), (1, DadoDoFamiliar)]);
+
+    private static RegraDeComprovacao RegraCom(params (int Clausula, string Dado)[] condicoes)
+    {
+        DocumentoExigido documento = DocumentoExigidoDeTeste.Novo().NaEtapa(Etapa.Id).Condicional([.. condicoes.Select(
+            static condicao => CondicaoGatilho.Criar(condicao.Clausula, condicao.Dado, Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!)]).Criar().Value!;
+        return RegraDeComprovacao.CriarRegraDeDocumento(documento, 0, grupoDoFormularioParaRepeticao: Familia).Value!;
+    }
+
+    private static Dictionary<Guid, IReadOnlyList<ApresentacaoDocumento>> Arquivo(RegraDeComprovacao exigencia, string pessoa) =>
+        new() { [exigencia.DocumentoExigido!.Id] = [new ApresentacaoDocumento(Guid.CreateVersion7(), null, pessoa)] };
+
     private const string PontoDaInscricao = "INSCRICAO";
 
     private static SituacaoDoDocumento Situacao(DocumentosDaEtapa apurados, RegraDeComprovacao exigencia) =>
         apurados.Documentos.Single(documento => documento.Documento.Id == exigencia.DocumentoExigido!.Id).Situacao;
 
+    private static SituacaoDoDocumento Situacao(DocumentosDaEtapa apurados, RegraDeComprovacao exigencia, string? ocorrenciaId) =>
+        apurados.Documentos.Single(documento => documento.Documento.Id == exigencia.DocumentoExigido!.Id && documento.OcorrenciaId == ocorrenciaId).Situacao;
+
     // Monta as exigências do cadastro como a leitura da banca, sem nenhum documento enviado.
-    private static ItensDaAnalise Analise(DocumentosDaEtapa apurados) => ItensDaAnalise.DaEtapa(Etapa.Id, Guid.CreateVersion7(),
-        [.. apurados.Documentos.Select(static avaliado => new ExigenciaDoCadastro(avaliado.Documento.Id, avaliado.OcorrenciaId,
-            avaliado.Documento.ExigidoNaEtapaId, avaliado.Documento.Obrigatorio, avaliado.DispensadoPeloGrupo, TemArquivo: false))],
+    private static ItensDaAnalise Analise(DocumentosDaEtapa apurados) => Analise(apurados, new Dictionary<Guid, IReadOnlyList<ApresentacaoDocumento>>());
+
+    private static ItensDaAnalise Analise(DocumentosDaEtapa apurados, IReadOnlyDictionary<Guid, IReadOnlyList<ApresentacaoDocumento>> apresentacoes) => ItensDaAnalise.DaEtapa(Etapa.Id, Guid.CreateVersion7(),
+        [.. apurados.Documentos.Select(avaliado => new ExigenciaDoCadastro(avaliado.Documento.Id, avaliado.OcorrenciaId,
+            avaliado.Documento.ExigidoNaEtapaId, avaliado.Documento.Obrigatorio, avaliado.DispensadoPeloGrupo,
+            TemArquivo: apresentacoes.TryGetValue(avaliado.Documento.Id, out IReadOnlyList<ApresentacaoDocumento>? enviadas)
+                && enviadas.Any(enviada => enviada.OcorrenciaId == avaliado.OcorrenciaId)))],
         apurados.Comprovacao);
 
     private static DocumentosDaEtapa Apurar(RegraDeComprovacao[] exigencias, string? faseDoDado, params (string Dado, string Valor)[] respostas) =>
         Apurar(exigencias, faseDoDado, new AvaliacaoFormulario(Resolvidos(respostas), [], [], [], []));
 
-    private static DocumentosDaEtapa Apurar(RegraDeComprovacao[] exigencias, string? faseDoDado, AvaliacaoFormulario formulario)
+    private static DocumentosDaEtapa Apurar(RegraDeComprovacao[] exigencias, string? faseDoDado, AvaliacaoFormulario formulario) =>
+        Apurar(exigencias, faseDoDado is null ? [] : [(Dado, faseDoDado)], formulario, new Dictionary<Guid, IReadOnlyList<ApresentacaoDocumento>>());
+
+    private static DocumentosDaEtapa Apurar(RegraDeComprovacao[] exigencias, string? faseDoDado, AvaliacaoFormulario formulario,
+        IReadOnlyDictionary<Guid, IReadOnlyList<ApresentacaoDocumento>> apresentacoes) =>
+        Apurar(exigencias, faseDoDado is null ? [] : [(Dado, faseDoDado)], formulario, apresentacoes);
+
+    private static DocumentosDaEtapa Apurar(RegraDeComprovacao[] exigencias, (string Dado, string Fase)[] catalogo, AvaliacaoFormulario formulario) =>
+        Apurar(exigencias, catalogo, formulario, new Dictionary<Guid, IReadOnlyList<ApresentacaoDocumento>>());
+
+    private static DocumentosDaEtapa Apurar(RegraDeComprovacao[] exigencias, (string Dado, string Fase)[] catalogo, AvaliacaoFormulario formulario,
+        IReadOnlyDictionary<Guid, IReadOnlyList<ApresentacaoDocumento>> apresentacoes)
     {
         ConfiguracaoPublicada configuracao = Configuracao(exigencias);
-        DadosDeFasePosterior deFasePosterior = FasePosteriorDeTeste.Da(configuracao, Etapa, faseDoDado is null ? [] : [(Dado, faseDoDado)]);
+        DadosDeFasePosterior deFasePosterior = FasePosteriorDeTeste.Da(configuracao, Etapa, catalogo);
         return new DadosQueAEtapaAnalisa(null, ExigenciasDaBanca.SoDaEtapa(configuracao, Etapa.Id), configuracao,
             new Dictionary<string, ClassificacaoDeProtecao>(), deFasePosterior)
-            .ApurarComDocumentos(formulario, new Dictionary<Guid, IReadOnlyList<ApresentacaoDocumento>>(), new HashSet<Guid>()).Value!;
+            .ApurarComDocumentos(formulario, apresentacoes, new HashSet<Guid>()).Value!;
     }
 
     /// <summary>Inscrição, habilitação, em que a etapa acontece, e matrícula, com um formulário que pergunta a data de nascimento e a família.</summary>
