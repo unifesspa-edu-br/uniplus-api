@@ -10,7 +10,7 @@ public interface IAgendaDoGoogle
     Task<RespostaDaAgenda> CancelarAsync(string eventoId, CancellationToken ct);
 }
 
-public sealed record EventoAGravar(string EventoId, string MarcaDaOperacao, HorarioDoEvento Horario)
+public sealed record EventoAGravar(string EventoId, string MarcaDaOperacao, HorarioDoEvento Horario, string? Descricao = null)
 {
     public override string ToString() => nameof(EventoAGravar);
 }

@@ -20,7 +20,7 @@ internal sealed record TomadaDaPosse(PosseDasSalas? Posse, DateTimeOffset? Tenta
 
 internal sealed class TomadaDaPosseDasSalas(
     IGravacaoEmTransacaoCurta gravacao, IAgendaDasBancasRepository agenda, IParametrosDaEntrevistaRepository parametros,
-    ConfiguracaoVigenteDoProcesso configuracoes, TimeProvider relogio)
+    ConfiguracaoVigenteDoProcesso configuracoes, TimeProvider relogio, ToleranciaDaPessoaNaSessao tolerancias)
 {
     internal async Task<TomadaDaPosse> TomarAsync(AtualizarSalasDaSessao pedido, CancellationToken ct)
     {
@@ -50,7 +50,16 @@ internal sealed class TomadaDaPosseDasSalas(
         DateTimeOffset ate = salas.PosseAte!.Value;
         TrabalhoDaSala? entrevista = PrepararSala(sessao, salas.Entrevista, "entrevista", true, agora, ate);
         TrabalhoDaSala? discussao = PrepararSala(sessao, salas.Discussao, "discussao", gravarDiscussao, agora, ate);
+        if (entrevista?.Situacao == SituacaoDaSala.PorCriar)
+            entrevista = entrevista with { ToleranciaEmMinutos = await LerToleranciaAsync(sessao, ct).ConfigureAwait(false) };
         return new(new(id, ate, salas.Revisao, entrevista, discussao), null);
+    }
+
+    private async Task<int?> LerToleranciaAsync(SessaoAgendada sessao, CancellationToken ct)
+    {
+        SessaoMarcada marcada = new(sessao.BancaId, sessao.AgendadaEm);
+        IReadOnlyDictionary<SessaoMarcada, int?> valores = await tolerancias.LerAsync(sessao.ProcessoSeletivoId, [marcada], ct).ConfigureAwait(false);
+        return valores[marcada];
     }
 
     private static bool VaiConfigurar(SalaDaSessao sala) =>

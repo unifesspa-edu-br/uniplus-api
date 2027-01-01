@@ -2,7 +2,9 @@ namespace Unifesspa.UniPlus.Selecao.Infrastructure.SalasPorVideo;
 
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
 
 using Microsoft.Extensions.Logging;
 
@@ -16,10 +18,14 @@ internal sealed class AgendaDoGoogle(IHttpClientFactory clientes, IAcessoAoGoogl
     private const string Escopo = "https://www.googleapis.com/auth/calendar.events.owned";
     private const string Escrita = "?conferenceDataVersion=1&sendUpdates=none";
     private const string Atualizacao = "?conferenceDataVersion=1&sendUpdates=all";
+    private static readonly JsonSerializerOptions SemCamposNulos = new(JsonSerializerDefaults.Web) { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
 
     public async Task<RespostaDaAgenda> CriarOuRecuperarAsync(EventoAGravar evento, CancellationToken ct)
     {
-        using var pedido = new HttpRequestMessage(HttpMethod.Post, Eventos + Escrita) { Content = JsonContent.Create(CorpoDaCriacao(evento)) };
+        using var pedido = new HttpRequestMessage(HttpMethod.Post, Eventos + Escrita)
+        {
+            Content = JsonContent.Create(CorpoDaCriacao(evento), options: SemCamposNulos),
+        };
         RespostaDaAgenda resposta = await EnviarAsync(pedido, "criar", ct).ConfigureAwait(false);
         if (resposta.Desfecho != DesfechoDaAgenda.DeOutraOperacao)
         {
@@ -70,6 +76,7 @@ internal sealed class AgendaDoGoogle(IHttpClientFactory clientes, IAcessoAoGoogl
     private static object CorpoDaCriacao(EventoAGravar evento) => new
     {
         id = evento.EventoId,
+        description = evento.Descricao,
         start = new { dateTime = evento.Horario.Inicio },
         end = new { dateTime = evento.Horario.Fim },
         visibility = "private",

@@ -12,7 +12,8 @@ internal sealed class TrabalhoNaSala(IAgendaDoGoogle agenda, ISalasDoGoogle sala
         if (trabalho.Situacao is SituacaoDaSala.PorCancelar or SituacaoDaSala.LinkInformado)
             return await CancelarAsync(trabalho, resultado, ct).ConfigureAwait(false);
         RespostaDaAgenda resposta = trabalho.Situacao == SituacaoDaSala.PorCriar
-            ? await agenda.CriarOuRecuperarAsync(new(trabalho.EventoId, trabalho.MarcaDaOperacao, trabalho.Horario), ct).ConfigureAwait(false)
+            ? await agenda.CriarOuRecuperarAsync(new(trabalho.EventoId, trabalho.MarcaDaOperacao, trabalho.Horario,
+                trabalho.ToleranciaEmMinutos is { } minutos ? TextosDoAvisoDaSessao.Tolerancia(minutos) : null), ct).ConfigureAwait(false)
             : await agenda.ConsultarAsync(trabalho.EventoId, ct).ConfigureAwait(false);
         if (resposta.Desfecho != DesfechoDaAgenda.Concluida) return DaAgenda(resultado, resposta.Desfecho);
         resultado = resultado with { EventoCriado = trabalho.Situacao == SituacaoDaSala.PorCriar };
