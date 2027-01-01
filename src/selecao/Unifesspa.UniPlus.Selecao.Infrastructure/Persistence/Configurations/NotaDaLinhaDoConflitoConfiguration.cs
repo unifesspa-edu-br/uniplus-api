@@ -1,10 +1,13 @@
 namespace Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Configurations;
 
+using System.Globalization;
+
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.CodigosDeContrato;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Protecao;
+using Unifesspa.UniPlus.Kernel.Domain.Cadastros;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -26,7 +29,7 @@ public sealed class NotaDaLinhaDoConflitoConfiguration : IEntityTypeConfiguratio
         builder.ToTable("notas_da_linha_do_conflito", tabela =>
         {
             tabela.HasComment("Nota e situação de cada uma das cinco áreas do ENEM em cada linha em conflito.");
-            tabela.HasCheckConstraint("ck_notas_da_linha_do_conflito_nota", "nota BETWEEN 0 AND 1000");
+            tabela.HasCheckConstraint("ck_notas_da_linha_do_conflito_nota", $"nota BETWEEN 0 AND {EscalaDaNotaDoEnem.Maxima.ToString(CultureInfo.InvariantCulture)}");
             tabela.HasCheckConstraint("ck_notas_da_linha_do_conflito_situacao", $"situacao IN ({SqlDosCodigosDeContrato.Lista<SituacaoDaProvaNoEnem>()})");
         });
         builder.HasKey(nota => nota.Id);

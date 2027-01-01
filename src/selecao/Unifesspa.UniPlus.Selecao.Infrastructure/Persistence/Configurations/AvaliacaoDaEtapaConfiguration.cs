@@ -1,10 +1,13 @@
 namespace Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Configurations;
 
+using System.Globalization;
+
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.CodigosDeContrato;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Protecao;
+using Unifesspa.UniPlus.Kernel.Domain.Cadastros;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -32,10 +35,10 @@ internal sealed class AvaliacaoDaEtapaConfiguration : IEntityTypeConfiguration<A
                 $"situacao IN ({SqlDosCodigosDeContrato.Lista<SituacaoDaAvaliacao>()})");
             t.HasCheckConstraint(
                 "ck_avaliacoes_da_etapa_nota",
-                $"(situacao = {SqlDosCodigosDeContrato.Literal(SituacaoDaAvaliacao.Apurada)}) = (nota IS NOT NULL) AND (nota IS NULL OR nota BETWEEN 0 AND 1000)");
+                $"(situacao = {SqlDosCodigosDeContrato.Literal(SituacaoDaAvaliacao.Apurada)}) = (nota IS NOT NULL) AND (nota IS NULL OR nota BETWEEN 0 AND {EscalaDaNotaDoEnem.Maxima.ToString(CultureInfo.InvariantCulture)})");
             t.HasCheckConstraint(
                 "ck_avaliacoes_da_etapa_somas",
-                "(nota IS NULL) = (soma_ponderada IS NULL) AND (nota IS NULL) = (soma_dos_pesos IS NULL) AND soma_dos_pesos > 0 AND soma_ponderada >= 0 AND soma_ponderada <= soma_dos_pesos * 1000");
+                $"(nota IS NULL) = (soma_ponderada IS NULL) AND (nota IS NULL) = (soma_dos_pesos IS NULL) AND soma_dos_pesos > 0 AND soma_ponderada >= 0 AND soma_ponderada <= soma_dos_pesos * {EscalaDaNotaDoEnem.Maxima.ToString(CultureInfo.InvariantCulture)}");
             t.HasCheckConstraint("ck_avaliacoes_da_etapa_origem", "(importacao_id IS NOT NULL AND decisao_id IS NULL AND edicao_codigo IS NULL AND areas_da_reapuracao IS NULL) OR (importacao_id IS NULL AND decisao_id IS NOT NULL AND edicao_codigo IS NOT NULL AND edicao_codigo <> '' AND areas_da_reapuracao IS NOT NULL AND situacao = 'APURADA')");
         });
 

@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Configurations;
 
+using System.Globalization;
 using System.Linq.Expressions;
 
 using Microsoft.EntityFrameworkCore;
@@ -7,6 +8,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.CodigosDeContrato;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Protecao;
+using Unifesspa.UniPlus.Kernel.Domain.Cadastros;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -77,7 +79,7 @@ public sealed class EdicaoComparadaNaNotaConfiguration : IEntityTypeConfiguratio
         tabela.HasCheckConstraint("ck_edicoes_comparadas_na_nota_areas",
             $"num_nonnulls({colunas}) = CASE WHEN situacao = {SemResultado} THEN 0 ELSE {Areas.Length * 2} END");
         tabela.HasCheckConstraint("ck_edicoes_comparadas_na_nota_notas_das_areas",
-            string.Join(" AND ", Areas.Select(static area => $"nota_{area} BETWEEN 0 AND 1000")));
+            string.Join(" AND ", Areas.Select(static area => $"nota_{area} BETWEEN 0 AND {EscalaDaNotaDoEnem.Maxima.ToString(CultureInfo.InvariantCulture)}")));
         tabela.HasCheckConstraint("ck_edicoes_comparadas_na_nota_situacoes_das_areas",
             string.Join(" AND ", Areas.Select(static area => $"situacao_{area} IN ({SqlDosCodigosDeContrato.Lista<SituacaoDaProvaNoEnem>()})")));
     }
