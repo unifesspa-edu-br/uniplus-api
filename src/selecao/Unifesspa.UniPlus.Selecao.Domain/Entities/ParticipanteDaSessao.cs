@@ -19,17 +19,17 @@ public sealed class ParticipanteDaSessao : IForensicEntity
     /// <summary>Por que a pessoa, com presença registrada, saiu da sessão anterior; nulo nas demais participações.</summary>
     public TextoSensivelCifrado? MotivoDaRemarcacao { get; private init; }
 
-    public string IncluidaPorEmissor { get; private init; } = null!;
-    public string IncluidaPorContaId { get; private init; } = null!;
+    public string? IncluidaPorEmissor { get; private init; }
+    public string? IncluidaPorContaId { get; private init; }
     public DateTimeOffset IncluidaEm { get; private init; }
 
     private ParticipanteDaSessao() { }
 
     public static ParticipanteDaSessao Incluir(
-        Guid sessaoId, Guid avaliacaoId, Guid? participacaoAnteriorId, PessoaDaBanca autor, DateTimeOffset instante,
+        Guid sessaoId, Guid avaliacaoId, Guid? participacaoAnteriorId, PessoaDaBanca? autor, DateTimeOffset instante,
         TextoSensivelCifrado? motivoDaRemarcacao = null)
     {
-        ArgumentNullException.ThrowIfNull(autor);
+        if (participacaoAnteriorId is not null) ArgumentNullException.ThrowIfNull(autor);
         return new()
         {
             Id = Guid.CreateVersion7(),
@@ -37,8 +37,8 @@ public sealed class ParticipanteDaSessao : IForensicEntity
             AvaliacaoId = avaliacaoId,
             ParticipacaoAnteriorId = participacaoAnteriorId,
             MotivoDaRemarcacao = motivoDaRemarcacao,
-            IncluidaPorEmissor = autor.Emissor,
-            IncluidaPorContaId = autor.ContaId,
+            IncluidaPorEmissor = autor?.Emissor,
+            IncluidaPorContaId = autor?.ContaId,
             IncluidaEm = instante,
         };
     }

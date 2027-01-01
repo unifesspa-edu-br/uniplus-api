@@ -26,6 +26,7 @@ public sealed class ParticipanteDaSessaoConfiguration : IEntityTypeConfiguration
         {
             tabela.HasComment("Participações das pessoas convocadas nas sessões das bancas, na ordem em que foram incluídas. Só recebe inclusão.");
             tabela.HasCheckConstraint("ck_participantes_da_sessao_anterior", "participacao_anterior_id <> id");
+            tabela.HasCheckConstraint("ck_participantes_da_sessao_autoria", "num_nonnulls(incluida_por_emissor, incluida_por_conta_id) IN (0, 2)");
             tabela.HasCheckConstraint("ck_participantes_da_sessao_motivo",
                 "motivo_da_remarcacao_cifrado IS NULL OR participacao_anterior_id IS NOT NULL");
             tabela.HasCheckConstraint("ck_participantes_da_sessao_motivo_cifra",
@@ -69,10 +70,10 @@ public sealed class ParticipanteDaSessaoConfiguration : IEntityTypeConfiguration
 
     private static void ConfigurarAutoria(EntityTypeBuilder<ParticipanteDaSessao> builder)
     {
-        builder.Property(p => p.IncluidaPorEmissor).HasMaxLength(PessoaDaBanca.MaximoDeCaracteres).IsRequired()
-            .HasComment("Emissor da conta de quem incluiu a pessoa na sessão.");
-        builder.Property(p => p.IncluidaPorContaId).HasMaxLength(PessoaDaBanca.MaximoDeCaracteres).IsRequired()
-            .HasComment("Conta de quem incluiu a pessoa na sessão.");
+        builder.Property(p => p.IncluidaPorEmissor).HasMaxLength(PessoaDaBanca.MaximoDeCaracteres)
+            .HasComment("Emissor da conta de quem incluiu a pessoa na sessão, vazio quando foi o sistema.");
+        builder.Property(p => p.IncluidaPorContaId).HasMaxLength(PessoaDaBanca.MaximoDeCaracteres)
+            .HasComment("Conta de quem incluiu a pessoa na sessão, vazia quando foi o sistema.");
         builder.Property(p => p.IncluidaEm).HasComment("Instante em que a pessoa foi incluída na sessão.");
     }
 }

@@ -5,12 +5,46 @@ using AwesomeAssertions;
 using Unifesspa.UniPlus.Selecao.Domain.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Events;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios.SessaoAgendadaBuilder;
 
 public sealed class SessaoAgendadaTests
 {
+    [Fact]
+    public void Agendar_PeloSistema_GravaAutoriaNulaNaSessaoENaParticipacao()
+    {
+        AgendamentoConferido conferido = new SessaoAgendadaBuilder().Conferir().Value!;
+        (SessaoAgendada sessao, IReadOnlyList<ParticipanteDaSessao> participantes) = SessaoAgendada.Agendar(conferido, null, null);
+        (sessao.AgendadaPorEmissor, sessao.AgendadaPorContaId).Should().Be((null, null));
+        ParticipanteDaSessao participante = participantes.Should().ContainSingle().Which;
+        (participante.IncluidaPorEmissor, participante.IncluidaPorContaId).Should().Be((null, null));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Agendar_ComOuSemPessoa_EmiteAvisoDaParticipacao(bool comPessoa)
+    {
+        AgendamentoConferido conferido = new SessaoAgendadaBuilder().Conferir().Value!;
+        PessoaDaBanca? autor = comPessoa ? Autor : null;
+        (SessaoAgendada sessao, IReadOnlyList<ParticipanteDaSessao> participantes) = SessaoAgendada.Agendar(conferido, null, autor);
+        SessaoDoParticipanteDefinidaEvent aviso = sessao.DomainEvents.OfType<SessaoDoParticipanteDefinidaEvent>().Should().ContainSingle().Which;
+        aviso.Should().BeEquivalentTo(new SessaoDoParticipanteDefinidaEvent(participantes[0].Id, 1, false, Agora),
+            static opcoes => opcoes.Excluding(static evento => evento.EventId));
+    }
+
+    [Fact]
+    public void Agendar_RemarcacaoSemPessoa_RecusaAntesDeAlterarASessaoDeOrigem()
+    {
+        (SessaoAgendada origem, AvaliacaoNaAgenda avaliacao) = ComPessoa();
+        AgendamentoConferido conferido = new SessaoAgendadaBuilder().Com(avaliacao).Conferir().Value!;
+        FluentActions.Invoking(() => SessaoAgendada.Agendar(conferido, null, null)).Should().Throw<ArgumentNullException>();
+        origem.VersaoDaSessao.Should().Be(1);
+    }
+
     [Fact]
     public void Agendar_Presencial_GravaOsDadosEmUtcEComecaOsNumeros()
     {

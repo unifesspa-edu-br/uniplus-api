@@ -22102,18 +22102,16 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasComment("Instante em que a pessoa foi incluída na sessão.");
 
                     b.Property<string>("IncluidaPorContaId")
-                        .IsRequired()
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)")
                         .HasColumnName("incluida_por_conta_id")
-                        .HasComment("Conta de quem incluiu a pessoa na sessão.");
+                        .HasComment("Conta de quem incluiu a pessoa na sessão, vazia quando foi o sistema.");
 
                     b.Property<string>("IncluidaPorEmissor")
-                        .IsRequired()
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)")
                         .HasColumnName("incluida_por_emissor")
-                        .HasComment("Emissor da conta de quem incluiu a pessoa na sessão.");
+                        .HasComment("Emissor da conta de quem incluiu a pessoa na sessão, vazio quando foi o sistema.");
 
                     b.Property<byte[]>("MotivoDaRemarcacao")
                         .HasColumnType("bytea")
@@ -22157,6 +22155,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             t.HasComment("Participações das pessoas convocadas nas sessões das bancas, na ordem em que foram incluídas. Só recebe inclusão.");
 
                             t.HasCheckConstraint("ck_participantes_da_sessao_anterior", "participacao_anterior_id <> id");
+
+                            t.HasCheckConstraint("ck_participantes_da_sessao_autoria", "num_nonnulls(incluida_por_emissor, incluida_por_conta_id) IN (0, 2)");
 
                             t.HasCheckConstraint("ck_participantes_da_sessao_motivo", "motivo_da_remarcacao_cifrado IS NULL OR participacao_anterior_id IS NOT NULL");
 
@@ -24647,18 +24647,16 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasComment("Instante em que a sessão foi agendada.");
 
                     b.Property<string>("AgendadaPorContaId")
-                        .IsRequired()
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)")
                         .HasColumnName("agendada_por_conta_id")
-                        .HasComment("Conta de quem agendou.");
+                        .HasComment("Conta de quem agendou, vazia quando foi o sistema.");
 
                     b.Property<string>("AgendadaPorEmissor")
-                        .IsRequired()
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)")
                         .HasColumnName("agendada_por_emissor")
-                        .HasComment("Emissor da conta de quem agendou.");
+                        .HasComment("Emissor da conta de quem agendou, vazio quando foi o sistema.");
 
                     b.Property<Guid>("BancaId")
                         .HasColumnType("uuid")
@@ -24769,6 +24767,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             t.HasComment("Sessões que as bancas marcaram com as pessoas convocadas de uma chamada.");
 
                             t.HasCheckConstraint("ck_sessoes_da_banca_acesso", "CASE forma WHEN 'PRESENCIAL' THEN num_nonnulls(link_da_entrevista_cifrado, link_da_discussao_cifrado) = 0 ELSE local IS NULL END");
+
+                            t.HasCheckConstraint("ck_sessoes_da_banca_autoria", "num_nonnulls(agendada_por_emissor, agendada_por_conta_id) IN (0, 2)");
 
                             t.HasCheckConstraint("ck_sessoes_da_banca_discussao_convites", "discussao_convites IN ('POR_ENVIAR', 'ENVIADOS', 'ENVIADOS_SEM_TODA_A_BANCA', 'NAO_ENVIADOS')");
 
