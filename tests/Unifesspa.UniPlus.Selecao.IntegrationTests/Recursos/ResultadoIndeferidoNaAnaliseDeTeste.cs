@@ -64,6 +64,12 @@ internal sealed class ResultadoIndeferidoNaAnaliseDeTeste : IAsyncDisposable
 
     internal Guid ProcessoId => Designacoes.ProcessoId;
 
+    internal LeituraPelaRotaDeTeste Leitura => _cadastros.Leitura;
+
+    internal Guid ExigenciaDoLaudo => _cadastros.ExigenciaDoLaudo;
+
+    internal Guid OutraExigencia => _outraExigencia;
+
     internal string ContaDaBanca => _leitor;
 
     private CenarioDeDesignacaoParaAutorizacao Designacoes => _cadastros.Leitura.Cenario.Designacoes;
@@ -137,18 +143,35 @@ internal sealed class ResultadoIndeferidoNaAnaliseDeTeste : IAsyncDisposable
 
     internal async Task<Guid[]> RecorrerComDoisDocumentosAsync()
     {
+        Guid[] arquivos = await RecorrerComOsDoisDocumentosAsync(segundoVerificadoAntes: true);
+        await ConcluirOReexameAsync();
+        return arquivos;
+    }
+
+    /// <summary>A pessoa candidata recorre com os dois documentos, mas só o laudo foi verificado.</summary>
+    internal Task<Guid[]> RecorrerComDoisDocumentosEmVerificacaoAsync() =>
+        RecorrerComOsDoisDocumentosAsync(segundoVerificadoAntes: false);
+
+    private async Task<Guid[]> RecorrerComOsDoisDocumentosAsync(bool segundoVerificadoAntes)
+    {
         await using WebApplicationFactory<HostAssemblyMarker> servidor = _fixture.Factory.WithWebHostBuilder(
             builder => builder.ConfigureTestServices(services =>
                 services.TrocarServicoDeTeste(ServiceDescriptor.Singleton<TimeProvider>(_dentroDoPrazo))));
         using HttpClient cliente = servidor.CreateClient();
         JsonElement decisao = await DecisaoContestavelAsync(cliente);
         Guid[] arquivos = [await AnexarAsync(cliente), await AnexarAsync(cliente, _outraExigencia)];
-        foreach (Guid arquivo in arquivos) await VerificarAsync(servidor.Services, arquivo);
+        await VerificarAsync(servidor.Services, arquivos[0]);
+        if (segundoVerificadoAntes) await VerificarAsync(servidor.Services, arquivos[1]);
         await ApresentarAsync(cliente, decisao);
         await LocalizarNaBancaQueRecebeuAsync();
-        await ConcluirOReexameAsync();
         return arquivos;
     }
+
+    /// <summary>Deixa o arquivo passar pela verificação de segurança, como o resultado que a fila entrega.</summary>
+    internal Task LiberarArquivoAsync(Guid arquivo) => VerificarAsync(_fixture.Factory.Services, arquivo);
+
+    internal async Task<Guid> RecursoIdAsync() => await Designacoes.Contexto.RecursosApresentados.AsNoTracking()
+        .Where(apresentado => apresentado.InscricaoId == _cadastro.InscricaoId).Select(static apresentado => apresentado.Id).SingleAsync();
 
     /// <summary>A consulta, por quem integra a banca de recurso, do que há no julgamento no caminho informado.</summary>
     internal async Task<JsonElement> ConsultarComoBancaAsync(string caminho)
@@ -207,15 +230,21 @@ internal sealed class ResultadoIndeferidoNaAnaliseDeTeste : IAsyncDisposable
         texto = "O laudo fictício não traz a assinatura.",
     };
 
+    private object OutroNaoAceito(Guid motivoId) => new
+    {
+        itemId = ItemDaAnalise.IdentificadorDe(_cadastro.CadastroId, _outraExigencia, null),
+        resultado = "NAO_ACEITO",
+        motivoId,
+        texto = "O registro fictício está ilegível.",
+    };
+
     private object[] ItensNaoAceitos(Guid motivoId) => _outraExigencia == Guid.Empty
         ? [LaudoNaoAceito(motivoId)]
-        : [LaudoNaoAceito(motivoId), new
-        {
-            itemId = ItemDaAnalise.IdentificadorDe(_cadastro.CadastroId, _outraExigencia, null),
-            resultado = "NAO_ACEITO",
-            motivoId,
-            texto = "O registro fictício está ilegível.",
-        }];
+        : [LaudoNaoAceito(motivoId), OutroNaoAceito(motivoId)];
+
+    private object[] ItensNaoAceitos(Guid motivoId, Guid[] exigencias) => exigencias.Length == 0
+        ? ItensNaoAceitos(motivoId)
+        : [.. exigencias.Select(exigencia => exigencia == _outraExigencia ? OutroNaoAceito(motivoId) : LaudoNaoAceito(motivoId))];
 
     // As rotas da pessoa candidata acham a inscrição pela conta e pelo CPF de quem chama.
     private async Task EntregarAInscricaoACandidataAsync()
@@ -281,17 +310,22 @@ internal sealed class ResultadoIndeferidoNaAnaliseDeTeste : IAsyncDisposable
         new { decisoes = new[] { decisao }, aceites = Array.Empty<object>() }, HttpStatusCode.Created);
 
     // O documento anexado no recurso volta a quem avaliou antes de a banca de recurso poder abrir o julgamento.
-    internal async Task ConcluirOReexameAsync()
+    internal async Task ConcluirOReexameAsync(params Guid[] exigencias)
     {
-        Guid recurso = await Designacoes.Contexto.RecursosApresentados.AsNoTracking()
-            .Where(apresentado => apresentado.InscricaoId == _cadastro.InscricaoId).Select(static apresentado => apresentado.Id).SingleAsync();
+        using HttpResponseMessage resposta = await EnviarConclusaoDoReexameAsync(exigencias);
+        resposta.IsSuccessStatusCode.Should().BeTrue(await resposta.Content.ReadAsStringAsync());
+    }
+
+    /// <summary>Pede a conclusão dos documentos informados; sem eles, de todos os documentos por concluir.</summary>
+    internal async Task<HttpResponseMessage> EnviarConclusaoDoReexameAsync(params Guid[] exigencias)
+    {
+        Guid recurso = await RecursoIdAsync();
         using HttpRequestMessage pedido = PassosDaChamadaContestadaDeTeste.Pedido(HttpMethod.Post,
             _cadastros.Leitura.Rota($"{ReexamePelaRotaDeTeste.Lista}/{recurso}/conclusao"), _cadastros.Leitura.Pessoa.Conta);
         pedido.Headers.TryAddWithoutValidation("Idempotency-Key", Guid.NewGuid().ToString());
-        pedido.Content = JsonContent.Create(new { itens = ItensNaoAceitos(_motivoId) });
+        pedido.Content = JsonContent.Create(new { itens = ItensNaoAceitos(_motivoId, exigencias) });
         using HttpClient cliente = _fixture.Factory.CreateClient();
-        using HttpResponseMessage resposta = await cliente.SendAsync(pedido);
-        resposta.IsSuccessStatusCode.Should().BeTrue(await resposta.Content.ReadAsStringAsync());
+        return await cliente.SendAsync(pedido);
     }
 
     private async Task LocalizarNaBancaQueRecebeuAsync()
