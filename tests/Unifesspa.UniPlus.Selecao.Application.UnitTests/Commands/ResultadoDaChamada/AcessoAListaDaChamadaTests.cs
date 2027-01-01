@@ -29,7 +29,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>Abre um arquivo da lista do resultado da chamada, com registro de acesso por inscrição do arquivo.</summary>
-public sealed class AcessoAListaDaChamadaTests
+public sealed partial class AcessoAListaDaChamadaTests
 {
     private const string Endereco = "https://armazenamento.exemplo/lista.pdf?assinatura=ficticia";
 

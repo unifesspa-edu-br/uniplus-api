@@ -23,15 +23,23 @@ public sealed class AberturaDoAssinadoDoResultado(DocumentoDoItemQueRecebeAssina
         ArgumentNullException.ThrowIfNull(query);
         Result<PdfParaAssinar> pdf = await doItem
             .ObterAsync(query.ProcessoSeletivoId, query.Item, query.DocumentoId, query.ArquivoId, cancellationToken).ConfigureAwait(false);
-        if (pdf.IsFailure) return Recusado(pdf.Error!);
-        DocumentoAPublicar? assinado = await gravados.ObterPorIdAsync(query.AssinadoId, cancellationToken).ConfigureAwait(false);
-        if (assinado is null || !assinado.EhAssinadoDe(pdf.Value!.Gerado)) return Recusado(AcessoAoProcesso.NaoEncontrado());
-        if (pdf.Value.Documento.Situacao != SituacaoDoDocumentoDoResultado.Pronto)
-            return Recusado(NaoGerado);
-        DomainError? recusa = await disponibilidade.RecusaAsync(pdf.Value.Documento, pdf.Value.Arquivo, assinado.Id, cancellationToken).ConfigureAwait(false);
+        return pdf.IsFailure
+            ? Recusado(pdf.Error!)
+            : await ObterAsync(pdf.Value!, query.AssinadoId, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>O envio assinado de um PDF já escolhido, seja da classificação ou da lista da chamada.</summary>
+    internal async Task<Result<(ArquivoDoResultado Arquivo, DocumentoAPublicar Assinado)>> ObterAsync(
+        PdfParaAssinar pdf, Guid assinadoId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(pdf);
+        DocumentoAPublicar? assinado = await gravados.ObterPorIdAsync(assinadoId, cancellationToken).ConfigureAwait(false);
+        if (assinado is null || !assinado.EhAssinadoDe(pdf.Gerado)) return Recusado(AcessoAoProcesso.NaoEncontrado());
+        if (pdf.Documento.Situacao != SituacaoDoDocumentoDoResultado.Pronto) return Recusado(NaoGerado);
+        DomainError? recusa = await disponibilidade.RecusaAsync(pdf.Documento, pdf.Arquivo, assinado.Id, cancellationToken).ConfigureAwait(false);
         if (recusa is not null) return Recusado(recusa);
         return assinado.Situacao == StatusArquivoEnviado.Confirmado
-            ? Result<(ArquivoDoResultado, DocumentoAPublicar)>.Success((pdf.Value.Arquivo, assinado))
+            ? Result<(ArquivoDoResultado, DocumentoAPublicar)>.Success((pdf.Arquivo, assinado))
             : Recusado(NaoConfirmado);
     }
 

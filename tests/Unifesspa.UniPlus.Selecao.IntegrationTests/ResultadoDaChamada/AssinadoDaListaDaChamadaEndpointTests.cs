@@ -17,6 +17,8 @@ using Microsoft.Extensions.DependencyInjection;
 
 using Unifesspa.UniPlus.Application.Abstractions.Authentication;
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
+using Unifesspa.UniPlus.Authorization.Abstractions;
+using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Configuracao.Contracts;
 using Unifesspa.UniPlus.Host;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
@@ -34,27 +36,32 @@ using Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.DocumentosDoResultado;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
+using Unifesspa.UniPlus.Testes.Compartilhado;
 
-/// <summary>O recebimento do PDF assinado da lista do resultado da chamada pelas rotas.</summary>
+/// <summary>O recebimento do PDF assinado da lista do resultado da chamada pelas rotas, e a abertura dele com registro de acesso.</summary>
 [Collection(CascadingCollection.Name)]
 [Trait("Category", "Integration")]
-public sealed class AssinadoDaListaDaChamadaEndpointTests(CascadingFixture fixture, MinioContainerFixture minio, ApiNoInstanteDaPublicacao api)
-    : IClassFixture<MinioContainerFixture>,
+public sealed partial class AssinadoDaListaDaChamadaEndpointTests(CascadingFixture fixture, MinioContainerFixture minio,
+    ApiNoInstanteDaPublicacao api) : IClassFixture<MinioContainerFixture>,
     IClassFixture<ApiNoInstanteDaPublicacao>, IAsyncLifetime
 {
     private static readonly byte[] Pdf = [.. "%PDF-1.7 documento fictício assinado"u8];
 
     private readonly ArmazenamentoVerificadoDeTeste _armazenamento = new(minio, "assinado-lista-chamada");
     private ResultadoDaChamadaNoHostDeTeste _dados = null!;
+    private WebApplicationFactory<HostAssemblyMarker> _api = null!;
     private WebApplicationFactory<HostAssemblyMarker> _host = null!;
     private PublicacaoDoResultadoNoHostDeTeste _publicacao = null!;
 
     public async Task InitializeAsync()
     {
+        await RemoverConcessoesAsync();
         await _armazenamento.PrepararAsync();
         _dados = await ResultadoDaChamadaNoHostDeTeste.CriarComAssinantesAsync(fixture, AssinantesDoResultadoDeTeste.Lista,
             PermissaoSelecao.DadosIdentificadoresConsultar, PermissaoSelecao.DadosSensiveisConsultar);
-        _host = api.Sobre(fixture).WithWebHostBuilder(builder => builder.ConfigureTestServices(servicos =>
+        await ConcederExtrasAsync();
+        _api = api.Sobre(fixture);
+        _host = _api.WithWebHostBuilder(builder => builder.ConfigureTestServices(servicos =>
         {
             servicos.TrocarServicoDeTeste(ServiceDescriptor.Singleton<IAssinanteReader>(new AssinantesDoResultadoDeTeste()));
             servicos.TrocarServicoDeTeste(ServiceDescriptor.Singleton(_armazenamento.Verificados));
@@ -67,6 +74,7 @@ public sealed class AssinadoDaListaDaChamadaEndpointTests(CascadingFixture fixtu
     public async Task DisposeAsync()
     {
         await _dados.RemoverConcessoesAsync();
+        await RemoverConcessoesAsync();
         await _host.DisposeAsync();
     }
 
@@ -289,5 +297,43 @@ public sealed class AssinadoDaListaDaChamadaEndpointTests(CascadingFixture fixtu
         requisicao.User = new ClaimsPrincipal(new ClaimsIdentity(
             [new Claim("sub", conta), new Claim("iss", TestAuthHandler.DefaultIssuer), new Claim("jti", Guid.NewGuid().ToString())], "Test"));
         servicos.GetRequiredService<IHttpContextAccessor>().HttpContext = requisicao;
+    }
+
+    private async Task RemoverConcessoesAsync()
+    {
+        foreach (string conta in new[] { SemPublicar, SemIdentificadores, SemSensiveis })
+            await ConcessoesDeTeste.RemoverDaPessoaAsync(fixture.Factory.Services, conta);
+    }
+
+    private async Task<HttpResponseMessage> AbrirAsync(string rota, string conta = ResultadoDaChamadaNoHostDeTeste.PublicaNoCga,
+        WebApplicationFactory<HostAssemblyMarker>? host = null)
+    {
+        using HttpClient cliente = (host ?? _host).CreateClient();
+        using HttpRequestMessage pedido = new(HttpMethod.Get, new Uri(rota, UriKind.Relative));
+        pedido.Headers.Authorization = new AuthenticationHeaderValue(TestAuthHandler.AuthorizationScheme, TestAuthHandler.TokenValue);
+        pedido.Headers.TryAddWithoutValidation(TestAuthHandler.UserIdHeader, conta);
+        return await cliente.SendAsync(pedido);
+    }
+
+    private RegistroDecisaoAcesso[] Registrados() =>
+        [.. new[] { fixture.Factory.Services, _api.Services, _host.Services }
+            .Select(static servicos => servicos.GetRequiredService<RegistroDeDecisoesDeTeste>()).Distinct()
+            .SelectMany(static registro => registro.Registrados)
+            .Where(registro => registro.ProcessoId == _dados.Processo.Id)];
+
+    private RegistroDecisaoAcesso[] LeiturasDasInscricoes() =>
+        [.. Registrados().Where(static registro => registro.InscricaoId is not null)];
+
+    private string[] Negativas() =>
+        [.. Registrados().Where(static registro => !registro.Permitido)
+            .Select(static registro => $"{registro.AtorContaId}:{registro.Permissao}")];
+
+    // Falha só ao registrar a leitura das inscrições: o acesso à rota também é registrado, e passa.
+    private sealed class RegistroQueFalha : IRegistroOperacionalRestrito
+    {
+        public Task RegistrarAsync(IReadOnlyList<RegistroDecisaoAcesso> registros, CancellationToken cancellationToken) =>
+            registros.Any(static registro => registro.InscricaoId is not null)
+                ? throw new RegistroDeAcessoNaoGravadoException(new InvalidOperationException("o registro não pôde ser gravado"))
+                : Task.CompletedTask;
     }
 }
