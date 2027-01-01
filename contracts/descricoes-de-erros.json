@@ -17561,12 +17561,14 @@
     },
     {
       "codigo": "uniplus.selecao.cadastro_de_bancas.analise_nao_aceita_outra_banca",
-      "requisitos": [],
+      "requisitos": [
+        "UNI-REQ-0454"
+      ],
       "oQueAconteceu": [
-        "A análise escolhida é a importação das notas do INEP, feita só pela banca que o edital declara. Nada foi gravado."
+        "A análise escolhida tem uma só banca: a importação das notas do INEP, feita só pela banca que o edital declara, ou a 2ª instância de recurso, que tem uma só banca em cada fase ou etapa. Nada foi gravado."
       ],
       "comoResolver": [
-        "Use a banca que o edital declara para importar as notas. As outras análises aceitam mais de uma banca."
+        "Use a banca que já existe. Se precisar, mude os dados ou os integrantes dela. As outras análises aceitam mais de uma banca."
       ],
       "ondeAparece": [
         "Ao cadastrar uma banca"
