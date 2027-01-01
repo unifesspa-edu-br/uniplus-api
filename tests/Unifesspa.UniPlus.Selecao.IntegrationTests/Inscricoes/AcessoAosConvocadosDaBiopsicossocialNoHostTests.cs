@@ -5,6 +5,13 @@ using System.Text;
 
 using AwesomeAssertions;
 
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
+
+using Unifesspa.UniPlus.Authorization.Abstractions;
+using Unifesspa.UniPlus.Authorization.Contracts;
+using Unifesspa.UniPlus.Host;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 
@@ -118,6 +125,76 @@ public sealed class AcessoAosConvocadosDaBiopsicossocialNoHostTests(CascadingFix
         using HttpResponseMessage resposta = await consulta.EnviarAsync(HttpMethod.Post, consulta.RotaDaLista(chamada), invalido);
 
         ConferirRecusa(resposta, HttpStatusCode.NotFound);
+    }
+
+    [Fact(DisplayName = "Sem designação às duas bancas, cada rota registra a recusa de cada banca e responde 404")]
+    public async Task SemDesignacaoNasDuasBancas_RegistraAsDuasRecusas()
+    {
+        ConsultaDosConvocadosPelaRotaDeTeste consulta = await CriarAsync(fixture, nameof(SemDesignacaoNasDuasBancas_RegistraAsDuasRecusas));
+        await consulta.ConcederAsync(Consultar);
+        Guid chamada = await consulta.ChamadaDeAsync((await consulta.Convocados.ConvocarAsync(1)).Single());
+
+        foreach (Func<Task<HttpResponseMessage>> rota in PedidosDasTresRotas(consulta, chamada))
+            await ConferirRecusaDasDuasBancasAsync(consulta, rota);
+    }
+
+    [Fact(DisplayName = "Sem o registro de acesso gravado, as três rotas respondem 503 sem nenhum dado")]
+    public async Task RegistroIndisponivel_503SemDado()
+    {
+        ConsultaDosConvocadosPelaRotaDeTeste consulta = await CriarAsync(fixture, nameof(RegistroIndisponivel_503SemDado));
+        await consulta.ConcederAsync(Consultar);
+        Guid chamada = await consulta.ChamadaDeAsync((await consulta.Convocados.ConvocarAsync(1)).Single());
+        await using WebApplicationFactory<HostAssemblyMarker> host = ComRegistroQueFalha();
+
+        foreach (HttpResponseMessage resposta in await RespostasDasTresRotasAsync(consulta, chamada, host))
+        {
+            using (resposta) await ConferirSemDadoAsync(resposta);
+        }
+    }
+
+    private static Func<Task<HttpResponseMessage>>[] PedidosDasTresRotas(ConsultaDosConvocadosPelaRotaDeTeste consulta, Guid chamada) =>
+    [
+        () => consulta.ObterAsync(consulta.RotaDasChamadas),
+        () => consulta.ObterAsync(consulta.RotaDoResumo(chamada)),
+        () => consulta.ConsultarAsync(consulta.RotaDaLista(chamada)),
+    ];
+
+    private async Task ConferirRecusaDasDuasBancasAsync(ConsultaDosConvocadosPelaRotaDeTeste consulta, Func<Task<HttpResponseMessage>> pedido)
+    {
+        RegistroDeDecisoesDeTeste registros = fixture.Factory.Services.GetRequiredService<RegistroDeDecisoesDeTeste>();
+        int antes = RecusasDaConta(registros, consulta).Count;
+        using HttpResponseMessage resposta = await pedido();
+
+        ConferirRecusa(resposta, HttpStatusCode.NotFound);
+        IReadOnlyList<RegistroDecisaoAcesso> novas = [.. RecusasDaConta(registros, consulta).Skip(antes)];
+        novas.Should().HaveCount(2);
+        novas.Should().OnlyContain(static registro => !registro.Permitido && registro.ResourceTipo == ResourceTiposSelecao.BancaDaFase);
+        novas.Select(static registro => registro.ResourceId!.Value).Should().BeEquivalentTo(consulta.Convocados.Bancas);
+    }
+
+    private static IReadOnlyList<RegistroDecisaoAcesso> RecusasDaConta(RegistroDeDecisoesDeTeste registros,
+        ConsultaDosConvocadosPelaRotaDeTeste consulta) =>
+        [.. registros.Registrados.Where(registro => registro.ProcessoId == consulta.Convocados.ProcessoId
+            && registro.AtorContaId == consulta.Conta && registro.Permissao == Consultar.Codigo)];
+
+    private WebApplicationFactory<HostAssemblyMarker> ComRegistroQueFalha() => fixture.Factory.WithWebHostBuilder(builder =>
+        builder.ConfigureServices(services => services.TrocarServicoDeTeste(ServiceDescriptor.Singleton<IRegistroOperacionalRestrito,
+            AcessoAFaseDoProcessoEndpointTests.RegistroQueFalha>())));
+
+    private static async Task<HttpResponseMessage[]> RespostasDasTresRotasAsync(
+        ConsultaDosConvocadosPelaRotaDeTeste consulta, Guid chamada, WebApplicationFactory<HostAssemblyMarker> host) =>
+    [
+        await consulta.EnviarAsync(HttpMethod.Get, consulta.RotaDasChamadas, null, host),
+        await consulta.EnviarAsync(HttpMethod.Get, consulta.RotaDoResumo(chamada), null, host),
+        await consulta.ConsultarAsync(consulta.RotaDaLista(chamada), host: host),
+    ];
+
+    private static async Task ConferirSemDadoAsync(HttpResponseMessage resposta)
+    {
+        resposta.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
+        resposta.Headers.CacheControl!.NoStore.Should().BeTrue();
+        (await resposta.Content.ReadAsStringAsync()).Should()
+            .NotContain("\"chamadas\"").And.NotContain("\"totalDePessoas\"").And.NotContain("\"convocacaoId\"");
     }
 
     private static async Task DeveRecusarAChamadaAsync(ConsultaDosConvocadosPelaRotaDeTeste consulta, Guid chamada)
