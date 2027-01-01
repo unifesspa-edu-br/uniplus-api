@@ -95,6 +95,13 @@ public interface IAvaliacoesDaConvocacaoRepository
 
     void AdicionarReabertura(ReaberturaDaPreAnalise reabertura);
 
+    /// <summary>
+    /// As bancas em que o cadastro de uma convocação está em análise: alguém o recebeu e ainda não o concluiu. Cadastro livre, só
+    /// reservado ou concluído fica de fora.
+    /// </summary>
+    Task<IReadOnlyList<Guid>> ListarBancasComCadastroEmAnaliseAsync(
+        Guid inscricaoId, Guid convocacaoId, CancellationToken cancellationToken);
+
     /// <summary>As conclusões da pré-análise dos cadastros de uma convocação, com os pedidos, da mais antiga à mais recente.</summary>
     Task<IReadOnlyList<ConclusaoDaConvocacao>> ListarConclusoesDaConvocacaoAsync(
         Guid inscricaoId, Guid convocacaoId, CancellationToken cancellationToken);
