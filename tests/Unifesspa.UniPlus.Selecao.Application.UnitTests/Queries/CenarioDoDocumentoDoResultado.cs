@@ -94,7 +94,7 @@ internal sealed class CenarioDoDocumentoDoResultado
         new LeituraDoResultadoPublicado(
             new LeituraDosCiclosDosItens(_publicado.Atos, new DeclaracoesDeCicloNovoDasVersoes(_publicado.Processos, _publicado.Codecs)),
             Publicacoes),
-        Relogio, new(new(Substitute.For<ILeituraNoMesmoInstante>(), new(Origem)), _arquivos));
+        Relogio, new(new(Substitute.For<ILeituraNoMesmoInstante>(), new(Origem, Origem)), _arquivos));
 
     /// <summary>Publica o resultado do item ligado ao cálculo do documento.</summary>
     internal void PublicarOResultado()

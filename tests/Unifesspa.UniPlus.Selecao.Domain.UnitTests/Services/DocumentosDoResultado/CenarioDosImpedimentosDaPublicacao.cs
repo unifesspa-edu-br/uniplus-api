@@ -105,7 +105,7 @@ internal sealed class CenarioDosImpedimentosDaPublicacao(PapelDaPublicacaoPrevis
     internal async Task<string?> CodigoDaListaAsync(DocumentoDoResultado? documento, (Guid ArquivoId, Guid AssinadoId)[] pares)
     {
         _arquivos.ListarDoProcessoAsync(Arg.Any<Guid>(), Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns(_gerados);
-        ConferenciaDoDocumentoNaPublicacao conferencia = new(new(_transacao, new(Classificacao.Origem())), _arquivos);
+        ConferenciaDoDocumentoNaPublicacao conferencia = new(new(_transacao, new(Classificacao.Origem(), Classificacao.Origem())), _arquivos);
         ConferenciaDaListaDoResultado lista = new(Classificacao.Documentos, conferencia, _arquivos);
         PublicarProdutoDoEditalCommand comando = new(Processo, Publicacao.ProdutoId, null, null, null, null,
             DocumentoDoResultadoId: documento?.Id, ArquivosAssinados: [.. pares.Select(static par => new ArquivoAssinadoDoAto(par.ArquivoId, par.AssinadoId))]);
@@ -141,7 +141,7 @@ internal sealed class CenarioDosImpedimentosDaPublicacao(PapelDaPublicacaoPrevis
 
     private ConsultaDosImpedimentosDaPublicacao Consulta() => new(_transacao, Classificacao.Configuracoes(), Classificacao.Ocorrencias(),
         Classificacao.Publicados(), Classificacao.Documentos, Classificacao.DoCalculo(),
-        new(new(_transacao, new(Classificacao.Origem())), _arquivos));
+        new(new(_transacao, new(Classificacao.Origem(), Classificacao.Origem())), _arquivos));
 
     /// <summary>O que a publicação do mesmo item, com os mesmos dados, recusa por causa do cálculo.</summary>
     internal async Task<DomainError[]> RecusasDoCalculoNaPublicacaoAsync()

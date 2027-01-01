@@ -26,6 +26,14 @@ public interface IDocumentosDoResultadoRepository
     /// </summary>
     Task<DocumentoDoResultado?> ObterUltimoDeCalculoNoCicloAsync(OcorrenciaDoItemDoEdital item, CancellationToken cancellationToken = default);
 
+    /// <summary>O último documento pedido pela chamada para o item, com arquivos e assinantes, sem rastreamento; nulo quando não há.</summary>
+    Task<DocumentoDoResultado?> ObterUltimoDaChamadaAsync(
+        Guid processoSeletivoId, Guid chamadaId, string itemDoEdital, CancellationToken cancellationToken = default);
+
+    /// <summary>O documento da chamada para o item, com arquivos e assinantes, sem rastreamento; nulo quando não existe.</summary>
+    Task<DocumentoDoResultado?> ObterDaChamadaAsync(
+        Guid processoSeletivoId, Guid chamadaId, string itemDoEdital, Guid id, CancellationToken cancellationToken = default);
+
     /// <summary>
     /// O documento para terminar a geração, com a linha travada até o fim da transação: de duas execuções da mesma geração, a segunda só o lê
     /// depois que a primeira terminou. Nulo quando não existe. Exige transação aberta e vem com os assinantes e sem os arquivos.

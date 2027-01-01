@@ -285,13 +285,13 @@ internal sealed class CenarioDoResultadoDaChamada
 
     /// <summary>Uma fase organizada em chamadas com um resultado preliminar cujo recurso é o do resultado consolidado.</summary>
     internal static FaseCronograma Fase(string chave, string codigo, int ordem, Guid origemId, UnidadeResponsavelSnapshot? unidade,
-        params BancaRequerida[] bancas) => FaseComProdutos(chave, codigo, ordem, origemId, unidade, bancas, false);
+        params BancaRequerida[] bancas) => FaseComProdutos(chave, codigo, ordem, origemId, unidade, bancas, new(false));
 
     private static FaseCronograma FaseComProdutos(string chave, string codigo, int ordem, Guid origemId, UnidadeResponsavelSnapshot? unidade,
-        BancaRequerida[] bancas, bool comDefinitivo)
+        BancaRequerida[] bancas, OpcoesDaFase opcoes)
     {
         ProdutoDaFase preliminar = ProdutoDaFase.Criar(Ato, PapelDaPublicacaoPrevista.Preliminar);
-        ProdutoDaFase[] produtos = comDefinitivo ? [preliminar, ProdutoDaFase.Criar(Ato, PapelDaPublicacaoPrevista.Definitivo)] : [preliminar];
+        ProdutoDaFase[] produtos = opcoes.ComDefinitivo ? [preliminar, ProdutoDaFase.Criar(Ato, PapelDaPublicacaoPrevista.Definitivo)] : [preliminar];
         return FaseCronograma.Criar(
             ChaveLocal.Criar(chave).Value!,
             OrigensDoTipoDeFaseDeTeste.Da(origemId, codigo, OrigemDataFase.NoEdital, agrupaEtapas: false, permitePedidoDeReenvio: false,
@@ -299,15 +299,18 @@ internal sealed class CenarioDoResultadoDaChamada
             new DecisoesDeCronogramaDaFase(ordem, Inicio: Publicacao, Fim: FimDoEnvio.AddDays(20), UnidadeResponsavel: unidade),
             new PublicacoesDaFase(produtos, RegraRecursoFase.Criar(
                 RegrasDoCatalogoDeTeste.PrazoContadoDaPublicacaoDoAto.Referencia(), RecursoConsolidado(), preliminar.Id,
-                comDefinitivo ? ProcedimentosDocumentais() : null).Value!),
-            bancasRequeridas: bancas).Value!;
+                opcoes.ComDefinitivo ? ProcedimentosDocumentais() : null).Value!),
+            bancasRequeridas: bancas, assinantes: opcoes.Assinantes).Value!;
     }
 
     internal static FaseCronograma FaseDeHabilitacao(Guid? origemId = null, UnidadeResponsavelSnapshot? unidade = null) =>
         Fase(Habilitacao, "HABILITACAO", 1, origemId ?? Guid.CreateVersion7(), unidade ?? UnidadesDeTeste.Cga);
 
+    internal static FaseCronograma FaseDeHabilitacaoComAssinantes(params string[] assinantes) =>
+        FaseComProdutos(Habilitacao, "HABILITACAO", 1, Guid.CreateVersion7(), UnidadesDeTeste.Cga, [], new(false, assinantes));
+
     internal static FaseCronograma FaseDeHabilitacaoComDefinitivo(params BancaRequerida[] bancas) =>
-        FaseComProdutos(Habilitacao, "HABILITACAO", 1, Guid.CreateVersion7(), UnidadesDeTeste.Cga, bancas, true);
+        FaseComProdutos(Habilitacao, "HABILITACAO", 1, Guid.CreateVersion7(), UnidadesDeTeste.Cga, bancas, new(true));
 
     internal static FaseCronograma FaseComBancas(params BancaRequerida[] bancas) =>
         Fase(Habilitacao, "HABILITACAO", 1, Guid.CreateVersion7(), UnidadesDeTeste.Cga, bancas);
@@ -354,6 +357,8 @@ internal sealed class CenarioDoResultadoDaChamada
     {
         FormaDeAberturaDoRecurso = FormaDeAberturaDoRecurso.ResultadoPreliminarConsolidado.Codigo(),
     };
+
+    private readonly record struct OpcoesDaFase(bool ComDefinitivo, IReadOnlyList<string>? Assinantes = null);
 
     private static ProcedimentosDeRecurso ProcedimentosDocumentais() => ProcedimentosDeRecurso.De(
         [ProcedimentoDeRecursoDeclarado.De(TipoMotivoDeDecisao.AnaliseDocumental, null, RegrasDoCatalogoDeTeste.Recorrecao.Referencia())]);

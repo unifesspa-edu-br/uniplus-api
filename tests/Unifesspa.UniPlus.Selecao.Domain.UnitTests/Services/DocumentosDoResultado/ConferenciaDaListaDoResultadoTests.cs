@@ -320,7 +320,7 @@ public sealed class ConferenciaDaListaDoResultadoTests
         ResultadoDosDocumentos? documentos = null)
     {
         ConferenciaDaListaDoResultado conferencia = new(_cenario.Documentos,
-            new ConferenciaDoDocumentoNaPublicacao(new(Substitute.For<ILeituraNoMesmoInstante>(), new(_cenario.Origem())), _arquivos), _arquivos);
+            new ConferenciaDoDocumentoNaPublicacao(new(Substitute.For<ILeituraNoMesmoInstante>(), new(_cenario.Origem(), _cenario.Origem())), _arquivos), _arquivos);
         EstadoDoPedidoConferido estado = new(null!, new InstanteDoComando(instante ?? NaPublicacao, new DateOnly(2027, 1, 20)));
         PedidoDoAtoConferido pedido = new(comando,
             PedidoDoAtoDoProcesso.De(comando, ConferenciaDaListaDoResultado.RecusasDaForma(comando)), estado, [], documentos ?? ResultadoDosDocumentos.NaoLido);

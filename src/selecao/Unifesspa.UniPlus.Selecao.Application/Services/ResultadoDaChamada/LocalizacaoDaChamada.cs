@@ -34,6 +34,37 @@ public sealed class LocalizacaoDaChamada(
                 static (lida, chave, id) => PreliminaresConsolidados.DefinitivoDaFaseDaChamada(lida.Configuracao, chave, id),
                 static (ch, versao, produto, convocados, consulta) => new ChamadaDoDefinitivoLocalizada(ch, versao, produto, convocados, consulta), token), cancellationToken);
 
+    /// <summary>Localiza o resultado preliminar da chamada pelo item do edital, sem fase na rota: a fase vem da vigente pela chave.</summary>
+    internal async Task<Result<ChamadaLocalizada>> LocalizarPeloItemAsync(
+        Guid processoId, Guid chamadaId, string itemDoEdital, DateTimeOffset instante, CancellationToken cancellationToken)
+    {
+        ChamadasLidas lidas = await chamadas.LerAsync(processoId, instante, cancellationToken).ConfigureAwait(false);
+        if (lidas.Chamadas.FirstOrDefault(publicada => publicada.ChamadaId == chamadaId) is not { } chamada)
+            return NaoEncontrado<ChamadaLocalizada>();
+        Result<OrigemDaConsulta> origem = await OrigemPeloItemAsync(processoId, chamada, lidas, instante, cancellationToken).ConfigureAwait(false);
+        return origem.IsFailure ? Result<ChamadaLocalizada>.Failure(origem.Error!)
+            : await ComConvocadosAsync(chamada, origem.Value!, Guid.Empty, SelecionarPeloItem(itemDoEdital),
+                static (ch, versao, produto, convocados, consulta) => new ChamadaLocalizada(ch, versao, produto, convocados, consulta),
+                cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<Result<OrigemDaConsulta>> OrigemPeloItemAsync(
+        Guid processoId, ChamadaPublicadaView chamada, ChamadasLidas lidas, DateTimeOffset instante, CancellationToken cancellationToken)
+    {
+        Result<ConfiguracaoVigente> vigente = await vigentes.LerAsync(processoId, instante, cancellationToken).ConfigureAwait(false);
+        if (vigente.IsFailure)
+            return ConfiguracaoVigenteDoProcesso.EhAusencia(vigente.Error!)
+                ? NaoEncontrado<OrigemDaConsulta>() : Result<OrigemDaConsulta>.Failure(vigente.Error!);
+        if (vigente.Value!.Configuracao.Cronograma.CronogramaFases.FirstOrDefault(fase => fase.Chave.Valor == chamada.FaseChave)
+            is not { UnidadeResponsavel: { } unidade } daChamada) return NaoEncontrado<OrigemDaConsulta>();
+        return Result<OrigemDaConsulta>.Success(new(processoId, new(daChamada.Id, unidade.OrigemId), unidade.Sigla,
+            vigente.Value.NumeroDaVersao, lidas.Versoes, instante, daChamada.Inicio));
+    }
+
+    private static Func<EnvelopeReidratado, string, Guid, PreliminarConsolidado?> SelecionarPeloItem(string itemDoEdital) =>
+        (lida, chave, _) => PreliminaresConsolidados.DaFaseDaChamada(lida.Configuracao, chave)
+            .FirstOrDefault(item => new ItemDoResultado(lida, item).Identidade.Chave == itemDoEdital);
+
     private async Task<Result<TLocalizada>> LocalizarAsync<TLocalizada>(
         Guid processoId, Guid faseId, Guid chamadaId, DateTimeOffset instante,
         Func<ChamadaPublicadaView, OrigemDaConsulta, CancellationToken, Task<Result<TLocalizada>>> concluir,

@@ -13,6 +13,9 @@ public static class ResultadoDaChamadaErrors
     public static DomainError NaoEncontrado() => new(ResultadoDaChamadaErrorCodes.NaoEncontrado,
         "Não há resultado preliminar para esta chamada, ou você não tem acesso a ele.");
 
+    public static DomainError CorrecaoNaoDisponivel() => new(ResultadoDaChamadaErrorCodes.CorrecaoNaoDisponivel,
+        "O resultado desta chamada já foi publicado. Para corrigir só um erro do documento, publique de novo o item e indique o ato corrigido.");
+
     public static DomainError EnvioEmAberto(DateTimeOffset fimDoEnvio, TimeZoneInfo fuso) => new(ResultadoDaChamadaErrorCodes.EnvioEmAberto,
         $"O resultado só pode ser publicado depois de {FormatacaoDeInstante.Formatar(fimDoEnvio, fuso)}, quando termina o envio.");
 
