@@ -16,8 +16,20 @@ internal static class DecisaoLegivelDeTeste
 {
     internal const string Justificativa = "A análise confirmou o pedido apresentado.";
 
-    internal static async Task<(JulgamentoDeRecurso Julgamento, MotivoDeDecisao Motivo)> GravarAsync(
-        IServiceProvider servicos, RecursoApresentado recurso, Guid banca, Guid versao, DateTimeOffset instante, SentidoDoMotivo sentido)
+    internal static Task<(JulgamentoDeRecurso Julgamento, MotivoDeDecisao Motivo)> GravarAsync(
+        IServiceProvider servicos, RecursoApresentado recurso, Guid banca, Guid versao, DateTimeOffset instante, SentidoDoMotivo sentido) =>
+        GravarComAsync(servicos, recurso, banca, versao, instante, sentido, static (banco, julgamento, colunas) =>
+            RecursoEncaminhadoNoBanco.DecidirAsync(banco, julgamento, colunas));
+
+    /// <summary>A decisão de uma só pessoa, sem votação, gravada com o mesmo conteúdo cifrado da decisão por votação.</summary>
+    internal static Task<(JulgamentoDeRecurso Julgamento, MotivoDeDecisao Motivo)> GravarDeUmaSoPessoaAsync(
+        IServiceProvider servicos, RecursoApresentado recurso, Guid banca, Guid versao, DateTimeOffset instante, SentidoDoMotivo sentido) =>
+        GravarComAsync(servicos, recurso, banca, versao, instante, sentido, static (banco, julgamento, colunas) =>
+            RecursoEncaminhadoNoBanco.DecidirPorUmaSoPessoaAsync(banco, julgamento, colunas));
+
+    private static async Task<(JulgamentoDeRecurso Julgamento, MotivoDeDecisao Motivo)> GravarComAsync(
+        IServiceProvider servicos, RecursoApresentado recurso, Guid banca, Guid versao, DateTimeOffset instante, SentidoDoMotivo sentido,
+        Func<UniPlusDbContext, JulgamentoDeRecurso, string, Task> decidir)
     {
         JulgamentoDeRecurso julgamento = JulgamentoDeRecurso.Abrir(
             recurso.ProcessoSeletivoId, recurso.InscricaoId, recurso.Decisoes[0].Decisao, instante);
@@ -25,18 +37,18 @@ internal static class DecisaoLegivelDeTeste
         julgamento.Encaminhar(banca, versao, instante).IsSuccess.Should().BeTrue();
         MotivoDeDecisao motivo = MotivoFicticioDeTeste.Novo(julgamento.TipoDeDecisao, sentido);
         string colunas = await ColunasDaDecisaoAsync(servicos, motivo.Id, sentido);
-        await GravarJulgamentoAsync(servicos, julgamento, motivo, colunas);
+        await GravarJulgamentoAsync(servicos, julgamento, motivo, colunas, decidir);
         return (julgamento, motivo);
     }
 
     private static async Task GravarJulgamentoAsync(IServiceProvider servicos, JulgamentoDeRecurso julgamento,
-        MotivoDeDecisao motivo, string colunas)
+        MotivoDeDecisao motivo, string colunas, Func<UniPlusDbContext, JulgamentoDeRecurso, string, Task> decidir)
     {
         await using AsyncServiceScope escopo = servicos.CreateAsyncScope();
         UniPlusDbContext banco = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         banco.AddRange(julgamento, motivo, MotivoFicticioDeTeste.EscolhidoPara(julgamento, motivo));
         await banco.SaveChangesAsync();
-        await RecursoEncaminhadoNoBanco.DecidirAsync(banco, julgamento, colunas);
+        await decidir(banco, julgamento, colunas);
     }
 
     private static async Task<string> ColunasDaDecisaoAsync(IServiceProvider servicos, Guid motivoId, SentidoDoMotivo sentido)

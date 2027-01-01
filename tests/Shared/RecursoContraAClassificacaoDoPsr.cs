@@ -3,10 +3,12 @@ namespace Unifesspa.UniPlus.Testes.Compartilhado;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
@@ -78,6 +80,22 @@ internal static class RecursoContraAClassificacaoDoPsr
         JsonObject fase = fases.OfType<JsonObject>().Single(static fase => fase["codigo"]?.GetValue<string>() == "RESULTADO_FINAL");
         JsonNode declarada = (fase["bancasRequeridas"] as JsonArray)?.Single() ?? throw new InvalidOperationException("O resultado final não tem banca.");
         fase["bancasRequeridas"] = new JsonArray([.. bancas.Select((id, indice) => Copia(declarada, id, indice))]);
+
+        return PerfilCanonicoV1.Instancia.Serializar(edital);
+    }
+
+    /// <summary>O edital publicado com a banca de recursos do resultado final decidindo por ato individual, sem votação.</summary>
+    internal static byte[] ComDecisaoPorUmaSoPessoa(byte[] publicado)
+    {
+        JsonObject edital = JsonNode.Parse(publicado)!.AsObject();
+        JsonObject fase = edital["cronogramaFases"]!["fases"]!.AsArray().OfType<JsonObject>()
+            .Single(static fase => fase["codigo"]?.GetValue<string>() == "RESULTADO_FINAL");
+        JsonObject regra = fase["bancasRequeridas"]!.AsArray().OfType<JsonObject>().Single()["regraDeDeliberacao"]!.AsObject();
+        regra["modo"] = ModoDeDeliberacao.AtoIndividual.Codigo();
+        foreach (string campo in (string[])["quorum", "criterio", "desempate", "encerramento", "semUnanimidade"])
+        {
+            regra[campo] = null;
+        }
 
         return PerfilCanonicoV1.Instancia.Serializar(edital);
     }

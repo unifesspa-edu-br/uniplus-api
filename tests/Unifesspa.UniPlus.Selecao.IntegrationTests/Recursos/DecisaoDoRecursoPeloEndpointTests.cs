@@ -9,8 +9,11 @@ using Microsoft.EntityFrameworkCore;
 
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 using Unifesspa.UniPlus.Testes.Compartilhado;
+using Unifesspa.UniPlus.Verificador.Contratos;
 
 [Collection(CascadingCollection.Name)]
 public sealed class DecisaoDoRecursoPeloEndpointTests(CascadingFixture fixture)
@@ -59,6 +62,25 @@ public sealed class DecisaoDoRecursoPeloEndpointTests(CascadingFixture fixture)
         decidido.GetRawText().Should().Be(semDecisao.GetRawText());
     }
 
+    [Fact(DisplayName = "Antes do definitivo, recurso julgado e sem julgar dão a mesma resposta em todas as rotas da pessoa candidata")]
+    public async Task TodasAsRotas_JulgadoSemDefinitivo_MesmaRespostaDoNaoJulgado()
+    {
+        await using DocumentosDoRecursoPeloEndpoint documentos = await DocumentosDoRecursoPeloEndpoint.CriarAsync(fixture);
+        CenarioDoRecursoPeloEndpoint cenario = documentos.Cenario;
+        Guid arquivo = await documentos.EnviarAsync();
+        await ApresentarAsync(cenario);
+        await documentos.VerificarAsync(arquivo, VeredictoDaVerificacao.Verificado, SituacaoDoArquivoDoCandidato.Verificado);
+        JulgamentoDeRecurso julgamento = await EsperarJulgamentoAsync(cenario);
+        Dictionary<string, string> semJulgar = await RespostasDasRotasAsync(documentos, arquivo);
+
+        await DecidirAsync(cenario, julgamento);
+
+        Dictionary<string, string> julgado = await RespostasDasRotasAsync(documentos, arquivo);
+
+        // A decisão só sai depois do definitivo publicado; o julgamento não muda nenhuma outra rota.
+        julgado.Should().BeEquivalentTo(semJulgar);
+    }
+
     [Fact(DisplayName = "A decisão só aparece para a dona após a publicação do definitivo")]
     public async Task Obter_DecisaoPublicadaNoDefinitivo_MostraADecisaoSomenteADona()
     {
@@ -77,6 +99,64 @@ public sealed class DecisaoDoRecursoPeloEndpointTests(CascadingFixture fixture)
         JsonElement recusaDepois = await ObterComoOutraPessoaAsync(cenario);
         CamposDaRecusa(recusaDepois).Should().BeEquivalentTo(CamposDaRecusa(recusa));
     }
+
+    [Fact(DisplayName = "A decisão tomada por uma só pessoa também aparece para a dona após a publicação do definitivo")]
+    public async Task Obter_DecisaoDeUmaSoPessoaPublicadaNoDefinitivo_MostraADecisao()
+    {
+        await using CenarioDoRecursoPeloEndpoint cenario = await CenarioDoRecursoPeloEndpoint.CriarAsync(
+            fixture, RecursoContraAClassificacaoDoPsr.ComDecisaoPorUmaSoPessoa);
+        RecursoApresentado recurso = await cenario.GravarSemPublicarAsync();
+        JsonElement antes = await ObterDaDonaAsync(cenario);
+        (JulgamentoDeRecurso julgamento, MotivoDeDecisao motivo) = await DecisaoLegivelDeTeste.GravarDeUmaSoPessoaAsync(
+            cenario.Servidor.Services, recurso, cenario.BancaDeRecursosId, cenario.VersaoDoPrazoId,
+            RecursoContraAClassificacaoDoPsr.Fim, SentidoDoMotivo.Favoravel);
+        await ConferirAusenteAntesDoDefinitivoAsync(cenario, antes);
+
+        await PublicarDefinitivoAsync(cenario, julgamento);
+
+        ConferirDecisao(await ObterDaDonaAsync(cenario), antes, motivo);
+        await ConferirDecisaoSemVotacaoAsync(cenario, julgamento);
+    }
+
+    private static async Task ConferirAusenteAntesDoDefinitivoAsync(CenarioDoRecursoPeloEndpoint cenario, JsonElement antes)
+    {
+        JsonElement decidido = await ObterDaDonaAsync(cenario);
+        decidido.GetProperty("decisoesPublicadas").GetArrayLength().Should().Be(0);
+        decidido.GetRawText().Should().Be(antes.GetRawText());
+    }
+
+    private static async Task ConferirDecisaoSemVotacaoAsync(CenarioDoRecursoPeloEndpoint cenario, JulgamentoDeRecurso julgamento)
+    {
+        Guid? votacao = await cenario.NoBancoAsync(banco => banco.Set<DecisaoDeRecurso>().AsNoTracking()
+            .Where(decisao => decisao.JulgamentoId == julgamento.Id).Select(static decisao => decisao.VotacaoId).SingleAsync());
+        votacao.Should().BeNull();
+    }
+
+    private static async Task ApresentarAsync(CenarioDoRecursoPeloEndpoint cenario)
+    {
+        using HttpResponseMessage recibo = await cenario.ApresentarAsync(RecursoContraAClassificacaoDoPsr.Pedido());
+        await CenarioDoRecursoPeloEndpoint.LerAsync(recibo, HttpStatusCode.Created);
+    }
+
+    private static async Task<JulgamentoDeRecurso> EsperarJulgamentoAsync(CenarioDoRecursoPeloEndpoint cenario)
+    {
+        await EsperaPorCondicao.AguardarAsync(
+            async _ => await JulgamentoAbertoAsync(cenario) is not null, TimeSpan.FromSeconds(30),
+            () => Task.FromResult("O consumidor não abriu o julgamento do recurso recebido."));
+        return (await JulgamentoAbertoAsync(cenario))!;
+    }
+
+    private static Task<JulgamentoDeRecurso?> JulgamentoAbertoAsync(CenarioDoRecursoPeloEndpoint cenario) =>
+        cenario.NoBancoAsync(banco => banco.JulgamentosDeRecurso.AsNoTracking()
+            .Include(static julgamento => julgamento.Encaminhamentos)
+            .SingleOrDefaultAsync(julgamento => julgamento.ProcessoSeletivoId == cenario.ProcessoId));
+
+    private static async Task DecidirAsync(CenarioDoRecursoPeloEndpoint cenario, JulgamentoDeRecurso julgamento) =>
+        await cenario.NoBancoAsync(async banco =>
+        {
+            await RecursoEncaminhadoNoBanco.DecidirAsync(banco, julgamento);
+            return true;
+        });
 
     private static async Task<JsonElement> ObterDaDonaAsync(CenarioDoRecursoPeloEndpoint cenario)
     {
@@ -144,4 +224,39 @@ public sealed class DecisaoDoRecursoPeloEndpointTests(CascadingFixture fixture)
     private static Dictionary<string, string> CamposDaRecusa(JsonElement problema) => problema.EnumerateObject()
         .Where(static campo => campo.Name is not ("instance" or "traceId"))
         .ToDictionary(static campo => campo.Name, static campo => campo.Value.GetRawText(), StringComparer.Ordinal);
+
+    private static async Task<Dictionary<string, string>> RespostasDasRotasAsync(DocumentosDoRecursoPeloEndpoint documentos, Guid arquivo)
+    {
+        // Status e corpo de cada rota. O ETag é cabeçalho e não muda porque a versão do recurso não muda;
+        // a hora da leitura é fixada pelo relógio do cenário, então também não muda.
+        CenarioDoRecursoPeloEndpoint cenario = documentos.Cenario;
+        return new(StringComparer.Ordinal)
+        {
+            ["lista"] = await CapturarAsync(cenario.ListarAsync()),
+            ["formulario"] = await CapturarAsync(cenario.ObterFormularioAsync()),
+            ["recurso"] = await CapturarAsync(cenario.ObterAsync()),
+            ["versoes"] = await CapturarAsync(cenario.ListarVersoesAsync()),
+            ["comprovante"] = await CapturarAsync(cenario.ObterComprovanteAsync(1)),
+            ["documento"] = await CapturarAcessoAsync(documentos.AbrirAsync(arquivo)),
+        };
+    }
+
+    private static async Task<string> CapturarAsync(Task<HttpResponseMessage> envio)
+    {
+        using HttpResponseMessage resposta = await envio;
+        string corpo = await resposta.Content.ReadAsStringAsync();
+        resposta.StatusCode.Should().Be(HttpStatusCode.OK, corpo);
+        return $"{(int)resposta.StatusCode}|{corpo}";
+    }
+
+    // A URL pré-assinada muda com o relógio do armazenamento; o caminho do arquivo e a validade não.
+    private static async Task<string> CapturarAcessoAsync(Task<HttpResponseMessage> envio)
+    {
+        using HttpResponseMessage resposta = await envio;
+        string corpo = await resposta.Content.ReadAsStringAsync();
+        resposta.StatusCode.Should().Be(HttpStatusCode.OK, corpo);
+        JsonElement acesso = JsonDocument.Parse(corpo).RootElement.Clone();
+        return $"{(int)resposta.StatusCode}|{new Uri(acesso.GetProperty("url").GetString()!).AbsolutePath}|"
+            + $"{acesso.GetProperty("expiraEm").GetDateTimeOffset():O}";
+    }
 }
