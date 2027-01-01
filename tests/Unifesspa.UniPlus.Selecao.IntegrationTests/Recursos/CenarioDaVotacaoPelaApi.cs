@@ -87,6 +87,15 @@ internal sealed partial class CenarioDaVotacaoPelaApi : IAsyncDisposable
         return cenario;
     }
 
+    internal static async Task<CenarioDaVotacaoPelaApi> DoJulgamentoAsync(
+        CascadingFixture fixture, CenarioDeDesignacaoParaAutorizacao processo, VinculosDaBanca banca, JulgamentoDeRecurso julgamento)
+    {
+        CenarioDaVotacaoPelaApi cenario = new(fixture, processo, banca, julgamento);
+        cenario.Presidencia = await cenario.DesignarAsync(FuncaoNaBanca.Presidencia);
+        await cenario.CompletarBancaAsync();
+        return cenario;
+    }
+
     private async Task CompletarBancaAsync()
     {
         Vice = await DesignarAsync(FuncaoNaBanca.VicePresidencia);

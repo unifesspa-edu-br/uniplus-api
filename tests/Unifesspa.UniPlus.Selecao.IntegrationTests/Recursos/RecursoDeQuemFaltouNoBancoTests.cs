@@ -50,6 +50,18 @@ public sealed class RecursoDeQuemFaltouNoBancoTests(CascadingFixture fixture)
         cenario.Julgadoras.Should().Contain((await cenario.GravadoAsync()).Encaminhamentos.Should().ContainSingle().Which.BancaId);
     }
 
+    [Fact]
+    public async Task Encaminhar_FaltaAAvaliacaoBiopsicossocial_ComBancaDeclarada_Encaminha()
+    {
+        await using CenarioDoRecursoDeQuemFaltou cenario = await CenarioDoRecursoDeQuemFaltou.CriarAsync(
+            fixture, TipoMotivoDeDecisao.AvaliacaoBiopsicossocial, bancaDeRecurso: true);
+        await cenario.RegistrarAsync(SituacaoDaPresenca.Falta);
+        await cenario.RecorrerAsync();
+        await cenario.DefinirAutomaticoAsync();
+        await cenario.EncaminharAsync();
+        (await cenario.GravadoAsync()).Encaminhamentos.Should().ContainSingle().Which.BancaId.Should().Be(cenario.Julgadoras.Single());
+    }
+
     [Fact(DisplayName = "A falta à avaliação biopsicossocial deixa o recurso sem encaminhamento")]
     public async Task Encaminhar_FaltaAAvaliacaoBiopsicossocial_AguardaDestino()
     {

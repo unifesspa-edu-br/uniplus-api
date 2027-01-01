@@ -72,7 +72,7 @@ internal sealed class PareceresDaChamadaDeTeste(
         await ComprovanteDeTeste.InserirAsync(db, [convocado.InscricaoId]);
         Guid comprovante = await db.Database.SqlQuery<Guid>(
             $"SELECT id AS \"Value\" FROM selecao.comprovantes_inscricao WHERE inscricao_id = {convocado.InscricaoId}").SingleAsync();
-        await RegistrarVotacaoAsync(avaliacao, presidencia, comprovante, itemDoEdital);
+        await new VotacaoDaChamadaDeTeste(db, cifrador, avaliadora, motivoId).RegistrarAsync(avaliacao, presidencia, comprovante, itemDoEdital);
         await db.SaveChangesAsync();
         return [avaliadora.Id.ToString(), presidencia.Id.ToString()];
     }
@@ -84,32 +84,6 @@ internal sealed class PareceresDaChamadaDeTeste(
             TitularidadeNaBanca.Titular, FuncaoNaBanca.Presidencia, InicioDoEnvio);
         presidencia.Designar(avaliadora.PortariaId!.Value, convocados.Chamada.VersaoConfiguracaoId, pessoa, InicioDoEnvio);
         return presidencia;
-    }
-
-    private async Task RegistrarVotacaoAsync(AvaliacaoDaConvocacao avaliacao, DesignacaoNaBanca presidencia, Guid comprovante, string itemDoEdital)
-    {
-        VotoDaAvaliacao primeiro = await CriarVotoAsync(avaliacao.Id, presidencia, 1, TextoDoPrimeiroVoto, comprovante);
-        VotoDaAvaliacao segundo = await CriarVotoAsync(avaliacao.Id, avaliadora, 2, TextoDoSegundoVoto, comprovante);
-        VotacaoDaAvaliacao votacao = VotacaoDaAvaliacao.Criar(avaliacao.Id, 1,
-            new(new(SentidoDoMotivo.Desfavoravel, 0, 2), FormaDoResultado.Unanimidade),
-            [(new(presidencia.Id, presidencia.Id, InicioDoEnvio, FimDoEnvio), true),
-             (new(avaliadora.Id, avaliadora.Id, InicioDoEnvio, FimDoEnvio), true)], null, FimDoEnvio);
-        await new VotacoesDaAvaliacaoRepository(db, cifrador).AdicionarAsync(new VotoRegistrado([primeiro, segundo], votacao), CancellationToken.None);
-        ParecerFinalInformado informado = new(motivoId, TextoFinalDaVotacao, [itemDoEdital]);
-        ParecerEmClaro claro = informado.EmClaro([new(motivoId, SentidoDoMotivo.Desfavoravel)], SentidoDoMotivo.Desfavoravel);
-        ParecerFinalPreparado preparado = new(claro, await cifrador.CifrarAsync(claro, CancellationToken.None));
-        db.Add(avaliacao.ConcluirPelaVotacao(votacao, presidencia, preparado, [comprovante], null, FimDoEnvio));
-    }
-
-    private async Task<VotoDaAvaliacao> CriarVotoAsync(Guid avaliacaoId, DesignacaoNaBanca designacao, int numero, string texto, Guid comprovante)
-    {
-        Guid id = Guid.CreateVersion7();
-        string marcacao = numero == 1 ? MarcacaoDoPrimeiroVoto : MarcacaoDoSegundoVoto;
-        VotoEmClaro claro = new(new(id, SentidoDoMotivo.Desfavoravel, texto),
-            new(id, null, [new(marcacao, RespostaDaConferencia.NaoAtendido)]), [comprovante]);
-        VotoPreparado preparado = await cifrador.CifrarAsync(claro, CancellationToken.None);
-        return VotoDaAvaliacao.Criar(avaliacaoId, 1, numero,
-            new(new(designacao.Id, designacao.Id, designacao.FuncaoNaBanca), 1, SentidoDoMotivo.Desfavoravel, designacao.Pessoa, FimDoEnvio), preparado);
     }
 
     /// <summary>O cadastro é devolvido e recebe outro parecer, que cita outro item do edital, gravados na sessão de banco informada.</summary>

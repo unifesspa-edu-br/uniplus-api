@@ -57,15 +57,17 @@ public sealed class ImpedimentoDeQuemAvaliouEndpointTests(CascadingFixture fixtu
         await using CenarioDaVotacaoPelaApi cenario = await CriarAsync(
             fixture, materia: TipoMotivoDeDecisao.HomologacaoDasInscricoes, daChamada: true, impedeQuemAvaliou: true);
         await cenario.AvaliadaPorAsync(cenario.Processo.Presidencia);
+        await cenario.RevogarAsync(cenario.Integrante);
         DesignacaoNaBanca queAvaliou = await cenario.IncluirNaBancaAsync(cenario.Processo.Presidencia.Pessoa);
         await ExigirRecusaAsync(cenario.ConsultarAsync(cenario.Vice), HttpStatusCode.NotFound, NaoEncontrado);
         DesignacaoNaBanca suplente = await cenario.DesignarAsync(FuncaoNaBanca.Integrante, TitularidadeNaBanca.Suplente);
-
         await cenario.SubstituirAsync(queAvaliou, suplente);
-
         await LerAsync(cenario.ConsultarAsync(cenario.Vice), HttpStatusCode.OK);
         (await LerAsync(cenario.ListarAsync(cenario.Vice), HttpStatusCode.OK)).GetArrayLength().Should().Be(1);
-        await cenario.PropostaRegistradaAsync(cenario.Presidencia);
+        Guid motivo = await cenario.EscolherMotivoAsync(SentidoDoMotivo.Desfavoravel);
+        Guid proposta = await cenario.PropostaRegistradaAsync(cenario.Presidencia);
+        await IndeferirComSuplenteAsync(cenario, suplente, proposta, motivo);
+        (await cenario.JulgamentoGravadoAsync()).Decisao.Should().NotBeNull();
     }
 
     [Fact(DisplayName = "Quem avaliou e não integra a banca não a impede de julgar")]
@@ -146,6 +148,15 @@ public sealed class ImpedimentoDeQuemAvaliouEndpointTests(CascadingFixture fixtu
         await IndeferirAsync(cenario, proposta, motivo);
         await cenario.IncluirNaBancaAsync(cenario.Processo.Presidencia.Pessoa);
         return cenario;
+    }
+
+    private static async Task IndeferirComSuplenteAsync(CenarioDaVotacaoPelaApi cenario, DesignacaoNaBanca suplente, Guid proposta, Guid motivo)
+    {
+        await LerAsync(cenario.VotarAsync(cenario.Presidencia, proposta, "DESFAVORAVEL"), HttpStatusCode.Created);
+        await LerAsync(cenario.VotarAsync(cenario.Vice, proposta, "DESFAVORAVEL"), HttpStatusCode.Created);
+        await LerAsync(cenario.VotarAsync(suplente, proposta, "DESFAVORAVEL"), HttpStatusCode.Created);
+        await LerAsync(cenario.EncerrarAsync(cenario.Presidencia, proposta), HttpStatusCode.Created);
+        await LerAsync(cenario.DecidirAsync(cenario.Presidencia, proposta, motivo), HttpStatusCode.Created);
     }
 
     private static async Task IndeferirAsync(CenarioDaVotacaoPelaApi cenario, Guid proposta, Guid motivo)

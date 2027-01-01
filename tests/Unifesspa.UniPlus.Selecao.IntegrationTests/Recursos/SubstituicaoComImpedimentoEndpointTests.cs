@@ -70,6 +70,36 @@ public sealed class SubstituicaoComImpedimentoEndpointTests(CascadingFixture fix
         (await cenario.PropostaGravadaAsync()).Votos.Should().BeEmpty();
     }
 
+    [Fact]
+    public async Task RevogarSuplente_TitularAvaliou_BancaInteiraNaoVota()
+    {
+        await using CenarioDaVotacaoPelaApi cenario = await CriarCenarioAsync();
+        await cenario.AvaliadaPorAsync(cenario.Processo.Presidencia);
+        Guid proposta = await cenario.PropostaRegistradaAsync(cenario.Presidencia);
+        DesignacaoNaBanca titular = await cenario.IncluirNaBancaAsync(cenario.Processo.Presidencia.Pessoa);
+        DesignacaoNaBanca suplente = await cenario.DesignarAsync(FuncaoNaBanca.Integrante, TitularidadeNaBanca.Suplente);
+        await cenario.SubstituirAsync(titular, suplente);
+        await ConcederAsync(cenario);
+        await ConcessoesDeTeste.ConcederPermissoesNaUnidadeAsync(fixture.Factory.Services, titular.Pessoa.ContaId,
+            UnidadesDeTeste.Ceps.OrigemId, PermissaoSelecao.RecursosJulgar.Codigo);
+        await LerAsync(cenario.ConsultarAsync(cenario.Vice), HttpStatusCode.OK);
+        await RevogarEConferirAsync(cenario, titular, suplente, proposta);
+    }
+
+    private static async Task RevogarEConferirAsync(CenarioDaVotacaoPelaApi cenario, DesignacaoNaBanca titular,
+        DesignacaoNaBanca suplente, Guid proposta)
+    {
+        using HttpResponseMessage resposta = await cenario.EnviarAsync(HttpMethod.Post,
+            $"{RotaDaBanca(cenario)}/designacoes/{suplente.Id}/revogacao", cenario.Presidencia);
+        resposta.StatusCode.Should().Be(HttpStatusCode.NoContent, await resposta.Content.ReadAsStringAsync());
+        foreach (DesignacaoNaBanca integrante in new[] { titular, cenario.Presidencia, cenario.Vice, cenario.Integrante })
+        {
+            await ExigirRecusaAsync(cenario.VotarAsync(integrante, proposta, "FAVORAVEL"), HttpStatusCode.NotFound,
+                "uniplus.selecao.processo_seletivo.nao_encontrado");
+        }
+        (await cenario.PropostaGravadaAsync()).Votos.Should().BeEmpty();
+    }
+
     private Task<CenarioDaVotacaoPelaApi> CriarCenarioAsync() => CriarAsync(fixture,
         materia: TipoMotivoDeDecisao.HomologacaoDasInscricoes, daChamada: true, impedeQuemAvaliou: true);
 
