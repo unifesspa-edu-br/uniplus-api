@@ -7,6 +7,7 @@ using System.Text.Json;
 
 using AwesomeAssertions;
 
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
@@ -41,6 +42,7 @@ internal sealed class CandidataInscritaDeTeste : IAsyncDisposable
     private readonly WebApplicationFactory<HostAssemblyMarker> _host;
     private readonly HttpClient _cliente;
     private readonly HostDaCandidataDeTeste? _hostProprio;
+    private readonly List<WebApplicationFactory<HostAssemblyMarker>> _servidoresDerivados = [];
 
     private CandidataInscritaDeTeste(
         CascadingFixture fixture, ProcessoSeletivo processo, HostDaCandidataDeTeste? host, IConsultaDoVinculoAtivo? vinculo)
@@ -215,7 +217,7 @@ internal sealed class CandidataInscritaDeTeste : IAsyncDisposable
 
     /// <summary>O mesmo host, com os serviços que o teste troca.</summary>
     public WebApplicationFactory<HostAssemblyMarker> HostComServicos(Action<IServiceCollection> trocar) =>
-        _host.WithWebHostBuilder(builder => builder.ConfigureTestServices(trocar));
+        Derivar(builder => builder.ConfigureTestServices(trocar));
 
     private string RotaDoEnvio(Guid convocacaoId, string formulario) => $"{Rota}/convocacoes/{convocacaoId}/formularios/{formulario}/envio";
 
@@ -261,8 +263,16 @@ internal sealed class CandidataInscritaDeTeste : IAsyncDisposable
 
     /// <summary>O mesmo host, com um interceptador das operações do banco.</summary>
     public WebApplicationFactory<HostAssemblyMarker> HostComInterceptador(IInterceptor interceptador) =>
-        _host.WithWebHostBuilder(builder => builder.ConfigureTestServices(servicos =>
+        Derivar(builder => builder.ConfigureTestServices(servicos =>
             servicos.ConfigureDbContext<MonolitoDbContext>(opcoes => opcoes.AddInterceptors(interceptador))));
+
+    // O .NET desliga servidores derivados do host principal ao desligá-lo, mas não os derivados deste; por isso os guardamos.
+    private WebApplicationFactory<HostAssemblyMarker> Derivar(Action<IWebHostBuilder> configurar)
+    {
+        WebApplicationFactory<HostAssemblyMarker> derivado = _host.WithWebHostBuilder(configurar);
+        _servidoresDerivados.Add(derivado);
+        return derivado;
+    }
 
     public async Task<T> ConsultarAsync<T>(Func<UniPlusDbContext, Task<T>> consulta)
     {
@@ -299,6 +309,7 @@ internal sealed class CandidataInscritaDeTeste : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         _cliente.Dispose();
+        foreach (WebApplicationFactory<HostAssemblyMarker> derivado in _servidoresDerivados) await derivado.DisposeAsync();
         if (_hostProprio is not null) await _hostProprio.DisposeAsync();
     }
 
