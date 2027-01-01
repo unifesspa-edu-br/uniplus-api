@@ -14,7 +14,7 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 using ValueObjects;
 
 internal sealed class ColetorDeDocumentosAvaliados(
-    ResultadoDaComprovacao resultado, IReadOnlyDictionary<string, AvaliacaoGrupo> grupos, IReadOnlySet<Guid> deFasePosterior)
+    ResultadoDaComprovacao resultado, IReadOnlyDictionary<string, AvaliacaoGrupo> grupos, ExigenciasQueAguardamDados deFasePosterior)
 {
     private readonly List<DocumentoAvaliado> _documentos = [];
     private readonly Dictionary<Guid, RegraDeComprovacao> _conjuntos = [];
@@ -70,7 +70,7 @@ internal sealed class ColetorDeDocumentosAvaliados(
         StatusResolucaoExigencia status, string? ocorrenciaId)
     {
         DocumentoExigido documento = regra.DocumentoExigido!;
-        SituacaoDoDocumento situacao = DocumentosAvaliadosDaInscricao.Situacao(status, deFasePosterior.Contains(documento.Id));
+        SituacaoDoDocumento situacao = DocumentosAvaliadosDaInscricao.Situacao(status, deFasePosterior.Aguarda(documento.Id, ocorrenciaId));
         GrupoDeComprovacao[] atendidos = situacao == SituacaoDoDocumento.Satisfeita ? [] :
         [
             .. ancestrais.Where(g => g.Forma == FormaDeComprovacao.QuantidadeMinimaDeItens && GrupoAtendido(g.GrupoId, ocorrenciaId)),

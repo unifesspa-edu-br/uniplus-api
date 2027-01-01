@@ -55,7 +55,7 @@ public sealed class AvaliadorDaComprovacaoTests
         RegraDeComprovacao regra = RegraDeComprovacao.CriarRegraDeDocumento(documento, 0).Value!;
         AvaliacaoFormulario formulario = new(Dados(ExigenciasDoVinculoAtivo.CodigoDoDado, false), [], [], [], []);
         ComprovacaoDoCadastro comprovacao = ComprovacaoDoCadastro.De(Regras(regra), formulario, SemApresentacoes,
-            new HashSet<Guid>(), new HashSet<Guid> { documento.Id }).Value!;
+            ExigenciasQueAguardamDados.Nenhuma, new HashSet<Guid> { documento.Id }).Value!;
 
         comprovacao.NaoAtendidas(static (_, _, _) => false).Should().ContainSingle(item => item.Regra.Id == regra.Id);
     }

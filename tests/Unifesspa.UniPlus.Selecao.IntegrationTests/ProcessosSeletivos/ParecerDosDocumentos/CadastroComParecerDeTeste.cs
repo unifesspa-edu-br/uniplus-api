@@ -180,7 +180,7 @@ internal sealed class CadastroComParecerDeTeste
             [daFamilia.Id] = [new ApresentacaoDocumento(Guid.CreateVersion7(), OcorrenciaId: Membro)],
         };
         return ComprovacaoDoCadastro.De(
-            RegrasDeComprovacaoDaVersao.DaConfiguracaoPublicada(regras), FormularioComUmMembro(), enviados, new HashSet<Guid>()).Value!;
+            RegrasDeComprovacaoDaVersao.DaConfiguracaoPublicada(regras), FormularioComUmMembro(), enviados, ExigenciasQueAguardamDados.Nenhuma).Value!;
     }
 
     private static AvaliacaoFormulario FormularioComUmMembro()

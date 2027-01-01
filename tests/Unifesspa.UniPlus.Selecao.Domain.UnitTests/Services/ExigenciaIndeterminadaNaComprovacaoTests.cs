@@ -55,7 +55,7 @@ public sealed class ExigenciaIndeterminadaNaComprovacaoTests
         RegraDeComprovacao regra = Regra(documento, emGrupo);
 
         ResultadoDaComprovacao resultado = AvaliadorDaComprovacao.Resolver(
-            Regras(regra), SemDados, static (_, _, _) => false, null, new HashSet<Guid> { documento.Id }).Value!;
+            Regras(regra), SemDados, static (_, _, _) => false, null, ExigenciasQueAguardamDados.DeTodasAsPessoas([documento.Id])).Value!;
 
         resultado.RegrasComConsequenciaAdiada.Should().Equal(regra.EnumerarRegraEItens().Single(item => item.DocumentoExigido == documento).Id);
         resultado.RegrasNaoAtendidas.Should().NotContain(static naoAtendida => naoAtendida.ContaParaOResultado());
@@ -69,7 +69,7 @@ public sealed class ExigenciaIndeterminadaNaComprovacaoTests
         RegraDeComprovacao daFamilia = RegraDeComprovacao.CriarRegraDeDocumento(queAguarda, 0, grupoDoFormularioParaRepeticao: "FAMILIA").Value!;
 
         ResultadoDaComprovacao resultado = AvaliadorDaComprovacao.Resolver(Regras(BastaUm(daFamilia, RegraDe(facultativo))), SemDados,
-            static (_, _, _) => false, OcorrenciasDe("FAMILIA", Ocorrencia("m1"), Ocorrencia("m2")), new HashSet<Guid> { queAguarda.Id }).Value!;
+            static (_, _, _) => false, OcorrenciasDe("FAMILIA", Ocorrencia("m1"), Ocorrencia("m2")), ExigenciasQueAguardamDados.DeTodasAsPessoas([queAguarda.Id])).Value!;
 
         resultado.RegrasNaoAtendidas.Should().ContainSingle().Which.AlternativasNaoAtendidas.Should().Equal(facultativo);
     }

@@ -57,7 +57,7 @@ public sealed class AvaliadorDaComprovacaoConsequenciasAdiadasTests
         RegrasDeComprovacaoDaVersao regras,
         IReadOnlyDictionary<string, DadoResolvido>? dados = null,
         IReadOnlyDictionary<Guid, IReadOnlyList<ApresentacaoDocumento>>? apresentacoes = null,
-        IReadOnlySet<Guid>? bloqueadas = null) =>
+        ExigenciasQueAguardamDados? bloqueadas = null) =>
         AvaliadorDaComprovacao.Resolver(
             regras, dados ?? new Dictionary<string, DadoResolvido>(StringComparer.Ordinal),
             apresentacoes ?? SemApresentacoes, null, bloqueadas);
@@ -92,7 +92,7 @@ public sealed class AvaliadorDaComprovacaoConsequenciasAdiadasTests
         RegraDeComprovacao regraComDados = RegraDeComprovacao.CriarRegraDeDocumento(aberto, 1).Value!;
         RegraDeComprovacao regraSemGrupo = RegraDeComprovacao.CriarGrupo(new(FormaDeComprovacao.TodosOsItens, null, null), 0, [], [regraQueAguardaDados, regraComDados]).Value!;
 
-        ResultadoDaComprovacao resultado = Resolver(Regras(regraSemGrupo), bloqueadas: new HashSet<Guid> { bloqueado.Id }).Value!;
+        ResultadoDaComprovacao resultado = Resolver(Regras(regraSemGrupo), bloqueadas: ExigenciasQueAguardamDados.DeTodasAsPessoas([bloqueado.Id])).Value!;
 
         resultado.SituacoesPorRegra[regraQueAguardaDados.Id].Should().Be(SituacaoDaComprovacao.AguardandoDados, "a regra de documento aguarda dados");
         resultado.RegrasComConsequenciaAdiada.Should().Contain(regraQueAguardaDados.Id);
@@ -106,7 +106,7 @@ public sealed class AvaliadorDaComprovacaoConsequenciasAdiadasTests
         DocumentoExigido bloqueado = DocumentoGeral("ELIMINA_DO_PROCESSO");
         (RegraDeComprovacao regraSemGrupo, RegraDeComprovacao grupoDeTodos) = CriarGrupoAlternativoComCondicionais(bloqueado);
         ResultadoDaComprovacao resultado = Resolver(
-            Regras(regraSemGrupo), dados: Dados(("CONDICAO", false)), bloqueadas: new HashSet<Guid> { bloqueado.Id }).Value!;
+            Regras(regraSemGrupo), dados: Dados(("CONDICAO", false)), bloqueadas: ExigenciasQueAguardamDados.DeTodasAsPessoas([bloqueado.Id])).Value!;
 
         VerificarConsequenciaAdiada(resultado, regraSemGrupo, grupoDeTodos);
     }
@@ -151,7 +151,7 @@ public sealed class AvaliadorDaComprovacaoConsequenciasAdiadasTests
         RegraDeComprovacao regraSemGrupo = RegraDeComprovacao.CriarGrupo(new(FormaDeComprovacao.TodosOsItens, null, null), 0, [], [regraDeDocumento]).Value!;
         RegrasDeComprovacaoDaVersao regras = Regras(regraSemGrupo);
 
-        ResultadoDaComprovacao bloqueado = Resolver(regras, bloqueadas: new HashSet<Guid> { documento.Id }).Value!;
+        ResultadoDaComprovacao bloqueado = Resolver(regras, bloqueadas: ExigenciasQueAguardamDados.DeTodasAsPessoas([documento.Id])).Value!;
         bloqueado.RegrasComConsequenciaAdiada.Should().Contain(regraDeDocumento.Id);
         bloqueado.ConsequenciasVigentes.Should().BeEmpty("bloqueada, não emite");
 
@@ -204,7 +204,7 @@ public sealed class AvaliadorDaComprovacaoConsequenciasAdiadasTests
 
         ResultadoDaComprovacao resultado = AvaliadorDaComprovacao.Resolver(
             Regras(regraSemGrupo), new Dictionary<string, DadoResolvido>(StringComparer.Ordinal), SemApresentacoes, membros,
-            new HashSet<Guid> { bloqueado.Id }).Value!;
+            ExigenciasQueAguardamDados.DeTodasAsPessoas([bloqueado.Id])).Value!;
 
         VerificarOcorrencias(resultado, bloqueado);
     }
@@ -289,6 +289,6 @@ public sealed class AvaliadorDaComprovacaoConsequenciasAdiadasTests
     private static ResultadoDaComprovacao ResolverComDocumentoBloqueado(
         RegraDeComprovacao regraSemGrupo, DocumentoExigido satisfeito, DocumentoExigido bloqueado) =>
         Resolver(Regras(regraSemGrupo), dados: Dados(("CONDICAO", false)), apresentacoes: ApresentacaoDe(satisfeito),
-            bloqueadas: new HashSet<Guid> { bloqueado.Id }).Value!;
+            bloqueadas: ExigenciasQueAguardamDados.DeTodasAsPessoas([bloqueado.Id])).Value!;
 
 }

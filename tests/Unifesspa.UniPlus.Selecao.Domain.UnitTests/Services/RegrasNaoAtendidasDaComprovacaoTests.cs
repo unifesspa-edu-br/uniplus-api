@@ -56,7 +56,7 @@ public sealed class RegrasNaoAtendidasDaComprovacaoTests
         DocumentoExigido queAguarda = DocumentoGeral("ELIMINA_DO_PROCESSO");
 
         ResultadoDaComprovacao resultado = AvaliadorDaComprovacao.Resolver(
-            Regras(indeterminada, RegraDe(queAguarda)), SemDados, SemApresentacoes, null, new HashSet<Guid> { queAguarda.Id }).Value!;
+            Regras(indeterminada, RegraDe(queAguarda)), SemDados, SemApresentacoes, null, ExigenciasQueAguardamDados.DeTodasAsPessoas([queAguarda.Id])).Value!;
 
         Identificadas(resultado).Should().Equal((indeterminada, SituacaoDaComprovacao.AguardandoDados, null));
     }

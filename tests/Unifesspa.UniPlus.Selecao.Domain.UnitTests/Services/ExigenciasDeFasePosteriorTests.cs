@@ -120,10 +120,13 @@ public sealed class ExigenciasDeFasePosteriorTests
     {
         FaseCronograma isencao = FaseDeTeste.Criar(1, "ISENCAO", coletaSolicitacaoIsencao: true);
 
-        IReadOnlySet<Guid> bloqueadas = ExigenciasDeFasePosterior.Na(
-            Configuracao([isencao], (PapelDoFormularioDeTeste.IsencaoTaxa, isencao.Id)).Configuracao, SemDadosConhecidos);
+        (ConfiguracaoAvaliavel configuracao, Dictionary<PapelDoFormularioDeTeste, Guid> exigencias) = Configuracao([isencao], (PapelDoFormularioDeTeste.IsencaoTaxa, isencao.Id));
+        ExigenciasQueAguardamDados bloqueadas = ExigenciasDeFasePosterior.Na(configuracao, SemDadosConhecidos);
 
-        bloqueadas.Should().BeEmpty();
+        foreach (Guid exigencia in exigencias.Values)
+        {
+            bloqueadas.Aguarda(exigencia, null).Should().BeFalse("sem formulário de inscrição, nada é bloqueado");
+        }
     }
 
     [Fact(DisplayName = "Com a fase do formulário de inscrição fora do cronograma, nenhuma exigência é bloqueada")]
@@ -131,14 +134,16 @@ public sealed class ExigenciasDeFasePosteriorTests
     {
         FaseCronograma habilitacao = FaseDeTeste.Criar(3, "HABILITACAO");
 
-        IReadOnlySet<Guid> bloqueadas = ExigenciasDeFasePosterior.Na(
-            Configuracao(
-                [habilitacao],
-                (PapelDoFormularioDeTeste.Inscricao, Guid.CreateVersion7()),
-                (PapelDoFormularioDeTeste.Habilitacao, habilitacao.Id)).Configuracao,
-            SemDadosConhecidos);
+        (ConfiguracaoAvaliavel configuracao, Dictionary<PapelDoFormularioDeTeste, Guid> exigencias) = Configuracao(
+            [habilitacao],
+            (PapelDoFormularioDeTeste.Inscricao, Guid.CreateVersion7()),
+            (PapelDoFormularioDeTeste.Habilitacao, habilitacao.Id));
+        ExigenciasQueAguardamDados bloqueadas = ExigenciasDeFasePosterior.Na(configuracao, SemDadosConhecidos);
 
-        bloqueadas.Should().BeEmpty();
+        foreach (Guid exigencia in exigencias.Values)
+        {
+            bloqueadas.Aguarda(exigencia, null).Should().BeFalse("a fase da inscrição fora do cronograma não bloqueia nada");
+        }
     }
 
     [Fact(DisplayName = "Fases com a mesma identidade no cronograma são recusadas com exceção")]
@@ -148,7 +153,7 @@ public sealed class ExigenciasDeFasePosteriorTests
         FaseCronograma[] fases = [FaseReidratada(identidade, 1), FaseReidratada(identidade, 2)];
         ConfiguracaoAvaliavel configuracao = Configuracao(fases, (PapelDoFormularioDeTeste.Inscricao, identidade)).Configuracao;
 
-        Func<IReadOnlySet<Guid>> consultar = () => ExigenciasDeFasePosterior.Na(configuracao, SemDadosConhecidos);
+        Func<ExigenciasQueAguardamDados> consultar = () => ExigenciasDeFasePosterior.Na(configuracao, SemDadosConhecidos);
 
         consultar.Should().Throw<ArgumentException>();
     }
@@ -159,9 +164,9 @@ public sealed class ExigenciasDeFasePosteriorTests
         FaseCronograma[] fases, params (PapelDoFormularioDeTeste Papel, Guid FaseId)[] formularios)
     {
         (ConfiguracaoAvaliavel configuracao, Dictionary<PapelDoFormularioDeTeste, Guid> exigencias) = Configuracao(fases, formularios);
-        IReadOnlySet<Guid> bloqueadas = ExigenciasDeFasePosterior.Na(configuracao, SemDadosConhecidos);
+        ExigenciasQueAguardamDados bloqueadas = ExigenciasDeFasePosterior.Na(configuracao, SemDadosConhecidos);
 
-        return [.. Papeis.Where(f => bloqueadas.Contains(exigencias[f]))];
+        return [.. Papeis.Where(f => bloqueadas.Aguarda(exigencias[f], null))];
     }
 
     private static (ConfiguracaoAvaliavel Configuracao, Dictionary<PapelDoFormularioDeTeste, Guid> ExigenciaPorPapel) Configuracao(

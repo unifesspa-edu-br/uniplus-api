@@ -181,7 +181,7 @@ internal sealed class DadosQueAEtapaAnalisa
     internal Result<DocumentosDaEtapa> ApurarComDocumentos(
         AvaliacaoFormulario formulario, IReadOnlyDictionary<Guid, IReadOnlyList<ApresentacaoDocumento>> apresentacoes, IReadOnlySet<Guid> exigenciasSemVinculo)
     {
-        IReadOnlySet<Guid> bloqueadas = ExigenciasDeFasePosterior.NaEtapa(_regras, formulario, _deFasePosterior, exigenciasSemVinculo);
+        ExigenciasQueAguardamDados bloqueadas = ExigenciasDeFasePosterior.NaEtapa(_regras, formulario, _deFasePosterior, exigenciasSemVinculo);
         Result<ComprovacaoDoCadastro> comprovacao = ComprovacaoDoCadastro.De(_regras, formulario, apresentacoes, bloqueadas, exigenciasSemVinculo);
         if (comprovacao.IsFailure) return Result<DocumentosDaEtapa>.Failure(comprovacao.Error!);
         Result<IReadOnlyList<DocumentoAvaliado>> avaliados = AvaliacaoDaInscricao.AvaliarDocumentos(_regras, formulario, apresentacoes, bloqueadas, exigenciasSemVinculo);

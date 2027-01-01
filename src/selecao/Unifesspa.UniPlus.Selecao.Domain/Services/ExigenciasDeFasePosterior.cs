@@ -26,20 +26,20 @@ using ValueObjects;
 public static class ExigenciasDeFasePosterior
 {
     /// <param name="dadosConhecidos">Os dados que a avaliação já recebe conhecidos, como os pressupostos.</param>
-    public static IReadOnlySet<Guid> Na(ConfiguracaoAvaliavel configuracao, IReadOnlyDictionary<string, DadoResolvido> dadosConhecidos)
+    public static ExigenciasQueAguardamDados Na(ConfiguracaoAvaliavel configuracao, IReadOnlyDictionary<string, DadoResolvido> dadosConhecidos)
     {
         ArgumentNullException.ThrowIfNull(configuracao);
         ArgumentNullException.ThrowIfNull(dadosConhecidos);
 
         if (FormulariosAteAInscricao(configuracao) is not { } formularios)
         {
-            return new HashSet<Guid>();
+            return ExigenciasQueAguardamDados.Nenhuma;
         }
 
         ConhecimentoAteAInscricao conhecimento = ConhecimentoAteAInscricao.De(configuracao, formularios, dadosConhecidos);
 
         return Bloqueadas(configuracao.RegrasAvaliadas, (documento, grupoRepetido) =>
-            !conhecimento.ConheceOGrupo(grupoRepetido) || documento.Condicoes.Any(c => !conhecimento.ConheceODado(c.Dado)));
+            ParaTodas(!conhecimento.ConheceOGrupo(grupoRepetido) || documento.Condicoes.Any(c => !conhecimento.ConheceODado(c.Dado))));
     }
 
     /// <summary>
@@ -49,18 +49,18 @@ public static class ExigenciasDeFasePosterior
     /// <param name="formulario">O formulário avaliado, com os dados da pessoa candidata e os de cada membro.</param>
     /// <param name="deFasePosterior">O que só se conhece depois da fase da etapa.</param>
     /// <param name="exigenciasSemVinculo">As exigências avaliadas sem o vínculo ativo de graduação.</param>
-    internal static IReadOnlySet<Guid> NaEtapa(RegrasDeComprovacaoDaVersao regras, AvaliacaoFormulario formulario, DadosDeFasePosterior deFasePosterior,
+    internal static ExigenciasQueAguardamDados NaEtapa(RegrasDeComprovacaoDaVersao regras, AvaliacaoFormulario formulario, DadosDeFasePosterior deFasePosterior,
         IReadOnlySet<Guid> exigenciasSemVinculo)
     {
         Dictionary<string, IReadOnlyList<OcorrenciaDoGrupo>> ocorrencias = AvaliacaoDaInscricao.OcorrenciasVisiveis(formulario);
 
         return Bloqueadas(regras, (documento, grupoRepetido) =>
         {
-            if (grupoRepetido is null) return AguardaDadoPosterior(documento, formulario.Dados, deFasePosterior, exigenciasSemVinculo);
+            if (grupoRepetido is null) return ParaTodas(AguardaDadoPosterior(documento, formulario.Dados, deFasePosterior, exigenciasSemVinculo));
             IReadOnlyList<OcorrenciaDoGrupo> membros = ocorrencias.GetValueOrDefault(grupoRepetido, []);
             return membros.Count == 0
-                ? deFasePosterior.Grupo(grupoRepetido)
-                : membros.Any(membro => AguardaDadoPosterior(documento, membro.ComOsDadosDaPessoa(formulario.Dados), deFasePosterior, exigenciasSemVinculo));
+                ? ParaTodas(deFasePosterior.Grupo(grupoRepetido))
+                : ParaTodas(membros.Any(membro => AguardaDadoPosterior(documento, membro.ComOsDadosDaPessoa(formulario.Dados), deFasePosterior, exigenciasSemVinculo)));
         });
     }
 
@@ -75,10 +75,12 @@ public static class ExigenciasDeFasePosterior
     private static bool SemValorAinda(IReadOnlyDictionary<string, DadoResolvido> dados, string dado) =>
         !dados.TryGetValue(dado, out DadoResolvido? resolvido) || resolvido.Estado == EstadoDado.Indeterminado;
 
-    private static HashSet<Guid> Bloqueadas(RegrasDeComprovacaoDaVersao regras, Func<DocumentoExigido, string?, bool> bloqueada) =>
-        [.. regras.RegrasSemGrupo.SelectMany(regra => Bloqueadas(regra, grupoRepetido: null, bloqueada))];
+    private static string?[] ParaTodas(bool aguarda) => aguarda ? [null] : [];
 
-    private static IEnumerable<Guid> Bloqueadas(RegraDeComprovacao regra, string? grupoRepetido, Func<DocumentoExigido, string?, bool> bloqueada)
+    private static ExigenciasQueAguardamDados Bloqueadas(RegrasDeComprovacaoDaVersao regras, Func<DocumentoExigido, string?, IEnumerable<string?>> bloqueada) =>
+        ExigenciasQueAguardamDados.De([.. regras.RegrasSemGrupo.SelectMany(regra => Bloqueadas(regra, grupoRepetido: null, bloqueada))]);
+
+    private static IEnumerable<(Guid, string?)> Bloqueadas(RegraDeComprovacao regra, string? grupoRepetido, Func<DocumentoExigido, string?, IEnumerable<string?>> bloqueada)
     {
         string? repetido = regra.GrupoDoFormularioParaRepeticao ?? grupoRepetido;
         if (regra.Forma != FormaDeComprovacao.Documento)
@@ -86,7 +88,7 @@ public static class ExigenciasDeFasePosterior
             return regra.Itens.SelectMany(item => Bloqueadas(item, repetido, bloqueada));
         }
 
-        return bloqueada(regra.DocumentoExigido!, repetido) ? [regra.DocumentoExigido!.Id] : [];
+        return bloqueada(regra.DocumentoExigido!, repetido).Select(pessoa => (regra.DocumentoExigido!.Id, pessoa));
     }
 
     /// <summary>

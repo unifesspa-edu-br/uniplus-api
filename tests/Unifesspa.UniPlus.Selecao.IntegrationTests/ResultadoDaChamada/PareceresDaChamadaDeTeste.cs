@@ -152,7 +152,7 @@ internal sealed class PareceresDaChamadaDeTeste(
         RegrasDeComprovacaoDaVersao.DaConfiguracaoPublicada([RegraDeComprovacao.CriarRegraDeDocumento(documento, 0).Value!]),
         new AvaliacaoFormulario(new Dictionary<string, DadoResolvido>(StringComparer.Ordinal), [], [], [], []),
         new Dictionary<Guid, IReadOnlyList<ApresentacaoDocumento>> { [documento.Id] = [new ApresentacaoDocumento(Guid.CreateVersion7())] },
-        new HashSet<Guid>()).Value!;
+        ExigenciasQueAguardamDados.Nenhuma).Value!;
 
     // O processo já está publicado: a escolha entra direto no banco, como se fosse da primeira versão.
     private static async Task<Guid> EscolherMotivoAsync(UniPlusDbContext db, Guid processoId, Guid tipoFaseOrigemId, string? descricao)

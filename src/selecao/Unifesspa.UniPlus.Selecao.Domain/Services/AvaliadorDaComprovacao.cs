@@ -20,7 +20,7 @@ public sealed class AvaliadorDaComprovacao
     private readonly IReadOnlyDictionary<string, DadoResolvido> _dados;
     private readonly ExigenciaCumprida _cumprida;
     private readonly IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDoGrupo>> _ocorrenciasPorGrupo;
-    private readonly IReadOnlySet<Guid> _exigenciasQueAguardamDados;
+    private readonly ExigenciasQueAguardamDados _exigenciasQueAguardamDados;
     private readonly IReadOnlySet<Guid> _exigenciasSemVinculo;
     private readonly string? _ocorrenciaId;
     private readonly Dictionary<Guid, SituacaoDaComprovacao> _situacoesPorRegra = [];
@@ -33,7 +33,7 @@ public sealed class AvaliadorDaComprovacao
     private AvaliadorDaComprovacao(
         IReadOnlyDictionary<string, DadoResolvido> dados,
         ExigenciaCumprida cumprida,
-        IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDoGrupo>> ocorrencias, IReadOnlySet<Guid> exigenciasQueAguardamDados, string? ocorrenciaId = null,
+        IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDoGrupo>> ocorrencias, ExigenciasQueAguardamDados exigenciasQueAguardamDados, string? ocorrenciaId = null,
         IReadOnlySet<Guid>? exigenciasSemVinculo = null)
     {
         _dados = dados;
@@ -48,7 +48,7 @@ public sealed class AvaliadorDaComprovacao
     public static Result<ResultadoDaComprovacao> Resolver(
         RegrasDeComprovacaoDaVersao regras, IReadOnlyDictionary<string, DadoResolvido> dadosResolvidos,
         IReadOnlyDictionary<Guid, IReadOnlyList<ApresentacaoDocumento>> apresentacoesPorExigenciaId,
-        IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDoGrupo>>? ocorrenciasPorGrupo = null, IReadOnlySet<Guid>? exigenciasQueAguardamDados = null,
+        IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDoGrupo>>? ocorrenciasPorGrupo = null, ExigenciasQueAguardamDados? exigenciasQueAguardamDados = null,
         IReadOnlySet<Guid>? exigenciasSemVinculo = null)
     {
         ArgumentNullException.ThrowIfNull(apresentacoesPorExigenciaId);
@@ -61,7 +61,7 @@ public sealed class AvaliadorDaComprovacao
     /// <summary>Avalia pelo critério de quem chama. A quantidade e a distinção das apresentações não são conferidas de novo.</summary>
     internal static Result<ResultadoDaComprovacao> Resolver(
         RegrasDeComprovacaoDaVersao regras, IReadOnlyDictionary<string, DadoResolvido> dadosResolvidos, ExigenciaCumprida cumprida,
-        IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDoGrupo>>? ocorrenciasPorGrupo = null, IReadOnlySet<Guid>? exigenciasQueAguardamDados = null,
+        IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDoGrupo>>? ocorrenciasPorGrupo = null, ExigenciasQueAguardamDados? exigenciasQueAguardamDados = null,
         IReadOnlySet<Guid>? exigenciasSemVinculo = null)
     {
         ArgumentNullException.ThrowIfNull(regras);
@@ -72,7 +72,7 @@ public sealed class AvaliadorDaComprovacao
         DomainError? recusa = RecusaDasRegras(regras) ?? RecusaDasOcorrencias(ocorrencias);
         return recusa is not null ? Result<ResultadoDaComprovacao>.Failure(recusa)
             : Result<ResultadoDaComprovacao>.Success(new AvaliadorDaComprovacao(
-                dadosResolvidos, cumprida, ocorrencias, exigenciasQueAguardamDados ?? new HashSet<Guid>(), exigenciasSemVinculo: exigenciasSemVinculo).Avaliar(regras));
+                dadosResolvidos, cumprida, ocorrencias, exigenciasQueAguardamDados ?? ExigenciasQueAguardamDados.Nenhuma, exigenciasSemVinculo: exigenciasSemVinculo).Avaliar(regras));
     }
 
     private static DomainError? RecusaDasRegras(RegrasDeComprovacaoDaVersao regras)
@@ -160,7 +160,7 @@ public sealed class AvaliadorDaComprovacao
         AvaliadorDaComprovacao resolvedor = new(ocorrencia.ComOsDadosDaPessoa(_dados), _cumprida, _ocorrenciasPorGrupo, _exigenciasQueAguardamDados, ocorrencia.OcorrenciaId, _exigenciasSemVinculo);
         SituacaoDaComprovacao situacao = resolvedor.ResolverRegraSemRepeticao(regra);
         resolvedor._situacoesPorRegra[regra.Id] = situacao;
-        IdentificarConsequenciasQueAguardamDados(regra, resolvedor._situacoesPorRegra, _exigenciasQueAguardamDados, resolvedor._regrasComConsequenciaAdiada, naOcorrencia: true);
+        IdentificarConsequenciasQueAguardamDados(regra, resolvedor._situacoesPorRegra, _exigenciasQueAguardamDados, resolvedor._regrasComConsequenciaAdiada, ocorrencia.OcorrenciaId);
         return new(ocorrencia.OcorrenciaId, situacao, resolvedor._situacoesPorRegra, resolvedor._situacoesPorExigencia, resolvedor._regrasComConsequenciaAdiada);
     }
 
@@ -168,7 +168,7 @@ public sealed class AvaliadorDaComprovacao
     {
         DocumentoExigido documento = regra.DocumentoExigido!;
         IReadOnlyDictionary<string, DadoResolvido> dados = ExigenciasDoVinculoAtivo.DadosDaExigencia(documento.Id, _dados, _exigenciasSemVinculo);
-        Ternario aplicavel = _exigenciasQueAguardamDados.Contains(documento.Id) ? Ternario.Indeterminado : documento.AplicavelPara(dados);
+        Ternario aplicavel = _exigenciasQueAguardamDados.Aguarda(documento.Id, _ocorrenciaId) ? Ternario.Indeterminado : documento.AplicavelPara(dados);
         (_situacoesPorExigencia[documento.Id], SituacaoDaComprovacao situacao) = SituacaoDoDocumento(regra, aplicavel);
         return situacao;
     }
@@ -229,15 +229,15 @@ public sealed class AvaliadorDaComprovacao
     }
 
     private static bool IdentificarConsequenciasQueAguardamDados(RegraDeComprovacao regra, IReadOnlyDictionary<Guid, SituacaoDaComprovacao> situacoesPorRegra,
-        IReadOnlySet<Guid> exigenciasQueAguardamDados, HashSet<Guid> regrasComConsequenciaAdiada, bool naOcorrencia = false)
+        ExigenciasQueAguardamDados exigenciasQueAguardamDados, HashSet<Guid> regrasComConsequenciaAdiada, string? ocorrenciaId = null)
     {
-        if (regra.GrupoDoFormularioParaRepeticao is not null && !naOcorrencia)
+        if (regra.GrupoDoFormularioParaRepeticao is not null && ocorrenciaId is null)
         {
             return false;
         }
         SituacaoDaComprovacao situacao = situacoesPorRegra[regra.Id];
-        bool aguardaDados = regra.Forma == FormaDeComprovacao.Documento ? RequerAvaliacaoDeConsequencia(situacao) && exigenciasQueAguardamDados.Contains(regra.DocumentoExigido!.Id)
-            : GrupoAguardaDadosParaConsequencia(regra, situacoesPorRegra, exigenciasQueAguardamDados, regrasComConsequenciaAdiada, naOcorrencia);
+        bool aguardaDados = regra.Forma == FormaDeComprovacao.Documento ? RequerAvaliacaoDeConsequencia(situacao) && exigenciasQueAguardamDados.Aguarda(regra.DocumentoExigido!.Id, ocorrenciaId)
+            : GrupoAguardaDadosParaConsequencia(regra, situacoesPorRegra, exigenciasQueAguardamDados, regrasComConsequenciaAdiada, ocorrenciaId);
         if (aguardaDados)
         {
             regrasComConsequenciaAdiada.Add(regra.Id);
@@ -246,12 +246,12 @@ public sealed class AvaliadorDaComprovacao
     }
 
     private static bool GrupoAguardaDadosParaConsequencia(RegraDeComprovacao regra, IReadOnlyDictionary<Guid, SituacaoDaComprovacao> situacoesPorRegra,
-        IReadOnlySet<Guid> exigenciasQueAguardamDados, HashSet<Guid> regrasComConsequenciaAdiada, bool naOcorrencia)
+        ExigenciasQueAguardamDados exigenciasQueAguardamDados, HashSet<Guid> regrasComConsequenciaAdiada, string? ocorrenciaId)
     {
         List<bool> decisivos = [];
         foreach (RegraDeComprovacao item in regra.Itens)
         {
-            bool aguardaDados = IdentificarConsequenciasQueAguardamDados(item, situacoesPorRegra, exigenciasQueAguardamDados, regrasComConsequenciaAdiada, naOcorrencia);
+            bool aguardaDados = IdentificarConsequenciasQueAguardamDados(item, situacoesPorRegra, exigenciasQueAguardamDados, regrasComConsequenciaAdiada, ocorrenciaId);
             if (RequerAvaliacaoDeConsequencia(situacoesPorRegra[item.Id]))
             {
                 decisivos.Add(aguardaDados);

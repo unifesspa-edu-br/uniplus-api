@@ -52,9 +52,9 @@ public static class AvaliacaoDaInscricao
 
         AvaliacaoFormulario formulario = AvaliarFormulario(configuracao, entrada);
 
-        IReadOnlySet<Guid> deFasePosterior = entrada.NaFaseDaInscricao
+        ExigenciasQueAguardamDados deFasePosterior = entrada.NaFaseDaInscricao
             ? ExigenciasDeFasePosterior.Na(configuracao, entrada.DadosConhecidos)
-            : new HashSet<Guid>();
+            : ExigenciasQueAguardamDados.Nenhuma;
         Result<ResultadoDaComprovacao> resultadoDaComprovacao = AvaliarComprovacao(configuracao.RegrasAvaliadas, formulario,
             EnvioDasExigencias.ApresentacoesDeCadaExigencia(configuracao.RegrasAvaliadas.Exigencias(), entrada.Apresentacoes), deFasePosterior);
         return ComporSeResolvida(configuracao, formulario, resultadoDaComprovacao, deFasePosterior);
@@ -65,7 +65,7 @@ public static class AvaliacaoDaInscricao
     /// <param name="exigenciasSemVinculo">As exigências avaliadas sem o vínculo ativo de graduação.</param>
     internal static Result<IReadOnlyList<DocumentoAvaliado>> AvaliarDocumentos(
         RegrasDeComprovacaoDaVersao regras, AvaliacaoFormulario formulario,
-        IReadOnlyDictionary<Guid, IReadOnlyList<ApresentacaoDocumento>> apresentacoes, IReadOnlySet<Guid> deFasePosterior, IReadOnlySet<Guid>? exigenciasSemVinculo = null)
+        IReadOnlyDictionary<Guid, IReadOnlyList<ApresentacaoDocumento>> apresentacoes, ExigenciasQueAguardamDados deFasePosterior, IReadOnlySet<Guid>? exigenciasSemVinculo = null)
     {
         Result<ResultadoDaComprovacao> comprovacao = AvaliarComprovacao(regras, formulario, apresentacoes, deFasePosterior, exigenciasSemVinculo);
         return comprovacao.IsFailure
@@ -77,18 +77,18 @@ public static class AvaliacaoDaInscricao
     /// <summary>Avalia as regras de comprovação pelos documentos enviados, com os dados e as ocorrências visíveis do formulário já avaliado.</summary>
     internal static Result<ResultadoDaComprovacao> AvaliarComprovacao(
         RegrasDeComprovacaoDaVersao regras, AvaliacaoFormulario formulario,
-        IReadOnlyDictionary<Guid, IReadOnlyList<ApresentacaoDocumento>> apresentacoes, IReadOnlySet<Guid>? exigenciasDeFasePosterior = null, IReadOnlySet<Guid>? exigenciasSemVinculo = null) =>
+        IReadOnlyDictionary<Guid, IReadOnlyList<ApresentacaoDocumento>> apresentacoes, ExigenciasQueAguardamDados? exigenciasDeFasePosterior = null, IReadOnlySet<Guid>? exigenciasSemVinculo = null) =>
         AvaliadorDaComprovacao.Resolver(regras, formulario.Dados, apresentacoes, OcorrenciasVisiveis(formulario), exigenciasDeFasePosterior, exigenciasSemVinculo);
 
     /// <summary>Avalia as regras de comprovação pelo critério de quem chama, com os dados e as ocorrências visíveis do formulário já avaliado.</summary>
     internal static Result<ResultadoDaComprovacao> AvaliarComprovacao(
         RegrasDeComprovacaoDaVersao regras, AvaliacaoFormulario formulario, ExigenciaCumprida cumprida,
-        IReadOnlySet<Guid>? exigenciasDeFasePosterior = null, IReadOnlySet<Guid>? exigenciasSemVinculo = null) =>
+        ExigenciasQueAguardamDados? exigenciasDeFasePosterior = null, IReadOnlySet<Guid>? exigenciasSemVinculo = null) =>
         AvaliadorDaComprovacao.Resolver(regras, formulario.Dados, cumprida, OcorrenciasVisiveis(formulario), exigenciasDeFasePosterior, exigenciasSemVinculo);
 
     private static Result<ResultadoDaAvaliacaoDaInscricao> ComporSeResolvida(
         ConfiguracaoAvaliavel configuracao, AvaliacaoFormulario formulario,
-        Result<ResultadoDaComprovacao> resultadoDaComprovacao, IReadOnlySet<Guid> deFasePosterior) =>
+        Result<ResultadoDaComprovacao> resultadoDaComprovacao, ExigenciasQueAguardamDados deFasePosterior) =>
         resultadoDaComprovacao.IsFailure
             ? Result<ResultadoDaAvaliacaoDaInscricao>.Failure(resultadoDaComprovacao.Error!)
             : Result<ResultadoDaAvaliacaoDaInscricao>.Success(ComporResultado(configuracao, formulario, resultadoDaComprovacao.Value!, deFasePosterior));
@@ -101,7 +101,7 @@ public static class AvaliacaoDaInscricao
             StringComparer.Ordinal);
 
     private static ResultadoDaAvaliacaoDaInscricao ComporResultado(
-        ConfiguracaoAvaliavel configuracao, AvaliacaoFormulario formulario, ResultadoDaComprovacao resultadoDaComprovacao, IReadOnlySet<Guid> deFasePosterior)
+        ConfiguracaoAvaliavel configuracao, AvaliacaoFormulario formulario, ResultadoDaComprovacao resultadoDaComprovacao, ExigenciasQueAguardamDados deFasePosterior)
     {
         List<DocumentoAvaliado> documentos = ColetarDocumentos(configuracao.RegrasAvaliadas, formulario, resultadoDaComprovacao, deFasePosterior);
         return new ResultadoDaAvaliacaoDaInscricao(
@@ -111,7 +111,7 @@ public static class AvaliacaoDaInscricao
     }
 
     private static List<DocumentoAvaliado> ColetarDocumentos(
-        RegrasDeComprovacaoDaVersao regras, AvaliacaoFormulario formulario, ResultadoDaComprovacao comprovacao, IReadOnlySet<Guid> deFasePosterior) =>
+        RegrasDeComprovacaoDaVersao regras, AvaliacaoFormulario formulario, ResultadoDaComprovacao comprovacao, ExigenciasQueAguardamDados deFasePosterior) =>
         new ColetorDeDocumentosAvaliados(comprovacao, formulario.Grupos.ToDictionary(static g => g.Codigo, StringComparer.Ordinal), deFasePosterior)
             .Coletar(regras);
 

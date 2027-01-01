@@ -29,5 +29,5 @@ internal static class ItensDaAnaliseDeTeste
         RegrasDeComprovacaoDaVersao.DaConfiguracaoPublicada(regras),
         new AvaliacaoFormulario(new Dictionary<string, DadoResolvido>(StringComparer.Ordinal), [], [], [], []),
         regras.ToDictionary(static regra => regra.DocumentoExigido!.Id,
-            static _ => (IReadOnlyList<ApresentacaoDocumento>)[new ApresentacaoDocumento(Guid.CreateVersion7())]), new HashSet<Guid>()).Value!;
+            static _ => (IReadOnlyList<ApresentacaoDocumento>)[new ApresentacaoDocumento(Guid.CreateVersion7())]), ExigenciasQueAguardamDados.Nenhuma).Value!;
 }
