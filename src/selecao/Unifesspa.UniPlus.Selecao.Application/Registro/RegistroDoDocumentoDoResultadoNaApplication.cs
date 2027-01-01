@@ -38,6 +38,8 @@ internal static class RegistroDoDocumentoDoResultadoNaApplication
     private static void AddRecebimentoDoAssinado(this IServiceCollection services)
     {
         services.AddScoped<DocumentoDoItemQueRecebeAssinatura>();
+        services.AddScoped<AssinadoDaListaDaChamada>();
+        services.AddScoped<ConferenciaDoAssinadoDaChamada>();
         services.AddScoped<EnvioDaListaAssinada>();
         services.AddScoped<AberturaDoAssinadoDoResultado>();
     }
