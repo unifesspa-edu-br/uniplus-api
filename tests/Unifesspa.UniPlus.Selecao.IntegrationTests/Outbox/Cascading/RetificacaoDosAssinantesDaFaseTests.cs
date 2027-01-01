@@ -6,34 +6,24 @@ using System.Text.Json.Nodes;
 using AwesomeAssertions;
 
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 
-using NSubstitute;
-
-using Unifesspa.UniPlus.Configuracao.Contracts;
-using Unifesspa.UniPlus.Governance.Contracts;
 using Unifesspa.UniPlus.Host;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
-using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
-using Unifesspa.UniPlus.Testes.Compartilhado;
 
+using static Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading.HostComAssinantesDeTeste;
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading.RetificacaoDeProcessoPublicadoDeTeste;
 
 [Collection(CascadingCollection.Name)]
 public sealed class RetificacaoDosAssinantesDaFaseTests(CascadingFixture fixture)
 {
-    private const string ContaA = "conta_a";
-    private const string ContaB = "conta_b";
-
     [Fact]
     public async Task Retificar_InclusaoDeAssinantesSemItemPublicado_GravaNaOrdemEnviada()
     {
         (HttpClient original, Guid processo, Guid documento) = await PublicadoAsync(fixture, nameof(Retificar_InclusaoDeAssinantesSemItemPublicado_GravaNaOrdemEnviada));
         using (original)
-        await using (WebApplicationFactory<HostAssemblyMarker> host = CriarHost())
+        await using (WebApplicationFactory<HostAssemblyMarker> host = CriarHost(fixture))
         using (HttpClient cliente = host.CreateClient())
         {
             (JsonObject configuracao, _) = await EnvioUnicoDaRetificacaoDeTeste.LerAVersaoVigenteAsync(cliente, processo);
@@ -50,7 +40,7 @@ public sealed class RetificacaoDosAssinantesDaFaseTests(CascadingFixture fixture
     {
         (HttpClient original, Guid processo, Guid documento) = await PublicadoAsync(fixture, nameof(Retificar_OmissaoDosAssinantesSemItemPublicado_RetiraAListaDaVersao));
         using (original)
-        await using (WebApplicationFactory<HostAssemblyMarker> host = CriarHost())
+        await using (WebApplicationFactory<HostAssemblyMarker> host = CriarHost(fixture))
         using (HttpClient cliente = host.CreateClient())
         {
             (JsonObject configuracao, _) = await EnvioUnicoDaRetificacaoDeTeste.LerAVersaoVigenteAsync(cliente, processo);
@@ -83,7 +73,7 @@ public sealed class RetificacaoDosAssinantesDaFaseTests(CascadingFixture fixture
             nameof(Retificar_AssinantesDeFaseIniciadaSemItemPublicado_AceitaMudanca), agora);
         await using CenarioDaRetificacaoAtomica cenario = await CenarioDaRetificacaoAtomica.PublicadoComOpcoesAsync(fixture, opcoes, agora);
         await PrepararFaseIniciadaAsync(cenario);
-        await using WebApplicationFactory<HostAssemblyMarker> host = CriarHost(cenario.Relogio);
+        await using WebApplicationFactory<HostAssemblyMarker> host = CriarHost(fixture, cenario.Relogio);
         using HttpClient cliente = host.CreateClient();
         (JsonObject configuracao, _) = await EnvioUnicoDaRetificacaoDeTeste.LerAVersaoVigenteAsync(cliente, cenario.ProcessoId);
         JsonObject fase = FaseAcrescentada(configuracao);
@@ -124,7 +114,7 @@ public sealed class RetificacaoDosAssinantesDaFaseTests(CascadingFixture fixture
     {
         (HttpClient original, Guid processo, Guid documento) = await PublicadoAsync(fixture, nameof(Analisar_SemPermissaoEmProcessoComAssinantes_NaoExibeAsContas));
         using (original)
-        await using (WebApplicationFactory<HostAssemblyMarker> host = CriarHost())
+        await using (WebApplicationFactory<HostAssemblyMarker> host = CriarHost(fixture))
         using (HttpClient cliente = host.CreateClient())
         {
             (JsonObject configuracao, _) = await EnvioUnicoDaRetificacaoDeTeste.LerAVersaoVigenteAsync(cliente, processo);
@@ -151,7 +141,7 @@ public sealed class RetificacaoDosAssinantesDaFaseTests(CascadingFixture fixture
     {
         ProcessoComResultadosPreliminares processo = await ProcessoComResultadosPreliminares.PublicadoAsync(fixture, nameof(Retificar_AssinantesDeItemPublicado_RecusaSemGravarESemExporContas));
         await processo.PublicarOItemAsync(processo.Itens.PreliminarDaFase);
-        await using WebApplicationFactory<HostAssemblyMarker> host = CriarHost();
+        await using WebApplicationFactory<HostAssemblyMarker> host = CriarHost(fixture);
         using HttpClient cliente = host.CreateClient();
         (JsonObject configuracao, _) = await EnvioUnicoDaRetificacaoDeTeste.LerAVersaoVigenteAsync(cliente, processo.ProcessoId);
         Fase(configuracao)["assinantes"] = new JsonArray(ContaA, ContaB);
@@ -186,7 +176,7 @@ public sealed class RetificacaoDosAssinantesDaFaseTests(CascadingFixture fixture
     {
         ProcessoComResultadosPreliminares processo = await ProcessoComResultadosPreliminares.PublicadoAsync(fixture, nameof(Retificar_ItemPublicado_IdentificaAFaseNaRecusa));
         await processo.PublicarOItemAsync(processo.Itens.PreliminarDaFase);
-        await using WebApplicationFactory<HostAssemblyMarker> host = CriarHost();
+        await using WebApplicationFactory<HostAssemblyMarker> host = CriarHost(fixture);
         using HttpClient cliente = host.CreateClient();
         (JsonObject configuracao, _) = await EnvioUnicoDaRetificacaoDeTeste.LerAVersaoVigenteAsync(cliente, processo.ProcessoId);
         JsonObject fase = Fase(configuracao);
@@ -207,7 +197,7 @@ public sealed class RetificacaoDosAssinantesDaFaseTests(CascadingFixture fixture
     {
         ProcessoComResultadosPreliminares processo = await ProcessoComAssinantesAsync(nameof(Retificar_RetiradaOuReordenacaoComItemPublicado_Recusa));
         await processo.PublicarOItemAsync(processo.Itens.PreliminarDaFase);
-        await using WebApplicationFactory<HostAssemblyMarker> host = CriarHost();
+        await using WebApplicationFactory<HostAssemblyMarker> host = CriarHost(fixture);
         using HttpClient cliente = host.CreateClient();
         (JsonObject configuracao, _) = await EnvioUnicoDaRetificacaoDeTeste.LerAVersaoVigenteAsync(cliente, processo.ProcessoId);
         if (retirar) Fase(configuracao).Remove("assinantes");
@@ -221,7 +211,7 @@ public sealed class RetificacaoDosAssinantesDaFaseTests(CascadingFixture fixture
     {
         ProcessoComResultadosPreliminares processo = await ProcessoComAssinantesAsync(nameof(Retificar_ListaIdenticaComItemPublicado_AceitaOutraMudanca));
         await processo.PublicarOItemAsync(processo.Itens.PreliminarDaFase);
-        await using WebApplicationFactory<HostAssemblyMarker> host = CriarHost();
+        await using WebApplicationFactory<HostAssemblyMarker> host = CriarHost(fixture);
         using HttpClient cliente = host.CreateClient();
         (JsonObject configuracao, _) = await EnvioUnicoDaRetificacaoDeTeste.LerAVersaoVigenteAsync(cliente, processo.ProcessoId);
         configuracao["manifestacaoDeInteresse"] = "UMA_VEZ";
@@ -243,7 +233,7 @@ public sealed class RetificacaoDosAssinantesDaFaseTests(CascadingFixture fixture
     private async Task<ProcessoComResultadosPreliminares> ProcessoComAssinantesAsync(string nome)
     {
         ProcessoComResultadosPreliminares processo = await ProcessoComResultadosPreliminares.PublicadoAsync(fixture, nome);
-        await using WebApplicationFactory<HostAssemblyMarker> host = CriarHost();
+        await using WebApplicationFactory<HostAssemblyMarker> host = CriarHost(fixture);
         using HttpClient cliente = host.CreateClient();
         (JsonObject configuracao, _) = await EnvioUnicoDaRetificacaoDeTeste.LerAVersaoVigenteAsync(cliente, processo.ProcessoId);
         Fase(configuracao)["assinantes"] = new JsonArray(ContaA, ContaB);
@@ -256,7 +246,7 @@ public sealed class RetificacaoDosAssinantesDaFaseTests(CascadingFixture fixture
     public async Task Retificar_SemPermissaoEmProcessoComAssinantes_NaoExibeAsContas()
     {
         ProcessoComResultadosPreliminares processo = await ProcessoComAssinantesAsync(nameof(Retificar_SemPermissaoEmProcessoComAssinantes_NaoExibeAsContas));
-        await using WebApplicationFactory<HostAssemblyMarker> host = CriarHost();
+        await using WebApplicationFactory<HostAssemblyMarker> host = CriarHost(fixture);
         using HttpClient cliente = host.CreateClient();
         using HttpRequestMessage pedido = await EnvioUnicoDaRetificacaoDeTeste.PedidoAsync(cliente, processo.ProcessoId, CorpoDa(await processo.NovoDocumentoAsync()));
         pedido.Headers.Remove(TestAuthHandler.RolesHeader);
@@ -274,7 +264,7 @@ public sealed class RetificacaoDosAssinantesDaFaseTests(CascadingFixture fixture
         await using CenarioDaRetificacaoAtomica cenario = await CenarioDaRetificacaoAtomica.PublicadoComOpcoesAsync(
             fixture, ProcessoComFaseDeEnsalamento(inicio), inicio.AddDays(12));
         await ExigirFaseConcluidaAsync(cenario);
-        await using WebApplicationFactory<HostAssemblyMarker> host = CriarHost(cenario.Relogio);
+        await using WebApplicationFactory<HostAssemblyMarker> host = CriarHost(fixture, cenario.Relogio);
         using HttpClient cliente = host.CreateClient();
         (JsonObject configuracao, _) = await EnvioUnicoDaRetificacaoDeTeste.LerAVersaoVigenteAsync(cliente, cenario.ProcessoId);
         FaseDeEnsalamento(configuracao)["assinantes"] = new JsonArray(ContaA, ContaB);
@@ -303,30 +293,4 @@ public sealed class RetificacaoDosAssinantesDaFaseTests(CascadingFixture fixture
 
     private static JsonObject Fase(JsonObject configuracao) => configuracao["cronograma"]!["fases"]!.AsArray()
         .Single(fase => fase!["chave"]!.GetValue<string>() == ProcessoComResultadosPreliminares.ChaveDaFase)!.AsObject();
-
-    private WebApplicationFactory<HostAssemblyMarker> CriarHost(TimeProvider? relogio = null)
-    {
-        Guid unidade = UnidadesDeTeste.Ceps.OrigemId;
-        IAssinanteReader assinantes = Substitute.For<IAssinanteReader>();
-        assinantes.ListarPorCodigosAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>())
-            .Returns([new AssinanteView(ContaA, "Pessoa fictícia A", unidade, true, true), new AssinanteView(ContaB, "Pessoa fictícia B", unidade, true, true)]);
-        IUnidadeReader unidades = CriarLeitorDeUnidades(unidade);
-        return fixture.Factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(servicos =>
-        {
-            servicos.TrocarServicoDeTeste(ServiceDescriptor.Singleton(assinantes));
-            servicos.TrocarServicoDeTeste(ServiceDescriptor.Singleton(unidades));
-            if (relogio is not null) servicos.TrocarServicoDeTeste(ServiceDescriptor.Singleton(relogio));
-        }));
-    }
-
-    private static IUnidadeReader CriarLeitorDeUnidades(Guid unidade)
-    {
-        IUnidadeReader unidades = Substitute.For<IUnidadeReader>();
-        UnidadeView ceps = new(unidade, "CEPS", "CEPS", "ceps", "Unidade fictícia", null, "ADMINISTRATIVA", false, null);
-        unidades.ListarPorCodigosAsync(Arg.Is<IReadOnlyCollection<string>>(codigos => codigos.Contains("CEPS")), Arg.Any<CancellationToken>()).Returns([ceps]);
-        unidades.ObterPorCodigoAsync("CEPS", Arg.Any<CancellationToken>()).Returns(ceps);
-        unidades.ObterPorIdAsync(unidade, Arg.Any<CancellationToken>()).Returns(ceps);
-        unidades.ObterPorIdSemCacheAsync(unidade, Arg.Any<CancellationToken>()).Returns(ceps);
-        return unidades;
-    }
 }
