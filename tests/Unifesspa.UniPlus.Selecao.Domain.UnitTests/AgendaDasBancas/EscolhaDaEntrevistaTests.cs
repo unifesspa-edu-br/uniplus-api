@@ -7,6 +7,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 public sealed class EscolhaDaEntrevistaTests
@@ -143,6 +144,31 @@ public sealed class EscolhaDaEntrevistaTests
         EscolhaDaEntrevista resultado = Escolher([banca], Periodos(banca, Agora, Agora.AddHours(1)));
         resultado.Entrevista.Should().BeNull();
         resultado.Motivos.Should().Contain(MotivoDaEsperaPorEntrevista.SemHorarioLivre);
+    }
+
+    [Theory]
+    [InlineData(5, false)]
+    [InlineData(10, false)]
+    [InlineData(11, true)]
+    public void CompletaDurante_DesignacaoTerminaNaEntrevista_ConfereTodoOIntervalo(int minutos, bool completa)
+    {
+        BancaParaEntrevista banca = Banca(fim: Agora.AddMinutes(minutos));
+        EscolhaDaEntrevista.CompletaDurante(banca.Composicao, banca.Declarada, Agora, Agora.AddMinutes(10))
+            .Should().Be(completa);
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false, MotivoParaRemarcarEntrevista.BancaIncompleta)]
+    [InlineData(false, true, MotivoParaRemarcarEntrevista.EnvioProrrogado)]
+    [InlineData(true, true, MotivoParaRemarcarEntrevista.BancaIncompleta, MotivoParaRemarcarEntrevista.EnvioProrrogado)]
+    public void MotivosParaRemarcar_ComposicaoEPrazo_IdentificaCadaMotivo(bool incompleta, bool prorrogado,
+        params MotivoParaRemarcarEntrevista[] esperados)
+    {
+        SessaoAgendada sessao = new SessaoAgendadaBuilder().Build();
+        BancaParaEntrevista banca = Banca(fim: incompleta ? sessao.IniciaEm.AddMinutes(5) : null);
+        PrimeiroDiaPermitido dia = prorrogado ? SessaoAgendadaBuilder.PrimeiroDiaDepoisDe(sessao.IniciaEm) : SessaoAgendadaBuilder.PrimeiroDia;
+        EscolhaDaEntrevista.MotivosParaRemarcar(sessao, dia, banca.Composicao, banca.Declarada).Should().Equal(esperados);
     }
 
     [Fact]

@@ -20,6 +20,8 @@ using Unifesspa.UniPlus.Selecao.Application.Commands.IndicacaoDaBanca;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.IndicacaoDaBanca;
 using Unifesspa.UniPlus.Selecao.Application.Queries.IndicacaoDaBanca;
 using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Application.Services.AgendaDasBancas;
+using Unifesspa.UniPlus.Selecao.Application.Services.AnaliseDosCadastros;
 using Unifesspa.UniPlus.Selecao.Application.Services.EncaminhamentoAsBancas;
 using Unifesspa.UniPlus.Selecao.Application.Services.IndicacaoDaBanca;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.DadosDaEtapa;
@@ -103,6 +105,12 @@ internal sealed class CenarioDaIndicacao
 
     internal IChamadasPublicadasReader Chamadas { get; } = Substitute.For<IChamadasPublicadasReader>();
 
+    internal IAgendaDasBancasRepository Agenda { get; } = Substitute.For<IAgendaDasBancasRepository>();
+
+    internal ITrabalhoDasBancasReader Trabalho { get; } = Substitute.For<ITrabalhoDasBancasReader>();
+
+    internal ISessoesDasConvocacoes Sessoes { get; } = Substitute.For<ISessoesDasConvocacoes>();
+
     internal IVerificadorDeAcesso Verificador { get; } = Substitute.For<IVerificadorDeAcesso>();
 
     internal IUnitOfWork Unidade { get; } = Substitute.For<IUnitOfWork>();
@@ -126,10 +134,10 @@ internal sealed class CenarioDaIndicacao
     internal ChamadaNaIndicacao Chamada => new(Fase, ChamadaAtual);
 
     /// <summary>Publica mais uma chamada da fase, que segue a última versão do edital.</summary>
-    internal ChamadaPublicadaView PublicarChamada(string? faseChave = null)
+    internal ChamadaPublicadaView PublicarChamada(string? faseChave = null, DateTimeOffset? fimDoEnvio = null)
     {
         ChamadaPublicadaView chamada = new(Guid.CreateVersion7(), _chamadas.Count + 1,
-            faseChave ?? BancasDaChamadaDeTeste.ChaveDaFase.Valor, _versaoId, Agora.AddDays(-10), Agora.AddDays(-10), Agora.AddDays(5), Excluida: false);
+            faseChave ?? BancasDaChamadaDeTeste.ChaveDaFase.Valor, _versaoId, Agora.AddDays(-10), Agora.AddDays(-10), fimDoEnvio ?? Agora.AddDays(5), Excluida: false);
         _chamadas.Add(chamada);
         return chamada;
     }
@@ -253,7 +261,17 @@ internal sealed class CenarioDaIndicacao
 
     internal DadosDasPessoasNaAnalise DadosDasPessoas() => new(Numeros, Identificacao, _dados.Respostas);
 
-    private ConsultaDasConvocacoesDaAnalise Consulta() => new(new(Chamadas, Analises()), Apuracao(), DadosDasPessoas(), new PaginadorEmMemoria(), new(Verificador), Verificador);
+    private ConsultaDasConvocacoesDaAnalise Consulta() => new(new(Chamadas, Analises()), Apuracao(), DadosDasPessoas(),
+        new PaginadorEmMemoria(), new(Verificador), Verificador, Motivos());
+
+    private MotivosDasEntrevistas Motivos()
+    {
+        LeituraDaEsperaPorEntrevista espera = new(Convocacoes, _dados.Configuracoes, Convocados(), Encaminhamentos);
+        LeituraDaMarcacaoDasEntrevistas leitura = new(espera, Trabalho, new(Composicoes, Cadastros), Agenda, Encaminhamentos);
+        InicioDaAnaliseDaConvocacao inicio = new(Chamadas, _dados.Processos, _dados.Codecs, _dados.Fuso);
+        LeituraDasRegrasDaChamada regras = new(Agenda, _dados.Configuracoes, inicio);
+        return new(leitura, regras, Sessoes, Composicoes, new FakeTimeProvider(Agora));
+    }
 
     internal Task<Result<BancaIndicadaDto>> IndicarAsync(Guid? analiseId, Guid? bancaId, params Guid[] convocacaoIds)
     {

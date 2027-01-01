@@ -17,13 +17,21 @@ public sealed class LeituraDaMarcacaoDasEntrevistas(
     {
         IReadOnlyList<ConvocacaoEmEspera> pessoas = await espera.ListarEsperaAsync(chamadaId, analise.PrimeiraBancaId, cancellationToken).ConfigureAwait(false);
         if (pessoas.Count == 0) return null;
+        (TrabalhoDasBancas periodos, List<BancaParaEntrevista> bancas) = await LerBancasAsync(
+            processoId, chamadaId, pessoas[0].Convocacao.NumeroDaChamada, analise, instante, cancellationToken).ConfigureAwait(false);
+        return new(pessoas, periodos, bancas);
+    }
+
+    internal async Task<(TrabalhoDasBancas Trabalho, List<BancaParaEntrevista> Bancas)> LerBancasAsync(
+        Guid processoId, Guid chamadaId, int numeroDaChamada, AnaliseDevida analise, DateTimeOffset instante, CancellationToken cancellationToken)
+    {
         Guid[] ids = [.. analise.Bancas.Select(static b => b.Id)];
         TrabalhoDasBancas periodos = await trabalho.ObterAsync(new(processoId, analise.PrimeiraBancaId,
-            pessoas[0].Convocacao.NumeroDaChamada, ids), cancellationToken).ConfigureAwait(false);
+            numeroDaChamada, ids), cancellationToken).ConfigureAwait(false);
         CondicaoDasBancas condicao = await prontas.LerAsync(processoId, analise.FaseId, analise.EtapaId, analise.Bancas, instante, cancellationToken).ConfigureAwait(false);
         IReadOnlyList<HorarioOcupadoDaBanca> ocupados = await agenda.ListarHorariosOcupadosAsync(processoId, ids, instante, cancellationToken).ConfigureAwait(false);
         IReadOnlyDictionary<Guid, int> contagem = await encaminhamentos.ContarPessoasPorBancaAsync(chamadaId, ids, cancellationToken).ConfigureAwait(false);
-        return new(pessoas, periodos, MontarBancas(analise.Bancas, condicao, ocupados, contagem));
+        return (periodos, MontarBancas(analise.Bancas, condicao, ocupados, contagem));
     }
 
     private static List<BancaParaEntrevista> MontarBancas(IReadOnlyList<BancaDaAnalise> bancas, CondicaoDasBancas condicao,

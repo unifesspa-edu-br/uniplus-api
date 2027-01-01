@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.AgendaDasBancas;
 
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
@@ -63,7 +64,7 @@ internal sealed record EscolhaDaEntrevista(EntrevistaEscolhida? Entrevista, IRea
         foreach (DateTimeOffset ponto in pontos)
         {
             DateTimeOffset fim = ponto.Add(duracao);
-            if (fim <= periodo.Fim && Livre(banca, ponto, fim) && CompletaDurante(banca, ponto, fim)) { return new(banca.Id, ponto, fim); }
+            if (fim <= periodo.Fim && Livre(banca, ponto, fim) && CompletaDurante(banca.Composicao, banca.Declarada, ponto, fim)) { return new(banca.Id, ponto, fim); }
         }
         return null;
     }
@@ -71,9 +72,19 @@ internal sealed record EscolhaDaEntrevista(EntrevistaEscolhida? Entrevista, IRea
     private static bool Livre(BancaParaEntrevista banca, DateTimeOffset inicio, DateTimeOffset fim) =>
         banca.SessoesOcupadas.All(s => s.Fim <= inicio || s.Inicio >= fim);
 
-    private static bool CompletaDurante(BancaParaEntrevista banca, DateTimeOffset inicio, DateTimeOffset fim) =>
-        banca.Composicao.LimitesApos(inicio).Where(p => p < fim).Prepend(inicio).Append(fim)
-            .All(p => banca.Composicao.ProntaParaReceberConvocados(banca.Declarada, p));
+    internal static bool CompletaDurante(ComposicaoDaBanca composicao, ComposicaoDeclarada? declarada, DateTimeOffset inicio, DateTimeOffset fim) =>
+        composicao.LimitesApos(inicio).Where(p => p < fim).Prepend(inicio).Append(fim)
+            .All(p => composicao.ProntaParaReceberConvocados(declarada, p));
+
+    internal static IReadOnlyList<MotivoParaRemarcarEntrevista> MotivosParaRemarcar(
+        SessaoAgendada sessao, PrimeiroDiaPermitido primeiroDia, ComposicaoDaBanca composicao, ComposicaoDeclarada? declarada)
+    {
+        List<MotivoParaRemarcarEntrevista> motivos = [];
+        if (!CompletaDurante(composicao, declarada, sessao.IniciaEm, sessao.TerminaEm))
+            motivos.Add(MotivoParaRemarcarEntrevista.BancaIncompleta);
+        if (sessao.PrecisaRemarcar(primeiroDia)) motivos.Add(MotivoParaRemarcarEntrevista.EnvioProrrogado);
+        return motivos;
+    }
 
     private static DateTimeOffset Arredondar(DateTimeOffset instante)
     {

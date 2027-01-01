@@ -7,6 +7,7 @@ using Unifesspa.UniPlus.Governance.Contracts;
 using Unifesspa.UniPlus.Ingresso.Contracts;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Application.Services.IndicacaoDaBanca;
 using Unifesspa.UniPlus.Selecao.Application.Services.Recursos;
 using Unifesspa.UniPlus.Selecao.Contracts;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -167,6 +168,7 @@ public static class SelecaoCodegenRegistration
     private static void OptInDaAgendaDasBancas(WolverineOptions opts)
     {
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IAgendaDasBancasRepository>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<ISessoesDasConvocacoes>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IAgendaDasBancasReader>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<ITrabalhoDasBancasReader>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<ICifradorDeLinkDaSala>();

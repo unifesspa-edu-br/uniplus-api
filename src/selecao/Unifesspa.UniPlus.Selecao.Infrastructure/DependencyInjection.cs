@@ -47,6 +47,7 @@ using Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Services.ComposicaoDasBancas;
+using Unifesspa.UniPlus.Selecao.Application.Services.IndicacaoDaBanca;
 using Unifesspa.UniPlus.Selecao.Contracts;
 
 public static class SelecaoInfrastructureRegistration
@@ -173,6 +174,7 @@ public static class SelecaoInfrastructureRegistration
     private static void AddAgendaDasBancas(this IServiceCollection services)
     {
         services.AddScoped<IAgendaDasBancasRepository, AgendaDasBancasRepository>();
+        services.AddScoped<ISessoesDasConvocacoes, SessoesDasConvocacoes>();
         services.AddScoped<IAgendaDasBancasReader, AgendaDasBancasReader>();
         services.AddScoped<IReconciliacaoDosConvitesDaAgenda, ReconciliacaoDosConvitesDaAgenda>();
         services.AddScoped<ICifradorDeLinkDaSala, CifradorDeLinkDaSala>();
