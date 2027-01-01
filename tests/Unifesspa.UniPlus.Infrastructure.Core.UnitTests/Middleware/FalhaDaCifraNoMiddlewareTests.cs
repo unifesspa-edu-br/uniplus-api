@@ -13,7 +13,9 @@ using Unifesspa.UniPlus.Infrastructure.Core.UnitTests.Cryptography;
 /// <summary>A falha da cifra chega a quem chamou como erro interno, sem nada do Vault na resposta.</summary>
 public sealed class FalhaDaCifraNoMiddlewareTests : IAsyncDisposable
 {
-    private readonly CifraLigadaAoVaultSimulado _cenario = new();
+    private static readonly TimeSpan TempoLimite = TimeSpan.FromMilliseconds(500);
+
+    private readonly CifraLigadaAoVaultSimulado _cenario = new(tempoLimite: TempoLimite);
 
     public ValueTask DisposeAsync() => _cenario.DisposeAsync();
 
@@ -28,6 +30,15 @@ public sealed class FalhaDaCifraNoMiddlewareTests : IAsyncDisposable
         _cenario.Vault.Ligar();
 
         await RespostaNaoTrazAsync(VaultSimulado.MensagemDeRecusa);
+    }
+
+    [Fact]
+    public async Task VaultSemResposta_RespostaNaoTrazODetalheDoTempoEsgotado()
+    {
+        _cenario.Vault.Ligar();
+        _cenario.Vault.ReterProximaOperacao();
+
+        await RespostaNaoTrazAsync("HttpClient.Timeout");
     }
 
     private async Task RespostaNaoTrazAsync(string detalheInterno)

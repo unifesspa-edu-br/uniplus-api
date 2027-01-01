@@ -36,6 +36,12 @@ public sealed class EncryptionOptions
     public string? VaultToken { get; set; }
 
     /// <summary>
+    /// Tempo limite de cada chamada ao Vault (cifra, decifra, índice cego e login), no formato 00:00:10.
+    /// Limita cada chamada; a espera total da idempotência é IdempotencyOptions.PrazoDaCifra.
+    /// </summary>
+    public TimeSpan TempoLimiteDaChamadaAoVault { get; set; } = TimeSpan.FromSeconds(10);
+
+    /// <summary>
     /// Versão fixa da chave HMAC do índice cego (ADR-0121) para toda chave que não conste em
     /// <see cref="BlindIndexKeyVersions"/> — nunca acompanha automaticamente a versão mais
     /// recente da chave no Vault. Trocar é um procedimento deliberado (nova versão, recálculo de

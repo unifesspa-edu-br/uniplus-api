@@ -26,7 +26,7 @@ internal abstract partial class VaultConnectedCryptographyServiceBase : IDisposa
     private volatile ClienteDoVault? _cliente;
 
     /// <param name="opts">Endereço e credencial do Vault.</param>
-    /// <param name="tempoLimite">Tempo limite de cada chamada ao Vault; sem ele, vale o padrão do cliente HTTP.</param>
+    /// <param name="tempoLimite">Tempo limite de cada chamada ao Vault; sem ele, vale o das opções.</param>
     protected VaultConnectedCryptographyServiceBase(EncryptionOptions opts, TimeSpan? tempoLimite = null)
     {
         ArgumentNullException.ThrowIfNull(opts);
@@ -36,7 +36,7 @@ internal abstract partial class VaultConnectedCryptographyServiceBase : IDisposa
         _jwtPath = opts.KubernetesJwtPath;
         _role = opts.KubernetesRole;
         _vaultToken = opts.VaultToken;
-        _tempoLimite = tempoLimite;
+        _tempoLimite = tempoLimite ?? opts.TempoLimiteDaChamadaAoVault;
 
         _cliente = CreateVaultClient();
     }

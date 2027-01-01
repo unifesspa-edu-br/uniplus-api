@@ -15,10 +15,13 @@ A combinação de provider + campos dependentes é validada **no boot**. Configu
 | `VaultToken` | ignorado | obrigatório (dev/CI) | Token estático para testes de integração — **nunca usar em produção**. **Mutuamente exclusivo** com `KubernetesRole`. |
 | `VaultTransitMount` | ignorado | opcional | Mount do engine `transit`. Default: `"transit"`. |
 | `KubernetesJwtPath` | ignorado | opcional | Path do JWT do Service Account. Default: `/var/run/secrets/kubernetes.io/serviceaccount/token`. |
+| `TempoLimiteDaChamadaAoVault` | ignorado | opcional | Tempo limite de **cada chamada** ao Vault (cifra, decifra, índice cego e login), no formato `00:00:10` — um valor só de segundos como `10` é lido como dias. Default: `00:00:10`; máximo `00:00:30` (pior caso são 4 chamadas, 4 × 30 s = 2 min, igual a `PrazoDeRecuperacao`). Zero, negativo ou acima do máximo impedem a subida. |
 | `BlindIndexKeyVersion` | ignorado | opcional | Versão **fixa** da chave HMAC do índice cego (`transit/hmac/<keyName>/sha2-256`) para a chave que não consta em `BlindIndexKeyVersions`. Default: `1`. Não tem efeito no provider `local` — a derivação por HKDF não versiona. |
 | `BlindIndexKeyVersions` | ignorado | opcional | Mapa `nome da chave no Vault → versão fixa` (ex.: `UniPlus:Encryption:BlindIndexKeyVersions:<keyName>=2`). A chave listada usa a versão do mapa; a não listada usa `BlindIndexKeyVersion`. Cada nome e cada versão (>= 1) são validados na inicialização. |
 
 Quando `Provider=vault`, exatamente um entre `KubernetesRole` e `VaultToken` precisa estar definido. A exclusividade é deliberada: o auth method de `VaultTransitEncryptionService` é determinado pela configuração — `KubernetesRole` ativa Kubernetes auth (lê o JWT do Service Account em `KubernetesJwtPath`); `VaultToken` ativa token auth. Não há escolha silenciosa de outro método de autenticação. Se a configuração disser "K8s" mas o JWT não estiver disponível em disco (ou estiver vazio), o serviço falha no primeiro resolve com mensagem específica citando o path esperado, em vez de cair para outro auth method.
+
+`TempoLimiteDaChamadaAoVault` vale **por chamada**: cada chamada ao Vault (cifra, decifra, índice cego e login) precisa responder dentro desse tempo, e para trocar o valor usa-se a variável `UniPlus__Encryption__TempoLimiteDaChamadaAoVault`. Ele não se confunde com `UniPlus:Idempotency:PrazoDaCifra` (ADR-0027), que limita a espera total da cifra na idempotência: os dois limites são independentes e vale o que vencer primeiro; em qualquer um dos casos a transação é desfeita e a resposta não traz detalhe do Vault. O login esgotado não fica guardado — a operação seguinte tenta um login novo.
 
 ## Variáveis de ambiente equivalentes
 
@@ -56,6 +59,7 @@ Qualquer config inválida derruba o pod com `CrashLoopBackOff` no startup, antes
 | `UniPlus:Encryption:Provider inválido: '...'` | Validator | Valor digitado não está em `{local, vault}`. |
 | `UniPlus:Encryption:VaultAddress é obrigatório quando Provider = 'vault'` | Validator | Esqueceu de plugar o endereço do Vault nos values do environment. |
 | `UniPlus:Encryption:VaultAddress inválido: '...' Deve ser uma URL absoluta com scheme http ou https` | Validator | Endereço sem scheme ou com scheme inesperado (ex.: `file://`). |
+| `UniPlus:Encryption:TempoLimiteDaChamadaAoVault deve ser maior que zero e até 00:00:30` | Validator | Tempo limite fora do intervalo ou em formato errado (ex.: `10`, lido como 10 dias). Informe `00:00:10` (horas, minutos e segundos). |
 | `UniPlus:Encryption: KubernetesRole e VaultToken são mutuamente exclusivos` | Validator + construtor | Ambos definidos simultaneamente. Em produção, manter apenas `KubernetesRole`. |
 | `UniPlus:Encryption: nem KubernetesRole nem VaultToken estão definidos` | Validator + construtor | Authentication method não configurado. |
 | `JWT do ServiceAccount não encontrado em '...'` | Warmup hosted service | `Provider=vault` + `KubernetesRole` definido, mas o arquivo do JWT não existe no path configurado. Verificar `automountServiceAccountToken=true` e volume projetado do SA. |
@@ -108,6 +112,8 @@ Com `Provider=vault`, `/health` traz a verificação `chaves-do-vault`, que usa 
 | `credencial de acesso ao Vault não lida` | O arquivo do JWT do ServiceAccount não pôde ser lido. |
 | `resposta inválida` | A resposta não é a do Transit engine, ou o valor decifrado não é o que foi cifrado. |
 | `falha HTTP nnn` | Outra recusa do Vault, como a versão da chave HMAC que não existe (400) ou o Vault selado (503). |
+
+Os mesmos motivos aparecem no registro da aplicação das operações de cifra, em nível `Warning`: `Operação de cifra no Vault falhou para a chave '<nome>': <motivo>`. Lá, o prazo é o `TempoLimiteDaChamadaAoVault` (default `00:00:10`), não os 2 segundos da verificação.
 
 ### Declarar uma chave nova
 
