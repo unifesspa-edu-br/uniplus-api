@@ -47,11 +47,29 @@ public sealed class AgendamentoDaSessao(
         AgendamentoConferido conferido, PedidoDeAgendamento pedido, IReadOnlyList<AvaliacaoNaAgenda> avaliacoes,
         TextoSensivelCifrado? motivo, PessoaDaBanca autora, CancellationToken cancellationToken)
     {
-        (SessaoAgendada sessao, IReadOnlyList<ParticipanteDaSessao> participantes) = SessaoAgendada.Agendar(conferido, motivo, autora);
-        agenda.Adicionar(sessao, participantes);
         List<object> mensagens = [];
-        PedidosDeAtualizacaoDasSalas.Pedir(sessao, true, mensagens);
+        SessaoAgendada sessao = Incluir(conferido, motivo, autora, mensagens);
         await PedidosDeAtualizacaoDasSalas.PedirParaOrigensAsync(agenda, avaliacoes, pedido.Participantes.Todos, mensagens, cancellationToken).ConfigureAwait(false);
         return await gravacao.GravarComAvisosAsync(sessao, SessaoDaBancaErrors.ParticipacaoCitadaNaoVigente(), cancellationToken, mensagens).ConfigureAwait(false);
+    }
+
+    internal IReadOnlyList<object> AgendarAutomaticamente(BancaNaChamada banca, SessaoPedida pedida,
+        AvaliacaoNaAgenda avaliacao, RegrasDaChamada regras, DateTimeOffset instante)
+    {
+        ParticipantesPedidos participantes = new([new(avaliacao.ConvocacaoId, null)], false);
+        Result<AgendamentoConferido> resultado = SessaoAgendada.ConferirAgendamento(banca, pedida, participantes, [avaliacao], regras, [], instante);
+        if (resultado.IsFailure)
+            throw new InvalidOperationException($"A marcação da entrevista foi recusada: {string.Join(", ", resultado.Errors.Select(static e => e.Error.Code))}.");
+        List<object> mensagens = [];
+        SessaoAgendada sessao = Incluir(resultado.Value!, null, null, mensagens);
+        return [.. sessao.DequeueDomainEvents(), .. mensagens];
+    }
+
+    private SessaoAgendada Incluir(AgendamentoConferido conferido, TextoSensivelCifrado? motivo, PessoaDaBanca? autora, ICollection<object> mensagens)
+    {
+        (SessaoAgendada sessao, IReadOnlyList<ParticipanteDaSessao> participantes) = SessaoAgendada.Agendar(conferido, motivo, autora);
+        agenda.Adicionar(sessao, participantes);
+        PedidosDeAtualizacaoDasSalas.Pedir(sessao, true, mensagens);
+        return sessao;
     }
 }

@@ -168,6 +168,7 @@ public static class SelecaoCodegenRegistration
     {
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IAgendaDasBancasRepository>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IAgendaDasBancasReader>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<ITrabalhoDasBancasReader>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<ICifradorDeLinkDaSala>();
         // O concreto e o que ele usa são internos.
         opts.CodeGeneration.AlwaysUseServiceLocationFor<Unifesspa.UniPlus.Selecao.Application.Services.AgendaDasBancas.Salas.IAtualizacaoDasSalas>();
