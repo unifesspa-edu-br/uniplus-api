@@ -69,6 +69,9 @@ public sealed class SessaoAgendada : EntityBase
     public string? AgendadaPorContaId { get; private init; }
     public DateTimeOffset AgendadaEm { get; private init; }
 
+    /// <summary>Se o sistema marcou a sessão e o horário ainda não foi remarcado.</summary>
+    public bool MarcadaPeloSistema => AgendadaPorEmissor is null && AgendadaPorContaId is null && NumeroDaRemarcacao == 0;
+
     private SessaoAgendada() { }
 
     /// <summary>Pede as salas da sessão com pessoas e cancela as da sessão que ficou sem ninguém.</summary>

@@ -19,6 +19,9 @@ public sealed record SessaoAgendadaDto
     /// <summary>A versão da sessão, que quem altera informa em <c>If-Match</c>, entre aspas.</summary>
     public required int VersaoDaSessao { get; init; }
 
+    /// <summary>Verdadeiro quando o Uni+ escolheu a banca e o horário; falso quando uma pessoa da unidade marcou ou remarcou o horário.</summary>
+    public required bool MarcadaPeloSistema { get; init; }
+
     /// <summary>O início da sessão.</summary>
     public required DateTimeOffset Inicio { get; init; }
 

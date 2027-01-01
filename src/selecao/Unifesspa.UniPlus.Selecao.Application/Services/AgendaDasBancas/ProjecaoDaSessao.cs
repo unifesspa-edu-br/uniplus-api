@@ -25,6 +25,7 @@ internal sealed class ProjecaoDaSessao(LeiturasDaPagina leituras)
             Id = item.Sessao.Id,
             ChamadaId = item.Sessao.ChamadaId,
             VersaoDaSessao = item.Sessao.VersaoDaSessao,
+            MarcadaPeloSistema = item.Sessao.MarcadaPeloSistema,
             Inicio = item.Sessao.IniciaEm,
             Termino = item.Sessao.TerminaEm,
             Forma = CodigoComRotulo<FormaDaSessao>.De(item.Sessao.Forma),

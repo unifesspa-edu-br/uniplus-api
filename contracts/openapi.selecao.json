@@ -74091,6 +74091,7 @@
           "id",
           "chamadaId",
           "versaoDaSessao",
+          "marcadaPeloSistema",
           "inicio",
           "termino",
           "forma",
@@ -74110,6 +74111,9 @@
           "versaoDaSessao": {
             "type": "integer",
             "format": "int32"
+          },
+          "marcadaPeloSistema": {
+            "type": "boolean"
           },
           "inicio": {
             "type": "string",

@@ -32,6 +32,7 @@ using Wolverine.Runtime;
 using Wolverine.Transports;
 
 using static DocumentosDaConvocacaoPelaBordaDeTeste;
+using static EntrevistaNaConvocacaoDeTeste;
 
 using ICommandBus = Unifesspa.UniPlus.Application.Abstractions.Messaging.ICommandBus;
 
@@ -40,23 +41,9 @@ using ICommandBus = Unifesspa.UniPlus.Application.Abstractions.Messaging.IComman
 [Trait("Category", "Integration")]
 public sealed class MarcacaoDaEntrevistaNoEnvioEndpointTests(CascadingFixture fixture) : IAsyncLifetime
 {
-    private static readonly Uri FilaDoEncaminhamento = new("postgresql://selecao_encaminhamento_as_bancas/");
+    public async Task InitializeAsync() => await ConsumidorDoEncaminhamento(fixture).StopAndDrainAsync();
 
-    // O host da fixture usa o relógio real, em que os horários do teste já passaram: com o consumidor dele parado, quem consome é o da candidata.
-    public async Task InitializeAsync() => await ConsumidorDaFixture().StopAndDrainAsync();
-
-    public async Task DisposeAsync() => await ConsumidorDaFixture().StartAsync();
-
-    private IListeningAgent ConsumidorDaFixture() =>
-        fixture.Factory.Services.GetRequiredService<IWolverineRuntime>().Endpoints.FindListeningAgent(FilaDoEncaminhamento)
-            ?? throw new InvalidOperationException("O consumidor do encaminhamento às bancas não foi encontrado.");
-
-    private static async Task EncaminharDeNovoAsync(CandidataInscritaDeTeste candidata, Guid convocacao)
-    {
-        await using AsyncServiceScope escopo = candidata.Host.Services.CreateAsyncScope();
-        await escopo.ServiceProvider.GetRequiredService<IMessageBus>()
-            .InvokeAsync(new EncaminharConvocacaoAsBancas(candidata.Processo.Id, candidata.InscricaoId, convocacao));
-    }
+    public async Task DisposeAsync() => await ConsumidorDoEncaminhamento(fixture).StartAsync();
 
     [Fact]
     public async Task Enviar_DepoisDaMarcacaoManual_RespeitaHorarioOcupado()
@@ -80,6 +67,38 @@ public sealed class MarcacaoDaEntrevistaNoEnvioEndpointTests(CascadingFixture fi
         enviada.StatusCode.Should().Be(HttpStatusCode.OK);
         (await bancas.AguardarEncaminhamentosAsync(convocacoes[1])).Should().ContainSingle();
         await ConferirHorariosSemSobreposicaoAsync(candidata, bancas.Bancas[0]);
+    }
+
+    [Fact]
+    public async Task Enviar_EntrevistaAutomatica_AgendaInformaMarcacaoPeloSistema()
+    {
+        ProcessoSeletivo processo = ProcessoComEntrevista();
+        await using CandidataInscritaDeTeste candidata = await CandidataInscritaDeTeste.CriarAsync(fixture, processo);
+        ConvocadosParaAsBancasDeTeste bancas = new(fixture, processo);
+        await bancas.DesignarAsync(bancas.Bancas[0]);
+        await AbrirHorarioAsync(candidata, bancas.Bancas[0]);
+        await bancas.DefinirModoAsync(FormaDeEncaminhamento.Automatica);
+        Guid convocacao = await ConvocarNaAmplaAsync(candidata);
+        await EnviarAceitoAsync(candidata, convocacao, await ETagAsync(candidata, convocacao));
+        (await bancas.AguardarEncaminhamentosAsync(convocacao)).Should().ContainSingle();
+        PedidosDaIndicacaoDeTeste pedidos = new(fixture);
+        await ConcessoesDeTeste.ConcederPermissoesNaUnidadeAsync(fixture.Factory.Services, pedidos.Conta,
+            UnidadesDeTeste.Cga.OrigemId, PermissaoSelecao.SessoesDaBancaAgendar.Codigo);
+        await ConferirOrigemNaAgendaAsync(candidata, bancas, pedidos, convocacao);
+    }
+
+    private static async Task ConferirOrigemNaAgendaAsync(CandidataInscritaDeTeste candidata,
+        ConvocadosParaAsBancasDeTeste bancas, PedidosDaIndicacaoDeTeste pedidos, Guid convocacao)
+    {
+        string fase = ConvocadosParaAsBancasDeTeste.RotaDaFase(await bancas.RotaDaChamadaAsync(convocacao));
+        Guid etapa = candidata.Processo.Etapas.Single(e => e.Bancas.Any(b => b.Id == bancas.Bancas[0])).Id;
+        string rota = $"{fase}/etapas/{etapa}/bancas/{bancas.Bancas[0]}/sessoes";
+        using HttpClient cliente = candidata.Host.CreateClient();
+        cliente.DefaultRequestHeaders.TryAddWithoutValidation("Accept", "application/vnd.uniplus.sessao-da-banca.v1+json");
+        using HttpResponseMessage resposta = await pedidos.EnviarPorAsync(cliente, HttpMethod.Get, rota, null);
+        resposta.StatusCode.Should().Be(HttpStatusCode.OK);
+        JsonElement sessoes = await resposta.Content.ReadFromJsonAsync<JsonElement>();
+        sessoes.EnumerateArray().Count(s => s.GetProperty("marcadaPeloSistema").GetBoolean()).Should().Be(1);
     }
 
     private async Task<PedidosDaIndicacaoDeTeste> IndicarParaMarcacaoAsync(
@@ -245,22 +264,6 @@ public sealed class MarcacaoDaEntrevistaNoEnvioEndpointTests(CascadingFixture fi
         (await resposta.Content.ReadFromJsonAsync<JsonElement>()).GetArrayLength().Should().Be(1);
     }
 
-    private static Task<int> AbrirHorarioAsync(CandidataInscritaDeTeste candidata, Guid banca) => candidata.ConsultarAsync(async db =>
-    {
-        DateTimeOffset inicio = new(2026, 2, 11, 12, 0, 0, TimeSpan.Zero);
-        PessoaDaBanca autora = new("emissor", "unidade");
-        IdentidadeDaBanca identidade = await db.Set<IdentidadeDaBanca>().SingleAsync(b => b.Id == banca);
-        CadastroDaBanca cadastro = CadastroDaBanca.AbrirParaDeclarada(identidade);
-        cadastro.Alterar(new DadosDoCadastroDaBanca("Banca", null, [new(1, inicio, inicio.AddHours(2))]), autora, inicio.AddDays(-7))
-            .IsSuccess.Should().BeTrue();
-        db.CadastrosDasBancas.Add(cadastro);
-        ParametrosDaEntrevista parametros = ParametrosDaEntrevista.Conferir(30, null, null, null, null).Value
-            ?? throw new InvalidOperationException("Os parâmetros devem ser válidos.");
-        db.DefinicoesDosParametrosDaEntrevista.Add(DefinicaoDosParametrosDaEntrevista.Registrar(
-            candidata.Processo.Id, banca, null, parametros, autora, inicio.AddDays(-7)));
-        return await db.SaveChangesAsync();
-    });
-
     [Fact]
     public async Task Enviar_EntrevistaSemHorario_DeixaConvocacaoEsperando()
     {
@@ -358,17 +361,6 @@ public sealed class MarcacaoDaEntrevistaNoEnvioEndpointTests(CascadingFixture fi
          where sessao.BancaId == banca
          orderby sessao.IniciaEm
          select encaminhamento.ConvocacaoId).ToListAsync());
-
-    private static ProcessoSeletivo ProcessoComEntrevista()
-    {
-        ProcessoSeletivo processo = ProcessoComBancasNaHabilitacaoDeTeste.Montar(nameof(Enviar_EntrevistaNoModoManual_NaoMarcaSessao), quantasBancas: 1);
-        Guid id = ProcessoComBancasNaHabilitacaoDeTeste.Bancas(processo)[0];
-        BancaDaEtapa banca = processo.Etapas.SelectMany(static e => e.Bancas).Single(b => b.Id == id);
-        SessaoDaBanca sessao = SessaoDaBanca.Criar("VIDEOCONFERENCIA", null, "https://salas.example.org/banca", "banca").Value
-            ?? throw new InvalidOperationException("A sessão deve ser válida.");
-        banca.DeclararSessaoELiberacao(sessao, null);
-        return processo;
-    }
 
     private static async Task<Guid> ConvocarNaAmplaAsync(CandidataInscritaDeTeste candidata) =>
         (await candidata.ConvocarAsync("AC", candidata.InscricaoId))[0];
