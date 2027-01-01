@@ -8,6 +8,19 @@ using Unifesspa.UniPlus.Selecao.Domain.AgendaDasBancas;
 
 public sealed class TrabalhoNaSalaTests
 {
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData(0, "Tolerância de atraso: não há.")]
+    [InlineData(1, "Tolerância de atraso: até 1 minuto depois do horário de início.")]
+    [InlineData(15, "Tolerância de atraso: até 15 minutos depois do horário de início.")]
+    public async Task ExecutarAsync_AoCriar_EnviaDescricaoDaTolerancia(int? minutos, string? descricao)
+    {
+        _agenda.CriarOuRecuperarAsync(Arg.Any<EventoAGravar>(), Arg.Any<CancellationToken>())
+            .Returns(new RespostaDaAgenda(DesfechoDaAgenda.FalhaTemporaria));
+        await Servico().ExecutarAsync(Trabalho with { ToleranciaEmMinutos = minutos }, CancellationToken.None);
+        await _agenda.Received(1).CriarOuRecuperarAsync(Arg.Is<EventoAGravar>(evento => evento.Descricao == descricao), Arg.Any<CancellationToken>());
+    }
+
     private readonly IAgendaDoGoogle _agenda = Substitute.For<IAgendaDoGoogle>();
     private readonly ISalasDoGoogle _salas = Substitute.For<ISalasDoGoogle>();
     private static readonly DateTimeOffset Agora = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);

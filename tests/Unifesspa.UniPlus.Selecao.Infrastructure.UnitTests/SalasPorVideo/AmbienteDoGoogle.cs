@@ -32,6 +32,7 @@ internal sealed class Registro<T> : ILogger<T>
 internal sealed class Manipulador : HttpMessageHandler
 {
     public Exception? Falha { get; set; }
+    public Exception? FalhaNoPatch { get; set; }
     public Queue<(HttpStatusCode Codigo, string Corpo)> Respostas { get; } = new();
     public List<HttpMethod> Metodos { get; } = [];
     public List<string> Enderecos { get; } = [];
@@ -49,6 +50,7 @@ internal sealed class Manipulador : HttpMessageHandler
         Tokens.Add(token);
         Autorizacoes.Add(pedido.Headers.Authorization?.ToString());
         Versoes.Add(pedido.Headers.TryGetValues("If-Match", out IEnumerable<string>? valores) ? valores.Single() : null);
+        if (pedido.Method == HttpMethod.Patch && FalhaNoPatch is not null) throw FalhaNoPatch;
         (HttpStatusCode codigo, string corpo) = Respostas.Dequeue();
         return new(codigo) { Content = new StringContent(corpo, Encoding.UTF8, "application/json") };
     }

@@ -43,6 +43,16 @@ public sealed class AgendaDoGoogleTests
         Assert.Equal(Id, (string?)corpo["conferenceData"]?["createRequest"]?["requestId"]);
         Assert.Equal("hangoutsMeet", (string?)corpo["conferenceData"]?["createRequest"]?["conferenceSolutionKey"]?["type"]);
         Assert.Null(corpo["attendees"]);
+        Assert.False(((JsonObject)corpo).ContainsKey("description"));
+    }
+
+    [Fact]
+    public async Task Criar_ComDescricao_EnviaDescricao()
+    {
+        using var teste = new Ambiente(HttpStatusCode.OK, Evento);
+        await teste.Agenda.CriarOuRecuperarAsync(new(Id, Marca, Horario, "Tolerância de atraso: não há."), default);
+        JsonNode corpo = JsonNode.Parse(teste.Manipulador.Corpos[0])!;
+        Assert.Equal("Tolerância de atraso: não há.", (string?)corpo["description"]);
     }
 
     [Theory]
@@ -71,6 +81,7 @@ public sealed class AgendaDoGoogleTests
         Assert.NotNull(corpo["end"]?["dateTime"]);
         Assert.Null(corpo["attendees"]);
         Assert.Null(corpo["conferenceData"]);
+        Assert.False(((JsonObject)corpo).ContainsKey("description"));
     }
 
     [Fact]
@@ -190,6 +201,35 @@ public sealed class AgendaDoGoogleTests
             Assert.DoesNotContain("meet.google", mensagem, StringComparison.Ordinal);
         });
         Assert.Equal(2, teste.Registros.Mensagens.Count);
+    }
+
+    [Theory]
+    [InlineData(200, false)]
+    [InlineData(403, false)]
+    [InlineData(200, true)]
+    public async Task AtualizarConvidados_ComRespostaOuFalha_ProtegeEnderecoELink(int codigo, bool falha)
+    {
+        const string endereco = "pessoa@example.org";
+        const string link = "https://salas.example.org/privada";
+        string corpo = codigo == 200 ? Evento.Replace("\"conferenceData\":{", "\"attendees\":[{\"email\":\"" + endereco + "\"}],\"conferenceData\":{\"entryPoints\":[{\"entryPointType\":\"video\",\"uri\":\"" + link + "\"}],", StringComparison.Ordinal)
+            : "{\"error\":{\"message\":\"" + endereco + " " + link + "\"}}";
+        using var teste = new Ambiente(HttpStatusCode.OK, Evento);
+        teste.Manipulador.Respostas.Enqueue(((HttpStatusCode)codigo, corpo));
+        if (falha) teste.Manipulador.FalhaNoPatch = new HttpRequestException(endereco + " " + link);
+        RespostaDaAgenda resposta = await teste.Agenda.AtualizarConvidadosAsync(Id, [endereco], default);
+        Assert.Equal(new[] { HttpMethod.Get, HttpMethod.Patch }, teste.Manipulador.Metodos);
+        Assert.Contains(endereco, teste.Manipulador.Corpos[1], StringComparison.Ordinal);
+        ConferirProtecao(teste.Registros.Mensagens, resposta, endereco, link);
+    }
+
+    private static void ConferirProtecao(List<string> registros, RespostaDaAgenda resposta, string endereco, string link)
+    {
+        Assert.NotEmpty(registros);
+        Assert.All(registros.Append(resposta.ToString()), mensagem =>
+        {
+            Assert.DoesNotContain(endereco, mensagem, StringComparison.Ordinal);
+            Assert.DoesNotContain(link, mensagem, StringComparison.Ordinal);
+        });
     }
 
     [Theory]

@@ -1,6 +1,8 @@
 namespace Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests.SalasPorVideo;
 
+using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Diagnostics.Metrics;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
@@ -23,7 +25,8 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests.AcessoAoGoogle;
 public sealed class ClienteHttpDoGoogleTests
 {
     private const string NomeDoCliente = "google-teste";
-    private const string Segredo = "segredo-9f3";
+    private const string Segredo = "pessoa@example.org";
+    private const string Link = "https://salas.example.org/privada";
 
     [Theory]
     [InlineData(HttpStatusCode.OK)]
@@ -38,7 +41,10 @@ public sealed class ClienteHttpDoGoogleTests
         string pedido = await atendimento;
 
         resposta.StatusCode.Should().Be(status);
+        string corpo = await resposta.Content.ReadAsStringAsync();
+        corpo.Should().Contain(Segredo).And.Contain(Link);
         pedido.Should().Contain(Segredo).And.NotContain("traceparent:");
+        pedido.Should().Contain(Link);
         ConferirRastro(captura, operacao, (int)status);
     }
 
@@ -111,7 +117,7 @@ public sealed class ClienteHttpDoGoogleTests
     {
         using HttpRequestMessage pedido = new(HttpMethod.Post, new Uri($"{Segredo}?valor={Segredo}", UriKind.Relative))
         {
-            Content = new StringContent(Segredo),
+            Content = new StringContent(Link),
         };
         return await cliente.SendAsync(pedido, CancellationToken.None);
     }
@@ -122,7 +128,8 @@ public sealed class ClienteHttpDoGoogleTests
         await using NetworkStream fluxo = conexao.GetStream();
         using StreamReader leitor = new(fluxo, Encoding.ASCII, leaveOpen: true);
         string pedido = await LerPedidoAsync(leitor);
-        byte[] resposta = Encoding.ASCII.GetBytes($"HTTP/1.1 {(int)status} resposta\r\nLocation: /outro\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+        string conteudo = $"{Segredo} {Link}";
+        byte[] resposta = Encoding.ASCII.GetBytes($"HTTP/1.1 {(int)status} resposta\r\nLocation: /outro\r\nContent-Length: {conteudo.Length}\r\nConnection: close\r\n\r\n{conteudo}");
         await fluxo.WriteAsync(resposta);
         return pedido;
     }
@@ -133,7 +140,7 @@ public sealed class ClienteHttpDoGoogleTests
         string? linha;
         while (!string.IsNullOrEmpty(linha = await leitor.ReadLineAsync()))
             pedido.AppendLine(linha.ToLowerInvariant());
-        char[] corpo = new char[Segredo.Length];
+        char[] corpo = new char[Link.Length];
         int lidos = await leitor.ReadBlockAsync(corpo, 0, corpo.Length);
         pedido.Append(corpo, 0, lidos);
         return pedido.ToString();
@@ -150,11 +157,24 @@ public sealed class ClienteHttpDoGoogleTests
         span.Resultado.CodigoHttp.Should().Be(codigo);
         string texto = Encoding.Latin1.GetString(corpos.Should().ContainSingle().Which);
         texto.Should().NotContain(Segredo).And.Contain("POST").And.Contain("127.0.0.1");
+        texto.Should().NotContain(Link);
+        ConferirMedicoes(captura);
+    }
+
+    private static void ConferirMedicoes(Captura captura)
+    {
+        (string Instrumento, KeyValuePair<string, object?>[] Etiquetas)[] medicoes = captura.Medicoes.Where(medicao => medicao.Etiquetas.Any(etiqueta =>
+            etiqueta.Key == "server.port" && etiqueta.Value is int porta && porta == captura.Cliente.BaseAddress!.Port)).ToArray();
+        medicoes.Should().Contain(medicao => medicao.Instrumento == "http.client.request.duration");
+        string texto = string.Join(" ", medicoes.Select(medicao => medicao.Instrumento + " " +
+            string.Join(" ", medicao.Etiquetas.Select(etiqueta => $"{etiqueta.Key}={etiqueta.Value}"))));
+        texto.Should().NotContain(Segredo).And.NotContain(Link);
     }
 
     private sealed class Captura : IDisposable
     {
         private readonly ServiceProvider _servicos;
+        private readonly MeterListener _medidor = new();
 
         public Captura(Uri endereco)
         {
@@ -166,9 +186,22 @@ public sealed class ClienteHttpDoGoogleTests
             _servicos = servicos.BuildServiceProvider();
             Rastreador = _servicos.GetRequiredService<TracerProvider>();
             Cliente = _servicos.GetRequiredService<IHttpClientFactory>().CreateClient(NomeDoCliente);
+            EscutarMedicoes();
+        }
+
+        private void EscutarMedicoes()
+        {
+            _medidor.InstrumentPublished = (instrumento, ouvinte) =>
+            {
+                if (instrumento.Meter.Name == "System.Net.Http") ouvinte.EnableMeasurementEvents(instrumento);
+            };
+            _medidor.SetMeasurementEventCallback<double>((instrumento, valor, etiquetas, estado) =>
+                Medicoes.Enqueue((instrumento.Name, etiquetas.ToArray())));
+            _medidor.Start();
         }
 
         public CapturaOtlpHttp Otlp { get; } = new();
+        public ConcurrentQueue<(string Instrumento, KeyValuePair<string, object?>[] Etiquetas)> Medicoes { get; } = new();
         public TracerProvider Rastreador { get; }
         public HttpClient Cliente { get; }
 
@@ -184,6 +217,7 @@ public sealed class ClienteHttpDoGoogleTests
         public void Dispose()
         {
             Cliente.Dispose();
+            _medidor.Dispose();
             _servicos.Dispose();
         }
     }

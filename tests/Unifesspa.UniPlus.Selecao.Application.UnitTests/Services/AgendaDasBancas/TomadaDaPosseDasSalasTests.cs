@@ -19,9 +19,42 @@ public sealed class TomadaDaPosseDasSalasTests
 
     public TomadaDaPosseDasSalasTests()
     {
+        _cenario.Processos.ObterVersoesAsync(_cenario.Banca.ProcessoSeletivoId, Arg.Any<CancellationToken>()).Returns([_cenario.VersaoDaChamada]);
         _gravacao.ExecutarAsync(Arg.Any<Func<CancellationToken, Task>>(), Arg.Any<CancellationToken>())
             .Returns(chamada => chamada.Arg<Func<CancellationToken, Task>>()(chamada.Arg<CancellationToken>()));
     }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(0)]
+    [InlineData(15)]
+    public async Task TomarAsync_ToleranciaNaMarcacao_PreparaSomenteEntrevista(int? minutos)
+    {
+        SessaoAgendada sessao = SessaoComSalas();
+        if (minutos is not null) DefinirTolerancia(sessao, minutos.Value);
+        PosseDasSalas posse = (await TomarAsync(sessao.Id)).Posse!;
+        Assert.Equal(minutos, posse.Entrevista!.ToleranciaEmMinutos);
+        Assert.Null(posse.Discussao!.ToleranciaEmMinutos);
+        await _cenario.Processos.Received(1).ObterVersoesAsync(sessao.ProcessoSeletivoId, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task TomarAsync_ParametroMudouDepoisDaMarcacao_UsaValorAnterior()
+    {
+        SessaoAgendada sessao = SessaoComSalas();
+        DefinicaoDosParametrosDaEntrevista anterior = Definicao(sessao, 5, null, sessao.AgendadaEm.AddMinutes(-1));
+        DefinicaoDosParametrosDaEntrevista posterior = Definicao(sessao, 10, anterior, sessao.AgendadaEm.AddMinutes(1));
+        _parametros.ListarHistoricoAsync(default, default!, default).ReturnsForAnyArgs([anterior, posterior]);
+        Assert.Equal(5, (await TomarAsync(sessao.Id)).Posse!.Entrevista!.ToleranciaEmMinutos);
+    }
+
+    private void DefinirTolerancia(SessaoAgendada sessao, int minutos) =>
+        _parametros.ListarHistoricoAsync(default, default!, default).ReturnsForAnyArgs([Definicao(sessao, minutos, null, sessao.AgendadaEm)]);
+
+    private static DefinicaoDosParametrosDaEntrevista Definicao(SessaoAgendada sessao, int minutos,
+        DefinicaoDosParametrosDaEntrevista? anterior, DateTimeOffset instante) =>
+        DefinicaoDosParametrosDaEntrevista.Registrar(sessao.ProcessoSeletivoId, sessao.BancaId, anterior,
+            ParametrosDaEntrevista.Conferir(30, minutos, null, null, null).Value!, CenarioDaAgendaDeTeste.Presidencia, instante);
 
     [Fact]
     public async Task TomarAsync_SessaoAusente_NaoTomaPosse()
@@ -128,7 +161,7 @@ public sealed class TomadaDaPosseDasSalasTests
     }
 
     private Task<TomadaDaPosse> TomarAsync(Guid sessaoId) => new TomadaDaPosseDasSalas(
-        _gravacao, _cenario.Agenda, _parametros, _cenario.Configuracoes(), _cenario.Relogio)
+        _gravacao, _cenario.Agenda, _parametros, _cenario.Configuracoes(), _cenario.Relogio, new(_cenario.Processos, _cenario.Codecs, _parametros))
         .TomarAsync(new AtualizarSalasDaSessao(_cenario.Banca.ProcessoSeletivoId, _cenario.Banca.BancaId, sessaoId), CancellationToken.None);
 
     private void DefinirGravacao(SessaoAgendada sessao, bool escolha)

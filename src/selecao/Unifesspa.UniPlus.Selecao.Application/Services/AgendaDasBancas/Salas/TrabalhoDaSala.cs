@@ -6,6 +6,7 @@ using Unifesspa.UniPlus.Selecao.Domain.AgendaDasBancas;
 internal sealed record TrabalhoDaSala(SituacaoDaSala Situacao, string EventoId, string MarcaDaOperacao,
     string? SalaId, HorarioDoEvento Horario, bool GravacaoDesejada, DateTimeOffset ComecarAte)
 {
+    public int? ToleranciaEmMinutos { get; init; }
     public override string ToString() => nameof(TrabalhoDaSala);
 }
 

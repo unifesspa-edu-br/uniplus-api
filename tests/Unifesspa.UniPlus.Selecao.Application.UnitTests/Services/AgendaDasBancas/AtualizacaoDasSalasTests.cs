@@ -30,6 +30,7 @@ public sealed class AtualizacaoDasSalasTests
 
     public AtualizacaoDasSalasTests()
     {
+        _cenario.Processos.ObterVersoesAsync(_cenario.Banca.ProcessoSeletivoId, Arg.Any<CancellationToken>()).Returns([_cenario.VersaoDaChamada]);
         _sessao = _cenario.NovaSessao(CenarioDaAgendaDeTeste.Videoconferencia).Sessao;
         _sessao.AtualizarSalas(true);
         _cenario.Agenda.ObterNaBancaAsync(_sessao.Id, _sessao.BancaId, Arg.Any<CancellationToken>()).Returns(_sessao);
@@ -193,7 +194,9 @@ public sealed class AtualizacaoDasSalasTests
 
     private Task<DateTimeOffset?> Atualizar()
     {
-        var tomada = new TomadaDaPosseDasSalas(_gravacao, _cenario.Agenda, Substitute.For<IParametrosDaEntrevistaRepository>(), _cenario.Configuracoes(), _cenario.Relogio);
+        IParametrosDaEntrevistaRepository parametros = Substitute.For<IParametrosDaEntrevistaRepository>();
+        var tomada = new TomadaDaPosseDasSalas(_gravacao, _cenario.Agenda, parametros, _cenario.Configuracoes(), _cenario.Relogio,
+            new(_cenario.Processos, _cenario.Codecs, parametros));
         var trabalho = new TrabalhoNaSala(_google, _salas, _cenario.Relogio);
         var registro = new RegistroDoTrabalhoNasSalas(_gravacao, _cenario.Agenda, _cenario.Relogio);
         var convidados = new ConvidadosDasSalas(_cenario.Agenda, _designacoes,
