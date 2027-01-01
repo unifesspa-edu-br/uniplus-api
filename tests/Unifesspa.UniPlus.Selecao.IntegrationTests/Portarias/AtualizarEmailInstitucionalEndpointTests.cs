@@ -12,6 +12,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Unifesspa.UniPlus.Application.Abstractions.Authentication;
 using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Cryptography;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.ComposicaoDasBancas;
@@ -21,6 +22,8 @@ using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
 [Collection(CascadingCollection.Name)]
 public sealed class AtualizarEmailInstitucionalEndpointTests(CascadingFixture fixture)
 {
+    private const string CodigoDoLimite = "uniplus.selecao.banca.limite_de_consultas_excedido";
+
     [Fact]
     public async Task Atualizar_ContaDaPessoa_GravaERespondeSemConteudo()
     {
@@ -109,6 +112,24 @@ public sealed class AtualizarEmailInstitucionalEndpointTests(CascadingFixture fi
         (await DecifrarAsync((await EmailGravadoAsync(c))!)).Should().Be(endereco);
     }
 
+    [Fact]
+    public async Task Atualizar_ComOLimiteAtingido_Responde429SemGravarENemErroNoLog()
+    {
+        await using CenarioDeDesignacaoParaAutorizacao c = await CriarCenarioAsync();
+        await using PortariaNoHost host = new(fixture);
+        (string conta, Guid portaria, Guid pessoa) = await IncluirAsync(c, host);
+        byte[] antes = (await EmailGravadoAsync(c))!;
+        int buscas = host.Contas.CpfsConsultados.Count;
+        host.Limite.Resultado = new LimiteDeConsultasExcedido(TimeSpan.FromSeconds(90.2));
+        int marca = host.Registros.Quantidade;
+
+        using HttpResponseMessage resposta = await AtualizarAsync(c, host, conta, portaria, pessoa);
+
+        await ConferirRespostaDeLimiteAtingidoAsync(resposta, host.Registros, marca);
+        host.Contas.CpfsConsultados.Should().HaveCount(buscas);
+        (await EmailGravadoAsync(c)).Should().Equal(antes);
+    }
+
     private Task<CenarioDeDesignacaoParaAutorizacao> CriarCenarioAsync() => CenarioDeDesignacaoParaAutorizacao.CriarAsync(
         () => ProcessoComUnidadeDasBancas.CriarContexto(fixture.ConnectionString), diasDeVigencia: 3650);
 
@@ -132,6 +153,16 @@ public sealed class AtualizarEmailInstitucionalEndpointTests(CascadingFixture fi
         resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity, corpo);
         JsonNode.Parse(corpo)!["errors"]!.AsArray().Select(erro => erro!["code"]!.GetValue<string>()).Should().Equal(codigos);
         corpo.Should().NotContain(PortariaNoHost.EmailInstitucionalDaConta);
+    }
+
+    private static async Task ConferirRespostaDeLimiteAtingidoAsync(HttpResponseMessage resposta, ColetorDeRegistros registros, int marca)
+    {
+        string corpo = await resposta.Content.ReadAsStringAsync();
+        resposta.StatusCode.Should().Be(HttpStatusCode.TooManyRequests, corpo);
+        resposta.Headers.RetryAfter!.Delta.Should().Be(TimeSpan.FromSeconds(91));
+        resposta.Headers.CacheControl!.NoStore.Should().BeTrue();
+        JsonNode.Parse(corpo)!["code"]!.GetValue<string>().Should().Be(CodigoDoLimite);
+        registros.ConferirSemErroDepoisDe(marca);
     }
 
     private static async Task RetirarAsync(CenarioDeDesignacaoParaAutorizacao c, Guid portaria, Guid pessoa)

@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
 using NSubstitute;
@@ -70,19 +71,21 @@ internal sealed class PortariaNoHost : IAsyncDisposable
 
     internal LimiteDeConsultasSimulado Limite { get; } = new();
 
+    internal ColetorDeRegistros Registros { get; } = new();
+
     internal static ContaEncontrada ContaCom(string email) =>
         new(TestAuthHandler.DefaultIssuer, "conta-procurada-ficticia", "Maria de Souza Ficticia", email);
 
     internal Task<string> ContaNaUnidadeAsync(Guid unidade) => PedidosDaComposicao.NovaContaNaUnidadeAsync(_api.Services, unidade);
 
     internal async Task<HttpResponseMessage> EnviarAsync(
-        HttpMethod metodo, Guid processoId, string caminho, string conta, object? corpo = null)
+        HttpMethod metodo, Guid processoId, string caminho, string conta, object? corpo = null, string? chaveDeIdempotencia = null)
     {
         string endereco = $"/api/selecao/processos-seletivos/{processoId}/{caminho}";
         using HttpRequestMessage pedido = new(metodo, new Uri(endereco, UriKind.Relative));
         pedido.Headers.Authorization = new AuthenticationHeaderValue(TestAuthHandler.AuthorizationScheme, TestAuthHandler.TokenValue);
         pedido.Headers.TryAddWithoutValidation(TestAuthHandler.UserIdHeader, conta);
-        pedido.Headers.TryAddWithoutValidation("Idempotency-Key", Guid.NewGuid().ToString());
+        pedido.Headers.TryAddWithoutValidation("Idempotency-Key", chaveDeIdempotencia ?? Guid.NewGuid().ToString());
         pedido.Content = corpo is null ? null : JsonContent.Create(corpo);
 
         return await _cliente.SendAsync(pedido);
@@ -143,6 +146,7 @@ internal sealed class PortariaNoHost : IAsyncDisposable
         servicos.TrocarServicoDeTeste(ServiceDescriptor.Singleton<ILimiteDeConsultasDeConta>(Limite));
         servicos.TrocarServicoDeTeste(ServiceDescriptor.Singleton<IContasPorCpf>(Contas));
         servicos.TrocarServicoDeTeste(ServiceDescriptor.Singleton<IRegistroOperacionalRestrito>(new RegistroDaConsultaObservado()));
+        servicos.TrocarServicoDeTeste(ServiceDescriptor.Singleton<ILoggerFactory>(Registros.CriarFactory()));
     }
 
     public async ValueTask DisposeAsync()

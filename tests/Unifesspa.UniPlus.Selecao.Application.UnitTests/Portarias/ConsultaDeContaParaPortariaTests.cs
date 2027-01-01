@@ -154,7 +154,6 @@ public sealed class ConsultaDeContaParaPortariaTests
             new ContaParaPortariaDto("Maria de Souza", "52998224725", false, false).ToString(),
             ConsultaDeContaErrors.ContaNaoEncontrada().Message,
             ConsultaDeContaErrors.LimiteDeConsultasExcedido().Message,
-            new LimiteDeConsultasExcedidoException(TimeSpan.FromMinutes(1)).Message,
         ];
 
         textos.Should().OnlyContain(t => !t.Contains("52998224725", StringComparison.Ordinal) && !t.Contains("529.982", StringComparison.Ordinal));

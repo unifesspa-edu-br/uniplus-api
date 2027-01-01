@@ -8,7 +8,6 @@ using Unifesspa.UniPlus.Infrastructure.Core.CorpoDaRequisicao;
 using Unifesspa.UniPlus.Infrastructure.Core.Errors;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ComposicaoDasBancas;
-using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 
 /// <summary>O que as rotas que procuram conta pelo CPF têm em comum: o corpo, o cache e a resposta ao limite.</summary>
 internal static class ConsultaDeContaHttp
@@ -24,32 +23,37 @@ internal static class ConsultaDeContaHttp
         cancellationToken => LeituraLimitadaDoCorpo.LerAsync(requisicao, LimiteDoCorpoEmBytes, cancellationToken);
 
     internal static Task<IActionResult> ResponderAsync<T>(
-        ControllerBase controller, Func<Task<Result<T>>> consultar, IDomainErrorMapper mapper) =>
-        ComOLimiteAsync(
-            controller,
-            async () =>
-            {
-                Result<T> resultado = await consultar().ConfigureAwait(false);
-                return resultado.IsSuccess ? controller.Ok(resultado.Value) : resultado.ToActionResult(mapper);
-            },
-            mapper);
+        ControllerBase controller, Func<Task<Result<T>>> consultar, Func<T, IActionResult> sucesso, IDomainErrorMapper mapper) =>
+        ComOLimiteAsync(controller, async () =>
+        {
+            Result<T> resultado = await consultar().ConfigureAwait(false);
+            return resultado.IsSuccess ? sucesso(resultado.Value!) : Recusa(controller, resultado.Errors, mapper);
+        });
 
-    /// <summary>Responde a toda rota que procura conta pelo CPF: sem cache, e o excesso do limite com o prazo para voltar.</summary>
-    internal static async Task<IActionResult> ComOLimiteAsync(
-        ControllerBase controller, Func<Task<IActionResult>> responder, IDomainErrorMapper mapper)
+    /// <summary>A rota sem corpo na resposta de sucesso: o 204 da atualização do e-mail institucional.</summary>
+    internal static Task<IActionResult> ResponderAsync(
+        ControllerBase controller, Func<Task<Result>> responder, IDomainErrorMapper mapper) =>
+        ComOLimiteAsync(controller, async () =>
+        {
+            Result resultado = await responder().ConfigureAwait(false);
+            return resultado.IsSuccess ? controller.NoContent() : Recusa(controller, resultado.Errors, mapper);
+        });
+
+    /// <summary>Responde a toda rota que procura conta pelo CPF: sem cache, antes mesmo da consulta.</summary>
+    private static async Task<IActionResult> ComOLimiteAsync(ControllerBase controller, Func<Task<IActionResult>> responder)
     {
         controller.Response.Headers.CacheControl = "no-store";
-        try
-        {
-            return await responder().ConfigureAwait(false);
-        }
-        catch (LimiteDeConsultasExcedidoException excedido)
-        {
-            controller.Response.Headers.RetryAfter = SegundosParaTentarDeNovo(excedido.TempoRestante).ToString(CultureInfo.InvariantCulture);
-            return Result.Failure(ConsultaDeContaErrors.LimiteDeConsultasExcedido()).ToActionResult(mapper);
-        }
+        return await responder().ConfigureAwait(false);
     }
 
-    // O prazo sobe para o segundo inteiro seguinte: a pessoa que espera o valor informado já encontra o período vencido.
-    private static long SegundosParaTentarDeNovo(TimeSpan tempoRestante) => Math.Max(1, (long)Math.Ceiling(tempoRestante.TotalSeconds));
+    // O excesso do limite chega como recusa no Result, com o prazo no FieldError: o cabeçalho leva o prazo e o corpo não muda.
+    private static IActionResult Recusa(ControllerBase controller, IReadOnlyList<FieldError> erros, IDomainErrorMapper mapper)
+    {
+        if (erros[0].TempoRestante is { } tempoRestante)
+        {
+            controller.Response.Headers.RetryAfter = PrazoDoRetryAfter.Segundos(tempoRestante).ToString(CultureInfo.InvariantCulture);
+        }
+
+        return Result.ValidationFailure(erros).ToActionResult(mapper);
+    }
 }

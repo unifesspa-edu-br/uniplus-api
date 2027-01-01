@@ -47,7 +47,7 @@ public sealed class ConsultarContaParaPortariaQueryHandler(
             .ConfigureAwait(false);
 
         return conta.IsFailure
-            ? Result<ContaParaPortariaDto>.Failure(conta.Error!)
+            ? Result<ContaParaPortariaDto>.ValidationFailure(conta.Errors)
             : await ResponderAsync(portaria, conta.Value!, cpf, cancellationToken).ConfigureAwait(false);
     }
 

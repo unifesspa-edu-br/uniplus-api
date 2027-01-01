@@ -45,6 +45,6 @@ public sealed class ConsultaDeContaDaPortariaController(IQueryBus consultas, IDo
     {
         ConsultarContaParaPortariaQuery consulta = new(processoSeletivoId, portariaId, ConsultaDeContaHttp.LeitorDoCorpo(Request));
 
-        return ConsultaDeContaHttp.ResponderAsync(this, () => consultas.Send(consulta, cancellationToken), mapper);
+        return ConsultaDeContaHttp.ResponderAsync(this, () => consultas.Send(consulta, cancellationToken), dto => Ok(dto), mapper);
     }
 }

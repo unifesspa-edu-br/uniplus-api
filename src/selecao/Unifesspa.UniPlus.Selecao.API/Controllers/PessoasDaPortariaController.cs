@@ -50,7 +50,8 @@ public sealed class PessoasDaPortariaController(ICommandBus comandos, IQueryBus 
         ArgumentNullException.ThrowIfNull(pedido);
         IncluirPessoaNaPortariaCommand comando = new(processoSeletivoId, portariaId, pedido.ParaPedido());
 
-        return ConsultaDeContaHttp.ComOLimiteAsync(this, () => EnviarAsync(comando, cancellationToken), mapper);
+        return ConsultaDeContaHttp.ResponderAsync(
+            this, () => comandos.Send(comando, cancellationToken), dto => StatusCode(StatusCodes.Status201Created, dto), mapper);
     }
 
     /// <summary>Dá outro arquivo à pessoa cujo termo falta ou foi recusado.</summary>
@@ -119,8 +120,7 @@ public sealed class PessoasDaPortariaController(ICommandBus comandos, IQueryBus 
     {
         ArgumentNullException.ThrowIfNull(pedido);
         AtualizarEmailInstitucionalDaPessoaCommand comando = new(processoSeletivoId, portariaId, pessoaId, pedido.Cpf);
-        return ConsultaDeContaHttp.ComOLimiteAsync(this, async () =>
-            SemConteudo(await comandos.Send(comando, cancellationToken).ConfigureAwait(false)), mapper);
+        return ConsultaDeContaHttp.ResponderAsync(this, () => comandos.Send(comando, cancellationToken), mapper);
     }
 
     /// <summary>Devolve o endereço de leitura do termo verificado, por poucos minutos.</summary>
@@ -166,10 +166,4 @@ public sealed class PessoasDaPortariaController(ICommandBus comandos, IQueryBus 
     }
 
     private IActionResult SemConteudo(Result resultado) => resultado.IsSuccess ? NoContent() : resultado.ToActionResult(mapper);
-
-    private async Task<IActionResult> EnviarAsync(IncluirPessoaNaPortariaCommand comando, CancellationToken cancellationToken)
-    {
-        Result<PessoaIncluidaDto> resultado = await comandos.Send(comando, cancellationToken).ConfigureAwait(false);
-        return resultado.IsSuccess ? StatusCode(StatusCodes.Status201Created, resultado.Value) : resultado.ToActionResult(mapper);
-    }
 }

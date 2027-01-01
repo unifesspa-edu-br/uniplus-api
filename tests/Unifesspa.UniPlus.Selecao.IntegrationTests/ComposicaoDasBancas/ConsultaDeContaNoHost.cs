@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 using Unifesspa.UniPlus.Application.Abstractions.Authentication;
 using Unifesspa.UniPlus.Authorization.Abstractions;
@@ -63,6 +64,8 @@ internal sealed class ConsultaDeContaNoHost : IAsyncDisposable
     internal RegistroDaConsultaObservado Registro { get; } = new();
 
     internal ObservadorDoCorpoDaRequisicao Corpo { get; } = new();
+
+    internal ColetorDeRegistros Registros { get; } = new();
 
     internal static async Task<ConsultaDeContaNoHost> CriarAsync(CascadingFixture fixture)
     {
@@ -139,6 +142,7 @@ internal sealed class ConsultaDeContaNoHost : IAsyncDisposable
         servicos.TrocarServicoDeTeste(ServiceDescriptor.Singleton<IRegistroOperacionalRestrito>(Registro));
         servicos.AdicionarServicoDeTeste(ServiceDescriptor.Singleton(Corpo));
         servicos.AcrescentarAoConjuntoDeRegistros(ServiceDescriptor.Singleton<IStartupFilter, FiltroDoCorpoObservado>());
+        servicos.TrocarServicoDeTeste(ServiceDescriptor.Singleton<ILoggerFactory>(Registros.CriarFactory()));
     }
 
     public async ValueTask DisposeAsync()

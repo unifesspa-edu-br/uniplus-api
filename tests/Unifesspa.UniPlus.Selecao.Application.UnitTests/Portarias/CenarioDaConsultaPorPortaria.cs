@@ -70,6 +70,18 @@ internal sealed class CenarioDaConsultaPorPortaria
     public TrocarTermoDaPessoaCommandHandler TrocaDeTermo { get; private set; } = null!;
     public AlterarContatoDaPessoaCommandHandler AlteracaoDeContato { get; private set; } = null!;
     public AtualizarEmailInstitucionalDaPessoaCommandHandler AtualizacaoDeEmail { get; private set; } = null!;
+
+    /// <summary>As dependências concretas dos três tratadores do limite, para o teste pelo barramento.</summary>
+    public AcessoAsPortarias Acesso { get; private set; } = null!;
+    public AcessoDaConsultaPorPortaria DecisaoDaConsulta { get; private set; } = null!;
+    public BuscaDeContaRegistrada Busca { get; private set; } = null!;
+    public TermoAproveitavel Aproveitavel { get; private set; } = null!;
+    public BuscaDaPessoaAIncluir BuscaDaPessoa { get; private set; } = null!;
+    public ConferenciaDaInclusao Conferencia { get; private set; } = null!;
+    public GravacaoDaInclusao Gravacao { get; private set; } = null!;
+    public GravacaoDoContatoDaPessoa GravacaoDoContato { get; private set; } = null!;
+    public BancasDasPessoasDaPortaria BancasDasPessoas { get; private set; } = null!;
+    public IDominiosInstitucionais Dominios { get; private set; } = null!;
     public ObterTermoDaPessoaQueryHandler LeituraDoTermo { get; private set; } = null!;
     public IniciarEnvioDoTermoCommandHandler EnvioDoTermo { get; private set; } = null!;
     public IAtuacoesDaPessoaNasBancas Atuacoes { get; } = Substitute.For<IAtuacoesDaPessoaNasBancas>();
@@ -210,20 +222,26 @@ internal sealed class CenarioDaConsultaPorPortaria
 
     private void Montar()
     {
-        AcessoAsPortarias acesso = new(Verificador, Fases(), Configuracao(), Portarias, TimeProvider.System);
+        Acesso = new(Verificador, Fases(), Configuracao(), Portarias, TimeProvider.System);
         Limite.ReservarAsync(default!, default!, default).ReturnsForAnyArgs(new ConsultaReservada());
-        IDominiosInstitucionais dominios = Substitute.For<IDominiosInstitucionais>();
-        dominios.Contem("instituicao.test").Returns(true);
+        Dominios = Substitute.For<IDominiosInstitucionais>();
+        Dominios.Contem("instituicao.test").Returns(true);
         PrepararPortaria();
+        DecisaoDaConsulta = new(Acesso, Portarias, Verificador, Registro);
+        Busca = new(Limite, Contas, Registro);
+        Aproveitavel = new(Portarias, Termos);
+        _handler = new(DecisaoDaConsulta, Busca, Aproveitavel, Portarias, Dominios);
+        BuscaDaPessoa = new(Busca, Registro, Dominios);
+        _inclusao = MontarInclusao(DecisaoDaConsulta, BuscaDaPessoa, (Aproveitavel, Acesso));
+        MontarAtualizacaoDeEmail();
+        MontarAsOperacoesSobreAPessoa(Acesso);
+    }
 
-        AcessoDaConsultaPorPortaria decisao = new(acesso, Portarias, Verificador, Registro);
-        BuscaDeContaRegistrada busca = new(Limite, Contas, Registro);
-        TermoAproveitavel aproveitavel = new(Portarias, Termos);
-        _handler = new(decisao, busca, aproveitavel, Portarias, dominios);
-        BuscaDaPessoaAIncluir buscaDaPessoa = new(busca, Registro, dominios);
-        _inclusao = MontarInclusao(decisao, buscaDaPessoa, (aproveitavel, acesso));
-        AtualizacaoDeEmail = new(acesso, decisao, buscaDaPessoa, new(Portarias, Contatos, Unidade), Contatos, new(Atuacoes, Cadastros, TimeProvider.System));
-        MontarAsOperacoesSobreAPessoa(acesso);
+    private void MontarAtualizacaoDeEmail()
+    {
+        GravacaoDoContato = new(Portarias, Contatos, Unidade);
+        BancasDasPessoas = new(Atuacoes, Cadastros, TimeProvider.System);
+        AtualizacaoDeEmail = new(Acesso, DecisaoDaConsulta, BuscaDaPessoa, GravacaoDoContato, Contatos, BancasDasPessoas);
     }
 
     private void MontarAsOperacoesSobreAPessoa(AcessoAsPortarias acesso)
@@ -240,7 +258,6 @@ internal sealed class CenarioDaConsultaPorPortaria
 
     private void MontarARetiradaEODetalhe(AcessoAsPortarias acesso)
     {
-        BancasDasPessoasDaPortaria bancas = new(Atuacoes, Cadastros, TimeProvider.System);
         Atuacoes.ListarDesignacoesAtuaisAsync(default, default!, default!, default, default).ReturnsForAnyArgs([]);
         Cadastros.ListarParaLeituraAsync(default, default!, default).ReturnsForAnyArgs(new Dictionary<Guid, CadastroNaRevisao>());
         Contatos.ListarAsync(default, default!, default).ReturnsForAnyArgs([]);
@@ -249,9 +266,9 @@ internal sealed class CenarioDaConsultaPorPortaria
         Portarias.ObterVersaoAsync(default, default, default).ReturnsForAnyArgs((uint?)7);
 
         Retirada = new(
-            acesso, Substitute.For<IProcessoSeletivoRepository>(), Portarias, bancas,
+            acesso, Substitute.For<IProcessoSeletivoRepository>(), Portarias, BancasDasPessoas,
             new(Atuacoes, Portarias, Termos, Contatos, Autoria()), Unidade);
-        Detalhe = new(acesso, Portarias, new(Portarias, Contatos, Termos, bancas));
+        Detalhe = new(acesso, Portarias, new(Portarias, Contatos, Termos, BancasDasPessoas));
     }
 
     private static AutoriaDoAto Autoria()
@@ -268,11 +285,10 @@ internal sealed class CenarioDaConsultaPorPortaria
         AcessoDaConsultaPorPortaria decisao, BuscaDaPessoaAIncluir busca, (TermoAproveitavel Termo, AcessoAsPortarias Acesso) apoio)
     {
         AutoriaDoAto autoria = Autoria();
+        Conferencia = new(Substitute.For<IProcessoSeletivoRepository>(), Portarias, Termos, apoio.Termo, apoio.Acesso, autoria);
+        Gravacao = new(Portarias, Contatos, autoria, Unidade);
 
-        return new(
-            decisao, busca,
-            new(Substitute.For<IProcessoSeletivoRepository>(), Portarias, Termos, apoio.Termo, apoio.Acesso, autoria),
-            new(Portarias, Contatos, autoria, Unidade));
+        return new(decisao, busca, Conferencia, Gravacao);
     }
 
     private void PrepararPortaria()

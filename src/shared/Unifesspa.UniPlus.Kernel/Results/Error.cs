@@ -25,9 +25,14 @@ public sealed record PosicaoNoArquivo(int Linha, int? Coluna);
 /// <see cref="Identificadores"/> diz, para cada lista que o campo percorre, qual item é o da causa, pelo identificador
 /// estável dele, de modo que o cliente o ache mesmo depois de outra gravação mudar as posições; vai para o wire.
 /// </para>
+/// <para>
+/// <see cref="TempoRestante"/> leva o que falta para o limite de consultas vencer; não vai para o wire — o controller
+/// o lê para escrever o cabeçalho <c>Retry-After</c>.
+/// </para>
 /// </summary>
 public sealed record FieldError(
-    string? Field, DomainError Error, string? Origem = null, IReadOnlyList<IdentificadorDoItem>? Identificadores = null, PosicaoNoArquivo? Posicao = null)
+    string? Field, DomainError Error, string? Origem = null, IReadOnlyList<IdentificadorDoItem>? Identificadores = null, PosicaoNoArquivo? Posicao = null,
+    TimeSpan? TempoRestante = null)
 {
     /// <summary>A causa no caminho do item: sem campo, aponta o próprio item; caminho vazio aponta a raiz.</summary>
     public FieldError NoCaminhoDoItem(string caminhoDoItem) =>

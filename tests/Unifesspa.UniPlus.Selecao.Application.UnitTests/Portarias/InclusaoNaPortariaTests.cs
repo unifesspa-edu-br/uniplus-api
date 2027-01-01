@@ -8,7 +8,9 @@ using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Commands.Portarias;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
+using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.Portarias;
 
 public sealed class InclusaoNaPortariaTests
@@ -90,6 +92,37 @@ public sealed class InclusaoNaPortariaTests
         Codigos(resposta).Should().Equal(PortariaErrorCodes.TermoInvalido);
         await NadaFoiGravado(c);
     }
+
+    [Fact]
+    public async Task Incluir_LimiteAtingido_SaiSoARecusaDoLimiteSemGravarNemAvisar()
+    {
+        CenarioDaConsultaPorPortaria c = CenarioDaConsultaPorPortaria.Criar();
+        LimiteExcedido(c);
+
+        (Result<PessoaIncluidaDto> resposta, IEnumerable<object> mensagens) = await c.IncluirAsync();
+
+        Codigos(resposta).Should().Equal(ConsultaDeContaErrorCodes.LimiteDeConsultasExcedido);
+        resposta.Errors[0].TempoRestante.Should().Be(TimeSpan.FromSeconds(90));
+        mensagens.Should().BeEmpty();
+        await NadaFoiGravado(c);
+        await c.Registro.Received(1).RegistrarFinalAsync(
+            Arg.Any<RegistroDecisaoAcesso>(), SituacaoDaBuscaDeConta.BuscaNaoExecutada, null, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Incluir_LimiteAtingidoComTelefoneInvalido_SaiSoARecusaDoLimite()
+    {
+        CenarioDaConsultaPorPortaria c = CenarioDaConsultaPorPortaria.Criar();
+        LimiteExcedido(c);
+
+        (Result<PessoaIncluidaDto> resposta, _) = await c.IncluirAsync(telefone: "1");
+
+        Codigos(resposta).Should().Equal(ConsultaDeContaErrorCodes.LimiteDeConsultasExcedido);
+        await NadaFoiGravado(c);
+    }
+
+    private static void LimiteExcedido(CenarioDaConsultaPorPortaria c) =>
+        c.Limite.ReservarAsync(default!, default!, default).ReturnsForAnyArgs(new LimiteDeConsultasExcedido(TimeSpan.FromSeconds(90)));
 
     private static IEnumerable<string> Codigos(Result<PessoaIncluidaDto> resposta) => resposta.Errors.Select(e => e.Error.Code);
 
