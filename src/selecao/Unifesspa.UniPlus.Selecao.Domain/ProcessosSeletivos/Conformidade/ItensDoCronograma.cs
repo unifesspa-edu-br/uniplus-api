@@ -73,7 +73,6 @@ internal static class ItensDoCronograma
         return Item("cronograma_formulario_do_recurso", FaseOuEtapaCitada.ComParteRecusada(
             "Cronograma: cada recurso indica formulário adequado", partes),
             FormulariosDosRecursos.Causas(configuracao, cronograma).Count == 0 && partes.Count == 0
-                && !configuracao.Origem.TemParteRecusadaEm("formularios")
                 && !FormulariosDosRecursos.AlgumCitaFormularioNaoLido(configuracao));
     }
 

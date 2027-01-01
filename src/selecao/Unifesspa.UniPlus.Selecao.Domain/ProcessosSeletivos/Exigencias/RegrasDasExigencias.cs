@@ -91,7 +91,7 @@ public static class RegrasDasExigencias
     {
         ExigenciaDeDocumentoDoFormulario[] exigencias = [.. documentos.Select(ExigenciaDeDocumentoDoFormulario.De)];
         HashSet<string> caminhosSuspensos = exigencias.Select((exigencia, indice) => (exigencia, indice))
-            .Where(item => configuracao.Origem.FormularioEnviadoSemAdocao(item.exigencia.CodigoDoFormulario.Valor))
+            .Where(item => configuracao.Origem.FormularioPodeTerFicadoDeFora(item.exigencia.CodigoDoFormulario.Valor))
             .Select(item => $"{caminhosDasExigencias[item.indice]}.{ConferenciaDasExigenciasDoFormulario.CaminhoDoFormulario}")
             .ToHashSet(StringComparer.Ordinal);
         return [.. ConferenciaDasExigenciasDoFormulario.Conferir(configuracao.Coleta.FormulariosDeclarados, exigencias, caminhosDasExigencias)
