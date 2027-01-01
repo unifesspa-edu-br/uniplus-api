@@ -49,12 +49,14 @@ internal sealed class CenarioDoEnvioDeTeste
     public IEnviosDeFormulario Envios { get; } = Substitute.For<IEnviosDeFormulario>();
     public IConclusoesDeFase Conclusoes { get; } = Substitute.For<IConclusoesDeFase>();
     public IUnitOfWork UnitOfWork { get; } = Substitute.For<IUnitOfWork>();
+    public IDocumentoDaInscricaoRepository Documentos { get; } = Substitute.For<IDocumentoDaInscricaoRepository>();
     public InscricaoRequest Pedido => RequestComApelidoETermoAceito(Cpf, Termo, Configuracao);
     public Task<Result<ReciboDaInscricaoDto>> SubmeterAsync(
         InscricaoRequest? pedido = null, IGeradorDeNumeroInscricao? numeros = null, TimeProvider? relogio = null, IConferenciaEnderecoGeo? geo = null) =>
         new SubmissaoDeTeste(Inscricoes, Processos, Codecs, UnitOfWork, SubmeterDeTeste.UsuarioComCpf(Cpf))
         {
             Consultas = Consultas,
+            Documentos = Documentos,
             Envios = Envios,
             Conclusoes = Conclusoes,
             Geo = geo ?? SubmeterDeTeste.ConferenciaQueAceitaTudo(),

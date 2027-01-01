@@ -14,8 +14,14 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Testes.Compartilhado;
 
-/// <summary>O envio do formulário que pergunta o endereço e exige documentos conforme a profissão e a residência da inscrição.</summary>
+using static EditalComDocumentoPorPessoaDeTeste;
+
+/// <summary>
+/// O envio do formulário da chamada com documentos exigidos: conforme a profissão e a residência da inscrição, e de cada
+/// pessoa da família informada no formulário.
+/// </summary>
 public sealed class DocumentosNoEnvioDoFormularioTests
 {
     private readonly VersaoComEnderecoEDocumentos _versao = new();
@@ -96,6 +102,35 @@ public sealed class DocumentosNoEnvioDoFormularioTests
         FieldError recusa = (await _cenario.EnviarAsync()).Errors.Should().ContainSingle().Subject;
 
         (recusa.Field, recusa.Error.Code).Should().Be((CenarioDoRascunhoDaConvocacao.Dado, InscricaoErrorCodes.ItemObrigatorioAusente));
+    }
+
+    [Fact(DisplayName = "Com a residência e o RG de Marina, a chamada recusa por Otávio; com a CNH dele, aceita")]
+    public async Task Handle_DocumentoPorPessoa_RecusaQuemFaltaEDepoisAceita()
+    {
+        (CenarioDoEnvioDoFormulario cenario, EditalComDocumentoPorPessoaDeTeste edital) = NaConvocacao();
+        cenario.Anexar(edital.Residencia);
+        cenario.Anexar(edital.Rg, daPessoa: (Grupo, Marina));
+        Sequencia((await cenario.EnviarAsync()).Errors).Should().Equal(edital.FaltaDe(Otavio));
+
+        cenario.Anexar(edital.Cnh, daPessoa: (Grupo, Otavio));
+        Result<EnvioRegistrado> enviado = await cenario.EnviarAsync();
+
+        enviado.IsSuccess.Should().BeTrue(enviado.Error?.Message);
+    }
+
+    [Fact(DisplayName = "As faltas da residência e de cada pessoa saem juntas das demais recusas da chamada, nesta ordem")]
+    public async Task Handle_FaltasDaFamilia_SaemJuntasDasDemaisNaOrdem()
+    {
+        (CenarioDoEnvioDoFormulario cenario, EditalComDocumentoPorPessoaDeTeste edital) = NaConvocacao();
+        cenario.Convocacao.Recebido = new(CenarioDoRascunhoDaConvocacao.Resposta("CPF", PersonasDeTeste.KevinCarvalho.Valor), Pessoas());
+
+        Sequencia((await cenario.EnviarAsync()).Errors).Should().Equal(
+            ("CPF", InscricaoErrorCodes.DadoForaDoFormulario, "Este campo não pertence ao formulário desta inscrição."),
+            ("CPF", InscricaoErrorCodes.CpfDiferenteDoDono, "O CPF informado tem de ser o do titular da conta."),
+            edital.FaltaDaResidencia,
+            edital.FaltaDe(Marina),
+            edital.FaltaDe(Otavio),
+            (CenarioDoRascunhoDaConvocacao.Dado, InscricaoErrorCodes.ItemObrigatorioAusente, "O item 'PROFISSAO' é obrigatório e está sem resposta."));
     }
 
     private static IConferenciaEnderecoGeo GeoForaDoAr()
