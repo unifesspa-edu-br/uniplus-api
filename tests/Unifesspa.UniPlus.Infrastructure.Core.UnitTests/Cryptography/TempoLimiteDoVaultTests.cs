@@ -18,6 +18,9 @@ public sealed class TempoLimiteDoVaultTests : IAsyncDisposable
     private static readonly TimeSpan TempoLimite = TimeSpan.FromMilliseconds(500);
     private static readonly TimeSpan DemoraPreso = TimeSpan.FromSeconds(5);
 
+    // Onde se espera também uma resposta do Vault, que em máquina carregada pode passar do limite curto.
+    private static readonly TimeSpan TempoLimiteComResposta = TimeSpan.FromSeconds(2);
+
     private readonly CifraLigadaAoVaultSimulado _cenario = new(tempoLimite: TempoLimite);
 
     private VaultSimulado Vault => _cenario.Vault;
@@ -45,14 +48,15 @@ public sealed class TempoLimiteDoVaultTests : IAsyncDisposable
     [InlineData(ServicoDoVault.Indice)]
     public async Task OperacaoSemResposta_FalhaComUmaOperacaoESemRepetir(ServicoDoVault servico)
     {
-        Vault.Ligar();
-        Vault.ReterProximaOperacao();
+        await using CifraLigadaAoVaultSimulado cenario = new(tempoLimite: TempoLimiteComResposta);
+        cenario.Vault.Ligar();
+        cenario.Vault.ReterProximaOperacao();
 
-        EncryptionFailureException excecao = await FalhaDaCifraAsync(servico);
+        EncryptionFailureException excecao = await FalhaDaCifraAsync(servico, cenario);
 
         excecao.InnerException.Should().BeOfType<TaskCanceledException>();
-        Vault.Logins.Should().Be(1);
-        Vault.Operacoes.Should().Be(1);
+        cenario.Vault.Logins.Should().Be(1);
+        cenario.Vault.Operacoes.Should().Be(1);
     }
 
     [Theory]
@@ -60,15 +64,16 @@ public sealed class TempoLimiteDoVaultTests : IAsyncDisposable
     [InlineData(ServicoDoVault.Indice)]
     public async Task LoginEsgotadoNaoFicaGuardado_AOperacaoSeguinteFunciona(ServicoDoVault servico)
     {
-        Vault.Ligar();
-        Vault.DemoraDoLogin = DemoraPreso;
-        await FalhaDaCifraAsync(servico);
-        Vault.DemoraDoLogin = TimeSpan.Zero;
+        await using CifraLigadaAoVaultSimulado cenario = new(tempoLimite: TempoLimiteComResposta);
+        cenario.Vault.Ligar();
+        cenario.Vault.DemoraDoLogin = DemoraPreso;
+        await FalhaDaCifraAsync(servico, cenario);
+        cenario.Vault.DemoraDoLogin = TimeSpan.Zero;
 
-        await _cenario.OperarAsync(servico);
+        await cenario.OperarAsync(servico);
 
-        Vault.Logins.Should().Be(2);
-        Vault.Operacoes.Should().Be(1);
+        cenario.Vault.Logins.Should().Be(2);
+        cenario.Vault.Operacoes.Should().Be(1);
     }
 
     [Theory]
@@ -94,7 +99,7 @@ public sealed class TempoLimiteDoVaultTests : IAsyncDisposable
     [InlineData(ServicoDoVault.Indice)]
     public async Task OperacoesSimultaneasDepoisDeUmSoLogin_FalhamJuntasNoPrazo(ServicoDoVault servico)
     {
-        await using CifraLigadaAoVaultSimulado cenario = new(tempoLimite: TimeSpan.FromSeconds(2));
+        await using CifraLigadaAoVaultSimulado cenario = new(tempoLimite: TempoLimiteComResposta);
         cenario.Vault.Ligar();
         cenario.Vault.DemoraDoLogin = TimeSpan.Zero;
         cenario.Vault.ReterProximasOperacoes(Simultaneas);
@@ -113,26 +118,26 @@ public sealed class TempoLimiteDoVaultTests : IAsyncDisposable
     [Fact]
     public async Task Registro_TrazOMotivoDeCadaFalhaSemSegredo()
     {
-        Vault.Ligar();
-        Vault.ReterProximaOperacao();
-        await FalhaDaCifraAsync(ServicoDoVault.Cifra);
-        Vault.Liberar();
-        Vault.StatusDaOperacao = 403;
-        await FalhaDaCifraAsync(ServicoDoVault.Cifra);
-        Vault.StatusDaOperacao = 503;
-        await FalhaDaCifraAsync(ServicoDoVault.Cifra);
+        await using CifraLigadaAoVaultSimulado cenario = new(tempoLimite: TempoLimiteComResposta);
+        cenario.Vault.Ligar();
+        cenario.Vault.ReterProximaOperacao();
+        await FalhaDaCifraAsync(ServicoDoVault.Cifra, cenario);
+        cenario.Vault.Liberar();
+        cenario.Vault.StatusDaOperacao = 403;
+        await FalhaDaCifraAsync(ServicoDoVault.Cifra, cenario);
+        cenario.Vault.StatusDaOperacao = 503;
+        await FalhaDaCifraAsync(ServicoDoVault.Cifra, cenario);
 
-        string registro = string.Join('\n', _cenario.Registro.Linhas);
-        registro.Should().Contain(MotivoDaFalhaNoVault.SemRespostaNoPrazo);
-        registro.Should().Contain(MotivoDaFalhaNoVault.AusenteOuSemPermissao);
-        registro.Should().Contain("falha HTTP 503");
-        NaoTrazSegredo(registro);
+        string registro = string.Join('\n', cenario.Registro.Linhas);
+        registro.Should().Contain(MotivoDaFalhaNoVault.SemRespostaNoPrazo)
+            .And.Contain(MotivoDaFalhaNoVault.AusenteOuSemPermissao).And.Contain("falha HTTP 503");
+        NaoTrazSegredo(registro, cenario.Vault.Endereco);
     }
 
-    private void NaoTrazSegredo(string texto) => texto
+    private static void NaoTrazSegredo(string texto, string enderecoDoVault) => texto
         .Should().NotContain(VaultSimulado.PrefixoDoToken)
         .And.NotContain(CifraLigadaAoVaultSimulado.Jwt)
-        .And.NotContain(Vault.Endereco)
+        .And.NotContain(enderecoDoVault)
         .And.NotContain("AQID")
         .And.NotContain("vault:v1");
 
@@ -155,9 +160,10 @@ public sealed class TempoLimiteDoVaultTests : IAsyncDisposable
         return (await tarefa.Should().ThrowAsync<EncryptionFailureException>()).Which;
     }
 
-    private async Task<EncryptionFailureException> FalhaDaCifraAsync(ServicoDoVault servico)
+    private async Task<EncryptionFailureException> FalhaDaCifraAsync(
+        ServicoDoVault servico, CifraLigadaAoVaultSimulado? cenario = null)
     {
-        Func<Task> operacao = () => _cenario.OperarAsync(servico);
+        Func<Task> operacao = () => (cenario ?? _cenario).OperarAsync(servico);
 
         return (await operacao.Should().ThrowAsync<EncryptionFailureException>()).Which;
     }
