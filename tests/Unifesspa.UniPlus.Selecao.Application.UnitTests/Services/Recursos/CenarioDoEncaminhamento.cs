@@ -91,6 +91,8 @@ internal sealed class CenarioDoEncaminhamento
 
     internal IJulgamentosDeRecurso Julgamentos { get; } = Substitute.For<IJulgamentosDeRecurso>();
 
+    internal IPrazoDeRecursoRepository Prazos => _prazos;
+
     internal IProcessoSeletivoRepository Processos { get; } = Substitute.For<IProcessoSeletivoRepository>();
 
     internal IConvocacaoReader Convocacoes { get; } = Substitute.For<IConvocacaoReader>();

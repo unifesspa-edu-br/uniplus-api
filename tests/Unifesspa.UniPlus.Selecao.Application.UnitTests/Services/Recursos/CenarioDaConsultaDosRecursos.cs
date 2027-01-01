@@ -39,9 +39,15 @@ internal sealed class CenarioDaConsultaDosRecursos
     internal bool TemNumero { get; set; } = true;
     internal List<JulgamentoDeRecurso> Julgamentos { get; } = [];
     internal List<RecursoQueAguardaBanca> Recursos { get; } = [];
+    internal IReexamesDosRecursos Reexames { get; } = Substitute.For<IReexamesDosRecursos>();
+    private readonly Dictionary<Guid, int> _porConcluir = [];
 
     internal CenarioDaConsultaDosRecursos()
     {
+        Reexames.ContarPorConcluirAsync(default!, default, default).ReturnsForAnyArgs(c =>
+            (IReadOnlyDictionary<Guid, int>)c.Arg<IReadOnlyCollection<Guid>>()
+                .Where(id => _porConcluir.GetValueOrDefault(id) > 0)
+                .ToDictionary(static id => id, id => _porConcluir[id]));
         Verificador.AvaliarAsync(default!, default!, default).ReturnsForAnyArgs(c =>
             DecisaoDeAcessoDeTeste.Tomada(Acesso, c.Arg<PermissionRequirement>(), c.Arg<ResourceContext>()));
         Numeros.LerAsync(default, default!, default).ReturnsForAnyArgs(c =>
@@ -57,6 +63,7 @@ internal sealed class CenarioDaConsultaDosRecursos
         JulgamentoDeRecurso julgamento = Julgamentos.Count == 0 ? Encaminhamento.Aberto()
             : JulgamentoDeRecurso.Abrir(Julgamentos[0].ProcessoSeletivoId, inscricao ?? Guid.NewGuid(), DecisaoDaClassificacao, Fim);
         if (Julgamentos.Count == 0) Encaminhamento.Vigora(julgamento, ComBancasDeRecurso(CenarioDoRecursoDeUmaChamada.Psr, Guid.NewGuid()));
+        Encaminhamento.Recorrer(julgamento, Fim, Guid.NewGuid());
         Julgamentos.Add(julgamento);
         RecursoQueAguardaBanca recurso = new()
         {
@@ -70,6 +77,21 @@ internal sealed class CenarioDaConsultaDosRecursos
         };
         Recursos.Add(recurso);
         return recurso;
+    }
+
+    internal void EmReexame(RecursoQueAguardaBanca recurso, int porConcluir = 1)
+    {
+        JulgamentoDeRecurso julgamento = Julgamentos.Single(item => item.Id == recurso.JulgamentoId);
+        foreach (RecursoDoJulgamento reunido in julgamento.Recursos)
+        {
+            _porConcluir[reunido.DecisaoRecorridaId] = porConcluir;
+        }
+    }
+
+    internal void AntesDoFimDoPrazo(RecursoQueAguardaBanca recurso)
+    {
+        JulgamentoDeRecurso julgamento = Julgamentos.Single(item => item.Id == recurso.JulgamentoId);
+        Encaminhamento.Recorrer(julgamento, Fim.AddHours(1), Guid.NewGuid());
     }
 
     internal void Preparar()
@@ -96,6 +118,8 @@ internal sealed class CenarioDaConsultaDosRecursos
         DestinoForaDeChamada destino = new(Substitute.For<IPrazoDeRecursoRepository>(), new(c.Processos, new EnvelopeCodec()));
         SituacaoDosRecursosSemBanca situacao = new(c.Julgamentos, distribuicao, destino, c.Cadastros, c.Relogio);
         DadosDasPessoasNaAnalise pessoas = new(Numeros, Identificacao, Substitute.For<ILeitorDasRespostasDasInscricoes>());
-        return new(c.Julgamentos, new PaginadorEmMemoria(), situacao, new(new(Verificador)), new(pessoas, c.Cadastros, Chamadas));
+        InicioDosJulgamentos inicios = new(c.Prazos, Reexames);
+        return new(c.Julgamentos, new PaginadorEmMemoria(), situacao, new(new(Verificador)), new(pessoas, c.Cadastros, Chamadas),
+            inicios, c.Relogio);
     }
 }
