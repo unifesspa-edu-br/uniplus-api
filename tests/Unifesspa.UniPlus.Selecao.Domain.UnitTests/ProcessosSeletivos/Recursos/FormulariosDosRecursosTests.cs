@@ -4,6 +4,7 @@ using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
@@ -43,10 +44,41 @@ public sealed class FormulariosDosRecursosTests
         Codigos(ApoioDosFormulariosDosRecursos.Configuracao("RECURSO", null, true, criarFormulario: true)).Should().Equal(FormularioDoRecursoErrorCodes.Obrigatorio);
 
     [Fact]
-    public void Causas_ListaDeFormulariosRecusada_NaoAfirmaInexistencia()
+    public void Causas_FormularioSemCodigo_NaoAfirmaInexistencia()
     {
         ConfiguracaoDeclarada configuracao = ApoioDosFormulariosDosRecursos.Configuracao("RECURSO", null, false);
         Codigos(ComParteRecusada(configuracao, "formularios")).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Causas_FormularioRecusadoDeOutroCodigo_AfirmaAInexistenciaDoFormularioCitado()
+    {
+        ConfiguracaoDeclarada configuracao = ApoioDosFormulariosDosRecursos.Configuracao("FORMULARIO_NUNCA_ENVIADO", null, false);
+        Codigos(ComFormularioRecusado(configuracao, "FORMULARIO_A", TituloRecusado)).Should().Equal(FormularioDoRecursoErrorCodes.Inexistente);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData(" ")]
+    public void Causas_FormularioRecusadoSemCodigo_NaoAfirmaInexistenciaDoFormularioCitado(string? codigoRecusado)
+    {
+        ConfiguracaoDeclarada configuracao = ApoioDosFormulariosDosRecursos.Configuracao("FORMULARIO_NUNCA_ENVIADO", null, false);
+        Codigos(ComFormularioRecusado(configuracao, codigoRecusado, TituloRecusado)).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Causas_FormularioRecusadoCitadoPeloRecurso_NaoAfirmaInexistencia()
+    {
+        ConfiguracaoDeclarada configuracao = ApoioDosFormulariosDosRecursos.Configuracao("FORMULARIO_A", null, false);
+        Codigos(ComFormularioRecusado(configuracao, "FORMULARIO_A", TituloRecusado)).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Causas_FormularioRecusadoComCodigoForaDoFormato_AfirmaAInexistenciaDoFormularioCitado()
+    {
+        ConfiguracaoDeclarada configuracao = ApoioDosFormulariosDosRecursos.Configuracao("FORMULARIO_NUNCA_ENVIADO", null, false);
+        Codigos(ComFormularioRecusado(configuracao, "recurso-1", CodigoForaDoFormato)).Should().Equal(FormularioDoRecursoErrorCodes.Inexistente);
     }
 
     [Fact]
@@ -119,7 +151,7 @@ public sealed class FormulariosDosRecursosTests
     }
 
     [Fact]
-    public void Painel_ListaDeFormulariosRecusada_FicaPendente()
+    public void Painel_FormularioSemCodigo_FicaPendente()
     {
         ConfiguracaoDeclarada configuracao = ApoioDosFormulariosDosRecursos.Configuracao("RECURSO", null, false);
         ChecklistDeConformidade.AvaliarConformidade(ComParteRecusada(configuracao, "formularios"), CadastrosDeTeste.Padrao)
@@ -131,6 +163,22 @@ public sealed class FormulariosDosRecursosTests
     {
         ConfiguracaoDeclarada configuracao = ApoioDosFormulariosDosRecursos.Configuracao("RECURSO", null, false);
         ChecklistDeConformidade.AvaliarConformidade(ComFaseRecusada(configuracao, "RECURSO"), CadastrosDeTeste.Padrao)
+            .Single(static item => item.Codigo == "cronograma_formulario_do_recurso").Ok.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Painel_FormularioRecusadoDeOutroCodigo_ComFormularioAdequado_FicaCumprido()
+    {
+        ConfiguracaoDeclarada configuracao = ApoioDosFormulariosDosRecursos.Configuracao("FORMULARIO_C", true, false);
+        ChecklistDeConformidade.AvaliarConformidade(ComFormularioRecusado(configuracao, "FORMULARIO_A", TituloRecusado), CadastrosDeTeste.Padrao)
+            .Single(static item => item.Codigo == "cronograma_formulario_do_recurso").Ok.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Painel_CodigoNaoAdotadoSemFaseRecusada_FicaPendente()
+    {
+        ConfiguracaoDeclarada configuracao = ApoioDosFormulariosDosRecursos.Configuracao("RECURSO", null, false);
+        ChecklistDeConformidade.AvaliarConformidade(ComSoCodigoNaoAdotado(configuracao, "RECURSO"), CadastrosDeTeste.Padrao)
             .Single(static item => item.Codigo == "cronograma_formulario_do_recurso").Ok.Should().BeFalse();
     }
 
@@ -159,6 +207,20 @@ public sealed class FormulariosDosRecursosTests
         return configuracao.ComOrigemDoDocumento(origem);
     }
 
+    // A leitura recusa o formulário e guarda a causa na lista dos formulários, com o código como veio; o código com texto vai para as não adotadas.
+    private static ConfiguracaoDeclarada ComFormularioRecusado(ConfiguracaoDeclarada configuracao, string? codigoRecusado, FieldError recusa) =>
+        configuracao.ComOrigemDoDocumento(OrigemNoDocumento.Reunir(
+        [
+            OrigemNoDocumento.SoComPartesRecusadas([new ParteRecusada("formularios", codigoRecusado, 0, recusa)]),
+            OrigemNoDocumento.DasPartesNaoAdotadas([], string.IsNullOrWhiteSpace(codigoRecusado) ? [] : [codigoRecusado]),
+        ]));
+
+    private static readonly FieldError TituloRecusado = new("/formularios/0/titulo",
+        new DomainError(EstruturaFormularioErrorCodes.TituloTamanho, "O título do formulário excede o tamanho máximo."));
+
+    private static readonly FieldError CodigoForaDoFormato = new("/formularios/0/codigo",
+        new DomainError(CodigoDoFormularioErrorCodes.FormatoInvalido, "O código do formulário está fora do formato."));
+
     private static readonly ParteRecusada FaseRecusadaNoDocumento = new("fases", "resultado", 1,
         new FieldError("/cronograma/fases/1/tipoFaseCodigo",
             new DomainError(FaseCronogramaErrorCodes.TipoFaseNaoEncontrado, "O tipo de fase citado pela fase não existe no catálogo ou foi removido.")));
@@ -169,6 +231,10 @@ public sealed class FormulariosDosRecursosTests
             OrigemNoDocumento.SoComPartesRecusadas([FaseRecusadaNoDocumento]),
             OrigemNoDocumento.DasPartesNaoAdotadas([], formulariosNaoAdotados),
         ]));
+
+    // A origem só com o código não adotado, sem recusa nem fase recusada: o que deixa o item pendente é a citação não conferida.
+    private static ConfiguracaoDeclarada ComSoCodigoNaoAdotado(ConfiguracaoDeclarada configuracao, string codigo) =>
+        configuracao.ComOrigemDoDocumento(OrigemNoDocumento.DasPartesNaoAdotadas([], [codigo]));
 
     private static string[] Codigos(ConfiguracaoDeclarada configuracao) =>
         [.. FormulariosDosRecursos.Causas(configuracao, CronogramaDoProcesso.Do(configuracao.Cronograma.CronogramaFases, configuracao.Origem))

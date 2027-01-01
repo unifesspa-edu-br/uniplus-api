@@ -137,15 +137,27 @@ public sealed class OrigemNoDocumentoTests
         OrigemNoDocumento soGrupo = OrigemNoDocumento.DasPartesNaoAdotadas(["GRUPO_A"], []);
 
         origem.GrupoEnviadoSemAdocao("GRUPO_A").Should().BeTrue();
-        origem.FormularioEnviadoSemAdocao("FORMULARIO_A").Should().BeTrue();
-        origem.FormularioEnviadoSemAdocao("GRUPO_A").Should().BeFalse();
-        soGrupo.FormularioEnviadoSemAdocao("GRUPO_A").Should().BeFalse();
+        origem.FormularioPodeTerFicadoDeFora("FORMULARIO_A").Should().BeTrue();
+        origem.FormularioPodeTerFicadoDeFora("GRUPO_A").Should().BeFalse();
+        soGrupo.FormularioPodeTerFicadoDeFora("GRUPO_A").Should().BeFalse();
         OrigemNoDocumento.Reunir([origem, soGrupo]).GrupoEnviadoSemAdocao("GRUPO_A").Should().BeTrue();
-        OrigemNoDocumento.Reunir([origem, soGrupo]).FormularioEnviadoSemAdocao("FORMULARIO_A").Should().BeTrue();
-        OrigemNoDocumento.Reunir([origem, soGrupo]).FormularioEnviadoSemAdocao("GRUPO_A").Should().BeFalse();
-        origem.SoComPartesEPosicoes().FormularioEnviadoSemAdocao("FORMULARIO_A").Should().BeTrue();
+        OrigemNoDocumento.Reunir([origem, soGrupo]).FormularioPodeTerFicadoDeFora("FORMULARIO_A").Should().BeTrue();
+        OrigemNoDocumento.Reunir([origem, soGrupo]).FormularioPodeTerFicadoDeFora("GRUPO_A").Should().BeFalse();
+        origem.SoComPartesEPosicoes().FormularioPodeTerFicadoDeFora("FORMULARIO_A").Should().BeTrue();
         origem.ComRecusasNaOrdemDeOrigem().GrupoEnviadoSemAdocao("GRUPO_A").Should().BeTrue();
-        origem.ComAsListasDaColeta(new Dictionary<string, IReadOnlyList<int>> { ["formularios[0].grupos"] = [1] }).FormularioEnviadoSemAdocao("FORMULARIO_A").Should().BeTrue();
+        origem.ComAsListasDaColeta(new Dictionary<string, IReadOnlyList<int>> { ["formularios[0].grupos"] = [1] }).FormularioPodeTerFicadoDeFora("FORMULARIO_A").Should().BeTrue();
+    }
+
+    [Fact(DisplayName = "A recusa de formulário sem código deixa o formulário citado de fora, porque ele pode ter sido o recusado")]
+    public void PartesEnviadasSemAdocao_RecusaDeFormularioSemCodigo_PodeTerFicadoDeFora()
+    {
+        OrigemNoDocumento origem = OrigemNoDocumento.Reunir(
+        [
+            OrigemNoDocumento.SoComPartesRecusadas([new ParteRecusada("formularios", null, 0, new FieldError("/formularios/0/codigo", new DomainError("teste", "recusa")))]),
+            OrigemNoDocumento.DasPartesNaoAdotadas([], []),
+        ]);
+
+        origem.FormularioPodeTerFicadoDeFora("FORMULARIO_B").Should().BeTrue();
     }
 
     private static ContextoDaConferencia ComPartesRecusadas(ContextoDaConferencia contexto, FieldError[] causas) =>

@@ -105,7 +105,7 @@ public sealed class ParteRecusadaNomeadaNoRecursoEPrazosTests
     {
         ItemConformidade item = Item(Lida([], [], ComPartesRecusadas("formularios")), "cronograma_formulario_do_recurso");
 
-        item.Ok.Should().BeFalse();
+        item.Ok.Should().BeTrue();
         item.Mensagem.Should().NotContain("com declaração recusada");
     }
 

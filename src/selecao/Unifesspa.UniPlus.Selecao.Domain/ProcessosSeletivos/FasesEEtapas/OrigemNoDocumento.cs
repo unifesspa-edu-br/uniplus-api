@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
@@ -208,8 +209,9 @@ public sealed record OrigemNoDocumento
     /// <summary>O grupo que o documento enviou e a leitura não adotou: a causa pode ser a do grupo ou a da fase que cortou o formulário.</summary>
     internal bool GrupoEnviadoSemAdocao(string codigo) => _enviadasSemAdocao.Grupos.Contains(codigo);
 
-    /// <summary>O formulário que o documento enviou e a leitura não adotou: a causa pode ser a do formulário ou a da sua fase.</summary>
-    internal bool FormularioEnviadoSemAdocao(string codigo) => _enviadasSemAdocao.Formularios.Contains(codigo);
+    /// <summary>A leitura não adotou o formulário deste código, ou recusou um sem código, que pode ser ele.</summary>
+    internal bool FormularioPodeTerFicadoDeFora(string codigo) => _enviadasSemAdocao.Formularios.Contains(codigo)
+        || PartesRecusadas.Any(static parte => parte.Caminho == PartesRecusadasDaColeta.ListaDosFormularios && string.IsNullOrWhiteSpace(parte.Chave));
 
     /// <summary>As regras enviadas que declaram grupo de repetição, na ordem em que o documento as traz.</summary>
     internal IReadOnlyList<RegraDeComprovacaoEnviada> RegrasEnviadasQueDeclaramGrupo => _regrasEnviadas.QueDeclaramGrupo;

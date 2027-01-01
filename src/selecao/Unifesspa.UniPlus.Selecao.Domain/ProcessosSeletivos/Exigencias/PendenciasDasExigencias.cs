@@ -21,7 +21,7 @@ public static class PendenciasDasExigencias
     internal static bool AlgumaCitaFormularioNaoLido(ConfiguracaoDeclarada configuracao) =>
         configuracao.Exigencias.DocumentosExigidos.Any(documento =>
             !configuracao.Coleta.FormulariosDeclarados.Any(formulario => formulario.Codigo == documento.FormularioCodigo)
-            && configuracao.Origem.FormularioEnviadoSemAdocao(documento.FormularioCodigo.Valor));
+            && configuracao.Origem.FormularioPodeTerFicadoDeFora(documento.FormularioCodigo.Valor));
 
     /// <summary>
     /// Pendências dos documentos exigidos, conferidas pela publicação e pela sucessão de versão
