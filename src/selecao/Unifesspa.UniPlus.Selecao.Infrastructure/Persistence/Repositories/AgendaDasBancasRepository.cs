@@ -53,9 +53,9 @@ internal sealed class AgendaDasBancasRepository(UniPlusDbContext contexto, IOpti
         await AvaliacaoNaBanca.Da(contexto, bancaId).Where(par => convocacaoIds.Contains(par.Encaminhamento.ConvocacaoId))
             .Select(par => par.AvaliacaoId).ToListAsync(cancellationToken).ConfigureAwait(false);
 
-    public async Task<IReadOnlyList<Guid>> ListarAvaliacoesDaSessaoAsync(Guid sessaoId, CancellationToken cancellationToken) =>
-        await ParticipacaoVigente.Entre(contexto.ParticipantesDaSessao).Where(participante => participante.SessaoId == sessaoId)
-            .Select(participante => participante.AvaliacaoId).ToListAsync(cancellationToken).ConfigureAwait(false);
+    public async Task<IReadOnlyList<Guid>> ListarAvaliacoesDaSessaoAsync(IReadOnlyCollection<Guid> sessaoIds, CancellationToken cancellationToken) =>
+        await ParticipacaoVigente.Entre(contexto.ParticipantesDaSessao).Where(participante => sessaoIds.Contains(participante.SessaoId))
+            .Select(participante => participante.AvaliacaoId).Distinct().ToListAsync(cancellationToken).ConfigureAwait(false);
 
     public Task<LinksCifradosDaSessao?> ObterLinksAsync(Guid sessaoId, Guid bancaId, CancellationToken cancellationToken) =>
         contexto.SessoesDaBanca.Where(sessao => sessao.Id == sessaoId && sessao.BancaId == bancaId)

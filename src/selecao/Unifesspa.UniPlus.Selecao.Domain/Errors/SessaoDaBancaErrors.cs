@@ -24,6 +24,9 @@ public static class SessaoDaBancaErrors
     public static DomainError PrecondicaoFalhou() =>
         new(SessaoDaBancaErrorCodes.PrecondicaoFalhou, "Outra pessoa mudou esta sessão. Atualize a agenda, confira a sessão e refaça a operação.");
 
+    public static DomainError AlteradaPorOutraPessoa() =>
+        new(SessaoDaBancaErrorCodes.AlteradaPorOutraPessoa, "Abra a lista de novo e confira as presenças antes de registrar.");
+
     public static DomainError EmAndamento() =>
         new(SessaoDaBancaErrorCodes.JaIniciada, "Esta sessão está em andamento. Altere a data, o horário ou o local antes do início ou depois do término.");
 

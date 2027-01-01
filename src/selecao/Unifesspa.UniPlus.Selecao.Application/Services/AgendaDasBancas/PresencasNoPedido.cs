@@ -12,15 +12,17 @@ internal static class PresencasNoPedido
     internal const int Maximo = 100;
 
     /// <summary>Quando a quantidade é recusada, nenhum registro é conferido.</summary>
-    internal static PresencasPedidas Ler(RegistrarPresencasCommand command)
+    internal static PresencasPedidas Ler(RegistrarPresencasCommand command) => Ler(command.Registros, command.JustificativaDaCorrecao);
+
+    internal static PresencasPedidas Ler(IReadOnlyList<PresencaInformada>? registros, string? justificativa)
     {
-        IReadOnlyList<PresencaInformada> informadas = command.Registros ?? [];
+        IReadOnlyList<PresencaInformada> informadas = registros ?? [];
         FieldError[] daQuantidade = [.. DaQuantidade(informadas.Count)];
         IReadOnlyList<PresencaInformada> aConferir = daQuantidade.Length == 0 ? informadas : [];
         return new(
             [.. aConferir.Select(static informada => new PresencaPedida(informada.ParticipacaoId, Situacao(informada), informada.MotivoId))],
-            !string.IsNullOrWhiteSpace(command.JustificativaDaCorrecao),
-            [.. daQuantidade, .. aConferir.SelectMany(DoRegistro), .. TextoDigitadoNoPedido.Recusas(command.JustificativaDaCorrecao, "justificativaDaCorrecao", "a justificativa")]);
+            !string.IsNullOrWhiteSpace(justificativa),
+            [.. daQuantidade, .. aConferir.SelectMany(DoRegistro), .. TextoDigitadoNoPedido.Recusas(justificativa, "justificativaDaCorrecao", "a justificativa")]);
     }
 
     private static IEnumerable<FieldError> DaQuantidade(int quantidade) => quantidade switch

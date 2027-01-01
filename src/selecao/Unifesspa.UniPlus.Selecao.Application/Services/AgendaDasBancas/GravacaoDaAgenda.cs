@@ -21,15 +21,32 @@ public sealed class GravacaoDaAgenda(IUnitOfWork unidade)
     internal async Task<Result<SessaoDaBancaGravadaDto>> GravarAsync(
         SessaoAgendada sessao, DomainError seUmaSessaoMudou, CancellationToken cancellationToken)
     {
+        Result resultado = await SalvarAsync(seUmaSessaoMudou, cancellationToken).ConfigureAwait(false);
+        return resultado.IsSuccess ? Result<SessaoDaBancaGravadaDto>.Success(new(sessao.Id, sessao.VersaoDaSessao))
+            : Result<SessaoDaBancaGravadaDto>.Failure(resultado.Error!);
+    }
+
+    internal async Task<Result<IReadOnlyList<SessaoDaBancaGravadaDto>>> GravarVariasAsync(
+        IReadOnlyList<SessaoAgendada> sessoes, CancellationToken cancellationToken)
+    {
+        Result resultado = await SalvarAsync(SessaoDaBancaErrors.AlteradaPorOutraPessoa(), cancellationToken).ConfigureAwait(false);
+        return resultado.IsSuccess
+            ? Result<IReadOnlyList<SessaoDaBancaGravadaDto>>.Success([.. sessoes.Select(static s => new SessaoDaBancaGravadaDto(s.Id, s.VersaoDaSessao))])
+            : Result<IReadOnlyList<SessaoDaBancaGravadaDto>>.Failure(resultado.Error!.Code == SessaoDaBancaErrorCodes.PrecondicaoFalhou
+                ? SessaoDaBancaErrors.AlteradaPorOutraPessoa() : resultado.Error!);
+    }
+
+    private async Task<Result> SalvarAsync(DomainError seUmaSessaoMudou, CancellationToken cancellationToken)
+    {
         try
         {
             await unidade.SalvarAlteracoesAsync(cancellationToken).ConfigureAwait(false);
-            return Result<SessaoDaBancaGravadaDto>.Success(new(sessao.Id, sessao.VersaoDaSessao));
+            return Result.Success();
         }
         catch (Exception excecao) when (DisputaPerdida(excecao, seUmaSessaoMudou) is { } recusa)
         {
             unidade.DescartarAlteracoesNaoSalvas();
-            return Result<SessaoDaBancaGravadaDto>.Failure(recusa);
+            return Result.Failure(recusa);
         }
     }
 

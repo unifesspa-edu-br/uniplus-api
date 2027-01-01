@@ -36001,6 +36001,22 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.sessao_da_banca.alterada_por_outra_pessoa",
+      "requisitos": [
+        "UNI-REQ-0662"
+      ],
+      "oQueAconteceu": [
+        "Ao menos uma das sessões do pedido mudou depois que a lista foi aberta. Nenhuma presença nem falta do pedido foi gravada."
+      ],
+      "comoResolver": [
+        "Abra a lista de novo, confira as presenças e refaça o registro.",
+        "Para quem integra: a recusa aponta a posição da sessão em `sessoes[i].versaoDaSessao`. Envie a versão atual, lida de `versaoDaSessao` na agenda."
+      ],
+      "ondeAparece": [
+        "Registro de presença e falta em várias sessões da banca"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.sessao_da_banca.antes_do_dia_permitido",
       "requisitos": [
         "UNI-REQ-0550",

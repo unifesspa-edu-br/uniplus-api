@@ -57,8 +57,9 @@ internal sealed class PresencasEmMemoria
                     Registros.Where(registro => registro.ParticipacaoId == participante.Id).Select(registro => registro.Numero).DefaultIfEmpty().Max(),
                     Vigentes.SingleOrDefault(vigente => vigente.ParticipacaoId == participante.Id),
                     ComVoto.Contains(participante.Id), ComParecer.Contains(participante.Id)))]);
-        agenda.ListarAvaliacoesDaSessaoAsync(default, default).ReturnsForAnyArgs(
-            chamada => [.. DaSessao(chamada.Arg<Guid>()).Select(static participante => participante.AvaliacaoId)]);
+        agenda.ListarAvaliacoesDaSessaoAsync(default!, default).ReturnsForAnyArgs(
+            chamada => [.. _participantes.Where(p => chamada.Arg<IReadOnlyCollection<Guid>>().Contains(p.SessaoId))
+                .Select(static participante => participante.AvaliacaoId).Distinct()]);
     }
 
     private IEnumerable<ParticipanteDaSessao> DaSessao(Guid sessaoId) => _participantes.Where(participante => participante.SessaoId == sessaoId);

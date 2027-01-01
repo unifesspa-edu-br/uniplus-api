@@ -21,6 +21,7 @@ internal static class ErrosDaSessaoDaBanca
         new(SessaoDaBancaErrorCodes.NaoEncontrada, new DomainErrorMapping(StatusCodes.Status404NotFound, "uniplus.selecao.sessao_da_banca.nao_encontrada", "Sessão não encontrada")),
         new(SessaoDaBancaErrorCodes.PrecondicaoRequerida, new DomainErrorMapping(StatusCodes.Status428PreconditionRequired, "uniplus.selecao.sessao_da_banca.precondicao_requerida", "Não foi possível conferir se a sessão está atualizada")),
         new(SessaoDaBancaErrorCodes.PrecondicaoFalhou, new DomainErrorMapping(StatusCodes.Status412PreconditionFailed, "uniplus.selecao.sessao_da_banca.precondicao_falhou", "A sessão foi alterada depois que você a abriu")),
+        new(SessaoDaBancaErrorCodes.AlteradaPorOutraPessoa, new DomainErrorMapping(StatusCodes.Status409Conflict, SessaoDaBancaErrorCodes.AlteradaPorOutraPessoa, "Uma das sessões foi alterada depois que você abriu a lista")),
         new(SessaoDaBancaErrorCodes.JaIniciada, new DomainErrorMapping(StatusCodes.Status409Conflict, "uniplus.selecao.sessao_da_banca.ja_iniciada", "A sessão já começou ou já terminou")),
         new(SessaoDaBancaErrorCodes.SemAlteracao, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.sessao_da_banca.sem_alteracao", "Nenhum dado da sessão mudou")),
     ];

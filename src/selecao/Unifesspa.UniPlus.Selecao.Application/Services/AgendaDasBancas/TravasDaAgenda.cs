@@ -23,19 +23,22 @@ public sealed class TravasDaAgenda(IProcessoSeletivoRepository processos, ICompo
     /// Os bloqueios de quem registra presença ou falta: o processo, a banca, a sessão e as avaliações dela. Só aqui o processo é bloqueado,
     /// compartilhado e antes da banca, porque o registro depende de o resultado não estar publicado, e quem publica bloqueia o processo.
     /// </summary>
-    internal async Task TomarParaRegistrarPresencasAsync(SessaoAAlterar sessao, CancellationToken cancellationToken)
+    internal Task TomarParaRegistrarPresencasAsync(SessaoAAlterar sessao, CancellationToken cancellationToken) =>
+        TomarParaRegistrarPresencasAsync(sessao.ProcessoSeletivoId, sessao.Acesso.Ato.Vinculos.BancaId, [sessao.SessaoId], cancellationToken);
+
+    internal async Task TomarParaRegistrarPresencasAsync(
+        Guid processoId, Guid bancaId, IReadOnlyCollection<Guid> sessoes, CancellationToken cancellationToken)
     {
-        Guid bancaId = sessao.Acesso.Ato.Vinculos.BancaId;
-        await processos.TravarParaLeituraAsync(sessao.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false);
-        await composicoes.TravarParaDecidirAsync(sessao.ProcessoSeletivoId, bancaId, cancellationToken).ConfigureAwait(false);
-        await TravarASessaoComAsAvaliacoesAsync(sessao.SessaoId, bancaId, cancellationToken).ConfigureAwait(false);
+        await processos.TravarParaLeituraAsync(processoId, cancellationToken).ConfigureAwait(false);
+        await composicoes.TravarParaDecidirAsync(processoId, bancaId, cancellationToken).ConfigureAwait(false);
+        await TravarSessoesComAvaliacoesAsync(sessoes, bancaId, cancellationToken).ConfigureAwait(false);
     }
 
     internal async Task TomarParaAlterarAsync(SessaoAAlterar sessao, CancellationToken cancellationToken)
     {
         Guid bancaId = sessao.Acesso.Ato.Vinculos.BancaId;
         await composicoes.TravarParaDecidirAsync(sessao.ProcessoSeletivoId, bancaId, cancellationToken).ConfigureAwait(false);
-        await TravarASessaoComAsAvaliacoesAsync(sessao.SessaoId, bancaId, cancellationToken).ConfigureAwait(false);
+        await TravarSessoesComAvaliacoesAsync([sessao.SessaoId], bancaId, cancellationToken).ConfigureAwait(false);
     }
 
     internal Task TomarAsync(BancaNaChamada banca, IReadOnlyList<ParticipantePedido> participantes, CancellationToken cancellationToken) =>
@@ -54,10 +57,10 @@ public sealed class TravasDaAgenda(IProcessoSeletivoRepository processos, ICompo
         if (cadastros.Count > 0) await avaliacoes.TravarAsync(cadastros, bancaId, cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task TravarASessaoComAsAvaliacoesAsync(Guid sessaoId, Guid bancaId, CancellationToken cancellationToken)
+    private async Task TravarSessoesComAvaliacoesAsync(IReadOnlyCollection<Guid> sessoes, Guid bancaId, CancellationToken cancellationToken)
     {
-        await agenda.TravarSessoesAsync([sessaoId], bancaId, cancellationToken).ConfigureAwait(false);
-        IReadOnlyList<Guid> cadastros = await agenda.ListarAvaliacoesDaSessaoAsync(sessaoId, cancellationToken).ConfigureAwait(false);
+        await agenda.TravarSessoesAsync(sessoes, bancaId, cancellationToken).ConfigureAwait(false);
+        IReadOnlyList<Guid> cadastros = await agenda.ListarAvaliacoesDaSessaoAsync(sessoes, cancellationToken).ConfigureAwait(false);
         if (cadastros.Count > 0) await avaliacoes.TravarAsync(cadastros, bancaId, cancellationToken).ConfigureAwait(false);
     }
 

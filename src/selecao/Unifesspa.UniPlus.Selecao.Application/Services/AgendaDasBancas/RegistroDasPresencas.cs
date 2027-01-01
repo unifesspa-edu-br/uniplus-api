@@ -28,7 +28,7 @@ public sealed class RegistroDasPresencas(SessaoParaAlterar sessoes, LeituraParaR
             : Result<SessaoDaBancaGravadaDto>.ValidationFailure(conferidas.Errors);
     }
 
-    private async Task<Result<PresencasConferidas>> ConferirAsync(
+    internal async Task<Result<PresencasConferidas>> ConferirAsync(
         SessaoAgendada sessao, PresencasPreparadas pedido, DateTimeOffset instante, CancellationToken cancellationToken)
     {
         Result<PresencasLidas> lidas = await leitura.LerAsync(sessao, pedido, instante, cancellationToken).ConfigureAwait(false);
@@ -40,7 +40,11 @@ public sealed class RegistroDasPresencas(SessaoParaAlterar sessoes, LeituraParaR
     private async Task<Result<SessaoDaBancaGravadaDto>> GravarAsync(SessaoAgendada sessao, PresencasConferidas conferidas,
         TextoSensivelCifrado? justificativa, PessoaDaBanca autora, CancellationToken cancellationToken)
     {
-        await agenda.AdicionarPresencasAsync(sessao.RegistrarPresencas(conferidas, justificativa, autora), cancellationToken).ConfigureAwait(false);
+        await AdicionarAsync(sessao, conferidas, justificativa, autora, cancellationToken).ConfigureAwait(false);
         return await gravacao.GravarAsync(sessao, SessaoDaBancaErrors.PrecondicaoFalhou(), cancellationToken).ConfigureAwait(false);
     }
+
+    internal Task AdicionarAsync(SessaoAgendada sessao, PresencasConferidas conferidas,
+        TextoSensivelCifrado? justificativa, PessoaDaBanca autora, CancellationToken cancellationToken) =>
+        agenda.AdicionarPresencasAsync(sessao.RegistrarPresencas(conferidas, justificativa, autora), cancellationToken);
 }

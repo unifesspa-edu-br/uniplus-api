@@ -55,6 +55,7 @@ internal static class RegistroDaAgendaDasBancasNaApplication
         services.AddScoped<PreparoDasPresencas>();
         services.AddScoped<LeituraParaRegistrarPresencas>();
         services.AddScoped<RegistroDasPresencas>();
+        services.AddScoped<RegistroDasPresencasDaChamada>();
     }
 
     private static void AddConsultaDaAgenda(IServiceCollection services)

@@ -27,7 +27,7 @@ public interface IAgendaDasBancasRepository
     /// <summary>
     /// As avaliações de quem está na sessão. Cabe ler depois do bloqueio da sessão, que impede pôr ou tirar pessoas dela.
     /// </summary>
-    Task<IReadOnlyList<Guid>> ListarAvaliacoesDaSessaoAsync(Guid sessaoId, CancellationToken cancellationToken);
+    Task<IReadOnlyList<Guid>> ListarAvaliacoesDaSessaoAsync(IReadOnlyCollection<Guid> sessaoIds, CancellationToken cancellationToken);
 
     /// <summary>Os links cifrados da sessão, ou nulos quando ela não existe ou é de outra banca. Não carrega a sessão.</summary>
     Task<LinksCifradosDaSessao?> ObterLinksAsync(Guid sessaoId, Guid bancaId, CancellationToken cancellationToken);

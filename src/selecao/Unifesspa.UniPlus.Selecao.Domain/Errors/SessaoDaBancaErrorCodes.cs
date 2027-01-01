@@ -12,6 +12,9 @@ public static class SessaoDaBancaErrorCodes
     /// <summary>A versão que quem altera leu não é mais a atual da sessão; responde 412.</summary>
     public const string PrecondicaoFalhou = "uniplus.selecao.sessao_da_banca.precondicao_falhou";
 
+    /// <summary>A versão lida de uma das sessões não é mais a atual.</summary>
+    public const string AlteradaPorOutraPessoa = "uniplus.selecao.sessao_da_banca.alterada_por_outra_pessoa";
+
     /// <summary>O momento da sessão não admite a operação: ela está em andamento ou já começou.</summary>
     public const string JaIniciada = "uniplus.selecao.sessao_da_banca.ja_iniciada";
 
