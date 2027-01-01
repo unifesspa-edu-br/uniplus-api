@@ -7,6 +7,6 @@ public static class TamanhosMaximosDoPesoPorAreaDoEnem
     public const int CasasDoPeso = 2;
     public const int DigitosDoCorte = 7;
     public const int CasasDoCorte = 3;
-    public const decimal CorteMaximo = 1000m;
+    public const decimal CorteMaximo = EscalaDaNotaDoEnem.Maxima;
     public const decimal PesoMaximo = 99.99m;
 }
