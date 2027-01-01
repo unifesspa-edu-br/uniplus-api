@@ -104,6 +104,10 @@ internal sealed class CenarioDoCadastroDasBancas
 
     internal Guid DaFase(string chave) => _bancas.DaFase(chave);
 
+    internal Guid DaEtapa(string chave) => _bancas.DaEtapa(chave);
+
+    internal Guid EtapaDa(string chave) => _bancas.EtapaDa(chave);
+
     private AcessoAoCadastroDasBancas Acesso { get; }
 
     private CadastroDaBancaSobTrava SobTrava { get; }
