@@ -38,6 +38,12 @@ public static class FormulariosDosRecursos
             .OfType<CodigoDoFormulario>()
             .ToHashSet();
 
+    /// <summary>Algum recurso indica um formulário que o processo não tem e que a leitura não adotou: a conferência dele não foi feita.</summary>
+    internal static bool AlgumCitaFormularioNaoLido(ConfiguracaoDeclarada configuracao) =>
+        Indicados(configuracao).Any(codigo =>
+            !configuracao.Coleta.FormulariosDeclarados.Any(formulario => formulario.Codigo == codigo)
+            && configuracao.Origem.FormularioEnviadoSemAdocao(codigo.Valor));
+
     internal static IReadOnlyList<FaseOuEtapaCitada> FasesEEtapasQueImpedemConferirFormularios(ConfiguracaoDeclarada configuracao) =>
     [
         .. PendenciasDosProcedimentosDeRecurso.FasesEEtapasQueImpedemConferirProcedimentos(configuracao),
@@ -78,8 +84,9 @@ public static class FormulariosDosRecursos
             : [.. formularios.SelectMany(f => Conferir(f, cronograma, faseId, fase, campo)).DistinctBy(e => e.Error.Code)];
     }
 
+    // A recusa de inexistência só vale para o formulário que de fato não foi enviado: o que a leitura cortou por recusar a fase tem a causa dela.
     private static IEnumerable<FieldError> Ausente(ConfiguracaoDeclarada configuracao, CodigoDoFormulario codigo, string campo) =>
-        configuracao.Origem.TemParteRecusadaEm("formularios") ? [] :
+        configuracao.Origem.TemParteRecusadaEm("formularios") || configuracao.Origem.FormularioEnviadoSemAdocao(codigo.Valor) ? [] :
         [Erro(campo, FormularioDoRecursoErrorCodes.Inexistente, $"O formulário '{codigo}' não existe no processo. Crie o formulário ou indique outro.")];
 
     private static IEnumerable<FieldError> Conferir(
