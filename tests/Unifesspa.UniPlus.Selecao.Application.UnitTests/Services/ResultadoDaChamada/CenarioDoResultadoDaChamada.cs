@@ -152,11 +152,42 @@ internal sealed class CenarioDoResultadoDaChamada
     internal void TornarIlegivel(VersaoConfiguracao versao) => Codecs.Reidratar(versao)
         .Returns(Result<EnvelopeReidratado>.Failure(new DomainError("EnvelopeCodec.ConteudoInvalido", "O conteúdo congelado não pôde ser lido.")));
 
+    /// <summary>A versão publicada, com a distribuição de vagas informada no lugar da que ela tinha.</summary>
+    internal void ComOfertas(VersaoConfiguracao versao, ConfiguracaoDaVersaoDeTeste declarada, params ConfiguracaoDistribuicaoVagas[] distribuicao)
+    {
+        EnvelopeReidratado anterior = declarada.ConfiguracaoReidratada();
+        ConfiguracaoPublicada configuracao = OfertasDeTeste.ComDistribuicao(anterior.Configuracao, distribuicao);
+        EnvelopeReidratado lida = new(configuracao, anterior.Dados, anterior.HashDocumento, anterior.FusoHorario,
+            anterior.Retificacao, anterior.Conformidade, anterior.DadosDeCatalogo);
+        Codecs.Reidratar(versao).Returns(Result<EnvelopeReidratado>.Success(lida));
+    }
+
     internal ChamadaPublicadaView Chamar(VersaoConfiguracao versao, int numero = 1, string faseChave = Habilitacao)
     {
         ChamadaPublicadaView chamada = new(Guid.CreateVersion7(), numero, faseChave, versao.Id, Publicacao, Publicacao, FimDoEnvio, Excluida: false);
         ChamadasDoProcesso.Add(chamada);
         return chamada;
+    }
+
+    /// <summary>A chamada de uma versão cujo edital oferta os cursos dados e encerra o envio da habilitação no fim do envio do cenário.</summary>
+    internal ChamadaPublicadaView ChamarComOfertas(FaseCronograma fase, params (Guid Id, string Nome)[] cursos)
+    {
+        ConfiguracaoDaVersaoDeTeste declarada = new(fase) { Formularios = [FormularioComFim(fase, FimDoEnvio)] };
+        VersaoConfiguracao versao = Publicar(declarada);
+        ComOfertas(versao, declarada, [.. cursos.Select(static curso => OfertasDeTeste.DistribuicaoDoCurso(curso.Id, curso.Nome, "AC"))]);
+        return Chamar(versao);
+    }
+
+    /// <summary>Uma pessoa convocada numa vaga de cada curso, na ordem dada.</summary>
+    internal ConvocacaoView[] ConvocarNosCursos(ChamadaPublicadaView chamada, params Guid[] cursos) =>
+        [.. cursos.Select(curso => ConvocarNoCurso(chamada, curso))];
+
+    private ConvocacaoView ConvocarNoCurso(ChamadaPublicadaView chamada, Guid curso)
+    {
+        ConvocacaoView convocado = Convocar(chamada);
+        ConvocacaoView comCurso = convocado with { GrupoDeVagasDeOrigem = new(curso, "LB_EP", "Ampla") };
+        Convocados[Convocados.IndexOf(convocado)] = comCurso;
+        return comCurso;
     }
 
     internal ConvocacaoView Convocar(ChamadaPublicadaView chamada, Guid? inscricaoId = null, string modalidade = "LB_EP")
