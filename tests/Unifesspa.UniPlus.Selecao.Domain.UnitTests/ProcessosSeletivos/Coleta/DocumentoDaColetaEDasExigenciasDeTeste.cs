@@ -23,11 +23,10 @@ internal static class DocumentoDaColetaEDasExigenciasDeTeste
     internal static ConfiguracaoDeclarada LerConfiguracao(params FormularioNoDocumento[] formularios) => LerConfiguracao(formularios, null);
 
     internal static ConfiguracaoDeclarada LerConfiguracao(FormularioNoDocumento[] formularios, ExigenciasNoDocumento? exigencias) =>
-        ConfiguracaoLida.Ler(
-            ConfiguracaoLidaDeTeste.DocumentoComMotivos() with { Formularios = formularios, Exigencias = exigencias },
-            Cadastros(),
-            ConfiguracaoLidaDeTeste.NumeroDaVersao,
-            ConfiguracaoLidaDeTeste.LimiteDeMunicipios).Configuracao;
+        LerConfiguracao(ConfiguracaoLidaDeTeste.DocumentoComMotivos() with { Formularios = formularios, Exigencias = exigencias });
+
+    internal static ConfiguracaoDeclarada LerConfiguracao(DeclaracoesDoDocumento declaracoes) =>
+        ConfiguracaoLida.Ler(declaracoes, Cadastros(), ConfiguracaoLidaDeTeste.NumeroDaVersao, ConfiguracaoLidaDeTeste.LimiteDeMunicipios).Configuracao;
 
     private static CadastrosCitadosNoDocumento Cadastros()
     {

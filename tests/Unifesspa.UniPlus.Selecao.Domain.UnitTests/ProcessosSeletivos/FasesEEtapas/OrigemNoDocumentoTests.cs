@@ -130,6 +130,18 @@ public sealed class OrigemNoDocumentoTests
         reduzida.TemLista("itens").Should().BeFalse();
     }
 
+    [Fact(DisplayName = "Os grupos não adotados sobrevivem à redução a partes e posições, à reunião e às listas refeitas")]
+    public void GruposNaoAdotados_OperacoesDaOrigem_Sobrevivem()
+    {
+        OrigemNoDocumento origem = OrigemNoDocumento.DosGruposNaoAdotados(["GRUPO_A", "GRUPO_B"]);
+
+        origem.GrupoEnviadoSemAdocao("GRUPO_A").Should().BeTrue();
+        origem.GrupoEnviadoSemAdocao("GRUPO_C").Should().BeFalse();
+        origem.SoComPartesEPosicoes().GrupoEnviadoSemAdocao("GRUPO_A").Should().BeTrue();
+        OrigemNoDocumento.Reunir([origem, OrigemNoDocumento.Identidade]).GrupoEnviadoSemAdocao("GRUPO_B").Should().BeTrue();
+        origem.ComAsListasDaColeta(new Dictionary<string, IReadOnlyList<int>> { ["formularios[0].grupos"] = [1] }).GrupoEnviadoSemAdocao("GRUPO_A").Should().BeTrue();
+    }
+
     private static ContextoDaConferencia ComPartesRecusadas(ContextoDaConferencia contexto, FieldError[] causas) =>
         contexto with
         {

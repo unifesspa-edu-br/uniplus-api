@@ -23,10 +23,21 @@ internal static class ItensDaColetaDeDados
         new ItemConformidade("formulario_dado_ja_coletado_removido", DimensaoConformidade.ColetaDeDados, "Formulários: a inscrição continua coletando, no mesmo papel, todo dado que as versões publicadas já coletavam", PendenciasDosFormularios.PendenciasDeDadoJaColetadoRemovido(configuracao, cadastros.Historico).Count == 0),
         new ItemConformidade("formulario_regra_cita_dado_conhecido", DimensaoConformidade.ColetaDeDados, "Formulários: toda regra cita só dado que o formulário conhece", ConferenciaDasRegrasDosFormularios.Conferir(ConhecimentoDosDados.Da(configuracao, cadastros)).Count == 0),
         new ItemConformidade("formulario_campo_opcional_alimenta_regra", DimensaoConformidade.ColetaDeDados, "Formulários: campo que alimenta derivação, negação ou impedimento é obrigatório sempre que exibido", PendenciasDosDados.PendenciasDeCampoOpcionalQueAlimentaRegra(configuracao).Count == 0),
-        ItensDasExigenciasDocumentais.ItemPendenteSeLeituraRecusouDocumentoOuRegra(configuracao, "exigencia_repete_por_grupo_do_formulario", "Exigência documental: repete por grupo dos formulários, conhecido até a fase da exigência", ConferenciaDaRepeticaoPorGrupo.Conferir(ConhecimentoDosDados.Da(configuracao, cadastros), RepeticaoDaExigencia.DaConfiguracao(configuracao)).Count == 0),
+        ItemDaRepeticaoPorGrupo(configuracao, cadastros),
         new ItemConformidade("formulario_edicao_enem_sem_classificacao_enem", DimensaoConformidade.ColetaDeDados, "Formulários: só pedem as edições do ENEM com inscrição própria e cálculo local pelo ENEM", PendenciasDosFormularios.EdicaoDoEnemSemClassificacaoEnem(configuracao.Coleta.Campos, configuracao.Identidade.OrigemCandidatos ?? default, configuracao.Avaliacao.Classificacao) is null),
         .. ItensDosDadosColetaveis(configuracao),
     ];
+
+    private static ItemConformidade ItemDaRepeticaoPorGrupo(ConfiguracaoDeclarada configuracao, CadastrosDaConfiguracao cadastros)
+    {
+        IReadOnlyList<RepeticaoDaExigencia> repeticoes = RepeticaoDaExigencia.DaConfiguracao(configuracao);
+        ConhecimentoDosDados conhecimento = ConhecimentoDosDados.Da(configuracao, cadastros);
+        bool semRecusa = ConferenciaDaRepeticaoPorGrupo.Conferir(conhecimento, repeticoes).Count == 0
+            && !ConferenciaDaRepeticaoPorGrupo.AlgumaCitaGrupoNaoLido(conhecimento, repeticoes);
+        return ItensDasExigenciasDocumentais.ItemPendenteSeLeituraRecusouDocumentoOuRegra(
+            configuracao, "exigencia_repete_por_grupo_do_formulario",
+            "Exigência documental: repete por grupo dos formulários, conhecido até a fase da exigência", semRecusa);
+    }
 
     private static IReadOnlyList<ItemConformidade> ItensDosDadosColetaveis(ConfiguracaoDeclarada configuracao) =>
     [

@@ -10,6 +10,7 @@ using Unifesspa.UniPlus.Configuracao.Contracts;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Regras.Errors;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.Commands.Rascunhos;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
@@ -56,6 +57,21 @@ public sealed class RascunhoComRegraDeComprovacaoCortadaTests
             .Which.Ok.Should().BeTrue();
     }
 
+    [Fact(DisplayName = "A publicação do rascunho devolve a recusa do grupo enviado com erro, sem acusar o grupo de inexistente")]
+    public async Task Publicar_GrupoComErroProprio_DevolveSoARecusaDoGrupo()
+    {
+        JsonObject publicado = CenarioDasExigenciasNaRetificacao.Criar(chaves: [CenarioDasExigenciasNaRetificacao.ChaveDaPublicada]).Documento;
+        JsonObject documento = FotoERgReunidosDeTeste.Montar(publicado, repete: true, fotoComFaseInexistente: false,
+            rgComCondicao: false, defeito: FotoERgReunidosDeTeste.DefeitoDoFormulario.MinimoAcimaDoMaximo, fotoNoFormularioDaFamilia: true);
+
+        RascunhoDeProcessoSeletivo rascunho = ExisteORascunho(documento);
+
+        (Result resposta, _) = await PublicarAsync(rascunho);
+
+        resposta.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(
+            ($"/formularios/{documento["formularios"]!.AsArray().Count - 1}/grupos/0/maximo", GrupoFormularioErrorCodes.ContagemIncoerente));
+    }
+
     private Task<(Result Resposta, IEnumerable<object> Eventos)> PublicarAsync(RascunhoDeProcessoSeletivo rascunho)
     {
         CenarioDoRascunho cadastros = _cenario.Rascunho;
@@ -72,11 +88,11 @@ public sealed class RascunhoComRegraDeComprovacaoCortadaTests
 
     // O documento parte de uma versão publicada conforme; ganha o motivo que a homologação exige e perde o atendimento especializado,
     // cujos recursos o cenário não cadastra.
-    private RascunhoDeProcessoSeletivo ExisteORascunho()
+    private RascunhoDeProcessoSeletivo ExisteORascunho(JsonObject? documento = null)
     {
         CadastrarOQueODocumentoCita();
-        JsonObject publicado = CenarioDasExigenciasNaRetificacao.Criar(chaves: [CenarioDasExigenciasNaRetificacao.ChaveDaPublicada]).Documento;
-        JsonObject documento = FotoERgReunidosDeTeste.Montar(publicado, repete: true);
+        documento ??= FotoERgReunidosDeTeste.Montar(
+            CenarioDasExigenciasNaRetificacao.Criar(chaves: [CenarioDasExigenciasNaRetificacao.ChaveDaPublicada]).Documento, repete: true);
         documento.Remove("atendimento");
         documento["motivosDeDecisao"] = JsonNode.Parse(
             """[{"faseChave":"fase","tipoDeDecisaoCodigo":"HOMOLOGACAO_DAS_INSCRICOES","codigo":"HOMOLOGACAO_DEFERIDA"}]""");
