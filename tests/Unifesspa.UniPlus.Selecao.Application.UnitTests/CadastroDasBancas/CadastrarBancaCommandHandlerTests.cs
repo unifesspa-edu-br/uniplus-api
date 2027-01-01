@@ -5,6 +5,8 @@ using AwesomeAssertions;
 using NSubstitute;
 
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.FormasDeEncaminhamento;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
@@ -81,6 +83,105 @@ public sealed class CadastrarBancaCommandHandlerTests
         naEtapaPelaFase.Should().Equal(ComposicaoDaBancaErrorCodes.ComposicaoNaoEncontrada);
         naFasePelaEtapa.Should().Equal(ComposicaoDaBancaErrorCodes.ComposicaoNaoEncontrada);
         (await cenario.Cadastrar(cenario.Hetero, Validos, etapa: cenario.Etapa)).IsSuccess.Should().BeTrue();
+    }
+
+    [Fact(DisplayName = "A 2ª instância da fase já tem a sua banca: cadastrar outra é recusado com a explicação da regra e nada é gravado")]
+    public async Task Cadastrar_NaFaseDeSegundaInstancia_Recusa()
+    {
+        CenarioDoCadastroDasBancas cenario = new(bancasAMais: bancas => bancas
+            .ComBancaNaFase("segunda_instancia", TipoDeBanca.AnaliseDeRecursosDeSegundaInstancia, null));
+
+        Result<BancaCadastradaDto> resultado = await cenario.Cadastrar(cenario.DaFase("segunda_instancia"), Validos);
+
+        resultado.IsFailure.Should().BeTrue();
+        FieldError recusa = resultado.Errors.Single();
+        recusa.Error.Code.Should().Be(CadastroDaBancaErrorCodes.AnaliseNaoAceitaOutraBanca);
+        recusa.Error.Message.Should().Be(
+            "A 2ª instância de recurso tem uma só banca em cada fase ou etapa, e esta já tem a sua. "
+            + "Use a banca que já existe; se precisar, mude os dados ou os integrantes dela.");
+        cenario.Processo.Cadastros.Gravados.Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "A 2ª instância da etapa já tem a sua banca: cadastrar outra é recusado com a explicação da regra e nada é gravado")]
+    public async Task Cadastrar_NaEtapaDeSegundaInstancia_Recusa()
+    {
+        CenarioDoCadastroDasBancas cenario = new(bancasAMais: bancas => bancas
+            .ComEtapa(2, TipoDeBanca.AnaliseDeRecursosDeSegundaInstancia, ["LI_PPI"], ["segunda_da_etapa"]));
+
+        Result<BancaCadastradaDto> resultado = await cenario.Cadastrar(
+            cenario.DaEtapa("segunda_da_etapa"), Validos, etapa: cenario.EtapaDa("segunda_da_etapa"));
+
+        resultado.IsFailure.Should().BeTrue();
+        FieldError recusa = resultado.Errors.Single();
+        recusa.Error.Code.Should().Be(CadastroDaBancaErrorCodes.AnaliseNaoAceitaOutraBanca);
+        recusa.Error.Message.Should().Be(
+            "A 2ª instância de recurso tem uma só banca em cada fase ou etapa, e esta já tem a sua. "
+            + "Use a banca que já existe; se precisar, mude os dados ou os integrantes dela.");
+        cenario.Processo.Cadastros.Gravados.Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "A recusa da 2ª instância sai depois da permissão e, com os dados inválidos, junto das recusas do nome, do local e dos períodos")]
+    public async Task Cadastrar_NaSegundaInstancia_ComDadosInvalidos_RecusasNaOrdem()
+    {
+        CenarioDoCadastroDasBancas cenario = new(bancasAMais: bancas => bancas
+            .ComBancaNaFase("segunda_instancia", TipoDeBanca.AnaliseDeRecursosDeSegundaInstancia, null));
+
+        string[] semPermissao = await cenario.SemPermissaoAsync(() => RecusasAsync(cenario.Cadastrar(cenario.DaFase("segunda_instancia"), Invalidos)));
+        string[] comPermissao = await RecusasAsync(cenario.Cadastrar(cenario.DaFase("segunda_instancia"), Invalidos));
+
+        semPermissao.Should().Equal(ComposicaoDaBancaErrorCodes.ComposicaoNaoEncontrada);
+        string[] recusasEsperadas = [CadastroDaBancaErrorCodes.AnaliseNaoAceitaOutraBanca, .. RecusasDosInvalidos];
+        comPermissao.Should().Equal(recusasEsperadas);
+        cenario.Processo.Cadastros.Gravados.Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "A análise de recurso de 1ª instância aceita outra banca")]
+    public async Task Cadastrar_NaPrimeiraInstancia_Aceita()
+    {
+        CenarioDoCadastroDasBancas cenario = new(bancasAMais: bancas => bancas
+            .ComBancaNaFase("primeira_instancia", TipoDeBanca.AnaliseDeRecursos, null));
+
+        Result<BancaCadastradaDto> resultado = await cenario.Cadastrar(cenario.DaFase("primeira_instancia"), Validos);
+
+        resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
+        Guid nova = resultado.Value!.BancaId;
+        cenario.Processo.Cadastros.Bancas.Single(banca => banca.Id == nova).BancaDeOrigemId.Should().Be(cenario.DaFase("primeira_instancia"));
+        cenario.Processo.Cadastros.Gravados.Should().ContainSingle();
+    }
+
+    [Fact(DisplayName = "Encerrada a banca do edital da 2ª instância, o cadastro continua aceitando outra banca ao lado dela; com a nova aberta, a seguinte é recusada e nada é gravado")]
+    public async Task Cadastrar_SegundaInstanciaEncerrada_AceitaOutra()
+    {
+        CenarioDoCadastroDasBancas cenario = new(bancasAMais: bancas => bancas
+            .ComBancaNaFase("segunda_instancia", TipoDeBanca.AnaliseDeRecursosDeSegundaInstancia, null));
+
+        (await cenario.Encerrar(cenario.DaFase("segunda_instancia"))).IsSuccess.Should().BeTrue();
+
+        Result<BancaCadastradaDto> resultado = await cenario.Cadastrar(cenario.DaFase("segunda_instancia"), Validos);
+        resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
+
+        Result<BancaCadastradaDto> terceira = await cenario.Cadastrar(cenario.DaFase("segunda_instancia"), Validos);
+        terceira.IsFailure.Should().BeTrue();
+        FieldError recusa = terceira.Errors.Single();
+        recusa.Error.Code.Should().Be(CadastroDaBancaErrorCodes.AnaliseNaoAceitaOutraBanca);
+        recusa.Error.Message.Should().Be(
+            "A 2ª instância de recurso tem uma só banca em cada fase ou etapa, e esta já tem a sua. "
+            + "Use a banca que já existe; se precisar, mude os dados ou os integrantes dela.");
+        cenario.Processo.Cadastros.Gravados.Should().HaveCount(2);
+    }
+
+    [Fact(DisplayName = "Com a banca do edital e a cadastrada da 2ª instância encerradas, cadastrar outra é aceito")]
+    public async Task Cadastrar_SegundaInstanciaAmbasEncerradas_Aceita()
+    {
+        CenarioDoCadastroDasBancas cenario = new(bancasAMais: bancas => bancas
+            .ComBancaNaFase("segunda_instancia", TipoDeBanca.AnaliseDeRecursosDeSegundaInstancia, null));
+
+        (await cenario.Encerrar(cenario.DaFase("segunda_instancia"))).IsSuccess.Should().BeTrue();
+        Guid primeira = (await cenario.Cadastrar(cenario.DaFase("segunda_instancia"), Validos)).Value!.BancaId;
+        (await cenario.Encerrar(primeira)).IsSuccess.Should().BeTrue();
+
+        Result<BancaCadastradaDto> resultado = await cenario.Cadastrar(cenario.DaFase("segunda_instancia"), Validos);
+        resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
     }
 
     [Theory(DisplayName = "Em fase sem chamadas, o período com número de chamada é recusado, e o sem número, aceito")]

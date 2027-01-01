@@ -28,6 +28,24 @@ public sealed class ListaDeTodasAsAnalisesTests
             .Should().Equal(("BANCA_ANALISE_DOCUMENTAL", true, true), ("BANCA_IMPORTACAO_NOTAS_INEP", false, false));
     }
 
+    [Fact(DisplayName = "A análise de 2ª instância da fase e da etapa não aceita outra banca; a de 1ª instância aceita")]
+    public async Task SegundaInstancia_NaoAceitaOutraBanca()
+    {
+        ConfiguracaoComBancasDeTeste bancas = new ConfiguracaoComBancasDeTeste()
+            .ComBancaNaFase("segunda", TipoDeBanca.AnaliseDeRecursosDeSegundaInstancia, Modalidades)
+            .ComBancaNaFase("primeira", TipoDeBanca.AnaliseDeRecursos, Modalidades)
+            .ComEtapa(1, TipoDeBanca.AnaliseDeRecursosDeSegundaInstancia, Modalidades, ["segunda_da_etapa"]);
+        CenarioDaFormaDeEncaminhamento cenario = new(bancas);
+
+        IReadOnlyList<AnaliseComBancasDto> analises = (await cenario.Listar()).Value!.Analises;
+
+        analises.Select(static analise => (Tipo: analise.Tipo.Codigo, NaEtapa: analise.EtapaId is not null, analise.AceitaOutraBanca))
+            .Should().Equal(
+                ("BANCA_ANALISE_RECURSOS", false, true),
+                ("BANCA_ANALISE_RECURSOS_SEGUNDA_INSTANCIA", false, false),
+                ("BANCA_ANALISE_RECURSOS_SEGUNDA_INSTANCIA", true, false));
+    }
+
     [Fact(DisplayName = "As análises da fase e da etapa sem chamadas aparecem com as bancas e sem modo, mesmo havendo uma definição gravada")]
     public async Task EtapaSemChamadas_ApareceSemModo()
     {
