@@ -503,3 +503,9 @@ O sistema continua a guardar quem deu cada voto, com a proteção da Emenda 7.
 4. A presidência e a vice, ou quem as substitui, veem o mesmo, só da própria banca. Os demais integrantes, que avaliam as pessoas, veem as sessões da própria banca com os mesmos dados de cada participante, menos o Gmail.
 
 **Consequências.** A permissão de agendar, sozinha, não mostra esses dados em outra consulta. A permissão de dado sensível continua a valer, como já dispõe esta ADR, em toda consulta que a pessoa alcança por outras permissões.
+
+## Emenda (2027-01-01) — arquivo do resultado da habilitação ainda não publicado
+
+**Contexto.** O resultado da habilitação de uma chamada também é publicado como arquivo gerado pelo sistema, conferido e assinado antes da publicação.
+
+**Decisão.** A regra do arquivo do resultado ainda não publicado (§ 2 da emenda de 24/12/2026 sobre a classificação) vale também para o arquivo do resultado da habilitação, preliminar e definitivo: as mesmas três permissões, na unidade responsável pela fase, a recusa de quem está inscrito no processo, a resposta 404 para quem não as tem, o registro do acesso por inscrição antes da entrega do endereço e a guarda em armazenamento privado. Nesse arquivo, e só nele, as três permissões cobrem o número da inscrição, o nome, o curso da convocação, a situação de cada análise, o motivo do indeferimento e os itens do edital descumpridos.
