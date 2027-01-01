@@ -35,6 +35,10 @@ public sealed record ConferenciaDoResultadoPreliminarDto(
     [Description("Quantas pessoas enviaram todos os formulários obrigatórios e ainda não foram a todas as bancas que devem avaliá-las. Só vem depois do fim do envio.")]
     public AguardamEncaminhamentoDto? AguardamEncaminhamento { get; init; }
 
+    /// <summary>O último documento da lista do resultado da chamada pedido até agora.</summary>
+    [Description("O último documento da lista do resultado da chamada, com a situação de cada análise; nulo quando ainda não foi pedido.")]
+    public DocumentoDoResultadoDto? Lista { get; init; }
+
     /// <summary>O prazo de recurso que a publicação abriria agora.</summary>
     [Description("O prazo de recurso que a publicação abriria se fosse feita agora; nulo quando não cabe recurso ou quando o calendário da versão não cobre o prazo.")]
     public PrazoPrevistoDoRecursoDto? PrazoPrevisto { get; init; }

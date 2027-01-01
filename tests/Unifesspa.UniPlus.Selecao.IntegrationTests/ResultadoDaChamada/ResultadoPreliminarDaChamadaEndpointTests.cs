@@ -46,7 +46,7 @@ public sealed class ResultadoPreliminarDaChamadaEndpointTests(CascadingFixture f
         JsonElement corpo = JsonSerializer.Deserialize<JsonElement>(texto);
         corpo.EnumerateObject().Select(static campo => campo.Name).Should().BeEquivalentTo(
             "chamadaId", "chamadaNumero", "faseNome", "ciclo", "fimDoEnvio", "produto", "politicaDeDivulgacao", "bancas", "totalDePessoas",
-            "semEnvio", "aguardamEncaminhamento", "contaPodeVerPessoas", "prazoPrevisto", "impedimentos", "inicioDaFase");
+            "semEnvio", "aguardamEncaminhamento", "contaPodeVerPessoas", "prazoPrevisto", "impedimentos", "lista", "inicioDaFase");
         ConferirContagens(corpo);
         texto.Should().NotContainAny(convocados.Pessoas.SelectMany(static pessoa => new[] { pessoa.NumeroInscricao, pessoa.InscricaoId.ToString() }));
     }

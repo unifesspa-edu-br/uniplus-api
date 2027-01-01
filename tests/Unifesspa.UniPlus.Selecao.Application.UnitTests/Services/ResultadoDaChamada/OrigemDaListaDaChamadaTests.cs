@@ -67,6 +67,29 @@ public sealed class OrigemDaListaDaChamadaTests
         resultado.Error!.Code.Should().Be(ResultadoDaChamadaErrorCodes.CorrecaoNaoDisponivel);
     }
 
+    [Fact]
+    public async Task ContinuaAtual_DadosInalterados_ContinuaAtual()
+    {
+        CenarioDaListaDaChamada cenario = new();
+        DocumentoDoResultado documento = await cenario.DocumentoAsync();
+
+        bool atual = await cenario.Origem.ContinuaAtualAsync(documento, CancellationToken.None);
+
+        atual.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task ContinuaAtual_ResultadoDeUmaPessoaMudou_DeixaDeEstarAtual()
+    {
+        CenarioDaListaDaChamada cenario = new();
+        DocumentoDoResultado documento = await cenario.DocumentoAsync();
+        cenario.AlterarResultadoDaAvaliada();
+
+        bool atual = await cenario.Origem.ContinuaAtualAsync(documento, CancellationToken.None);
+
+        atual.Should().BeFalse();
+    }
+
     private static PedidoConferido Pedido(CenarioDoResultadoDaChamada cenario, FaseCronograma fase, VersaoConfiguracao versao,
         ChamadaPublicadaView chamada)
     {

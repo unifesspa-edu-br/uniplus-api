@@ -88,6 +88,15 @@ internal sealed class CenarioDasPessoasDoResultado
         _pareceres.Add(new(new(parecerId, deferida, motivoId, "Texto de quem avaliou"), documentos));
     }
 
+    /// <summary>Troca a decisão do parecer que vale para a banca, mantendo os demais dados.</summary>
+    internal void AlterarDecisao(ConvocacaoView convocado, Guid bancaId, bool deferida, Guid? motivoId = null, params ConteudoDoItemDoParecer[] documentos)
+    {
+        Guid parecerId = _avaliacoes.Single(item => item.InscricaoId == convocado.InscricaoId
+            && item.Avaliacao.ConvocacaoId == convocado.Id && item.Avaliacao.PrimeiraBancaDaAnaliseId == bancaId).Avaliacao.ParecerVigenteId!.Value;
+        int indice = _pareceres.FindIndex(parecer => parecer.Conteudo.ParecerId == parecerId);
+        _pareceres[indice] = new(_pareceres[indice].Conteudo with { Deferida = deferida, MotivoId = motivoId }, documentos);
+    }
+
     /// <summary>A banca que vota concluiu: o parecer cita ele próprio os itens do edital e não tem decisão por documento.</summary>
     internal void ConcluirPorVotacao(ConvocacaoView convocado, Guid bancaId, Guid motivoId, params string[] itensDoEdital)
     {

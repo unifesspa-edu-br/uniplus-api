@@ -45,11 +45,15 @@ internal sealed class ResultadoDaChamadaNoHostDeTeste(CascadingFixture fixture, 
     internal ProdutoDaFase Preliminar => Fase.Produtos.Single(static produto => produto.Papel == PapelDaPublicacaoPrevista.Preliminar);
 
     /// <param name="permissoesNoCga">O que a conta do CGA pode além de publicar.</param>
-    internal static async Task<ResultadoDaChamadaNoHostDeTeste> CriarAsync(CascadingFixture fixture, params PermissaoSelecao[] permissoesNoCga)
+    internal static Task<ResultadoDaChamadaNoHostDeTeste> CriarAsync(CascadingFixture fixture, params PermissaoSelecao[] permissoesNoCga) =>
+        CriarComAssinantesAsync(fixture, null, permissoesNoCga);
+
+    internal static async Task<ResultadoDaChamadaNoHostDeTeste> CriarComAssinantesAsync(
+        CascadingFixture fixture, IReadOnlyList<string>? assinantes, params PermissaoSelecao[] permissoesNoCga)
     {
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
         ProcessoSeletivo publicado = await ProcessoComResultadoConsolidadoDeTeste.PublicarAsync(
-            escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>(), $"Resultados por chamada {Guid.CreateVersion7()}");
+            escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>(), $"Resultados por chamada {Guid.CreateVersion7()}", assinantes);
         ResultadoDaChamadaNoHostDeTeste criado = new(fixture, publicado);
         await criado.ConcederAsync(PublicaNoCga, UnidadesDeTeste.Cga.OrigemId, [PermissaoSelecao.DocumentosDaFasePublicar, .. permissoesNoCga]);
         await criado.ConcederAsync(PublicaSoNaDona, publicado.UnidadeAdministradoraOrigemId, PermissaoSelecao.DocumentosDaFasePublicar);

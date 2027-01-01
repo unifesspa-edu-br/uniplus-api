@@ -29,6 +29,7 @@ internal static class RegistroDoDocumentoDoResultadoNaApplication
         services.AddScoped<AcessoAosArquivosDoResultado>();
         services.AddScoped<DisponibilidadeDosArquivosDoResultado>();
         services.AddScoped<ConsultaDoDocumentoDoResultado>();
+        services.AddScoped<ConsultaDaListaDaChamada>();
         services.AddScoped<ConferenciaDoDocumentoNaPublicacao>();
         services.AddScoped<ConsultaDosImpedimentosDaPublicacao>();
     }

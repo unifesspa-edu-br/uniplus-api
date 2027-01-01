@@ -29,18 +29,19 @@ public sealed class LinhasDaListaDaChamada(
     private static Result<IReadOnlyList<LinhaDaListaDaChamada>> Montar(ChamadaLocalizada chamada,
         IReadOnlyDictionary<Guid, SituacaoDoConvocado> pessoas, IReadOnlyList<ResumoDaInscricaoDoProcesso> resumos, IReadOnlyList<MotivoNaLista> motivo)
     {
-        LinhaDaListaDaChamada[] linhas = Cursos(chamada, Tipos(chamada, pessoas.Values), pessoas, Numeros(resumos), motivo);
+        bool semEnvio = pessoas.Values.Any(static pessoa => pessoa.Participacao == ParticipacaoNoResultadoPreliminar.SemEnvio);
+        LinhaDaListaDaChamada[] linhas = Cursos(chamada, Tipos(chamada, semEnvio), pessoas, Numeros(resumos), motivo);
         return linhas.Length == pessoas.Count
             ? Result<IReadOnlyList<LinhaDaListaDaChamada>>.Success(linhas)
             : throw new InvalidOperationException("As convocações não correspondem aos cursos da versão da chamada.");
     }
 
-    private static TipoDeBanca[] Tipos(ChamadaLocalizada chamada, IEnumerable<SituacaoDoConvocado> pessoas)
+    internal static TipoDeBanca[] Tipos(ChamadaLocalizada chamada, bool semEnvio)
     {
         TipoDeBanca[] tipos = [.. chamada.Item.LugaresDoResultado()
             .SelectMany(static lugar => lugar.Analises).Select(static analise => analise.Tipo.Codigo).Distinct()];
-        bool semEnvio = pessoas.Any(static pessoa => pessoa.Participacao == ParticipacaoNoResultadoPreliminar.SemEnvio);
-        return semEnvio && !tipos.Contains(TipoDeBanca.AnaliseDocumental) ? [.. tipos, TipoDeBanca.AnaliseDocumental] : tipos;
+        if (semEnvio && !tipos.Contains(TipoDeBanca.AnaliseDocumental)) tipos = [.. tipos, TipoDeBanca.AnaliseDocumental];
+        return [.. tipos.Order()];
     }
 
     private static Dictionary<Guid, string> Numeros(IReadOnlyList<ResumoDaInscricaoDoProcesso> resumos) =>

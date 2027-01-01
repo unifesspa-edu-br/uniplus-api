@@ -15406,6 +15406,302 @@
         "x-uniplus-idempotent": true
       }
     },
+    "/api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/chamadas/{chamadaId}/produtos/{produtoId}/resultado-preliminar/documentos-do-resultado": {
+      "post": {
+        "tags": [
+          "DocumentosDaListaDaChamada"
+        ],
+        "operationId": "PedirListaDaChamada",
+        "parameters": [
+          {
+            "name": "processoSeletivoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "faseId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "chamadaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "produtoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Chave opaca (1-255 ASCII printable, sem \u0027,\u0027 ou \u0027;\u0027) para retry seguro do comando. Replay com mesma key \u002B mesmo body retorna response cacheada (ADR-0027).",
+            "required": true,
+            "schema": {
+              "maxLength": 255,
+              "minLength": 1,
+              "pattern": "^[\\x21-\\x2B\\x2D-\\x3A\\x3C-\\x7E]\u002B$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A lista j\u00E1 est\u00E1 pronta com os mesmos dados.",
+            "content": {
+              "application/vnd.uniplus.documento-do-resultado.v1\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentoDoResultadoDto"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "A lista foi aceita para gera\u00E7\u00E3o ou j\u00E1 est\u00E1 em gera\u00E7\u00E3o com os mesmos dados; a situa\u00E7\u00E3o vem no corpo e o endere\u00E7o de consulta, em Location.",
+            "headers": {
+              "Location": {
+                "description": "Endere\u00E7o para consultar o documento em gera\u00E7\u00E3o.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/vnd.uniplus.documento-do-resultado.v1\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentoDoResultadoDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Falta a Idempotency-Key (uniplus.idempotency.key_ausente) ou ela est\u00E1 malformada (uniplus.idempotency.key_malformada).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "\u00C9 preciso entrar na conta para pedir a lista.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A conta n\u00E3o pode publicar os documentos das fases deste processo.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "A fase, a chamada ou o produto n\u00E3o existe, ou a conta n\u00E3o pode publicar os documentos da fase (uniplus.selecao.resultado_da_chamada.nao_encontrado).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "A vers\u00E3o pedida do formato da resposta n\u00E3o \u00E9 aceita.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A configura\u00E7\u00E3o do edital mudou durante o pedido (uniplus.selecao.ato_da_banca.configuracao_mudou), o resultado mudou enquanto a lista era pedida (uniplus.concorrencia.conflito) ou outra requisi\u00E7\u00E3o com a mesma Idempotency-Key ainda est\u00E1 em processamento (uniplus.idempotency.processing_conflict).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "O envio ainda est\u00E1 aberto (uniplus.selecao.resultado_da_chamada.envio_em_aberto), h\u00E1 convocado sem banca (uniplus.selecao.resultado_da_chamada.encaminhamento_pendente), falta avalia\u00E7\u00E3o (uniplus.selecao.resultado_da_chamada.avaliacao_pendente), falta assinante apto, o resultado j\u00E1 foi publicado (uniplus.selecao.resultado_da_chamada.correcao_nao_disponivel) ou a mesma Idempotency-Key foi reusada com outro corpo (uniplus.idempotency.body_mismatch).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Outra opera\u00E7\u00E3o ret\u00E9m o processo al\u00E9m do limite de espera (uniplus.concorrencia.espera_esgotada): nada foi gravado, mas a recusa fica guardada pela Idempotency-Key, e \u00E9 preciso reler o estado do processo e enviar com uma nova chave. O status tamb\u00E9m sai quando o servidor de identidade n\u00E3o respondeu ou o acesso n\u00E3o p\u00F4de ser registrado.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-uniplus-idempotent": true
+      }
+    },
+    "/api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/chamadas/{chamadaId}/produtos/{produtoId}/resultado-preliminar/documentos-do-resultado/{documentoId}": {
+      "get": {
+        "tags": [
+          "DocumentosDaListaDaChamada"
+        ],
+        "operationId": "ObterListaDaChamada",
+        "parameters": [
+          {
+            "name": "processoSeletivoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "faseId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "chamadaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "produtoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "documentoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A lista do resultado da chamada e a situa\u00E7\u00E3o da gera\u00E7\u00E3o dela.",
+            "content": {
+              "application/vnd.uniplus.documento-do-resultado.v1\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentoDoResultadoDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "\u00C9 preciso entrar na conta para consultar a lista.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A conta n\u00E3o pode publicar os documentos das fases deste processo.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "A fase, a chamada, o produto ou o documento n\u00E3o existe, ou a conta n\u00E3o pode publicar os documentos da fase (uniplus.selecao.resultado_da_chamada.nao_encontrado).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "A vers\u00E3o pedida do formato da resposta n\u00E3o \u00E9 aceita.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "O acesso n\u00E3o p\u00F4de ser registrado (uniplus.autorizacao.registro_de_acesso.falha_ao_gravar), e a lista n\u00E3o foi entregue.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
     "/api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}/documentos/envios": {
       "post": {
         "tags": [
@@ -47596,6 +47892,17 @@
               }
             ]
           },
+          "lista": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "O \u00FAltimo documento da lista do resultado da chamada, com a situa\u00E7\u00E3o de cada an\u00E1lise; nulo quando ainda n\u00E3o foi pedido.",
+                "$ref": "#/components/schemas/DocumentoDoResultadoDto"
+              }
+            ]
+          },
           "prazoPrevisto": {
             "oneOf": [
               {
@@ -77882,6 +78189,9 @@
     },
     {
       "name": "DocumentosDaInscricao"
+    },
+    {
+      "name": "DocumentosDaListaDaChamada"
     },
     {
       "name": "DocumentosDoRecurso"
