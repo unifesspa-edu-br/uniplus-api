@@ -35,6 +35,9 @@ public sealed record IdempotencyOptions
     /// <summary>Prazo para recuperar uma reserva abandonada.</summary>
     public TimeSpan PrazoDeRecuperacao { get; init; } = TimeSpan.FromMinutes(2);
 
-    /// <summary>Limita a espera pela cifra ou decifra, pois o cliente do Vault não repassa o token de cancelamento.</summary>
+    /// <summary>
+    /// Limita a espera pela cifra ou decifra, pois o cliente do Vault não repassa o token de cancelamento. É a espera
+    /// total da idempotência; cada chamada ao Vault tem o limite próprio em EncryptionOptions.TempoLimiteDaChamadaAoVault.
+    /// </summary>
     public TimeSpan PrazoDaCifra { get; init; } = TimeSpan.FromSeconds(10);
 }

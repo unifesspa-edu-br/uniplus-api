@@ -16,6 +16,9 @@ internal sealed class EncryptionOptionsValidator : IValidateOptions<EncryptionOp
     private const string GuideHint = "Detalhes em docs/guia-config-cifragem.md.";
     private static readonly string[] AllowedProviders = ["local", "vault"];
 
+    // O pior caso tem 4 chamadas ao Vault e 4 × 30 s = 2 min, igual a PrazoDeRecuperacao da idempotência.
+    private static readonly TimeSpan TempoLimiteMaximoDaChamadaAoVault = TimeSpan.FromSeconds(30);
+
     public ValidateOptionsResult Validate(string? name, EncryptionOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
@@ -95,6 +98,14 @@ internal sealed class EncryptionOptionsValidator : IValidateOptions<EncryptionOp
 
     private static void ValidateVault(EncryptionOptions options, List<string> failures)
     {
+        ValidateEnderecoDoVault(options, failures);
+        ValidateFormaDeLogin(options, failures);
+        ValidateTempoLimiteDaChamadaAoVault(options, failures);
+        ValidateBlindIndexKeyVersions(options, failures);
+    }
+
+    private static void ValidateEnderecoDoVault(EncryptionOptions options, List<string> failures)
+    {
         if (string.IsNullOrWhiteSpace(options.VaultAddress))
         {
             failures.Add(
@@ -109,31 +120,56 @@ internal sealed class EncryptionOptionsValidator : IValidateOptions<EncryptionOp
                 "Deve ser uma URL absoluta com scheme http ou https. " +
                 $"{GuideHint}");
         }
+    }
 
-        bool hasKubernetesRole = !string.IsNullOrWhiteSpace(options.KubernetesRole);
-        bool hasVaultToken = !string.IsNullOrWhiteSpace(options.VaultToken);
+    private static void ValidateFormaDeLogin(EncryptionOptions options, List<string> failures)
+    {
+        bool temRole = !string.IsNullOrWhiteSpace(options.KubernetesRole);
+        bool temToken = !string.IsNullOrWhiteSpace(options.VaultToken);
 
-        if (!hasKubernetesRole && !hasVaultToken)
+        if (!temRole && !temToken)
         {
-            failures.Add(
-                "UniPlus:Encryption requer KubernetesRole (produção) ou VaultToken (testes/dev) quando Provider = 'vault'. " +
-                "Configure UNIPLUS__ENCRYPTION__KUBERNETESROLE (role K8s auth registrada no Vault) " +
-                "ou UNIPLUS__ENCRYPTION__VAULTTOKEN (apenas para testes de integração — nunca em produção). " +
-                $"{GuideHint}");
-        }
-        else if (hasKubernetesRole && hasVaultToken)
-        {
-            // O auth method é determinado pela configuração validada: KubernetesRole ativa Kubernetes auth,
-            // VaultToken ativa token auth. Aceitar ambos definidos forçaria uma escolha implícita no
-            // VaultTransitEncryptionService (originalmente uma heurística "K8s se JWT existir, senão token",
-            // retirada exatamente por este motivo). Operador escolhe um, explicitamente.
-            failures.Add(
-                "UniPlus:Encryption: KubernetesRole e VaultToken são mutuamente exclusivos. " +
-                "Em produção use KubernetesRole; em testes/dev use VaultToken. " +
-                $"{GuideHint}");
+            ExigirUmMetodoDeLogin(failures);
+            return;
         }
 
-        ValidateBlindIndexKeyVersions(options, failures);
+        if (temRole && temToken)
+        {
+            RecusarAutenticacaoEmDupla(failures);
+        }
+    }
+
+    private static void ExigirUmMetodoDeLogin(List<string> failures)
+    {
+        failures.Add(
+            "UniPlus:Encryption requer KubernetesRole (produção) ou VaultToken (testes/dev) quando Provider = 'vault'. " +
+            "Configure UNIPLUS__ENCRYPTION__KUBERNETESROLE (role K8s auth registrada no Vault) " +
+            "ou UNIPLUS__ENCRYPTION__VAULTTOKEN (apenas para testes de integração — nunca em produção). " +
+            $"{GuideHint}");
+    }
+
+    private static void RecusarAutenticacaoEmDupla(List<string> failures)
+    {
+        // O auth method é determinado pela configuração validada: KubernetesRole ativa Kubernetes auth,
+        // VaultToken ativa token auth. Aceitar ambos definidos forçaria uma escolha implícita no
+        // VaultTransitEncryptionService (originalmente uma heurística "K8s se JWT existir, senão token",
+        // retirada exatamente por este motivo). Operador escolhe um, explicitamente.
+        failures.Add(
+            "UniPlus:Encryption: KubernetesRole e VaultToken são mutuamente exclusivos. " +
+            "Em produção use KubernetesRole; em testes/dev use VaultToken. " +
+            $"{GuideHint}");
+    }
+
+    private static void ValidateTempoLimiteDaChamadaAoVault(EncryptionOptions options, List<string> failures)
+    {
+        TimeSpan tempoLimite = options.TempoLimiteDaChamadaAoVault;
+        if (tempoLimite <= TimeSpan.Zero || tempoLimite > TempoLimiteMaximoDaChamadaAoVault)
+        {
+            failures.Add(
+                $"UniPlus:Encryption:TempoLimiteDaChamadaAoVault deve ser maior que zero e até {TempoLimiteMaximoDaChamadaAoVault}. " +
+                "Informe no formato 00:00:10 (horas, minutos e segundos); um valor só de segundos, como '10', é lido como dias. " +
+                $"Recebido: '{options.TempoLimiteDaChamadaAoVault}'. {GuideHint}");
+        }
     }
 
     private static void ValidateBlindIndexKeyVersions(EncryptionOptions options, List<string> failures)

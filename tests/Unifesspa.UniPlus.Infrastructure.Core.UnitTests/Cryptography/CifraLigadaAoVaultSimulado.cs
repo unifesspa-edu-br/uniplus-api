@@ -21,11 +21,14 @@ internal sealed class CifraLigadaAoVaultSimulado : IAsyncDisposable
     private readonly ServiceProvider _provedor;
 
     private readonly string? _tokenFixo;
+    private readonly TimeSpan? _tempoLimite;
 
     /// <param name="tokenFixo">Autentica pelo token informado; sem ele, por login Kubernetes.</param>
-    public CifraLigadaAoVaultSimulado(string? tokenFixo = null)
+    /// <param name="tempoLimite">Tempo limite de cada chamada ao Vault; sem ele, vale o padrão das opções.</param>
+    public CifraLigadaAoVaultSimulado(string? tokenFixo = null, TimeSpan? tempoLimite = null)
     {
         _tokenFixo = tokenFixo;
+        _tempoLimite = tempoLimite;
         DevolverJwt();
         ServiceCollection servicos = new();
         servicos.AddLogging(registro => registro.SetMinimumLevel(LogLevel.Trace).AddProvider(Registro));
@@ -56,12 +59,21 @@ internal sealed class CifraLigadaAoVaultSimulado : IAsyncDisposable
         ApagarJwt();
     }
 
-    private Dictionary<string, string?> Configuracao() => new()
+    private Dictionary<string, string?> Configuracao()
     {
-        ["UniPlus:Encryption:Provider"] = "vault",
-        ["UniPlus:Encryption:VaultAddress"] = Vault.Endereco,
-        ["UniPlus:Encryption:KubernetesRole"] = _tokenFixo is null ? "papel-de-teste" : null,
-        ["UniPlus:Encryption:VaultToken"] = _tokenFixo,
-        ["UniPlus:Encryption:KubernetesJwtPath"] = _arquivoDoJwt,
-    };
+        Dictionary<string, string?> valores = new()
+        {
+            ["UniPlus:Encryption:Provider"] = "vault",
+            ["UniPlus:Encryption:VaultAddress"] = Vault.Endereco,
+            ["UniPlus:Encryption:KubernetesRole"] = _tokenFixo is null ? "papel-de-teste" : null,
+            ["UniPlus:Encryption:VaultToken"] = _tokenFixo,
+            ["UniPlus:Encryption:KubernetesJwtPath"] = _arquivoDoJwt,
+        };
+        if (_tempoLimite is { } tempoLimite)
+        {
+            valores["UniPlus:Encryption:TempoLimiteDaChamadaAoVault"] = tempoLimite.ToString("c");
+        }
+
+        return valores;
+    }
 }
