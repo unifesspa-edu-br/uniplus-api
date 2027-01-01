@@ -130,6 +130,7 @@ public sealed class OpenApiEndpointTests
         [
             "post /api/selecao/processos-seletivos/{processoSeletivoId}/portarias/{portariaId}/consulta-de-conta 429",
             "post /api/selecao/processos-seletivos/{processoSeletivoId}/portarias/{portariaId}/pessoas 429",
+            "put /api/selecao/processos-seletivos/{processoSeletivoId}/portarias/{portariaId}/pessoas/{pessoaId}/email-institucional 429",
             "post /api/selecao/processos-seletivos/{id}/inscricao/convocacoes/{convocacaoId}/formularios/{codigo}/confirmacao-do-email/codigo 429",
         ]);
     }
