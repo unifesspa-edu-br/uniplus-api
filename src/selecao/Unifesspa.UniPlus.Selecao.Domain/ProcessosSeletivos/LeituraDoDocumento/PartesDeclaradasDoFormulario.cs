@@ -54,4 +54,9 @@ internal static class PartesDeclaradasDoFormulario
     internal static IEnumerable<string> CodigosDosGruposNaoDeclarados(this FormularioLido formulario) =>
         formulario.Grupos.Where(grupo => formulario.Recusado || grupo.Grupo is null)
             .Select(static grupo => grupo.Codigo?.Trim()).OfType<string>().Where(static codigo => codigo.Length > 0);
+
+    /// <summary>Os códigos dos formulários que a leitura não adotou, como o documento os enviou: a causa é a do formulário ou a da sua fase.</summary>
+    internal static IEnumerable<string> CodigosDosFormulariosNaoDeclarados(this IEnumerable<FormularioLido> formularios) =>
+        formularios.Where(static formulario => formulario.Recusado && !string.IsNullOrWhiteSpace(formulario.Codigo))
+            .Select(static formulario => formulario.Codigo!);
 }
