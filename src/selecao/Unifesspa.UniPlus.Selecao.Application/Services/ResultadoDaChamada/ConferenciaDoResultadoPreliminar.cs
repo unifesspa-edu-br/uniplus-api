@@ -20,7 +20,8 @@ internal sealed record OQueImpede(IReadOnlyList<DomainError> Recusas, PrazoPrevi
 /// </summary>
 public sealed class ConferenciaDoResultadoPreliminar(
     LocalizacaoDaChamada localizacao, LeituraDosCiclosDosItens leituraDosCiclos, ContagensDaChamada contagensDaChamada,
-    ConferenciaDoQueImpedeOResultado impedimentos, IVerificadorDeAcesso verificador, TimeProvider relogio)
+    ConferenciaDoQueImpedeOResultado impedimentos, IVerificadorDeAcesso verificador, TimeProvider relogio,
+    ComplementoDaConferenciaDaChamada complemento)
 {
     public async Task<Result<ConferenciaDoResultadoPreliminarDto>> ObterAsync(
         ObterResultadoPreliminarDaChamadaQuery pedido, CancellationToken cancellationToken)
@@ -51,14 +52,14 @@ public sealed class ConferenciaDoResultadoPreliminar(
         if (contagens.IsFailure) return Falha(contagens.Error!);
         Result<OQueImpede> impede = await OQueImpedeAsync(chamada, envio, ciclos, cancellationToken).ConfigureAwait(false);
         if (impede.IsFailure) return Falha(impede.Error!);
-        bool podeVerPessoas = await PodeVerPessoasAsync(chamada.Origem, cancellationToken).ConfigureAwait(false);
-
-        return Result<ConferenciaDoResultadoPreliminarDto>.Success(Montar(chamada, envio, ciclos, contagens.Value!) with
+        ConferenciaDoResultadoPreliminarDto resposta = Montar(chamada, envio, ciclos, contagens.Value!) with
         {
-            ContaPodeVerPessoas = podeVerPessoas,
+            ContaPodeVerPessoas = await PodeVerPessoasAsync(chamada.Origem, cancellationToken).ConfigureAwait(false),
             PrazoPrevisto = impede.Value!.Prazo,
             Impedimentos = [.. impede.Value.Recusas.Select(static recusa => new ImpedimentoDoResultadoDto(recusa.Code, recusa.Message))],
-        });
+        };
+        return Result<ConferenciaDoResultadoPreliminarDto>.Success(
+            await complemento.CompletarAsync(chamada, resposta, cancellationToken).ConfigureAwait(false));
     }
 
     // Publicado na chamada, nada do que falta importa: a recusa é uma só, e não há prazo a abrir.

@@ -35,13 +35,24 @@ public sealed class ConsultaDoDocumentoDoResultado(ConfiguracaoVigenteDoProcesso
         DateTimeOffset instante = relogio.GetUtcNow();
         Result<FormaDoNomePublico?> forma = await FormaDoNomeAsync(documento, instante, cancellationToken).ConfigureAwait(false);
         if (forma.IsFailure) return Result<DocumentoDoResultadoDto>.Failure(forma.Error!);
-        IReadOnlyList<ArquivoDoDocumentoDoResultadoDto> arquivos = await ArquivosAsync(documento, instante, forma.Value, cancellationToken).ConfigureAwait(false);
-        return Result<DocumentoDoResultadoDto>.Success(NaResposta(documento, arquivos, podeAbrir, instante));
+        return Result<DocumentoDoResultadoDto>.Success(await ProjetarAsync(documento, podeAbrir, instante, forma.Value,
+            static (arquivo, doNome) => TabelasDoResultado.Cabecalhos(arquivo.Anexo, arquivo.Formato, doNome), cancellationToken).ConfigureAwait(false));
+    }
+
+    internal async Task<DocumentoDoResultadoDto> ProjetarAsync(
+        DocumentoDoResultado documento, bool podeAbrir, DateTimeOffset instante, FormaDoNomePublico? forma,
+        Func<ArquivoDoResultado, FormaDoNomePublico, IReadOnlyList<ColunaDoArquivoDoResultado>> cabecalhos, CancellationToken cancellationToken)
+    {
+        FormaDoNomePublico? doNome = documento.VersaoDoModelo == documento.Origem.VersaoAtualDoModelo ? forma : null;
+        IReadOnlyList<ArquivoDoDocumentoDoResultadoDto> arquivos = await ArquivosAsync(documento, instante, doNome, cabecalhos, cancellationToken)
+            .ConfigureAwait(false);
+        return NaResposta(documento, arquivos, podeAbrir, instante);
     }
 
     // O documento substituído guarda os arquivos, que já não valem.
     private async Task<IReadOnlyList<ArquivoDoDocumentoDoResultadoDto>> ArquivosAsync(
-        DocumentoDoResultado documento, DateTimeOffset instante, FormaDoNomePublico? forma, CancellationToken cancellationToken)
+        DocumentoDoResultado documento, DateTimeOffset instante, FormaDoNomePublico? forma,
+        Func<ArquivoDoResultado, FormaDoNomePublico, IReadOnlyList<ColunaDoArquivoDoResultado>> cabecalhos, CancellationToken cancellationToken)
     {
         if (documento.SituacaoEm(instante) != SituacaoDoDocumentoDoResultado.Pronto) return [];
         Guid[] ids = [.. documento.Arquivos.Select(static arquivo => arquivo.DocumentoAPublicarId)];
@@ -52,7 +63,7 @@ public sealed class ConsultaDoDocumentoDoResultado(ConfiguracaoVigenteDoProcesso
         IReadOnlySet<Guid> usados = await disponibilidade.DocumentosUsadosAsync(documento.ProcessoSeletivoId, assinados, cancellationToken).ConfigureAwait(false);
         if (usados.Count > 0) assinados = [.. assinados.Where(assinado => usados.Contains(assinado.Id))];
         return [.. documento.Arquivos.Join(dosArquivos, static arquivo => arquivo.DocumentoAPublicarId, static gravado => gravado.Id,
-            (arquivo, gravado) => NaResposta(arquivo, gravado, assinados, forma))];
+            (arquivo, gravado) => NaResposta(arquivo, gravado, assinados, forma, cabecalhos))];
     }
 
     private async Task<Result<FormaDoNomePublico?>> FormaDoNomeAsync(
@@ -107,7 +118,8 @@ public sealed class ConsultaDoDocumentoDoResultado(ConfiguracaoVigenteDoProcesso
         [.. documento.AssinantesAptos().Select(static apto => new AssinanteDoDocumentoDoResultadoDto(apto.Posicao, apto.Nome))]);
 
     private static ArquivoDoDocumentoDoResultadoDto NaResposta(
-        ArquivoDoResultado arquivo, DocumentoAPublicar gravado, IReadOnlyList<DocumentoAPublicar> assinados, FormaDoNomePublico? forma)
+        ArquivoDoResultado arquivo, DocumentoAPublicar gravado, IReadOnlyList<DocumentoAPublicar> assinados, FormaDoNomePublico? forma,
+        Func<ArquivoDoResultado, FormaDoNomePublico, IReadOnlyList<ColunaDoArquivoDoResultado>> cabecalhos)
     {
         DocumentoAPublicar[] envios = arquivo.Formato == FormatoDeDocumento.Pdf
             ? [.. assinados.Where(a => a.ArquivoGeradoId == gravado.Id)] : [];
@@ -119,7 +131,12 @@ public sealed class ConsultaDoDocumentoDoResultado(ConfiguracaoVigenteDoProcesso
             gravado.TamanhoBytes ?? throw new InvalidOperationException("O arquivo gerado não tem tamanho."),
             ultimo is null ? null : DocumentoAPublicarMapping.ToAssinadoDoResultadoDto(ultimo),
             confirmado?.ConfirmadoEm is { } data ? new(confirmado.Id, data) : null,
-            forma is null ? null : [.. TabelasDoResultado.Cabecalhos(arquivo.Anexo, arquivo.Formato, forma)
-                .Select(static coluna => new ColunaDoDocumentoDoResultadoDto(coluna.Cabecalho, coluna.IdentificaPessoa))]);
+            Colunas(arquivo, forma, cabecalhos));
     }
+
+    private static IReadOnlyList<ColunaDoDocumentoDoResultadoDto>? Colunas(
+        ArquivoDoResultado arquivo, FormaDoNomePublico? forma,
+        Func<ArquivoDoResultado, FormaDoNomePublico, IReadOnlyList<ColunaDoArquivoDoResultado>> cabecalhos) =>
+        forma is null ? null
+            : [.. cabecalhos(arquivo, forma).Select(static coluna => new ColunaDoDocumentoDoResultadoDto(coluna.Cabecalho, coluna.IdentificaPessoa))];
 }

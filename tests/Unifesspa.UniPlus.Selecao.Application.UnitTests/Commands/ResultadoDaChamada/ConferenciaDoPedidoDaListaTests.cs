@@ -9,14 +9,19 @@ using NSubstitute;
 using Unifesspa.UniPlus.Ingresso.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Kernel.Tempo;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Commands.DocumentosDoResultado;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.DocumentosDoResultado;
 using Unifesspa.UniPlus.Selecao.Application.Services.ResultadoDaChamada;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.ResultadoDaChamada;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.DocumentosDoResultado;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
+using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.ResultadoDaChamada.CenarioDaListaDaChamada;
 using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.ResultadoDaChamada.CenarioDoResultadoDaChamada;
 
 public sealed class ConferenciaDoPedidoDaListaTests
@@ -55,10 +60,30 @@ public sealed class ConferenciaDoPedidoDaListaTests
     [Fact]
     public async Task Conferir_QuemNaoEnviou_NaoContaComoAvaliacaoPendente()
     {
-        ChamadaPublicadaView chamada = _cenario.Chamadas.Chamar(_cenario.PublicarVersao());
-        _cenario.Chamadas.Convocar(chamada);
-        Result<PedidoConferido> resultado = await ConferirAsync(chamada);
-        resultado.Errors.Select(static e => e.Error.Code).Should().NotContain(ResultadoDaChamadaErrorCodes.AvaliacaoPendente);
+        CenarioDaListaDaChamada cenario = new();
+        Result<PedidoConferido> resultado = await cenario.ConferirAsync();
+
+        resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
+        PedidoConferido pedido = resultado.Value!;
+        pedido.ProcessoId.Should().Be(cenario.ProcessoId);
+        pedido.VersaoConfiguracaoId.Should().Be(cenario.Versao.Id);
+        pedido.Fase.Should().Be(new UnidadeDaFase(cenario.Fase.Id, cenario.Fase.UnidadeResponsavel!.OrigemId));
+        pedido.Item.Should().Be(cenario.Item);
+        pedido.Origem.Should().Be(new ChamadaDeOrigem(cenario.Chamada.ChamadaId));
+    }
+
+    [Fact]
+    public async Task Ler_QuemNaoEnviou_InformaIndeferidaNaDocumentalComMotivoESemAvaliacaoNasDemais()
+    {
+        CenarioDaListaDaChamada cenario = new();
+        DocumentoDoResultado documento = await cenario.DocumentoAsync();
+        Result<DadosDaOrigem> lidos = await cenario.LerAsync(documento);
+
+        lidos.IsSuccess.Should().BeTrue(lidos.Error?.Message);
+        TabelaDoDocumento tabela = cenario.Tabela(lidos.Value!);
+        tabela.Cabecalhos.Should().Equal("Número de inscrição", "Análise documental", "Entrevista", "Correção de redações", "Motivo");
+        tabela.Linhas.Single(linha => linha[0] == NumeroSemEnvio).Should().Equal(NumeroSemEnvio, "Indeferida", "Sem avaliação",
+            "Sem avaliação", $"Análise documental: {DescricaoMotivoSemEnvio}");
     }
 
     [Fact]

@@ -30,10 +30,10 @@ internal static class ProcessoComResultadoConsolidadoDeTeste
     internal const string Ato = "RESULTADO_DA_HABILITACAO";
     private const string FormularioDoRecurso = "RECURSO_DA_HABILITACAO";
 
-    internal static async Task<ProcessoSeletivo> PublicarAsync(UniPlusDbContext db, string nome)
+    internal static async Task<ProcessoSeletivo> PublicarAsync(UniPlusDbContext db, string nome, IReadOnlyList<string>? assinantes = null)
     {
         ProcessoSeletivo processo = Novo(nome);
-        FaseCronograma habilitacao = Habilitacao();
+        FaseCronograma habilitacao = Habilitacao(assinantes);
         processo.DefinirCronogramaFases([.. processo.CronogramaFases, habilitacao], [], new([])).IsSuccess.Should().BeTrue();
         DefinirFormularioDaHabilitacao(processo, habilitacao.Id);
         processo.DefinirFormularioSemConjuntoBasico(FormularioDoRecurso, habilitacao.Id, obrigatorio: false);
@@ -74,7 +74,7 @@ internal static class ProcessoComResultadoConsolidadoDeTeste
         return chamada;
     }
 
-    private static FaseCronograma Habilitacao()
+    private static FaseCronograma Habilitacao(IReadOnlyList<string>? assinantes)
     {
         ProdutoDaFase preliminar = ProdutoDaFase.Criar(Ato, PapelDaPublicacaoPrevista.Preliminar);
         return FaseCronograma.Criar(
@@ -85,7 +85,7 @@ internal static class ProcessoComResultadoConsolidadoDeTeste
             new PublicacoesDaFase(
                 [preliminar, ProdutoDaFase.Criar(Ato, PapelDaPublicacaoPrevista.Definitivo)], Recurso(preliminar.Id),
                 [TipoMotivoDeDecisao.AnaliseDocumental.Codigo()]),
-            bancasRequeridas: [BancasDeTeste.DaFase(TipoDeBanca.AnaliseDocumental), BancasDeTeste.DeRecursosDaFase()]).Value!;
+            bancasRequeridas: [BancasDeTeste.DaFase(TipoDeBanca.AnaliseDocumental), BancasDeTeste.DeRecursosDaFase()], assinantes: assinantes).Value!;
     }
 
     private static RegraRecursoFase Recurso(Guid preliminarId) => RegraRecursoFase.Criar(

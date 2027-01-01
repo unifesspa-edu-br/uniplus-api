@@ -18,6 +18,7 @@ using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Commands.AtosDoProcesso;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Application.Services.DocumentosDoResultado;
 using Unifesspa.UniPlus.Selecao.Application.Services.EncaminhamentoAsBancas;
 using Unifesspa.UniPlus.Selecao.Application.Services.ResultadoDaChamada;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries;
@@ -92,6 +93,9 @@ internal sealed class CenarioDoResultadoDaChamada
     internal IAtoDoProcessoRepository Atos { get; } = Substitute.For<IAtoDoProcessoRepository>();
     internal IVerificadorDeAcesso Verificador { get; } = Substitute.For<IVerificadorDeAcesso>();
     internal ITipoAtoPublicadoReader Tipos { get; } = Substitute.For<ITipoAtoPublicadoReader>();
+    internal IDocumentosDoResultadoRepository Documentos { get; } = Substitute.For<IDocumentosDoResultadoRepository>();
+    internal IDocumentoAPublicarRepository Gravados { get; } = Substitute.For<IDocumentoAPublicarRepository>();
+    internal ILeitorDosCalculosDaClassificacao Calculos { get; } = Substitute.For<ILeitorDosCalculosDaClassificacao>();
 
     internal ConfiguracaoVigenteDoProcesso Vigentes => new(Processos, Codecs);
 
@@ -102,8 +106,19 @@ internal sealed class CenarioDoResultadoDaChamada
     internal ConsultaDosResultadosPreliminares Consulta() => new(
         Vigentes, Verificador, new ChamadasDoProcesso(Chamadas, Processos, Codecs), Ciclos, new RelogioFixo(Agora));
 
+    internal ConsultaDoDocumentoDoResultado ConsultaDocumento() => new(Vigentes, Documentos, Gravados,
+        new AcessoAosArquivosDoResultado(Verificador), new RelogioFixo(Agora),
+        new DisponibilidadeDosArquivosDoResultado(Atos, Gravados), Calculos);
+
     internal ConferenciaDoResultadoPreliminar Conferencia() => new(
-        Localizacao(), Ciclos, Contagens(), ConferenciaDosImpedimentos(), Verificador, new RelogioFixo(Agora));
+        Localizacao(), Ciclos, Contagens(), ConferenciaDosImpedimentos(), Verificador, new RelogioFixo(Agora),
+        new ComplementoDaConferenciaDaChamada(Documentos, ConsultaLista()));
+
+    internal ConsultaDaListaDaChamada ConsultaLista() => new(
+        new AcessoAPublicacaoDaChamada(new ItemDaChamada(Chamadas, Processos, Codecs, new RelogioFixo(Agora)),
+            Substitute.For<IUnidadeDaFaseNaVersaoVigente>(), Verificador),
+        Localizacao(), Documentos, ConsultaDocumento(), new AcessoAosArquivosDoResultado(Verificador),
+        new EnvioDosConvocados(Envios), new RelogioFixo(Agora));
 
     internal PrazoPrevistoDoRecurso Prazos() => new(new CalculoDoPrazoDeRecurso(Fusos));
 
@@ -314,6 +329,9 @@ internal sealed class CenarioDoResultadoDaChamada
 
     internal static FaseCronograma FaseComBancas(params BancaRequerida[] bancas) =>
         Fase(Habilitacao, "HABILITACAO", 1, Guid.CreateVersion7(), UnidadesDeTeste.Cga, bancas);
+
+    internal static FaseCronograma FaseComBancasEAssinantes(string[] assinantes, params BancaRequerida[] bancas) =>
+        FaseComProdutos(Habilitacao, "HABILITACAO", 1, Guid.CreateVersion7(), UnidadesDeTeste.Cga, bancas, new(false, assinantes));
 
     /// <summary>Uma etapa da habilitação com o próprio resultado preliminar, também consolidado por chamada.</summary>
     internal static EtapaProcesso EtapaComResultado(params BancaDaEtapa[] bancas)
