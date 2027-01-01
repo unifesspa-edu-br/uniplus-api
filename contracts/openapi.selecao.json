@@ -59883,7 +59883,7 @@
           "INTEGRANTE"
         ],
         "type": "string",
-        "description": "- \u0060PRESIDENCIA\u0060: Presidencia \u2014 Presid\u00EAncia\n- \u0060VICE_PRESIDENCIA\u0060: VicePresidencia \u2014 Vice-presid\u00EAncia\n- \u0060INTEGRANTE\u0060: Integrante \u2014 Integrante"
+        "description": "- \u0060PRESIDENCIA\u0060: Presid\u00EAncia\n- \u0060VICE_PRESIDENCIA\u0060: Vice-presid\u00EAncia\n- \u0060INTEGRANTE\u0060: Integrante"
       },
       "FundamentoIsencao": {
         "required": [
