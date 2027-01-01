@@ -25,4 +25,8 @@ public sealed class PrimeiroDiaPermitidoTests
     [Fact]
     public void Admite_UmMicrossegundoAntesDaMeiaNoiteDeBelem_Recusa() =>
         SessaoAgendadaBuilder.PrimeiroDia.Admite(InstanteEmBelem.Em(2027, 2, 3).AddMicroseconds(-1).ToUniversalTime()).Should().BeFalse();
+
+    [Fact]
+    public void Inicio_PrimeiroDiaEmBelem_DevolveMeiaNoiteNoFuso() =>
+        SessaoAgendadaBuilder.PrimeiroDia.Inicio.Should().Be(InstanteEmBelem.Em(2027, 2, 3).ToUniversalTime());
 }

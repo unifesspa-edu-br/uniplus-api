@@ -64,6 +64,12 @@ public sealed class ComposicaoDaBanca
 
     internal IReadOnlyList<DesignacaoNaBanca> ConjuntoEm(DateTimeOffset instante) => _designacoes.Conjunto(instante);
 
+    internal IEnumerable<DateTimeOffset> LimitesApos(DateTimeOffset instante) =>
+        Designacoes.SelectMany(static d => new DateTimeOffset?[] { d.VigenteDe, d.VigenteAte, d.DesignadaEm, d.RevogadaEm })
+            .Concat(Substituicoes.SelectMany(static s => new DateTimeOffset?[] { s.IniciadaEm, s.EncerradaEm }))
+            .Where(limite => limite.HasValue && limite.Value > instante).Select(static limite => limite!.Value)
+            .Distinct().Order();
+
     /// <summary>
     /// Copia para outra banca as pessoas que compõem esta no instante, em montagem ou já designadas, com a mesma função e o mesmo período.
     /// As cópias ficam em montagem: cada banca é confirmada à parte.
