@@ -50,7 +50,7 @@ public sealed class AcessoAoJulgamentoDaBanca(
             .ListarAsync(daBanca, instante, cancellationToken).ConfigureAwait(false);
         IEnumerable<JulgamentoDeRecurso> visiveis = daBanca.Where(julgamento =>
             impedimentos.GetValueOrDefault(julgamento.Id) != ImpedimentoDaBanca.Impedida
-            && !AguardaReexame(julgamento, dosJulgamentos[julgamento.Id], instante));
+            && !julgamento.AguardaReexameEm(dosJulgamentos[julgamento.Id], instante));
 
         return new([.. visiveis.Select(static julgamento => julgamento.Id)], impedimentos, dosJulgamentos);
     }
@@ -124,15 +124,12 @@ public sealed class AcessoAoJulgamentoDaBanca(
 
     private static DomainError? RecusaDoInicio(JulgamentoDeRecurso julgamento, InicioDoJulgamento inicio, DateTimeOffset instante)
     {
-        if (AguardaReexame(julgamento, inicio, instante)) { return JulgamentoDeRecursoErrors.JulgamentoNaoEncontrado(); }
+        if (julgamento.AguardaReexameEm(inicio, instante)) { return JulgamentoDeRecursoErrors.JulgamentoNaoEncontrado(); }
 
         return julgamento.SituacaoEm(inicio, instante) == SituacaoDoJulgamento.AguardandoFimDoPrazo
             ? JulgamentoDeRecursoErrors.PrazoEmCurso()
             : null;
     }
-
-    private static bool AguardaReexame(JulgamentoDeRecurso julgamento, InicioDoJulgamento inicio, DateTimeOffset instante) =>
-        julgamento.SituacaoEm(inicio, instante) == SituacaoDoJulgamento.AguardandoReexame;
 
     // A mesma conferência de quem propõe e decide: a forma da versão vigente e, quando a que rege decide de outra, também a dela.
     internal async Task<bool> ConduzAsync(Guid processoSeletivoId, AtoAutorizadoDaBanca ato, CondicoesDoJulgamento condicoes,
@@ -174,6 +171,6 @@ public sealed class AcessoAoJulgamentoDaBanca(
 
         IReadOnlyDictionary<Guid, InicioDoJulgamento> dele = await inicios
             .ListarAsync([julgamento], instante, cancellationToken).ConfigureAwait(false);
-        return AguardaReexame(julgamento, dele[julgamento.Id], instante) ? JulgamentoDeRecursoErrors.JulgamentoNaoEncontrado() : null;
+        return julgamento.AguardaReexameEm(dele[julgamento.Id], instante) ? JulgamentoDeRecursoErrors.JulgamentoNaoEncontrado() : null;
     }
 }

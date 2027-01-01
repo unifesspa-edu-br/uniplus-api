@@ -99,6 +99,10 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
         return inicio.DocumentosPorConcluir > 0 ? SituacaoDoJulgamento.AguardandoReexame : SituacaoDoJulgamento.ProntoParaJulgar;
     }
 
+    /// <summary>Se o prazo terminou e ainda há documento reenviado por reexaminar.</summary>
+    public bool AguardaReexameEm(InicioDoJulgamento inicio, DateTimeOffset instante) =>
+        SituacaoEm(inicio, instante) == SituacaoDoJulgamento.AguardandoReexame;
+
     private JulgamentoDeRecurso() { }
 
     private JulgamentoDeRecurso(DecisaoContestada contestada)
