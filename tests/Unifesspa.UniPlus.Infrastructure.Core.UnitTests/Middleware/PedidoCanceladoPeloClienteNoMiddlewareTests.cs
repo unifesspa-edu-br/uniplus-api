@@ -207,7 +207,7 @@ internal sealed class CenarioDeCancelamento : IDisposable
         PrepararCancelamentos(caso);
         IHostApplicationLifetime aplicacao = Substitute.For<IHostApplicationLifetime>();
         aplicacao.ApplicationStopping.Returns(_parada.Token);
-        Classificador = new CancelamentoPeloCliente(aplicacao);
+        Classificador = new CancelamentoPeloCliente(aplicacao, TimeProvider.System);
         Excecao = CriarExcecao(caso);
     }
 

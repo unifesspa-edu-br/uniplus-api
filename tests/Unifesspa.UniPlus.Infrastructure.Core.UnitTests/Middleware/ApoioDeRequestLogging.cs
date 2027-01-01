@@ -61,8 +61,8 @@ internal static class ApoioDeRequestLogging
         return context;
     }
 
-    internal static CancelamentoPeloCliente CriarClassificador() =>
-        new(NSubstitute.Substitute.For<Microsoft.Extensions.Hosting.IHostApplicationLifetime>());
+    internal static CancelamentoPeloCliente CriarClassificador(TimeProvider? relogio = null) =>
+        new(NSubstitute.Substitute.For<Microsoft.Extensions.Hosting.IHostApplicationLifetime>(), relogio ?? TimeProvider.System);
 
     internal static QueryStringMasker CriarMasker(RequestLoggingOptions? opcoes = null) =>
         new(Options.Create(opcoes ?? new RequestLoggingOptions()));

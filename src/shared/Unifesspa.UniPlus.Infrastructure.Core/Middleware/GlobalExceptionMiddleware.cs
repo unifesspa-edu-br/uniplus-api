@@ -55,19 +55,24 @@ public sealed class GlobalExceptionMiddleware
 
     private async Task TratarExcecaoAsync(HttpContext context, Exception ex, CancelamentoDoPedidoHttp pedido)
     {
+        await _cancelamento.AguardarSinalDoPedidoAsync(ex, context.Request, pedido.Token).ConfigureAwait(false);
         if (_cancelamento.Causou(ex, pedido.Token))
         {
-            pedido.RegistrarComoDoCliente();
-            if (!context.Response.HasStarted)
-            {
-                context.Response.StatusCode = StatusCodes.Status499ClientClosedRequest;
-            }
-
+            EncerrarComoCanceladoPeloCliente(context.Response, pedido);
             return;
         }
 
         TraducaoDeExcecao traducao = TraducoesDeExcecao.Da(ex);
         traducao.Registrar(_logger, context.Request.Path, ex);
         await traducao.Escrever(context, ex, _problemTypeUriFactory, _domainErrorMapper).ConfigureAwait(false);
+    }
+
+    private static void EncerrarComoCanceladoPeloCliente(HttpResponse resposta, CancelamentoDoPedidoHttp pedido)
+    {
+        pedido.RegistrarComoDoCliente();
+        if (!resposta.HasStarted)
+        {
+            resposta.StatusCode = StatusCodes.Status499ClientClosedRequest;
+        }
     }
 }
