@@ -15,6 +15,47 @@ public sealed class EscolhaDaEntrevistaTests
     private static readonly PessoaDaBanca Pessoa = new("emissor", "conta");
     private static PrimeiroDiaPermitido PrimeiroDia => PrimeiroDiaPermitido.DepoisDoEnvio(Agora.AddDays(-1), TimeZoneInfo.Utc);
 
+    [Fact]
+    public void Escolher_ComHorariosGuardadosEMudancaNaComposicao_MantemSequenciaEscolhidaDoZero()
+    {
+        List<BancaParaEntrevista> bancas = [BancaComSubstituicao(), Banca(ocupadas: [new(Agora, Agora.AddMinutes(20))]), Banca()];
+        List<BancaParaEntrevista> comparacao = [.. bancas];
+        TrabalhoDasBancas trabalho = new(TimeSpan.FromMinutes(10), bancas.ToDictionary(b => b.Id,
+            b => (IReadOnlyList<PeriodoDeTrabalho>)[new(Agora, Agora.AddHours(8))]));
+        Dictionary<Guid, EntrevistaEscolhida?> horarios = [];
+        for (int i = 0; i < 60; i++)
+        {
+            EscolhaDaEntrevista guardada = EscolhaDaEntrevista.Escolher(Agora, PrimeiroDia, trabalho, bancas, horarios);
+            EscolhaDaEntrevista novamente = EscolhaDaEntrevista.Escolher(Agora, PrimeiroDia, trabalho, comparacao);
+            guardada.Entrevista.Should().NotBeNull().And.Be(novamente.Entrevista);
+            Ocupar(bancas, guardada.Entrevista!);
+            Ocupar(comparacao, novamente.Entrevista!);
+            horarios.Remove(guardada.Entrevista!.BancaId);
+        }
+    }
+
+    private static void Ocupar(List<BancaParaEntrevista> bancas, EntrevistaEscolhida escolha)
+    {
+        int indice = bancas.FindIndex(b => b.Id == escolha.BancaId);
+        BancaParaEntrevista banca = bancas[indice];
+        bancas[indice] = banca with
+        {
+            PessoasDaChamada = banca.PessoasDaChamada + 1,
+            SessoesOcupadas = [.. banca.SessoesOcupadas, new(escolha.Inicio, escolha.Fim)]
+        };
+    }
+
+    private static BancaParaEntrevista BancaComSubstituicao()
+    {
+        Guid id = Guid.NewGuid();
+        DesignacaoNaBanca titular = DesignacaoNaBanca.Criar(id, Pessoa, TitularidadeNaBanca.Titular, FuncaoNaBanca.Integrante, Agora.AddDays(-1));
+        DesignacaoNaBanca suplente = DesignacaoNaBanca.Criar(id, new("emissor", "outra"), TitularidadeNaBanca.Suplente, FuncaoNaBanca.Integrante, Agora.AddDays(-1));
+        titular.Designar(Guid.NewGuid(), Guid.NewGuid(), Pessoa, Agora.AddDays(-1));
+        SubstituicaoNaBanca substituicao = SubstituicaoNaBanca.Criar(id, titular.Id, suplente.Id,
+            PeriodoDaSubstituicao.Criar(Agora.AddHours(2), Agora.AddHours(3)), Pessoa, TextoSensivelCifrado.Reidratar([1]), Agora);
+        return new(id, new(id, [titular, suplente], [substituicao]), null, 0, [new(Agora, Agora.AddMinutes(30))]);
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(20)]

@@ -13,14 +13,15 @@ internal sealed record EntrevistaEscolhida(Guid BancaId, DateTimeOffset Inicio, 
 internal sealed record EscolhaDaEntrevista(EntrevistaEscolhida? Entrevista, IReadOnlyList<MotivoDaEsperaPorEntrevista> Motivos)
 {
     internal static EscolhaDaEntrevista Escolher(DateTimeOffset agora, PrimeiroDiaPermitido primeiroDia,
-        TrabalhoDasBancas trabalho, IReadOnlyList<BancaParaEntrevista> bancas)
+        TrabalhoDasBancas trabalho, IReadOnlyList<BancaParaEntrevista> bancas,
+        Dictionary<Guid, EntrevistaEscolhida?>? horarios = null)
     {
         List<MotivoDaEsperaPorEntrevista> motivos = [];
         DateTimeOffset desde = agora > primeiroDia.Inicio ? agora : primeiroDia.Inicio;
         if (trabalho.DuracaoDaEntrevista is null) { motivos.Add(MotivoDaEsperaPorEntrevista.SemDuracaoNaAnalise); }
         if (!bancas.Any(b => CompletaEmAlgumInstante(b, desde))) { motivos.Add(MotivoDaEsperaPorEntrevista.SemBancaCompleta); }
         if (trabalho.DuracaoDaEntrevista is not TimeSpan duracao) { return new(null, motivos); }
-        List<EntrevistaEscolhida> candidatas = bancas.Select(b => PrimeiroHorario(b, agora, primeiroDia, trabalho, duracao))
+        List<EntrevistaEscolhida> candidatas = bancas.Select(b => HorarioDisponivel(b, agora, primeiroDia, trabalho, duracao, horarios))
             .OfType<EntrevistaEscolhida>().ToList();
         if (candidatas.Count == 0) { motivos.Add(MotivoDaEsperaPorEntrevista.SemHorarioLivre); return new(null, motivos); }
         return new(Desempatar(candidatas, bancas), []);
@@ -29,6 +30,16 @@ internal sealed record EscolhaDaEntrevista(EntrevistaEscolhida? Entrevista, IRea
     private static bool CompletaEmAlgumInstante(BancaParaEntrevista banca, DateTimeOffset inicio) =>
         banca.Composicao.LimitesApos(inicio).Prepend(inicio)
             .Any(ponto => banca.Composicao.ProntaParaReceberConvocados(banca.Declarada, ponto));
+
+    private static EntrevistaEscolhida? HorarioDisponivel(BancaParaEntrevista banca, DateTimeOffset agora,
+        PrimeiroDiaPermitido primeiroDia, TrabalhoDasBancas trabalho, TimeSpan duracao,
+        Dictionary<Guid, EntrevistaEscolhida?>? horarios)
+    {
+        if (horarios is not null && horarios.TryGetValue(banca.Id, out EntrevistaEscolhida? guardada)) { return guardada; }
+        EntrevistaEscolhida? escolhida = PrimeiroHorario(banca, agora, primeiroDia, trabalho, duracao);
+        if (horarios is not null) { horarios[banca.Id] = escolhida; }
+        return escolhida;
+    }
 
     private static EntrevistaEscolhida? PrimeiroHorario(BancaParaEntrevista banca, DateTimeOffset agora,
         PrimeiroDiaPermitido primeiroDia, TrabalhoDasBancas trabalho, TimeSpan duracao)
