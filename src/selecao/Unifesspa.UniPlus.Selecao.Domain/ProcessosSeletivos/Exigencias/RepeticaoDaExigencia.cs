@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Exigencias;
 
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -13,15 +14,30 @@ public sealed record RepeticaoDaExigencia(string Caminho, string Grupo, CodigoDo
 {
     /// <summary>
     /// As repetições da configuração: uma por regra de comprovação que declara o grupo, no caminho da regra no documento, na posição
-    /// canônica que o ponteiro converte para a enviada; a regra que não repete fica de fora.
+    /// canônica que o ponteiro converte para a enviada; a regra que não repete fica de fora. A regra que a leitura retirou entra só
+    /// com o grupo que declara, na posição enviada, para a recusa do grupo sair junto com a do documento.
     /// </summary>
     public static IReadOnlyList<RepeticaoDaExigencia> DaConfiguracao(ConfiguracaoDeclarada configuracao)
     {
         ArgumentNullException.ThrowIfNull(configuracao);
 
-        return [.. CaminhosDasExigencias.RegrasDaConfiguracao(configuracao)
+        RepeticaoDaExigencia[] adotadas = [.. CaminhosDasExigencias.RegrasDaConfiguracao(configuracao)
             .Where(static item => item.Regra.GrupoDoFormularioParaRepeticao is not null)
             .Select(static item => DaRegra(item.Regra, item.Caminho))];
+        IReadOnlyList<RegraDeComprovacaoEnviada> enviadas = configuracao.Origem.RegrasEnviadasQueDeclaramGrupo;
+        return enviadas.Count == 0 ? adotadas : NaOrdemEnviada(adotadas, enviadas, configuracao.Origem);
+    }
+
+    // A regra retirada pela leitura entra só com o grupo: os campos dele dependem dos documentos da regra.
+    private static RepeticaoDaExigencia[] NaOrdemEnviada(
+        RepeticaoDaExigencia[] adotadas, IReadOnlyList<RegraDeComprovacaoEnviada> enviadas, OrigemNoDocumento origem)
+    {
+        Dictionary<string, RepeticaoDaExigencia> porPonteiro = adotadas.ToDictionary(r => PonteiroNoDocumento.Converter(r.Caminho, origem)!, StringComparer.Ordinal);
+        return [.. enviadas.Select(enviada =>
+        {
+            string ponteiro = PonteiroNoDocumento.Converter(enviada.Caminho, OrigemNoDocumento.Identidade)!;
+            return porPonteiro.GetValueOrDefault(ponteiro) ?? new(ponteiro, enviada.GrupoDeclarado!, null, null);
+        })];
     }
 
     /// <summary>As repetições das regras de comprovação recebidas, cada uma no caminho dela; a regra que não repete fica de fora.</summary>

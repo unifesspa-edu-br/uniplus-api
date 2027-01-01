@@ -20,6 +20,7 @@ using Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries.Rascunhos;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
+using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -61,8 +62,9 @@ public sealed class RascunhoComRegraDeComprovacaoCortadaTests
     public async Task Publicar_GrupoComErroProprio_DevolveSoARecusaDoGrupo()
     {
         JsonObject publicado = CenarioDasExigenciasNaRetificacao.Criar(chaves: [CenarioDasExigenciasNaRetificacao.ChaveDaPublicada]).Documento;
-        JsonObject documento = FotoERgReunidosDeTeste.Montar(publicado, repete: true, fotoComFaseInexistente: false,
-            rgComCondicao: false, defeito: FotoERgReunidosDeTeste.DefeitoDoFormulario.MinimoAcimaDoMaximo, fotoNoFormularioDaFamilia: true);
+        JsonObject documento = FotoERgReunidosDeTeste.Montar(publicado, repete: true, rgComCondicao: false,
+            defeito: FotoERgReunidosDeTeste.DefeitoDoFormulario.MinimoAcimaDoMaximo,
+            situacaoDaFoto: FotoERgReunidosDeTeste.SituacaoDaFoto.ValidaNoFormularioDaFamilia);
 
         RascunhoDeProcessoSeletivo rascunho = ExisteORascunho(documento);
 
@@ -70,6 +72,21 @@ public sealed class RascunhoComRegraDeComprovacaoCortadaTests
 
         resposta.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(
             ($"/formularios/{documento["formularios"]!.AsArray().Count - 1}/grupos/0/maximo", GrupoFormularioErrorCodes.ContagemIncoerente));
+    }
+
+    [Fact(DisplayName = "A publicação do rascunho devolve a recusa do grupo inexistente junto com a do documento")]
+    public async Task Publicar_GrupoInexistente_DevolveARecusaDoGrupoJuntoComADoDocumento()
+    {
+        JsonObject publicado = CenarioDasExigenciasNaRetificacao.Criar(chaves: [CenarioDasExigenciasNaRetificacao.ChaveDaPublicada]).Documento;
+        JsonObject documento = FotoERgReunidosDeTeste.Montar(publicado, repete: true, grupo: "GRUPO_QUE_NAO_EXISTE", rgComCondicao: false);
+
+        RascunhoDeProcessoSeletivo rascunho = ExisteORascunho(documento);
+
+        (Result resposta, _) = await PublicarAsync(rascunho);
+
+        resposta.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(
+            (FotoERgReunidosDeTeste.FaseDaFoto, DocumentoDaConfiguracaoErrorCodes.ChaveInexistente),
+            ("/documentosExigidos/regrasDeComprovacao/0/grupoDoFormularioParaRepeticao", ValidadorRepeticaoPorGrupo.GrupoInexistente));
     }
 
     private Task<(Result Resposta, IEnumerable<object> Eventos)> PublicarAsync(RascunhoDeProcessoSeletivo rascunho)
