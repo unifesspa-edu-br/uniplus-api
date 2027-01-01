@@ -16,7 +16,7 @@ using Unifesspa.UniPlus.Selecao.Application.DTOs;
 /// <param name="Classificacao">A classificação congelada; sensível quando não se resolve.</param>
 /// <param name="BaseLegal">A hipótese legal congelada, ou nula quando não há.</param>
 /// <param name="Secao">A seção do formulário em que o dado aparece, quando há.</param>
-/// <param name="Ordem">A posição na ordem de coleta.</param>
+/// <param name="Ordem">A posição na ordem de coleta, nula no dado calculado, que não tem posição no formulário.</param>
 /// <param name="Opcoes">Por código, o rótulo de cada opção de um dado de seleção.</param>
 /// <param name="EhCpf">Se o texto do dado tem o formato de CPF, que define a máscara do identificador.</param>
 internal sealed record DadoDoProcesso(
@@ -28,7 +28,7 @@ internal sealed record DadoDoProcesso(
     ClassificacaoDeProtecao Classificacao,
     string? BaseLegal,
     string? Secao,
-    int Ordem,
+    int? Ordem,
     IReadOnlyDictionary<string, string> Opcoes,
     bool EhCpf)
 {

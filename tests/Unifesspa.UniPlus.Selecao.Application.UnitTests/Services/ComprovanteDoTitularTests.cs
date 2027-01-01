@@ -256,6 +256,65 @@ public sealed class ComprovanteDoTitularTests
         dto.Inscricao.Envio.HashIntegridade.Should().Be(comprovante.HashIntegridade);
     }
 
+    [Theory(DisplayName = "A pergunta, o grupo e a pergunta seguinte saem na ordem do formulário nas duas visões")]
+    [InlineData(VisaoDoComprovante.Titular)]
+    [InlineData(VisaoDoComprovante.Unidade)]
+    public void Montar_OrdemDaSecao_SaiNaVisao(VisaoDoComprovante visao)
+    {
+        Inscricao inscricao = UmaInscricao();
+        ComprovanteInscricao comprovante = Emitir(inscricao, RespostasDeOrdem(), grupos: OcorrenciasDaFamilia());
+        int primeira = FormularioDeTeste.PrimeiraOrdemDeInscricao;
+
+        SecaoDoComprovanteDto dados = SecaoDosDados(Montar(inscricao, comprovante,
+            EnvelopeDeOrdem(primeira, primeira + 1, primeira + 2), visao: visao));
+
+        dados.Itens.Select(static i => i.Ordem).Should().Equal(primeira, primeira + 2);
+        dados.Grupos.Select(static g => g.Ordem).Should().Equal(primeira + 1);
+    }
+
+    [Fact(DisplayName = "A mesma inscrição montada com duas versões traz a ordem de cada versão")]
+    public void Montar_DuasVersoes_TrazAOrdemDeCadaVersao()
+    {
+        Inscricao inscricao = UmaInscricao();
+        ComprovanteInscricao comprovante = Emitir(inscricao, RespostasDeOrdem(), grupos: OcorrenciasDaFamilia());
+        int primeira = FormularioDeTeste.PrimeiraOrdemDeInscricao;
+
+        SecaoDoComprovanteDto versaoA = SecaoDosDados(Montar(inscricao, comprovante, EnvelopeDeOrdem(primeira, primeira + 1, primeira + 2)));
+        SecaoDoComprovanteDto versaoB = SecaoDosDados(Montar(inscricao, comprovante, EnvelopeDeOrdem(primeira + 11, primeira + 10, primeira + 12)));
+
+        versaoA.Itens.Select(static i => i.Ordem).Should().Equal(primeira, primeira + 2);
+        versaoA.Grupos.Select(static g => g.Ordem).Should().Equal(primeira + 1);
+        versaoB.Itens.Select(static i => i.Ordem).Should().Equal(primeira + 11, primeira + 12);
+        versaoB.Grupos.Select(static g => g.Ordem).Should().Equal(primeira + 10);
+    }
+
+    [Fact(DisplayName = "Montar o comprovante não muda o código de integridade do que foi emitido")]
+    public void Montar_NaoMudaOCodigoDeIntegridade()
+    {
+        Inscricao inscricao = UmaInscricao();
+        ComprovanteInscricao comprovante = Emitir(inscricao, RespostasDeOrdem(), grupos: OcorrenciasDaFamilia());
+        string emitido = comprovante.HashIntegridade;
+
+        ComprovanteDaInscricaoDto dto = Montar(inscricao, comprovante,
+            EnvelopeDeOrdem(FormularioDeTeste.PrimeiraOrdemDeInscricao, FormularioDeTeste.PrimeiraOrdemDeInscricao + 1, FormularioDeTeste.PrimeiraOrdemDeInscricao + 2));
+
+        dto.Inscricao.Envio.HashIntegridade.Should().Be(emitido);
+        comprovante.HashIntegridade.Should().Be(emitido);
+        comprovante.IntegridadeConfere().Should().BeTrue();
+    }
+
+    private static Dictionary<string, JsonElement> RespostasDeOrdem() =>
+        Respostas(("PRIMEIRA", "primeira"), ("TERCEIRA", "terceira"));
+
+    private static EnvelopeReidratado EnvelopeDeOrdem(int primeira, int grupo, int terceira) =>
+        Envelope([
+            Texto("PRIMEIRA", "Primeira", primeira),
+            Texto("TERCEIRA", "Terceira", terceira),
+        ], grupos: [GrupoDeComposicao(ordem: grupo)]);
+
+    private static SecaoDoComprovanteDto SecaoDosDados(ComprovanteDaInscricaoDto dto) =>
+        dto.Formulario.Secoes.Single(static s => s.Codigo == FormularioDeTeste.Secao);
+
     private static void ConferirCabecalho(ComprovanteDaInscricaoDto dto, Inscricao inscricao, ComprovanteInscricao comprovante)
     {
         dto.Inscricao.InscricaoId.Should().Be(inscricao.Id);
@@ -290,14 +349,14 @@ public sealed class ComprovanteDoTitularTests
     }
 
 
-    private static GrupoColetado GrupoDeComposicao(string codigoDoNome = "NOME_MEMBRO")
+    private static GrupoColetado GrupoDeComposicao(string codigoDoNome = "NOME_MEMBRO", int ordem = 1)
     {
         DadoColetado parentesco = DadoColetadoDeTeste.Coletando("PARENTESCO_MEMBRO_FAMILIA", 0)
             .ComRotulo("Parentesco")
             .DeTexto("LIVRE")
             .ComObrigatoriedade(Obrigatoriedade.Sempre)
             .Construir();
-        return GrupoColetadoDeTeste.Agrupando("COMPOSICAO_FAMILIAR", 1)
+        return GrupoColetadoDeTeste.Agrupando("COMPOSICAO_FAMILIAR", ordem)
             .ComOcorrencias(1, null)
             .IncluindoOCandidato()
             .ComCampos(parentesco, Texto(codigoDoNome, "Nome do membro", 1))

@@ -57,7 +57,7 @@ internal static class ItensDaInscricao
             ItensDeFora(respostas, dados, podeRevelar, formaDoIdentificador), GruposRespondidos(gruposRespondidos, dados, podeRevelar, formaDoIdentificador, decisoes), dados.TitulosDasSecoes);
     }
 
-    private sealed record ItemNaSecao(int Ordem, string Secao, ItemDeRespostaDto Item);
+    private sealed record ItemNaSecao(int? Ordem, string Secao, ItemDeRespostaDto Item);
 
     private sealed record GrupoNaSecao(int Ordem, string Secao, GrupoDaInscricaoDto Grupo);
 
@@ -103,7 +103,7 @@ internal static class ItensDaInscricao
     {
         bool candidataUnica = pessoas.Count(p => CandidatoComoMembro.EhDoCandidato(p.Respostas)) == 1;
         OcorrenciaDaInscricaoDto[] ocorrencias = [.. pessoas.Select(p => Ocorrencia(grupo, p, candidataUnica, dados, podeRevelar, formaDoIdentificador, decisoes))];
-        return new GrupoNaSecao(grupo.Ordem, grupo.Secao ?? string.Empty, new GrupoDaInscricaoDto(grupo.Codigo, grupo.Rotulo, ocorrencias));
+        return new GrupoNaSecao(grupo.Ordem, grupo.Secao ?? string.Empty, new GrupoDaInscricaoDto(grupo.Codigo, grupo.Rotulo, ocorrencias, grupo.Ordem));
     }
 
     private static OcorrenciaDaInscricaoDto Ocorrencia(GrupoDoProcesso grupo, OcorrenciaDeGrupoInscricao ocorrencia,
@@ -128,9 +128,9 @@ internal static class ItensDaInscricao
             .Select(static s => s.Dto),
     ];
 
-    private static int PrimeiraOrdem(string secao, List<ItemNaSecao> itens, List<GrupoNaSecao> grupos) =>
+    private static int? PrimeiraOrdem(string secao, List<ItemNaSecao> itens, List<GrupoNaSecao> grupos) =>
         itens.Where(i => i.Secao == secao).Select(static i => i.Ordem)
-            .Concat(grupos.Where(g => g.Secao == secao).Select(static g => g.Ordem)).Min();
+            .Concat(grupos.Where(g => g.Secao == secao).Select(static g => (int?)g.Ordem)).Min();
 
     private static SecaoDaInscricaoDto Secao(
         string secao, List<ItemNaSecao> itens, List<GrupoNaSecao> grupos, IReadOnlyDictionary<string, string> titulos) =>
@@ -183,7 +183,8 @@ internal static class ItensDaInscricao
             g.Codigo, g.Rotulo,
             [.. g.Ocorrencias
                 .Select(o => new OcorrenciaDaInscricaoDto(o.Id, Visiveis(o.Itens, decisoes)))
-                .Where(static o => o.Itens.Count > 0)]))
+                .Where(static o => o.Itens.Count > 0)],
+            g.Ordem))
             .Where(static g => g.Ocorrencias.Count > 0),
     ];
 
@@ -212,6 +213,7 @@ internal static class ItensDaInscricao
             Tipo = CodigoComRotulo<FormaDoValorDoItem>.De(dado.Forma),
             Componente = CodigoComRotulo<ExibicaoDoValorDoItem>.De(dado.Exibicao),
             Valor = valor,
+            Ordem = dado.Ordem,
             PodeRevelar = dado.EhIdentificador && podeRevelar,
         };
 

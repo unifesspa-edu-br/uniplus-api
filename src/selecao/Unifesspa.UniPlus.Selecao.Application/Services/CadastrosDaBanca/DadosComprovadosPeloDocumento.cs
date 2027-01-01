@@ -34,6 +34,6 @@ internal sealed record DadosComprovadosPeloDocumento(
     internal IReadOnlyList<DadoAnalisadoDto> ComoAparecem(DadosDaVersao versao, DadosAnalisadosLidos lidos) => lidos.ComoAparecem(
         Dados.Select(comprovado => (Dado: RespostaNoEnvio.NaVersao(comprovado.Dado, comprovado.DeFamiliar, GrupoCodigo, versao), comprovado.Resposta))
             .Where(static comprovado => comprovado.Dado is not null)
-            .OrderBy(static comprovado => comprovado.Dado!.Ordem).ThenBy(static comprovado => comprovado.Dado!.Codigo, StringComparer.Ordinal)
+            .OrderBy(static comprovado => comprovado.Dado!.Ordem ?? 0).ThenBy(static comprovado => comprovado.Dado!.Codigo, StringComparer.Ordinal)
             .Select(static comprovado => ItensDaInscricao.RespondidoOuNao(comprovado.Dado!, comprovado.Resposta)));
 }

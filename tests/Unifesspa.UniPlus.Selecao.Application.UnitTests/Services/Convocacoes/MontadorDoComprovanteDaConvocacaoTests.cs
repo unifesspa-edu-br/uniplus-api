@@ -107,6 +107,21 @@ public sealed class MontadorDoComprovanteDaConvocacaoTests
         emitido.IntegridadeConfere().Should().BeTrue();
     }
 
+    [Fact(DisplayName = "A pergunta e o grupo do formulário da convocação saem com a ordem deles, sem mudar o código de integridade")]
+    public async Task Montar_PerguntaEGrupo_TrazemAOrdemDoFormularioDaConvocacao()
+    {
+        CenarioDoRascunhoDaConvocacao cenario = new(ComFamiliaNoFormulario(Habilitacao, DadoColetadoDeTeste.Coletando(NomeDoFamiliar, 1)
+            .DeTexto("LIVRE").ComObrigatoriedade(Obrigatoriedade.Nunca).ComClassificacao("PESSOAL").Construir()));
+        ComprovanteInscricao emitido = await EmitirAsync(cenario, "pai", Familiares(NomeDoPai));
+
+        ComprovanteDaConvocacaoDto dto = await MontarAsync(new ComprovanteNaPosicao(emitido, 1, 1), cenario);
+
+        SecaoDoComprovanteDto secao = dto.Formulario.Secoes.Single();
+        secao.Itens.Select(static i => i.Ordem).Should().Equal(0);
+        secao.Grupos.Select(static g => g.Ordem).Should().Equal(1);
+        emitido.IntegridadeConfere().Should().BeTrue();
+    }
+
     [Theory(DisplayName = "O comprovante mostra a resposta que o envio usou, seja qual for a guardada agora para a chamada")]
     [InlineData(true, -5, "COM_VINCULO", "Com vínculo")]
     [InlineData(false, -5, "SEM_VINCULO", "Sem vínculo")]

@@ -37,7 +37,7 @@ internal static class RespostasQueDispensaramDoCadastro
             .ThenBy(static linha => linha.Primeira.Posicao)
             .ThenBy(linha => linha.Primeira.DeQuem is null ? formularios.GetValueOrDefault(linha.Pergunta.Codigo) : 0)
             // A ordem da pergunta já segue a das seções dentro do formulário.
-            .ThenBy(static linha => linha.Pergunta.Ordem).ThenBy(static linha => linha.Pergunta.Codigo, StringComparer.Ordinal)
+            .ThenBy(static linha => linha.Pergunta.Ordem ?? 0).ThenBy(static linha => linha.Pergunta.Codigo, StringComparer.Ordinal)
             .Select(static linha => linha.Resposta),
     ];
 

@@ -143,8 +143,73 @@ public sealed class ObterInscricaoAdministrativaMontagemDosItensTests
         dto.Secoes.Single(static s => s.Codigo == "SECAO_QUE_A_VERSAO_NAO_TEM").Titulo.Should().BeNull();
     }
 
+    [Fact(DisplayName = "Pergunta, grupo e pergunta seguinte saem com a ordem do formulário, também depois do filtro de permissões")]
+    public async Task Ordem_SaiNaSecaoEPermaneceDepoisDoFiltroDePermissoes()
+    {
+        InscricaoAdministrativaDeTeste cenario = CenarioComOrdemNaSecao();
+
+        SecaoDaInscricaoDto completa = (await ConsultarDto(cenario, ComDadosPessoaisESensiveis())).Secoes.Single();
+        SecaoDaInscricaoDto filtrada = (await ConsultarDto(cenario, ComDadosPessoais())).Secoes.Single();
+
+        completa.Itens.Select(static i => i.Ordem).Should().Equal(0, 2);
+        completa.Grupos.Select(static g => g.Ordem).Should().Equal(1);
+        filtrada.Itens.Select(static i => i.Ordem).Should().Equal(2);
+        filtrada.Grupos.Select(static g => g.Ordem).Should().Equal(1);
+    }
+
+    [Fact(DisplayName = "O subitem do grupo traz a posição dele dentro do grupo")]
+    public async Task Subitem_TrazAOrdemDentroDoGrupo()
+    {
+        InscricaoAdministrativaDeTeste cenario = new InscricaoAdministrativaDeTeste(PersonasDeTeste.FernandaDrumond)
+            .Grupo(GrupoComDoisCampos(), new OcorrenciaDeGrupoInscricao("membro-1", RespostasDoGrupo()));
+
+        SecaoDaInscricaoDto secao = (await ConsultarDto(cenario, ComDadosPessoais())).Secoes.Single();
+
+        secao.Grupos.Single().Ocorrencias.Single().Itens.Select(static i => (i.DadoCodigo, i.Ordem))
+            .Should().Equal(("GRAU_PARENTESCO", 0), ("NOME_MEMBRO", 1));
+    }
+
+    [Fact(DisplayName = "O dado calculado sai sem a propriedade ordem, porque não tem posição no formulário")]
+    public async Task DadoCalculado_Serializado_NaoTemAPropriedadeOrdem()
+    {
+        InscricaoAdministrativaDeTeste cenario = new InscricaoAdministrativaDeTeste(PersonasDeTeste.FernandaDrumond)
+            .Derivado("MODALIDADE", "Modalidade de concorrência", TipoDoDado.Opcao, "PESSOAL", Texto("AC_PCD"));
+
+        InscricaoAdministrativaDto dto = await ConsultarDto(cenario, ComDadosPessoais());
+
+        ItemDeRespostaDto derivado = dto.Derivados.Should().ContainSingle().Subject;
+        derivado.Ordem.Should().BeNull();
+        using JsonDocument json = JsonDocument.Parse(JsonSerializer.Serialize(derivado, JsonSerializerOptions.Web));
+        json.RootElement.TryGetProperty("ordem", out _).Should().BeFalse("o dado calculado não tem posição no formulário");
+    }
+
+    private static InscricaoAdministrativaDeTeste CenarioComOrdemNaSecao() =>
+        new InscricaoAdministrativaDeTeste(PersonasDeTeste.FernandaDrumond)
+            .Dado("SENSIVEL_PRIMEIRA", "SENSIVEL", TipoDeCampo.Texto, Texto("primeira"), ordem: 0)
+            .Dado("PESSOAL_TERCEIRA", "PESSOAL", TipoDeCampo.Texto, Texto("terceira"), ordem: 2)
+            .Grupo(GrupoComDoisCampos(), new OcorrenciaDeGrupoInscricao("membro-1", RespostasDoGrupo()));
+
+    private static GrupoColetado GrupoComDoisCampos() =>
+        GrupoColetadoDeTeste.Agrupando("MEMBROS", 1)
+            .NaSecao("DADOS")
+            .ComRotulo("Membros")
+            .ComOcorrencias(0, null)
+            .ComCampos(
+                DadoColetadoDeTeste.Coletando("NOME_MEMBRO", 1).ComRotulo("Nome do membro").DeTexto("LIVRE").Construir(),
+                DadoColetadoDeTeste.Coletando("GRAU_PARENTESCO", 0).ComRotulo("Grau de parentesco").DeTexto("LIVRE").Construir())
+            .Construir();
+
+    private static Dictionary<string, JsonElement> RespostasDoGrupo() => new(StringComparer.Ordinal)
+    {
+        ["NOME_MEMBRO"] = Texto("Ana"),
+        ["GRAU_PARENTESCO"] = Texto("MAE"),
+    };
+
     private static DecisoesDeAcessoDeTeste ComDadosPessoais() =>
         new("diogo.souza", PermissaoSelecao.InscricoesConsultar, PermissaoSelecao.DadosPessoaisConsultar);
+
+    private static DecisoesDeAcessoDeTeste ComDadosPessoaisESensiveis() =>
+        new("diogo.souza", PermissaoSelecao.InscricoesConsultar, PermissaoSelecao.DadosPessoaisConsultar, PermissaoSelecao.DadosSensiveisConsultar);
 
     private static string? RotuloDe(ItemDeRespostaDto item) => item.Valor!.Value.GetProperty("rotulo").GetString();
 
