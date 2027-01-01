@@ -50,5 +50,5 @@ public sealed class ConferenciaDoDocumentoNaPublicacaoTests
     }
 
     private static ConferenciaDoDocumentoNaPublicacao Conferencia(CenarioDaGeracaoDoDocumento cenario) =>
-        new(new(cenario.Gravacao, new(cenario.Origem)), Substitute.For<IDocumentoAPublicarRepository>());
+        new(new(cenario.Gravacao, new(cenario.Origem, cenario.Origem)), Substitute.For<IDocumentoAPublicarRepository>());
 }

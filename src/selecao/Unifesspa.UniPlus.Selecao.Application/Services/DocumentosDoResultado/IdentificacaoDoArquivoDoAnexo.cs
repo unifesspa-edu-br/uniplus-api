@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services.DocumentosDoResultado;
 
 using Unifesspa.UniPlus.ArquivosEnviados;
+using Unifesspa.UniPlus.Selecao.Application.Services.ResultadoDaChamada;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.DocumentosDoResultado;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
@@ -27,6 +28,15 @@ public sealed record IdentificacaoDoArquivoDoAnexo
         ArgumentNullException.ThrowIfNull(arquivo);
         return DoPdf(TextosDosAnexosDoResultado.TituloDaListaDeEspera, TextosDosAnexosDoResultado.ListaDeEspera, arquivo.Numero, arquivo.Total, resultado);
     }
+
+    internal static IdentificacaoDoArquivoDoAnexo Da(ArquivoDoAnexo<LinhaDaListaDaChamada> arquivo, ResultadoNoDocumento resultado)
+    {
+        ArgumentNullException.ThrowIfNull(arquivo);
+        return DoPdf(TextosDosAnexosDoResultado.TituloDaHabilitacao, TextosDosAnexosDoResultado.TituloDaHabilitacao, arquivo.Numero, arquivo.Total, resultado);
+    }
+
+    public static IdentificacaoDoArquivoDoAnexo DaPlanilhaDaHabilitacao(ResultadoNoDocumento resultado) =>
+        Montar(TextosDosAnexosDoResultado.TituloDaHabilitacao, TextosDosAnexosDoResultado.TituloDaHabilitacao, FormatoDeDocumento.Ods, resultado);
 
     /// <summary>A planilha traz o anexo inteiro num arquivo só, sem número de parte.</summary>
     public static IdentificacaoDoArquivoDoAnexo DaPlanilhaDaClassificacao(ResultadoNoDocumento resultado) =>

@@ -45,6 +45,24 @@ internal sealed class DocumentosDoResultadoRepository(UniPlusDbContext context) 
             .FirstOrDefaultAsync(cancellationToken);
     }
 
+    public Task<DocumentoDoResultado?> ObterUltimoDaChamadaAsync(
+        Guid processoSeletivoId, Guid chamadaId, string itemDoEdital, CancellationToken cancellationToken = default) =>
+        context.DocumentosDoResultado.AsNoTracking().AsSplitQuery()
+            .Include(static documento => documento.Arquivos)
+            .Include(static documento => documento.Assinantes)
+            .Where(documento => documento.ProcessoSeletivoId == processoSeletivoId && documento.ChamadaId == chamadaId
+                && documento.ItemDoEdital == itemDoEdital)
+            .OrderByDescending(static documento => documento.PedidoEm).ThenByDescending(static documento => documento.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+
+    public Task<DocumentoDoResultado?> ObterDaChamadaAsync(
+        Guid processoSeletivoId, Guid chamadaId, string itemDoEdital, Guid id, CancellationToken cancellationToken = default) =>
+        context.DocumentosDoResultado.AsNoTracking().AsSplitQuery()
+            .Include(static documento => documento.Arquivos)
+            .Include(static documento => documento.Assinantes)
+            .SingleOrDefaultAsync(documento => documento.Id == id && documento.ProcessoSeletivoId == processoSeletivoId
+                && documento.ChamadaId == chamadaId && documento.ItemDoEdital == itemDoEdital, cancellationToken);
+
     public Task<DocumentoDoResultado?> ObterParaAlteracaoAsync(Guid id, CancellationToken cancellationToken = default) =>
         context.DocumentosDoResultado
             .FromSqlInterpolated($"SELECT * FROM selecao.documentos_do_resultado WHERE id = {id} FOR UPDATE")

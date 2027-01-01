@@ -86,7 +86,7 @@ internal sealed class CenarioDaGeracaoDoDocumento
 
     internal GeracaoDoDocumentoDoResultado Geracao()
     {
-        OrigensDoDocumento origens = new(Origem);
+        OrigensDoDocumento origens = new(Origem, Origem);
         ConferenciaDosDadosDoDocumento conferencia = new(Gravacao, origens);
         GravacaoDosArquivosDoDocumento arquivos = new(
             _arquivosAApagar, _unidadeDeTrabalho, _gerador, _geradorDePlanilha, _armazenamento, _documentosAPublicar, Relogio);

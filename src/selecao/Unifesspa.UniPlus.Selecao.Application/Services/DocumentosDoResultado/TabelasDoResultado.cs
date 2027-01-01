@@ -93,7 +93,7 @@ public static class TabelasDoResultado
             new(ColunaDoCurso, 100), cursos, ColunasDaListaDeEspera(formaDoNome));
     }
 
-    private static PlanilhaDoResultado NaPlanilha<TLinha>(
+    internal static PlanilhaDoResultado NaPlanilha<TLinha>(
         string titulo, string aba, ColunaDaPlanilha doCurso, IReadOnlyList<CursoNoAnexo<TLinha>> cursos, Coluna<TLinha>[] colunas) => new(
         titulo, aba, [doCurso, .. colunas.Select(static coluna => new ColunaDaPlanilha(coluna.Cabecalho, coluna.LarguraNaPlanilha))],
         cursos.SelectMany(curso => ComOCurso(NomeDoCurso(curso), Linhas(curso.Linhas, colunas))));
@@ -160,5 +160,5 @@ public static class TabelasDoResultado
         _ => throw new ArgumentOutOfRangeException(nameof(eliminacao), eliminacao.GetType().Name, "Explicação de eliminação desconhecida."),
     };
 
-    private sealed record Coluna<TLinha>(string Cabecalho, bool IdentificaPessoa, int LarguraNaPlanilha, Func<TLinha, string> Texto);
+    internal sealed record Coluna<TLinha>(string Cabecalho, bool IdentificaPessoa, int LarguraNaPlanilha, Func<TLinha, string> Texto);
 }

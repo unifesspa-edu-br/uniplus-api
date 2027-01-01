@@ -35551,6 +35551,21 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.resultado_da_chamada.correcao_nao_disponivel",
+      "requisitos": [
+        "UNI-REQ-0381"
+      ],
+      "oQueAconteceu": [
+        "O resultado desta chamada já foi publicado. Pedir a lista novamente não serve para corrigir o resultado publicado."
+      ],
+      "comoResolver": [
+        "Para corrigir só um erro do documento, publique de novo o item e indique o ato corrigido."
+      ],
+      "ondeAparece": [
+        "Pedido da lista do resultado preliminar de uma chamada"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.resultado_da_chamada.encaminhamento_pendente",
       "requisitos": [
         "UNI-REQ-0381"

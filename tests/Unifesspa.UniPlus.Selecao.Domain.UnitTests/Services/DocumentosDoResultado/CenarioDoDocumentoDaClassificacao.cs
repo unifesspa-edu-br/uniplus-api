@@ -181,7 +181,8 @@ internal sealed class CenarioDoDocumentoDaClassificacao
         usuario.UserId.Returns(Conta);
         usuario.NomeCompleto.Returns("Servidora Fictícia do Pedido");
         FakeTimeProvider relogio = new(Instante);
-        RegistroDoPedidoDoDocumento registro = new(new OrigensDoDocumento(Origem()), Documentos, Substitute.For<IUnitOfWork>(), relogio,
+        OrigemDoCalculoDaClassificacao origem = Origem();
+        RegistroDoPedidoDoDocumento registro = new(new OrigensDoDocumento(origem, origem), Documentos, Substitute.For<IUnitOfWork>(), relogio,
             Options.Create(new GeracaoDoDocumentoDoResultadoOptions()));
         (Result<Guid> resposta, IEnumerable<object> mensagens) = await PedirDocumentoDoResultadoCommandHandler.Handle(
             Pedido(), Conferencia(), registro, usuario, relogio, CancellationToken.None);

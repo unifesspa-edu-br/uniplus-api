@@ -10722,6 +10722,11 @@
       "titulo": "Faltam avaliações"
     },
     {
+      "codigo": "uniplus.selecao.resultado_da_chamada.correcao_nao_disponivel",
+      "status": 422,
+      "titulo": "O resultado já foi publicado"
+    },
+    {
       "codigo": "uniplus.selecao.resultado_da_chamada.encaminhamento_pendente",
       "status": 422,
       "titulo": "Há convocados sem banca"

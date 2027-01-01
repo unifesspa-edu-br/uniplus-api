@@ -12,6 +12,10 @@ internal static class RegistroDoDocumentoDoResultadoNaApplication
     internal static void AddDocumentosDoResultado(this IServiceCollection services)
     {
         services.AddScoped<ConferenciaDosAssinantesDoResultado>();
+        services.AddScoped<LeituraDaListaDaChamada>();
+        services.AddScoped<ConferenciaDaSituacaoDaLista>();
+        services.AddScoped<ConferenciaDoPedidoDaLista>();
+        services.AddScoped<OrigemDaListaDaChamada>();
         services.AddOrigemDoCalculoDaClassificacao();
         services.AddScoped<OrigensDoDocumento>();
         services.AddScoped<RegistroDoPedidoDoDocumento>();

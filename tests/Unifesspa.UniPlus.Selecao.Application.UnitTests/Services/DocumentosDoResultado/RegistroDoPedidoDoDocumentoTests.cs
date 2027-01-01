@@ -190,6 +190,6 @@ public sealed class RegistroDoPedidoDoDocumentoTests
         });
 
     private Task<(Result<Guid> Resposta, IEnumerable<object> Mensagens)> RegistrarAsync(PedidoConferido pedido) =>
-        new RegistroDoPedidoDoDocumento(new OrigensDoDocumento(_origem), _documentos, _unidade, _relogio,
+        new RegistroDoPedidoDoDocumento(new OrigensDoDocumento(_origem, _origem), _documentos, _unidade, _relogio,
             Options.Create(new GeracaoDoDocumentoDoResultadoOptions())).RegistrarAsync(pedido, _usuario, CancellationToken.None);
 }
