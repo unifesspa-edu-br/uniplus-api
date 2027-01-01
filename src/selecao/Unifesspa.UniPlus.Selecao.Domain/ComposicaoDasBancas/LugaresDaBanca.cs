@@ -47,7 +47,7 @@ public sealed class LugaresDaBanca
         _designacoes = [.. composicao.Designacoes];
         _substituicoes = [.. composicao.Substituicoes];
         _vigentes = [.. _designacoes.Where(d => d.VigenteEm(instante))];
-        _substituicoesEmCurso = [.. _substituicoes.Where(SubstituicaoNaBanca.EmCursoNoInstante(instante).Compile())];
+        _substituicoesEmCurso = [.. _substituicoes.Where(SubstituicaoNaBanca.EmCursoNoInstante(instante).Compile(preferInterpretation: true))];
         _substituicoesDaPresidenciaPeloVice = [.. SubstituicoesDaPresidenciaPeloVice(composicao)];
         _lugarPorDesignacao = IdentificarLugares(composicao.Designacoes);
         _quemExerceAPresidencia = QuemExerceAPresidencia();
