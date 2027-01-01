@@ -9338,6 +9338,8 @@
         "tags": [
           "ConvocacoesDaInscricao"
         ],
+        "summary": "Envia ou reenvia um formul\u00E1rio da convoca\u00E7\u00E3o",
+        "description": "Envia o formul\u00E1rio no prazo de envio e emite o comprovante. A resposta omitida vale como est\u00E1 guardada, e a nula \u00E9 retirada. O grupo omitido vale como est\u00E1 guardado, e o enviado substitui a lista guardada. Com os termos \u00E9 diferente: os do corpo substituem os guardados, e todos os termos aceitos precisam ir neste envio, mesmo os que j\u00E1 tinham sido aceitos no rascunho. Exige If-Match com o ETag da abertura e Idempotency-Key. Repetir a mesma chave devolve o mesmo recibo, sem emitir outro comprovante.",
         "operationId": "EnviarFormularioDaConvocacao",
         "parameters": [
           {
@@ -70753,7 +70755,8 @@
             ],
             "items": {
               "$ref": "#/components/schemas/AceiteDeTermoInput"
-            }
+            },
+            "description": "Os termos aceitos. A lista substitui a guardada: o termo que n\u00E3o vem nela deixa de estar aceito. No envio do formul\u00E1rio, ela precisa trazer todos os termos aceitos, mesmo os j\u00E1 guardados."
           }
         }
       },

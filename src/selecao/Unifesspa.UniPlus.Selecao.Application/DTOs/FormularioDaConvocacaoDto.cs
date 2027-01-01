@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Application.DTOs;
 
+using System.ComponentModel;
 using System.Text.Json;
 
 /// <summary>Um formulário de uma convocação, como a pessoa o vê para preencher.</summary>
@@ -35,8 +36,9 @@ public sealed record AvaliacaoDaConvocacaoRequest(
 /// <summary>O que a pessoa guarda de um formulário de convocação sem enviar.</summary>
 /// <param name="Respostas">As respostas alteradas; a omitida fica como está guardada, e a nula é retirada.</param>
 /// <param name="Grupos">As pessoas de cada grupo alterado; o grupo enviado substitui a lista guardada.</param>
-/// <param name="Aceites">Os termos aceitos, que substituem os guardados nesta convocação.</param>
+/// <param name="Aceites">Os termos aceitos. A lista substitui a guardada: o termo que não vem nela deixa de estar aceito. No envio do formulário, ela precisa trazer todos os termos aceitos, mesmo os já guardados.</param>
 public sealed record RascunhoDaConvocacaoRequest(
     IReadOnlyDictionary<string, JsonElement>? Respostas = null,
     IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricaoInput>>? Grupos = null,
+    [property: Description("Os termos aceitos. A lista substitui a guardada: o termo que não vem nela deixa de estar aceito. No envio do formulário, ela precisa trazer todos os termos aceitos, mesmo os já guardados.")]
     IReadOnlyList<AceiteDeTermoInput>? Aceites = null);

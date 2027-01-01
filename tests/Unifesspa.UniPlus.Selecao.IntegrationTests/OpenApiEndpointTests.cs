@@ -179,6 +179,24 @@ public sealed class OpenApiEndpointTests
             .And.Contain("o envio pode ser repetido");
     }
 
+    [Fact(DisplayName = "O envio do formulário da convocação descreve que respostas e grupos omitidos valem como estão guardados e que os termos aceitos precisam ir todos no corpo")]
+    public async Task EnvioDaConvocacao_PublicaQueOsTermosAceitosPrecisamIrTodosNoCorpo()
+    {
+        using JsonDocument spec = await LerSpecAsync();
+
+        JsonElement operacao = spec.RootElement.GetProperty("paths").GetProperty("/api/selecao/processos-seletivos/{id}/inscricao/convocacoes/{convocacaoId}/formularios/{codigo}/envio").GetProperty("post");
+        operacao.GetProperty("summary").GetString().Should().Contain("Envia ou reenvia um formulário da convocação");
+        operacao.GetProperty("description").GetString().Should()
+            .Contain("A resposta omitida vale como está guardada, e a nula é retirada")
+            .And.Contain("O grupo omitido vale como está guardado, e o enviado substitui a lista guardada")
+            .And.Contain("todos os termos aceitos precisam ir neste envio");
+
+        JsonElement campo = spec.RootElement.GetProperty("components").GetProperty("schemas").GetProperty("RascunhoDaConvocacaoRequest").GetProperty("properties").GetProperty("aceites");
+        campo.GetProperty("description").GetString().Should()
+            .Contain("A lista substitui a guardada")
+            .And.Contain("todos os termos aceitos");
+    }
+
     [Theory(DisplayName = "O painel e a conformidade legal do rascunho declaram o cabeçalho da revisão do rascunho e não declaram ETag")]
     [InlineData("/api/selecao/rascunhos-de-processos-seletivos/{id}/conformidade")]
     [InlineData("/api/selecao/rascunhos-de-processos-seletivos/{id}/conformidade-legal")]
