@@ -8,7 +8,6 @@ public sealed class AplicacaoDoResultadoTests
     [Theory]
     [InlineData((int)DesfechoDoTrabalho.Incompleto, SituacaoDaSala.Configurando, 1)]
     [InlineData((int)DesfechoDoTrabalho.FalhaDefinitiva, SituacaoDaSala.NaoCriada, 0)]
-    [InlineData((int)DesfechoDoTrabalho.IntegracaoDesligada, SituacaoDaSala.PorCriar, 0)]
     [InlineData((int)DesfechoDoTrabalho.EventoAusente, SituacaoDaSala.PorCriar, 1)]
     public void Aplicar_Desfecho_AtualizaSala(int desfecho, SituacaoDaSala esperado, int tentativas)
     {

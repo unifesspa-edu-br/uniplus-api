@@ -70,12 +70,16 @@ public sealed class RegistroDoTrabalhoNasSalasTests
     }
 
     [Fact]
-    public async Task RegistrarAsync_IntegracaoDesligada_LiberaSemAgendar()
+    public async Task RegistrarAsync_IntegracaoDesligada_MarcaNaoCriadaEAceitaTentarDeNovo()
     {
         ResultadoDaSala desligada = Incompleto with { Desfecho = DesfechoDoTrabalho.IntegracaoDesligada };
         Assert.Null(await Registrar(new(desligada, desligada, null, null)));
         Assert.Null(_sessao.Salas!.PosseId);
         Assert.Equal(0, _sessao.Salas.Entrevista.Tentativas);
+        Assert.Equal(SituacaoDaSala.NaoCriada, _sessao.Salas.Entrevista.Situacao);
+        Assert.Null(_sessao.Salas.Entrevista.ProximaTentativaEm);
+        Assert.True(_sessao.Salas.TentarDeNovo());
+        Assert.Equal(SituacaoDaSala.PorCriar, _sessao.Salas.Entrevista.Situacao);
     }
 
     [Theory]

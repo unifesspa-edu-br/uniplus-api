@@ -105,15 +105,18 @@ public sealed class AtualizacaoDasSalasTests
     }
 
     [Fact]
-    public async Task AtualizarAsync_IntegracaoDesligada_NaoAgendaNovaEntrega()
+    public async Task AtualizarAsync_IntegracaoDesligada_MarcaConvitesNaoEnviadosEAceitaTentarDeNovo()
     {
         PrepararCriacao();
         PrepararSala();
         await Atualizar();
         _google.AtualizarConvidadosAsync(default!, default!, default).ReturnsForAnyArgs(new RespostaDaAgenda(DesfechoDaAgenda.IntegracaoDesligada));
         Assert.Null(await Atualizar());
-        Assert.Equal(SituacaoDosConvites.PorEnviar, _sessao.Salas!.Entrevista.Convites);
+        Assert.Equal(SituacaoDaSala.Pronta, _sessao.Salas!.Entrevista.Situacao);
+        Assert.Equal(SituacaoDosConvites.NaoEnviados, _sessao.Salas.Entrevista.Convites);
         Assert.Equal(0, _sessao.Salas.Discussao.Tentativas);
+        Assert.True(_sessao.Salas.TentarDeNovo());
+        Assert.Equal(SituacaoDosConvites.PorEnviar, _sessao.Salas.Entrevista.Convites);
     }
 
     [Fact]
