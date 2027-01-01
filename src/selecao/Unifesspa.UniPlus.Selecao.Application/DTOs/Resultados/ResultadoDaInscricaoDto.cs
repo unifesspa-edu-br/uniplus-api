@@ -98,7 +98,10 @@ public sealed record ResultadoNoCursoDto(
 public sealed record ModalidadeDoResultadoDto(string Codigo, string Nome);
 
 /// <summary>O parecer sobre a inscrição, sem quem o deu e sem votos.</summary>
-public sealed record ParecerDoResultadoDto(MotivoDoParecerNoResultadoDto Motivo, IReadOnlyList<string> ItensDescumpridos, string? Texto);
+public sealed record ParecerDoResultadoDto(MotivoDoParecerNoResultadoDto Motivo, IReadOnlyList<string> ItensDescumpridos, string? Texto)
+{
+    public override string ToString() => nameof(ParecerDoResultadoDto);
+}
 
 /// <summary>O motivo do parecer.</summary>
 public sealed record MotivoDoParecerNoResultadoDto(string Codigo, string Nome);

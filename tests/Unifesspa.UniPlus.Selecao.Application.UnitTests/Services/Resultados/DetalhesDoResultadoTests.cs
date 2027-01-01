@@ -138,6 +138,17 @@ public sealed class DetalhesDoResultadoTests
         resultado.Parecer.Texto.Should().Be(TextoDoParecer);
     }
 
+    [Fact(DisplayName = "A representação textual do parecer não revela o texto complementar")]
+    public async Task TextoDoParecer_NaoRevelaTextoComplementar()
+    {
+        CenarioDosResultados cenario = new();
+        cenario.CalculoDiz(Preliminar(cenario), SituacaoNoCurso.Eliminada, Parecer(cenario, cenario.Versao.Id));
+
+        ResultadoDaInscricaoDto resultado = await Unico(cenario);
+
+        resultado.Parecer!.ToString().Should().NotContain(TextoDoParecer);
+    }
+
     [Fact(DisplayName = "O parecer sem texto complementar não chama o cifrador")]
     public async Task Consultar_ParecerSemTexto_TextoNulo()
     {
