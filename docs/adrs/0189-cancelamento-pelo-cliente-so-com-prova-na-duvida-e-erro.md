@@ -34,6 +34,8 @@ A [ADR-0023](0023-wire-formato-erro-rfc-9457.md) manda toda resposta 4xx ou 5xx 
 
 ### Quando é cancelamento pelo cliente
 
+<!-- Cláusula alterada pela Emenda 1 (2027-01-01), no fim deste documento: a condição 3 passa a aceitar também o corpo do pedido que não chegou inteiro. -->
+
 É cancelamento pelo cliente só quando as três condições valem juntas:
 
 1. o pedido foi abortado: o sinal de cancelamento do próprio pedido (`HttpContext.RequestAborted`) foi acionado;
@@ -117,3 +119,23 @@ A regra de que toda resposta 4xx ou 5xx leva corpo `application/problem+json` te
 - [ADR-0018](0018-opentelemetry-para-instrumentacao-do-backend.md): instrumentação e rastreamento.
 - [ADR-0003](0003-wolverine-como-backbone-cqrs.md): Wolverine, que registra a mensagem cancelada.
 - [ADR-0153](0153-projecao-por-protecao.md): a falha da gravação da auditoria de acesso responde 503.
+
+## Emenda 1 (2027-01-01) — o corpo do pedido que o cliente interrompeu
+
+**Contexto.** Quando o cliente abandona o envio, a leitura do corpo falha com `BadHttpRequestException`, e não com `OperationCanceledException`. O pedido saía como 500, com registro Error, embora nada tivesse falhado no sistema.
+
+**Decisão.** A condição 3 passa a aceitar também a `BadHttpRequestException` de status 400 que chega ao tratamento. As condições 1 e 2 continuam exigidas: o sinal do próprio pedido foi acionado e a aplicação não está em desligamento. O texto da exceção não é lido.
+
+O servidor pode lançar essa exceção antes de acionar o sinal. Por isso, quando o pedido declara o tamanho do corpo, o tratamento espera o próprio sinal, por no máximo 5 segundos. Se ele não vier, é erro. Quando o pedido não declara o tamanho, não há espera, porque o corpo malformado de um cliente conectado falha do mesmo modo: só vale o sinal já acionado.
+
+O resultado é o do cancelamento já reconhecido: 499 sem corpo, se a resposta não começou, e registro Information. O corpo acima do limite continua 413, e as demais falhas de leitura e as demais exceções não mudam.
+
+**Consequências.**
+
+- Positiva: o envio abandonado deixa de aparecer como falha do sistema no registro e na métrica.
+- Negativa: o corpo enviado em partes e interrompido pode continuar como erro, se o sinal ainda não tiver chegado.
+- Negativa: o corpo em partes malformado de um cliente que já saiu aparece como cancelado.
+
+**Confirmação.** Testes de unidade de cada condição e das duas ordens entre a exceção e o sinal. Testes com servidor real do corpo interrompido e do corpo malformado de cliente conectado, com conferência do registro e do status na métrica.
+
+**Referências.** [api#4404](https://github.com/unifesspa-edu-br/uniplus-api/issues/4404), [api#3632](https://github.com/unifesspa-edu-br/uniplus-api/issues/3632), [api#2197](https://github.com/unifesspa-edu-br/uniplus-api/issues/2197).
