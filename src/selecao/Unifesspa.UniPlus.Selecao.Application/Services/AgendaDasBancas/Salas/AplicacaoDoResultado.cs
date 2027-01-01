@@ -7,7 +7,6 @@ internal static class AplicacaoDoResultado
     internal static void Aplicar(SalaDaSessao sala, SituacaoDaSala situacaoInicial, ResultadoDaSala resultado, DateTimeOffset agora)
     {
         if (!ServeParaSituacao(sala, situacaoInicial)) return;
-        if (resultado.Desfecho == DesfechoDoTrabalho.IntegracaoDesligada) return;
         if (situacaoInicial == SituacaoDaSala.Pronta)
         {
             AplicarConvites(sala, resultado.Desfecho, agora);
