@@ -28,6 +28,7 @@ public sealed class ConsultaDosRecursosSemBancaTests
         await _cenario.ListarAsync();
         Received.InOrder(() =>
         {
+            _ = _cenario.Encaminhamento.Julgamentos.ListarParaEncaminharAsync(Arg.Any<Guid>(), Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>());
             _ = _cenario.Verificador.RegistrarParaCadaAsync(Arg.Any<DecisaoPermitida>(), ResourceTiposSelecao.Inscricao,
                 Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(primeiro.InscricaoId) && ids.Contains(segundo.InscricaoId)), true, Arg.Any<CancellationToken>());
             _ = _cenario.Encaminhamento.Julgamentos.ListarParaEncaminharAsync(Arg.Any<Guid>(), Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>());
@@ -131,6 +132,72 @@ public sealed class ConsultaDosRecursosSemBancaTests
         recurso.ToString().Should().NotContain(recurso.InscricaoId.ToString());
     }
 
+    [Fact(DisplayName = "O recurso em reexame não aparece, não conta no total e não gera registro de acesso")]
+    public async Task ListarAsync_RecursoEmReexame_NaoExibeNemRegistra()
+    {
+        RecursoQueAguardaBanca recurso = _cenario.Adicionar();
+        _cenario.EmReexame(recurso);
+        _cenario.Preparar();
+        PaginaDeRecursosSemBanca pagina = (await _cenario.ListarAsync()).Value!;
+        pagina.Itens.Should().BeEmpty();
+        pagina.Total.Should().Be(0);
+        await _cenario.Verificador.DidNotReceiveWithAnyArgs().RegistrarParaCadaAsync(default!, default!, default!, default, default);
+        SemLeituraDePessoas();
+    }
+
+    [Fact(DisplayName = "Com o recurso do meio em reexame, o limite de um dá duas páginas e total dois")]
+    public async Task ListarAsync_RecursoDoMeioEmReexame_PaginaSemEleETotalDois()
+    {
+        _cenario.Adicionar();
+        _cenario.Adicionar();
+        _cenario.Adicionar();
+        RecursoQueAguardaBanca[] ordenados = [.. _cenario.Recursos.OrderBy(static item => item.IdDaLinha)];
+        _cenario.EmReexame(ordenados[1]);
+        _cenario.Preparar();
+        PaginaDeRecursosSemBanca primeira = (await _cenario.ListarAsync(1)).Value!;
+        PaginaDeRecursosSemBanca segunda = (await _cenario.ListarAsync(1, primeira.Proximo)).Value!;
+        primeira.Itens.Select(static item => item.JulgamentoId).Should().Equal(ordenados[0].JulgamentoId);
+        segunda.Itens.Select(static item => item.JulgamentoId).Should().Equal(ordenados[2].JulgamentoId);
+        primeira.Total.Should().Be(2);
+        segunda.Total.Should().Be(2);
+        segunda.Proximo.Should().BeNull();
+    }
+
+    [Fact(DisplayName = "Antes do fim do prazo, o recurso com documento por concluir continua na lista")]
+    public async Task ListarAsync_AntesDoFimDoPrazoComDocumentoPorConcluir_Exibe()
+    {
+        RecursoQueAguardaBanca recurso = _cenario.Adicionar();
+        _cenario.EmReexame(recurso);
+        _cenario.AntesDoFimDoPrazo(recurso);
+        _cenario.Preparar();
+        PaginaDeRecursosSemBanca pagina = (await _cenario.ListarAsync()).Value!;
+        pagina.Itens.Select(static item => item.JulgamentoId).Should().Equal(recurso.JulgamentoId);
+        pagina.Total.Should().Be(1);
+    }
+
+    [Fact(DisplayName = "Concluído o reexame, o recurso volta à lista")]
+    public async Task ListarAsync_ReexameConcluido_Exibe()
+    {
+        RecursoQueAguardaBanca recurso = _cenario.Adicionar();
+        _cenario.EmReexame(recurso, 0);
+        _cenario.Preparar();
+        PaginaDeRecursosSemBanca pagina = (await _cenario.ListarAsync()).Value!;
+        pagina.Itens.Select(static item => item.JulgamentoId).Should().Equal(recurso.JulgamentoId);
+        pagina.Total.Should().Be(1);
+    }
+
+    [Fact(DisplayName = "Com todos os recursos em reexame, a lista vem vazia sem ler dados de pessoas")]
+    public async Task ListarAsync_TodosEmReexame_DevolveListaVaziaSemLerPessoas()
+    {
+        _cenario.EmReexame(_cenario.Adicionar());
+        _cenario.EmReexame(_cenario.Adicionar());
+        _cenario.Preparar();
+        PaginaDeRecursosSemBanca pagina = (await _cenario.ListarAsync()).Value!;
+        pagina.Itens.Should().BeEmpty();
+        pagina.Total.Should().Be(0);
+        SemLeituraDePessoas();
+    }
+
     private void SemLeituraDePessoas()
     {
         _cenario.Numeros.ReceivedCalls().Should().BeEmpty();
@@ -150,7 +217,7 @@ public sealed class ConsultaDosRecursosSemBancaTests
     {
         IJulgamentosDeRecurso julgamentos = Substitute.For<IJulgamentosDeRecurso>();
         julgamentos.ListarQueAguardamBancaAsync(default, default!, default).ReturnsForAnyArgs(Array.Empty<RecursoQueAguardaBanca>());
-        ConsultaDosRecursosSemBanca consulta = new(julgamentos, new PaginadorEmMemoria(), null!, null!, null!);
+        ConsultaDosRecursosSemBanca consulta = new(julgamentos, new PaginadorEmMemoria(), null!, null!, null!, null!, null!);
         ListarRecursosSemBancaQuery query = new(new(Guid.NewGuid(), Guid.NewGuid(), []),
             new(null, null, 10, PaginationDirection.Next), incluirTotal);
         Result<PaginaDeRecursosSemBanca> resultado = await consulta.ListarAsync(query, CancellationToken.None);
