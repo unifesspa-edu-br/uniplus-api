@@ -23,7 +23,8 @@ public static class ConferenciaDaRepeticaoPorGrupo
         ArgumentNullException.ThrowIfNull(repeticoes);
 
         return [.. repeticoes.SelectMany(repeticao => CausasDaRepeticao(conhecimento, repeticao)
-            .Select(causa => new FieldError($"{repeticao.Caminho}.{CampoDaRepeticao}", causa)))];
+            // a regra que a leitura retirou entra com caminho de ponteiro; a aceita, com o caminho do pedido.
+            .Select(causa => new FieldError($"{repeticao.Caminho}{(repeticao.Caminho[0] == '/' ? "/" : ".")}{CampoDaRepeticao}", causa)))];
     }
 
     /// <summary>Se alguma repetição cita grupo que o documento enviou e a leitura não adotou: o item do painel não pode aparecer cumprido.</summary>

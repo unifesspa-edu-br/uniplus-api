@@ -13,6 +13,8 @@ using Unifesspa.UniPlus.Regras.Errors;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos.Retificacao;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
+using Unifesspa.UniPlus.Selecao.Domain.Services;
 
 /// <summary>
 /// A análise da retificação e o envio devolvem a recusa do grupo de repetição enviado com erro e a do formulário recusado, sem
@@ -69,7 +71,60 @@ public sealed class RecusasDaAnaliseComGrupoDeRepeticaoTests
     }
 
     private static JsonObject DocumentoComDefeitoDoFormulario(CenarioDasExigenciasNaRetificacao cenario, FotoERgReunidosDeTeste.DefeitoDoFormulario defeito) =>
-        FotoERgReunidosDeTeste.Montar(cenario.Documento, repete: true, fotoComFaseInexistente: false, rgComCondicao: false, defeito: defeito, fotoNoFormularioDaFamilia: true);
+        FotoERgReunidosDeTeste.Montar(cenario.Documento, repete: true, rgComCondicao: false, defeito: defeito,
+            situacaoDaFoto: FotoERgReunidosDeTeste.SituacaoDaFoto.ValidaNoFormularioDaFamilia);
+
+    [Fact(DisplayName = "A análise devolve a recusa do grupo inexistente junto com a da fase da foto")]
+    public async Task Analisar_GrupoInexistenteEFotoComFaseInexistente_DevolveAsDuas()
+    {
+        CenarioDasExigenciasNaRetificacao cenario = CenarioComDadoDeMembro();
+        JsonObject enviado = FotoERgReunidosDeTeste.Montar(cenario.Documento, repete: true, grupo: "GRUPO_QUE_NAO_EXISTE", rgComCondicao: false);
+
+        Result<AnaliseDaRetificacaoDto> resultado = await cenario.ResultadoDaAnaliseAsync(enviado);
+
+        resultado.Value!.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(
+            (FotoERgReunidosDeTeste.FaseDaFoto, DocumentoDaConfiguracaoErrorCodes.ChaveInexistente),
+            ("/documentosExigidos/regrasDeComprovacao/0/grupoDoFormularioParaRepeticao", ValidadorRepeticaoPorGrupo.GrupoInexistente));
+    }
+
+    [Fact(DisplayName = "O envio da retificação devolve a recusa do grupo inexistente junto com a da fase da foto")]
+    public async Task Retificar_GrupoInexistenteEFotoComFaseInexistente_DevolveAsDuas()
+    {
+        CenarioDasExigenciasNaRetificacao cenario = CenarioComDadoDeMembro();
+        JsonObject enviado = FotoERgReunidosDeTeste.Montar(cenario.Documento, repete: true, grupo: "GRUPO_QUE_NAO_EXISTE", rgComCondicao: false);
+
+        Result resultado = await cenario.RetificarAsync(enviado);
+
+        resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(
+            (FotoERgReunidosDeTeste.FaseDaFoto, DocumentoDaConfiguracaoErrorCodes.ChaveInexistente),
+            ("/documentosExigidos/regrasDeComprovacao/0/grupoDoFormularioParaRepeticao", ValidadorRepeticaoPorGrupo.GrupoInexistente));
+    }
+
+    [Fact(DisplayName = "A análise devolve a recusa do grupo inexistente junto com a da fase da foto, com documento só da foto")]
+    public async Task Analisar_SoAFotoEGrupoInexistente_DevolveAsDuas()
+    {
+        CenarioDasExigenciasNaRetificacao cenario = CenarioComDadoDeMembro();
+        JsonObject enviado = FotoERgReunidosDeTeste.Montar(cenario.Documento, repete: true, grupo: "GRUPO_QUE_NAO_EXISTE", somenteFoto: true);
+
+        Result<AnaliseDaRetificacaoDto> resultado = await cenario.ResultadoDaAnaliseAsync(enviado);
+
+        resultado.Value!.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(
+            (FotoERgReunidosDeTeste.FaseDaFoto, DocumentoDaConfiguracaoErrorCodes.ChaveInexistente),
+            ("/documentosExigidos/regrasDeComprovacao/0/grupoDoFormularioParaRepeticao", ValidadorRepeticaoPorGrupo.GrupoInexistente));
+    }
+
+    [Fact(DisplayName = "O envio da retificação devolve a recusa do grupo inexistente junto com a da fase da foto, com documento só da foto")]
+    public async Task Retificar_SoAFotoEGrupoInexistente_DevolveAsDuas()
+    {
+        CenarioDasExigenciasNaRetificacao cenario = CenarioComDadoDeMembro();
+        JsonObject enviado = FotoERgReunidosDeTeste.Montar(cenario.Documento, repete: true, grupo: "GRUPO_QUE_NAO_EXISTE", somenteFoto: true);
+
+        Result resultado = await cenario.RetificarAsync(enviado);
+
+        resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(
+            (FotoERgReunidosDeTeste.FaseDaFoto, DocumentoDaConfiguracaoErrorCodes.ChaveInexistente),
+            ("/documentosExigidos/regrasDeComprovacao/0/grupoDoFormularioParaRepeticao", ValidadorRepeticaoPorGrupo.GrupoInexistente));
+    }
 
     private static int PosicaoDoFormularioAcrescentado(JsonObject enviado) => enviado["formularios"]!.AsArray().Count - 1;
 

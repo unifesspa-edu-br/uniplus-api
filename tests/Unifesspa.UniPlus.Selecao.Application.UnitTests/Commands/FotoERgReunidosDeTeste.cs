@@ -11,9 +11,10 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
-/// O documento em que uma só regra reúne «Foto» e «RG». Por padrão a fase da «Foto» não existe e o «RG» é pedido conforme um dado do
-/// membro do grupo; os parâmetros trocam isso e põem no formulário um defeito, para os testes da recusa do grupo de repetição.
-/// Serve à análise da retificação e ao rascunho de processo novo.
+/// O documento em que uma regra reúne «Foto» e «RG», ou em que o documento e a regra têm só «Foto». Por padrão a fase da «Foto» não
+/// existe e o «RG» é pedido conforme um dado do membro do grupo; os parâmetros trocam a situação da foto, põem no formulário um
+/// defeito e trocam o grupo que a regra declara, para os testes da recusa do grupo de repetição. Serve à análise da retificação e
+/// ao rascunho de processo novo.
 /// </summary>
 internal static class FotoERgReunidosDeTeste
 {
@@ -30,6 +31,12 @@ internal static class FotoERgReunidosDeTeste
         FaseForaDoCronograma,
     }
 
+    public enum SituacaoDaFoto
+    {
+        FaseInexistente,
+        ValidaNoFormularioDaFamilia,
+    }
+
     public static DadoCandidatoView DadoDeMembro() =>
         DadoCitadoDeTeste.DadoDoCatalogo(TipoDoDado.SimOuNao, "PESSOAL") with
         {
@@ -42,11 +49,11 @@ internal static class FotoERgReunidosDeTeste
         };
 
     public static JsonObject Montar(JsonObject publicado, bool repete, string grupo = Grupo,
-        bool fotoComFaseInexistente = true, bool rgComCondicao = true, DefeitoDoFormulario defeito = DefeitoDoFormulario.Nenhum,
-        bool fotoNoFormularioDaFamilia = false)
+        SituacaoDaFoto situacaoDaFoto = SituacaoDaFoto.FaseInexistente, bool rgComCondicao = true, DefeitoDoFormulario defeito = DefeitoDoFormulario.Nenhum,
+        bool somenteFoto = false)
     {
         JsonObject enviado = (JsonObject)publicado.DeepClone();
-        IncluirFormularioComGrupo(enviado, grupo, defeito);
+        IncluirFormularioComGrupo(enviado, defeito);
 
         JsonArray exigencias = enviado["documentosExigidos"]!["exigencias"]!.AsArray();
         JsonArray regras = enviado["documentosExigidos"]!["regrasDeComprovacao"]!.AsArray();
@@ -54,46 +61,53 @@ internal static class FotoERgReunidosDeTeste
         JsonObject foto = (JsonObject)exigencias[0]!.DeepClone();
         JsonObject rg = (JsonObject)exigencias[0]!.DeepClone();
         foto["chave"] = "foto";
-        if (fotoComFaseInexistente)
+        if (situacaoDaFoto == SituacaoDaFoto.FaseInexistente)
         {
             foto["faseChave"] = "fase_inexistente";
         }
 
-        if (fotoNoFormularioDaFamilia)
+        if (situacaoDaFoto == SituacaoDaFoto.ValidaNoFormularioDaFamilia)
         {
             foto["formularioCodigo"] = FormularioDaFamilia;
         }
 
-        (rg["chave"], rg["aplicabilidade"]) = ("rg", rgComCondicao ? "CONDICIONAL" : "GERAL");
-        rg["formularioCodigo"] = FormularioDaFamilia;
-        if (rgComCondicao)
-        {
-            rg["condicoes"] = JsonNode.Parse($$"""[[{"codigoDoDado":"{{Membro}}","operador":"IGUAL","valor":true}]]""");
-        }
-
         exigencias.Clear();
         exigencias.Add(foto);
-        exigencias.Add(rg);
+        if (!somenteFoto)
+        {
+            (rg["chave"], rg["aplicabilidade"]) = ("rg", rgComCondicao ? "CONDICIONAL" : "GERAL");
+            rg["formularioCodigo"] = FormularioDaFamilia;
+            if (rgComCondicao)
+            {
+                rg["condicoes"] = JsonNode.Parse($$"""[[{"codigoDoDado":"{{Membro}}","operador":"IGUAL","valor":true}]]""");
+            }
 
+            exigencias.Add(rg);
+        }
+
+        string itensDaRegra = somenteFoto
+            ? """[{"forma":"DOCUMENTO","exigenciaChave":"foto"}]"""
+            : """[{"forma":"DOCUMENTO","exigenciaChave":"foto"},{"forma":"DOCUMENTO","exigenciaChave":"rg"}]""";
         regras.Clear();
         regras.Add(repete
             ? JsonNode.Parse($$"""
-                {"forma":"TODOS_OS_ITENS","grupoDoFormularioParaRepeticao":"{{grupo}}","itens":[{"forma":"DOCUMENTO","exigenciaChave":"foto"},{"forma":"DOCUMENTO","exigenciaChave":"rg"}]}
+                {"forma":"TODOS_OS_ITENS","grupoDoFormularioParaRepeticao":"{{grupo}}","itens":{{itensDaRegra}}}
                 """)
-            : JsonNode.Parse("""
-                {"forma":"TODOS_OS_ITENS","itens":[{"forma":"DOCUMENTO","exigenciaChave":"foto"},{"forma":"DOCUMENTO","exigenciaChave":"rg"}]}
+            : JsonNode.Parse($$"""
+                {"forma":"TODOS_OS_ITENS","itens":{{itensDaRegra}}}
                 """));
         return enviado;
     }
 
-    private static void IncluirFormularioComGrupo(JsonObject enviado, string codigoDoGrupo, DefeitoDoFormulario defeito)
+    // O formulário leva sempre o grupo padrão, para a regra poder declarar outro grupo — o que não existe no processo.
+    private static void IncluirFormularioComGrupo(JsonObject enviado, DefeitoDoFormulario defeito)
     {
         JsonObject obrigatoriedadeSempre = new() { ["tipo"] = "SEMPRE" };
         JsonObject subitem = new() { ["codigoDoDado"] = Membro, ["ordem"] = 0, ["rotulo"] = "Nome", ["obrigatoriedade"] = obrigatoriedadeSempre };
         (int minimo, int maximo) = defeito == DefeitoDoFormulario.MinimoAcimaDoMaximo ? (3, 2) : (0, 5);
         JsonObject grupo = new()
         {
-            ["codigo"] = codigoDoGrupo,
+            ["codigo"] = Grupo,
             ["paginaCodigo"] = "DADOS",
             ["ordem"] = 0,
             ["rotulo"] = "Pessoas da família",
