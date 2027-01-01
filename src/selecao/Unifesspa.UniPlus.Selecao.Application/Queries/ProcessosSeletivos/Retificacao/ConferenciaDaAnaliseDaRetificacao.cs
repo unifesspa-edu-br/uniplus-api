@@ -76,11 +76,11 @@ public sealed class ConferenciaDaAnaliseDaRetificacao(
         PeriodoDeInscricaoConferido periodo = ResolucaoDoPeriodoDeInscricao.Resolver(processo, query.PeriodoInscricaoInicio, query.PeriodoInscricaoFim);
         ReferenciasDaOperacao referencias = ReferenciasDaOperacao.DaAnalise(instante, tipo, linhagem, periodo.Periodo);
         Result<ConferenciaDaConfiguracao> resultado = await conferencia.ConferirODocumentoAsync(processo, referencias, aplicada.Value!, null, null, ct).ConfigureAwait(false);
-        return Responder(resultado, origem.Documento.Alteracoes.PartesAlteradas(), periodo, processo, aplicada.Value!, referencia);
+        return Responder(resultado, origem.Documento.Alteracoes.PartesAlteradas(), periodo.Recusas, processo, aplicada.Value!, referencia);
     }
 
     private static Result<AnaliseDaRetificacaoDto> Responder(Result<ConferenciaDaConfiguracao> resultado,
-        IReadOnlyList<ParteAlterada> partes, PeriodoDeInscricaoConferido periodo, ProcessoSeletivo processo, OrigemDoCongelamento origem,
+        IReadOnlyList<ParteAlterada> partes, IReadOnlyList<FieldError> doPedido, ProcessoSeletivo processo, OrigemDoCongelamento origem,
         IReadOnlyList<FieldError> referencia)
     {
         if (resultado.IsFailure)
@@ -89,7 +89,7 @@ public sealed class ConferenciaDaAnaliseDaRetificacao(
         }
         ConferenciaDaConfiguracao conferida = resultado.Value!;
         IReadOnlyList<FieldError> causas = ConferenciaDaConfiguracaoAoCongelar.NaOrdemDaResposta(
-            conferida.AntesDoPedido, periodo.Recusas, conferida.DosDados, conferida.Operacao.Condicoes,
+            conferida.AntesDoPedido, doPedido, conferida.DosDados, conferida.Operacao.Condicoes,
             origem.DeclaracaoConferida(processo), origem);
         return Result<AnaliseDaRetificacaoDto>.Success(new AnaliseDaRetificacaoDto(partes, [.. referencia, .. causas.Select(Orientar)])
         {

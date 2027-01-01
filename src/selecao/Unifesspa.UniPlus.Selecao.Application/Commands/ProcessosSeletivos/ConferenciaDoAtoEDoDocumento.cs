@@ -135,7 +135,7 @@ public sealed class ConferenciaDoAtoEDoDocumento(
 
     // Os anexos não dependem do documento do edital nem do tipo do ato: com qualquer outra recusa, a deles sai junto. Sem recusa, a
     // conferência dos anexos acontece depois, na conferência da configuração, que monta o edital com eles.
-    private async Task<IReadOnlyList<FieldError>> ConferirOsAnexosAsync(
+    internal async Task<IReadOnlyList<FieldError>> ConferirOsAnexosAsync(
         Guid processoId, EditalDeclarado edital, IReadOnlyList<AnexoDoEdital> vigentes, CancellationToken cancellationToken)
     {
         AnexosConferidos conferidos = await anexos
