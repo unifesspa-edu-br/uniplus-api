@@ -61,12 +61,12 @@ public static class ConferenciaDaExigenciaDeEnvio
 
     private static DomainError? PublicoNaoAlcancado(VinculoDeEnvio vinculo)
     {
-        if (vinculo.Origem is not { } origem || vinculo.CobrancaDaIndicada is not { } cobranca)
+        if (vinculo.Origem is not { } origem)
         {
             return null;
         }
 
-        string[] faltas = [.. FaltasDoPublico(origem, cobranca)];
+        string[] faltas = [.. FaltasDoPublico(origem, vinculo.CobrancaDaIndicada)];
         return faltas.Length == 0
             ? null
             : new(DocumentoExigidoErrorCodes.ExigenciaDeEnvioNaoAlcancaOPublico,
@@ -74,19 +74,19 @@ public static class ConferenciaDaExigenciaDeEnvio
                 + $"{string.Join(", ", faltas)}. Ajuste '{vinculo.ChaveIndicada}' ou retire a indicação.");
     }
 
-    private static IEnumerable<string> FaltasDoPublico(DocumentoExigido origem, CobrancaDaExigencia cobranca)
+    private static IEnumerable<string> FaltasDoPublico(DocumentoExigido origem, CobrancaDaExigencia? cobranca)
     {
         if (origem.Aplicabilidade != Aplicabilidade.Geral)
         {
             yield return "ela não é geral";
         }
 
-        if (cobranca.EmGrupoDeQuantidadeMinima)
+        if (cobranca is { EmGrupoDeQuantidadeMinima: true })
         {
             yield return "ela está em grupo de quantidade mínima";
         }
 
-        if (cobranca.Repete)
+        if (cobranca is { Repete: true })
         {
             yield return "ela se repete por grupo do formulário";
         }

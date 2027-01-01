@@ -110,7 +110,8 @@ public static class RegrasDasExigencias
 
     /// <summary>
     /// O código do grupo repetível pelo qual a regra de documento se repete; nulo quando a exigência não repete.
-    /// O gatilho dela cita, além dos dados do candidato, os campos desse grupo.
+    /// O gatilho dela cita, além dos dados do candidato, os campos desse grupo. Quando a leitura cortou a regra do
+    /// documento por recusar outro da mesma regra, o grupo vem do que as regras enviadas declaram, que a origem guarda.
     /// </summary>
     public static string? GrupoDaRepeticao(ConfiguracaoDeclarada configuracao, Guid documentoExigidoId)
     {
@@ -122,7 +123,16 @@ public static class RegrasDasExigencias
             regra = configuracao.Exigencias.RegrasDeComprovacao.FirstOrDefault(n => n.Id == paiId);
         }
 
-        return regra?.GrupoDoFormularioParaRepeticao;
+        return regra?.GrupoDoFormularioParaRepeticao
+            ?? (regra is null ? GrupoEnviadoDaRepeticao(configuracao, documentoExigidoId) : null);
+    }
+
+    // Sem regra adotada citando o documento, o grupo é o que as regras enviadas declaram para a chave: nulo quando
+    // nenhuma regra a cita ou quando a cadeia declarada não tem grupo.
+    private static string? GrupoEnviadoDaRepeticao(ConfiguracaoDeclarada configuracao, Guid documentoExigidoId)
+    {
+        string? chave = configuracao.Exigencias.DocumentosExigidos.FirstOrDefault(n => n.Id == documentoExigidoId)?.Chave.Valor;
+        return chave is null ? null : configuracao.Origem.GrupoDeRepeticaoDaChaveEnviada(chave);
     }
 
     /// <summary>Os dados dos campos do grupo repetível de código dado; vazio quando o processo não o tem.</summary>

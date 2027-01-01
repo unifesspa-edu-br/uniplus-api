@@ -23,20 +23,20 @@ internal static class ConferenciaDosDadosAoCongelar
     /// O metadado congelado ou as recusas do metadado, dos gatilhos, dos grupos, do desempate e da elegibilidade, nessa ordem.
     /// </returns>
     internal static Result<IReadOnlyDictionary<string, MetadadoDadoCongelado>?> Conferir(
-        ProcessoSeletivo processo, IReadOnlyDictionary<string, DadoCandidatoView> catalogoPorCodigo, CadastrosDaConfiguracao cadastros, IReadOnlySet<string> excluidos)
+        ProcessoSeletivo processo, ConfiguracaoDeclarada declaracao, IReadOnlyDictionary<string, DadoCandidatoView> catalogoPorCodigo, CadastrosDaConfiguracao cadastros, IReadOnlySet<string> excluidos)
     {
         Result<IReadOnlyDictionary<string, MetadadoDadoCongelado>?> metadados =
             ResolvedorMetadadosDadosCongelados.Resolver(processo, catalogoPorCodigo, excluidos);
         HashSet<string> semConferir = [.. excluidos, .. ResolvedorMetadadosDadosCongelados.Ausentes(processo, catalogoPorCodigo)];
-        IReadOnlyList<FieldError> causas = [.. metadados.Errors, .. CausasDosDados(processo, catalogoPorCodigo, cadastros, semConferir)];
+        IReadOnlyList<FieldError> causas = [.. metadados.Errors, .. CausasDosDados(processo, declaracao, catalogoPorCodigo, cadastros, semConferir)];
 
         return causas.Count == 0 ? metadados : Result<IReadOnlyDictionary<string, MetadadoDadoCongelado>?>.ValidationFailure(causas);
     }
 
     private static IReadOnlyList<FieldError> CausasDosDados(
-        ProcessoSeletivo processo, IReadOnlyDictionary<string, DadoCandidatoView> catalogoPorCodigo, CadastrosDaConfiguracao cadastros, HashSet<string> semConferir) =>
+        ProcessoSeletivo processo, ConfiguracaoDeclarada declaracao, IReadOnlyDictionary<string, DadoCandidatoView> catalogoPorCodigo, CadastrosDaConfiguracao cadastros, HashSet<string> semConferir) =>
         [
-            .. ConferenciaDosDadosDosGatilhos.Conferir(processo, catalogoPorCodigo, cadastros, semConferir),
+            .. ConferenciaDosDadosDosGatilhos.Conferir(declaracao, catalogoPorCodigo, cadastros, semConferir),
             .. Desempate(processo, catalogoPorCodigo),
             .. Elegibilidade(processo, catalogoPorCodigo, semConferir),
         ];

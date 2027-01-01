@@ -67,7 +67,7 @@ public sealed class ConferenciaDaOperacaoAoCongelar(
             return new OperacaoConferida(null, null, condicoesConferidas, causasDoPedido);
         }
         DocumentoConferido documento = await documentos.ConferirODocumentoAsync(processo, referencias, origem, lidos, cancellationToken).ConfigureAwait(false);
-        DadosConferidos dados = ConferenciaDosDadosDaVersao.Conferir(processo, lidos);
+        DadosConferidos dados = ConferenciaDosDadosDaVersao.Conferir(processo, origem.DeclaracaoConferida(processo), lidos);
         condicoesConferidas = await ConferirAsCondicoesAsync(processo, referencias.Instante, origem, cancellationToken).ConfigureAwait(false);
         DocumentosConferidos reunidos = new(pedido?.Dados, documento.Conformidade, documento.TiposDeAto, documento.Causas);
         return new OperacaoConferida(reunidos, dados, condicoesConferidas, causasDoPedido);

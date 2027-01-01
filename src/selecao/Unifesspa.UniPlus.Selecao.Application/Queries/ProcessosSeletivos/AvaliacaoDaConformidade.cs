@@ -153,16 +153,16 @@ public sealed class AvaliacaoDaConformidade(
         return ChecklistDeConformidade
             .AvaliarConformidade(declaracao, conferidos)
             .Select(static item => new ItemConformidadeDto(item.Codigo, item.Dimensao, item.Mensagem, item.Ok))
-            .Append(ItemDosGatilhos(processo, catalogo, conferidos));
+            .Append(ItemDosGatilhos(declaracao, catalogo, conferidos));
     }
 
     // Fica na aplicação porque a conferência pede o catálogo vivo inteiro, que o checklist do domínio não recebe.
-    private static ItemConformidadeDto ItemDosGatilhos(ProcessoSeletivo processo, CatalogoVivo catalogo, CadastrosDaConfiguracao conferidos) =>
+    private static ItemConformidadeDto ItemDosGatilhos(ConfiguracaoDeclarada declaracao, CatalogoVivo catalogo, CadastrosDaConfiguracao conferidos) =>
         new(
             CodigoDoItemDosGatilhos,
             DimensaoConformidade.ExigenciasDocumentais,
             "Exigência documental: a condição de aplicação cita só dados conhecidos no formulário que entrega a exigência",
-            Ok: ConferenciaDosDadosDosGatilhos.Conferir(processo, catalogo.PorCodigo, conferidos, new HashSet<string>(StringComparer.Ordinal)).Count == 0);
+            Ok: ConferenciaDosDadosDosGatilhos.Conferir(declaracao, catalogo.PorCodigo, conferidos, new HashSet<string>(StringComparer.Ordinal)).Count == 0);
 
     private CadastrosDaConfiguracao CadastrosConferidos(
         ProcessoSeletivo processo, LeiturasDoPainel leituras, CatalogoVivo catalogo, VersaoPublicadaNoPainel publicada, DeclaracoesMantidasAusentes ausentes)

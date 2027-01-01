@@ -28,12 +28,12 @@ internal sealed record DadosConferidos(
 
 public static class ConferenciaDosDadosDaVersao
 {
-    internal static DadosConferidos Conferir(ProcessoSeletivo processo, LeiturasDoCongelamento lidos)
+    internal static DadosConferidos Conferir(ProcessoSeletivo processo, ConfiguracaoDeclarada declaracao, LeiturasDoCongelamento lidos)
     {
         IReadOnlyList<ItemNoDocumento> naoColetaveis = ConferenciaDeColetabilidadeDeDados.NaoColetaveis(processo, lidos.Catalogo.PorCodigo);
         HashSet<string> excluidos = [.. naoColetaveis.Select(static n => n.Item.DadoCodigo)];
         Resolucao resolucao = new(
-            ConferenciaDosDadosAoCongelar.Conferir(processo, lidos.Catalogo.PorCodigo, lidos.Cadastros, excluidos),
+            ConferenciaDosDadosAoCongelar.Conferir(processo, declaracao, lidos.Catalogo.PorCodigo, lidos.Cadastros, excluidos),
             ResolvedorValoresSelecionaveisCongelados.Resolver(processo, lidos.Catalogo.PorCodigo, excluidos),
             excluidos);
 

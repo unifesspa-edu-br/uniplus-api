@@ -131,7 +131,7 @@ public sealed class PublicacaoComDadosRecusadosTests
         Dictionary<string, DadoCandidatoView> catalogo = CatalogoDoConjuntoBasico.Com([DadoDoCatalogo(TipoDoDado.SimOuNao, "PESSOAL"),
             DadoDoCatalogo(TipoDoDado.SimOuNao, "PESSOAL") with { Codigo = "PROFESSOR_RURAL" }])
             .ToDictionary(static dado => dado.Codigo, StringComparer.Ordinal);
-        return ConferenciaDosDadosAoCongelar.Conferir(processo, catalogo, CadastrosDeTeste.Para(processo), NenhumDado);
+        return ConferenciaDosDadosAoCongelar.Conferir(processo, processo.Declaracao(), catalogo, CadastrosDeTeste.Para(processo), NenhumDado);
     }
 
     private static CriterioDesempate Criterio() => CriterioDesempate.Criar(

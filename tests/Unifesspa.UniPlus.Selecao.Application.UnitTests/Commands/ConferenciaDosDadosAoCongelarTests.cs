@@ -57,6 +57,7 @@ public sealed class ConferenciaDosDadosAoCongelarTests
     private static Result<IReadOnlyDictionary<string, MetadadoDadoCongelado>?> Conferir(ProcessoSeletivo processo) =>
         ConferenciaDosDadosAoCongelar.Conferir(
             processo,
+            processo.Declaracao(),
             DadosDoCatalogo.ToDictionary(static dado => dado.Codigo, StringComparer.Ordinal),
             CadastrosDeTeste.Para(processo).ComCatalogoDosDados(CatalogoDosDadosCitadosDoVivo.De(DadosDoCatalogo)), NenhumDado);
 

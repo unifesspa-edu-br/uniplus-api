@@ -104,7 +104,7 @@ public sealed class ConferenciaDoDadoDoDesempateTests
         ProcessoSeletivo processo = ProcessoComCriterios(CriterioSobre(1, DadoNaoColetado));
 
         Result<IReadOnlyDictionary<string, MetadadoDadoCongelado>?> resultado = ConferenciaDosDadosAoCongelar.Conferir(
-            processo, Catalogo(DadoDoCatalogo(OrigemDado.Declarado, "CAMPO_FORMULARIO:PROFESSOR_RURAL")), CadastrosDeTeste.Para(processo), NenhumDado);
+            processo, processo.Declaracao(), Catalogo(DadoDoCatalogo(OrigemDado.Declarado, "CAMPO_FORMULARIO:PROFESSOR_RURAL")), CadastrosDeTeste.Para(processo), NenhumDado);
 
         resultado.Errors.Should().ContainSingle().Which.Field.Should().Be("classificacao.criterios[0].parametros.dado");
     }
@@ -114,7 +114,7 @@ public sealed class ConferenciaDoDadoDoDesempateTests
     {
         ProcessoSeletivo processo = ProcessoComCriterios(CriterioSobre(1, "COR_RACA"));
 
-        ConferenciaDosDadosAoCongelar.Conferir(processo, Catalogo(), CadastrosDeTeste.Para(processo), NenhumDado).IsSuccess.Should().BeTrue();
+        ConferenciaDosDadosAoCongelar.Conferir(processo, processo.Declaracao(), Catalogo(), CadastrosDeTeste.Para(processo), NenhumDado).IsSuccess.Should().BeTrue();
     }
 
     private static ProcessoSeletivo ProcessoComCriterios(params CriterioDesempate[] criterios)
