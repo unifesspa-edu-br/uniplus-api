@@ -209,6 +209,24 @@ public sealed class AvaliadorDaComprovacaoConsequenciasAdiadasTests
         VerificarOcorrencias(resultado, bloqueado);
     }
 
+    [Fact(DisplayName = "Com a espera só de uma pessoa, a consequência vale só para a outra")]
+    public void RepeticaoPorMembro_EsperaDeUmaPessoa_ConsequenciaSoParaAOutra()
+    {
+        DocumentoExigido bloqueado = DocumentoGeral("ELIMINA_DO_PROCESSO");
+        RegraDeComprovacao regraRepetida = RegraDeComprovacao.CriarRegraDeDocumento(bloqueado, 0, grupoDoFormularioParaRepeticao: "FAMILIA").Value!;
+        Dictionary<string, IReadOnlyList<OcorrenciaDoGrupo>> membros = MembrosDaFamilia();
+
+        ResultadoDaComprovacao resultado = AvaliadorDaComprovacao.Resolver(
+            Regras(regraRepetida), new Dictionary<string, DadoResolvido>(StringComparer.Ordinal), SemApresentacoes, membros,
+            ExigenciasQueAguardamDados.De([(bloqueado.Id, "m1")])).Value!;
+
+        resultado.SituacoesDeExigenciaPorOcorrencia.Single(s => s.DocumentoExigidoId == bloqueado.Id && s.OcorrenciaId == "m1").Situacao
+            .Should().Be(StatusResolucaoExigencia.AguardandoDados);
+        resultado.SituacoesDeExigenciaPorOcorrencia.Single(s => s.DocumentoExigidoId == bloqueado.Id && s.OcorrenciaId == "m2").Situacao
+            .Should().Be(StatusResolucaoExigencia.PendenteDeComprovacao);
+        resultado.ConsequenciasVigentes.Should().ContainSingle(c => c.Consequencia == "ELIMINA_DO_PROCESSO" && c.OcorrenciaId == "m2");
+    }
+
     [Fact(DisplayName = "Sem regras aguardando dados, a avaliação aplica as consequências previstas")]
     public void SemBloqueio_ComportamentoInalterado()
     {
