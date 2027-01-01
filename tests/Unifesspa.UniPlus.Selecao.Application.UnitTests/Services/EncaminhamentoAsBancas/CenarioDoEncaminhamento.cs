@@ -120,7 +120,8 @@ internal sealed class CenarioDoEncaminhamento
     internal EncaminhamentoDaConvocacaoAsBancas Servico()
     {
         EscolhaDoDestinoDaConvocacao destinos = new(new(Composicoes, Cadastros), _formas, Encaminhamentos);
-        return new(Analises(), destinos, new(Encaminhamentos), Composicoes, Encaminhamentos, new FakeTimeProvider(Agora));
+        return new(Analises(), destinos, new(Encaminhamentos), Composicoes, Encaminhamentos, new FakeTimeProvider(Agora),
+            new CenarioDaMarcacaoDasEntrevistas().Marcacao());
     }
 
     /// <summary>A fase da chamada e as etapas dela, como a versão publicada as declara.</summary>

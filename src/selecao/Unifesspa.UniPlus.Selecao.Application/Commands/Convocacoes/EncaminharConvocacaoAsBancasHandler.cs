@@ -30,7 +30,7 @@ public sealed partial class EncaminharConvocacaoAsBancasHandler(IAgendaDasBancas
         ResultadoDoEncaminhamento resultado = await encaminhamento.EncaminharAsync(convocacao, cancellationToken).ConfigureAwait(false);
         await unitOfWork.SalvarAlteracoesAsync(cancellationToken).ConfigureAwait(false);
         Registrar(logger, pedido, resultado);
-        return await PedirConvitesAsync(pedido, cancellationToken).ConfigureAwait(false);
+        return [.. resultado.Mensagens, .. await PedirConvitesAsync(pedido, cancellationToken).ConfigureAwait(false)];
     }
 
     private async Task<IEnumerable<object>> PedirConvitesAsync(EncaminharConvocacaoAsBancas pedido, CancellationToken cancellationToken)
@@ -61,7 +61,7 @@ public sealed partial class EncaminharConvocacaoAsBancasHandler(IAgendaDasBancas
     }
 
     [LoggerMessage(Level = LogLevel.Information,
-        Message = "Convocação {ConvocacaoId} do processo {ProcessoSeletivoId}: {Encaminhadas} análises encaminhadas e {SemBancaPronta} à espera de banca pronta.")]
+        Message = "Convocação {ConvocacaoId} do processo {ProcessoSeletivoId}: {Encaminhadas} encaminhamentos feitos e {SemBancaPronta} análises à espera.")]
     private static partial void LogEncaminhada(ILogger logger, Guid processoSeletivoId, Guid convocacaoId, int encaminhadas, int semBancaPronta);
 
     [LoggerMessage(Level = LogLevel.Warning,
