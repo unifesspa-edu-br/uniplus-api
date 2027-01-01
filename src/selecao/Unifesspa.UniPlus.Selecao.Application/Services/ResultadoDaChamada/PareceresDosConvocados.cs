@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services.ResultadoDaChamada;
 
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+using Unifesspa.UniPlus.Selecao.Application.Services.Resultados;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -28,6 +30,17 @@ public sealed class LeituraDosPareceresDosConvocados(
         int numeroDaVersao = chamada.Versao.Congelada.NumeroVersao;
         bool temMotivoDaFalta = lidas.Any(static analise => analise.Falta?.MotivoId is not null);
         return await LerAsync(processoId, numeroDaVersao, ids, temMotivoDaFalta, cancellationToken).ConfigureAwait(false);
+    }
+
+    internal async Task<IReadOnlyList<MotivoNaLista>> MotivosDaFaltaDeEnvioAsync(ChamadaLocalizada chamada, CancellationToken cancellationToken)
+    {
+        IReadOnlyList<MotivoDeDecisaoDoProcesso> publicados = await motivos.ListarDaVersaoPublicadaAsync(
+            chamada.Origem.ProcessoId, chamada.Versao.Congelada.NumeroVersao, cancellationToken).ConfigureAwait(false) ?? [];
+        HashSet<LugarDaDecisao> lugares = LugaresDaAnaliseDocumentalDoItem.De(
+            chamada.Versao.Lida.Configuracao, chamada.Versao.Congelada.Id, chamada.Produto);
+        MotivoNaLista[] escolhidos = [.. ResultadoDeQuemNaoEnviou.Motivos(publicados, lugares)
+            .Select(static motivo => new MotivoNaLista(motivo.Descricao, []))];
+        return escolhidos.Length > 0 ? escolhidos : [new(OrigemDoResultadoDaAvaliacao.SemEnvio.Rotulo(), [])];
     }
 
     internal async Task<PareceresDosConvocados> LerAsync(

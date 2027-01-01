@@ -118,13 +118,16 @@ internal sealed class CenarioDasPessoasDoResultado
     internal Task<Result<PaginaDePessoasDoResultadoDto>> ListarAsync(FaseCronograma fase, ChamadaPublicadaView chamada, Guid? produtoId = null)
     {
         AcessoNaFaseDoProcesso acessos = new(Verificador, _fases, new ProjetorDeItens(Verificador, Substitute.For<IDecisoesDaRequisicao>()));
-        ParticipacaoDosConvocados situacoes = new(new EnvioDosConvocados(Chamadas.Envios),
-            new AnalisesDosConvocados(Chamadas.Avaliacoes, Chamadas.Passagem, Chamadas.Agenda),
-            new LeituraDosPareceresDosConvocados(Chamadas.Avaliacoes, Cifrador, _motivosDoProcesso));
-        return new PessoasDoResultadoPreliminar(Chamadas.Localizacao(), _leitor, acessos, situacoes, new RelogioFixo(Chamadas.Agora)).ListarAsync(
+        return new PessoasDoResultadoPreliminar(Chamadas.Localizacao(), _leitor, acessos, Participacao(), new RelogioFixo(Chamadas.Agora)).ListarAsync(
             new(Chamadas.ProcessoId, fase.Id, chamada.ChamadaId, produtoId ?? fase.Produtos.Single().Id,
                 new PontoDaPagina(null, null, 20, PaginationDirection.Next)), CancellationToken.None);
     }
+
+    internal ParticipacaoDosConvocados Participacao() => new(new EnvioDosConvocados(Chamadas.Envios),
+        new AnalisesDosConvocados(Chamadas.Avaliacoes, Chamadas.Passagem, Chamadas.Agenda), LeituraDosPareceres());
+
+    internal LeituraDosPareceresDosConvocados LeituraDosPareceres() =>
+        new(Chamadas.Avaliacoes, Cifrador, _motivosDoProcesso);
 
     /// <summary>O número que a inscrição tem no cenário.</summary>
     internal static string Numero(Guid inscricaoId) => $"N-{inscricaoId:N}";
