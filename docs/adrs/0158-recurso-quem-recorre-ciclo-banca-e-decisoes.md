@@ -180,6 +180,8 @@ Requisitos afetados: UNI-REQ-0152, 0235 e 0242, 0264, 0330, 0341, 0343 e 0345 (i
 
 **Decisão.** `formaDeAtribuicaoAosAvaliadores`, congelada por banca, governa a atribuição interna. Presidência e vice têm os mesmos poderes; somente a publicação do resultado pelo vice exige substituição registrada e vigente; durante a substituição, só o vice publica. Presidência e vice podem devolver para nova análise com justificativa, no alcance da designação. O pedido de devolução também tem justificativa. A atribuição vigente e cada mudança são gravadas juntas. A pré-análise só confere e pede reenvio, e a análise aplica a reserva a quem pré-analisou enquanto essa pessoa integrar a banca de análise. Para assumir ou receber trabalho, a gravação serializa pela designação de destino antes de contar a capacidade usada e efetivar a atribuição. A unicidade protege a primeira atribuição e a revisão protege as alterações seguintes. A conclusão libera capacidade. Rever reenvio na mesma pré-análise concluída segue a exceção do UNI-REQ-0645.
 
+<!-- Cláusula alterada pela Emenda 29 (2027-01-01), no fim deste documento: o documento indeferido é obrigatório no recurso contra a análise documental. -->
+
 **Consequências.** A escolha individual preserva a competência das bancas e os impedimentos recursais. Avaliação publicada segue o procedimento do ato. A prova cobre duas pessoas disputando o mesmo cadastro, duas atribuições disputando o limite e redistribuição a pessoa no limite. A Emenda 7 passa a declarar que o documento indeferido é **opcional** no recurso e que o deferido não aceita novo envio nesse formulário.
 
 `formaDeAtribuicaoAosAvaliadores`, congelada por banca, governa a atribuição interna. Em `AUTOMATICA`, o sistema atribui o cadastro livre à designação elegível de menor carga ativa abaixo do limite, com desempate pela identidade permanente da designação. Cadastro reservado aguarda capacidade de quem o pré-analisou enquanto essa pessoa integrar a banca, salvo atribuição ou redistribuição justificada pela presidência ou pelo vice. Em `MANUAL`, a unidade autorizada, a presidência ou o vice atribui com registro. Em `ESCOLHA_DO_AVALIADOR`, cada integrante designado assume cadastros disponíveis da sua banca até o limite. Em qualquer forma, presidência e vice podem atribuir cadastro livre ou redistribuir cadastro atribuído a avaliador específico, inclusive a si se elegíveis, com justificativa e respeitando o limite, a reserva e os impedimentos. O encaminhamento da convocação segue a ADR-0187. A escolha da banca julgadora segue esta emenda.
@@ -242,6 +244,8 @@ As decisões anteriores permanecem. Esta emenda **prevalece sobre o texto anteri
 **Confirmação.** Testes: dado fora da lista recusado na publicação e na marcação; parecer sem marca aceito; só o dado marcado editável e só o documento marcado obrigatório; documento adicional acima da quantidade, fora do formato, acima do tamanho, com senha ou com ameaça recusado sem nada guardado; recurso com arquivo reenviado só chega à banca que julga depois do reexame; acesso negado antes da leitura à banca de análise documental fora da matéria que avaliou e a todo arquivo que não seja o reenviado, e à 2ª instância fora do recurso que julga (testes negativos de exposição); correção deferida em 1ª e em 2ª instância vale depois do definitivo, e a indeferida não muda nada; o recurso de 2ª instância com correção ou arquivo reenviado é recusado; a classificação é recusada enquanto houver correção deferida por aplicar e roda depois da aplicação.
 
 ### Complemento (2026-12-13)
+
+<!-- Cláusula alterada pela Emenda 29 (2027-01-01), no fim deste documento: o documento indeferido é obrigatório no recurso contra a análise documental. -->
 
 O documento indeferido é **opcional** no recurso: o recurso só com argumentos é aceito. O documento deferido não aceita novo envio nesse formulário. Esta decisão prevalece sobre a obrigatoriedade anterior de reenvio do documento indeferido.
 
@@ -562,3 +566,17 @@ Quem falta não foi avaliado por ninguém, e o recurso segue a banca que o edita
 **Consequências.** A publicação reconhece a falta vigente como conclusão da análise e conserva sua origem; a correção anterior à publicação exige a conclusão da avaliação reaberta.
 
 **Referências.** [api#3714](https://github.com/unifesspa-edu-br/uniplus-api/issues/3714), [api#4205](https://github.com/unifesspa-edu-br/uniplus-api/issues/4205), [api#3716](https://github.com/unifesspa-edu-br/uniplus-api/issues/3716) e UNI-REQ-0662.
+
+## Emenda 29 (2027-01-01) — o documento indeferido é obrigatório no recurso
+
+**Contexto.** O Complemento de 13/12/2026 da Emenda 7 declarou opcional o documento indeferido no recurso. Em 24/12/2026, o líder técnico decidiu que ele é obrigatório, como registra o UNI-REQ-0133.
+
+**Decisão.** No recurso contra a análise documental, a pessoa anexa de novo cada documento indeferido na decisão contestada, ainda que seja o mesmo arquivo. Sem todos eles, o recurso não é enviado nem alterado, e a recusa diz qual falta. Quando dois documentos apresentados para a mesma comprovação foram indeferidos, os dois são anexados de novo. Os demais anexos, como o documento complementar e os documentos do próprio formulário do recurso, são opcionais. O documento deferido não aceita novo envio. Quando a decisão contestada não tem documento indeferido, o recurso só com argumentos é aceito. Quem não concluiu o envio da habilitação não reenvia documentos dela e recorre só com argumentos. O recurso enviado no prazo continua valendo, mesmo que a verificação de segurança recuse o arquivo depois.
+
+Esta emenda substitui, quanto ao documento indeferido, o Complemento de 13/12/2026 da Emenda 7 e a última frase das Consequências do Complemento de 13/12/2026 da Emenda 3. Não mudam o reexame do arquivo reenviado pela banca de análise documental nem o momento em que esse arquivo passa a valer.
+
+**Consequências.** Quem contesta a análise documental não conclui o recurso sem os documentos indeferidos. O recurso só contra a decisão de outra banca não os exige.
+
+**Confirmação.** Testes: a falta de cada documento indeferido recusa o envio e a alteração, com a indicação de qual; o mesmo arquivo é aceito; os dois documentos indeferidos da mesma comprovação são exigidos; o documento deferido não aceita novo envio; quem não concluiu o envio recorre só com argumentos.
+
+**Referências.** UNI-REQ-0133. [api#3719](https://github.com/unifesspa-edu-br/uniplus-api/issues/3719).
