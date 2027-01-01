@@ -31,7 +31,7 @@ public sealed class ConsultaDosResultadosPreliminares(
             return Falha(ConfiguracaoVigenteDoProcesso.EhAusencia(vigente.Error!) ? ResultadoDaChamadaErrors.NaoEncontrado() : vigente.Error!);
         }
 
-        IReadOnlyList<FaseCronograma> fases = await AcessoEmAlgumaFase.PermitidasAsync(
+        IReadOnlyList<FaseCronograma> fases = await AcessoEmAlgumaFase.ExigirFasesPermitidasAsync(
             verificador, vigente.Value!.Configuracao, processoId, PermissaoSelecao.DocumentosDaFasePublicar, cancellationToken).ConfigureAwait(false);
 
         return fases.Count == 0
