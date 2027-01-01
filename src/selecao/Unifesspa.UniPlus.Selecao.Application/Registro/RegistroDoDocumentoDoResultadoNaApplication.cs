@@ -42,6 +42,7 @@ internal static class RegistroDoDocumentoDoResultadoNaApplication
         services.AddScoped<ConferenciaDoAssinadoDaChamada>();
         services.AddScoped<EnvioDaListaAssinada>();
         services.AddScoped<AberturaDoAssinadoDoResultado>();
+        services.AddScoped<AberturaDoAssinadoDaLista>();
     }
 
     private static void AddOrigemDoCalculoDaClassificacao(this IServiceCollection services)
