@@ -43,6 +43,24 @@ public sealed class EnvioComOCadastroEmAnaliseTests(CascadingFixture fixture)
         (await caso.Candidata.ContarGravadosAsync()).Should().Be(gravados);
     }
 
+    [Fact(DisplayName = "A lista, a abertura e o envio dizem o mesmo código do cadastro em análise")]
+    public async Task ListaAberturaEEnvio_DizemOMesmoCodigo()
+    {
+        await using ConvocadaNaPreAnaliseDeTeste caso = await CriarAsync(
+            nameof(ListaAberturaEEnvio_DizemOMesmoCodigo), permiteEnviarEmAnalise: false);
+        string etag = await EnviarOPrimeiroAsync(caso);
+        await AssumirAsync(caso);
+        using HttpResponseMessage lista = await caso.Candidata.ListarAsync();
+        JsonElement daLista = await lista.Content.ReadFromJsonAsync<JsonElement>();
+        lista.StatusCode.Should().Be(HttpStatusCode.OK, daLista.ToString());
+        JsonElement aberto = await AbrirAsync(caso.Candidata, caso.ConvocacaoId);
+
+        ConferirImpedimento(ResumoNaLista(daLista, caso.ConvocacaoId));
+        ConferirImpedimento(aberto.GetProperty("resumo"));
+        using HttpResponseMessage recusa = await EnviarAsync(caso, etag);
+        await ConferirRecusadoPelaAnaliseAsync(recusa);
+    }
+
     [Fact(DisplayName = "A recusa não identifica quem está com o cadastro")]
     public async Task Recusa_NaoIdentificaQuemAnalisa()
     {
@@ -125,6 +143,18 @@ public sealed class EnvioComOCadastroEmAnaliseTests(CascadingFixture fixture)
         JsonElement corpo = await aberto.Content.ReadFromJsonAsync<JsonElement>();
         aberto.StatusCode.Should().Be(HttpStatusCode.OK, corpo.ToString());
         return corpo.GetProperty("eTag").GetString()!;
+    }
+
+    private static JsonElement ResumoNaLista(JsonElement lista, Guid convocacaoId) =>
+        lista.EnumerateArray().Single(convocacao => convocacao.GetProperty("id").GetGuid() == convocacaoId)
+            .GetProperty("formularios").EnumerateArray().Single();
+
+    private static void ConferirImpedimento(JsonElement resumo)
+    {
+        resumo.GetProperty("aceitaEnvio").GetBoolean().Should().BeFalse();
+        JsonElement impedimento = resumo.GetProperty("impedimentosDoEnvio").EnumerateArray().Single();
+        impedimento.GetProperty("codigo").GetString().Should().Be(EmAnalise);
+        impedimento.GetProperty("mensagem").GetString().Should().Be(MensagemDaAnalise);
     }
 
     private static async Task ConferirRecusadoPelaAnaliseAsync(HttpResponseMessage resposta)

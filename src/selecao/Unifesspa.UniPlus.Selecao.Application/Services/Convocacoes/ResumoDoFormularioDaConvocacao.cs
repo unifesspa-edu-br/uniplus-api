@@ -24,6 +24,17 @@ internal sealed record EnviosNoResumo(
     /// <summary>Os itens cujo reenvio as pré-análises pediram, por formulário.</summary>
     internal IReadOnlyDictionary<string, ContagemDePedidos> Pedidos { get; init; } =
         new Dictionary<string, ContagemDePedidos>(StringComparer.Ordinal);
+
+    /// <summary>Os formulários que não aceitam novo envio porque o cadastro está em análise.</summary>
+    internal IReadOnlySet<string> EmAnalise { get; init; } = new HashSet<string>(StringComparer.Ordinal);
+
+    /// <summary>Se a última conclusão de alguma pré-análise registrou parecer preliminar.</summary>
+    internal bool TemParecerPreliminar { get; init; }
+
+    /// <summary>Os formulários, dentre os pedidos, que a convocação já enviou.</summary>
+    internal IEnumerable<FormularioDaChamada> Enviados(Guid convocacaoId, IEnumerable<FormularioDaChamada> pedidos) =>
+        pedidos.Where(pedido => Situacoes.Any(s => s.ConvocacaoId == convocacaoId
+            && s.FormularioCodigo == pedido.Formulario.Codigo.Valor && s.Situacao == SituacaoDoPreenchimento.Enviado));
 }
 
 /// <summary>O prazo de envio de um formulário da convocação e em que ponto ele está, para a lista e para a abertura.</summary>
@@ -36,7 +47,7 @@ internal static class ResumoDoFormularioDaConvocacao
         SituacaoDoPreenchimentoDaConvocacao[] doFormulario = [.. envios.Situacoes.Where(s => s.FormularioCodigo == codigo)];
         SituacaoDoPreenchimentoDaConvocacao? desta = doFormulario.SingleOrDefault(s => s.ConvocacaoId == convocacaoId);
         bool jaEnviado = envios.Situacoes.Any(s => s.EnvioDe(codigo));
-        ImpedimentoDoEnvioDto[] impedimentos = Impedimentos(convocacaoId, pedido, doFormulario, envio);
+        ImpedimentoDoEnvioDto[] impedimentos = Impedimentos(convocacaoId, pedido, doFormulario, envio, envios.EmAnalise.Contains(codigo));
         DateTimeOffset agora = envio.Instante;
         ContagemDePedidos pedidos = envios.Pedidos.GetValueOrDefault(codigo);
         return new(codigo, pedido.Formulario.Titulo, pedido.Prazo.Inicio, pedido.Prazo.Fim,
@@ -49,12 +60,12 @@ internal static class ResumoDoFormularioDaConvocacao
     }
 
     private static ImpedimentoDoEnvioDto[] Impedimentos(Guid convocacaoId, FormularioDaChamada pedido,
-        SituacaoDoPreenchimentoDaConvocacao[] doFormulario, EnvioDasRespostas envio)
+        SituacaoDoPreenchimentoDaConvocacao[] doFormulario, EnvioDasRespostas envio, bool emAnalise)
     {
         DomainError? emOutra = FormularioEnviadoEmOutraConvocacao.RecusaDoEnvio(
             convocacaoId, pedido.Formulario.Codigo.Valor, doFormulario);
         return [.. PreenchimentoDaConvocacao
-            .RecusasDoEnvio(new(pedido.Prazo, envio.Instante, envio.Fuso), emOutra)
+            .RecusasDoEnvio(new(pedido.Prazo, envio.Instante, envio.Fuso) { CadastroEmAnalise = emAnalise }, emOutra)
             .Select(static recusa => new ImpedimentoDoEnvioDto(recusa.Error.Code, recusa.Error.Message))];
     }
 }

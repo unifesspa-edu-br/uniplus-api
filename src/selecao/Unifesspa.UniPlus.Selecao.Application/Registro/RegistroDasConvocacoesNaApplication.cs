@@ -44,6 +44,7 @@ public static class RegistroDasConvocacoesNaApplication
         services.AddScoped<InicioDoEnvioNaConvocacao>();
         services.AddScoped<ConferenciaDoEnvioDaConvocacao>();
         services.AddScoped<CadastroEmAnaliseNaConvocacao>();
+        services.AddScoped<PreAnaliseNoResumo>();
         services.AddScoped<RegistroDoEnvioDaConvocacao>();
         services.AddScoped<EnvioDoFormularioDaConvocacao>();
         services.AddScoped<ResumosDasConvocacoes>();

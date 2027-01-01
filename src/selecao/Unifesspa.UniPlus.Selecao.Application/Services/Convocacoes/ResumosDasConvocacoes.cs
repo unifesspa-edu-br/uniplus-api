@@ -7,12 +7,11 @@ using Domain.ValueObjects;
 using DTOs;
 
 using Unifesspa.UniPlus.Regras.Formularios;
-using Unifesspa.UniPlus.Selecao.Application.Services.PreAnalise;
 
 /// <summary>As convocações de quem chama, cada formulário com o prazo de envio e o que já se enviou dele.</summary>
 public sealed class ResumosDasConvocacoes(
     IPreenchimentoDaConvocacaoRepository preenchimentos, IComprovanteDaInscricaoRepository comprovantes,
-    ICorrecaoPendenteRepository correcoes, DocumentosEnviadosDaInscricao enviados, PedidosEntreguesDaConvocacao entregues)
+    ICorrecaoPendenteRepository correcoes, DocumentosEnviadosDaInscricao enviados, PreAnaliseNoResumo preAnalise)
 {
     public async Task<IReadOnlyList<ConvocacaoDaInscricaoDto>> LerAsync(
         ConvocacoesDaPessoa daPessoa, EnvioDasRespostas envio, CancellationToken cancellationToken)
@@ -35,10 +34,9 @@ public sealed class ResumosDasConvocacoes(
     {
         IReadOnlySet<string> alterados = await AlteradosAsync(
             alvo.InscricaoId, alvo.Convocacao.Convocacao.Id, daInscricao.Situacoes, cancellationToken).ConfigureAwait(false);
-        EntregaDaPreAnalise entrega = await entregues
-            .LerAsync(alvo.InscricaoId, alvo.Convocacao, envio.Instante, cancellationToken).ConfigureAwait(false);
-        EnviosNoResumo daConvocacao = daInscricao with { FormulariosComArquivoAlterado = alterados, Pedidos = entrega.PorFormulario() };
-        return Resumo(alvo.Convocacao, daConvocacao, envio, entrega.TemParecerPreliminar);
+        EnviosNoResumo daConvocacao = await preAnalise.CompletarAsync(alvo.InscricaoId, alvo.Convocacao, alvo.Convocacao.Formularios,
+            daInscricao with { FormulariosComArquivoAlterado = alterados }, envio.Instante, cancellationToken).ConfigureAwait(false);
+        return Resumo(alvo.Convocacao, daConvocacao, envio);
     }
 
     private async Task<EnviosNoResumo> EnviosAsync(Guid inscricaoId, CancellationToken cancellationToken) => new(
@@ -63,8 +61,7 @@ public sealed class ResumosDasConvocacoes(
         return await enviados.FormulariosComArquivoAlteradoAsync(inscricaoId, daConvocacao, cancellationToken).ConfigureAwait(false);
     }
 
-    private static ConvocacaoDaInscricaoDto Resumo(
-        ConvocacaoDaPessoa daPessoa, EnviosNoResumo envios, EnvioDasRespostas envio, bool temParecerPreliminar) =>
+    private static ConvocacaoDaInscricaoDto Resumo(ConvocacaoDaPessoa daPessoa, EnviosNoResumo envios, EnvioDasRespostas envio) =>
         new(daPessoa.Convocacao.Id,
             daPessoa.Convocacao.NumeroDaChamada,
             daPessoa.Convocacao.FaseChave,
@@ -73,5 +70,5 @@ public sealed class ResumosDasConvocacoes(
             daPessoa.Convocacao.GrupoDeVagasDeOrigem.ModalidadeCodigo,
             daPessoa.Convocacao.GrupoDeVagasDeOrigem.ModalidadeNome,
             [.. daPessoa.Formularios.Select(f => ResumoDoFormularioDaConvocacao.De(daPessoa.Convocacao.Id, f, envios, envio))],
-            temParecerPreliminar);
+            envios.TemParecerPreliminar);
 }

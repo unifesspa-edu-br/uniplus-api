@@ -10,6 +10,7 @@ using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
+using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Services.Convocacoes;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
@@ -17,9 +18,11 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.PreAnalise;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 using static CenarioDoRascunhoDaConvocacao;
+using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries.Convocacoes.ApoioDosPedidosDeReenvio;
 using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.AcessoPelaBanca.ConfiguracaoComConsultaAoInepDeTeste;
 
 /// <summary>O novo envio do formulário que declara não aceitar envio com o cadastro em análise (UNI-REQ-0625).</summary>
@@ -110,6 +113,43 @@ public sealed class EnviarFormularioDaConvocacaoEmAnaliseTests
         await cenario.Avaliacoes.DidNotReceiveWithAnyArgs().ListarBancasComCadastroEmAnaliseAsync(default, default, default);
     }
 
+    [Fact(DisplayName = "A lista das convocações diz que o envio não é aceito, com o código e o texto do envio")]
+    public async Task Listar_CadastroEmAnalise_DizOImpedimento()
+    {
+        CenarioDoRascunhoDaConvocacao convocacao = new(Versao(permite: false)) { EnviadoNesta = true };
+        ComOCadastroEm(convocacao.Avaliacoes, convocacao, _analise.Id);
+
+        FormularioDaConvocacaoResumoDto resumo = (await convocacao.ListarAsync()).Value!.Single().Formularios.Single();
+
+        resumo.AceitaEnvio.Should().BeFalse();
+        resumo.ImpedimentosDoEnvio.Should().ContainSingle().Which.Codigo.Should().Be(PreenchimentoDaConvocacaoErrorCodes.CadastroEmAnalise);
+    }
+
+    [Fact(DisplayName = "Com a pré-análise concluída no meio da leitura, a lista não mostra o envio liberado sem o pedido")]
+    public async Task Listar_PreAnaliseConcluidaEntreAsLeituras_NaoLiberaOEnvioSemOPedido()
+    {
+        CenarioDoRascunhoDaConvocacao convocacao = new(Versao(permite: false)) { EnviadoNesta = true };
+        ConcluirAPreAnaliseDepoisDaPrimeiraLeitura(convocacao);
+
+        FormularioDaConvocacaoResumoDto resumo = (await convocacao.ListarAsync()).Value!.Single().Formularios.Single();
+
+        (resumo.AceitaEnvio, resumo.ItensComPedidoDeReenvio).Should().Be((false, 1));
+    }
+
+    [Fact(DisplayName = "A abertura do formulário diz que o envio não é aceito, com o código e o texto do envio")]
+    public async Task Abrir_CadastroEmAnalise_DizOImpedimento()
+    {
+        CenarioDoRascunhoDaConvocacao convocacao = new(Versao(permite: false)) { EnviadoNesta = true };
+        ComOCadastroEm(convocacao.Avaliacoes, convocacao, _analise.Id);
+
+        Result<FormularioDaConvocacaoDto> aberto = await convocacao.AbrirAsync();
+
+        aberto.IsSuccess.Should().BeTrue();
+        FormularioDaConvocacaoResumoDto resumo = aberto.Value!.Resumo;
+        resumo.AceitaEnvio.Should().BeFalse();
+        resumo.ImpedimentosDoEnvio.Should().ContainSingle().Which.Codigo.Should().Be(PreenchimentoDaConvocacaoErrorCodes.CadastroEmAnalise);
+    }
+
     [Fact(DisplayName = "Com o e-mail não confirmado e o cadastro em análise, as duas recusas saem, a da análise antes")]
     public async Task Handle_EmailNaoConfirmadoECadastroEmAnalise_DizAsDuas()
     {
@@ -136,6 +176,28 @@ public sealed class EnviarFormularioDaConvocacaoEmAnaliseTests
         params Guid[] bancas) =>
         avaliacoes.ListarBancasComCadastroEmAnaliseAsync(convocacao.InscricaoId, convocacao.ConvocacaoId, Arg.Any<CancellationToken>())
             .Returns(bancas);
+
+    // A primeira leitura, seja qual for, vê o cadastro antes da conclusão: em análise e sem pedido. A seguinte já a vê feita.
+    private void ConcluirAPreAnaliseDepoisDaPrimeiraLeitura(CenarioDoRascunhoDaConvocacao convocacao)
+    {
+        IReadOnlyList<ConclusaoDaConvocacao> concluidas = [new(ConclusaoComPedido(convocacao), _preAnalise.Id)];
+        int leituras = 0;
+        convocacao.Avaliacoes.ListarBancasComCadastroEmAnaliseAsync(default, default, default)
+            .ReturnsForAnyArgs(_ => leituras++ == 0 ? [_preAnalise.Id] : []);
+        convocacao.Avaliacoes.ListarConclusoesDaConvocacaoAsync(default, default, default)
+            .ReturnsForAnyArgs(_ => leituras++ == 0 ? [] : concluidas);
+    }
+
+    private ConclusaoDaPreAnalise ConclusaoComPedido(CenarioDoRascunhoDaConvocacao convocacao)
+    {
+        DesignacaoNaBanca designacao = Avaliadora();
+        ItemCifradoDoPedido item = new(Guid.CreateVersion7(), new(null, Dado, null),
+            ConteudoCifradoDoParecer.Reidratar([1]), Resumo("Pescadora"));
+        ConclusaoCifrada cifrada = new(Guid.CreateVersion7(), ConteudoCifradoDasMarcacoes.Reidratar([2]), null,
+            [new(Formulario, null, [item])], []);
+        return Assumida(convocacao, _preAnalise, designacao)
+            .ConcluirPreAnalise(designacao, cifrada, [Guid.CreateVersion7()], null, Inicio).Value!;
+    }
 
     private static EnvelopeReidratado ComEmail() =>
         FormularioDaInscricaoDeTeste.EnvelopeCom(new FormularioDaInscricaoDeTeste(
