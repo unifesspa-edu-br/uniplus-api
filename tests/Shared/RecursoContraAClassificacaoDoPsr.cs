@@ -23,7 +23,7 @@ internal static class RecursoContraAClassificacaoDoPsr
     internal const string Justificativa = "JUSTIFICATIVA_RECURSO_CLASSIFICACAO";
     internal const string Texto = "Peço a revisão da nota de redação usada no cálculo.";
     internal const string ChaveDaBancaDeRecursos = "banca_recursos_resultado_final";
-    private static readonly Guid FaseDoResultadoFinal = Guid.Parse("f45e0000-0000-7000-8000-000000000009");
+    internal static readonly Guid FaseDoResultadoFinal = Guid.Parse("f45e0000-0000-7000-8000-000000000009");
     internal static readonly DateTimeOffset PublicadoEm = new(2027, 1, 26, 21, 0, 0, TimeSpan.Zero);
     internal static readonly DateTimeOffset Fim = new(2027, 1, 29, 3, 0, 0, TimeSpan.Zero);
 
