@@ -316,6 +316,8 @@ A recusa de código de catálogo inexistente no cadastro segue a regra vigente. 
 
 ## Emenda 11 (2026-12-15) — o resultado consolidado é publicado pela unidade num ato único
 
+*A Emenda 30 muda o que a lista pública mostra, preservando o histórico abaixo.*
+
 **Contexto.** A Emenda 7 dizia que o resultado desfavorável é sempre publicado por integrante da banca. A Emenda 8 já previa o preliminar consolidado e a autoridade da unidade quando o item não indica banca. O Centro de Gestão Acadêmica pediu que a equipe gestora junte os pareceres das bancas e publique o resultado de todas as pessoas da chamada de uma vez. Decisão do líder técnico de 15/12/2026, confirmada pelo Centro de Gestão Acadêmica no mesmo dia.
 
 **Decisão.**
@@ -580,3 +582,15 @@ Esta emenda substitui, quanto ao documento indeferido, o Complemento de 13/12/20
 **Confirmação.** Testes: a falta de cada documento indeferido recusa o envio e a alteração, com a indicação de qual; o mesmo arquivo é aceito; os dois documentos indeferidos da mesma comprovação são exigidos; o documento deferido não aceita novo envio; quem não concluiu o envio recorre só com argumentos.
 
 **Referências.** UNI-REQ-0133. [api#3719](https://github.com/unifesspa-edu-br/uniplus-api/issues/3719).
+
+## Emenda 30 (2027-01-01) — motivo e itens do edital na lista pública do resultado da habilitação
+
+**Contexto.** A Emenda 11 diz que a lista pública do resultado consolidado mostra só a situação. Em 16/12/2026, o Centro de Gestão Acadêmica decidiu, com confirmação do líder técnico, que o resultado público da habilitação mostra também o motivo cadastrado do indeferimento e os itens do edital descumpridos, como registra o UNI-REQ-0288.
+
+**Decisão.** A frase da Emenda 11 «A lista pública mostra só a situação» passa a ser: «A lista pública mostra, por pessoa, a situação de cada análise e, na análise indeferida, o motivo cadastrado e os itens do edital descumpridos, inclusive na avaliação biopsicossocial; nunca o texto de quem avaliou, a autoria, os votos, as marcações ou os aspectos fenotípicos.»
+
+**Consequências.** A lista é gerada com esses campos. Mudança de motivo ou de item depois da geração exige gerar a lista de novo.
+
+**Confirmação.** Testes: a linha da análise indeferida traz o motivo e os itens do edital; nenhuma coluna traz o texto de quem avaliou, a autoria, os votos, as marcações ou os aspectos fenotípicos; a mudança de motivo ou de item recusa a lista gerada antes.
+
+**Referências.** UNI-REQ-0288. [api#3716](https://github.com/unifesspa-edu-br/uniplus-api/issues/3716) · [api#3849](https://github.com/unifesspa-edu-br/uniplus-api/issues/3849).
