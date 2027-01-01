@@ -83,10 +83,11 @@ public sealed class ConfirmacaoDoEmailDaBancaTests
         await _cenario.PedirAsync();
         _cenario.Agora = _cenario.Agora.AddSeconds(30);
 
-        Func<Task> pedir = () => _cenario.PedirAsync();
+        Result<IReadOnlyList<object>> recusa = await _cenario.PedirAsync();
 
-        (await pedir.Should().ThrowAsync<AguardeParaNovoCodigoException>())
-            .Which.TempoRestante.Should().Be(TimeSpan.FromSeconds(90));
+        FieldError unica = recusa.Errors.Should().ContainSingle().Which;
+        unica.Error.Code.Should().Be(ConfirmacaoDoEmailErrorCodes.AguardeParaNovoCodigo);
+        unica.TempoRestante.Should().Be(TimeSpan.FromSeconds(90));
     }
 
     [Fact(DisplayName = "Pedidos para endereços diferentes contam no mesmo limite de 24 horas da convocação")]
@@ -98,10 +99,11 @@ public sealed class ConfirmacaoDoEmailDaBancaTests
         (await _cenario.PedirAsync("segundo@gmail.com")).IsSuccess.Should().BeTrue();
         _cenario.Agora = _cenario.Agora.Add(_cenario.Opcoes.Intervalo);
 
-        Func<Task> pedir = () => _cenario.PedirAsync("terceiro@gmail.com");
+        Result<IReadOnlyList<object>> recusa = await _cenario.PedirAsync("terceiro@gmail.com");
 
-        (await pedir.Should().ThrowAsync<AguardeParaNovoCodigoException>())
-            .Which.TempoRestante.Should().Be(TimeSpan.FromHours(24) - _cenario.Opcoes.Intervalo * 2);
+        FieldError unica = recusa.Errors.Should().ContainSingle().Which;
+        unica.Error.Code.Should().Be(ConfirmacaoDoEmailErrorCodes.AguardeParaNovoCodigo);
+        unica.TempoRestante.Should().Be(TimeSpan.FromHours(24) - _cenario.Opcoes.Intervalo * 2);
         _cenario.Pedidos.Should().HaveCount(2);
     }
 

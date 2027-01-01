@@ -89,17 +89,21 @@ public sealed class PedidoDeCodigoDaConvocacao(
                 "A confirmação do endereço está indisponível no momento. Você pode salvar e enviar o formulário sem ela."));
         }
 
-        ExigirIntervaloELimite(codigos);
+        if (RecusaDoIntervaloELimite(codigos) is { } recusa)
+        {
+            return Result<IReadOnlyList<object>>.ValidationFailure([recusa]);
+        }
+
         return Result<IReadOnlyList<object>>.Success(
             await emissao.EmitirAsync(aberto, codigos, endereco, cancellationToken).ConfigureAwait(false));
     }
 
-    private void ExigirIntervaloELimite(CodigosDoEmailDaConvocacao codigos)
+    // O intervalo e o limite são recusa esperada: saem no Result, com o prazo no FieldError para o 429 com Retry-After.
+    private FieldError? RecusaDoIntervaloELimite(CodigosDoEmailDaConvocacao codigos)
     {
         DateTimeOffset agora = relogio.GetUtcNow();
-        if (codigos.ProximoPedidoAPartirDe(agora, opcoes.Value.Intervalo, opcoes.Value.LimiteEm24Horas) is { } liberacao)
-        {
-            throw new AguardeParaNovoCodigoException(liberacao - agora);
-        }
+        return codigos.ProximoPedidoAPartirDe(agora, opcoes.Value.Intervalo, opcoes.Value.LimiteEm24Horas) is { } liberacao
+            ? new FieldError(null, ConfirmacaoDoEmailErrors.AguardeParaNovoCodigo(), TempoRestante: liberacao - agora)
+            : null;
     }
 }
