@@ -41849,6 +41849,17 @@
                 "$ref": "#/components/schemas/AtoDaAnaliseRequest"
               }
             ]
+          },
+          "edital": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Sem o bloco ou nulo, n\u00E3o confere anexos; com o bloco, anexos ausente ou nulo mant\u00E9m a lista em vigor, e anexos com itens \u00E9 a lista nova, vazia para retirar todos. As recusas usam os campos do envio: anexos, anexos[i].nome e anexos[i].documentoId.",
+                "$ref": "#/components/schemas/EditalDaAnaliseRequest"
+              }
+            ]
           }
         }
       },
@@ -57358,6 +57369,20 @@
           },
           "exigeAsCincoAreas": {
             "type": "boolean"
+          }
+        }
+      },
+      "EditalDaAnaliseRequest": {
+        "type": "object",
+        "properties": {
+          "anexos": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/AnexoDoEditalRequest"
+            }
           }
         }
       },
