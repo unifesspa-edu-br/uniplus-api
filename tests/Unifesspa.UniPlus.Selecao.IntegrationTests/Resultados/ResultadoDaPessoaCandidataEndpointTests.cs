@@ -8,6 +8,7 @@ using AwesomeAssertions;
 using NSubstitute;
 
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
@@ -94,6 +95,31 @@ public sealed class ResultadoDaPessoaCandidataEndpointTests(CascadingFixture fix
 
         resultado.Sentido.Should().Be(SentidoDoMotivo.Favoravel);
         resultado.Cursos.Should().ContainSingle().Which.Situacao.Should().Be(SituacaoNoCurso.Classificada);
+    }
+
+    [Fact(DisplayName = "A pessoa recebe pela rota o motivo, os itens e o texto do parecer do cálculo ligado ao ato publicado, não o do cálculo mais recente")]
+    public async Task Parecer_DoCalculoLigadoAoAto_EhOQueAPessoaRecebe()
+    {
+        await using CenarioDosResultadosPeloEndpoint cenario = await CenarioDosResultadosPeloEndpoint.CriarAsync(fixture, comPreliminar: true, leituraReal: true);
+        await cenario.GravarCalculoPublicadoAsync();
+        Guid eliminada = cenario.InscricoesDoCalculo[^1];
+        MotivoDeDecisao preliminar = await cenario.GravarParecerDeEliminacaoAsync(eliminada, 1, ["3.8"], "Texto do parecer do preliminar.");
+        await cenario.GravarCalculoPosteriorAsync(noCicloSeguinte: true);
+        MotivoDeDecisao posterior = await cenario.GravarParecerDeEliminacaoAsync(eliminada, 2, ["9.2"], "Texto do parecer do cálculo mais recente.");
+
+        JsonElement resultado = (await cenario.LerListaDaOutraInscricaoAsync()).EnumerateArray().Should().ContainSingle().Subject;
+
+        posterior.Id.Should().NotBe(preliminar.Id);
+        ConferirParecer(resultado.GetProperty("parecer"), preliminar);
+    }
+
+    private static void ConferirParecer(JsonElement parecer, MotivoDeDecisao motivo)
+    {
+        parecer.ValueKind.Should().Be(JsonValueKind.Object);
+        parecer.GetProperty("motivo").GetProperty("codigo").GetString().Should().Be(motivo.Codigo.Valor);
+        parecer.GetProperty("motivo").GetProperty("nome").GetString().Should().Be(motivo.Descricao);
+        parecer.GetProperty("itensDescumpridos").EnumerateArray().Select(static item => item.GetString()).Should().Equal("3.8");
+        parecer.GetProperty("texto").GetString().Should().Be("Texto do parecer do preliminar.");
     }
 
     [Fact(DisplayName = "Preliminar e definitivo mantêm seus próprios cálculos")]
