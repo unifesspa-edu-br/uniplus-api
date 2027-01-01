@@ -1,9 +1,12 @@
 namespace Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Configurations;
 
+using System.Globalization;
+
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Protecao;
+using Unifesspa.UniPlus.Kernel.Domain.Cadastros;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -26,7 +29,7 @@ public sealed class AvaliacaoDoConflitoConfiguration : IEntityTypeConfiguration<
         {
             tabela.HasComment("Média ponderada de cada linha em conflito, apurada para cada oferta de curso da inscrição.");
             tabela.HasCheckConstraint("ck_avaliacoes_do_conflito_somas",
-                "soma_dos_pesos > 0 AND soma_ponderada >= 0 AND soma_ponderada <= soma_dos_pesos * 1000");
+                $"soma_dos_pesos > 0 AND soma_ponderada >= 0 AND soma_ponderada <= soma_dos_pesos * {EscalaDaNotaDoEnem.Maxima.ToString(CultureInfo.InvariantCulture)}");
         });
         builder.HasKey(avaliacao => avaliacao.Id);
         builder.HasAlternateKey(avaliacao => new { avaliacao.LinhaDoConflitoId, avaliacao.OfertaCursoId })

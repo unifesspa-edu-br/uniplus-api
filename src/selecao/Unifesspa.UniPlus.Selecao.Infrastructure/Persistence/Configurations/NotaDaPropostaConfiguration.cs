@@ -1,10 +1,13 @@
 namespace Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Configurations;
 
+using System.Globalization;
+
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.CodigosDeContrato;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Protecao;
+using Unifesspa.UniPlus.Kernel.Domain.Cadastros;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -27,7 +30,7 @@ internal sealed class NotaDaPropostaConfiguration : IEntityTypeConfiguration<Not
             tabela.HasComment("Nota do ENEM informada na proposta, por edição e área.");
             tabela.HasCheckConstraint("ck_notas_da_proposta_edicao", "edicao_codigo <> ''");
             tabela.HasCheckConstraint("ck_notas_da_proposta_area", $"area_codigo IN ({SqlDosCodigosDeContrato.Lista(AreaDoEnem.Todas)})");
-            tabela.HasCheckConstraint("ck_notas_da_proposta_nota", "nota BETWEEN 0 AND 1000");
+            tabela.HasCheckConstraint("ck_notas_da_proposta_nota", $"nota BETWEEN 0 AND {EscalaDaNotaDoEnem.Maxima.ToString(CultureInfo.InvariantCulture)}");
             tabela.HasCheckConstraint("ck_notas_da_proposta_situacao", $"situacao IN ({SqlDosCodigosDeContrato.Lista<SituacaoDaProvaNoEnem>()})");
             tabela.HasCheckConstraint("ck_notas_da_proposta_ausente", $"situacao <> {SqlDosCodigosDeContrato.Literal(SituacaoDaProvaNoEnem.Ausente)} OR nota = 0");
         });
