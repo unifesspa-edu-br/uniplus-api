@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.Convocacoes;
 
+using System.Text.Json;
+
 using AwesomeAssertions;
 
 using Microsoft.Extensions.Logging.Abstractions;
@@ -12,6 +14,7 @@ using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Commands.Convocacoes;
 using Unifesspa.UniPlus.Selecao.Application.Services.EncaminhamentoAsBancas;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.EncaminhamentoAsBancas;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 
@@ -150,6 +153,26 @@ public sealed class ConferirEncaminhamentosPendentesCommandHandlerTests
         _cenario.Encaminhamentos.Envios.Add(new(_cenario.ProcessoId, Guid.CreateVersion7(), Guid.CreateVersion7()));
 
         (await ConferirAsync(null, pagina: 10)).Mensagens.Should().Equal(Pedido(pronta));
+    }
+
+    [Fact]
+    public async Task Handle_FalhaNaConferenciaDaEntrevista_RegistrosEMensagensNaoContemAModalidade()
+    {
+        CenarioDoEncaminhamento cenario = new();
+        PrepararEntrevista(cenario);
+        ConvocacaoView pessoa = cenario.QueEnviou(Ppi) with { VersaoConfiguracaoId = Guid.CreateVersion7() };
+        _convocacoes.DaInscricaoAsync(pessoa.InscricaoId, Arg.Any<CancellationToken>()).Returns([pessoa]);
+        cenario.Encaminhamentos.Envios.Add(new(cenario.ProcessoId, pessoa.InscricaoId, pessoa.Id));
+        LoggerCapturadoDeTeste<ConferirEncaminhamentosPendentesCommand> log = new();
+        (PaginaDeEnviosConferida _, IEnumerable<object> mensagens) = await ConferirEncaminhamentosPendentesCommandHandler.Handle(
+            new(null), cenario.Encaminhamentos, _convocacoes, cenario.Servico(), Options.Create(new EncaminhamentoAsBancasOptions { TamanhoDaPagina = 10 }),
+            log, CancellationToken.None);
+        log.Registros.Should().ContainSingle();
+        log.Registros[0].Excecao.Should().NotBeNullOrEmpty();
+        mensagens.Should().BeEmpty();
+        string conteudo = JsonSerializer.Serialize(log.Registros) + JsonSerializer.Serialize(mensagens);
+        conteudo.Should().NotContain(pessoa.GrupoDeVagasDeOrigem.ModalidadeCodigo)
+            .And.NotContain(pessoa.GrupoDeVagasDeOrigem.ModalidadeNome);
     }
 
     private ConvocacaoView Enviada(string modalidade) => Registrar(_cenario.QueEnviou(modalidade));

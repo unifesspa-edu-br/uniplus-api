@@ -1,18 +1,53 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.EncaminhamentoAsBancas;
 
+using System.Text.Json;
+
 using AwesomeAssertions;
 
 using NSubstitute;
 
+using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
+using Unifesspa.UniPlus.Ingresso.Contracts;
 using Unifesspa.UniPlus.Selecao.Application.Commands.AgendaDasBancas;
+using Unifesspa.UniPlus.Selecao.Application.Commands.Convocacoes;
 using Unifesspa.UniPlus.Selecao.Application.Services.EncaminhamentoAsBancas;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Events;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 
 public sealed class MarcacaoDasEntrevistasDaAnaliseTests
 {
+    [Fact]
+    public async Task Handle_EntrevistaMarcada_RegistrosEMensagensNaoContemAModalidade()
+    {
+        CenarioDaMarcacaoDasEntrevistas cenario = await CenarioComEntrevistaAsync();
+        IConvocacaoReader convocacoes = Substitute.For<IConvocacaoReader>();
+        convocacoes.DaInscricaoAsync(cenario.Pessoas[0].InscricaoId, Arg.Any<CancellationToken>()).Returns([cenario.Pessoas[0]]);
+        LoggerCapturadoDeTeste<EncaminharConvocacaoAsBancasHandler> log = new();
+        EncaminharConvocacaoAsBancasHandler handler = new(cenario.Agenda, TimeProvider.System);
+        IEnumerable<object> mensagens = await handler.Handle(new(cenario.Indicacao.ProcessoId, cenario.Pessoas[0].InscricaoId, cenario.Pessoas[0].Id),
+            Substitute.For<IProcessoSeletivoRepository>(), convocacoes, cenario.Encaminhamento(FormaDeEncaminhamento.Automatica),
+            Substitute.For<IUnitOfWork>(), log, CancellationToken.None);
+        cenario.Sessoes.Should().ContainSingle();
+        log.Registros.Should().NotBeEmpty();
+        log.Registros.Should().OnlyContain(registro => registro.Excecao == null);
+        mensagens.OfType<SessaoDoParticipanteDefinidaEvent>().Should().ContainSingle();
+        string conteudo = JsonSerializer.Serialize(log.Registros) + JsonSerializer.Serialize(mensagens);
+        conteudo.Should().NotContain(cenario.Pessoas[0].GrupoDeVagasDeOrigem.ModalidadeCodigo)
+            .And.NotContain(cenario.Pessoas[0].GrupoDeVagasDeOrigem.ModalidadeNome);
+    }
+
+    private static async Task<CenarioDaMarcacaoDasEntrevistas> CenarioComEntrevistaAsync()
+    {
+        CenarioDaMarcacaoDasEntrevistas cenario = new();
+        await cenario.PrepararAsync(1);
+        cenario.Periodos(TimeSpan.FromMinutes(30), CenarioDaMarcacaoDasEntrevistas.Inicio.AddHours(1));
+        return cenario;
+    }
+
     [Fact]
     public async Task Encaminhar_EntrevistaAutomatica_MarcaEDevolveMensagens()
     {
