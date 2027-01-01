@@ -8,13 +8,16 @@ using Unifesspa.UniPlus.Regras.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Exigencias;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using Xunit;
 
@@ -33,10 +36,12 @@ public sealed class ConferenciaDaRepeticaoComParteRecusadaTests
     private const string Familia = "COMPOSICAO_FAMILIAR";
     private const string Foto = "foto";
     private const string Rg = "rg_cada_membro";
+    private const string Historico = "historico_escolar";
     private const string FaseForaDoCronograma = "fase_digitada";
     private const string FaseInexistente = "fase_que_nao_existe";
     private const string GrupoInexistente = "grupo_que_nao_existe";
     private const string OutroGrupoInexistente = "outro_grupo_que_nao_existe";
+    private const string FormularioNuncaEnviado = "FORMULARIO_NUNCA_ENVIADO";
 
     [Fact(DisplayName = "O grupo enviado com mínimo acima do máximo não é acusado de inexistente")]
     public void GrupoComMinimoAcimaDoMaximo_NaoAcusaInexistente()
@@ -70,6 +75,84 @@ public sealed class ConferenciaDaRepeticaoComParteRecusadaTests
         ConfiguracaoDeclarada configuracao = LerConfiguracao(declaracoes);
 
         Conferir(configuracao).Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "O documento de fase aceita que cita o formulário de fase recusada não é acusado de formulário inexistente")]
+    public void DocumentoDeFaseAceitaComFormularioDeFaseRecusada_SaiSoARecusaDaFase()
+    {
+        ConfiguracaoDeclarada configuracao = LerComFaseRecusada([FormularioDaFaseRecusada()], [Exigencia(0, Foto), Exigencia(1, Rg)]);
+
+        RecusasDaLeituraEdoFormularioDasExigencias(configuracao).Should().Equal(
+            ("/cronograma/fases/1/tipoFaseCodigo", FaseCronogramaErrorCodes.TipoFaseNaoEncontrado));
+    }
+
+    [Fact(DisplayName = "Vários documentos da fase aceita que citam o formulário de fase recusada saem só com a recusa da fase")]
+    public void TresDocumentosComFormularioDeFaseRecusada_SaiSoARecusaDaFase()
+    {
+        ConfiguracaoDeclarada configuracao = LerComFaseRecusada([FormularioDaFaseRecusada()],
+            [Exigencia(0, Foto), Exigencia(1, Rg), Exigencia(2, Historico)]);
+
+        RecusasDaLeituraEdoFormularioDasExigencias(configuracao).Should().Equal(
+            ("/cronograma/fases/1/tipoFaseCodigo", FaseCronogramaErrorCodes.TipoFaseNaoEncontrado));
+    }
+
+    [Fact(DisplayName = "O documento que cita código de formulário nunca enviado continua recusado junto com a recusa da fase")]
+    public void DocumentoComFormularioNuncaEnviado_ContinuaRecusado()
+    {
+        ConfiguracaoDeclarada configuracao = LerComFaseRecusada([FormularioDaFaseRecusada()],
+            [Exigencia(0, Foto), Exigencia(1, Rg) with { FormularioCodigo = FormularioNuncaEnviado }]);
+
+        RecusasDaLeituraEdoFormularioDasExigencias(configuracao).Should().Equal(
+            ("/cronograma/fases/1/tipoFaseCodigo", FaseCronogramaErrorCodes.TipoFaseNaoEncontrado),
+            ("/documentosExigidos/exigencias/1/formularioCodigo", FormulariosDeclaradosErrorCodes.ExigenciaEmFormularioInexistente));
+    }
+
+    [Fact(DisplayName = "Fase recusada sem relação não esconde a recusa do formulário que de fato não foi enviado")]
+    public void FaseRecusadaSemRelacao_FormularioNuncaEnviadoContinuaRecusado()
+    {
+        FormularioNoDocumento formulario = DoFormulario(0, ExigenciasLidasDeTeste.Formulario, ExigenciasLidasDeTeste.FaseDeInscricao).ComGrupos(GrupoValido());
+        ConfiguracaoDeclarada configuracao = LerComFaseRecusada([formulario], [Exigencia(0, Foto) with { FormularioCodigo = FormularioNuncaEnviado }]);
+
+        RecusasDaLeituraEdoFormularioDasExigencias(configuracao).Should().Equal(
+            ("/cronograma/fases/1/tipoFaseCodigo", FaseCronogramaErrorCodes.TipoFaseNaoEncontrado),
+            ("/documentosExigidos/exigencias/0/formularioCodigo", FormulariosDeclaradosErrorCodes.ExigenciaEmFormularioInexistente));
+    }
+
+    [Fact(DisplayName = "A outra recusa independente do documento sai junto com a recusa da fase, sem a do formulário")]
+    public void DocumentoComOutraRecusaIndependente_DevolveAsDuas()
+    {
+        ConfiguracaoDeclarada configuracao = LerComFaseRecusada([FormularioDaFaseRecusada()],
+            [Exigencia(0, Foto, fase: FaseInexistente), Exigencia(1, Rg)]);
+
+        RecusasDaLeituraEdoFormularioDasExigencias(configuracao).Should().Equal(
+            ("/cronograma/fases/1/tipoFaseCodigo", FaseCronogramaErrorCodes.TipoFaseNaoEncontrado),
+            ("/documentosExigidos/exigencias/0/faseChave", DocumentoDaConfiguracaoErrorCodes.ChaveInexistente));
+    }
+
+    [Fact(DisplayName = "O item do painel fica pendente enquanto um documento cita formulário de fase recusada")]
+    public void Painel_FormularioDeFaseRecusada_FicaPendente()
+    {
+        ConfiguracaoDeclarada configuracao = LerComFaseRecusada([FormularioDaFaseRecusada()], [Exigencia(0, Foto), Exigencia(1, Rg)]);
+
+        ChecklistDeConformidade.AvaliarConformidade(configuracao, CadastrosDeTeste.Padrao)
+            .Single(static item => item.Codigo == "exigencia_no_formulario_da_sua_fase").Ok.Should().BeFalse();
+    }
+
+    [Fact(DisplayName = "Código de formulário repetido, um adotado e outro cortado pela fase, não deixa o painel pendente")]
+    public void CodigoDeFormularioRepetidoUmAdotadoUmCortado_NaoPendeOPainel()
+    {
+        FormularioNoDocumento[] formularios =
+        [
+            DoFormulario(0, ExigenciasLidasDeTeste.Formulario, ExigenciasLidasDeTeste.FaseDeInscricao),
+            DoFormulario(1, ExigenciasLidasDeTeste.Formulario, ExigenciasLidasDeTeste.FaseDeResultado),
+        ];
+        ConfiguracaoDeclarada configuracao = LerComFaseRecusada(formularios, [Exigencia(0, Foto), Exigencia(1, Rg)]);
+
+        RecusasDaLeituraEdoFormularioDasExigencias(configuracao).Should().Equal(
+            ("/cronograma/fases/1/tipoFaseCodigo", FaseCronogramaErrorCodes.TipoFaseNaoEncontrado),
+            ("/formularios/1/codigo", FormulariosDeclaradosErrorCodes.CodigoDuplicado));
+        ChecklistDeConformidade.AvaliarConformidade(configuracao, CadastrosDeTeste.Padrao)
+            .Single(static item => item.Codigo == "exigencia_no_formulario_da_sua_fase").Ok.Should().BeTrue();
     }
 
     [Fact(DisplayName = "Um dado recusado com o código do grupo citado não tira a recusa do grupo que não existe")]
@@ -194,6 +277,21 @@ public sealed class ConferenciaDaRepeticaoComParteRecusadaTests
     private static FormularioNoDocumento FormularioDaInscricao() =>
         DoFormulario(0, ExigenciasLidasDeTeste.Formulario, ExigenciasLidasDeTeste.FaseDeInscricao).ComGrupos(GrupoValido());
 
+    private static FormularioNoDocumento FormularioDaFaseRecusada() =>
+        DoFormulario(0, ExigenciasLidasDeTeste.Formulario, ExigenciasLidasDeTeste.FaseDeResultado).ComGrupos(GrupoValido());
+
+    private static ConfiguracaoDeclarada LerComFaseRecusada(FormularioNoDocumento[] formularios, ExigenciaNoDocumento[] exigencias)
+    {
+        DeclaracoesDoDocumento declaracoes = new(Identificacao(),
+            [Fase(0, ExigenciasLidasDeTeste.FaseDeInscricao, "INSCRICAO"), Fase(1, ExigenciasLidasDeTeste.FaseDeResultado, "TIPO_FORA_DO_CATALOGO")])
+        {
+            Etapas = [],
+            Formularios = formularios,
+            Exigencias = new ExigenciasNoDocumento(exigencias, []),
+        };
+        return LerConfiguracao(declaracoes);
+    }
+
     private static CatalogoDosDadosCitados CatalogoComCampoEmFasePosterior() => CatalogoDosDadosCitados.Vazio with
     {
         FaseDoCatalogoPorDado = new Dictionary<string, string>(StringComparer.Ordinal) { [RendaDoMembro] = "RESULTADO" },
@@ -231,4 +329,12 @@ public sealed class ConferenciaDaRepeticaoComParteRecusadaTests
         [.. configuracao.Origem.PartesRecusadas
             .Where(static parte => parte.Causa.Field is { } campo && campo.StartsWith("/documentosExigidos/", StringComparison.Ordinal))
             .Select(static parte => (parte.Causa.Field, parte.Causa.Error.Code))];
+
+    // A lista dos cenários de formulário de fase recusada: as recusas da leitura e as do formulário do documento exigido.
+    private static (string? Ponteiro, string Codigo)[] RecusasDaLeituraEdoFormularioDasExigencias(ConfiguracaoDeclarada configuracao) =>
+    [
+        .. configuracao.Origem.PartesRecusadas.Select(static parte => (parte.Causa.Field, parte.Causa.Error.Code)),
+        .. PendenciasDasExigencias.PendenciasDoFormularioDasExigencias(configuracao)
+            .Select(causa => (PonteiroNoDocumento.Converter(causa.Field, configuracao.Origem), causa.Error.Code)),
+    ];
 }

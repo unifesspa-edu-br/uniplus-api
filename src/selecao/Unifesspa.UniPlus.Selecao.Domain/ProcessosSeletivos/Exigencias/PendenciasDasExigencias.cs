@@ -17,6 +17,12 @@ public static class PendenciasDasExigencias
             configuracao.Exigencias.DocumentosExigidos,
             CaminhosDasExigencias.NaLista("exigencias", configuracao.Exigencias.DocumentosExigidos.Count));
 
+    /// <summary>Algum documento exigido cita um formulário que o processo não tem e que a leitura não adotou: a conferência dele não foi feita.</summary>
+    internal static bool AlgumaCitaFormularioNaoLido(ConfiguracaoDeclarada configuracao) =>
+        configuracao.Exigencias.DocumentosExigidos.Any(documento =>
+            !configuracao.Coleta.FormulariosDeclarados.Any(formulario => formulario.Codigo == documento.FormularioCodigo)
+            && configuracao.Origem.FormularioEnviadoSemAdocao(documento.FormularioCodigo.Valor));
+
     /// <summary>
     /// Pendências dos documentos exigidos, conferidas pela publicação e pela sucessão de versão
     /// (retificação), sempre <b>depois</b> da pendência do cronograma.
