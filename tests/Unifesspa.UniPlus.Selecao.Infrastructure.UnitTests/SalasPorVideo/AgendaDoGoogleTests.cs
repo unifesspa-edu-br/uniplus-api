@@ -31,7 +31,7 @@ public sealed class AgendaDoGoogleTests
         ConferirCorpoDaCriacao(teste.Manipulador.Corpos[0]);
         Assert.Equal("token", teste.Manipulador.Tokens[0]);
         Assert.Equal("Bearer token", teste.Manipulador.Autorizacoes[0]);
-        Assert.Equal("https://www.googleapis.com/auth/calendar.events.owned", Assert.Single(Assert.Single(teste.Acesso.Escopos)));
+        Assert.Equal("https://www.googleapis.com/auth/calendar.events", Assert.Single(Assert.Single(teste.Acesso.Escopos)));
     }
 
     private static void ConferirCorpoDaCriacao(string conteudo)

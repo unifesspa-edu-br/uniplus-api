@@ -15,7 +15,7 @@ internal sealed class AgendaDoGoogle(IHttpClientFactory clientes, IAcessoAoGoogl
 {
     internal const string NomeDoCliente = "google-agenda";
     private const string Eventos = "calendars/primary/events";
-    private const string Escopo = "https://www.googleapis.com/auth/calendar.events.owned";
+    private const string Escopo = "https://www.googleapis.com/auth/calendar.events";
     private const string Escrita = "?conferenceDataVersion=1&sendUpdates=none";
     private const string Atualizacao = "?conferenceDataVersion=1&sendUpdates=all";
     private static readonly JsonSerializerOptions SemCamposNulos = new(JsonSerializerDefaults.Web) { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
