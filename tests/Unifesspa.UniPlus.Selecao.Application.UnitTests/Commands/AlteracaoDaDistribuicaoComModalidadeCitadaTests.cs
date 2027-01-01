@@ -43,7 +43,7 @@ public sealed class AlteracaoDaDistribuicaoComModalidadeCitadaTests
         Result resultado = cenario.AlterarOferta(Ampla());
         resultado.IsFailure.Should().BeTrue();
         resultado.Error!.Code.Should().Be("ProcessoSeletivo.ModalidadeReferenciadaPorExigenciaViva");
-        resultado.Error.Message.Should().Be("Uma condição do formulário ou de um documento cita a modalidade 'AC_PCD — Ampla concorrência, ação afirmativa da Unifesspa para pessoas com deficiência', que deixaria de ser ofertada. Ajuste ou remova a condição antes de redefinir a distribuição de vagas.");
+        resultado.Error.Message.Should().Be("Uma condição cita a modalidade 'AC_PCD — Ampla concorrência, ação afirmativa da Unifesspa para pessoas com deficiência', que deixaria de ser ofertada. Procure a condição nos documentos exigidos, nos itens, grupos ou páginas do formulário, nas regras de derivação, nos critérios de desempate, nos termos exigidos, nas conferências das bancas, nas condições do público das etapas ou na homologação das inscrições e ajuste-a ou remova-a antes de redefinir a distribuição de vagas.");
         cenario.Processo.Declaracao().Should().BeEquivalentTo(estadoAnterior);
     }
 

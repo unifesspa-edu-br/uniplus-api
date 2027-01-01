@@ -107,7 +107,7 @@ public static class RegrasDaDistribuicaoDeVagas
             .FirstOrDefault(static codigo => codigo is not null) is { } codigo
             ? new DomainError(
                 "ProcessoSeletivo.ModalidadeReferenciadaPorExigenciaViva",
-                $"Uma condição do formulário ou de um documento cita a modalidade '{DescricaoDaModalidade(configuracao, codigo)}', que deixaria de ser ofertada. Ajuste ou remova a condição antes de redefinir a distribuição de vagas.")
+                $"Uma condição cita a modalidade '{DescricaoDaModalidade(configuracao, codigo)}', que deixaria de ser ofertada. Procure a condição nos documentos exigidos, nos itens, grupos ou páginas do formulário, nas regras de derivação, nos critérios de desempate, nos termos exigidos, nas conferências das bancas, nas condições do público das etapas ou na homologação das inscrições e ajuste-a ou remova-a antes de redefinir a distribuição de vagas.")
             : null;
 
     private static string DescricaoDaModalidade(ConfiguracaoDeclarada configuracao, string codigo) =>

@@ -26,7 +26,7 @@ internal static class ErrosDasModalidadesOfertadas
         new("ProcessoSeletivo.AcaoQuandoIndeferidoDivergente", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.processo_seletivo.acao_quando_indeferido_divergente", "O mesmo código de modalidade não pode ter ações divergentes de vaga quando indeferido em ofertas distintas do processo")),
         new(ProcessoSeletivoErrorCodes.RegraDeAplicabilidadeDivergente, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.processo_seletivo.regra_de_aplicabilidade_divergente", "A mesma modalidade foi copiada com regras de aplicabilidade diferentes em ofertas do processo")),
         new(ProcessoSeletivoErrorCodes.MunicipioDoFadaReferenciadoPorCondicaoViva, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.processo_seletivo.municipio_do_fada_referenciado_por_condicao_viva", "Existe condição citando um município que deixaria a área do Fator de Atenuação das Desigualdades de Acesso (FADA)")),
-        new("ProcessoSeletivo.ModalidadeReferenciadaPorExigenciaViva", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.processo_seletivo.modalidade_referenciada_por_exigencia_viva", "Existe condição de gatilho documental referenciando um código de modalidade que deixaria de ser ofertado")),
+        new("ProcessoSeletivo.ModalidadeReferenciadaPorExigenciaViva", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.processo_seletivo.modalidade_referenciada_por_exigencia_viva", "Existe condição citando uma modalidade que deixaria de ser ofertada")),
     ];
 
     /// <summary>Identidade, código, natureza, composição e base legal da modalidade selecionada.</summary>

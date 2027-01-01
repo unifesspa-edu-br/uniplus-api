@@ -39,7 +39,7 @@ internal static class RegrasDoAtendimentoEspecializado
         {
             return new DomainError(
                 "ProcessoSeletivo.CondicaoAtendimentoReferenciadaPorExigenciaViva",
-                "Existe condição de gatilho documental referenciando um código de condição de atendimento que deixaria de ser ofertado — ajuste ou remova a condição antes de redefinir o atendimento especializado.");
+                "Uma condição cita um código de condição de atendimento que deixaria de ser ofertado. Procure a condição nos documentos exigidos, nos itens, grupos ou páginas do formulário, nas regras de derivação, nos critérios de desempate, nos termos exigidos, nas conferências das bancas, nas condições do público das etapas ou na homologação das inscrições e ajuste-a ou remova-a antes de redefinir o atendimento especializado.");
         }
 
         HashSet<string> novosRecursos = [.. atendimento.Recursos.Select(static r => r.RecursoCodigo)];
