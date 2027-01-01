@@ -53,14 +53,21 @@ public sealed class ConferenciaDaAnaliseDaRetificacao(
     private async Task<Result<AnaliseDaRetificacaoDto>> ConferirTipoAsync(AnalisarRetificacaoQuery query, ProcessoSeletivo processo,
         RetificacaoPeloDocumento origem, InstanteDoComando instante, CancellationToken ct)
     {
+        IReadOnlyList<FieldError> ausencias = AusenciasDosAnexosDa(query.Edital);
         DadosDoAto ato = new(null, null, null, null, null, query.TipoAtoCodigo);
         Result<TipoAtoPublicadoView>? tipo = await atos.ConferirOTipoAsync(ato, instante, ct).ConfigureAwait(false);
         IReadOnlyList<FieldError> referencia = await atos.ConferirReferenciaAsync(processo, ato, origem, instante, ct).ConfigureAwait(false);
-        if (tipo is { IsFailure: true })
-        {
-            return AnaliseDaRetificacao.Resposta(origem.Documento.Alteracoes.PartesAlteradas(), [.. tipo.Errors, .. referencia]);
-        }
-        return await ConferirConfiguracaoAsync(query, processo, origem, instante, tipo?.Value, referencia, ct).ConfigureAwait(false);
+        return ausencias.Count > 0 || tipo is { IsFailure: true }
+            ? await RecusasDaFormaDoAtoAsync(query, origem, ausencias, tipo, referencia, processo.Id, ct).ConfigureAwait(false)
+            : await ConferirConfiguracaoAsync(query, processo, origem, instante, tipo?.Value, referencia, ct).ConfigureAwait(false);
+    }
+
+    private async Task<Result<AnaliseDaRetificacaoDto>> RecusasDaFormaDoAtoAsync(AnalisarRetificacaoQuery query, RetificacaoPeloDocumento origem,
+        IReadOnlyList<FieldError> ausencias, Result<TipoAtoPublicadoView>? tipo, IReadOnlyList<FieldError> referencia, Guid processoId, CancellationToken ct)
+    {
+        IReadOnlyList<FieldError> doTipo = tipo is { IsFailure: true } ? tipo.Errors : [];
+        IReadOnlyList<FieldError> anexos = await RecusasDosAnexosAsync(query.Edital, processoId, origem, exigeListaLegivel: false, ct).ConfigureAwait(false);
+        return AnaliseDaRetificacao.Resposta(origem.Documento.Alteracoes.PartesAlteradas(), [.. ausencias, .. doTipo, .. referencia, .. anexos]);
     }
 
     private async Task<Result<AnaliseDaRetificacaoDto>> ConferirConfiguracaoAsync(AnalisarRetificacaoQuery query, ProcessoSeletivo processo,
@@ -76,7 +83,25 @@ public sealed class ConferenciaDaAnaliseDaRetificacao(
         PeriodoDeInscricaoConferido periodo = ResolucaoDoPeriodoDeInscricao.Resolver(processo, query.PeriodoInscricaoInicio, query.PeriodoInscricaoFim);
         ReferenciasDaOperacao referencias = ReferenciasDaOperacao.DaAnalise(instante, tipo, linhagem, periodo.Periodo);
         Result<ConferenciaDaConfiguracao> resultado = await conferencia.ConferirODocumentoAsync(processo, referencias, aplicada.Value!, null, null, ct).ConfigureAwait(false);
-        return Responder(resultado, origem.Documento.Alteracoes.PartesAlteradas(), periodo.Recusas, processo, aplicada.Value!, referencia);
+        IReadOnlyList<FieldError> anexos = resultado.IsSuccess
+            ? await RecusasDosAnexosAsync(query.Edital, processo.Id, aplicada.Value!, resultado.Value!.Leituras is not null, ct).ConfigureAwait(false)
+            : [];
+        return Responder(resultado, origem.Documento.Alteracoes.PartesAlteradas(), [.. anexos, .. periodo.Recusas], processo, aplicada.Value!, referencia);
+    }
+
+    private static IReadOnlyList<FieldError> AusenciasDosAnexosDa(EditalDaAnalise? edital) =>
+        edital?.Anexos is { } anexos ? [.. AusenciasNaDeclaracaoDoEdital.AusenciasDosAnexos(anexos)] : [];
+
+    private async Task<IReadOnlyList<FieldError>> RecusasDosAnexosAsync(
+        EditalDaAnalise? edital, Guid processoId, OrigemDoCongelamento origem, bool exigeListaLegivel, CancellationToken ct)
+    {
+        if (edital is null)
+        {
+            return [];
+        }
+        EditalDeclarado declarado = new(null, null, null, null, edital.Anexos);
+        return await atos.ConferirOsAnexosAsync(processoId, declarado,
+            origem.AnexosVigentes(herdaOsDaVersao: exigeListaLegivel && edital.Anexos is null), ct).ConfigureAwait(false);
     }
 
     private static Result<AnaliseDaRetificacaoDto> Responder(Result<ConferenciaDaConfiguracao> resultado,
