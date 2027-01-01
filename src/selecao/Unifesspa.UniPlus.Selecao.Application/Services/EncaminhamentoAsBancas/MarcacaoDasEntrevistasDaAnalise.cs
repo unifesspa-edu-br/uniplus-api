@@ -27,13 +27,15 @@ public sealed class MarcacaoDasEntrevistasDaAnalise(LeituraDaMarcacaoDasEntrevis
         DadosDaMarcacaoDasEntrevistas dados, AnaliseDevida analise, PrimeiroDiaPermitido dia, DateTimeOffset instante)
     {
         List<object> mensagens = [];
+        Dictionary<Guid, EntrevistaEscolhida?> horarios = [];
         int quantidade = 0;
         foreach (ConvocacaoEmEspera pessoa in dados.Espera)
         {
-            EntrevistaEscolhida? escolha = EscolhaDaEntrevista.Escolher(instante, dia, dados.Trabalho, dados.Bancas).Entrevista;
+            EntrevistaEscolhida? escolha = EscolhaDaEntrevista.Escolher(instante, dia, dados.Trabalho, dados.Bancas, horarios).Entrevista;
             if (escolha is null) break;
             Marcar(pessoa, analise, escolha, dia, instante, mensagens);
             Ocupar(dados.Bancas, escolha);
+            horarios.Remove(escolha.BancaId);
             quantidade++;
         }
         return new(quantidade, mensagens);
@@ -55,7 +57,10 @@ public sealed class MarcacaoDasEntrevistasDaAnalise(LeituraDaMarcacaoDasEntrevis
     {
         int indice = bancas.FindIndex(b => b.Id == escolha.BancaId);
         BancaParaEntrevista banca = bancas[indice];
-        bancas[indice] = banca with { PessoasDaChamada = banca.PessoasDaChamada + 1,
-            SessoesOcupadas = [.. banca.SessoesOcupadas, new PeriodoDeTrabalho(escolha.Inicio, escolha.Fim)] };
+        bancas[indice] = banca with
+        {
+            PessoasDaChamada = banca.PessoasDaChamada + 1,
+            SessoesOcupadas = [.. banca.SessoesOcupadas, new PeriodoDeTrabalho(escolha.Inicio, escolha.Fim)]
+        };
     }
 }
