@@ -1,0 +1,100 @@
+namespace Unifesspa.UniPlus.Selecao.API.Controllers;
+
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+using Unifesspa.UniPlus.Application.Abstractions.ArquivosEnviados;
+using Unifesspa.UniPlus.Application.Abstractions.Messaging;
+using Unifesspa.UniPlus.Infrastructure.Core.Errors;
+using Unifesspa.UniPlus.Infrastructure.Core.Idempotency;
+using Unifesspa.UniPlus.Infrastructure.Core.OpenApi;
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.API.Authorization;
+using Unifesspa.UniPlus.Selecao.Application.Commands.DocumentosDoResultado;
+using Unifesspa.UniPlus.Selecao.Application.DTOs;
+using Unifesspa.UniPlus.Selecao.Application.Permissoes;
+
+/// <summary>O PDF da lista do resultado da chamada que volta com as assinaturas.</summary>
+/// <remarks>
+/// A permissão é a de publicar os documentos da fase na unidade que a conduz. O que não existe e o que a conta não pode ver recebem a
+/// mesma recusa.
+/// </remarks>
+[ApiController]
+[Authorize]
+[Route("processos-seletivos/{processoSeletivoId:guid}/fases/{faseId:guid}/chamadas/{chamadaId:guid}/produtos/{produtoId:guid}/resultado-preliminar/documentos-do-resultado/{documentoId:guid}/arquivos/{arquivoId:guid}/assinado")]
+public sealed class DocumentosAssinadosDaListaDaChamadaController(ICommandBus commandBus, IDomainErrorMapper mapper)
+    : ControllerBase
+{
+    /// <summary>
+    /// Inicia o envio de um PDF da lista do resultado com as assinaturas e devolve o endereço de PUT, de validade curta. Só o PDF é
+    /// assinado. O mesmo arquivo recebe todas as assinaturas, e cada envio novo substitui o anterior só depois de confirmado.
+    /// </summary>
+    /// <remarks>
+    /// Só se recebe assinado de PDF de documento pronto e de resultado ainda não publicado neste ciclo. A recusa mantém o envio anterior,
+    /// quando houver, e nada é publicado.
+    /// </remarks>
+    [HttpPost]
+    [EndpointName("IniciarEnvioDoAssinadoDaListaDaChamada")]
+    [ExigePermissaoNaFase(PermissaoSelecao.DocumentosDaFasePublicar)]
+    [RequiresIdempotencyKey(TtlSeconds = PrazosDoArquivoEnviado.EnvioSegundos)]
+    [ProducesResponseType(typeof(IniciarEnvioDoAssinadoDto), StatusCodes.Status201Created,
+        Description = "O envio do PDF assinado foi aberto; o endereço de PUT, de validade curta, e o identificador do envio estão no corpo.")]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest,
+        Description = "Falta a Idempotency-Key (uniplus.idempotency.key_ausente) ou ela está malformada (uniplus.idempotency.key_malformada).")]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized,
+        Description = "É preciso entrar na conta para enviar o PDF assinado.")]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden,
+        Description = "A conta está inscrita no processo e não pode atuar nele (uniplus.auth.impedido_por_inscricao_no_processo).")]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound,
+        Description = "A fase, a chamada, o produto, o documento ou o arquivo não existe, o documento não é desta chamada ou o arquivo não é um PDF dele, ou a conta não pode publicar os documentos da fase (uniplus.selecao.resultado_da_chamada.nao_encontrado ou uniplus.selecao.processo_seletivo.nao_encontrado).")]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict,
+        Description = "O resultado do item já foi publicado neste ciclo (uniplus.selecao.documento_do_resultado.resultado_ja_publicado), o processo mudou durante o envio (uniplus.concorrencia.conflito) ou outra requisição com a mesma Idempotency-Key ainda está em processamento (uniplus.idempotency.processing_conflict).")]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity,
+        Description = "O documento não corresponde mais aos dados atuais (uniplus.selecao.documento_do_resultado.documento_desatualizado), o documento não está pronto (uniplus.selecao.documento_do_resultado.documento_nao_gerado) ou a mesma Idempotency-Key foi reusada com outro corpo (uniplus.idempotency.body_mismatch).")]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable,
+        Description = "O servidor de identidade não respondeu, o armazenamento não gerou o endereço de envio ou a gravação não pôde ser concluída.")]
+    public async Task<IActionResult> IniciarEnvio(
+        [FromRoute] RotaDoArquivoDaListaDaChamada rota, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(rota);
+        Result<IniciarEnvioDoAssinadoDto> resultado = await commandBus.Send(new IniciarAssinadoDaListaCommand(
+            rota.Lista(), rota.ArquivoId), cancellationToken).ConfigureAwait(false);
+        return resultado.Value is { } envio ? StatusCode(StatusCodes.Status201Created, envio) : resultado.ToActionResult(mapper);
+    }
+
+    /// <summary>Confirma que o arquivo assinado chegou ao armazenamento e pede a verificação dele.</summary>
+    /// <remarks>
+    /// O envio confirmado fica em verificação até a comparação com o PDF gerado. Um envio novo substitui o anterior só depois de
+    /// confirmado, e a recusa mantém o envio anterior.
+    /// </remarks>
+    [HttpPost("{assinadoId:guid}/confirmacao")]
+    [EndpointName("ConfirmarEnvioDoAssinadoDaListaDaChamada")]
+    [ExigePermissaoNaFase(PermissaoSelecao.DocumentosDaFasePublicar)]
+    [RequiresIdempotencyKey]
+    [ProducesResponseType(typeof(AssinadoDoResultadoDto), StatusCodes.Status200OK,
+        Description = "O envio foi confirmado e ficou em verificação; a situação e a validade estão no corpo.")]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest,
+        Description = "Falta a Idempotency-Key (uniplus.idempotency.key_ausente) ou ela está malformada (uniplus.idempotency.key_malformada).")]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized,
+        Description = "É preciso entrar na conta para confirmar o envio do PDF assinado.")]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden,
+        Description = "A conta está inscrita no processo e não pode atuar nele (uniplus.auth.impedido_por_inscricao_no_processo).")]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound,
+        Description = "A fase, a chamada, o produto, o documento, o arquivo ou o envio não existe, o documento não é desta chamada, o arquivo não é um PDF dele, o envio é de outro PDF, ou a conta não pode publicar os documentos da fase (uniplus.selecao.resultado_da_chamada.nao_encontrado ou uniplus.selecao.processo_seletivo.nao_encontrado).")]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict,
+        Description = "O resultado do item já foi publicado neste ciclo (uniplus.selecao.documento_do_resultado.resultado_ja_publicado), o processo mudou durante o envio (uniplus.concorrencia.conflito) ou outra requisição com a mesma Idempotency-Key ainda está em processamento (uniplus.idempotency.processing_conflict).")]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity,
+        Description = "O documento não corresponde mais aos dados atuais (uniplus.selecao.documento_do_resultado.documento_desatualizado), o documento não está pronto (uniplus.selecao.documento_do_resultado.documento_nao_gerado), o envio não está pendente ou o ETag do arquivo enviado falta ou é inválido, ou a mesma Idempotency-Key foi reusada com outro corpo (uniplus.idempotency.body_mismatch).")]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable,
+        Description = "O servidor de identidade não respondeu, ou a confirmação ou a mensagem de verificação não pôde ser gravada.")]
+    public async Task<IActionResult> ConfirmarEnvio([FromRoute] RotaDoArquivoDaListaDaChamada rota,
+        Guid assinadoId, [FromBody] ConfirmacaoDoDocumentoAPublicar request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(rota);
+        ArgumentNullException.ThrowIfNull(request);
+        Result<AssinadoDoResultadoDto> resultado = await commandBus.Send(new ConfirmarAssinadoDaListaCommand(
+            rota.Lista(), rota.ArquivoId, assinadoId, request.Etag),
+            cancellationToken).ConfigureAwait(false);
+        return resultado.Value is { } assinado ? Ok(assinado) : resultado.ToActionResult(mapper);
+    }
+}

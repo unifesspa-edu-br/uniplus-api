@@ -20,10 +20,10 @@ public sealed class DocumentoDoItemQueRecebeAssinatura(ConsultaDoDocumentoDoResu
     ConfiguracaoVigenteDoProcesso configuracoes, LeituraDoResultadoPublicado resultadoPublicado, TimeProvider relogio,
     ConferenciaDoDocumentoNaPublicacao conferencia)
 {
-    private static readonly DomainError JaPublicado = new(PublicacaoDoResultadoErrorCodes.ResultadoJaPublicado,
+    internal static readonly DomainError JaPublicado = new(PublicacaoDoResultadoErrorCodes.ResultadoJaPublicado,
         "O resultado deste item já foi publicado neste ciclo e não recebe outro arquivo assinado.");
 
-    private static readonly DomainError NaoGerado = new(
+    internal static readonly DomainError NaoGerado = new(
         PublicacaoDoResultadoErrorCodes.DocumentoNaoGerado, "O documento do resultado não está pronto e não recebe arquivo assinado.");
 
     /// <returns>O PDF, ou a mesma recusa do que não existe para documento de outro item, arquivo que não é dele ou planilha.</returns>
