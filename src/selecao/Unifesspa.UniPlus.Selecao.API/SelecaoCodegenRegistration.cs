@@ -133,6 +133,7 @@ public static class SelecaoCodegenRegistration
         opts.CodeGeneration.AlwaysUseServiceLocationFor<ICadastroDaBancaRepository>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IParametrosDaEntrevistaRepository>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IAtuacoesDaPessoaNasBancas>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IMinhasDesignacoes>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IAtosPraticadosPelasBancas>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IUnidadeDaFaseNaVersaoVigente>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IUnidadeDasBancasNaVersaoVigente>();
