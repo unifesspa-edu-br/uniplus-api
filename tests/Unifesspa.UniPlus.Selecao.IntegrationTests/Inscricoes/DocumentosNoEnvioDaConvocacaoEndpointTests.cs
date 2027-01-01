@@ -113,6 +113,31 @@ public sealed class DocumentosNoEnvioDaConvocacaoEndpointTests(CascadingFixture 
         (await MaioridadeRelidaAsync(candidata, convocacao)).Should().Contain(("mae", true)).And.Contain(("filho", false));
     }
 
+    [Fact(DisplayName = "Com dois documentos pedidos, a residência e o RG de Marina não bastam: falta o documento de Otávio")]
+    public async Task Enviar_MinimoDeDoisComDocumentoPorPessoa_CobraCadaPessoa()
+    {
+        await using CandidataInscritaDeTeste candidata = await CandidataInscritaDeTeste.CriarAsync(fixture,
+            ProcessoComFamiliaNaHabilitacaoDeTeste.MontarComMinimoDeDoisDocumentos(nameof(Enviar_MinimoDeDoisComDocumentoPorPessoa_CobraCadaPessoa)));
+        Guid convocacao = await ConvocarAsync(candidata);
+        await PrepararSoOsDocumentosDeMarinaAsync(candidata, convocacao);
+        Guid rg = await ExigenciaAsync(candidata, convocacao, "RG_DO_MEMBRO", "otavio");
+
+        (await RecusaUnicaAsync(candidata, convocacao)).Should().Be((
+            $"documentos.{rg}.otavio",
+            "uniplus.selecao.inscricao.documento_obrigatorio_ausente",
+            "Envie os documentos obrigatórios conforme o edital: Documento RG_DO_MEMBRO ou Documento CNH_DO_MEMBRO."));
+        await AnexarVerificadoAsync(candidata, convocacao, "CNH_DO_MEMBRO", "otavio");
+        await EnviarAceitoAsync(candidata, convocacao, await ETagAsync(candidata, convocacao));
+    }
+
+    private static async Task PrepararSoOsDocumentosDeMarinaAsync(CandidataInscritaDeTeste candidata, Guid convocacao)
+    {
+        await GuardarFamiliaAsync(candidata, convocacao,
+            Candidata, Pessoa("marina", "PAI_OU_MAE", "1975-05-12"), Pessoa("otavio", "IRMAO", "2001-08-20"));
+        await AnexarVerificadoAsync(candidata, convocacao, "COMPROVANTE_DE_RESIDENCIA");
+        await AnexarVerificadoAsync(candidata, convocacao, "RG_DO_MEMBRO", "marina");
+    }
+
     private static async Task<(Guid Primeira, Guid Segunda)> ConvocarDuasVezesAsync(CandidataInscritaDeTeste candidata) =>
         ((await candidata.ConvocarAsync("AC", candidata.InscricaoId))[0], await candidata.ConvocarNaSegundaChamadaAsync("AC"));
 
