@@ -50,6 +50,19 @@ public sealed class DocumentosDaInscricaoTests
     }
 
     [Fact]
+    public void RecusasDosAusentes_ArquivoDeOtavioEmVerificacao_PedeEsperaDaPessoa()
+    {
+        DocumentoExigido rg = Documento("RG", "RG");
+        DocumentoExigido cnh = Documento("CNH", "CNH");
+        HashSet<(Guid, string?)> emVerificacao = [(cnh.Id, "otavio")];
+        FieldError recusa = Documentos("otavio", rg, cnh).RecusasDosAusentes(emVerificacao).Single();
+
+        recusa.Field.Should().Be($"documentos.{rg.Id}.otavio");
+        recusa.Error.Code.Should().Be(InscricaoErrorCodes.DocumentoObrigatorioEmVerificacao);
+        recusa.Error.Message.Should().Be("Aguarde a verificação completa dos documentos obrigatórios para enviar a inscrição.");
+    }
+
+    [Fact]
     public void RecusasDosAusentes_ExigenciaUnica_OrientaEnvioDoDocumento()
     {
         FieldError recusa = Documentos(null, Documento("CERTIDAO", "Certidão")).RecusasDosAusentes().Single();

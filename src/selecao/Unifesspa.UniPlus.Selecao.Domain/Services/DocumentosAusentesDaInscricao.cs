@@ -94,6 +94,20 @@ public static class DocumentosAusentesDaInscricao
     private static void RegistrarAusentes(RegraDeComprovacao regra, string? ocorrenciaId, ResultadoDaComprovacao resultado,
         Dictionary<(Guid RegraId, string OcorrenciaId), SituacaoDaComprovacao> porOcorrencia, List<DocumentoAusente> ausentes)
     {
+        List<DocumentoAusente> faltasPorPessoa = FaltasPorPessoa(regra, ocorrenciaId, resultado, porOcorrencia);
+        if (faltasPorPessoa.Count == 0)
+        {
+            RegistrarFaltaDaRegra(regra, ocorrenciaId, resultado, porOcorrencia, ausentes);
+            return;
+        }
+
+        RegistrarDocumentosComuns(regra, resultado, porOcorrencia, ausentes);
+        ausentes.AddRange(faltasPorPessoa);
+    }
+
+    private static void RegistrarFaltaDaRegra(RegraDeComprovacao regra, string? ocorrenciaId, ResultadoDaComprovacao resultado,
+        Dictionary<(Guid RegraId, string OcorrenciaId), SituacaoDaComprovacao> porOcorrencia, List<DocumentoAusente> ausentes)
+    {
         DocumentoExigido[] faltantes = [.. Pendentes(regra.EnumerarRegraEItens(), ocorrenciaId, resultado, porOcorrencia)
             .Where(static d => d.Obrigatorio)];
         if (faltantes.Length == 0)
@@ -103,6 +117,37 @@ public static class DocumentosAusentesDaInscricao
 
         DocumentoExigido[] citados = AindaNecessarios(faltantes, regra, ocorrenciaId, resultado, porOcorrencia);
         ausentes.Add(new DocumentoAusente(citados, ocorrenciaId) { UmaBasta = UmDocumentoAtende(regra) });
+    }
+
+    // O item que se pede a cada pessoa do grupo do formulário: uma falta por pessoa a quem falta o documento.
+    private static List<DocumentoAusente> FaltasPorPessoa(RegraDeComprovacao regra, string? ocorrenciaId,
+        ResultadoDaComprovacao resultado, Dictionary<(Guid RegraId, string OcorrenciaId), SituacaoDaComprovacao> porOcorrencia)
+    {
+        if (ocorrenciaId is not null || regra.QuantidadeMinima <= 1)
+        {
+            return [];
+        }
+        List<DocumentoAusente> faltas = [];
+        foreach (RegraDeComprovacao itemPorPessoa in ForaDeGrupoAtendido(regra, null, resultado, porOcorrencia)
+            .Where(static item => item.GrupoDoFormularioParaRepeticao is not null))
+        {
+            Percorrer(itemPorPessoa, null, resultado, porOcorrencia, faltas);
+        }
+        return faltas;
+    }
+
+    // Os documentos comuns do conjunto que ainda faltam, citados uma vez só, antes das faltas por pessoa.
+    private static void RegistrarDocumentosComuns(RegraDeComprovacao regra, ResultadoDaComprovacao resultado,
+        Dictionary<(Guid RegraId, string OcorrenciaId), SituacaoDaComprovacao> porOcorrencia, List<DocumentoAusente> ausentes)
+    {
+        DocumentoExigido[] comuns = [.. Pendentes(
+            ForaDeGrupoAtendido(regra, null, resultado, porOcorrencia).Where(static r => r.GrupoDoFormularioParaRepeticao is null),
+            null, resultado, porOcorrencia).Where(static d => d.Obrigatorio)];
+        if (comuns.Length == 0)
+        {
+            return;
+        }
+        ausentes.Add(new DocumentoAusente(comuns, null) { UmaBasta = UmDocumentoAtende(regra) });
     }
 
     // O que um grupo interno já atendido dispensa não se cita. Se só ele tinha o obrigatório, a recusa continua, sobre os
@@ -122,9 +167,10 @@ public static class DocumentosAusentesDaInscricao
         .Where(n => SituacaoDe(n, ocorrenciaId, resultado, porOcorrencia) == SituacaoDaComprovacao.PendenteDeComprovacao)
         .Select(static n => n.DocumentoExigido!);
 
+    // Sem pessoa informada, a regra que se repete volta inteira: os itens dela só têm situação por pessoa.
     private static IEnumerable<RegraDeComprovacao> ForaDeGrupoAtendido(RegraDeComprovacao regra, string? ocorrenciaId,
         ResultadoDaComprovacao resultado, Dictionary<(Guid RegraId, string OcorrenciaId), SituacaoDaComprovacao> porOcorrencia) =>
-        regra.Forma == FormaDeComprovacao.Documento
+        regra.Forma == FormaDeComprovacao.Documento || (ocorrenciaId is null && regra.GrupoDoFormularioParaRepeticao is not null)
             ? [regra]
             : regra.Itens
                 .Where(item => item.Forma != FormaDeComprovacao.QuantidadeMinimaDeItens
