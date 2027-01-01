@@ -18,9 +18,11 @@ public sealed record RegistrarPresencasRequest(
     public override string ToString() => nameof(RegistrarPresencasRequest);
 
     // O item nulo segue vazio, para ser recusado no lugar dele, sem mudar a posição dos demais.
-    internal IReadOnlyList<PresencaInformada>? ParaOComando() => Registros is null
+    internal IReadOnlyList<PresencaInformada>? ParaOComando() => Converter(Registros);
+
+    internal static IReadOnlyList<PresencaInformada>? Converter(IReadOnlyList<PresencaNaSessaoRequest>? registros) => registros is null
         ? null
-        : [.. Registros.Select(static (PresencaNaSessaoRequest? item) => new PresencaInformada(item?.ParticipacaoId, item?.Situacao, item?.MotivoId))];
+        : [.. registros.Select(static (PresencaNaSessaoRequest? item) => new PresencaInformada(item?.ParticipacaoId, item?.Situacao, item?.MotivoId))];
 }
 
 /// <summary>A presença ou a falta de uma pessoa.</summary>

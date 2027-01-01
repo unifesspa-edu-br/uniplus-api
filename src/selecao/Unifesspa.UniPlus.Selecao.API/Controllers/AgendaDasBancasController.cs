@@ -6,9 +6,13 @@ using Microsoft.AspNetCore.Mvc;
 using Unifesspa.UniPlus.Application.Abstractions.Messaging;
 using Unifesspa.UniPlus.Infrastructure.Core.Errors;
 using Unifesspa.UniPlus.Infrastructure.Core.Formatting;
+using Unifesspa.UniPlus.Infrastructure.Core.Idempotency;
+using Unifesspa.UniPlus.Infrastructure.Core.OpenApi;
 using Unifesspa.UniPlus.Infrastructure.Core.Pagination;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.API.Authorization;
+using Unifesspa.UniPlus.Selecao.API.Contracts.Requests;
+using Unifesspa.UniPlus.Selecao.Application.Commands.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Queries.AgendaDasBancas;
@@ -18,8 +22,33 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 [ApiController]
 [Authorize]
 [Route("processos-seletivos/{processoSeletivoId:guid}/fases/{faseId:guid}/etapas/{etapaId:guid}/bancas/{bancaId:guid}")]
-public sealed class AgendaDasBancasController(IQueryBus queryBus, IDomainErrorMapper mapper) : ControllerBase
+public sealed class AgendaDasBancasController(IQueryBus queryBus, ICommandBus commandBus, IDomainErrorMapper mapper) : ControllerBase
 {
+    /// <summary>Registra as presenças das sessões de uma chamada, todas ou nenhuma.</summary>
+    [HttpPost("chamadas/{chamadaId:guid}/presencas")]
+    [EndpointName("RegistrarPresencasDaChamada")]
+    [ExigeAgendaDasBancas(PermissaoSelecao.SessoesDaBancaRegistrarPresenca)]
+    [RequiresIdempotencyKey]
+    [EmiteEsperaEsgotadaPelaTrava]
+    [VendorMediaType(Resource = "sessao-da-banca-gravada", Versions = [1])]
+    [ProducesResponseType(typeof(IEnumerable<SessaoDaBancaGravadaDto>), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
+    public async Task<IActionResult> RegistrarPresencasDaChamada(Guid processoSeletivoId, Guid faseId, Guid etapaId, Guid bancaId, Guid chamadaId,
+        [FromBody] RegistrarPresencasDaChamadaRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        Result<IReadOnlyList<SessaoDaBancaGravadaDto>> resultado = await commandBus.Send(new RegistrarPresencasDaChamadaCommand(
+            processoSeletivoId, AcessoAAgendaNaRequisicao.Acesso(HttpContext), chamadaId, request.ParaOComando(), request.JustificativaDaCorrecao),
+            HttpContext.RequestAborted).ConfigureAwait(false);
+        return resultado.IsSuccess ? StatusCode(StatusCodes.Status201Created, resultado.Value) : resultado.ToActionResult(mapper);
+    }
+
     /// <summary>Resume as chamadas que encaminharam convocações à banca, com a forma da sessão e o primeiro dia permitido de cada uma.</summary>
     [HttpGet("resumo-das-sessoes")]
     [EndpointName("ObterResumoDasSessoesDaBanca")]
