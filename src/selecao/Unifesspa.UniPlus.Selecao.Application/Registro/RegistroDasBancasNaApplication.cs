@@ -218,6 +218,7 @@ internal static class RegistroDasBancasNaApplication
         services.AddScoped<PreparoDaConclusaoDaPreAnalise>();
         services.AddScoped<GravacaoDaConclusaoDaPreAnalise>();
         services.AddScoped<ConclusaoDaPreAnaliseDoCadastro>();
+        services.AddScoped<RascunhoDaPreAnaliseConcluida>();
         services.AddScoped<PreparoDaReaberturaDaPreAnalise>();
         services.AddScoped<GravacaoDaReaberturaDaPreAnalise>();
         services.AddScoped<ReaberturaDaPreAnaliseDoCadastro>();
