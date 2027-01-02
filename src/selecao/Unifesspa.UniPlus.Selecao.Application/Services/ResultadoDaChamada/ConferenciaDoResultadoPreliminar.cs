@@ -15,7 +15,7 @@ internal sealed record OQueImpede(IReadOnlyList<DomainError> Recusas, PrazoPrevi
 
 /// <summary>
 /// O que quem publica confere antes do resultado de uma chamada: quantas avaliações cada banca concluiu, quantas pessoas não concluíram o envio,
-/// quantas ainda esperam ir às bancas e o prazo de recurso que a publicação abriria. Só quantidades: nenhum dado de pessoa sai daqui. O
+/// quantas ainda esperam ir às bancas e o prazo de recurso que a publicação abriria. Das pessoas convocadas saem só quantidades. O
 /// número de consultas ao banco não muda com o de pessoas, só com o de modalidades em que foram convocadas. Não confere acesso: quem chama já
 /// autorizou.
 /// </summary>
@@ -60,7 +60,7 @@ public sealed class ConferenciaDoResultadoPreliminar(
             Impedimentos = [.. impede.Value.Recusas.Select(static recusa => new ImpedimentoDoResultadoDto(recusa.Code, recusa.Message))],
         };
         return Result<ConferenciaDoResultadoPreliminarDto>.Success(
-            await complemento.CompletarAsync(chamada, resposta, impede.Value.ConfereALista, cancellationToken).ConfigureAwait(false));
+            await complemento.CompletarAsync(chamada, ciclos, resposta, impede.Value.ConfereALista, cancellationToken).ConfigureAwait(false));
     }
 
     // Publicado na chamada, nada do que falta importa: a recusa é uma só, e não há prazo a abrir.

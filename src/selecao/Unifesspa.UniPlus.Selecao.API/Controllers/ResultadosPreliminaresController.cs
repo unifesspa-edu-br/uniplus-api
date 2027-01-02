@@ -55,8 +55,8 @@ public sealed class ResultadosPreliminaresController(IQueryBus consultas, IDomai
 
     /// <summary>
     /// Mostra o que se confere antes de publicar o resultado de uma chamada: as avaliações de cada banca, quantas pessoas não concluíram o envio e o
-    /// prazo de recurso que a publicação abriria. Não traz nenhum dado de pessoa. Tudo segue a versão do edital que a chamada fixou, e o
-    /// produto é o dessa versão.
+    /// prazo de recurso que a publicação abriria e, depois de publicado, o ato e o prazo aberto. Das pessoas convocadas saem só quantidades.
+    /// Tudo segue a versão do edital que a chamada fixou, e o produto é o dessa versão.
     /// </summary>
     [HttpGet(RotaDoResultado)]
     [EndpointName("ObterResultadoPreliminarDaChamada")]

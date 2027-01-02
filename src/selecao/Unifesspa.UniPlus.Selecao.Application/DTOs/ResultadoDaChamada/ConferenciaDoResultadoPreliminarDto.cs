@@ -3,7 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.DTOs.ResultadoDaChamada;
 using System.ComponentModel;
 using System.Text.Json.Serialization;
 
-/// <summary>O que quem publica confere do resultado preliminar de uma chamada, só com quantidades, sem nenhum dado de pessoa.</summary>
+/// <summary>O que quem publica confere do resultado preliminar de uma chamada. Das pessoas convocadas saem só quantidades.</summary>
 public sealed record ConferenciaDoResultadoPreliminarDto(
     Guid ChamadaId,
     [property: Description("Número da chamada na fase.")]
@@ -49,6 +49,15 @@ public sealed record ConferenciaDoResultadoPreliminarDto(
 
     [Description("O que impede publicar o resultado agora, na ordem em que se resolve; vazia quando nada impede.")]
     public required IReadOnlyList<ImpedimentoDoResultadoDto> Impedimentos { get; init; }
+
+    [Description("Se a conta pode publicar o resultado agora: tem a permissão de publicar os documentos da fase na unidade que a conduz, o resultado da chamada ainda não foi publicado e nada o impede.")]
+    public bool PodePublicar { get; init; }
+
+    [Description("O ato que publicou o resultado da chamada, ou a última correção dele; nulo enquanto o resultado não é publicado.")]
+    public AtoDoProcessoDto? Ato { get; init; }
+
+    [Description("O prazo de recurso que a publicação abriu, como foi gravado; nulo enquanto o resultado não é publicado e quando não cabe recurso.")]
+    public PrazoDeRecursoAbertoDto? Recurso { get; init; }
 }
 
 public sealed record ImpedimentoDoResultadoDto(
