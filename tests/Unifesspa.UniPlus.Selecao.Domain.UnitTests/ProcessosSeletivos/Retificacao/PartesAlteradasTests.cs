@@ -52,6 +52,33 @@ public sealed class PartesAlteradasTests
         consultar.Should().Throw<ArgumentOutOfRangeException>();
     }
 
+    [Theory(DisplayName = "Partes diferentes com a mesma dimensão retornam um item cada, com o próprio nome e ponteiro")]
+    [InlineData(DimensaoConformidade.ColetaDeDados, "/formularios", "Formulários", "/coleta", "Coleta de dados")]
+    [InlineData(DimensaoConformidade.Cronograma, "/cronograma", "Cronograma", "/motivosDeDecisao", "Motivos de decisão")]
+    [InlineData(DimensaoConformidade.DistribuicaoVagas, "/distribuicaoVagas", "Distribuição de vagas", "/opcoesDeCurso", "Opções de curso")]
+    public void PartesAlteradas_PartesComAMesmaDimensao_RetornaUmItemPorParte(
+        string dimensao, string ponteiroUm, string nomeUm, string ponteiroDois, string nomeDois)
+    {
+        AlteracoesDoDocumento alteracoes = new([Mudanca(ponteiroUm), Mudanca(ponteiroDois)]);
+        alteracoes.PartesAlteradas().Should().Equal(
+            new ParteAlterada(dimensao, nomeUm, ponteiroUm),
+            new ParteAlterada(dimensao, nomeDois, ponteiroDois));
+    }
+
+    [Fact(DisplayName = "A retirada da ordem de remanejamento antiga conta como mudança no preenchimento das vagas")]
+    public void PartesAlteradas_SoARetiradaDaOrdemAntiga_RetornaPreenchimentoDasVagas()
+    {
+        AlteracoesDoDocumento alteracoes = new([new("/ordemDeRemanejamento", null, null, "/ordemDeRemanejamento", TipoDaAlteracao.ParteRetirada)]);
+        alteracoes.PartesAlteradas().Should().Equal(new ParteAlterada(DimensaoConformidade.PreenchimentoDasVagas, "Preenchimento das vagas", "/preenchimentoDasVagas"));
+    }
+
+    [Fact(DisplayName = "Duas mudanças em partes diferentes do mesmo bloco aparecem uma vez só")]
+    public void PartesAlteradas_DuasMudancasNosFormularios_NaoRepete()
+    {
+        AlteracoesDoDocumento alteracoes = new([Mudanca("/formularios/0/itens/0/dadoCodigo"), Mudanca("/formularios/1/itens/0/dadoCodigo")]);
+        alteracoes.PartesAlteradas().Should().Equal(new ParteAlterada(DimensaoConformidade.ColetaDeDados, "Formulários", "/formularios"));
+    }
+
     private static AlteracoesDoDocumento.Alteracao Mudanca(string ponteiro) =>
         new(ponteiro, null, null, ponteiro, TipoDaAlteracao.CampoAlterado);
 }

@@ -32,16 +32,6 @@ public sealed class DimensoesDasPartesAlteradasTests
             new ParteAlterada(DimensaoConformidade.ContagemDePrazos, "Contagem de prazos", "/identificacao"));
     }
 
-    [Fact]
-    public void Nome_TodasAsDimensoesDeclaradas_RetornaNome()
-    {
-        DimensaoConformidade.DimensoesDoDocumento.Should().NotBeEmpty();
-        foreach (string codigo in DimensaoConformidade.DimensoesDoDocumento)
-        {
-            DimensaoConformidade.Nome(codigo).Should().NotBeNullOrWhiteSpace();
-        }
-    }
-
     private static AlteracoesDoDocumento.Alteracao Mudanca(string ponteiro) =>
         new(ponteiro, null, null, ponteiro, TipoDaAlteracao.CampoAlterado);
 }

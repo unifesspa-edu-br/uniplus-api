@@ -13,6 +13,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ConferenciaDaConfigura
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Edicao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.ImportacaoDoResultado;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Publicacao;
@@ -155,6 +156,21 @@ public sealed class BlocosDoDocumentoDasCausasTests
         Esquema.PrimeiroSegmentoAusente("/taxaInscricao").Should().Be("/taxaInscricao");
     }
 
+    [Fact(DisplayName = "Cada parte do esquema tem nome e ponteiro próprios na conferência da retificação")]
+    public void PartesAlteradas_TodasAsPartesDoEsquema_TemNomeEPonteiroProprios()
+    {
+        string[] partes = PartesDoEsquema();
+        partes.Should().NotBeEmpty();
+
+        AlteracoesDoDocumento alteracoes = new([.. partes.Select(parte =>
+            new AlteracoesDoDocumento.Alteracao("/" + parte, null, null, "/" + parte, TipoDaAlteracao.CampoAlterado))]);
+
+        IReadOnlyList<ParteAlterada> conferidas = alteracoes.PartesAlteradas();
+        conferidas.Select(parte => parte.Nome).Should().OnlyHaveUniqueItems();
+        conferidas.Select(parte => parte.Ponteiro).Should().Equal(
+            partes.Where(parte => parte != "ordemDeRemanejamento").Select(parte => "/" + parte));
+    }
+
     public static TheoryData<string> Transicoes => ["Publicar", "Retificar"];
 
     private static string[] CaminhosAusentes(IEnumerable<FieldError> causas) =>
@@ -178,5 +194,16 @@ public sealed class BlocosDoDocumentoDasCausasTests
         string texto = File.ReadAllText(Path.Join(CaminhosDoDocumentoNoEsquema.DiretorioPublicado, "documento.schema.json"));
 
         return [.. JsonNode.Parse(texto)!["properties"]!.AsObject().Select(static propriedade => propriedade.Key)];
+    }
+
+    // As partes editáveis do documento: as propriedades do esquema sem valor fixo e sem leitura só.
+    private static string[] PartesDoEsquema()
+    {
+        string texto = File.ReadAllText(Path.Join(CaminhosDoDocumentoNoEsquema.DiretorioPublicado, "documento.schema.json"));
+        JsonObject propriedades = JsonNode.Parse(texto)!["properties"]!.AsObject();
+
+        return [.. propriedades
+            .Where(propriedade => propriedade.Value?["const"] is null && propriedade.Value?["readOnly"]?.GetValue<bool>() != true)
+            .Select(propriedade => propriedade.Key)];
     }
 }
