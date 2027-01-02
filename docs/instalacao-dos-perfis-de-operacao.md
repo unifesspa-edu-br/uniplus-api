@@ -87,7 +87,9 @@ acima.
 A «Análise dos convocados» é o perfil de quem avalia os cadastros dos convocados e de quem conduz a banca: permite assumir os cadastros que a
 banca da etapa recebeu, atribuí-los e redistribuí-los, com justificativa, e consultar a avaliação deles, só enquanto a pessoa está designada à
 banca. A permissão de atribuir e redistribuir só vale para a presidência e a vice-presidência da banca e para quem substitui uma delas; quem
-tem o perfil e outra função na banca continua sem poder fazê-lo. O perfil também permite, a quem tem designação vigente numa banca de
+tem o perfil e outra função na banca continua sem poder fazê-lo. Cada banca cuida dos próprios cadastros: para passar os da pré-análise a
+outra pessoa, o perfil vai à presidência e à vice-presidência da própria pré-análise, ou a quem as substitui, na unidade responsável pela fase
+dela; a presidência da banca de análise não os redistribui. O perfil também permite, a quem tem designação vigente numa banca de
 avaliação biopsicossocial, inclusive como suplente, consultar os convocados para essa avaliação, com o tipo de deficiência informado.
 O perfil também permite, a quem está designado à banca, ver as sessões dela, com os nomes e os links, e, à presidência, à vice-presidência e a
 quem as substitui, marcar e alterar as sessões e registrar a presença e a falta.
