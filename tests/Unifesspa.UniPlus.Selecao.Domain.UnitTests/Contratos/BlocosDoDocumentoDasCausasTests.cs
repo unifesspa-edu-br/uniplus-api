@@ -196,7 +196,7 @@ public sealed class BlocosDoDocumentoDasCausasTests
         return [.. JsonNode.Parse(texto)!["properties"]!.AsObject().Select(static propriedade => propriedade.Key)];
     }
 
-    // As partes editáveis do documento: as propriedades do esquema sem valor fixo e sem leitura só.
+    // As partes editáveis do documento: as propriedades do esquema sem valor fixo e que não são somente leitura.
     private static string[] PartesDoEsquema()
     {
         string texto = File.ReadAllText(Path.Join(CaminhosDoDocumentoNoEsquema.DiretorioPublicado, "documento.schema.json"));
