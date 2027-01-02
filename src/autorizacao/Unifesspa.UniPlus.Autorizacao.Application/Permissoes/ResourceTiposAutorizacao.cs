@@ -13,6 +13,9 @@ public static class ResourceTiposAutorizacao
     /// <summary>Tipo <c>instalacao</c>.</summary>
     public const string Instalacao = "instalacao";
 
+    /// <summary>Tipo <c>tentativa-de-instalacao</c>.</summary>
+    public const string TentativaDeInstalacao = "tentativa-de-instalacao";
+
     /// <summary>Tipo <c>pedido-de-concessao</c>.</summary>
     public const string Pedido = "pedido-de-concessao";
 
