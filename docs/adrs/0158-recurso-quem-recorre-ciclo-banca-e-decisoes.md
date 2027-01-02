@@ -594,3 +594,15 @@ Esta emenda substitui, quanto ao documento indeferido, o Complemento de 13/12/20
 **Confirmação.** Testes: a linha da análise indeferida traz o motivo e os itens do edital; nenhuma coluna traz o texto de quem avaliou, a autoria, os votos, as marcações ou os aspectos fenotípicos; a mudança de motivo ou de item recusa a lista gerada antes.
 
 **Referências.** UNI-REQ-0288. [api#3716](https://github.com/unifesspa-edu-br/uniplus-api/issues/3716) · [api#3849](https://github.com/unifesspa-edu-br/uniplus-api/issues/3849).
+
+## Emenda 31 (2027-01-01) — quem passa o cadastro na pré-análise
+
+**Contexto.** A pré-análise dispensa presidência, e o UNI-REQ-0642 dava a redistribuição à presidência da banca de análise. Em 01/01/2027, o líder técnico decidiu que cada banca cuida dos próprios cadastros.
+
+**Decisão.** Só a presidência, o vice ou quem os substitui em exercício na própria banca passa os cadastros dela a outra pessoa. Na pré-análise, cabe à presidência ou ao vice da pré-análise; quem preside só a banca de análise ligada não os distribui. O cadastro que já está com alguém pode mudar de pessoa durante e depois do período de envio, enquanto a pré-análise não for concluída. O cadastro livre só é atribuído quando um integrante poderia assumi-lo: depois do envio e dentro do prazo. Continuam valendo a justificativa, o limite, os impedimentos e a declaração do edital sobre redesignar (Emenda 26). A devolução da pré-análise concluída não muda.
+
+**Consequências.** A pré-análise continua podendo existir sem presidência nem vice, mas nela ninguém passa o cadastro adiante. A tela da composição avisa, sem impedir.
+
+**Confirmação.** Testes com presidência, vice e substituto da própria banca; com quem saiu, foi substituído ou teve a pré-análise reaberta; com cadastro livre sem envio e fora do prazo; e com a presidência da banca de análise recusada.
+
+**Referências.** UNI-REQ-0642, 0643, 0646 e 0647. [api#4407](https://github.com/unifesspa-edu-br/uniplus-api/issues/4407).
