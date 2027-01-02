@@ -44,29 +44,10 @@ public sealed class AcessoEmAlgumaFase(ConfiguracaoVigenteDoProcesso vigentes, T
     internal static async Task<IReadOnlyList<FaseCronograma>> ExigirFasesPermitidasAsync(
         IVerificadorDeAcesso verificador, ConfiguracaoPublicada vigente, Guid processoId, PermissaoSelecao permissao, CancellationToken cancellationToken)
     {
-        (List<FaseCronograma> permitidas, List<DecisaoDeAcesso> recusas) = await AvaliarFasesAsync(
-            verificador, vigente, processoId, permissao, cancellationToken).ConfigureAwait(false);
-        if (permitidas.Count == 0 && recusas.Count > 0)
-        {
-            await verificador.RegistrarDesfechoAsync(recusas, IntencaoDoRegistro.Pedido, cancellationToken).ConfigureAwait(false);
-        }
-
+        (IReadOnlyList<FaseCronograma> permitidas, _) = await ExigenciaEmAlgumRecurso.DecidirPermitidasRegistrandoRecusasAsync(
+            verificador, FasesComRecurso(vigente, processoId).Select(f => (f.Fase, permissao.Requisito, f.Recurso)), cancellationToken)
+            .ConfigureAwait(false);
         return permitidas;
-    }
-
-    private static async Task<(List<FaseCronograma> Permitidas, List<DecisaoDeAcesso> Recusas)> AvaliarFasesAsync(
-        IVerificadorDeAcesso verificador, ConfiguracaoPublicada vigente, Guid processoId, PermissaoSelecao permissao, CancellationToken cancellationToken)
-    {
-        List<FaseCronograma> permitidas = [];
-        List<DecisaoDeAcesso> recusas = [];
-        foreach ((FaseCronograma fase, ResourceContext recurso) in FasesComRecurso(vigente, processoId))
-        {
-            DecisaoDeAcesso decisao = await verificador.AvaliarAsync(permissao.Requisito, recurso, cancellationToken).ConfigureAwait(false);
-            if (decisao is DecisaoPermitida) permitidas.Add(fase);
-            else recusas.Add(decisao);
-        }
-
-        return (permitidas, recusas);
     }
 
     // A fase sem unidade não tem onde decidir a permissão, e nunca recorre à unidade dona do processo.

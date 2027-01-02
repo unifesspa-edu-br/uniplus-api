@@ -54,6 +54,8 @@ internal sealed class CenarioDaConsultaPorPortaria
     public Guid UnidadeDaFase { get; } = Guid.NewGuid();
     public Guid UnidadeDaEtapa { get; } = Guid.NewGuid();
     public Guid? UnidadePermitida { get; set; }
+    public bool SemUnidadeDaFase { get; set; }
+    public bool SemUnidadeDaEtapa { get; set; }
     public int LeiturasDoCorpo { get; private set; }
     public ILimiteDeConsultasDeConta Limite { get; } = Substitute.For<ILimiteDeConsultasDeConta>();
     public DecisaoDeAcesso? DecisaoForcada { get; set; }
@@ -325,8 +327,8 @@ internal sealed class CenarioDaConsultaPorPortaria
     private IUnidadeDasBancasNaVersaoVigente Fases()
     {
         IUnidadeDasBancasNaVersaoVigente fases = Substitute.For<IUnidadeDasBancasNaVersaoVigente>();
-        fases.DaFaseAsync(default, default, default).ReturnsForAnyArgs(chamada => new UnidadeDaFase(chamada.ArgAt<Guid>(1), UnidadeDaFase));
-        fases.DaEtapaAsync(default, default, default).ReturnsForAnyArgs(_ => new UnidadeDaFase(_faseDaEtapa, UnidadeDaEtapa));
+        fases.DaFaseAsync(default, default, default).ReturnsForAnyArgs(chamada => SemUnidadeDaFase ? null : new UnidadeDaFase(chamada.ArgAt<Guid>(1), UnidadeDaFase));
+        fases.DaEtapaAsync(default, default, default).ReturnsForAnyArgs(_ => SemUnidadeDaEtapa ? null : new UnidadeDaFase(_faseDaEtapa, UnidadeDaEtapa));
 
         return fases;
     }
