@@ -21,7 +21,7 @@ using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 /// recusa das duas permissões que dariam a leitura (ADR-0153). Diogo Souza administra concessões.
 /// </summary>
 [Collection(AutorizacaoEndpointCollection.Name)]
-public sealed class RecusaNaLeituraDasConcessoesTests : ConcessaoEndpointTestBase
+public sealed class RecusaNaLeituraDasConcessoesTests : ConcessaoEndpointTestBase, IAsyncLifetime
 {
     private const string Consultar = "autorizacao:concessoes:consultar";
 
@@ -30,18 +30,26 @@ public sealed class RecusaNaLeituraDasConcessoesTests : ConcessaoEndpointTestBas
     {
     }
 
-    [Fact(DisplayName = "Permissão retirada depois da entrada: o detalhe responde 404 e grava as duas recusas")]
-    public async Task Obter_PermissaoRetiradaDepoisDaEntrada_404ComAsDuasRecusas()
+    public Task InitializeAsync() => Task.CompletedTask;
+
+    // O banco é compartilhado com as outras classes: o que o teste deu ao beneficiário sai depois de cada um.
+    public Task DisposeAsync() => ConcessoesDeTeste.RemoverDaPessoaAsync(Fixture.Factory.Services, Leandro.ContaId);
+
+    [Theory(DisplayName = "Permissão retirada depois da entrada: o detalhe e a trilha respondem 404 e gravam as duas recusas")]
+    [InlineData("/api/autorizacao/concessoes/{id}")]
+    [InlineData("/api/autorizacao/concessoes/{id}/trilha")]
+    public async Task Obter_PermissaoRetiradaDepoisDaEntrada_404ComAsDuasRecusas(string rota)
     {
+        ArgumentNullException.ThrowIfNull(rota);
         Guid concessao = await ConcessaoALerAsync();
         LeiturasDasConcessoes? leituras = null;
         await using WebApplicationFactory<HostAssemblyMarker> host = ComServicos(services => leituras = services.RetirarConcessoesDepoisDaPrimeiraLeitura());
 
-        using HttpResponseMessage resposta = await ObterComoDiogoAsync(host, $"{Rota}/{concessao}");
+        using HttpResponseMessage resposta = await ObterComoDiogoAsync(host, rota.Replace("{id}", concessao.ToString(), StringComparison.Ordinal));
 
         string corpo = await resposta.Content.ReadAsStringAsync();
         resposta.StatusCode.Should().Be(HttpStatusCode.NotFound, corpo);
-        corpo.Should().NotContain(EmailDoBeneficiario);
+        corpo.Should().NotContain(EmailDoBeneficiario).And.NotContain("CONCEDIDA");
         leituras!.Total.Should().BeGreaterThan(1, "o filtro da rota permitiu, e a recusa é da leitura");
         RecusaNaLeituraDeTeste.Registros(host, Diogo.ContaId).Should().Equal(
             (Administrar, true, null), (Administrar, false, concessao), (Consultar, false, concessao));
@@ -69,6 +77,7 @@ public sealed class RecusaNaLeituraDasConcessoesTests : ConcessaoEndpointTestBas
     [Theory(DisplayName = "Com a recusa da leitura sem gravar, a consulta de concessões responde 503")]
     [InlineData("/api/autorizacao/concessoes")]
     [InlineData("/api/autorizacao/concessoes/{id}")]
+    [InlineData("/api/autorizacao/concessoes/{id}/trilha")]
     public async Task Consulta_RecusaNaoGravada_503(string rota)
     {
         ArgumentNullException.ThrowIfNull(rota);
