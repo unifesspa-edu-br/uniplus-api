@@ -88,7 +88,7 @@ public sealed class ConferenciaDoMomentoDeAssumir(
     {
         IReadOnlyList<FormularioDaChamada> comPrazo = enviados.Count > 0 ? enviados : conferidos;
         List<DomainError> recusas = [];
-        if (comPrazo.Count > 0 && comPrazo.All(formulario => formulario.Prazo.PosicaoDe(instante) == PosicaoNaJanela.Depois))
+        if (FormulariosDaBancaNaConvocacao.PrazoEncerradoEmTodos(comPrazo, instante))
         {
             recusas.Add(PreAnaliseErrors.PrazoEncerrado());
         }
