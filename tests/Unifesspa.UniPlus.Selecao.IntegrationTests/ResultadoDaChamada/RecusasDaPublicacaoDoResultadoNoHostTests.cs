@@ -5,6 +5,8 @@ using System.Text.Json;
 
 using AwesomeAssertions;
 
+using Microsoft.EntityFrameworkCore;
+
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
 using Unifesspa.UniPlus.Kernel.Results;
@@ -16,6 +18,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
 
@@ -62,12 +65,25 @@ public sealed class RecusasDaPublicacaoDoResultadoNoHostTests(CascadingFixture f
         await ConferirRecusaAsync(AcessoAoProcesso.ImpedidoPorInscricao, pedido);
     }
 
-    [Fact(DisplayName = "Sem dizer quem assina, nada é publicado, mesmo com todas as avaliações concluídas")]
-    public async Task Enviar_SemAssinante_Recusa()
+    [Fact(DisplayName = "Sem a lista, ou sem o PDF assinado dela, nada é publicado, mesmo com todas as avaliações concluídas")]
+    public async Task Enviar_SemListaOuSemAssinado_Recusa()
     {
         PublicarResultadoPreliminarDaChamadaCommand pedido = await PedidoComTudoConcluidoAsync();
 
-        await ConferirRecusaAsync(AusenciasNosDadosDoAto.Assinante().Error, pedido with { Assinante = null });
+        await ConferirCodigosAsync(pedido with { DocumentoDoResultadoId = null }, PublicacaoDoResultadoErrorCodes.DocumentoNaoGerado);
+        await ConferirCodigosAsync(pedido with { ArquivosAssinados = [] }, PublicacaoDoResultadoErrorCodes.SemArquivoAssinado);
+    }
+
+    [Fact(DisplayName = "Erro no pedido, assinado ausente e política não confirmada saem juntos, nesta ordem, e nada é gravado")]
+    public async Task Enviar_VariasCausas_SaemJuntas()
+    {
+        PublicarResultadoPreliminarDaChamadaCommand pedido = await PedidoComTudoConcluidoAsync();
+
+        await ConferirCodigosAsync(
+            pedido with { DataDoAto = null, ArquivosAssinados = [], PoliticaDeDivulgacaoConfirmada = false },
+            AusenciasNosDadosDoAto.Data().Error.Code,
+            PublicacaoDoResultadoErrorCodes.SemArquivoAssinado,
+            AtoDoProcessoErrorCodes.PoliticaDeDivulgacaoNaoConfirmada);
     }
 
     [Fact(DisplayName = "A rota do item recusa o resultado de uma fase organizada em chamadas, mesmo com todas as avaliações concluídas")]
@@ -89,7 +105,7 @@ public sealed class RecusasDaPublicacaoDoResultadoNoHostTests(CascadingFixture f
     public async Task Publicar_SubstituicaoEmCurso_ApenasQuemTemPermissaoNaUnidadePublica()
     {
         ConvocadosDaChamadaDeTeste convocados = await _publicacao.ConvocarAsync(numero: 1, pessoas: 1, comParecer: 1);
-        PublicarResultadoPreliminarDaChamadaCommand pedido = _publicacao.Pedido(convocados.Chamada.Id, await _publicacao.DocumentoAsync());
+        PublicarResultadoPreliminarDaChamadaCommand pedido = await _publicacao.PedidoProntoAsync(convocados.Chamada.Id);
         await RegistrarSubstituicaoAsync(convocados.Chamada.VersaoConfiguracaoId);
 
         await ConferirRecusaAsync(ResultadoDaChamadaErrors.NaoEncontrado(), pedido, PublicaSoNaDona);
@@ -140,7 +156,18 @@ public sealed class RecusasDaPublicacaoDoResultadoNoHostTests(CascadingFixture f
     private async Task<PublicarResultadoPreliminarDaChamadaCommand> PedidoComTudoConcluidoAsync()
     {
         ConvocadosDaChamadaDeTeste convocados = await _publicacao.ConvocarAsync(numero: 1, pessoas: 1, comParecer: 1);
-        return _publicacao.Pedido(convocados.Chamada.Id, await _publicacao.DocumentoAsync());
+        return await _publicacao.PedidoProntoAsync(convocados.Chamada.Id);
+    }
+
+    private async Task ConferirCodigosAsync(PublicarResultadoPreliminarDaChamadaCommand pedido, params string[] codigos)
+    {
+        int antes = await ContarAtosAsync();
+
+        Result<AtoPublicadoDto> resposta = await _publicacao.EnviarAsync(pedido);
+
+        resposta.Errors.Select(static recusa => recusa.Error.Code).Should().Equal(codigos);
+        (await ContarAtosAsync()).Should().Be(antes);
+        (await _host.NoBancoAsync(db => db.PrazosDeRecurso.CountAsync(p => p.ProcessoSeletivoId == _host.Processo.Id))).Should().Be(0);
     }
 
     private async Task ConferirRecusaAsync(DomainError esperada, PublicarResultadoPreliminarDaChamadaCommand pedido, string conta = PublicaNoCga)

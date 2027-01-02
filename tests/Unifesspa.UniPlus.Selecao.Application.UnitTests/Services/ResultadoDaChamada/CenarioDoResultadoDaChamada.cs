@@ -22,8 +22,10 @@ using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.DocumentosDoResultado;
 using Unifesspa.UniPlus.Selecao.Application.Services.EncaminhamentoAsBancas;
 using Unifesspa.UniPlus.Selecao.Application.Services.ResultadoDaChamada;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.ResultadoDaChamada;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.DadosDaEtapa;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.DocumentosDoResultado;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.EncaminhamentoAsBancas;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -98,6 +100,9 @@ internal sealed class CenarioDoResultadoDaChamada
     internal IDocumentoAPublicarRepository Gravados { get; } = Substitute.For<IDocumentoAPublicarRepository>();
     internal ILeitorDosCalculosDaClassificacao Calculos { get; } = Substitute.For<ILeitorDosCalculosDaClassificacao>();
 
+    /// <summary>A origem da lista: trocar o resumo dela é o mesmo que os dados terem mudado depois da geração.</summary>
+    internal OrigemDeTeste Origem { get; } = new([]);
+
     internal ConfiguracaoVigenteDoProcesso Vigentes => new(Processos, Codecs);
 
     internal PassagemDoConvocadoPelosLugares Passagem => new(Dados.Inscricoes, Dados.Resolucao());
@@ -113,7 +118,8 @@ internal sealed class CenarioDoResultadoDaChamada
 
     internal ConferenciaDoResultadoPreliminar Conferencia() => new(
         Localizacao(), Ciclos, Contagens(), ConferenciaDosImpedimentos(), Verificador, new RelogioFixo(Agora),
-        new ComplementoDaConferenciaDaChamada(Documentos, ConsultaLista(), new AcessoAosArquivosDoResultado(Verificador)));
+        new ComplementoDaConferenciaDaChamada(Documentos, ConsultaLista(), new AcessoAosArquivosDoResultado(Verificador),
+            ListaAssinadaDeTeste.Conferencia(Documentos, Gravados, Origem)));
 
     internal ConsultaDaListaDaChamada ConsultaLista() => new(
         new AcessoAPublicacaoDaChamada(new ItemDaChamada(Chamadas, Processos, Codecs, new RelogioFixo(Agora)),

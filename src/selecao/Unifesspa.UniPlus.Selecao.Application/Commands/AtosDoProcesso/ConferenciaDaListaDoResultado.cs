@@ -39,7 +39,7 @@ public sealed class ConferenciaDaListaDoResultado(
     private static readonly DomainError AssinanteDoDocumento = new(PublicacaoDoResultadoErrorCodes.AssinanteDefinidoNaGeracao,
         "Quem assina o ato vem do documento do resultado informado. Retire o assinante do pedido.");
 
-    private static readonly DomainError AnexosDemais = new(AtoDoProcessoErrorCodes.QuantidadeDeAnexosExcedida,
+    internal static readonly DomainError AnexosDemais = new(AtoDoProcessoErrorCodes.QuantidadeDeAnexosExcedida,
         $"O ato aceita no máximo {PedidoDosDocumentosDoAto.QuantidadeMaximaDeAnexos} anexos, e os arquivos do documento do resultado contam entre eles.");
 
     /// <summary>A recusa que depende só do pedido: a correção não recebe o documento do resultado.</summary>

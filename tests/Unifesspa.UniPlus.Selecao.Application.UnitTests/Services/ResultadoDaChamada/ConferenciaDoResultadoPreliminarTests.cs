@@ -341,7 +341,7 @@ public sealed class ConferenciaDoResultadoPreliminarTests
         ConcluirNaBanca(chamada, "LI_EP", semRenda);
 
         (await _cenario.Conferencia().ObterAsync(new(_cenario.ProcessoId, fase.Id, chamada.ChamadaId, fase.Produtos.Single().Id), CancellationToken.None))
-            .Value!.Impedimentos.Should().BeEmpty();
+            .Value!.Impedimentos.Should().ContainSingle().Which.Codigo.Should().Be(PublicacaoDoResultadoErrorCodes.DocumentoNaoGerado);
     }
 
     private void ConcluirNaBanca(ChamadaPublicadaView chamada, string modalidade, BancaRequerida banca)
@@ -354,15 +354,15 @@ public sealed class ConferenciaDoResultadoPreliminarTests
     private static ConferenciaDaBancaDeclarada Atende(BancaRequerida banca, string modalidade) =>
         new(banca.Chave, [ModalidadeDaConvocacaoCopiada.Criar(modalidade, Guid.CreateVersion7())], []);
 
-    [Fact(DisplayName = "Com todos os pareceres dados, nada impede")]
-    public async Task Obter_TudoConcluido_NadaImpede()
+    [Fact(DisplayName = "Com todos os pareceres dados, só falta gerar a lista")]
+    public async Task Obter_TudoConcluido_SoFaltaALista()
     {
         ChamadaPublicadaView chamada = ChamadaComBancaDe(ComBanca);
         ConvocacaoView concluida = ConvocarQueEnviou(chamada, ComBanca);
         _cenario.Encaminhar(concluida, _documental.Id);
         _cenario.Concluir(concluida);
 
-        (await ObterAsync(chamada)).Impedimentos.Should().BeEmpty();
+        (await ObterAsync(chamada)).Impedimentos.Should().ContainSingle().Which.Codigo.Should().Be(PublicacaoDoResultadoErrorCodes.DocumentoNaoGerado);
     }
 
     [Fact(DisplayName = "Já publicado o resultado na chamada, o impedimento é só esse e não há prazo previsto")]
@@ -393,7 +393,7 @@ public sealed class ConferenciaDoResultadoPreliminarTests
         ConferenciaDoResultadoPreliminarDto semPrazo = (await semCobertura.Conferencia()
             .ObterAsync(new(semCobertura.ProcessoId, _habilitacao.Id, outra.ChamadaId, ProdutoId), CancellationToken.None)).Value!;
         semPrazo.PrazoPrevisto.Should().BeNull();
-        semPrazo.Impedimentos.Should().ContainSingle().Which.Codigo.Should().Be(ContagemDoPrazoDeRecursoErrorCodes.CalendarioSemCobertura);
+        semPrazo.Impedimentos.Select(static impedimento => impedimento.Codigo).Should().Equal(ContagemDoPrazoDeRecursoErrorCodes.CalendarioSemCobertura, PublicacaoDoResultadoErrorCodes.DocumentoNaoGerado);
     }
 
     [Fact(DisplayName = "Sem reconhecer o fuso da instituição, a consulta falha em vez de omitir o prazo")]
