@@ -9,7 +9,9 @@ using NSubstitute;
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ComposicaoDasBancas;
+using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Portarias;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -28,6 +30,8 @@ public sealed class ObterComposicaoDaBancaQueryHandlerTests
         Result<ComposicaoDaBancaDto> resultado = await c.Consultar();
         resultado.Error!.Code.Should().Be(ComposicaoDaBancaErrorCodes.ComposicaoNaoEncontrada);
         await c.Repositorio.DidNotReceiveWithAnyArgs().ObterParaLeituraAsync(default, default, default, default, default);
+        await c.Cadastros.DidNotReceiveWithAnyArgs().ListarParaLeituraAsync(default, default!, default);
+        await c.Processos.DidNotReceiveWithAnyArgs().ObterVersaoVigenteAsync(default, default, default);
     }
 
     [Fact]
@@ -132,6 +136,8 @@ public sealed class ObterComposicaoDaBancaQueryHandlerTests
         public DateTimeOffset Agora { get; } = new(2026, 1, 10, 0, 0, 0, TimeSpan.Zero);
         public IVerificadorDeAcesso Acesso { get; } = Substitute.For<IVerificadorDeAcesso>();
         public IComposicaoDaBancaRepository Repositorio { get; } = Substitute.For<IComposicaoDaBancaRepository>();
+        public ICadastroDaBancaRepository Cadastros { get; } = Substitute.For<ICadastroDaBancaRepository>();
+        public IProcessoSeletivoRepository Processos { get; } = Substitute.For<IProcessoSeletivoRepository>();
         public PortariasDeTeste Portarias { get; } = new();
         private readonly IUnidadeDasBancasNaVersaoVigente _fases = Substitute.For<IUnidadeDasBancasNaVersaoVigente>();
         private readonly TimeProvider _relogio = Substitute.For<TimeProvider>();
@@ -143,6 +149,7 @@ public sealed class ObterComposicaoDaBancaQueryHandlerTests
             _relogio.GetUtcNow().Returns(Agora);
         }
         public Task<Result<ComposicaoDaBancaDto>> Consultar() => ObterComposicaoDaBancaQueryHandler.Handle(
-            new(Processo, Fase, null, Banca), Acesso, _fases, Repositorio, Portarias.Portarias, _relogio, CancellationToken.None);
+            new(Processo, Fase, null, Banca), Acesso, _fases, Repositorio, Portarias.Portarias,
+            new(Cadastros, new(Processos, Substitute.For<IRegistroCodecsEnvelope>()), _relogio), CancellationToken.None);
     }
 }

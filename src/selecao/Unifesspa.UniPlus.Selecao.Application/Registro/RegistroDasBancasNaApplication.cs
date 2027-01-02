@@ -261,6 +261,7 @@ internal static class RegistroDasBancasNaApplication
     {
         services.AddScoped<AtuacoesDaSubstitutaNasBancas>();
         services.AddScoped<LeituraDaDesignacao>();
+        services.AddScoped<LeituraDaSituacaoDosPeriodos>();
         services.AddScoped<BloqueioDasBancasParalelas>();
         services.AddScoped<ComposicaoDaBancaSobTrava>();
         services.AddScoped<AutoriaDoAto>();

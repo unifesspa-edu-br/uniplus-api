@@ -48432,7 +48432,8 @@
         "required": [
           "consultadaEm",
           "designacoes",
-          "substituicoes"
+          "substituicoes",
+          "situacaoDosPeriodos"
         ],
         "type": "object",
         "properties": {
@@ -48451,6 +48452,16 @@
             "items": {
               "$ref": "#/components/schemas/SubstituicaoNaBancaDto"
             }
+          },
+          "situacaoDosPeriodos": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SituacaoDosPeriodosDto"
+              }
+            ]
           }
         }
       },
@@ -69500,6 +69511,38 @@
           }
         }
       },
+      "PeriodoComFaltasDto": {
+        "required": [
+          "numeroDaChamada",
+          "iniciaEm",
+          "terminaEm",
+          "faltas"
+        ],
+        "type": "object",
+        "properties": {
+          "numeroDaChamada": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "iniciaEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "terminaEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "faltas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrechoComFaltaDto"
+            }
+          }
+        }
+      },
       "PeriodoDeTrabalhoDaBancaDto": {
         "required": [
           "numeroDaChamada",
@@ -77431,6 +77474,48 @@
           }
         }
       },
+      "SituacaoDosPeriodosDaBanca": {
+        "required": [
+          "codigo",
+          "rotulo"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "$ref": "#/components/schemas/SituacaoDosPeriodosDaBancaCodigo"
+          },
+          "rotulo": {
+            "type": "string"
+          }
+        }
+      },
+      "SituacaoDosPeriodosDaBancaCodigo": {
+        "enum": [
+          "COMPLETA",
+          "COM_FALTAS",
+          "SEM_PERIODO_INFORMADO"
+        ],
+        "type": "string",
+        "description": "- \u0060COMPLETA\u0060: Completa em todos os per\u00EDodos\n- \u0060COM_FALTAS\u0060: Faltam pessoas em algum per\u00EDodo\n- \u0060SEM_PERIODO_INFORMADO\u0060: Sem per\u00EDodo informado"
+      },
+      "SituacaoDosPeriodosDto": {
+        "required": [
+          "situacao",
+          "periodosComFaltas"
+        ],
+        "type": "object",
+        "properties": {
+          "situacao": {
+            "$ref": "#/components/schemas/SituacaoDosPeriodosDaBanca"
+          },
+          "periodosComFaltas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PeriodoComFaltasDto"
+            }
+          }
+        }
+      },
       "SituacaoDoTermoDto": {
         "required": [
           "codigo",
@@ -78626,6 +78711,32 @@
           "parecerDeixouDeValer": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "TrechoComFaltaDto": {
+        "required": [
+          "iniciaEm",
+          "terminaEm",
+          "titulares",
+          "presidencia"
+        ],
+        "type": "object",
+        "properties": {
+          "iniciaEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "terminaEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "titulares": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "presidencia": {
+            "type": "boolean"
           }
         }
       },

@@ -97,7 +97,7 @@ public sealed class ComposicaoDaBanca
         return atendidos == 0 ? new(Math.Max(1, falta?.Titulares ?? 0), falta?.Presidencia ?? false) : falta;
     }
 
-    internal IReadOnlyList<TrechoComFaltaNaBanca> FaltasDurante(ComposicaoDeclarada? declarada, DateTimeOffset inicio, DateTimeOffset fim)
+    public IReadOnlyList<TrechoComFaltaNaBanca> FaltasDurante(ComposicaoDeclarada? declarada, DateTimeOffset inicio, DateTimeOffset fim)
     {
         List<TrechoComFaltaNaBanca> faltas = [];
         DateTimeOffset[] limites = LimitesApos(inicio).Where(ponto => ponto < fim).Prepend(inicio).Append(fim).ToArray();

@@ -121,7 +121,9 @@ public sealed class AnteciparFimDaSubstituicaoTests
         Cenario c = new();
         Result<ComposicaoDaBancaDto> resultado = await ObterComposicaoDaBancaQueryHandler.Handle(
             new(c.Comando.ProcessoId, c.Comando.FaseId, null, c.Comando.BancaId), c.Acesso, c.Fases,
-            c.Repositorio, new PortariasDeTeste().Portarias, TimeProvider.System, default);
+            c.Repositorio, new PortariasDeTeste().Portarias,
+            new(Substitute.For<ICadastroDaBancaRepository>(), new(Substitute.For<IProcessoSeletivoRepository>(),
+                Substitute.For<Unifesspa.UniPlus.Selecao.Application.Abstractions.IRegistroCodecsEnvelope>()), TimeProvider.System), default);
         resultado.Value!.Substituicoes.Should().ContainSingle().Which.Id.Should().Be(c.Substituicao.Id);
     }
 
