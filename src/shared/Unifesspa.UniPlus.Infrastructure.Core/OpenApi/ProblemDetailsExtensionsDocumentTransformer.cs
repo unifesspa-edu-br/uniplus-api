@@ -23,7 +23,7 @@ using Microsoft.OpenApi;
 /// </para>
 /// <para>
 /// Cobre também <c>errors</c>, a lista das violações da ADR-0023, com o campo, o código, a
-/// mensagem e os identificadores dos itens de lista que o campo atravessa.
+/// mensagem, o endereço da página do erro e os identificadores dos itens de lista que o campo atravessa.
 /// </para>
 /// <para>
 /// Cobre ainda <c>code</c> e <c>traceId</c>, que a ADR-0023 torna obrigatórios em toda resposta
@@ -191,12 +191,13 @@ public sealed class ProblemDetailsExtensionsDocumentTransformer : IOpenApiDocume
     private static OpenApiSchema ItemDeErro() => new()
     {
         Type = JsonSchemaType.Object,
-        Required = new HashSet<string>(["code", "message"], StringComparer.Ordinal),
+        Required = new HashSet<string>(["code", "message", "type"], StringComparer.Ordinal),
         Properties = new Dictionary<string, IOpenApiSchema>(StringComparer.Ordinal)
         {
             ["field"] = Texto(FieldDescription),
             ["code"] = Texto("O código publicado do erro."),
             ["message"] = Texto("A mensagem do erro, que nunca repete o valor recusado."),
+            ["type"] = Texto("O endereço da página que explica o erro de `code`."),
             ["identificadores"] = Identificadores(),
             ["posicaoNoArquivo"] = PosicaoNoArquivo(),
         },

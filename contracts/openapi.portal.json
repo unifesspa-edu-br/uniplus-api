@@ -465,7 +465,8 @@
             "items": {
               "required": [
                 "code",
-                "message"
+                "message",
+                "type"
               ],
               "type": "object",
               "properties": {
@@ -480,6 +481,10 @@
                 "message": {
                   "type": "string",
                   "description": "A mensagem do erro, que nunca repete o valor recusado."
+                },
+                "type": {
+                  "type": "string",
+                  "description": "O endere\u00E7o da p\u00E1gina que explica o erro de \u0060code\u0060."
                 },
                 "identificadores": {
                   "type": "array",

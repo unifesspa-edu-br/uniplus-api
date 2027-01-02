@@ -47,14 +47,14 @@ public sealed class RecursoNaOpenApiTests
         Componentes["UnidadePrazoCodigo"]!["enum"]!.AsArray().Select(static n => n!.GetValue<string>()).Should().Contain(["HORAS", "DIAS_UTEIS"]);
     }
 
-    [Fact(DisplayName = "O erro do problema publica a lista de erros com o campo, o código, a mensagem e a identificação do item")]
+    [Fact(DisplayName = "O erro do problema publica a lista de erros com o campo, o código, a mensagem, o endereço da página e a identificação do item")]
     public void ProblemDetails_PublicaAIdentificacaoDoItem()
     {
         JsonNode erro = Componentes["ProblemDetails"]!["properties"]!["errors"]!["items"]!;
         JsonNode identificador = erro["properties"]!["identificadores"]!["items"]!;
 
-        erro["required"]!.AsArray().Select(static n => n!.GetValue<string>()).Should().Equal("code", "message");
-        erro["properties"]!.AsObject().Select(static p => p.Key).Should().Equal("field", "code", "message", "identificadores", "posicaoNoArquivo");
+        erro["required"]!.AsArray().Select(static n => n!.GetValue<string>()).Should().Equal("code", "message", "type");
+        erro["properties"]!.AsObject().Select(static p => p.Key).Should().Equal("field", "code", "message", "type", "identificadores", "posicaoNoArquivo");
         identificador["required"]!.AsArray().Select(static n => n!.GetValue<string>()).Should().Equal("lista", "identificador");
     }
 }
