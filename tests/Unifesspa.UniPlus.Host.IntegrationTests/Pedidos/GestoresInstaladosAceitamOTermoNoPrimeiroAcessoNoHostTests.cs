@@ -20,6 +20,7 @@ using Unifesspa.UniPlus.Host.IntegrationTests.Instalacao;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
+using Unifesspa.UniPlus.Testes.Compartilhado;
 using Unifesspa.UniPlus.Verificador.Contratos;
 
 using Wolverine;
@@ -31,6 +32,17 @@ public sealed class GestoresInstaladosAceitamOTermoNoPrimeiroAcessoNoHostTests :
     private static readonly PedidosDeConcessaoTestBase.Persona SegundoGestorInstalado = new("gestora.primeiroacesso", "Gestora Primeiro Acesso", "gestora.primeiroacesso@uniplus-test.local");
     private const string Rota = "/api/autorizacao/instalacao";
     private static readonly byte[] Pdf = [.. "%PDF-1.7 documento de designacao de teste"u8];
+
+    // Parado no instante em que os testes começam, cortado no segundo porque o banco guarda com menos precisão:
+    // um instante fixo no passado fica fora do prazo do e-mail na fila, e o servidor do relógio real o descarta.
+    private static readonly TimeProvider Relogio = new RelogioFixo(AgoraCortadoNoSegundo());
+
+    private static DateTimeOffset AgoraCortadoNoSegundo()
+    {
+        DateTimeOffset agora = DateTimeOffset.UtcNow;
+        return new DateTimeOffset(agora.UtcTicks - (agora.UtcTicks % TimeSpan.TicksPerSecond), TimeSpan.Zero);
+    }
+
     private readonly MonolitoDaInstalacaoFixture _ambiente = new();
     private WebApplicationFactory<HostAssemblyMarker> _host = null!;
 
@@ -38,7 +50,7 @@ public sealed class GestoresInstaladosAceitamOTermoNoPrimeiroAcessoNoHostTests :
     {
         await _ambiente.InitializeAsync();
         _host = _ambiente.Factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
-            services.TrocarServicoDeTeste(ServiceDescriptor.Singleton<TimeProvider>(CenarioDaRecusaAntesDaLeitura.Relogio))));
+            services.TrocarServicoDeTeste(ServiceDescriptor.Singleton<TimeProvider>(Relogio))));
         _ = _host.Services;
         await _ambiente.ProvisionarBucketsAsync();
     }
@@ -223,7 +235,7 @@ public sealed class GestoresInstaladosAceitamOTermoNoPrimeiroAcessoNoHostTests :
         AceiteDoTermoDeConfidencialidade aceite = await banco.AceitesDoTermo.AsNoTracking().SingleAsync(a => a.PessoaContaId == conta);
         VersaoDoTermoDeConfidencialidade versao = await banco.VersoesDoTermo.AsNoTracking().SingleAsync(v => v.Id == versaoId);
         aceite.PessoaEmissor.Should().Be(TestAuthHandler.DefaultIssuer);
-        aceite.AceitoEm.Should().Be(CenarioDaRecusaAntesDaLeitura.Relogio.GetUtcNow());
+        aceite.AceitoEm.Should().Be(Relogio.GetUtcNow());
         aceite.VersaoDoTermoDeConfidencialidadeId.Should().Be(versaoId);
         aceite.Numero.Should().Be(1);
         aceite.Resumo.Should().Be(versao.Resumo).And.NotBeNullOrWhiteSpace();
