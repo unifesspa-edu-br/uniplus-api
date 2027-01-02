@@ -26,10 +26,10 @@ public sealed class ServidorDeBancosDeTeste : IAsyncDisposable
 
     private readonly Lazy<Task<PostgreSqlContainer>> _servidor;
 
-    public ServidorDeBancosDeTeste(Func<string, Task> prepararOModelo, string imagem = "postgres:18-alpine")
+    public ServidorDeBancosDeTeste(Func<string, Task> prepararOModelo)
     {
         ArgumentNullException.ThrowIfNull(prepararOModelo);
-        _servidor = new(() => IniciarAsync(imagem, prepararOModelo));
+        _servidor = new(() => IniciarAsync(prepararOModelo));
     }
 
     /// <summary>O servidor que as fixtures usam, com o modelo no esquema atual.</summary>
@@ -80,9 +80,9 @@ public sealed class ServidorDeBancosDeTeste : IAsyncDisposable
         return Conexao(servidor, nome);
     }
 
-    private static async Task<PostgreSqlContainer> IniciarAsync(string imagem, Func<string, Task> prepararOModelo)
+    private static async Task<PostgreSqlContainer> IniciarAsync(Func<string, Task> prepararOModelo)
     {
-        PostgreSqlContainer servidor = DefinirOServidor(imagem);
+        PostgreSqlContainer servidor = DefinirOServidor();
         try
         {
             await servidor.StartAsync().ConfigureAwait(false);
@@ -97,7 +97,7 @@ public sealed class ServidorDeBancosDeTeste : IAsyncDisposable
     }
 
     // Um servidor serve muitas classes ao mesmo tempo: as 100 conexões padrão não bastam.
-    private static PostgreSqlContainer DefinirOServidor(string imagem) => new PostgreSqlBuilder(imagem)
+    private static PostgreSqlContainer DefinirOServidor() => new PostgreSqlBuilder("postgres:18-alpine")
         .WithUsername("uniplus_test")
         .WithPassword("uniplus_test")
         .WithEnvironment("POSTGRES_HOST_AUTH_METHOD", "scram-sha-256")

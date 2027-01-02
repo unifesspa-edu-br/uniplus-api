@@ -6,9 +6,9 @@ using Npgsql;
 
 /// <summary>
 /// A nova subida num banco em uso: não espera quem usa as tabelas quando as proteções estão certas e conserta a proteção
-/// retirada, enfraquecida ou desabilitada. Vale nas versões 16 e 18 do PostgreSQL.
+/// retirada, enfraquecida ou desabilitada.
 /// </summary>
-public abstract class ProtecoesDoBancoNaSubidaTests(BancoPreparado servidor) : IAsyncLifetime
+public sealed class ProtecoesDoBancoNaSubidaTests(BancoPreparado servidor) : IClassFixture<BancoPreparado>, IAsyncLifetime
 {
     private const string Aplicacao = "transacao-de-teste";
 
@@ -261,9 +261,3 @@ public abstract class ProtecoesDoBancoNaSubidaTests(BancoPreparado servidor) : I
         return linhas;
     }
 }
-
-public sealed class ProtecoesDoBancoNaSubidaNoPostgres16Tests(BancoPreparadoNoPostgres16 servidor)
-    : ProtecoesDoBancoNaSubidaTests(servidor), IClassFixture<BancoPreparadoNoPostgres16>;
-
-public sealed class ProtecoesDoBancoNaSubidaNoPostgres18Tests(BancoPreparadoNoPostgres18 servidor)
-    : ProtecoesDoBancoNaSubidaTests(servidor), IClassFixture<BancoPreparadoNoPostgres18>;

@@ -11,7 +11,8 @@ public sealed class RecuperacaoDoLoginNoVaultTests : IAsyncDisposable
 {
     private const int Simultaneas = 20;
 
-    private readonly CifraLigadaAoVaultSimulado _cenario = new();
+    // Nenhum teste daqui confere o prazo, e alguns retêm uma operação enquanto fazem outras.
+    private readonly CifraLigadaAoVaultSimulado _cenario = new(tempoLimite: CifraLigadaAoVaultSimulado.MaiorTempoLimiteAceito);
 
     private VaultSimulado Vault => _cenario.Vault;
 

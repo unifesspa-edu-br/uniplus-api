@@ -18,6 +18,20 @@ public static class ConfiguracaoDoWolverine
     public static readonly TimeSpan[] EsperasEntreTentativas =
         [TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(30), TimeSpan.FromMinutes(2)];
 
+    /// <summary>
+    /// O prazo de cada tentativa do pedido de verificação. Precisa ser maior que a soma dos prazos do que o pedido faz:
+    /// a leitura do PDF (10 segundos, uma de cada vez, e por isso até 30 segundos a mais de espera pelas anteriores com o
+    /// paralelismo padrão de 4), o antivírus (<see cref="ClamdOptions.TimeoutSegundos"/>) e o armazenamento. Se ele
+    /// vence antes, a falha chega como cancelamento, que não é tentado de novo.
+    /// </summary>
+    public static readonly TimeSpan PrazoDoPedidoDeVerificacao = TimeSpan.FromMinutes(3);
+
+    // A parte do prazo do pedido que o antivírus não pode ocupar.
+    private static readonly TimeSpan ReservaDaLeituraEDoArmazenamento = TimeSpan.FromMinutes(1);
+
+    /// <summary>O maior prazo do antivírus que ainda cabe no prazo do pedido.</summary>
+    public static readonly TimeSpan PrazoMaximoDoAntivirus = PrazoDoPedidoDeVerificacao - ReservaDaLeituraEDoArmazenamento;
+
     public static void Configurar(WolverineOptions opcoes, VerificadorOptions verificador)
     {
         ArgumentNullException.ThrowIfNull(opcoes);
@@ -29,6 +43,7 @@ public static class ConfiguracaoDoWolverine
         RabbitMqTransportExpression transporte = ConectarAoRabbitMq(opcoes, verificador.RabbitMq);
         OuvirOsPedidos(opcoes, verificador.Paralelismo);
         DeclararAsFilasDeResultado(opcoes, transporte);
+        opcoes.Policies.Add<PrazoDoPedido>();
         TentarDeNovoQuandoODependenteNaoResponde(opcoes);
     }
 

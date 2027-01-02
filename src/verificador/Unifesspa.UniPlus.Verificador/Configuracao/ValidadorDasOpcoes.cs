@@ -50,14 +50,25 @@ public sealed class ValidadorDasOpcoes : IValidateOptions<VerificadorOptions>
         }
     }
 
-    private static IEnumerable<string> FalhasDoClamd(ClamdOptions clamd)
+    private static IEnumerable<string> FalhasDoClamd(ClamdOptions clamd) =>
+        FalhasDoPrazoDoClamd(clamd.TimeoutSegundos).Concat(FalhasDaPortaDoClamd(clamd.Port));
+
+    private static IEnumerable<string> FalhasDoPrazoDoClamd(int segundos)
     {
-        if (clamd.TimeoutSegundos <= 0)
+        int maximo = (int)ConfiguracaoDoWolverine.PrazoMaximoDoAntivirus.TotalSeconds;
+        if (segundos <= 0)
         {
             yield return "O prazo do clamd deve ser maior que zero.";
         }
+        else if (segundos > maximo)
+        {
+            yield return $"O prazo do clamd deve ser de no máximo {maximo} segundos, para caber no prazo do pedido de verificação.";
+        }
+    }
 
-        if (clamd.Port <= 0)
+    private static IEnumerable<string> FalhasDaPortaDoClamd(int porta)
+    {
+        if (porta <= 0)
         {
             yield return "A porta do clamd deve ser maior que zero.";
         }
