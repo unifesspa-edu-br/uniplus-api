@@ -21,26 +21,38 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 public sealed class AcessoAPublicacaoDaChamada(ItemDaChamada itens, IUnidadeDaFaseNaVersaoVigente fases, IVerificadorDeAcesso verificador)
 {
     /// <summary>Decide o pedido e registra a negativa pela política de registro de acessos.</summary>
+    /// <remarks>Recebe as portas prontas, para o filtro da rota decidir sem construir o serviço.</remarks>
+    /// <exception cref="RegistroDeAcessoNaoGravadoException">O registro exigido não foi gravado.</exception>
+    public static async Task<ResultadoDoAcesso> DecidirAsync(IVerificadorDeAcesso verificador, ItemDaChamada itens,
+        IUnidadeDaFaseNaVersaoVigente fases, Guid processoId, Guid chamadaId, Guid produtoId, CancellationToken cancellationToken) =>
+        (await AvaliarAsync(verificador, itens, fases, processoId, chamadaId, produtoId, cancellationToken).ConfigureAwait(false)).Acesso;
+
+    /// <summary>A mesma decisão de <see cref="DecidirAsync"/>, com a recusa que o comando devolve.</summary>
     /// <returns>A fase da versão vigente em que o acesso foi decidido.</returns>
     /// <exception cref="RegistroDeAcessoNaoGravadoException">O registro exigido não foi gravado.</exception>
     internal async Task<Result<Guid>> ExigirAsync(Guid processoId, Guid chamadaId, Guid produtoId, CancellationToken cancellationToken)
     {
-        // Sem fase não há unidade em que decidir, e nada se consulta nem se registra.
-        if (await FaseAsync(processoId, chamadaId, produtoId, cancellationToken).ConfigureAwait(false) is not { } fase)
-        {
-            return Result<Guid>.Failure(ResultadoDaChamadaErrors.NaoEncontrado());
-        }
-
-        ResultadoDoAcesso acesso = await verificador
-            .ExigirAsync(PermissaoSelecao.DocumentosDaFasePublicar.Requisito, AcessoAoProcesso.ResourceDaFase(fase, processoId), cancellationToken)
-            .ConfigureAwait(false);
+        (UnidadeDaFase? fase, ResultadoDoAcesso acesso) = await AvaliarAsync(
+            verificador, itens, fases, processoId, chamadaId, produtoId, cancellationToken).ConfigureAwait(false);
 
         return acesso == ResultadoDoAcesso.Permitido
-            ? Result<Guid>.Success(fase.FaseId)
+            ? Result<Guid>.Success(fase!.FaseId)
             : Result<Guid>.Failure(AcessoAoProcesso.RecusaOuNaoEncontrado(acesso, ResultadoDaChamadaErrors.NaoEncontrado()));
     }
 
-    private async Task<UnidadeDaFase?> FaseAsync(Guid processoId, Guid chamadaId, Guid produtoId, CancellationToken cancellationToken)
+    // Sem fase não há unidade em que decidir, e o verificador não é consultado nem registra.
+    private static async Task<(UnidadeDaFase? Fase, ResultadoDoAcesso Acesso)> AvaliarAsync(IVerificadorDeAcesso verificador,
+        ItemDaChamada itens, IUnidadeDaFaseNaVersaoVigente fases, Guid processoId, Guid chamadaId, Guid produtoId, CancellationToken cancellationToken)
+    {
+        UnidadeDaFase? fase = await FaseAsync(itens, fases, processoId, chamadaId, produtoId, cancellationToken).ConfigureAwait(false);
+        ResultadoDoAcesso acesso = await AcessoAoProcesso.ExigirNaUnidadeDaFaseAsync(
+            verificador, fase, processoId, PermissaoSelecao.DocumentosDaFasePublicar.Requisito, cancellationToken).ConfigureAwait(false);
+
+        return (fase, acesso);
+    }
+
+    private static async Task<UnidadeDaFase?> FaseAsync(ItemDaChamada itens, IUnidadeDaFaseNaVersaoVigente fases,
+        Guid processoId, Guid chamadaId, Guid produtoId, CancellationToken cancellationToken)
     {
         Result<IdentidadeDoItemDoEdital?> item = await itens.LocalizarAsync(processoId, chamadaId, produtoId, cancellationToken).ConfigureAwait(false);
         if (item.IsFailure)

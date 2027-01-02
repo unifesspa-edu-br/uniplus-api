@@ -7,6 +7,7 @@ using AwesomeAssertions;
 using Unifesspa.UniPlus.ArchTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.API.Authorization;
 using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Application.Services.ResultadoDaChamada;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
 using static ArchUnitNET.Fluent.ArchRuleDefinition;
@@ -23,7 +24,7 @@ public sealed class AcaoDaFaseNaoUsaAUnidadeDonaTests
         foreach (Type tipo in new[]
         {
             typeof(AcessoAPublicacaoDaFase), typeof(ExigePublicarItemDaFaseAttribute), typeof(ExigePublicarDocumentosDaFaseAttribute),
-            typeof(ExigePermissaoNaFaseAttribute),
+            typeof(ExigePermissaoNaFaseAttribute), typeof(AcessoAPublicacaoDaChamada), typeof(ExigePublicarResultadoDaChamadaAttribute),
         })
         {
             Types().That().Are(tipo).GetObjects(ArquiteturaDasTravas.Produto)

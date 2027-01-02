@@ -145,4 +145,47 @@ public sealed class ProdutosPrevistosDoProcessoController : ControllerBase
             ? CreatedAtAction(nameof(AtosDoProcessoController.Obter), "AtosDoProcesso", new { processoSeletivoId, atoId = resultado.Value!.AtoId }, resultado.Value)
             : resultado.ToActionResult(_mapper);
     }
+
+    /// <summary>
+    /// Publica o resultado preliminar de uma chamada, com o texto do ato e a lista do resultado gerada e assinada. O resultado é o da versão
+    /// do edital que a chamada fixou. Publica quem tem a permissão de publicar os documentos da fase na unidade que a conduz na versão
+    /// vigente.
+    /// </summary>
+    /// <remarks>
+    /// Responde 201 com o ato publicado e divulgado, gravado com o que sustenta cada resultado e com o prazo de recurso que a publicação
+    /// abre. A correção do ato é feita pela publicação do item e não abre nem altera o prazo.
+    /// </remarks>
+    [ExigePublicarResultadoDaChamada]
+    [HttpPost("{produtoId:guid}/chamadas/{chamadaId:guid}/publicacoes")]
+    [EndpointName("PublicarResultadoDaChamada")]
+    [EndpointDescription("Publica o resultado preliminar de uma chamada, com a lista gerada e assinada. Os nomes de quem assina vêm da lista. A lista precisa ser a da chamada, estar atual e ter o PDF assinado de cada parte. As recusas independentes vêm juntas; com envio, encaminhamento ou análise por concluir, a lista não é conferida.")]
+    [RequiresIdempotencyKey]
+    [ProducesResponseType(typeof(AtoPublicadoDto), StatusCodes.Status201Created)]
+    [EmiteHeader("Location", AtosDoProcessoController.DescricaoDoLocationDoAtoPublicado, Status = "201")]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden,
+        Description = "A conta publica os documentos da fase, mas está inscrita no processo.")]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound,
+        Description = "O processo, a chamada ou o resultado não existe, ou a conta não pode publicar os documentos da fase (uniplus.selecao.resultado_da_chamada.nao_encontrado).")]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict,
+        Description = "O objeto já tem ato vivo do tipo (uniplus.publicacoes.ato_normativo.objeto_ja_tem_ato_vivo_do_tipo) ou outra requisição com a mesma Idempotency-Key ainda está em processamento.")]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity,
+        Description = "Entre as recusas: o envio ainda está aberto, há convocado sem banca ou falta avaliação (uniplus.selecao.resultado_da_chamada.envio_em_aberto, uniplus.selecao.resultado_da_chamada.encaminhamento_pendente, uniplus.selecao.resultado_da_chamada.avaliacao_pendente); o resultado da chamada já foi publicado (uniplus.selecao.ato_do_processo.produto_ja_publicado); a lista não foi gerada ou está desatualizada (uniplus.selecao.documento_do_resultado.documento_nao_gerado, uniplus.selecao.documento_do_resultado.documento_desatualizado); falta o PDF assinado, o assinado foi substituído, o arquivo informado não é uma parte da lista ou um arquivo não está mais disponível (uniplus.selecao.documento_do_resultado.sem_arquivo_assinado, uniplus.selecao.documento_do_resultado.arquivo_assinado_substituido, uniplus.selecao.documento_do_resultado.arquivo_informado_invalido, uniplus.selecao.documento_do_resultado.arquivo_apagado); e a política de divulgação não foi confirmada (uniplus.selecao.ato_do_processo.politica_de_divulgacao_nao_confirmada).")]
+    public async Task<IActionResult> PublicarResultadoDaChamada(
+        Guid processoSeletivoId,
+        Guid produtoId,
+        Guid chamadaId,
+        [FromBody] PublicarResultadoDaChamadaRequest request,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        Result<AtoPublicadoDto> resultado = await _commandBus
+            .Send(request.ParaComando(processoSeletivoId, chamadaId, produtoId), cancellationToken)
+            .ConfigureAwait(false);
+
+        return resultado.IsSuccess
+            ? CreatedAtAction(nameof(AtosDoProcessoController.Obter), "AtosDoProcesso", new { processoSeletivoId, atoId = resultado.Value!.AtoId }, resultado.Value)
+            : resultado.ToActionResult(_mapper);
+    }
 }
