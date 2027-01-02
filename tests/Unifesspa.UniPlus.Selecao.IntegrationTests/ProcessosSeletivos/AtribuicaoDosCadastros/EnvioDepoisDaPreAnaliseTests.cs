@@ -32,6 +32,8 @@ using static Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.Atrib
 public sealed class EnvioDepoisDaPreAnaliseTests(CascadingFixture fixture)
 {
     private const string Pesca = "PESCADOR_ARTESANAL";
+    private const string ForaDoPrazo = "uniplus.selecao.formulario_processo.envio_fora_do_prazo";
+    private const string EmAnalise = "uniplus.selecao.preenchimento_da_convocacao.cadastro_em_analise";
 
     [Fact(DisplayName = "O documento que o novo envio deixa de pedir sai do cadastro das duas bancas, e o registro da primeira conferência fica igual")]
     public async Task EnviarDeNovo_RespostaDispensaDocumentoConferido_AsBancasLeemOEnvioAtual()
@@ -65,6 +67,38 @@ public sealed class EnvioDepoisDaPreAnaliseTests(CascadingFixture fixture)
         await PreAnalisePelaRotaDeTeste.EnviarAsync(caso);
     }
 
+    [Fact(DisplayName = "Com «Não», concluída a pré-análise, o envio que muda um item não pedido é aceito e passa a valer")]
+    public async Task EnviarDeNovo_ItemNaoPedidoComAPreAnaliseConcluida_PassaAValer()
+    {
+        await using ConvocadaNaPreAnaliseDeTeste caso = await ConcluidaComPedidoAsync(
+            nameof(EnviarDeNovo_ItemNaoPedidoComAPreAnaliseConcluida_PassaAValer));
+
+        await EnviarAsync(caso, pesca: false);
+
+        await ConferirNaBancaDeAnaliseAsync(caso);
+    }
+
+    [Fact(DisplayName = "Com «Não», quando um avaliador da análise assume o cadastro, o envio passa a ser recusado por estar em análise")]
+    public async Task EnviarDeNovo_ComOCadastroAssumidoNaAnalise_RecusaPelaAnalise()
+    {
+        await using ConvocadaNaPreAnaliseDeTeste caso = await ConcluidaComPedidoAsync(
+            nameof(EnviarDeNovo_ComOCadastroAssumidoNaAnalise_RecusaPelaAnalise));
+        await using AssuncaoPelaRotaDeTeste analista = await HabilitarAnalistaAsync(fixture, caso, TipoDeBanca.AnaliseDocumental);
+        ConvocadaNaPreAnaliseDeTeste naAnalise = await NaBancaDeAnaliseAsync(caso, analista);
+        string etag = await ETagAsync(caso.Candidata, caso.ConvocacaoId);
+        // A banca da análise só assume depois do fim do envio: a recusa pelo prazo já existe antes de ela assumir.
+        caso.Candidata.IrPara(FimDoEnvio.AddDays(1));
+        await ConferirEnvioRecusadoAsync(caso, etag, (null, ForaDoPrazo));
+
+        await ConferirCriadoAsync(naAnalise.AssumirAsync());
+
+        await ConferirEnvioRecusadoAsync(caso, etag, (null, ForaDoPrazo), (null, EmAnalise));
+    }
+
+    private static Task ConferirEnvioRecusadoAsync(ConvocadaNaPreAnaliseDeTeste caso, string etag, params (string?, string)[] recusas) =>
+        ConferirRecusasAsync(caso.Candidata.EnviarFormularioAsync(caso.ConvocacaoId, Habilitacao, Respostas(pesca: false), etag),
+            HttpStatusCode.UnprocessableEntity, recusas);
+
     private static async Task ConferirResumoAsync(ConvocadaNaPreAnaliseDeTeste caso, bool aceita, int pedidos, int aReenviar)
     {
         using HttpResponseMessage lista = await caso.Candidata.ListarAsync();
@@ -85,9 +119,21 @@ public sealed class EnvioDepoisDaPreAnaliseTests(CascadingFixture fixture)
         resumo.GetProperty("itensAReenviar").GetInt32().Should().Be(aReenviar);
     }
 
-    private async Task<ConvocadaNaPreAnaliseDeTeste> AssumidaComDoisDocumentosAsync()
+    private async Task<ConvocadaNaPreAnaliseDeTeste> ConcluidaComPedidoAsync(string nome)
     {
-        ConvocadaNaPreAnaliseDeTeste criado = await ConvocadaNaPreAnaliseDeTeste.CriarAsync(fixture, nameof(EnvioDepoisDaPreAnaliseTests),
+        ConvocadaNaPreAnaliseDeTeste caso = await AssumidaComDoisDocumentosAsync(nome, permiteEnviarEmAnalise: false);
+        Guid motivo = await IncluirMotivoAsync(caso);
+        Guid exigencia = await ExigenciaAsync(caso.Candidata, caso.ConvocacaoId, DocumentoDeTodos);
+        DateTimeOffset concluidaEm = await ConcluirAsync(
+            caso, new { exigenciaId = exigencia, motivoId = motivo, explicacao = "Envie o documento de novo." });
+        caso.Candidata.IrPara(concluidaEm.AddMinutes(1));
+        return caso;
+    }
+
+    private async Task<ConvocadaNaPreAnaliseDeTeste> AssumidaComDoisDocumentosAsync(
+        string nome = nameof(EnvioDepoisDaPreAnaliseTests), bool? permiteEnviarEmAnalise = null)
+    {
+        ConvocadaNaPreAnaliseDeTeste criado = await ConvocadaNaPreAnaliseDeTeste.CriarAsync(fixture, nome, permiteEnviarEmAnalise,
             bancaDeAnalise: BancaDeAnalise(TipoDeBanca.AnaliseDocumental), ajustar: Preparar);
         ConvocadaNaPreAnaliseDeTeste caso = criado with
         {
@@ -113,12 +159,18 @@ public sealed class EnvioDepoisDaPreAnaliseTests(CascadingFixture fixture)
     private async Task ConferirNaBancaDeAnaliseAsync(ConvocadaNaPreAnaliseDeTeste caso)
     {
         await using AssuncaoPelaRotaDeTeste analista = await HabilitarAnalistaAsync(fixture, caso, TipoDeBanca.AnaliseDocumental);
-        Guid cadastro = await caso.Avaliadora.Cenario.EncaminharTambemAsync(caso.Convocado.Cadastro, analista.Cenario.Banca.BancaId);
-        ConvocadaNaPreAnaliseDeTeste naAnalise = caso with { Avaliadora = analista, Convocado = caso.Convocado with { Cadastro = cadastro } };
+        ConvocadaNaPreAnaliseDeTeste naAnalise = await NaBancaDeAnaliseAsync(caso, analista);
         caso.Candidata.IrPara(FimDoEnvio.AddDays(1));
         await ConferirCriadoAsync(naAnalise.AssumirAsync());
 
         await ConferirNaBancaAsync(naAnalise, pesca: false);
+    }
+
+    private static async Task<ConvocadaNaPreAnaliseDeTeste> NaBancaDeAnaliseAsync(
+        ConvocadaNaPreAnaliseDeTeste caso, AssuncaoPelaRotaDeTeste analista)
+    {
+        Guid cadastro = await caso.Avaliadora.Cenario.EncaminharTambemAsync(caso.Convocado.Cadastro, analista.Cenario.Banca.BancaId);
+        return caso with { Avaliadora = analista, Convocado = caso.Convocado with { Cadastro = cadastro } };
     }
 
     // Com «Sim», a banca vê a resposta e os dois documentos; com «Não», um documento e a resposta que dispensou o outro.
