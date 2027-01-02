@@ -53,8 +53,10 @@ public sealed class ReaberturaDaPreAnaliseDoCadastro(PreparoDaReaberturaDaPreAna
     private async Task<Result<PreAnaliseReabertaDto>> GravarAsync(CadastroLiberado cadastro, CadastroLidoAntesDasTravas lido,
         (ReaberturaPreparada Preparada, DateTimeOffset Instante) ato, CancellationToken cancellationToken)
     {
-        Result<ReaberturaDaPreAnalise> gravada = await gravacao
-            .GravarAsync(cadastro, ato.Preparada, ato.Instante, cancellationToken).ConfigureAwait(false);
+        Result<ReaberturaDaPreAnalise> reaberta = cadastro.Avaliacao.Reabrir(cadastro.Designacao, ato.Preparada.Ultima, ato.Instante);
+        Result<ReaberturaDaPreAnalise> gravada = reaberta.IsFailure
+            ? reaberta
+            : await gravacao.GravarAsync(cadastro.Avaliacao, reaberta.Value!, ato.Preparada, cancellationToken).ConfigureAwait(false);
         return gravada.IsFailure
             ? Result<PreAnaliseReabertaDto>.ValidationFailure(gravada.Errors)
             : Result<PreAnaliseReabertaDto>.Success(new(cadastro.Avaliacao.Id, cadastro.Avaliacao.Situacao.Codigo(),
