@@ -10,7 +10,8 @@ using Unifesspa.UniPlus.Selecao.Application.Queries.ProdutosPrevistos;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ResultadoDaChamada;
 using Unifesspa.UniPlus.Selecao.Application.Services.Convocacoes;
 
-internal sealed record OQueImpede(IReadOnlyList<DomainError> Recusas, PrazoPrevistoDoRecursoDto? Prazo);
+/// <param name="ConfereALista">Falso quando o resultado já foi publicado ou ainda há o que concluir antes de a lista poder estar atual.</param>
+internal sealed record OQueImpede(IReadOnlyList<DomainError> Recusas, PrazoPrevistoDoRecursoDto? Prazo, bool ConfereALista = false);
 
 /// <summary>
 /// O que quem publica confere antes do resultado de uma chamada: quantas avaliações cada banca concluiu, quantas pessoas não concluíram o envio,
@@ -59,7 +60,7 @@ public sealed class ConferenciaDoResultadoPreliminar(
             Impedimentos = [.. impede.Value.Recusas.Select(static recusa => new ImpedimentoDoResultadoDto(recusa.Code, recusa.Message))],
         };
         return Result<ConferenciaDoResultadoPreliminarDto>.Success(
-            await complemento.CompletarAsync(chamada, resposta, cancellationToken).ConfigureAwait(false));
+            await complemento.CompletarAsync(chamada, resposta, impede.Value.ConfereALista, cancellationToken).ConfigureAwait(false));
     }
 
     // Publicado na chamada, nada do que falta importa: a recusa é uma só, e não há prazo a abrir.
@@ -76,7 +77,7 @@ public sealed class ConferenciaDoResultadoPreliminar(
             ? Result<OQueImpede>.Failure(situacao.Error!)
             : Result<OQueImpede>.Success(new(
                 [.. situacao.Value!.Impedimentos.Concat(situacao.Value.DoItem).Select(static recusa => recusa.Error)],
-                situacao.Value.Prazo.Previsto));
+                situacao.Value.Prazo.Previsto, ConfereALista: situacao.Value.Impedimentos.Count == 0));
     }
 
     private static ConferenciaDoResultadoPreliminarDto Montar(

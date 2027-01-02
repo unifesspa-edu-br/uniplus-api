@@ -39,6 +39,8 @@ internal sealed class PublicacaoDoResultadoNoHostDeTeste(
 
     private PareceresDaChamadaDeTeste? _ultimaBanca;
 
+    internal ListaAssinadaNoHostDeTeste Listas => new(dados, api);
+
     /// <summary>Convoca as pessoas, que enviaram e foram à banca documental; as primeiras têm parecer.</summary>
     internal Task<ConvocadosDaChamadaDeTeste> ConvocarAsync(int numero, int pessoas, int comParecer) => dados.NoBancoComCifraAsync(async (db, cifrador) =>
     {
@@ -56,10 +58,13 @@ internal sealed class PublicacaoDoResultadoNoHostDeTeste(
         return convocados;
     });
 
-    /// <summary>A banca da última chamada convocada indefere, na sessão de banco do escopo, quem ficou sem parecer.</summary>
-    internal Task IndeferirEncaminhadoAsync(IServiceProvider escopo, ConvocadoDeTeste convocado, string itemDoEdital) =>
-        _ultimaBanca!.IndeferirEncaminhadoAsync(
-            escopo.GetRequiredService<UniPlusDbContext>(), escopo.GetRequiredService<ICifradorDoParecer>(), convocado, itemDoEdital);
+    /// <summary>O motivo de indeferimento que o edital publicou para a banca da última chamada convocada.</summary>
+    internal Guid MotivoDaUltimaBanca => _ultimaBanca!.MotivoId;
+
+    /// <summary>A banca da última chamada convocada troca, na sessão de banco do escopo, o parecer de quem já o tinha.</summary>
+    internal Task SubstituirParecerAsync(IServiceProvider escopo, ConvocadoDeTeste convocado) =>
+        _ultimaBanca!.SubstituirParecerAsync(
+            escopo.GetRequiredService<UniPlusDbContext>(), escopo.GetRequiredService<ICifradorDoParecer>(), convocado);
 
     /// <summary>Convoca uma pessoa que enviou e tem parecer, e a inscrição dada, que não enviou.</summary>
     internal Task<ConvocadosDaChamadaDeTeste> ConvocarComQuemNaoEnviouAsync(int numero, Guid inscricaoId) =>
@@ -92,7 +97,15 @@ internal sealed class PublicacaoDoResultadoNoHostDeTeste(
         return documento.Id;
     }
 
-    internal async Task<Result<AtoPublicadoDto>> PublicarAsync(Guid chamadaId) => await EnviarAsync(Pedido(chamadaId, await DocumentoAsync()));
+    internal async Task<Result<AtoPublicadoDto>> PublicarAsync(Guid chamadaId) => await EnviarAsync(await PedidoProntoAsync(chamadaId));
+
+    /// <summary>Publica sem preparar a lista, que não pode ser pedida enquanto falta avaliação.</summary>
+    internal async Task<Result<AtoPublicadoDto>> PublicarSemListaAsync(Guid chamadaId) =>
+        await EnviarAsync(Pedido(chamadaId, await DocumentoAsync()));
+
+    /// <summary>O pedido com o texto do ato e a lista assinada, que exige todas as avaliações concluídas.</summary>
+    internal async Task<PublicarResultadoPreliminarDaChamadaCommand> PedidoProntoAsync(Guid chamadaId) =>
+        Pedido(chamadaId, await DocumentoAsync(), await Listas.ProntaAsync(chamadaId));
 
     /// <summary>Envia o comando ao host em nome da conta.</summary>
     internal async Task<Result<AtoPublicadoDto>> EnviarAsync(
@@ -125,11 +138,13 @@ internal sealed class PublicacaoDoResultadoNoHostDeTeste(
         return await cliente.SendAsync(pedido);
     }
 
-    internal PublicarResultadoPreliminarDaChamadaCommand Pedido(Guid chamadaId, Guid documento) => new(
-        dados.Processo.Id, chamadaId, dados.Preliminar.Id, "5/2026", new DateOnly(2026, 2, 11), Assinante, documento, PoliticaDeDivulgacaoConfirmada: true);
+    /// <param name="lista">A lista assinada; sem ela, o pedido não a informa.</param>
+    internal PublicarResultadoPreliminarDaChamadaCommand Pedido(Guid chamadaId, Guid documento, ListaDaChamadaAssinada? lista = null) => new(
+        dados.Processo.Id, chamadaId, dados.Preliminar.Id, "5/2026", new DateOnly(2026, 2, 11), documento,
+        PoliticaDeDivulgacaoConfirmada: true, lista?.DocumentoId, lista?.Assinados);
 
     /// <summary>A conta logada vem da requisição: o host não aceita trocar o serviço que a lê.</summary>
-    private static void DefinirIdentidade(IServiceProvider servicos, string conta)
+    internal static void DefinirIdentidade(IServiceProvider servicos, string conta)
     {
         DefaultHttpContext requisicao = new() { RequestServices = servicos };
         requisicao.User = new ClaimsPrincipal(new ClaimsIdentity(

@@ -12,7 +12,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </summary>
 public sealed class PreparacaoDaPublicacaoDoResultadoDaChamada(
     ConferenciaDoPedidoDoAto pedidos, LocalizacaoDaChamada localizacao, LeituraDosCiclosDosItens leituraDosCiclos,
-    ConferenciaDoResultadoAPublicar conferencia)
+    ConferenciaDoResultadoAPublicar conferencia, ConferenciaDaListaDaChamada listas)
 {
     /// <param name="pedido">O pedido como a pessoa o enviou.</param>
     /// <param name="faseId">A fase da versão vigente em que o acesso foi decidido.</param>
@@ -39,10 +39,13 @@ public sealed class PreparacaoDaPublicacaoDoResultadoDaChamada(
         if (naoPublicado.IsFailure) return Result<AtoAPublicar>.Failure(naoPublicado.Error!);
         Result<ResultadoDaChamadaConferido> resultado = await conferencia
             .ConferirAsync(chamada.Value!, pedido.PoliticaDeDivulgacaoConfirmada, cancellationToken).ConfigureAwait(false);
+        if (resultado.IsFailure) return Result<AtoAPublicar>.Failure(resultado.Error!);
 
-        return resultado.IsFailure
-            ? Result<AtoAPublicar>.Failure(resultado.Error!)
-            : Reunir(conferido, chamada.Value!, resultado.Value!);
+        // Com envio, encaminhamento ou análise por concluir, a lista não pode estar atual: sai só a causa.
+        ListaDoResultadoConferida lista = resultado.Value!.Impedimentos.Count > 0
+            ? ListaDoResultadoConferida.Nenhuma
+            : await listas.ConferirAsync(pedido, chamada.Value!, instante.Instante, cancellationToken).ConfigureAwait(false);
+        return Reunir(conferido, chamada.Value!, resultado.Value!, lista);
     }
 
     private async Task<Result> ConferirNaoPublicadoAsync(ChamadaLocalizada chamada, CancellationToken cancellationToken)
@@ -56,16 +59,17 @@ public sealed class PreparacaoDaPublicacaoDoResultadoDaChamada(
             : Result.Success();
     }
 
-    private static Result<AtoAPublicar> Reunir(PedidoDoAtoConferido pedido, ChamadaLocalizada chamada, ResultadoDaChamadaConferido resultado) =>
+    private static Result<AtoAPublicar> Reunir(
+        PedidoDoAtoConferido pedido, ChamadaLocalizada chamada, ResultadoDaChamadaConferido resultado, ListaDoResultadoConferida lista) =>
         (pedido with { Impedimentos = resultado.Impedimentos }).Reunir(
-            resultado.DoItem, resultado.DaPolitica,
-            () => pedido.Ato(resultado.Tipo!, Publicacao(chamada), resultado.ContaId) with
+            resultado.DoItem, [.. lista.Recusas, .. resultado.DaPolitica],
+            () => lista.Em(pedido.Ato(resultado.Tipo!, Publicacao(chamada), resultado.ContaId) with
             {
                 Prazo = resultado.Prazo,
                 Orgao = chamada.Origem.SiglaDaUnidade,
                 Resultados = resultado.Resultados,
                 SemEnvio = resultado.SemEnvio,
-            });
+            }));
 
     // Só se chega aqui sem publicação anterior nesta chamada: é sempre o primeiro ciclo dela.
     private static PublicacaoDoItemDoEdital Publicacao(ChamadaLocalizada chamada) => PublicacaoDoItemDoEdital.Original(

@@ -23,6 +23,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
@@ -46,10 +47,10 @@ internal sealed class ResultadoDaChamadaNoHostDeTeste(CascadingFixture fixture, 
 
     /// <param name="permissoesNoCga">O que a conta do CGA pode além de publicar.</param>
     internal static Task<ResultadoDaChamadaNoHostDeTeste> CriarAsync(CascadingFixture fixture, params PermissaoSelecao[] permissoesNoCga) =>
-        CriarComAssinantesAsync(fixture, null, permissoesNoCga);
+        CriarComAssinantesAsync(fixture, AssinantesDoResultadoDeTeste.Lista, permissoesNoCga);
 
     internal static async Task<ResultadoDaChamadaNoHostDeTeste> CriarComAssinantesAsync(
-        CascadingFixture fixture, IReadOnlyList<string>? assinantes, params PermissaoSelecao[] permissoesNoCga)
+        CascadingFixture fixture, IReadOnlyList<string> assinantes, params PermissaoSelecao[] permissoesNoCga)
     {
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
         ProcessoSeletivo publicado = await ProcessoComResultadoConsolidadoDeTeste.PublicarAsync(

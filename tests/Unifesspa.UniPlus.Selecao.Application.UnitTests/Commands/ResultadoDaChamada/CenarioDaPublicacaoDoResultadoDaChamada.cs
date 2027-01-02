@@ -26,6 +26,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.DocumentosDoResultado;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -41,6 +42,7 @@ internal sealed class CenarioDaPublicacaoDoResultadoDaChamada
 
     private readonly Guid _versaoDivulgadaAtoId = Guid.CreateVersion7();
     private readonly List<FaseDaVersaoPublicada> _fasesVigentes = [];
+    private readonly Dictionary<Guid, ListaAssinadaDeTeste> _listas = [];
 
     internal CenarioDaPublicacaoDoResultadoDaChamada(bool comDefinitivo = false)
     {
@@ -48,6 +50,7 @@ internal sealed class CenarioDaPublicacaoDoResultadoDaChamada
         Principal = CenarioDaPublicacaoDoProdutoDoEdital.Documento(Habilitacao.Id);
         Usuario.UserId.Returns(ContaId);
         ResponderPeloQueEstaNoBanco();
+        ResponderPelosArquivosDasListas();
         GuardarOQueForGravado();
         PermitirNaUnidade(UnidadesDeTeste.Cga);
     }
@@ -72,6 +75,9 @@ internal sealed class CenarioDaPublicacaoDoResultadoDaChamada
     internal IJulgamentosDeRecurso Julgamentos { get; } = Substitute.For<IJulgamentosDeRecurso>();
     internal IJulgamentosDoDefinitivoRepository JulgamentosDoDefinitivo { get; } = Substitute.For<IJulgamentosDoDefinitivoRepository>();
     internal ICifradorDoParecer Cifrador { get; } = Substitute.For<ICifradorDoParecer>();
+
+    /// <summary>Os arquivos gerados e os assinados das listas prontas.</summary>
+    internal List<DocumentoAPublicar> ArquivosDasListas { get; } = [];
 
     internal List<AtoDoProcesso> AtosGravados { get; } = [];
     internal List<PrazoDeRecurso> PrazosGravados { get; } = [];
@@ -160,8 +166,32 @@ internal sealed class CenarioDaPublicacaoDoResultadoDaChamada
 
     internal void TipoVigente(bool vigente) => Chamadas.TipoVigente(vigente);
 
-    internal PublicarResultadoPreliminarDaChamadaCommand Pedido(ChamadaPublicadaView chamada, Guid? produtoId = null) =>
-        new(ProcessoId, chamada.ChamadaId, produtoId ?? ProdutoId, "5/2026", DataDoAto, Assinante, Principal.Id, PoliticaDeDivulgacaoConfirmada: true);
+    /// <summary>O pedido com a lista pronta e assinada da chamada, que passa a existir na primeira vez.</summary>
+    internal PublicarResultadoPreliminarDaChamadaCommand Pedido(ChamadaPublicadaView chamada, Guid? produtoId = null)
+    {
+        ListaAssinadaDeTeste lista = ListaDe(chamada);
+        return new(ProcessoId, chamada.ChamadaId, produtoId ?? ProdutoId, "5/2026", DataDoAto, Principal.Id,
+            PoliticaDeDivulgacaoConfirmada: true, lista.Documento.Id, [lista.Par]);
+    }
+
+    internal ListaAssinadaDeTeste ListaDe(ChamadaPublicadaView chamada)
+    {
+        if (_listas.TryGetValue(chamada.ChamadaId, out ListaAssinadaDeTeste? existente)) return existente;
+        string item = IdentidadeDoItemDoEdital.DaFase(Habilitacao, Habilitacao.Produtos.Single(p => p.Id == ProdutoId)).Chave;
+        ListaAssinadaDeTeste lista = ListaAssinadaDeTeste.Criar(OcorrenciaDoItemDoEdital.Criar(ProcessoId, item, 1),
+            new ChamadaDeOrigem(chamada.ChamadaId), chamada.VersaoConfiguracaoId, Chamadas.Origem.Resumo, Assinante, Chamadas.Agora);
+        Guardar(chamada.ChamadaId, item, lista);
+        return lista;
+    }
+
+    private void Guardar(Guid chamadaId, string item, ListaAssinadaDeTeste lista)
+    {
+        ArquivosDasListas.AddRange([lista.Pdf, lista.Planilha, lista.Assinado]);
+        Chamadas.Documentos.ObterDaChamadaAsync(ProcessoId, chamadaId, item, lista.Documento.Id, Arg.Any<CancellationToken>())
+            .Returns(lista.Documento);
+        Chamadas.Documentos.ObterUltimoDaChamadaAsync(ProcessoId, chamadaId, item, Arg.Any<CancellationToken>()).Returns(lista.Documento);
+        _listas.Add(chamadaId, lista);
+    }
 
     private AcessoAPublicacaoDaChamada Acesso() => new(Item(), Fases, Chamadas.Verificador);
 
@@ -195,7 +225,8 @@ internal sealed class CenarioDaPublicacaoDoResultadoDaChamada
             new LeituraDoInstanteDoComando(new RelogioFixo(Chamadas.Agora), Chamadas.Fusos),
             new ConferenciaDosDocumentosDoAto(Documentos, Chamadas.Atos, new DocumentosUtilizaveisNoAto(Chamadas.Verificador, Donos))),
         Chamadas.Localizacao(), Chamadas.Ciclos,
-        new ConferenciaDoResultadoAPublicar(Chamadas.ConferenciaDosImpedimentos(), Usuario));
+        new ConferenciaDoResultadoAPublicar(Chamadas.ConferenciaDosImpedimentos(), Usuario),
+        ListaAssinadaDeTeste.Conferencia(Chamadas.Documentos, Chamadas.Gravados, Chamadas.Origem));
 
     internal Task<Result<AtoAPublicar>> PrepararDefinitivoAsync(ChamadaPublicadaView chamada)
     {
@@ -241,6 +272,14 @@ internal sealed class CenarioDaPublicacaoDoResultadoDaChamada
         Fases.DoProcessoAsync(ProcessoId, Arg.Any<CancellationToken>()).Returns(_ => _fasesVigentes.ToList());
         CertameDivulgado divulgado = Divulgado();
         Divulgados.ObterParaMutacaoAsync(ProcessoId, Arg.Any<CancellationToken>()).Returns(divulgado);
+    }
+
+    private void ResponderPelosArquivosDasListas()
+    {
+        Chamadas.Gravados.ListarDoProcessoAsync(ProcessoId, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(pedido => [.. ArquivosDasListas.Where(a => pedido.Arg<IReadOnlyCollection<Guid>>().Contains(a.Id))]);
+        Chamadas.Gravados.ListarAssinadosDosArquivosAsync(ProcessoId, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(pedido => [.. ArquivosDasListas.Where(a => a.ArquivoGeradoId is { } id && pedido.Arg<IReadOnlyCollection<Guid>>().Contains(id))]);
     }
 
     private void GuardarOQueForGravado()

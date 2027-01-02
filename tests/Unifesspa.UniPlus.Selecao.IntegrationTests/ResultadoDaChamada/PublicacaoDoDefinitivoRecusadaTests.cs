@@ -12,7 +12,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Unifesspa.UniPlus.Application.Abstractions.Messaging;
 using Unifesspa.UniPlus.Host;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
-using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Commands.AtosDoProcesso;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
@@ -35,8 +34,7 @@ public sealed class PublicacaoDoDefinitivoRecusadaTests(CascadingFixture fixture
     {
         _relogio.ParaNo(PublicacaoDoResultadoNoHostDeTeste.Agora);
         _dados = await ResultadoDaChamadaNoHostDeTeste.CriarAsync(fixture);
-        _api = fixture.Factory.WithWebHostBuilder(construtor => construtor.ConfigureServices(servicos =>
-            servicos.TrocarServicoDeTeste(ServiceDescriptor.Singleton<TimeProvider>(_relogio))));
+        _api = ApiNoInstanteDaPublicacao.NoRelogio(fixture, _relogio);
         _publicacao = new(fixture, _dados, _api);
         await TiposDeAtoSeeder.SemearTiposAsync(
             fixture.Factory.Services, [(ProcessoComResultadoConsolidadoDeTeste.Ato, "Resultado da habilitação", true)]);

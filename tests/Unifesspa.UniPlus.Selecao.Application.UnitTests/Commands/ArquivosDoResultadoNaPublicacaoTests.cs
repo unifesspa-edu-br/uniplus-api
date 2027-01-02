@@ -87,6 +87,24 @@ public sealed class ArquivosDoResultadoNaPublicacaoTests
             ("anexos[0].nome", AtoDoProcessoErrorCodes.AnexoNomeRepetido));
     }
 
+    [Theory(DisplayName = "O arquivo do documento que foi apagado recusa a publicação da classificação")]
+    [InlineData(FormatoDeDocumento.Pdf)]
+    [InlineData(FormatoDeDocumento.Ods)]
+    public async Task ArquivoApagado_Recusa(FormatoDeDocumento formato)
+    {
+        await PrepararAsync();
+        ArquivoAssinadoDoAto[] pares = Assinar();
+        Guid apagado = _geracao.Registrados.First(arquivo => arquivo.Formato == formato).Id;
+        DocumentoAPublicar[] restantes = [.. _geracao.Registrados.Where(arquivo => arquivo.Id != apagado)];
+        _publicacao.Documentos.ListarDoProcessoAsync(Arg.Any<Guid>(), Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(restantes);
+
+        ListaDoResultadoConferida lista = await ConferirAsync(pares);
+
+        Causas(lista).Should().Equal(("documentoDoResultadoId", PublicacaoDoResultadoErrorCodes.ArquivoApagado));
+        lista.Anexos.Should().BeEmpty();
+    }
+
     private static IEnumerable<(string? Campo, string Codigo)> Causas(ListaDoResultadoConferida lista) =>
         lista.Recusas.Select(static recusa => (recusa.Field, recusa.Error.Code));
 

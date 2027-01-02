@@ -33,7 +33,7 @@ public sealed class RecusasDaPublicacaoDoResultadoDaChamadaTests
         _cenario.ConvocarComParecer(outra);
         _cenario.Chamadas.PublicarResultado(_cenario.Habilitacao, publicada);
 
-        IReadOnlyList<FieldError> recusas = await _cenario.RecusasAsync(_cenario.Pedido(publicada) with { DocumentoPrincipalId = null, Assinante = null });
+        IReadOnlyList<FieldError> recusas = await _cenario.RecusasAsync(_cenario.Pedido(publicada) with { DocumentoPrincipalId = null, DocumentoDoResultadoId = null });
 
         recusas.Should().ContainSingle().Which.Error.Code.Should().Be(AtoDoProcessoErrorCodes.ProdutoJaPublicado);
         (await _cenario.PublicarAsync(_cenario.Pedido(outra))).IsSuccess.Should().BeTrue();
@@ -110,18 +110,6 @@ public sealed class RecusasDaPublicacaoDoResultadoDaChamadaTests
         _cenario.ResultadosGravados.Should().BeEmpty();
     }
 
-    [Theory(DisplayName = "Sem dizer quem assina, o resultado não é publicado, mesmo com tudo concluído")]
-    [InlineData(null)]
-    [InlineData("  ")]
-    public async Task Publicar_SemAssinante_Recusa(string? assinante)
-    {
-        ChamadaPublicadaView chamada = _cenario.Chamadas.Chamar(_cenario.PublicarVersao());
-        _cenario.ConvocarComParecer(chamada);
-
-        (await _cenario.RecusasAsync(_cenario.Pedido(chamada) with { Assinante = assinante }))
-            .Select(static recusa => (recusa.Field, recusa.Error.Code)).Should().Equal(("assinante", CodigosDeValidacao.Obrigatorio));
-    }
-
     [Fact(DisplayName = "O tipo de ato que não vigora no dia da publicação é recusado")]
     public async Task Publicar_TipoNaoVigente_Recusa()
     {
@@ -162,7 +150,7 @@ public sealed class RecusasDaPublicacaoDoResultadoDaChamadaTests
 
         recusas.Select(static recusa => (recusa.Field, recusa.Error.Code)).Should().Equal(
             (null, ResultadoDaChamadaErrorCodes.EncaminhamentoPendente), (null, ResultadoDaChamadaErrorCodes.AvaliacaoPendente),
-            ("dataDoAto", CodigosDeValidacao.Obrigatorio), ("assinante", CodigosDeValidacao.Obrigatorio),
+            ("dataDoAto", CodigosDeValidacao.Obrigatorio),
             (null, ContagemDoPrazoDeRecursoErrorCodes.CalendarioSemCobertura),
             ("documentoPrincipalId", AtoDoProcessoErrorCodes.DocumentoNaoEncontrado),
             ("politicaDeDivulgacaoConfirmada", AtoDoProcessoErrorCodes.PoliticaDeDivulgacaoNaoConfirmada));
@@ -187,7 +175,8 @@ public sealed class RecusasDaPublicacaoDoResultadoDaChamadaTests
 
     private PublicarResultadoPreliminarDaChamadaCommand PedidoComErros(ChamadaPublicadaView chamada) => _cenario.Pedido(chamada) with
     {
-        Assinante = null,
+        DocumentoDoResultadoId = null,
+        ArquivosAssinados = null,
         DataDoAto = null,
         DocumentoPrincipalId = Guid.CreateVersion7(),
         PoliticaDeDivulgacaoConfirmada = false,
