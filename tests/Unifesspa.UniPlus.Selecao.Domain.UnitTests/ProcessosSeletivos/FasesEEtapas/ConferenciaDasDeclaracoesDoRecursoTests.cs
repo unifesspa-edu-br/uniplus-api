@@ -24,13 +24,15 @@ public sealed class ConferenciaDasDeclaracoesDoRecursoTests
 {
     private static BancaRequerida Banca(bool julga)
     {
-        RegraDeDeliberacao regra = julga ? RegraDeDeliberacao.Criar(new DeclaracaoDaDeliberacao(
-            ModoDeDeliberacao.AtoIndividual.Codigo(), 1, 0, new(null, null, null, null, null))).Value! : BancasDeTeste.Regra();
+        RegraDeDeliberacao regra = julga ? Individual() : BancasDeTeste.Regra();
         BancaRequerida banca = BancaRequerida.Criar(ChaveLocal.Criar("banca").Value,
             julga ? TiposDeBancaCopiadosDeTeste.DeRecursos() : TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.Entrevista), [], regra);
         if (julga) banca.DeclararDistribuicaoDosCadastros(null, "MANUAL", "banca");
         return banca;
     }
+
+    private static RegraDeDeliberacao Individual() => RegraDeDeliberacao.Criar(new DeclaracaoDaDeliberacao(
+        ModoDeDeliberacao.AtoIndividual.Codigo(), 1, 0, new(null, null, null, null, null))).Value!;
 
     private static IReadOnlyList<FieldError> Conferir(BancaRequerida banca) => ConferenciaDasDeclaracoesDoRecurso.Conferir(
         Fases(new ModeloDeFase("FASE", 1) { Bancas = [banca] }), Etapas());
@@ -140,6 +142,40 @@ public sealed class ConferenciaDasDeclaracoesDoRecursoTests
         Conferir(banca).Select(static causa => causa.Error.Code).Should().Equal(erro is null ? [] : [erro]);
     }
 
+    [Theory]
+    [InlineData(true, false, null)]
+    [InlineData(false, false, null)]
+    [InlineData(true, true, BancaErrorCodes.RedesignacaoDeRecursoNaoSeAplica)]
+    public void Conferir_BancaDePreAnalise_ConfereRedesignacoes(bool analise, bool recurso, string? erro)
+    {
+        BancaRequerida banca = BancasDeTeste.DaFase(
+            TipoDeBanca.PreAnaliseDocumental, ChaveLocal.Criar("banca").Value, PapelDaBanca.ConfereEPedeReenvio);
+        banca.DeclararRedesignacao(analise, recurso);
+        banca.PresidenciaPodeRedesignarAnalise.Should().Be(analise);
+        Conferir(banca).Select(static causa => causa.Error.Code).Should().Equal(erro is null ? [] : [erro]);
+    }
+
+    [Theory]
+    [InlineData("QUEM_AVALIOU", BancaErrorCodes.QuemAvaliouComOutraBanca)]
+    [InlineData("SOMENTE_OUTRO_AVALIADOR", null)]
+    [InlineData("SEM_PREFERENCIA", null)]
+    public void Conferir_AvaliadorasComOutraBanca_ConfereCriterio(string criterio, string? erro)
+    {
+        ModeloDeFase fase = FaseComRecurso("FASE", [Procedimento(TipoMotivoDeDecisao.NotaDaEtapa)], false,
+            JulgadaPelaOutra("primeira", criterio), JulgadaPelaOutra("segunda", criterio));
+        ConferenciaDasDeclaracoesDoRecurso.Conferir(Fases(fase), Etapas()).Select(static causa => causa.Error.Code)
+            .Should().Equal(erro is null ? [] : [erro, erro]);
+    }
+
+    private static BancaRequerida JulgadaPelaOutra(string chave, string criterio)
+    {
+        BancaRequerida banca = BancaRequerida.Criar(ChaveLocal.Criar(chave).Value,
+            Avaliadora(TipoDeBanca.Entrevista, false, TipoMotivoDeDecisao.NotaDaEtapa), [], Individual());
+        banca.DeclararDistribuicaoDosCadastros(null, "MANUAL", chave, criterio);
+        banca.DeclararBancaQueJulgaORecurso(BancaQueJulgaORecurso.OutraBancaDaAnalise);
+        return banca;
+    }
+
     [Fact]
     public void Conferir_DuasContradicoes_RetornaAmbasNaOrdem()
     {
@@ -194,10 +230,8 @@ public sealed class ConferenciaDasDeclaracoesDoRecursoTests
     {
         BancaRequerida julgadora = Banca(true);
         julgadora.DeclararDistribuicaoDosCadastros(null, "MANUAL", "banca", "QUEM_AVALIOU");
-        RegraDeDeliberacao individual = RegraDeDeliberacao.Criar(new DeclaracaoDaDeliberacao(
-            ModoDeDeliberacao.AtoIndividual.Codigo(), 1, 0, new(null, null, null, null, null))).Value!;
         BancaRequerida avaliadora = BancaRequerida.Criar(ChaveLocal.Criar("avaliadora").Value,
-            Avaliadora(TipoDeBanca.Entrevista, false, TipoMotivoDeDecisao.NotaDaEtapa), [], individual);
+            Avaliadora(TipoDeBanca.Entrevista, false, TipoMotivoDeDecisao.NotaDaEtapa), [], Individual());
         ModeloDeFase fase = FaseComRecurso("FASE", [Procedimento(TipoMotivoDeDecisao.NotaDaEtapa)], false, avaliadora, julgadora);
         ConferenciaDasDeclaracoesDoRecurso.Conferir(Fases(fase), Etapas()).Should().BeEmpty();
     }
@@ -317,10 +351,8 @@ public sealed class ConferenciaDasDeclaracoesDoRecursoTests
 
     private static (BancaRequerida Primeira, BancaRequerida Segunda) AvaliadorasComDeclaracoesDiferentes()
     {
-        RegraDeDeliberacao individual = RegraDeDeliberacao.Criar(new DeclaracaoDaDeliberacao(
-            ModoDeDeliberacao.AtoIndividual.Codigo(), 1, 0, new(null, null, null, null, null))).Value!;
         BancaRequerida primeira = BancaRequerida.Criar(ChaveLocal.Criar("primeira").Value,
-            Avaliadora(TipoDeBanca.Entrevista, false, TipoMotivoDeDecisao.NotaDaEtapa), [], individual);
+            Avaliadora(TipoDeBanca.Entrevista, false, TipoMotivoDeDecisao.NotaDaEtapa), [], Individual());
         BancaRequerida segunda = AvaliadoraDaFase("segunda");
         primeira.DeclararDistribuicaoDosCadastros(null, "MANUAL", "primeira", "QUEM_AVALIOU");
         segunda.DeclararDistribuicaoDosCadastros(null, null, "segunda", "SEM_PREFERENCIA");
