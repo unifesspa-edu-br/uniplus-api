@@ -18,9 +18,16 @@ internal sealed class AtribuicaoPelaRotaDeTeste(AssuncaoPelaRotaDeTeste pessoa, 
     internal static async Task<AtribuicaoPelaRotaDeTeste> CriarAsync(
         CascadingFixture fixture, int? limite = null, string? forma = "ESCOLHA_DO_AVALIADOR")
     {
-        AssuncaoPelaRotaDeTeste pessoa = await AssuncaoPelaRotaDeTeste.CriarAsync(fixture, limite, forma);
-        return new(pessoa, await pessoa.Cenario.DesignarAsync(new PessoaDaBanca("emissor-do-destino", $"destino.ficticio.{Guid.NewGuid():N}")));
+        return await SobreAsync(await AssuncaoPelaRotaDeTeste.CriarAsync(fixture, limite, forma));
     }
+
+    /// <summary>Quem tenta atribuir os cadastros da banca de pré-análise.</summary>
+    internal static async Task<AtribuicaoPelaRotaDeTeste> CriarNaPreAnaliseAsync(CascadingFixture fixture) =>
+        await SobreAsync(await AssuncaoPelaRotaDeTeste.CriarNaPreAnaliseAsync(fixture));
+
+    /// <summary>A pessoa informada tenta atribuir, e uma integrante nova da mesma banca recebe.</summary>
+    internal static async Task<AtribuicaoPelaRotaDeTeste> SobreAsync(AssuncaoPelaRotaDeTeste pessoa) =>
+        new(pessoa, await pessoa.Cenario.DesignarAsync(new PessoaDaBanca("emissor-do-destino", $"destino.ficticio.{Guid.NewGuid():N}")));
 
     /// <summary>A pessoa na função informada da banca da etapa e com a permissão de conduzir na unidade da fase.</summary>
     internal async Task HabilitarAsync(FuncaoNaBanca funcao = FuncaoNaBanca.Presidencia)

@@ -15,7 +15,9 @@ using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 
 using static AssuncaoPelaRotaDeTeste;
 
-/// <summary>Na banca de pré-análise se assume o cadastro de quem já enviou, enquanto o prazo de envio está aberto; atribuir continua sem existir nela.</summary>
+/// <summary>
+/// Na banca de pré-análise se assume o cadastro de quem já enviou, enquanto o prazo de envio está aberto, e quem a preside o passa a outra pessoa.
+/// </summary>
 [Collection(CascadingCollection.Name)]
 public sealed class AssuncaoNaPreAnaliseEndpointTests(CascadingFixture fixture)
 {
@@ -84,20 +86,29 @@ public sealed class AssuncaoNaPreAnaliseEndpointTests(CascadingFixture fixture)
     }
 
     [Fact]
-    public async Task Atribuir_PresidenciaDaPreAnalise_RespondeComoProcessoInexistente()
+    public async Task Atribuir_PresidenciaDaPreAnalise_PassaOCadastroLivreEDepoisAOutraPessoa()
     {
-        await using AssuncaoPelaRotaDeTeste pessoa = await CriarNaPreAnaliseAsync(fixture);
-        await pessoa.ConcederAsync(PermissaoSelecao.AvaliacoesConduzir.Codigo);
-        DesignacaoNaBanca presidencia = await pessoa.DesignarAsync(FuncaoNaBanca.Presidencia);
-        ConvocadoDaPreAnaliseDeTeste convocado = await ConvocadoDaPreAnaliseDeTeste.ConvocarAsync(pessoa.Cenario);
-        await convocado.EnviarAsync(pessoa.Cenario.Designacoes.Contexto);
-        VinculosDaBanca banca = pessoa.Cenario.Banca;
+        await using AtribuicaoPelaRotaDeTeste atribuicao = await AtribuicaoPelaRotaDeTeste.CriarNaPreAnaliseAsync(fixture);
+        await atribuicao.HabilitarAsync();
+        ConvocadoDaPreAnaliseDeTeste convocado = await ConvocadoDaPreAnaliseDeTeste.ConvocarAsync(atribuicao.Cenario);
+        await convocado.EnviarAsync(atribuicao.Cenario.Designacoes.Contexto);
+        DesignacaoNaBanca outra = await atribuicao.Cenario.DesignarAsync(new PessoaDaBanca("emissor-do-destino", "segunda.pessoa.ficticia"));
 
-        using HttpResponseMessage resposta = await pessoa.EnviarAsync(
-            AtribuicaoPelaRotaDeTeste.RotaDe(pessoa.Cenario.ProcessoId, banca.FaseId, banca.EtapaId!.Value, banca.BancaId),
-            new { avaliacaoIds = new[] { convocado.Cadastro }, designacaoId = presidencia.Id, justificativa = AtribuicaoPelaRotaDeTeste.Justificativa });
+        using HttpResponseMessage primeira = await atribuicao.AtribuirAsync(convocado.Cadastro);
+        using HttpResponseMessage segunda = await atribuicao.Pessoa.EnviarAsync(atribuicao.Rota,
+            new { avaliacaoIds = new[] { convocado.Cadastro }, designacaoId = outra.Id, justificativa = AtribuicaoPelaRotaDeTeste.Justificativa });
 
-        await ConferirProcessoNaoEncontradoAsync(pessoa, convocado, resposta);
+        primeira.StatusCode.Should().Be(HttpStatusCode.Created, await primeira.Content.ReadAsStringAsync());
+        segunda.StatusCode.Should().Be(HttpStatusCode.Created, await segunda.Content.ReadAsStringAsync());
+        await ConferirHistoricoAsync(atribuicao, convocado.Cadastro, outra.Id);
+    }
+
+    private static async Task ConferirHistoricoAsync(AtribuicaoPelaRotaDeTeste atribuicao, Guid cadastro, Guid atual)
+    {
+        List<AtribuicaoDaAvaliacao> historico = await atribuicao.Cenario.AtribuicoesAsync(cadastro);
+        historico.Should().HaveCount(2);
+        AtribuicaoDaAvaliacao inicial = historico.Single(registro => registro.DesignacaoId == atribuicao.Destino.Id);
+        historico.Single(registro => registro.DesignacaoId == atual).AtribuicaoAnteriorId.Should().Be(inicial.Id);
     }
 
     // Decidir, votar e devolver são da banca que analisa os cadastros, ainda que a pessoa tenha as permissões e conduza a de pré-análise.

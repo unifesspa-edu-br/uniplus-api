@@ -55,7 +55,7 @@ internal static class AssuncaoNaTransacaoDeTeste
     internal static InicioDaAnaliseDaConvocacao Inicio(TransacaoQueRetemBloqueios transacao, ProcessoSeletivoRepository processos) => new(
         new ChamadasPublicadasReader(transacao.Contexto), processos, ExemploDeProcessoSeletivo.Registro, CenarioDeInscricaoPublicada.Fuso());
 
-    private static ConferenciaDoMomentoDeAssumir DoMomento(TransacaoQueRetemBloqueios transacao, ProcessoSeletivoRepository processos) => new(
+    internal static ConferenciaDoMomentoDeAssumir DoMomento(TransacaoQueRetemBloqueios transacao, ProcessoSeletivoRepository processos) => new(
         new(new ConvocacaoReader(transacao.Contexto, TimeProvider.System), processos, ExemploDeProcessoSeletivo.Registro),
         Preenchimentos(transacao.Contexto), Inicio(transacao, processos));
 
@@ -66,15 +66,10 @@ internal static class AssuncaoNaTransacaoDeTeste
             new HistoricoDasRespostasNoEnvio(new HistoricoDaInscricaoRepository(contexto), valores), TimeProvider.System);
     }
 
-    private static async Task<AtoAutorizadoDaBanca> AtoDeAssumirAsync(ConfiguracaoVigenteDoProcesso configuracoes, CenarioDeCadastrosDaBanca cenario) =>
+    internal static async Task<AtoAutorizadoDaBanca> AtoDeAssumirAsync(ConfiguracaoVigenteDoProcesso configuracoes, CenarioDeCadastrosDaBanca cenario) =>
         await new ResolvedorDoAtoDaBancaDaEtapa(configuracoes, TimeProvider.System).ResolverParaAssumirAsync(
             cenario.ProcessoId, cenario.Banca.FaseId, cenario.Banca.EtapaId!.Value, cenario.Banca.BancaId, CancellationToken.None)
         ?? throw new InvalidOperationException("Ninguém assume cadastros na banca do cenário.");
-
-    internal static async Task<AtoAutorizadoDaBanca> AtoAsync(ConfiguracaoVigenteDoProcesso configuracoes, CenarioDeCadastrosDaBanca cenario) =>
-        await new ResolvedorDoAtoDaBancaDaEtapa(configuracoes, TimeProvider.System).ResolverAsync(
-            cenario.ProcessoId, cenario.Banca.FaseId, cenario.Banca.EtapaId!.Value, cenario.Banca.BancaId, CancellationToken.None)
-        ?? throw new InvalidOperationException("A banca do cenário não avalia cadastros.");
 
     private static IVerificadorDeAcesso Verificador()
     {

@@ -114,7 +114,7 @@ public sealed class CadastrosDaBancaController(IQueryBus queryBus, IDomainErrorM
     /// <summary>Lista as pessoas em exercício na banca e quantos cadastros em análise estão com cada uma; só para quem conduz a banca.</summary>
     [HttpGet("designacoes-em-exercicio")]
     [EndpointName("ListarDesignacoesEmExercicioDaBanca")]
-    [ExigeAtoDaBancaDaEtapa(PermissaoSelecao.AvaliacoesConduzir)]
+    [ExigeAtoDaBancaEmQueSeAssumeCadastro(PermissaoSelecao.AvaliacoesConduzir)]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     [VendorMediaType(Resource = "designacao-em-exercicio-na-banca", Versions = [1])]
     [ProducesResponseType(typeof(IEnumerable<DesignacaoEmExercicioDto>), StatusCodes.Status200OK)]

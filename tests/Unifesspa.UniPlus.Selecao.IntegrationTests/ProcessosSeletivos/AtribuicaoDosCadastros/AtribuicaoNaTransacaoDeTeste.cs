@@ -40,7 +40,7 @@ internal static class AtribuicaoNaTransacaoDeTeste
         (_, _, _, IUnitOfWork unidade) = ApoioDoBloqueioDaBanca.Colaboradores(transacao, cenario.Banca);
         IVerificadorDeAcesso verificador = Verificador(new(transacao.Contexto, new LugarDaBancaNaVersao(configuracoes)), quemConduz);
         return await AtribuirCadastrosCommandHandler.Handle(
-            new(cenario.ProcessoId, await AtoAsync(configuracoes, cenario), cadastros, destino, "Redistribuição de teste."),
+            new(cenario.ProcessoId, await AtoDeAssumirAsync(configuracoes, cenario), cadastros, destino, "Redistribuição de teste."),
             new PreparoDaAtribuicao(new CifradorDeTextoSensivel(ApoioDoBloqueioDaBanca.Cifra()), avaliacoes),
             new TravasDoCadastro(processos, ApoioDoBloqueioDaBanca.Repositorio(transacao, ApoioDoBloqueioDaBanca.EsperaMaxima), designacoes, avaliacoes),
             new AtribuicaoAPessoaEscolhida(verificador, conferencia, avaliacoes, unidade),
@@ -50,7 +50,7 @@ internal static class AtribuicaoNaTransacaoDeTeste
     private static ConferenciaDaAtribuicao Conferencia(TransacaoQueRetemBloqueios transacao, ProcessoSeletivoRepository processos,
         ConfiguracaoVigenteDoProcesso configuracoes, DesignacoesDeQuemAvaliaRepository designacoes, AvaliacoesDaConvocacaoRepository avaliacoes) =>
         new(processos, new ConferenciaDoDestino(designacoes, new InscricaoDoSujeitoNoProcesso(transacao.Contexto)),
-            new ConferenciaDosCadastros(configuracoes, avaliacoes, Inicio(transacao, processos)));
+            new ConferenciaDosCadastros(configuracoes, avaliacoes, Inicio(transacao, processos), DoMomento(transacao, processos)));
 
     /// <summary>Permite o que a consulta real diz que a pessoa pode, por conduzir a banca naquele momento.</summary>
     internal static IVerificadorDeAcesso Verificador(ConsultaDasDesignacoesNaBanca designacoes, PessoaDaBanca pessoa)

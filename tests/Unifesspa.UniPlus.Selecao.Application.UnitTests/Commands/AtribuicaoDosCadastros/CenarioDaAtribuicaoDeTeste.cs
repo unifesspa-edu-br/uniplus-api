@@ -8,6 +8,7 @@ using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Ingresso.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Commands.AtribuicaoDosCadastros;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
@@ -26,17 +27,21 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>
 /// A banca sem cadastros, a presidência que atribui e a pessoa designada que recebe. A versão que as chamadas seguem é anterior à vigente.
-/// Cada teste cria os cadastros e altera só a condição que quer conferir.
+/// Cada teste cria os cadastros e altera só a condição que quer conferir. A banca informada pode ser a de pré-análise, que confere o
+/// formulário <see cref="Formulario"/>.
 /// </summary>
 internal sealed class CenarioDaAtribuicaoDeTeste
 {
     internal const string Justificativa = "Redistribuição por afastamento.";
+    private const string Formulario = "DOCUMENTOS";
     internal static readonly PessoaDaBanca Presidencia = new("emissor-de-teste", "presidencia");
     internal static readonly DateTimeOffset Instante = DivulgacaoDeTeste.DentroDoPeriodo;
     internal static readonly TextoSensivelCifrado Cifrada = TextoSensivelCifrado.Reidratar([7, 7, 7]);
     private readonly IRegistroCodecsEnvelope _codecs = Substitute.For<IRegistroCodecsEnvelope>();
     private readonly IUserContext _usuario = Substitute.For<IUserContext>();
     private readonly List<CadastroNaBanca> _cadastros = [];
+    private readonly List<ConvocacaoView> _convocacoes = [];
+    private readonly List<SituacaoDoPreenchimentoDaConvocacao> _situacoes = [];
     private readonly List<ChamadaPublicadaView> _chamadas = [];
     private readonly List<VersaoConfiguracao> _versoes = [];
     private readonly BancaDaEtapa _banca;
@@ -66,6 +71,8 @@ internal sealed class CenarioDaAtribuicaoDeTeste
     internal IVerificadorDeAcesso Verificador { get; } = Substitute.For<IVerificadorDeAcesso>();
     internal IChamadasPublicadasReader Chamadas { get; } = Substitute.For<IChamadasPublicadasReader>();
     internal IUnitOfWork Unidade { get; } = Substitute.For<IUnitOfWork>();
+    internal IConvocacaoReader Convocacoes { get; } = Substitute.For<IConvocacaoReader>();
+    internal IPreenchimentoDaConvocacaoRepository Preenchimentos { get; } = Substitute.For<IPreenchimentoDaConvocacaoRepository>();
     internal TimeProvider Relogio { get; } = Substitute.For<TimeProvider>();
     internal Guid ProcessoId { get; } = Guid.CreateVersion7();
     internal VersaoConfiguracao VersaoDaChamada { get; }
@@ -76,8 +83,10 @@ internal sealed class CenarioDaAtribuicaoDeTeste
 
     internal Task<Result<CadastrosAtribuidosDto>> AtribuirAsync(params Guid[]? avaliacaoIds)
     {
+        InicioDaAnaliseDaConvocacao inicio = new(Chamadas, Processos, _codecs, DivulgacaoDeTeste.Fuso());
         ConferenciaDaAtribuicao conferencia = new(Processos, new(Designacoes, Inscricoes),
-            new(new ConfiguracaoVigenteDoProcesso(Processos, _codecs), Avaliacoes, new(Chamadas, Processos, _codecs, DivulgacaoDeTeste.Fuso())));
+            new(new ConfiguracaoVigenteDoProcesso(Processos, _codecs), Avaliacoes, inicio,
+                new(new(Convocacoes, Processos, _codecs), Preenchimentos, inicio)));
         return AtribuirCadastrosCommandHandler.Handle(new(ProcessoId, Ato, avaliacaoIds, DesignacaoId, TextoDaJustificativa),
             new(Cifrador, Avaliacoes), new(Processos, Composicoes, Designacoes, Avaliacoes), new(Verificador, conferencia, Avaliacoes, Unidade),
             new AutoriaDoAto(_usuario, Relogio), CancellationToken.None);
@@ -98,8 +107,14 @@ internal sealed class CenarioDaAtribuicaoDeTeste
         if (com is not null) avaliacao.Assumir(com, Instante);
         _chamadas.Add(chamada);
         _cadastros.Add(new(avaliacao, versaoId, chamada.ChamadaId, encaminhamento.ConvocacaoId, encaminhamento.InscricaoId));
+        _convocacoes.Add(new(encaminhamento.ConvocacaoId, chamada.ChamadaId, encaminhamento.InscricaoId, 1, ProcessoId,
+            BancaDePreAnaliseDeTeste.FaseDaChamada, versaoId, new(fim.AddDays(-5), fim), new(Guid.CreateVersion7(), "AC", "Ampla concorrência")));
         return avaliacao;
     }
+
+    /// <summary>A pessoa convocada envia o formulário que a banca de pré-análise confere.</summary>
+    internal void Enviar(AvaliacaoDaConvocacao avaliacao) => _situacoes.Add(new(
+        _cadastros.Single(cadastro => cadastro.Avaliacao.Id == avaliacao.Id).ConvocacaoId, Formulario, SituacaoDoPreenchimento.Enviado, Instante));
 
     internal DesignacaoNaBanca Designacao(string conta) => DesignacaoNaBanca.Criar(
         _banca.Id, new PessoaDaBanca("emissor-de-teste", conta), TitularidadeNaBanca.Titular, FuncaoNaBanca.Integrante, Instante);
@@ -138,11 +153,15 @@ internal sealed class CenarioDaAtribuicaoDeTeste
     private VersaoConfiguracao VersaoCom(BancaDaEtapa banca)
     {
         VersaoConfiguracao versao = DivulgacaoDeTeste.VersaoSemReferenciaTemporal(ProcessoId);
-        DivulgacaoDeTeste.ConfigurarDivulgada(Processos, _codecs, versao, BancaQueAvaliaCadastrosDeTeste.Configuracao(banca));
+        DivulgacaoDeTeste.ConfigurarDivulgada(Processos, _codecs, versao, Configuracao(banca));
         Processos.ObterVersaoDoProcessoAsync(ProcessoId, versao.Id, Arg.Any<CancellationToken>()).Returns(versao);
         _versoes.Add(versao);
         return versao;
     }
+
+    private static ConfiguracaoPublicada Configuracao(BancaDaEtapa banca) => banca.Tipo.Papel == PapelDaBanca.ConfereEPedeReenvio
+        ? BancaDePreAnaliseDeTeste.Configuracao(banca, BancaDePreAnaliseDeTeste.DaFase, new FormularioPedidoDeTeste(Formulario))
+        : BancaQueAvaliaCadastrosDeTeste.Configuracao(banca);
 
     private void PrepararLeituras()
     {
@@ -156,6 +175,10 @@ internal sealed class CenarioDaAtribuicaoDeTeste
             .Returns(chamada => DaBanca(chamada).ToDictionary(cadastro => cadastro.Avaliacao.Id, cadastro => cadastro.Avaliacao.AtribuicaoVigenteId));
         Avaliacoes.ListarNaBancaAsync(Arg.Any<IReadOnlyCollection<Guid>>(), _banca.Id, Arg.Any<CancellationToken>())
             .Returns(chamada => [.. DaBanca(chamada).Reverse()]);
+        Convocacoes.DasInscricoesAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns(chamada =>
+            [.. _convocacoes.Where(convocacao => chamada.Arg<IReadOnlyCollection<Guid>>().Contains(convocacao.InscricaoId))]);
+        Preenchimentos.ListarSituacoesDasConvocacoesAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns(chamada =>
+            [.. _situacoes.Where(situacao => chamada.Arg<IReadOnlyCollection<Guid>>().Contains(situacao.ConvocacaoId))]);
     }
 
     private IEnumerable<CadastroNaBanca> DaBanca(NSubstitute.Core.CallInfo chamada) =>

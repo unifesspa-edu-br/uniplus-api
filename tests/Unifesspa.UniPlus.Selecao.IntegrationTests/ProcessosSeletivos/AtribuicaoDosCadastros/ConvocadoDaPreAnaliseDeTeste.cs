@@ -24,12 +24,14 @@ internal sealed record ConvocadoDaPreAnaliseDeTeste(Guid Cadastro, ConvocacaoDaC
     private const string NomeDaModalidade = "Ampla concorrência";
 
     /// <summary>Publica a chamada, com o prazo de envio até amanhã ou, encerrado, até ontem, e encaminha a convocação à banca.</summary>
-    internal static async Task<ConvocadoDaPreAnaliseDeTeste> ConvocarAsync(CenarioDeCadastrosDaBanca cenario, bool prazoEncerrado = false)
+    /// <param name="numero">O número da chamada; cada convocação do mesmo cenário precisa de um diferente.</param>
+    internal static async Task<ConvocadoDaPreAnaliseDeTeste> ConvocarAsync(
+        CenarioDeCadastrosDaBanca cenario, bool prazoEncerrado = false, int numero = 1)
     {
         CenarioDeDesignacaoParaAutorizacao designacoes = cenario.Designacoes;
         ConvocacaoDaChamada semChamada = await EncaminhamentosDeTeste.ConvocarAsync(designacoes);
         IReadOnlyList<Guid> convocacoes = await ProcessoComHabilitacaoDeTeste.GravarChamadaAsync(
-            designacoes.Contexto, Publicar(cenario, prazoEncerrado), Grupo, [semChamada.InscricaoId]);
+            designacoes.Contexto, Publicar(cenario, prazoEncerrado, numero), Grupo, [semChamada.InscricaoId]);
         ConvocacaoDaChamada convocacao = semChamada with { Id = convocacoes[0] };
         return await EncaminharAsync(cenario, convocacao);
     }
@@ -72,10 +74,10 @@ internal sealed record ConvocadoDaPreAnaliseDeTeste(Guid Cadastro, ConvocacaoDaC
         CreatedAt = DateTimeOffset.UtcNow,
     };
 
-    private static Chamada Publicar(CenarioDeCadastrosDaBanca cenario, bool prazoEncerrado)
+    private static Chamada Publicar(CenarioDeCadastrosDaBanca cenario, bool prazoEncerrado, int numero)
     {
         DateTimeOffset agora = DateTimeOffset.UtcNow;
-        return Chamada.Criar(cenario.ProcessoId, ChaveLocal.Criar(Fase).Value!, cenario.Designacoes.VersaoId, 1,
+        return Chamada.Criar(cenario.ProcessoId, ChaveLocal.Criar(Fase).Value!, cenario.Designacoes.VersaoId, numero,
             agora.AddDays(-9), agora.AddDays(prazoEncerrado ? -1 : 1), agora.AddDays(-10)).Value!;
     }
 
