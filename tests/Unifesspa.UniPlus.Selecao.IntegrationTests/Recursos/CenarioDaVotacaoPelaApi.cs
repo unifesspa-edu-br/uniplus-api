@@ -115,7 +115,7 @@ internal sealed partial class CenarioDaVotacaoPelaApi : IAsyncDisposable
         return cenario;
     }
 
-    private static void DeclararNosRecursos(
+    internal static void DeclararNosRecursos(
         ProcessoSeletivo processo, RegraDeDeliberacao? regra, string? forma, bool impedeQuemAvaliou)
     {
         // Onde uma só pessoa decide, o edital não se publica sem dizer como o recurso é atribuído.

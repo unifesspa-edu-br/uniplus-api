@@ -38,7 +38,7 @@ using Wolverine;
 /// A convocação com o laudo não aceito pela análise documental, o resultado dela publicado e o prazo de recurso já encerrado no
 /// relógio real. A pessoa candidata recorre em um servidor cujo relógio ainda está dentro do prazo.
 /// </summary>
-internal sealed class ResultadoIndeferidoNaAnaliseDeTeste : IAsyncDisposable
+internal sealed partial class ResultadoIndeferidoNaAnaliseDeTeste : IAsyncDisposable
 {
     // O arquivo anexado no recurso tem o mesmo conteúdo do que a banca avaliou.
     private static readonly string ResumoDoConteudo = new('a', 64);
@@ -48,7 +48,6 @@ internal sealed class ResultadoIndeferidoNaAnaliseDeTeste : IAsyncDisposable
     private readonly FakeTimeProvider _dentroDoPrazo = new(DateTimeOffset.UtcNow.AddHours(-2));
     private CadastroComArquivos _cadastro = null!;
     private Guid _prazoId;
-    private Guid _motivoId;
     private Guid _outraExigencia;
     private string _julgamento = string.Empty;
     private string _leitor = string.Empty;
@@ -75,6 +74,9 @@ internal sealed class ResultadoIndeferidoNaAnaliseDeTeste : IAsyncDisposable
 
     internal string ContaDaBanca => _leitor;
 
+    /// <summary>O motivo desfavorável usado no parecer, oferecido à etapa da banca.</summary>
+    internal MotivoDeDecisao Motivo { get; private set; } = null!;
+
     private CenarioDeDesignacaoParaAutorizacao Designacoes => _cadastros.Leitura.Cenario.Designacoes;
 
     private string Recursos => $"/api/selecao/processos-seletivos/{Designacoes.ProcessoId}/inscricao/recursos";
@@ -89,11 +91,11 @@ internal sealed class ResultadoIndeferidoNaAnaliseDeTeste : IAsyncDisposable
     internal static Task<ResultadoIndeferidoNaAnaliseDeTeste> CriarSemBancaDeRecursoAsync(CascadingFixture fixture) =>
         CriarComOLaudoAsync(fixture, semBancaDeRecurso: true);
 
-    private static async Task<ResultadoIndeferidoNaAnaliseDeTeste> CriarComOLaudoAsync(CascadingFixture fixture, bool semBancaDeRecurso)
+    private static async Task<ResultadoIndeferidoNaAnaliseDeTeste> CriarComOLaudoAsync(
+        CascadingFixture fixture, bool semBancaDeRecurso, RegraDeDeliberacao? regraDosRecursos = null)
     {
         ArquivosDoCadastroDeTeste cadastros = await ArquivosDoCadastroDeTeste.CriarNaAnaliseDocumentalDaHabilitacaoAsync(
-            fixture,
-            static processo => PassosDaChamadaContestadaDeTeste.DeclararORecursoDaEtapa(processo, TipoMotivoDeDecisao.AnaliseDocumental));
+            fixture, processo => DeclararOsRecursos(processo, regraDosRecursos), regraDosRecursos);
         ResultadoIndeferidoNaAnaliseDeTeste cenario = new(fixture, cadastros) { _semBancaDeRecurso = semBancaDeRecurso };
         await cenario.IndeferirAsync();
         await cenario.PublicarAsync();
@@ -226,7 +228,7 @@ internal sealed class ResultadoIndeferidoNaAnaliseDeTeste : IAsyncDisposable
             _cadastros, TipoMotivoDeDecisao.AnaliseDocumental);
         await PassosDaChamadaContestadaDeTeste.RegistrarParecerAsync(
             _fixture, _cadastros, _cadastro.CadastroId, ItensNaoAceitos(motivo.Id));
-        _motivoId = motivo.Id;
+        Motivo = motivo;
         if (_semBancaDeRecurso) return;
         await DefinirModoAutomaticoAsync();
         await ComporBancaDeRecursoAsync();
@@ -351,7 +353,7 @@ internal sealed class ResultadoIndeferidoNaAnaliseDeTeste : IAsyncDisposable
         using HttpRequestMessage pedido = PassosDaChamadaContestadaDeTeste.Pedido(HttpMethod.Post,
             _cadastros.Leitura.Rota($"{ReexamePelaRotaDeTeste.Lista}/{recurso}/conclusao"), _cadastros.Leitura.Pessoa.Conta);
         pedido.Headers.TryAddWithoutValidation("Idempotency-Key", Guid.NewGuid().ToString());
-        pedido.Content = JsonContent.Create(new { itens = ItensNaoAceitos(_motivoId, exigencias) });
+        pedido.Content = JsonContent.Create(new { itens = ItensNaoAceitos(Motivo.Id, exigencias) });
         using HttpClient cliente = _fixture.Factory.CreateClient();
         return await cliente.SendAsync(pedido);
     }
