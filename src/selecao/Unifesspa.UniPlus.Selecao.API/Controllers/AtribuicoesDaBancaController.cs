@@ -27,7 +27,7 @@ public sealed class AtribuicoesDaBancaController(ICommandBus commandBus, IDomain
     /// <summary>Passa à pessoa escolhida cadastros da banca, livres ou de outra pessoa, todos ou nenhum.</summary>
     [HttpPost]
     [EndpointName("AtribuirCadastrosDaBanca")]
-    [ExigeAtoDaBancaDaEtapa(PermissaoSelecao.AvaliacoesConduzir)]
+    [ExigeAtoDaBancaEmQueSeAssumeCadastro(PermissaoSelecao.AvaliacoesConduzir)]
     [RequiresIdempotencyKey]
     [VendorMediaType(Resource = "cadastros-atribuidos", Versions = [1])]
     [ProducesResponseType(typeof(CadastrosAtribuidosDto), StatusCodes.Status201Created)]

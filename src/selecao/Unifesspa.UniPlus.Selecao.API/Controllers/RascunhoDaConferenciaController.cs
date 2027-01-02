@@ -14,6 +14,7 @@ using Unifesspa.UniPlus.Selecao.API.Contracts.Requests;
 using Unifesspa.UniPlus.Selecao.API.Http;
 using Unifesspa.UniPlus.Selecao.Application.Commands.AnaliseDosCadastros;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.AnaliseDosCadastros;
+using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>A gravação parcial das marcações da lista de conferência por quem está com o cadastro.</summary>
@@ -30,7 +31,7 @@ public sealed class RascunhoDaConferenciaController(ICommandBus commandBus, IDom
     /// </remarks>
     [HttpPatch]
     [EndpointName("GravarRascunhoDaConferencia")]
-    [ExigeAtoDaBancaEmQueSeAssumeCadastro]
+    [ExigeAtoDaBancaEmQueSeAssumeCadastro(PermissaoSelecao.AvaliacoesAvaliar)]
     [ExigeOIfMatchDaAvaliacao]
     [PrecondicaoObrigatoria]
     [VendorMediaType(Resource = "rascunho-da-conferencia", Versions = [1])]

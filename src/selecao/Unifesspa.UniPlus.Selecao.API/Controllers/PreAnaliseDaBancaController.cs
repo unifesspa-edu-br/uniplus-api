@@ -14,6 +14,7 @@ using Unifesspa.UniPlus.Selecao.API.Contracts.Requests;
 using Unifesspa.UniPlus.Selecao.API.Http;
 using Unifesspa.UniPlus.Selecao.Application.Commands.AnaliseDosCadastros;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.AnaliseDosCadastros;
+using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>A conclusão da pré-análise, que entrega à pessoa os pedidos de reenvio e o parecer preliminar.</summary>
@@ -29,7 +30,7 @@ public sealed class PreAnaliseDaBancaController(ICommandBus commandBus, IDomainE
     /// </summary>
     [HttpPost]
     [EndpointName("ConcluirPreAnaliseDaBanca")]
-    [ExigeAtoDaBancaEmQueSeAssumeCadastro]
+    [ExigeAtoDaBancaEmQueSeAssumeCadastro(PermissaoSelecao.AvaliacoesAvaliar)]
     [ExigeOIfMatchDaAvaliacao]
     [PrecondicaoObrigatoria]
     [RequiresIdempotencyKey]

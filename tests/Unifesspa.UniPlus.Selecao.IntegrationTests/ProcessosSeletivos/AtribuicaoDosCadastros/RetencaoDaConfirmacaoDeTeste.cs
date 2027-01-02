@@ -22,6 +22,10 @@ internal sealed class RetencaoDaConfirmacaoDeTeste : DbTransactionInterceptor
 
     private const string AtribuicaoDoCadastro = "SELECT count(*) FROM selecao.atribuicoes_da_avaliacao WHERE avaliacao_id = @id";
 
+    // Negativo ou zero enquanto o cadastro tem só a atribuição com que quem confere o assumiu.
+    private const string RedistribuicaoDoCadastro =
+        "SELECT count(*) - 1 FROM selecao.atribuicoes_da_avaliacao WHERE avaliacao_id = @id";
+
     private const string ConclusaoDoCadastro = "SELECT count(*) FROM selecao.conclusoes_da_pre_analise WHERE avaliacao_id = @id";
 
     private const string ReaberturaDoCadastro =
@@ -44,6 +48,8 @@ internal sealed class RetencaoDaConfirmacaoDeTeste : DbTransactionInterceptor
     internal static RetencaoDaConfirmacaoDeTeste DoReenvio(Guid convocacaoId) => new(ReenvioDaConvocacao, convocacaoId);
 
     internal static RetencaoDaConfirmacaoDeTeste DaAssuncao(Guid cadastro) => new(AtribuicaoDoCadastro, cadastro);
+
+    internal static RetencaoDaConfirmacaoDeTeste DaRedistribuicao(Guid cadastro) => new(RedistribuicaoDoCadastro, cadastro);
 
     internal static RetencaoDaConfirmacaoDeTeste DaConclusao(Guid cadastro) => new(ConclusaoDoCadastro, cadastro);
 

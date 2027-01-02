@@ -7,7 +7,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// A banca em que cada cadastro fica com uma pessoa, que o lê e o assume: a de etapa que atua por ato individual e avalia o mérito, ou que
-/// confere e pede reenvio antes da análise. Atribuir cadastros e emitir parecer seguem <see cref="BancaQueAnalisaCadastros.QueDistribui"/>.
+/// confere e pede reenvio antes da análise. A atribuição usa essas bancas; o parecer segue <see cref="BancaQueAnalisaCadastros.QueDistribui"/>.
 /// </summary>
 internal static class BancaEmQueSeAssumeCadastro
 {

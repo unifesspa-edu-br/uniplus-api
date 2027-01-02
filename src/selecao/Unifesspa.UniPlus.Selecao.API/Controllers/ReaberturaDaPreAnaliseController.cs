@@ -14,6 +14,7 @@ using Unifesspa.UniPlus.Selecao.API.Contracts.Requests;
 using Unifesspa.UniPlus.Selecao.API.Http;
 using Unifesspa.UniPlus.Selecao.Application.Commands.AnaliseDosCadastros;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.AnaliseDosCadastros;
+using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>A reabertura da pré-análise, para rever o que a pessoa reenviou.</summary>
@@ -29,7 +30,7 @@ public sealed class ReaberturaDaPreAnaliseController(ICommandBus commandBus, IDo
     /// </summary>
     [HttpPost]
     [EndpointName("ReabrirPreAnaliseDaBanca")]
-    [ExigeAtoDaBancaEmQueSeAssumeCadastro]
+    [ExigeAtoDaBancaEmQueSeAssumeCadastro(PermissaoSelecao.AvaliacoesAvaliar)]
     [ExigeOIfMatchDaAvaliacao]
     [PrecondicaoObrigatoria]
     [RequiresIdempotencyKey]

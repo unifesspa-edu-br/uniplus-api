@@ -6,8 +6,8 @@ using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>
 /// Resolve, na configuração vigente do processo, o ato da banca de etapa sobre os cadastros. Só a de ato individual os distribui entre as
-/// pessoas avaliadoras; a que decide por votação os lê, vota, registra o parecer e devolve pelo ato da análise. Ler e assumir cadastros existem
-/// também na banca de pré-análise.
+/// pessoas avaliadoras; a que decide por votação os lê, vota, registra o parecer e devolve pelo ato da análise. Ler, assumir e atribuir cadastros
+/// existem também na banca de pré-análise.
 /// </summary>
 public sealed class ResolvedorDoAtoDaBancaDaEtapa(ConfiguracaoVigenteDoProcesso vigentes, TimeProvider relogio)
 {
@@ -18,8 +18,8 @@ public sealed class ResolvedorDoAtoDaBancaDaEtapa(ConfiguracaoVigenteDoProcesso 
         NaVigenteAsync(processoId, vigente => AtoAutorizadoDaBanca.DaAvaliacaoDosCadastros(vigente, faseId, etapaId, bancaId), cancellationToken);
 
     /// <summary>
-    /// O ato de assumir um cadastro, que também existe na banca de pré-análise, ou nulo quando o processo ou a banca não existe nesse lugar ou
-    /// ninguém assume cadastros nela.
+    /// O ato de assumir ou atribuir um cadastro, que também existe na banca de pré-análise, ou nulo quando o processo ou a banca não existe
+    /// nesse lugar ou ninguém assume cadastros nela.
     /// </summary>
     /// <exception cref="InvalidOperationException">A configuração vigente existe e não pôde ser lida.</exception>
     public Task<AtoAutorizadoDaBanca?> ResolverParaAssumirAsync(
