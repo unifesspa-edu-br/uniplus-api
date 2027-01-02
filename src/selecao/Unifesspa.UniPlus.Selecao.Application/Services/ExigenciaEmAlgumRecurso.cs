@@ -12,6 +12,29 @@ using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 internal static class ExigenciaEmAlgumRecurso
 {
     /// <summary>
+    /// Todas as alternativas permitidas e a decisão da primeira avaliada. Sem nenhuma permitida, registra cada recusa em uma só
+    /// chamada; a permitida e a pessoa sem identidade completa não são registradas aqui.
+    /// </summary>
+    /// <exception cref="RegistroDeAcessoNaoGravadoException">O registro exigido não foi gravado.</exception>
+    internal static async Task<(IReadOnlyList<T> Permitidas, DecisaoDeAcesso? PrimeiraDecisao)> DecidirPermitidasRegistrandoRecusasAsync<T>(
+        IVerificadorDeAcesso verificador, IEnumerable<(T Item, PermissionRequirement Requisito, ResourceContext Recurso)> alternativas,
+        CancellationToken cancellationToken)
+    {
+        List<T> permitidas = [];
+        List<DecisaoDeAcesso> decisoes = [];
+        foreach ((T item, PermissionRequirement requisito, ResourceContext recurso) in alternativas)
+        {
+            DecisaoDeAcesso decisao = await verificador.AvaliarAsync(requisito, recurso, cancellationToken).ConfigureAwait(false);
+            decisoes.Add(decisao);
+            if (decisao is DecisaoPermitida) permitidas.Add(item);
+        }
+
+        if (permitidas.Count == 0 && decisoes.Count > 0 && decisoes.All(d => d is not SemSujeito))
+            await verificador.RegistrarDesfechoAsync(decisoes, IntencaoDoRegistro.Pedido, cancellationToken).ConfigureAwait(false);
+        return (permitidas, decisoes.FirstOrDefault());
+    }
+
+    /// <summary>
     /// O desfecho do pedido, já registrado. A pessoa sem identidade completa não tem decisão a registrar; sem nenhum recurso o
     /// pedido é negado sem registro, pois não há recurso a nomear. Sem recurso que permita, registra cada negativa em uma só
     /// chamada; com uma que permita, registra só essa.

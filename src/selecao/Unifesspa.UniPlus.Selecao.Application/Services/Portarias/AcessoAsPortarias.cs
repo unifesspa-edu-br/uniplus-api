@@ -31,15 +31,27 @@ public sealed class AcessoAsPortarias(
             return Result<AnalisesComAcesso>.Failure(lidas.Error!);
         }
 
-        HashSet<Guid> permitidas = await PermitidasAsync(processoId, lidas.Value!, permissao, cancellationToken).ConfigureAwait(false);
-        if (permitidas.Count > 0)
-        {
-            return Result<AnalisesComAcesso>.Success(new(lidas.Value!, permitidas));
-        }
+        (IReadOnlyList<AnaliseDoProcesso> escolhidas, DecisaoDeAcesso? primeira) = await ExigenciaEmAlgumRecurso
+            .DecidirPermitidasRegistrandoRecusasAsync(verificador, Alternativas(processoId, lidas.Value!, permissao), cancellationToken)
+            .ConfigureAwait(false);
 
-        Result recusa = await ExigirAsync(processoId, [lidas.Value![0]], permissao, cancellationToken).ConfigureAwait(false);
-        return Result<AnalisesComAcesso>.Failure(recusa.Error ?? AcessoAoProcesso.NaoEncontrado());
+        return escolhidas.Count > 0
+            ? Result<AnalisesComAcesso>.Success(new(lidas.Value!, escolhidas.Select(a => a.AnaliseId).ToHashSet()))
+            : Result<AnalisesComAcesso>.Failure(RecusaPelaPrimeira(processoId, lidas.Value![0], primeira));
     }
+
+    // A resposta é a da primeira análise do processo; sem unidade, ela não tem onde decidir e o processo responde como não encontrado.
+    private static DomainError RecusaPelaPrimeira(Guid processoId, AnaliseDoProcesso analise, DecisaoDeAcesso? primeiraAvaliada) =>
+        AcessoAoProcesso.RecusaOuNaoEncontrado(
+            Resource(processoId, analise) is null || primeiraAvaliada is null ? ResultadoDoAcesso.Negado : primeiraAvaliada.Resultado,
+            AcessoAoProcesso.NaoEncontrado());
+
+    private static IEnumerable<(AnaliseDoProcesso Item, PermissionRequirement Requisito, ResourceContext Recurso)> Alternativas(
+        Guid processoId, IReadOnlyList<AnaliseDoProcesso> analises, PermissaoSelecao permissao) =>
+        from analise in analises
+        let recurso = Resource(processoId, analise)
+        where recurso is not null
+        select (analise, permissao.Requisito, recurso);
 
     /// <summary>
     /// Abre a portaria para quem vai tratar das pessoas dela: a permissão de designar na unidade de uma das análises a que ela
