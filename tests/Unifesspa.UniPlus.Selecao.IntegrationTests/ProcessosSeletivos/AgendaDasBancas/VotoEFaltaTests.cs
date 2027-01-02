@@ -10,7 +10,6 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
-using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Cryptography;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Rascunhos;
@@ -176,8 +175,7 @@ public sealed class VotoEFaltaTests(ProcessoSeletivoDbFixture fixture) : IClassF
     private async Task<CenarioDoVoto> CriarCenarioAsync()
     {
         AgendaDasBancasNoBancoDeTeste agenda = await CriarAsync(fixture);
-        DesignacaoNaBanca presidencia = await agenda.Designacoes.DesignarAsync(
-            agenda.Vinculos, ComandosDaAgendaNaTransacao.Autora, FuncaoNaBanca.Presidencia);
+        DesignacaoNaBanca presidencia = await DesignarPresidenciaAsync(agenda.Designacoes, agenda.Vinculos, ComandosDaAgendaNaTransacao.Autora);
         MotivosDaFaltaDeTeste motivos = new(agenda.Designacoes, agenda.Vinculos);
         Guid motivo = await motivos.IncluirAsync();
         (Guid sessao, ParticipantePedido[] pessoas) = await agenda.AgendarAsync(Presencial, await agenda.NovaPessoaAsync());

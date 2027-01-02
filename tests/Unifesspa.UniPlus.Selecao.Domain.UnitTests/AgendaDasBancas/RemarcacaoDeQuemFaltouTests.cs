@@ -39,7 +39,7 @@ public sealed class RemarcacaoDeQuemFaltouTests
 
     [Fact]
     public void Incluir_SemCitarAParticipacao_RecusaSoPorTerMudado() =>
-        Destino().ConferirInclusao(SemMotivo([new(_comFalta.ConvocacaoId, null)]), [_comFalta], PrimeiroDia, [], [], DepoisDoTermino).Errors
+        Destino().ConferirInclusao(SemMotivo([new(_comFalta.ConvocacaoId, null)]), [_comFalta], RegrasCompletas, [], [], DepoisDoTermino).Errors
             .Select(Resumo).Should().Equal((CampoDaPessoa, SessaoDaBancaErrorCodes.ParticipacaoMudou));
 
     [Fact]
@@ -74,7 +74,7 @@ public sealed class RemarcacaoDeQuemFaltouTests
     {
         PresencasDeTeste presencas = new();
         SessaoPedida pedida = new SessaoAgendadaBuilder().Presencial("Sala 9").Das(Inicio.AddDays(1), Termino.AddDays(1)).Pedida();
-        presencas.Sessao.ConferirAlteracao(pedida, PrimeiroDiaDepoisDe(Inicio.AddDays(1)), ComFalta, [], DepoisDoTermino).Errors
+        presencas.Sessao.ConferirAlteracao(pedida, RegrasCompletas with { PrimeiroDia = PrimeiroDiaDepoisDe(Inicio.AddDays(1)) }, ComFalta, [], DepoisDoTermino).Errors
             .Select(Resumo).Should().Equal(("inicio", SessaoDaBancaErrorCodes.AntesDoDiaPermitido), (null, SessaoDaBancaErrorCodes.RemarcacaoImpedida));
     }
 
@@ -112,10 +112,10 @@ public sealed class RemarcacaoDeQuemFaltouTests
     private static SessaoAgendada Destino() => new SessaoAgendadaBuilder().Presencial().Das(Inicio.AddDays(1), Termino.AddDays(1)).Build();
 
     private static IEnumerable<(string? Campo, string Codigo)> Incluir(SessaoAgendada destino, AvaliacaoNaAgenda avaliacao, DateTimeOffset agora) =>
-        destino.ConferirInclusao(SemMotivo([Pedido(avaliacao)]), [avaliacao], PrimeiroDia, [], [], agora).Errors.Select(Resumo);
+        destino.ConferirInclusao(SemMotivo([Pedido(avaliacao)]), [avaliacao], RegrasCompletas, [], [], agora).Errors.Select(Resumo);
 
     private IEnumerable<(string? Campo, string Codigo)> Alterar(SessaoAgendadaBuilder pedido, DateTimeOffset agora) =>
-        _origem.ConferirAlteracao(pedido.Pedida(), PrimeiroDia, ComFalta, [], agora).Errors.Select(Resumo);
+        _origem.ConferirAlteracao(pedido.Pedida(), RegrasCompletas, ComFalta, [], agora).Errors.Select(Resumo);
 
     private static (string? Campo, string Codigo) Resumo(FieldError recusa) => (recusa.Field, recusa.Error.Code);
 }

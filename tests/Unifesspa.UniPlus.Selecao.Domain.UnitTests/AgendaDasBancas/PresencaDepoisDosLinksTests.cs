@@ -66,7 +66,7 @@ public sealed class PresencaDepoisDosLinksTests
     public void Registrar_AposRemarcacaoELinks_MantemONovoRegistro()
     {
         SessaoPedida pedida = new SessaoAgendadaBuilder().Das(Inicio.AddDays(1), Termino.AddDays(1)).Pedida();
-        _presencas.Sessao.Alterar(_presencas.Sessao.ConferirAlteracao(pedida, PrimeiroDia, SemRegistro, [], Agora).Value!, null, Autor, []);
+        _presencas.Sessao.Alterar(_presencas.Sessao.ConferirAlteracao(pedida, RegrasCompletas, SemRegistro, [], Agora).Value!, null, Autor, []);
         Informar(new(Entrevista, Discussao), new(null, null), Agora.AddMinutes(1));
         PresencaNaSessao registro = _presencas.RegistrarEm(_presencas.Presente(), Inicio.AddDays(1));
         Informar(new(null, "https://salas.example.org/outra"), Abertos(), Inicio.AddDays(1).AddMinutes(1));

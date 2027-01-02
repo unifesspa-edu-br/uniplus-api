@@ -83,14 +83,18 @@ public sealed class ComposicaoDaBanca
     /// exerça a presidência. O substituto em exercício conta pelo lugar de quem ele substitui; a designação que ainda vai
     /// começar não conta. Sem composição declarada, basta um lugar atendido.
     /// </summary>
-    internal bool ProntaParaReceberConvocados(ComposicaoDeclarada? declarada, DateTimeOffset instante)
+    internal bool ProntaParaReceberConvocados(ComposicaoDeclarada? declarada, DateTimeOffset instante) =>
+        OQueFaltaParaReceber(declarada, instante) is null;
+
+    internal FaltaNaBanca? OQueFaltaParaReceber(ComposicaoDeclarada? declarada, DateTimeOffset instante)
     {
         LugaresDaBanca lugares = LugaresDaBanca.Em(this, instante);
         bool temPresidencia = lugares.LugarDeQuemExerceAPresidencia is not null;
 
         // O lugar da presidência está atendido enquanto alguém a exerce, seja a titular, seja o vice em exercício.
         int atendidos = lugares.ComQuemVote.Count(static lugar => lugar.FuncaoDoVoto != FuncaoNaBanca.Presidencia) + (temPresidencia ? 1 : 0);
-        return atendidos > 0 && (declarada?.Completa(atendidos, temPresidencia) ?? true);
+        FaltaNaBanca? falta = declarada?.OQueFalta(atendidos, temPresidencia);
+        return atendidos == 0 ? new(Math.Max(1, falta?.Titulares ?? 0), falta?.Presidencia ?? false) : falta;
     }
 
     /// <summary>

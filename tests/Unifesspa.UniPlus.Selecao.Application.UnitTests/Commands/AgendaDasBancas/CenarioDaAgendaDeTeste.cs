@@ -74,6 +74,7 @@ internal sealed class CenarioDaAgendaDeTeste
         PassarOTempoAte(Instante);
         TerminarOEnvioEm(InstanteEmBelem.Em(2027, 2, 2, 23, 59));
         PrepararLeituras();
+        Composicoes.ObterParaLeituraAsync(default, default, default, default, default).ReturnsForAnyArgs(ComposicaoCompleta());
     }
 
     private void PublicarAsVersoes(ConfiguracaoPublicada configuracao)
@@ -182,7 +183,15 @@ internal sealed class CenarioDaAgendaDeTeste
     internal ConfiguracaoVigenteDoProcesso Configuracoes() => new(Processos, Codecs);
 
     internal LeituraDasRegrasDaChamada Chamadas(IResolvedorFusoInstitucional? fuso = null) =>
-        new(Agenda, Configuracoes(), new InicioDaAnaliseDaConvocacao(ChamadasPublicadas, Processos, Codecs, fuso ?? new ResolvedorFusoDeTeste()));
+        new(Agenda, Configuracoes(), new InicioDaAnaliseDaConvocacao(ChamadasPublicadas, Processos, Codecs, fuso ?? new ResolvedorFusoDeTeste()), Composicoes);
+
+    internal ComposicaoDaBanca ComposicaoCompleta()
+    {
+        DesignacaoNaBanca designacao = DesignacaoNaBanca.Criar(Banca.BancaId, Presidencia, TitularidadeNaBanca.Titular,
+            FuncaoNaBanca.Presidencia, Instante.AddYears(-1), null);
+        designacao.Designar(Guid.NewGuid(), Guid.NewGuid(), Presidencia, Instante.AddYears(-1));
+        return new(Banca.BancaId, [designacao], []);
+    }
 
     /// <summary>A unidade passa a ter no cadastro da banca o local informado; nulo, o cadastro fica sem local.</summary>
     internal void CadastrarOLocal(string? local)
@@ -273,7 +282,8 @@ internal sealed class CenarioDaAgendaDeTeste
         SessaoPedida pedida = new(new(dados.Inicio, dados.Termino), dados.Local);
         RegrasDaChamada regras = new(VersaoDaChamada.Id,
             dados.Local is null ? FormaDaSessao.Videoconferencia : FormaDaSessao.Presencial,
-            PrimeiroDiaPermitido.DepoisDoEnvio(dados.Inicio!.Value.AddDays(-1), new ResolvedorFusoDeTeste().Resolver().Value!));
+            PrimeiroDiaPermitido.DepoisDoEnvio(dados.Inicio!.Value.AddDays(-1), new ResolvedorFusoDeTeste().Resolver().Value!),
+            new(ComposicaoCompleta(), null));
         AgendamentoConferido conferido = SessaoAgendada
             .ConferirAgendamento(Banca, pedida, new([pessoa], false), [avaliacao], regras, [], dados.Inicio!.Value.AddDays(-2)).Value!;
         return SessaoAgendada.Agendar(conferido, null, Presidencia);

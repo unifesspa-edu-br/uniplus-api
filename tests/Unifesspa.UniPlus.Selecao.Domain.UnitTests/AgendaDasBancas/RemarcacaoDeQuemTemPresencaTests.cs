@@ -75,7 +75,7 @@ public sealed class RemarcacaoDeQuemTemPresencaTests
     public void Alterar_SemMudarPeriodo_ComMotivoSomaRecusaDoLocal()
     {
         SessaoPedida pedida = new SessaoAgendadaBuilder().Presencial("Sala\0 2").Pedida();
-        _origem.ConferirAlteracao(pedida, PrimeiroDia, new(SituacaoParaRemarcar.ExigeMotivo, true), [], DepoisDoTermino)
+        _origem.ConferirAlteracao(pedida, RegrasCompletas, new(SituacaoParaRemarcar.ExigeMotivo, true), [], DepoisDoTermino)
             .Errors.Select(Resumo).Should().Equal(("local", SessaoDaBancaErrorCodes.AcessoInvalido), (CampoDoMotivo, Motivo));
     }
 
@@ -84,7 +84,7 @@ public sealed class RemarcacaoDeQuemTemPresencaTests
     {
         FieldError ausente = new("inicio", new DomainError(CodigosDeValidacao.Obrigatorio, "Informe o início."));
         SessaoPedida pedida = new SessaoAgendadaBuilder().Presencial("Sala\0 2").Das(null, Termino).Pedida();
-        _origem.ConferirAlteracao(pedida, PrimeiroDia, new(SituacaoParaRemarcar.ExigeMotivo, true), [ausente], DepoisDoTermino)
+        _origem.ConferirAlteracao(pedida, RegrasCompletas, new(SituacaoParaRemarcar.ExigeMotivo, true), [ausente], DepoisDoTermino)
             .Errors.Select(Resumo).Should().Equal(("inicio", CodigosDeValidacao.Obrigatorio), ("local", SessaoDaBancaErrorCodes.AcessoInvalido));
     }
 
@@ -94,7 +94,7 @@ public sealed class RemarcacaoDeQuemTemPresencaTests
     public void Alterar_SoLocalValido_RecusaMotivoQuandoInformado(bool informado)
     {
         SessaoPedida pedida = new SessaoAgendadaBuilder().Presencial("Outra sala").Pedida();
-        Result<AlteracaoConferida> resultado = _origem.ConferirAlteracao(pedida, PrimeiroDia, new(SituacaoParaRemarcar.ExigeMotivo, informado), [], DepoisDoTermino);
+        Result<AlteracaoConferida> resultado = _origem.ConferirAlteracao(pedida, RegrasCompletas, new(SituacaoParaRemarcar.ExigeMotivo, informado), [], DepoisDoTermino);
         (string? Campo, string Codigo)[] esperados = informado ? [(CampoDoMotivo, Motivo)] : [];
         resultado.Errors.Select(Resumo).Should().Equal(esperados);
         resultado.IsSuccess.Should().Be(!informado);
@@ -104,7 +104,7 @@ public sealed class RemarcacaoDeQuemTemPresencaTests
     public void Alterar_SemMudancaComMotivo_DevolveAmbasAsRecusas()
     {
         SessaoPedida pedida = new SessaoAgendadaBuilder().Presencial().Pedida();
-        _origem.ConferirAlteracao(pedida, PrimeiroDia, new(SituacaoParaRemarcar.ExigeMotivo, true), [], DepoisDoTermino)
+        _origem.ConferirAlteracao(pedida, RegrasCompletas, new(SituacaoParaRemarcar.ExigeMotivo, true), [], DepoisDoTermino)
             .Errors.Select(Resumo).Should().Equal((null, SessaoDaBancaErrorCodes.SemAlteracao), (CampoDoMotivo, Motivo));
     }
 
@@ -112,7 +112,7 @@ public sealed class RemarcacaoDeQuemTemPresencaTests
     public void Alterar_PeriodoInvalidoDiferente_MantemConferenciaDaRemarcacao()
     {
         SessaoPedida pedida = new SessaoAgendadaBuilder().Presencial().Das(Agora, Agora).Pedida();
-        _origem.ConferirAlteracao(pedida, PrimeiroDia, new(SituacaoParaRemarcar.ExigeMotivo, false), [], DepoisDoTermino)
+        _origem.ConferirAlteracao(pedida, RegrasCompletas, new(SituacaoParaRemarcar.ExigeMotivo, false), [], DepoisDoTermino)
             .Errors.Select(Resumo).Should().Equal(("inicio", SessaoDaBancaErrorCodes.PeriodoInvalido),
                 ("termino", SessaoDaBancaErrorCodes.PeriodoInvalido), (CampoDoMotivo, Motivo));
     }
@@ -122,7 +122,7 @@ public sealed class RemarcacaoDeQuemTemPresencaTests
     {
         FieldError ausente = new("inicio", new DomainError(CodigosDeValidacao.Obrigatorio, "Informe o início."));
         SessaoPedida pedida = new SessaoAgendadaBuilder().Presencial("Sala\0 2").Das(null, Termino).Pedida();
-        _origem.ConferirAlteracao(pedida, PrimeiroDia, new(SituacaoParaRemarcar.ExigeMotivo, false), [ausente], DepoisDoTermino)
+        _origem.ConferirAlteracao(pedida, RegrasCompletas, new(SituacaoParaRemarcar.ExigeMotivo, false), [ausente], DepoisDoTermino)
             .Errors.Select(Resumo).Should().Equal(("inicio", CodigosDeValidacao.Obrigatorio), ("local", SessaoDaBancaErrorCodes.AcessoInvalido));
     }
 
@@ -130,7 +130,7 @@ public sealed class RemarcacaoDeQuemTemPresencaTests
     public void Alterar_DuranteASessao_ComTodasAsRecusasIndependentes_DevolveNaOrdem()
     {
         SessaoPedida pedida = new SessaoAgendadaBuilder().Presencial("Sala\0 2").Das(Agora, Agora).Pedida();
-        _origem.ConferirAlteracao(pedida, PrimeiroDia, new(SituacaoParaRemarcar.ExigeMotivo, false), [], Inicio).Errors.Select(Resumo)
+        _origem.ConferirAlteracao(pedida, RegrasCompletas, new(SituacaoParaRemarcar.ExigeMotivo, false), [], Inicio).Errors.Select(Resumo)
             .Should().Equal(("inicio", SessaoDaBancaErrorCodes.PeriodoInvalido), ("termino", SessaoDaBancaErrorCodes.PeriodoInvalido),
                 ("local", SessaoDaBancaErrorCodes.AcessoInvalido), (null, SessaoDaBancaErrorCodes.JaIniciada), (CampoDoMotivo, Motivo));
     }
@@ -168,20 +168,20 @@ public sealed class RemarcacaoDeQuemTemPresencaTests
     public void Incluir_ComPessoaDesconhecida_NaoDizQueOMotivoNaoCabe()
     {
         AvaliacaoNaAgenda livre = Com(0, SituacaoParaRemarcar.Livre);
-        Destino().ConferirInclusao(new([Pedido(livre), new(Guid.NewGuid(), null)], true), [livre], PrimeiroDia, [], [], DepoisDoTermino)
+        Destino().ConferirInclusao(new([Pedido(livre), new(Guid.NewGuid(), null)], true), [livre], RegrasCompletas, [], [], DepoisDoTermino)
             .Errors.Select(Resumo).Should().Equal(("participantes[1].convocacaoId", SessaoDaBancaErrorCodes.ParticipanteForaDaChamada));
-        Destino().ConferirInclusao(new([new(livre.ConvocacaoId, null)], true), [livre], PrimeiroDia, [], [], DepoisDoTermino)
+        Destino().ConferirInclusao(new([new(livre.ConvocacaoId, null)], true), [livre], RegrasCompletas, [], [], DepoisDoTermino)
             .Errors.Select(Resumo).Should().Equal(
                 ("participantes[0].participacaoAnteriorId", SessaoDaBancaErrorCodes.ParticipacaoMudou));
         FieldError daQuantidade = new("participantes", new DomainError(CodigosDeValidacao.Obrigatorio, "Informe uma pessoa."));
-        Destino().ConferirInclusao(new([], true), null, PrimeiroDia, [], [daQuantidade], DepoisDoTermino).Errors
+        Destino().ConferirInclusao(new([], true), null, RegrasCompletas, [], [daQuantidade], DepoisDoTermino).Errors
             .Should().Equal(daQuantidade);
     }
 
     [Fact]
     public void Incluir_QuemJaEstaNaSessao_NaoPedeOMotivo() =>
         _origem.ConferirInclusao(SemMotivo([Pedido(Com(0, SituacaoParaRemarcar.ExigeMotivo))]),
-                [Com(0, SituacaoParaRemarcar.ExigeMotivo)], PrimeiroDia, [], [], Agora)
+                [Com(0, SituacaoParaRemarcar.ExigeMotivo)], RegrasCompletas, [], [], Agora)
             .Errors.Select(static recusa => recusa.Error.Code).Should().NotContain(Motivo);
 
     [Fact]
@@ -191,7 +191,7 @@ public sealed class RemarcacaoDeQuemTemPresencaTests
         AvaliacaoNaAgenda livre = Com(1, SituacaoParaRemarcar.Livre);
         SessaoAgendada destino = Destino();
         InclusaoConferida conferida = destino.ConferirInclusao(
-            new([Pedido(presente), Pedido(livre)], true), [presente, livre], PrimeiroDia, [], [], DepoisDoTermino).Value!;
+            new([Pedido(presente), Pedido(livre)], true), [presente, livre], RegrasCompletas, [], [], DepoisDoTermino).Value!;
 
         FluentActions.Invoking(() => Destino().Incluir(conferida, Cifrado, Autor)).Should().Throw<InvalidOperationException>();
         destino.Incluir(conferida, Cifrado, Autor).Select(static entra => entra.MotivoDaRemarcacao).Should().Equal(Cifrado, null);
@@ -238,7 +238,7 @@ public sealed class RemarcacaoDeQuemTemPresencaTests
 
     private static Result<InclusaoConferida> Incluir(AvaliacaoNaAgenda[] avaliacoes, bool informado) =>
         Destino().ConferirInclusao(
-            new([.. avaliacoes.Select(Pedido)], informado), avaliacoes, PrimeiroDia, [], [], DepoisDoTermino);
+            new([.. avaliacoes.Select(Pedido)], informado), avaliacoes, RegrasCompletas, [], [], DepoisDoTermino);
 
     private static Result<AgendamentoConferido> Agendar(SessaoAgendadaBuilder cenario, AvaliacaoNaAgenda avaliacao, bool informado) =>
         SessaoAgendada.ConferirAgendamento(
@@ -248,7 +248,7 @@ public sealed class RemarcacaoDeQuemTemPresencaTests
         _marcadas[posicao] with { ParticipacaoVigente = _marcadas[posicao].ParticipacaoVigente! with { ParaRemarcar = situacao } };
 
     private Result<AlteracaoConferida> Alterar(SessaoAgendadaBuilder pedido, RemarcacaoDaSessao remarcacao) =>
-        _origem.ConferirAlteracao(pedido.Pedida(), PrimeiroDia, remarcacao, [], DepoisDoTermino);
+        _origem.ConferirAlteracao(pedido.Pedida(), RegrasCompletas, remarcacao, [], DepoisDoTermino);
 
     private static (string? Campo, string Codigo) Resumo(FieldError recusa) => (recusa.Field, recusa.Error.Code);
 }

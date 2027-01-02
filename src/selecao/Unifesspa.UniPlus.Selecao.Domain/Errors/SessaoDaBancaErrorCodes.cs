@@ -33,6 +33,9 @@ public static class SessaoDaBancaErrorCodes
     /// <summary>A sessão começa antes do dia seguinte ao fim do envio.</summary>
     public const string AntesDoDiaPermitido = "uniplus.selecao.sessao_da_banca.antes_do_dia_permitido";
 
+    /// <summary>A composição da banca fica incompleta durante a sessão.</summary>
+    public const string BancaIncompletaNoHorario = "uniplus.selecao.sessao_da_banca.banca_incompleta_no_horario";
+
     /// <summary>A videoconferência tem, teve ou teria mais de uma pessoa.</summary>
     public const string VideoconferenciaComVariasPessoas = "uniplus.selecao.sessao_da_banca.videoconferencia_com_varias_pessoas";
 

@@ -18,6 +18,7 @@ public sealed class ErrosDaSessaoDaBancaTests
     [InlineData(SessaoDaBancaErrorCodes.SemAlteracao, 422, "uniplus.selecao.sessao_da_banca.sem_alteracao", "Nenhum dado da sessão mudou")]
     [InlineData(SessaoDaBancaErrorCodes.PeriodoInvalido, 422, "uniplus.selecao.sessao_da_banca.periodo_invalido", "Data ou horário da sessão inválido")]
     [InlineData(SessaoDaBancaErrorCodes.AntesDoDiaPermitido, 422, "uniplus.selecao.sessao_da_banca.antes_do_dia_permitido", "Sessão antes do dia permitido")]
+    [InlineData(SessaoDaBancaErrorCodes.BancaIncompletaNoHorario, 422, "uniplus.selecao.sessao_da_banca.banca_incompleta_no_horario", "Banca incompleta no horário")]
     [InlineData(SessaoDaBancaErrorCodes.FormaNaoDeclarada, 422, "uniplus.selecao.sessao_da_banca.forma_nao_declarada", "A banca não declara a forma da sessão")]
     [InlineData(SessaoDaBancaErrorCodes.AcessoInvalido, 422, "uniplus.selecao.sessao_da_banca.acesso_invalido", "Local ou link da sala inválido")]
     [InlineData(SessaoDaBancaErrorCodes.LinksDaMesmaSala, 422, "uniplus.selecao.sessao_da_banca.links_da_mesma_sala", "Os dois links levam à mesma sala")]

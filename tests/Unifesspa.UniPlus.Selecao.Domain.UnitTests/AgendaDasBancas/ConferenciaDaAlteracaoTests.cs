@@ -56,7 +56,7 @@ public sealed class ConferenciaDaAlteracaoTests
     {
         FieldError semTermino = new("termino", new DomainError(CodigosDeValidacao.Obrigatorio, "Informe o término."));
         SessaoPedida pedida = new SessaoAgendadaBuilder().Das(Inicio, null).ComLocal(Local).Pedida();
-        Sessao().ConferirAlteracao(pedida, PrimeiroDia, SemRegistro, [semTermino], Inicio).Errors.Select(Resumo)
+        Sessao().ConferirAlteracao(pedida, RegrasCompletas, SemRegistro, [semTermino], Inicio).Errors.Select(Resumo)
             .Should().Equal(("inicio", SessaoDaBancaErrorCodes.PeriodoInvalido), ("termino", CodigosDeValidacao.Obrigatorio),
                 ("local", SessaoDaBancaErrorCodes.AcessoInvalido), (null, SessaoDaBancaErrorCodes.JaIniciada));
     }
@@ -71,7 +71,7 @@ public sealed class ConferenciaDaAlteracaoTests
     {
         SessaoAgendada presencial = new SessaoAgendadaBuilder().Presencial().Build();
         SessaoPedida pedida = new SessaoAgendadaBuilder().Presencial("Outra sala").Pedida();
-        presencial.ConferirAlteracao(pedida, PrimeiroDia, new(SituacaoParaRemarcar.Impedida, false), [], Termino.AddMinutes(1))
+        presencial.ConferirAlteracao(pedida, RegrasCompletas, new(SituacaoParaRemarcar.Impedida, false), [], Termino.AddMinutes(1))
             .IsSuccess.Should().BeTrue();
     }
 
@@ -79,7 +79,7 @@ public sealed class ConferenciaDaAlteracaoTests
     public void Conferir_HorarioELocalAlterados_SomaImpedimentoAoLocal()
     {
         SessaoPedida pedida = new SessaoAgendadaBuilder().Das(Inicio.AddDays(1), Termino.AddDays(1)).ComLocal(Local).Pedida();
-        Sessao().ConferirAlteracao(pedida, PrimeiroDia, new(SituacaoParaRemarcar.Impedida, false), [], Agora).Errors.Select(Resumo)
+        Sessao().ConferirAlteracao(pedida, RegrasCompletas, new(SituacaoParaRemarcar.Impedida, false), [], Agora).Errors.Select(Resumo)
             .Should().Equal(("local", SessaoDaBancaErrorCodes.AcessoInvalido), (null, SessaoDaBancaErrorCodes.RemarcacaoImpedida));
     }
 
@@ -89,7 +89,7 @@ public sealed class ConferenciaDaAlteracaoTests
         SessaoAgendada presencial = new SessaoAgendadaBuilder().Presencial().Build();
         SessaoPedida pedida = new SessaoAgendadaBuilder().Das(Inicio.AddHours(1), Termino.AddHours(1)).Pedida();
 
-        presencial.Alterar(presencial.ConferirAlteracao(pedida, PrimeiroDia, SemRegistro, [], Agora).Value!, motivoDaRemarcacao: null, autor: null, []);
+        presencial.Alterar(presencial.ConferirAlteracao(pedida, RegrasCompletas, SemRegistro, [], Agora).Value!, motivoDaRemarcacao: null, autor: null, []);
 
         (presencial.IniciaEm, presencial.Local).Should().Be((Inicio.AddHours(1), Local));
     }
@@ -99,14 +99,14 @@ public sealed class ConferenciaDaAlteracaoTests
     {
         SessaoAgendada presencial = new SessaoAgendadaBuilder().Presencial().Build();
 
-        presencial.ConferirAlteracao(new SessaoAgendadaBuilder().Pedida(), PrimeiroDia, SemRegistro, [], Agora).Errors.Select(Resumo)
+        presencial.ConferirAlteracao(new SessaoAgendadaBuilder().Pedida(), RegrasCompletas, SemRegistro, [], Agora).Errors.Select(Resumo)
             .Should().Equal((null, SessaoDaBancaErrorCodes.SemAlteracao));
     }
 
     private static SessaoAgendada Sessao() => new SessaoAgendadaBuilder().Build();
 
     private static Result<AlteracaoConferida> Conferir(SessaoAgendadaBuilder pedido, DateTimeOffset agora) =>
-        Sessao().ConferirAlteracao(pedido.Pedida(), PrimeiroDia, SemRegistro, [], agora);
+        Sessao().ConferirAlteracao(pedido.Pedida(), RegrasCompletas, SemRegistro, [], agora);
 
     private static IEnumerable<(string? Campo, string Codigo)> Recusas(SessaoAgendadaBuilder pedido, DateTimeOffset? agora = null) =>
         Conferir(pedido, agora ?? Agora).Errors.Select(Resumo);

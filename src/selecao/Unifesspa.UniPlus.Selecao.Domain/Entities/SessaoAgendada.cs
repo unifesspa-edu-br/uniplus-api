@@ -147,19 +147,20 @@ public sealed class SessaoAgendada : EntityBase
 
     /// <summary>Confere a alteração do início, do término e do local, que não mudam durante a sessão.</summary>
     /// <param name="pedida">O período do pedido, mesmo quando não muda, e o local quando muda.</param>
-    /// <param name="primeiroDia">O primeiro dia em que a banca pode se reunir.</param>
+    /// <param name="regras">As regras da chamada e a composição da banca.</param>
     /// <param name="remarcacao">O que o registro da banca permite, lido depois da última trava, e se o pedido traz o motivo.</param>
     /// <param name="recusasDoPedido">As recusas já encontradas nos campos do pedido.</param>
     /// <param name="agora">O instante lido depois da última trava.</param>
-    public Result<AlteracaoConferida> ConferirAlteracao(SessaoPedida pedida, PrimeiroDiaPermitido primeiroDia, RemarcacaoDaSessao remarcacao,
+    public Result<AlteracaoConferida> ConferirAlteracao(SessaoPedida pedida, RegrasDaChamada regras, RemarcacaoDaSessao remarcacao,
         IReadOnlyList<FieldError> recusasDoPedido, DateTimeOffset agora)
     {
         ArgumentNullException.ThrowIfNull(pedida);
+        ArgumentNullException.ThrowIfNull(regras);
         ArgumentNullException.ThrowIfNull(remarcacao);
         DateTimeOffset instante = EmUtc(agora);
         SessaoPedida alterada = pedida.MantendoOLocal(Local);
         bool exigeMotivo = MudouOPeriodo(alterada) && remarcacao.Situacao == SituacaoParaRemarcar.ExigeMotivo;
-        return Concluir<AlteracaoConferida>([], ConferenciaDaAgenda.DaAlteracao(this, alterada, primeiroDia, remarcacao, recusasDoPedido, instante),
+        return Concluir<AlteracaoConferida>([], ConferenciaDaAgenda.DaAlteracao(this, alterada, regras, remarcacao, recusasDoPedido, instante),
             () => new(this, Completa(alterada), exigeMotivo, instante));
     }
 
@@ -190,14 +191,15 @@ public sealed class SessaoAgendada : EntityBase
 
     /// <param name="participantes">As convocações do pedido e se ele traz o motivo da remarcação.</param>
     /// <param name="avaliacoes">As avaliações lidas dessas convocações; nula quando a quantidade foi recusada.</param>
-    /// <param name="primeiroDia">O primeiro dia em que a banca pode se reunir.</param>
+    /// <param name="regras">As regras da chamada e a composição da banca.</param>
     /// <param name="convocacoesQueJaParticiparam">As convocações de todas as participações da sessão, inclusive as que deixaram de valer.</param>
     /// <param name="recusasDoPedido">As recusas já encontradas no pedido, que saem depois da do momento da sessão.</param>
     /// <param name="agora">O instante lido depois da última trava.</param>
     public Result<InclusaoConferida> ConferirInclusao(ParticipantesPedidos participantes, IReadOnlyCollection<AvaliacaoNaAgenda>? avaliacoes,
-        PrimeiroDiaPermitido primeiroDia, IReadOnlyCollection<Guid> convocacoesQueJaParticiparam, IReadOnlyList<FieldError> recusasDoPedido, DateTimeOffset agora)
+        RegrasDaChamada regras, IReadOnlyCollection<Guid> convocacoesQueJaParticiparam, IReadOnlyList<FieldError> recusasDoPedido, DateTimeOffset agora)
     {
         ArgumentNullException.ThrowIfNull(participantes);
+        ArgumentNullException.ThrowIfNull(regras);
         DateTimeOffset instante = EmUtc(agora);
         if (RecusaParaIncluirParticipantes(instante) is { } recusa)
         {
@@ -206,7 +208,7 @@ public sealed class SessaoAgendada : EntityBase
 
         ConferenciaDosParticipantes conferencia = ConferenciaDosParticipantes.De(new(ProcessoSeletivoId, BancaId, ChamadaId), participantes.Todos, avaliacoes);
         return Concluir<InclusaoConferida>(recusasDoPedido,
-            ConferenciaDaAgenda.DaInclusao(this, conferencia, primeiroDia, convocacoesQueJaParticiparam, participantes.MotivoInformado, instante),
+            ConferenciaDaAgenda.DaInclusao(this, conferencia, regras, convocacoesQueJaParticiparam, participantes.MotivoInformado, instante),
             () => new(this, conferencia.Aceitos(), instante));
     }
 

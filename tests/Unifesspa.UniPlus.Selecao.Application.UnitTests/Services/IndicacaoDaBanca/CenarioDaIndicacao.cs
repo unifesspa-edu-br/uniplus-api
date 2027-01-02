@@ -269,7 +269,7 @@ internal sealed class CenarioDaIndicacao
         LeituraDaEsperaPorEntrevista espera = new(Convocacoes, _dados.Configuracoes, Convocados(), Encaminhamentos);
         LeituraDaMarcacaoDasEntrevistas leitura = new(espera, Trabalho, new(Composicoes, Cadastros), Agenda, Encaminhamentos);
         InicioDaAnaliseDaConvocacao inicio = new(Chamadas, _dados.Processos, _dados.Codecs, _dados.Fuso);
-        LeituraDasRegrasDaChamada regras = new(Agenda, _dados.Configuracoes, inicio);
+        LeituraDasRegrasDaChamada regras = new(Agenda, _dados.Configuracoes, inicio, Composicoes);
         return new(leitura, regras, Sessoes, Composicoes, new FakeTimeProvider(Agora));
     }
 

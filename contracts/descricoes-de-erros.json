@@ -36133,6 +36133,23 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.sessao_da_banca.banca_incompleta_no_horario",
+      "requisitos": [
+        "UNI-REQ-0662"
+      ],
+      "oQueAconteceu": [
+        "A composição da banca fica incompleta durante o horário da sessão. Nada foi gravado."
+      ],
+      "comoResolver": [
+        "Complete a composição da banca ou escolha outro horário."
+      ],
+      "ondeAparece": [
+        "Agendamento de sessão da banca",
+        "Alteração de sessão da banca",
+        "Inclusão de pessoas em sessão da banca"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.sessao_da_banca.falta_antes_da_tolerancia",
       "requisitos": [
         "UNI-REQ-0662"

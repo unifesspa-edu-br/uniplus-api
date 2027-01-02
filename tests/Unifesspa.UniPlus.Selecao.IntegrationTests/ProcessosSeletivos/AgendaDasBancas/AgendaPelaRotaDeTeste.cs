@@ -61,20 +61,22 @@ internal sealed class AgendaPelaRotaDeTeste(
     /// tipo de dado.
     /// </summary>
     internal static Task<AgendaPelaRotaDeTeste> CriarAsync(ApisDaAgenda apis, CascadingFixture fixture, bool porVideoconferencia = false,
-        bool registroForaDoAr = false, bool comSegundaBanca = false, string? tipoSemRegistro = null)
+        bool registroForaDoAr = false, bool comSegundaBanca = false, string? tipoSemRegistro = null, bool bancaVazia = false)
     {
         WebApplicationFactory<HostAssemblyMarker> host = apis.Obter((registroForaDoAr, tipoSemRegistro), () => fixture.Factory.WithWebHostBuilder(
             construtor => construtor.ConfigureServices(servicos => TrocarServicos(servicos, fixture, registroForaDoAr, tipoSemRegistro))));
-        return CriarNoHostAsync(fixture, host, porVideoconferencia, comSegundaBanca);
+        return CriarNoHostAsync(fixture, host, porVideoconferencia, comSegundaBanca, bancaVazia);
     }
 
     internal static async Task<AgendaPelaRotaDeTeste> CriarNoHostAsync(MonolitoPostgresFixtureBase<CascadingApiFactory> fixture,
-        WebApplicationFactory<HostAssemblyMarker> host, bool porVideoconferencia = false, bool comSegundaBanca = false)
+        WebApplicationFactory<HostAssemblyMarker> host, bool porVideoconferencia = false, bool comSegundaBanca = false, bool bancaVazia = false)
     {
         CenarioDeDesignacaoParaAutorizacao cenario =
             await AgendaDasBancasNoBancoDeTeste.PublicarAsync(
                 () => AssuncaoPelaRotaDeTeste.CriarContexto(fixture), porVideoconferencia, comSegundaBanca);
-        return new(fixture, host, cenario, await cenario.BancaDaEtapaAsync());
+        VinculosDaBanca banca = await cenario.BancaDaEtapaAsync();
+        if (!bancaVazia) await AgendaDasBancasNoBancoDeTeste.CompletarBancaAsync(cenario, banca);
+        return new(fixture, host, cenario, banca);
     }
 
     private static void TrocarServicos(IServiceCollection servicos, CascadingFixture fixture, bool registroForaDoAr, string? tipoSemRegistro)
@@ -102,7 +104,9 @@ internal sealed class AgendaPelaRotaDeTeste(
 
     /// <summary>Designa a pessoa à banca dos pedidos ou à informada.</summary>
     internal Task<DesignacaoNaBanca> DesignarAsync(FuncaoNaBanca funcao = FuncaoNaBanca.Integrante, VinculosDaBanca? em = null) =>
-        cenario.DesignarAsync(em ?? banca, new PessoaDaBanca(TestAuthHandler.DefaultIssuer, Conta), funcao);
+        funcao == FuncaoNaBanca.Presidencia
+            ? AgendaDasBancasNoBancoDeTeste.DesignarPresidenciaAsync(cenario, em ?? banca, new(TestAuthHandler.DefaultIssuer, Conta))
+            : cenario.DesignarAsync(em ?? banca, new PessoaDaBanca(TestAuthHandler.DefaultIssuer, Conta), funcao);
 
     /// <summary>A pessoa com a permissão de conduzir na unidade da fase e a função informada na banca.</summary>
     internal async Task HabilitarParaConduzirAsync(FuncaoNaBanca funcao, VinculosDaBanca? em = null)
@@ -111,11 +115,11 @@ internal sealed class AgendaPelaRotaDeTeste(
         await DesignarAsync(funcao, em);
     }
 
-    /// <summary>A pessoa, integrante da banca, substitui desde ontem quem a preside.</summary>
+    /// <summary>A pessoa, vice-presidente da banca, substitui desde ontem quem a preside.</summary>
     internal async Task SubstituirAPresidenciaAsync()
     {
-        DesignacaoNaBanca presidencia = await cenario.DesignarAsync(banca, new("emissor-de-outra", NovaConta()), FuncaoNaBanca.Presidencia);
-        DesignacaoNaBanca substituta = await DesignarAsync();
+        DesignacaoNaBanca presidencia = await AgendaDasBancasNoBancoDeTeste.DesignarPresidenciaAsync(cenario, banca, new("emissor-de-outra", NovaConta()));
+        DesignacaoNaBanca substituta = await DesignarAsync(FuncaoNaBanca.VicePresidencia);
         DateTimeOffset agora = DateTimeOffset.UtcNow;
         cenario.Contexto.Add(SubstituicaoNaBanca.Criar(banca.BancaId, presidencia.Id, substituta.Id,
             PeriodoDaSubstituicao.Criar(agora.AddDays(-1), agora.AddDays(30)), presidencia.Pessoa, TextoSensivelCifrado.Reidratar([1, 2, 3]), agora));

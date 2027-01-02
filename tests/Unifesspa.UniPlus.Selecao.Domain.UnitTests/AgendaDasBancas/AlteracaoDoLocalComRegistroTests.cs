@@ -17,7 +17,7 @@ public sealed class AlteracaoDoLocalComRegistroTests
         PresencasDeTeste presencas = new();
         presencas.Registrar(presencas.Falta());
         SessaoPedida pedida = new SessaoAgendadaBuilder().Presencial("Outra sala").Pedida();
-        Result<AlteracaoConferida> conferida = presencas.Sessao.ConferirAlteracao(pedida, PrimeiroDia, new(SituacaoParaRemarcar.Impedida, false), [], Termino.AddMinutes(1));
+        Result<AlteracaoConferida> conferida = presencas.Sessao.ConferirAlteracao(pedida, RegrasCompletas, new(SituacaoParaRemarcar.Impedida, false), [], Termino.AddMinutes(1));
 
         conferida.IsSuccess.Should().BeTrue();
         presencas.Sessao.Alterar(conferida.Value!, null, Autor, []);
@@ -31,7 +31,7 @@ public sealed class AlteracaoDoLocalComRegistroTests
         PresencasDeTeste presencas = new();
         presencas.Registrar(presencas.Presente());
         SessaoPedida pedida = new SessaoAgendadaBuilder().Presencial("Outra sala").Pedida();
-        Result<AlteracaoConferida> conferida = presencas.Sessao.ConferirAlteracao(pedida, PrimeiroDia, new(SituacaoParaRemarcar.ExigeMotivo, false), [], Termino.AddMinutes(1));
+        Result<AlteracaoConferida> conferida = presencas.Sessao.ConferirAlteracao(pedida, RegrasCompletas, new(SituacaoParaRemarcar.ExigeMotivo, false), [], Termino.AddMinutes(1));
 
         conferida.IsSuccess.Should().BeTrue();
         presencas.Sessao.Alterar(conferida.Value!, null, Autor, []);
@@ -48,7 +48,7 @@ public sealed class AlteracaoDoLocalComRegistroTests
         presencas.Registrar(presencas.Presente());
         SituacaoParaRemarcar situacao = new RegistroDaBancaNaParticipacao(presencas.Participantes[0].Id, SituacaoDaPresenca.Presente, voto, parecer).ParaRemarcar;
         SessaoPedida pedida = new SessaoAgendadaBuilder().Presencial("Outra sala").Pedida();
-        Result<AlteracaoConferida> conferida = presencas.Sessao.ConferirAlteracao(pedida, PrimeiroDia, new(situacao, false), [], Termino.AddMinutes(1));
+        Result<AlteracaoConferida> conferida = presencas.Sessao.ConferirAlteracao(pedida, RegrasCompletas, new(situacao, false), [], Termino.AddMinutes(1));
         presencas.Sessao.Alterar(conferida.Value!, null, Autor, []);
         presencas.Vigentes().Should().ContainSingle();
     }
@@ -59,7 +59,7 @@ public sealed class AlteracaoDoLocalComRegistroTests
         PresencasDeTeste presencas = new();
         presencas.Registrar(presencas.Falta());
         SessaoPedida pedida = new SessaoAgendadaBuilder().Presencial("Outra sala").Das(Inicio.AddDays(1), Termino.AddDays(1)).Pedida();
-        Result<AlteracaoConferida> resultado = presencas.Sessao.ConferirAlteracao(pedida, PrimeiroDia, new(SituacaoParaRemarcar.Impedida, false), [], Termino.AddMinutes(1));
+        Result<AlteracaoConferida> resultado = presencas.Sessao.ConferirAlteracao(pedida, RegrasCompletas, new(SituacaoParaRemarcar.Impedida, false), [], Termino.AddMinutes(1));
         resultado.IsSuccess.Should().BeFalse();
         presencas.Vigentes().Should().ContainSingle();
     }

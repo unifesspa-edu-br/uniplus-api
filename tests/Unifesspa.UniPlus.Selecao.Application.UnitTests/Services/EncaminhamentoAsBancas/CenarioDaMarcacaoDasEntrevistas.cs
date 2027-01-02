@@ -89,7 +89,7 @@ internal sealed class CenarioDaMarcacaoDasEntrevistas
         LeituraDaEsperaPorEntrevista espera = new(Indicacao.Convocacoes, Indicacao.Dados.Configuracoes, convocados, Indicacao.Encaminhamentos);
         LeituraDaMarcacaoDasEntrevistas leitura = new(espera, Trabalho, new(Indicacao.Composicoes, Indicacao.Cadastros), Agenda, Indicacao.Encaminhamentos);
         LeituraDasRegrasDaChamada regras = new(Agenda, Indicacao.Dados.Configuracoes,
-            new(Indicacao.Chamadas, Indicacao.Dados.Processos, Indicacao.Dados.Codecs, Indicacao.Dados.Fuso));
+            new(Indicacao.Chamadas, Indicacao.Dados.Processos, Indicacao.Dados.Codecs, Indicacao.Dados.Fuso), Indicacao.Composicoes);
         AgendamentoDaSessao agenda = new(null!, Agenda, regras, null!, null!);
         return new(leitura, regras, new(Indicacao.Encaminhamentos), agenda);
     }

@@ -73,8 +73,12 @@ internal sealed record EscolhaDaEntrevista(EntrevistaEscolhida? Entrevista, IRea
         banca.SessoesOcupadas.All(s => s.Fim <= inicio || s.Inicio >= fim);
 
     internal static bool CompletaDurante(ComposicaoDaBanca composicao, ComposicaoDeclarada? declarada, DateTimeOffset inicio, DateTimeOffset fim) =>
+        PrimeiraFaltaDurante(composicao, declarada, inicio, fim) is null;
+
+    internal static FaltaNaBanca? PrimeiraFaltaDurante(ComposicaoDaBanca composicao, ComposicaoDeclarada? declarada,
+        DateTimeOffset inicio, DateTimeOffset fim) =>
         composicao.LimitesApos(inicio).Where(p => p < fim).Prepend(inicio).Append(fim)
-            .All(p => composicao.ProntaParaReceberConvocados(declarada, p));
+            .Select(p => composicao.OQueFaltaParaReceber(declarada, p)).FirstOrDefault(static falta => falta is not null);
 
     internal static IReadOnlyList<MotivoParaRemarcarEntrevista> MotivosParaRemarcar(
         SessaoAgendada sessao, PrimeiroDiaPermitido primeiroDia, ComposicaoDaBanca composicao, ComposicaoDeclarada? declarada)

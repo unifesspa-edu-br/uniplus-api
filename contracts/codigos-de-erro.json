@@ -10897,6 +10897,11 @@
       "titulo": "Sessão antes do dia permitido"
     },
     {
+      "codigo": "uniplus.selecao.sessao_da_banca.banca_incompleta_no_horario",
+      "status": 422,
+      "titulo": "Banca incompleta no horário"
+    },
+    {
       "codigo": "uniplus.selecao.sessao_da_banca.falta_antes_da_tolerancia",
       "status": 409,
       "titulo": "A tolerância de atraso ainda não terminou"

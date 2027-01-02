@@ -6,7 +6,6 @@ using Unifesspa.UniPlus.Selecao.Domain.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
@@ -36,14 +35,14 @@ public sealed class AlteracaoDosDadosDaSessao(
     private async Task<Result<AlteracaoConferida>> ConferirAsync(SessaoAgendada sessao, PedidoDeAlteracao pedido, bool motivoInformado,
         DateTimeOffset instante, CancellationToken cancellationToken)
     {
-        PrimeiroDiaPermitido primeiroDia = await chamadas.PrimeiroDiaAsync(sessao, cancellationToken).ConfigureAwait(false);
+        RegrasDaChamada regras = await chamadas.LerDaSessaoAsync(sessao, cancellationToken).ConfigureAwait(false);
         BancaNaChamada banca = new(sessao.ProcessoSeletivoId, sessao.BancaId, sessao.ChamadaId);
         SessaoPedida pedida = await locais
             .CompletarAsync(pedido.Sessao, sessao.Forma, banca, sessao.VersaoConfiguracaoId, cancellationToken).ConfigureAwait(false);
         IReadOnlyList<RegistroDaBancaNaParticipacao> registros = await agenda
             .ListarRegistrosDaSessaoAsync(sessao.Id, cancellationToken).ConfigureAwait(false);
         RemarcacaoDaSessao remarcacao = new(RegistroDaBancaNaParticipacao.MaisRestritiva(registros), motivoInformado);
-        return sessao.ConferirAlteracao(pedida, primeiroDia, remarcacao, pedido.Recusas, instante);
+        return sessao.ConferirAlteracao(pedida, regras, remarcacao, pedido.Recusas, instante);
     }
 
     private async Task<(Result<SessaoDaBancaGravadaDto> Resposta, IEnumerable<object> Mensagens)> GravarAsync(

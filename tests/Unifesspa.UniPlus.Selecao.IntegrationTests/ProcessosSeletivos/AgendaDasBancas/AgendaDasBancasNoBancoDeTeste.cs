@@ -10,6 +10,7 @@ using Unifesspa.UniPlus.Selecao.Application.Commands.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Domain.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.CadastroDeReserva;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -25,6 +26,8 @@ internal sealed class AgendaDasBancasNoBancoDeTeste(ProcessoSeletivoDbFixture fi
     : IAsyncDisposable
 {
     private const int DiasDeVigencia = 3650;
+    private const string EmissorDeTeste = "emissor-de-teste";
+    private const string PrefixoDaPresidencia = "presidencia-";
     internal static readonly DateTimeOffset Inicio = DateTimeOffset.UtcNow.AddDays(10);
     private readonly Guid _chamadaId = Guid.CreateVersion7();
 
@@ -39,7 +42,34 @@ internal sealed class AgendaDasBancasNoBancoDeTeste(ProcessoSeletivoDbFixture fi
     internal static async Task<AgendaDasBancasNoBancoDeTeste> CriarAsync(ProcessoSeletivoDbFixture fixture, bool porVideoconferencia = false)
     {
         CenarioDeDesignacaoParaAutorizacao cenario = await PublicarAsync(fixture.CreateDbContext, porVideoconferencia);
-        return new(fixture, cenario, await cenario.BancaDaEtapaAsync());
+        VinculosDaBanca banca = await cenario.BancaDaEtapaAsync();
+        await CompletarBancaAsync(cenario, banca);
+        return new(fixture, cenario, banca);
+    }
+
+    internal static async Task CompletarBancaAsync(CenarioDeDesignacaoParaAutorizacao cenario, VinculosDaBanca banca)
+    {
+        await cenario.DesignarAsync(banca, new PessoaDaBanca(EmissorDeTeste, $"{PrefixoDaPresidencia}{Guid.NewGuid():N}"), FuncaoNaBanca.Presidencia);
+    }
+
+    internal static async Task<DesignacaoNaBanca> DesignarPresidenciaAsync(
+        CenarioDeDesignacaoParaAutorizacao cenario, VinculosDaBanca banca, PessoaDaBanca pessoa)
+    {
+        List<DesignacaoNaBanca> anteriores = await cenario.Contexto.Set<DesignacaoNaBanca>()
+            .Where(item => item.BancaId == banca.BancaId && item.FuncaoNaBanca == FuncaoNaBanca.Presidencia
+                && item.RevogadaEm == null && item.Pessoa.Emissor == EmissorDeTeste && item.Pessoa.ContaId.StartsWith(PrefixoDaPresidencia)).ToListAsync();
+        anteriores.ForEach(static item => item.Revogar(item.Pessoa, DateTimeOffset.UtcNow).IsSuccess.Should().BeTrue());
+        await cenario.Contexto.SaveChangesAsync();
+        return await cenario.DesignarAsync(banca, pessoa, FuncaoNaBanca.Presidencia);
+    }
+
+    internal static BancaNoHorario BancaCompletaParaConferencia(Guid bancaId, DateTimeOffset agora)
+    {
+        PessoaDaBanca pessoa = new("emissor-de-teste", "presidencia");
+        DesignacaoNaBanca designacao = DesignacaoNaBanca.Criar(bancaId, pessoa, TitularidadeNaBanca.Titular,
+            FuncaoNaBanca.Presidencia, agora.AddDays(-1), null);
+        designacao.Designar(Guid.NewGuid(), Guid.NewGuid(), pessoa, agora.AddDays(-1));
+        return new(new(bancaId, [designacao], []), new(1, 1, 0, true, false));
     }
 
     /// <summary>Publica o processo em que a banca da etapa declara a forma da sessão e, se pedido, há outra banca na mesma etapa.</summary>

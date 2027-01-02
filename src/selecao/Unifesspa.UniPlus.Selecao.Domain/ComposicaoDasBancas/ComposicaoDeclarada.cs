@@ -8,12 +8,19 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// presidência é exigida e se a vice-presidência é admitida. O mínimo de integrantes que o quórum e os corretores pedem já
 /// foi conferido na publicação sobre o limite inferior dos titulares, de modo que conferir esse limite basta.
 /// </summary>
-internal sealed record ComposicaoDeclarada(int MinimoDeTitulares, int MaximoDeTitulares, int MaximoDeSuplentes,
+public sealed record ComposicaoDeclarada(int MinimoDeTitulares, int MaximoDeTitulares, int MaximoDeSuplentes,
     bool ExigePresidencia, bool AdmiteVice)
 {
     /// <summary>Se os titulares informados atendem ao mínimo e, quando exigida, há presidência.</summary>
     internal bool Completa(int titulares, bool temPresidencia) =>
-        titulares >= MinimoDeTitulares && (temPresidencia || !ExigePresidencia);
+        OQueFalta(titulares, temPresidencia) is null;
+
+    internal FaltaNaBanca? OQueFalta(int titulares, bool temPresidencia)
+    {
+        int faltamTitulares = Math.Max(0, MinimoDeTitulares - titulares);
+        bool faltaPresidencia = ExigePresidencia && !temPresidencia;
+        return faltamTitulares == 0 && !faltaPresidencia ? null : new(faltamTitulares, faltaPresidencia);
+    }
 
     internal static ComposicaoDeclarada? De(PapelDaBanca papel, RegraDeDeliberacao? regra)
     {
