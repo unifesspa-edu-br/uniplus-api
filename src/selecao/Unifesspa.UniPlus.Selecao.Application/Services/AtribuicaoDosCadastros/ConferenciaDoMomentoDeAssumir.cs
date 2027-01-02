@@ -49,8 +49,34 @@ public sealed class ConferenciaDoMomentoDeAssumir(
             .ListarAsync(processoId, banca, cadastro.InscricaoId, cadastro.ConvocacaoId, cancellationToken).ConfigureAwait(false);
         IReadOnlyList<SituacaoDoPreenchimentoDaConvocacao> situacoes = await preenchimentos
             .ListarSituacoesAsync(cadastro.InscricaoId, cancellationToken).ConfigureAwait(false);
+        return Recusas(conferidos, situacoes, cadastro.ConvocacaoId, instante);
+    }
+
+    /// <summary>
+    /// As recusas pelo momento de cada cadastro da banca de pré-análise, por avaliação, na ordem do contrato. As convocações, as versões e as
+    /// situações dos formulários de todos são lidas uma só vez.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">Uma versão da configuração do processo não pôde ser lida.</exception>
+    internal async Task<IReadOnlyDictionary<Guid, IReadOnlyList<DomainError>>> ConferirDaPreAnaliseAsync(Guid processoId,
+        IReadOnlyCollection<(CadastroNaBanca Cadastro, BancaDaEtapa Banca)> cadastros, DateTimeOffset instante, CancellationToken cancellationToken)
+    {
+        if (cadastros.Count == 0) return new Dictionary<Guid, IReadOnlyList<DomainError>>();
+        IReadOnlyDictionary<Guid, ConvocacaoDaPessoa> lidas = await formularios.ListarDasConvocacoesAsync(
+            processoId, [.. cadastros.Select(static item => item.Cadastro)], cancellationToken).ConfigureAwait(false);
+        IReadOnlyList<SituacaoDoPreenchimentoDaConvocacao> situacoes = await preenchimentos.ListarSituacoesDasConvocacoesAsync(
+            [.. cadastros.Select(static item => item.Cadastro.ConvocacaoId)], cancellationToken).ConfigureAwait(false);
+        return cadastros.ToDictionary(static item => item.Cadastro.Avaliacao.Id, item => (IReadOnlyList<DomainError>)Recusas(
+            lidas.TryGetValue(item.Cadastro.ConvocacaoId, out ConvocacaoDaPessoa? lida)
+                ? FormulariosDaBancaNaConvocacao.DaProdutora(lida, item.Banca)
+                : [],
+            situacoes, item.Cadastro.ConvocacaoId, instante));
+    }
+
+    private static List<DomainError> Recusas(IReadOnlyList<FormularioDaChamada> conferidos,
+        IReadOnlyList<SituacaoDoPreenchimentoDaConvocacao> situacoes, Guid convocacaoId, DateTimeOffset instante)
+    {
         HashSet<string> enviados = [.. situacoes
-            .Where(situacao => situacao.ConvocacaoId == cadastro.ConvocacaoId && situacao.Situacao == SituacaoDoPreenchimento.Enviado)
+            .Where(situacao => situacao.ConvocacaoId == convocacaoId && situacao.Situacao == SituacaoDoPreenchimento.Enviado)
             .Select(static situacao => situacao.FormularioCodigo)];
         return Recusas(conferidos, [.. conferidos.Where(formulario => enviados.Contains(formulario.Formulario.Codigo.Valor))], instante);
     }

@@ -31,6 +31,28 @@ public sealed class FormulariosDaBancaNaConvocacao(
 
         VersoesDoProcessoLidas versoes = await VersoesDoProcessoLidas
             .DoProcessoAsync(processos, registroCodecs, processoId, cancellationToken).ConfigureAwait(false);
+        return ComOsFormularios(convocacao, versoes);
+    }
+
+    /// <summary>
+    /// As convocações dos cadastros que o Ingresso devolve, por convocação, cada uma com todos os formulários dela. As convocações e as versões
+    /// da configuração são lidas uma só vez.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">Uma versão da configuração do processo não pôde ser lida.</exception>
+    internal async Task<IReadOnlyDictionary<Guid, ConvocacaoDaPessoa>> ListarDasConvocacoesAsync(
+        Guid processoId, IReadOnlyCollection<CadastroNaBanca> cadastros, CancellationToken cancellationToken)
+    {
+        IReadOnlyList<ConvocacaoView> dasInscricoes = await convocacoes.DasInscricoesAsync(
+            [.. cadastros.Select(static cadastro => cadastro.InscricaoId).Distinct()], cancellationToken).ConfigureAwait(false);
+        HashSet<Guid> pedidas = [.. cadastros.Select(static cadastro => cadastro.ConvocacaoId)];
+        VersoesDoProcessoLidas versoes = await VersoesDoProcessoLidas
+            .DoProcessoAsync(processos, registroCodecs, processoId, cancellationToken).ConfigureAwait(false);
+        return dasInscricoes.Where(convocacao => pedidas.Contains(convocacao.Id))
+            .ToDictionary(static convocacao => convocacao.Id, convocacao => ComOsFormularios(convocacao, versoes));
+    }
+
+    private static ConvocacaoDaPessoa ComOsFormularios(ConvocacaoView convocacao, VersoesDoProcessoLidas versoes)
+    {
         Result<ConvocacaoDaPessoa> lida = FormulariosDaConvocacao.De(convocacao, versoes);
         return lida.IsSuccess
             ? lida.Value!
