@@ -5307,6 +5307,11 @@
       "titulo": "A substituição não foi encontrada"
     },
     {
+      "codigo": "uniplus.selecao.banca.substituicao_nao_permitida",
+      "status": 422,
+      "titulo": "A substituição não pode ser registrada"
+    },
+    {
       "codigo": "uniplus.selecao.banca.substituicao_sem_efeito",
       "status": 409,
       "titulo": "A substituição não pode ser encerrada"

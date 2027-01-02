@@ -8,6 +8,7 @@ using Unifesspa.UniPlus.Ingresso.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
+using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
@@ -68,6 +69,23 @@ public sealed class EscolhaDaBancaDoRecursoDeChamadaTests
         await _cenario.EncaminharAsync(julgamento);
 
         julgamento.EncaminhamentoAtual!.BancaId.Should().Be(bancas[1]);
+    }
+
+    [Fact]
+    public async Task BancasDedicadas_CadastradaPelaUnidadeComMenorCarga_RecebeRecurso()
+    {
+        _cenario.ModoAutomatico();
+        ConfiguracaoPublicada configuracao = _habilitacao.Publicar();
+        Guid[] bancas = PrepararBancasDedicadas(configuracao);
+        Guid cadastrada = Guid.CreateVersion7();
+        _cenario.Processos.ListarBancasNoCadastroDaUnidadeAsync(_processo, Arg.Any<CancellationToken>())
+            .Returns(new[] { new BancaNoCadastroDaUnidade(cadastrada, bancas[0], "Banca de teste") });
+        Preparar(configuracao);
+        _cenario.Julgamentos.ContarSemDecisaoPorBancaAsync(_processo, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<Guid, int> { [bancas[0]] = 3, [bancas[1]] = 2, [bancas[2]] = 2, [cadastrada] = 1 });
+        JulgamentoDeRecurso julgamento = AbrirHeteroidentificacao();
+        await _cenario.EncaminharAsync(julgamento);
+        (julgamento.EncaminhamentoAtual?.BancaId).Should().Be(cadastrada);
     }
 
     [Fact]

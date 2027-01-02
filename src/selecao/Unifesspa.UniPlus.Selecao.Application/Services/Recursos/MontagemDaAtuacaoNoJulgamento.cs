@@ -26,6 +26,15 @@ public sealed class MontagemDaAtuacaoNoJulgamento(ConfiguracaoVigenteDoProcesso 
     // A versão publicada não muda, e um pedido a consulta mais de uma vez.
     private readonly Dictionary<Guid, ConfiguracaoVigente> _regentes = [];
 
+    internal async Task<bool> PessoaImpedidaAsync(IReadOnlyList<JulgamentoDeRecurso> julgamentos,
+        PessoaDaBanca pessoa, CancellationToken cancellationToken)
+    {
+        List<DecisaoAConferir> declarados = await ComImpedimentoDeclaradoAsync(julgamentos, cancellationToken).ConfigureAwait(false);
+        if (declarados.Count == 0) { return false; }
+        IReadOnlyDictionary<Guid, QuemAvaliou> pessoas = await quemAvaliou.ObterAsync(declarados, cancellationToken).ConfigureAwait(false);
+        return pessoas.Values.Any(quem => !quem.EhConhecido || quem.Inclui(pessoa));
+    }
+
     // Os lugares são os da banca de quem age, conferida no acesso, para o julgamento recusar a que não é a do
     // encaminhamento; a regra de deliberação é a da banca do encaminhamento.
     internal async Task<CondicoesDoJulgamento> MontarAsync(

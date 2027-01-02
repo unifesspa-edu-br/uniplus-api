@@ -18,9 +18,11 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
+using Unifesspa.UniPlus.Selecao.Application.Services.Recursos;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Portarias;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -286,11 +288,13 @@ public sealed partial class RegistroDaSubstituicaoNaBancaTests
         public IInscricaoDoSujeitoNoProcesso Inscricoes { get; } = Substitute.For<IInscricaoDoSujeitoNoProcesso>();
         public RegistroDaSubstituicaoNaBancaHandler Servico { get; }
         public PortariasDeTeste Portarias { get; } = new();
+        public CenarioDaBancaQueJulga Recursos { get; }
         private Guid _portariaDasDesignadas;
         private IReadOnlyList<Guid> _analises = [Guid.NewGuid()];
 
-        public Cenario(Guid? banca = null, bool comSuplente = false)
+        public Cenario(Guid? banca = null, bool comSuplente = false, CenarioDaBancaQueJulga? recursos = null)
         {
+            Recursos = recursos ?? CenarioDaBancaQueJulga.DeUmaChamada();
             _banca = banca ?? Guid.NewGuid();
             DesignacaoNaBanca substituida = Criar(TitularidadeNaBanca.Titular, comSuplente ? FuncaoNaBanca.Integrante : FuncaoNaBanca.Presidencia);
             DesignacaoNaBanca substituta = comSuplente ? Criar(TitularidadeNaBanca.Suplente, FuncaoNaBanca.Integrante) :
@@ -310,13 +314,14 @@ public sealed partial class RegistroDaSubstituicaoNaBancaTests
             _usuario.UserId.Returns("conta");
             AutoriaDoAto autoria = new(_usuario, TimeProvider.System);
             LeituraDaDesignacao leitura = new(Processos, Codecs, Inscricoes, Atuacoes, Cadastros);
+            ImpedimentoDaSubstituta impedimento = new(Recursos.Julgamentos, Recursos.Montagem);
             return new(AberturaDaComposicaoDeTeste.Montar(Acesso, _fases, Repositorio, Cadastros, leitura), Repositorio,
                 new SubstituicaoComDesignacaoExistente(
-                    new AtuacoesDaSubstitutaNasBancas(Atuacoes, leitura), Cifrador, autoria, Portarias.Escolhas),
-                new SubstituicaoComSuplenteDaPortaria(leitura, autoria, Cifrador, Portarias.Escolhas), Unidade);
+                    new AtuacoesDaSubstitutaNasBancas(Atuacoes, leitura), Cifrador, autoria, Portarias.Escolhas, impedimento),
+                new SubstituicaoComSuplenteDaPortaria(leitura, autoria, Cifrador, Portarias.Escolhas, impedimento), Unidade);
         }
 
-        public static async Task<Cenario> ComBancaParaleraAsync(bool comSuplente, int suplentesDeclarados = 0)
+        public static async Task<Cenario> ComBancaParaleraAsync(bool comSuplente, int suplentesDeclarados = 0, CenarioDaBancaQueJulga? recursos = null)
         {
             ProcessoSeletivo processo = ProcessoSeletivoConformeBuilder.Criar("PS 2026 — SiSU",
                 [BancaComSuplentes(suplentesDeclarados)], out _);
@@ -324,7 +329,7 @@ public sealed partial class RegistroDaSubstituicaoNaBancaTests
             Guid[] bancas = [.. envelope.Configuracao.Cronograma.CronogramaFases.SelectMany(f => f.BancasRequeridas).Select(b => b.Id)];
             // A banca que o construtor do processo declara não admite suplente; a acrescentada admite os pedidos.
             (Guid composta, Guid outra) = suplentesDeclarados > 0 ? (bancas[1], bancas[0]) : (bancas[0], bancas[1]);
-            Cenario cenario = new(composta, comSuplente) { OutraBanca = outra, _analises = bancas };
+            Cenario cenario = new(composta, comSuplente, recursos) { OutraBanca = outra, _analises = bancas };
             VersaoConfiguracao? versao = await ApoioDoFormularioApresentado.MockComVersaoVigente(cenario._processo, "{}")
                 .ObterVersaoAtualAsync(cenario._processo, CancellationToken.None);
             cenario.Processos.ObterVersaoAtualAsync(default, default).ReturnsForAnyArgs(versao);

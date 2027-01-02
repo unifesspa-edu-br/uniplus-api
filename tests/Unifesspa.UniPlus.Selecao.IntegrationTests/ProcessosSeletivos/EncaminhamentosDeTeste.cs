@@ -11,12 +11,21 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.CadastroDeReserva;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.ParecerDosDocumentos;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 
 /// <summary>Convoca uma inscrição e grava os encaminhamentos dela às bancas, cada um com a sua avaliação.</summary>
 internal static class EncaminhamentosDeTeste
 {
     internal static readonly NumeroDaChamada NumeroDaChamadaDeTeste = NumeroDaChamada.Criar(2).Value!;
+
+    internal static async Task AvaliadaPorAsync(CenarioDeDesignacaoParaAutorizacao cenario, ConvocacaoDaChamada convocacao,
+        Guid? chamadaId, DesignacaoNaBanca quem, Guid? bancaId = null)
+    {
+        AvaliacaoDaConvocacao avaliacao = Incluir(cenario, convocacao, bancaId ?? cenario.Banca.BancaId, chamadaId: chamadaId);
+        await cenario.Contexto.SaveChangesAsync();
+        await (await CadastroComParecerDeTeste.IncluirNaAsync(cenario, avaliacao, quem)).ConcluirEGravarAsync();
+    }
 
     internal static async Task<ConvocacaoDaChamada> ConvocarAsync(CenarioDeDesignacaoParaAutorizacao cenario)
     {

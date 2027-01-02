@@ -18,6 +18,8 @@ using Wolverine;
 using Wolverine.Runtime;
 using Wolverine.Transports;
 
+using ICommandBus = Unifesspa.UniPlus.Application.Abstractions.Messaging.ICommandBus;
+
 internal static class EntrevistaNaConvocacaoDeTeste
 {
     private static readonly Uri FilaDoEncaminhamento = new("postgresql://selecao_encaminhamento_as_bancas/");
@@ -36,6 +38,29 @@ internal static class EntrevistaNaConvocacaoDeTeste
         await escopo.ServiceProvider.GetRequiredService<IMessageBus>()
             .InvokeAsync(new EncaminharConvocacaoAsBancas(candidata.Processo.Id, candidata.InscricaoId, convocacao));
     }
+
+    internal static async Task ConferirPendenciasAsync(CandidataInscritaDeTeste candidata)
+    {
+        Guid? ultima = null;
+        do
+        {
+            await using AsyncServiceScope escopo = candidata.Host.Services.CreateAsyncScope();
+            ultima = (await escopo.ServiceProvider.GetRequiredService<ICommandBus>()
+                .Send(new ConferirEncaminhamentosPendentesCommand(ultima))).UltimaConvocacaoId;
+        }
+        while (ultima is not null);
+    }
+
+    internal static Task<int> ContarAvisosAsync(CandidataInscritaDeTeste candidata, Guid participacao) => candidata.ConsultarAsync(db =>
+        db.Database.SqlQuery<int>($"""
+            SELECT count(DISTINCT id)::int AS "Value" FROM (
+                SELECT id, body FROM wolverine.wolverine_outgoing_envelopes
+                UNION ALL SELECT id, body FROM wolverine.wolverine_incoming_envelopes
+                UNION ALL SELECT id, body FROM wolverine.wolverine_dead_letters
+                UNION ALL SELECT id, body FROM wolverine_queues.wolverine_queue_selecao_aviso_da_sessao
+                UNION ALL SELECT id, body FROM wolverine_queues.wolverine_queue_selecao_aviso_da_sessao_scheduled
+            ) mensagens WHERE position(convert_to({participacao.ToString("D")}, 'UTF8') in body) > 0
+            """).SingleAsync());
 
     internal static ProcessoSeletivo ProcessoComEntrevista()
     {

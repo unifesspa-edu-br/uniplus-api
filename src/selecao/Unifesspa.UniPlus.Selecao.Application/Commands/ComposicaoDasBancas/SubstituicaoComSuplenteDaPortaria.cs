@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Services.Portarias;
+using Unifesspa.UniPlus.Selecao.Application.Services.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -17,7 +18,7 @@ using Contexto = Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas.AtuacaoEmB
 /// chama grava tudo junto ou nada.
 /// </summary>
 public sealed class SubstituicaoComSuplenteDaPortaria(LeituraDaDesignacao leitura,
-    AutoriaDoAto autoria, ICifradorDeTextoSensivel cifrador, EscolhaNaPortaria escolhas)
+    AutoriaDoAto autoria, ICifradorDeTextoSensivel cifrador, EscolhaNaPortaria escolhas, ImpedimentoDaSubstituta impedimento)
 {
     /// <summary>A designação do suplente e a substituição, prontas para gravar.</summary>
     internal sealed record Preparada(DesignacaoNaBanca Suplente, SubstituicaoNaBanca Substituicao);
@@ -63,6 +64,10 @@ public sealed class SubstituicaoComSuplenteDaPortaria(LeituraDaDesignacao leitur
         Escolha escolha = await escolhas.EscolherAsync(
             comando.ProcessoId, comando.Substituta.PessoaDaPortariaId, analiseId, cancellationToken).ConfigureAwait(false);
         erros.AddRange(escolha.Recusas);
+        if (escolha.Pessoa is { } pessoa)
+        {
+            erros.AddRange(await impedimento.ConferirAsync(comando.ProcessoId, comando.BancaId, pessoa.Pessoa, cancellationToken).ConfigureAwait(false));
+        }
         if (escolha.Pessoa is { } escolhida
             && await leitura.TemInscricaoEnviadaAsync(escolhida.Pessoa, comando.ProcessoId, cancellationToken).ConfigureAwait(false))
         {

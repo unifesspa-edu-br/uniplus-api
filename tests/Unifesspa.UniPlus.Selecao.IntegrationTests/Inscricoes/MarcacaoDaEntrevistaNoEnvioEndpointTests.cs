@@ -34,8 +34,6 @@ using Wolverine.Transports;
 using static DocumentosDaConvocacaoPelaBordaDeTeste;
 using static EntrevistaNaConvocacaoDeTeste;
 
-using ICommandBus = Unifesspa.UniPlus.Application.Abstractions.Messaging.ICommandBus;
-
 /// <summary>O envio do formulário da convocação pede o encaminhamento às bancas na mesma transação. Pessoas fictícias.</summary>
 [Collection(CascadingCollection.Name)]
 [Trait("Category", "Integration")]
@@ -244,17 +242,6 @@ public sealed class MarcacaoDaEntrevistaNoEnvioEndpointTests(CascadingFixture fi
         (await ContarAvisosAsync(candidata, participacao)).Should().Be(antes);
     }
 
-    private static Task<int> ContarAvisosAsync(CandidataInscritaDeTeste candidata, Guid participacao) => candidata.ConsultarAsync(db =>
-        db.Database.SqlQuery<int>($"""
-            SELECT count(DISTINCT id)::int AS "Value" FROM (
-                SELECT id, body FROM wolverine.wolverine_outgoing_envelopes
-                UNION ALL SELECT id, body FROM wolverine.wolverine_incoming_envelopes
-                UNION ALL SELECT id, body FROM wolverine.wolverine_dead_letters
-                UNION ALL SELECT id, body FROM wolverine_queues.wolverine_queue_selecao_aviso_da_sessao
-                UNION ALL SELECT id, body FROM wolverine_queues.wolverine_queue_selecao_aviso_da_sessao_scheduled
-            ) mensagens WHERE position(convert_to({participacao.ToString("D")}, 'UTF8') in body) > 0
-            """).SingleAsync());
-
     private static async Task ConferirAgendamentosAsync(CandidataInscritaDeTeste candidata)
     {
         using HttpClient cliente = candidata.Host.CreateClient();
@@ -339,18 +326,6 @@ public sealed class MarcacaoDaEntrevistaNoEnvioEndpointTests(CascadingFixture fi
             ?? throw new InvalidOperationException("O formulário deve informar a revisão.");
         using HttpResponseMessage enviada = await candidata.EnviarFormularioAsync(convocacoes[1], Habilitacao, new { }, etag, cliente: outra);
         enviada.StatusCode.Should().Be(HttpStatusCode.OK);
-    }
-
-    private static async Task ConferirPendenciasAsync(CandidataInscritaDeTeste candidata)
-    {
-        Guid? ultima = null;
-        do
-        {
-            await using AsyncServiceScope escopo = candidata.Host.Services.CreateAsyncScope();
-            ultima = (await escopo.ServiceProvider.GetRequiredService<ICommandBus>()
-                .Send(new ConferirEncaminhamentosPendentesCommand(ultima))).UltimaConvocacaoId;
-        }
-        while (ultima is not null);
     }
 
     private static Task<List<Guid>> ConvocacoesPorHorarioAsync(CandidataInscritaDeTeste candidata, Guid banca) => candidata.ConsultarAsync(db =>

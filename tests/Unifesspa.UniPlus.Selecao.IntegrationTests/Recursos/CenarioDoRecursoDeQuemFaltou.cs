@@ -55,31 +55,38 @@ internal sealed class CenarioDoRecursoDeQuemFaltou(CascadingFixture fixture, Cen
 
     internal CenarioDeDesignacaoParaAutorizacao Processo => processo;
 
+    internal Guid InscricaoId => _inscricao;
+    internal Guid BancaAvaliadoraId => avaliadoras[0];
+    internal VinculosDaBanca BancaAvaliadora => VinculosDaBanca.From(processo.Banca.FaseId, avaliadoras[0], etapa).ValorEsperado();
+    internal VinculosDaBanca BancaDeRecurso(Guid bancaId) => VinculosDaBanca.From(processo.Banca.FaseId, bancaId, etapa).ValorEsperado();
+
     internal AvaliacaoDaConvocacao Avaliacao => processo.Contexto.Set<AvaliacaoDaConvocacao>().Local.Single(item => item.Id == _avaliacao);
 
     internal Guid UltimaPresenca { get; private set; }
 
-    internal static async Task<CenarioDoRecursoDeQuemFaltou> CriarAsync(CascadingFixture fixture, TipoMotivoDeDecisao materia)
+    internal static async Task<CenarioDoRecursoDeQuemFaltou> CriarAsync(CascadingFixture fixture, TipoMotivoDeDecisao materia,
+        bool bancaDeRecurso = false, bool comporJulgadoras = true)
     {
         // A banca de recurso da fase julgaria também o recurso da etapa; sem ela, vale o que as bancas da etapa declaram.
         ProcessoSeletivo processo = ProcessoSeletivoPublicacaoSeeder.NovoProcessoConforme(
             $"Recurso de chamada {Guid.CreateVersion7()}", fase: CenarioDasFormasDeEncaminhamento.FaseEmChamadas(2, bancasDeRecurso: 0));
-        (Guid etapa, Guid[] avaliadoras, Guid[] julgadoras) = DeclararEtapa(processo, materia);
+        (Guid etapa, Guid[] avaliadoras, Guid[] julgadoras) = DeclararEtapa(processo, materia, bancaDeRecurso);
         ProcessoSeletivoPublicacaoSeeder.Resultado publicado = await ProcessoSeletivoPublicacaoSeeder.PublicarAsync(
             () => CenarioDeDesignacaoParaAutorizacao.CriarContexto(fixture.ConnectionString), processo);
         CenarioDeDesignacaoParaAutorizacao designacoes = await CenarioDeDesignacaoParaAutorizacao.SobrePublicadoAsync(
             CenarioDeDesignacaoParaAutorizacao.CriarContexto(fixture.ConnectionString), publicado.ProcessoId, 3650);
         CenarioDoRecursoDeQuemFaltou cenario = new(fixture, designacoes, materia, etapa, avaliadoras, julgadoras);
-        await cenario.PrepararAsync();
+        await cenario.PrepararAsync(comporJulgadoras);
         return cenario;
     }
 
-    private static (Guid, Guid[], Guid[]) DeclararEtapa(ProcessoSeletivo processo, TipoMotivoDeDecisao materia)
+    private static (Guid, Guid[], Guid[]) DeclararEtapa(ProcessoSeletivo processo, TipoMotivoDeDecisao materia, bool bancaDeRecurso)
     {
         TipoDeBanca tipo = materia == TipoMotivoDeDecisao.Heteroidentificacao ? TipoDeBanca.Heteroidentificacao : TipoDeBanca.AvaliacaoBiopsicossocial;
         BancaDaEtapa[] avaliadoras = [Banca("avaliadora_1", tipo), Banca("avaliadora_2", tipo)];
         BancaDaEtapa[] julgadoras = materia == TipoMotivoDeDecisao.Heteroidentificacao
-            ? [Banca("recursos_etapa_1", TipoDeBanca.AnaliseDeRecursos), Banca("recursos_etapa_2", TipoDeBanca.AnaliseDeRecursos)] : [];
+            ? [Banca("recursos_etapa_1", TipoDeBanca.AnaliseDeRecursos), Banca("recursos_etapa_2", TipoDeBanca.AnaliseDeRecursos)]
+            : bancaDeRecurso ? [Banca("recursos_etapa_1", TipoDeBanca.AnaliseDeRecursos)] : [];
         if (julgadoras.Length == 0) { DeclararOutraBanca(avaliadoras); }
         foreach (BancaDaEtapa banca in julgadoras) { banca.DeclararImpedimentoDeQuemAvaliou(true); }
         EtapaProcesso etapa = processo.Etapas.Single();
@@ -111,9 +118,9 @@ internal sealed class CenarioDoRecursoDeQuemFaltou(CascadingFixture fixture, Cen
         return banca;
     }
 
-    private async Task PrepararAsync()
+    private async Task PrepararAsync(bool comporJulgadoras)
     {
-        foreach (Guid banca in Julgadoras.Length == 0 ? avaliadoras : Julgadoras) { await ComporAsync(banca); }
+        foreach (Guid banca in comporJulgadoras ? (Julgadoras.Length == 0 ? avaliadoras : Julgadoras) : []) { await ComporAsync(banca); }
         _inscricao = await InscreverAsync();
         Chamada chamada = ProcessoComHabilitacaoDeTeste.NovaChamada(processo.ProcessoId, processo.VersaoId, "fase", 1);
         _chamada = chamada.Id;
@@ -191,10 +198,27 @@ internal sealed class CenarioDoRecursoDeQuemFaltou(CascadingFixture fixture, Cen
         (_julgamento, _) = await JulgamentoComRecursoNoBanco.GravarDaInscricaoAsync(fixture.Factory.Services, processo, _inscricao, (decisao, item));
     }
 
-    internal async Task<MotivoDeDecisao> OferecerMotivoDaFaltaAsync()
+    /// <summary>
+    /// Grava direto no banco o ato que publica o resultado, o recurso contra ele e a ligação do resultado com o parecer, sem passar
+    /// pela rota da publicação nem pela do recurso.
+    /// </summary>
+    internal async Task PublicarParecerERecorrerAsync(Guid parecerId)
+    {
+        (EtapaProcesso publicada, IdentidadeDoItemDoEdital item) = await PassosDaChamadaContestadaDeTeste.ItemComRecursoAsync(processo);
+        DecisaoContestada decisao = DecisaoContestada.Criar(LugarDaDecisao.DaEtapa(publicada.Id), materia, null, _chamada);
+        (JulgamentoDeRecurso julgamento, Guid ato) = await JulgamentoComRecursoNoBanco.GravarDaInscricaoAsync(
+            fixture.Factory.Services, processo, _inscricao, (decisao, item));
+        _julgamento = julgamento;
+        processo.Contexto.Add(ResultadoDaAvaliacao.DoParecerVigente(ato, _avaliacao, parecerId));
+        await processo.Contexto.SaveChangesAsync();
+    }
+
+    internal Task<MotivoDeDecisao> OferecerMotivoDaFaltaAsync() => OferecerMotivoAsync("FALTA", "A pessoa não compareceu à sessão.");
+
+    internal async Task<MotivoDeDecisao> OferecerMotivoAsync(string prefixo, string descricao)
     {
         MotivoDeDecisao motivo = MotivoDeDecisao.Criar(new CamposDoMotivo(materia.Codigo(),
-            $"FALTA_{Guid.NewGuid():N}"[..30].ToUpperInvariant(), "A pessoa não compareceu à sessão.", null, SentidoDoMotivo.Desfavoravel)).ValorEsperado();
+            $"{prefixo}_{Guid.NewGuid():N}"[..30].ToUpperInvariant(), descricao, null, SentidoDoMotivo.Desfavoravel)).ValorEsperado();
         processo.Contexto.Add(motivo);
         await processo.Contexto.SaveChangesAsync();
         await processo.Contexto.Database.ExecuteSqlAsync($"""

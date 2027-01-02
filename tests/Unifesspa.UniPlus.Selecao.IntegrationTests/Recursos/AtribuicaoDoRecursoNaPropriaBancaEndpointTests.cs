@@ -10,6 +10,7 @@ using Microsoft.EntityFrameworkCore;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos.Julgamento;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -101,6 +102,23 @@ public sealed class AtribuicaoDoRecursoNaPropriaBancaEndpointTests(CascadingFixt
         await cenario.SubstituirAsync(cenario.Integrante, suplente);
         (await PessoasAsync(cenario)).Should().Contain(suplente.Id);
         await LerAsync(cenario.AssumirAsync(suplente), HttpStatusCode.Created);
+    }
+
+    [Fact]
+    public async Task SubstituicaoTerminada_SuplenteNaoAssumeETitularAssume()
+    {
+        await using CenarioDaVotacaoPelaApi cenario = await NaBancaDaAnaliseAsync(fixture, "QUEM_AVALIOU", false);
+        await cenario.AvaliadaPorAsync(cenario.Integrante);
+        DesignacaoNaBanca suplente = await cenario.DesignarAsync(FuncaoNaBanca.Integrante, TitularidadeNaBanca.Suplente);
+        SubstituicaoNaBanca substituicao = await cenario.Processo.SubstituirAsync(cenario.Integrante, suplente,
+            PeriodoDaSubstituicao.Criar(DateTimeOffset.UtcNow.AddMinutes(-2), DateTimeOffset.UtcNow.AddMinutes(-1)));
+        substituicao.EncerradaEm.Should().BeBefore(DateTimeOffset.UtcNow);
+        (await cenario.JulgamentoGravadoAsync()).AtribuicaoVigente.Should().BeNull();
+        (await PessoasAsync(cenario)).Should().Equal(cenario.Integrante.Id);
+        using HttpResponseMessage recusa = await cenario.AssumirAsync(suplente);
+        recusa.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        await LerAsync(cenario.AssumirAsync(cenario.Integrante), HttpStatusCode.Created);
+        ((await cenario.JulgamentoGravadoAsync()).AtribuicaoVigente?.DesignacaoId).Should().Be(cenario.Integrante.Id);
     }
 
     [Theory]

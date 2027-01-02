@@ -17208,6 +17208,23 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.banca.substituicao_nao_permitida",
+      "requisitos": [
+        "UNI-REQ-0477"
+      ],
+      "oQueAconteceu": [
+        "A pessoa indicada não pode ser substituta nesta banca. Para proteger quem participa do processo, a resposta não informa o motivo.",
+        "Nada foi gravado: a composição da banca continua como estava."
+      ],
+      "comoResolver": [
+        "Indique outra pessoa como substituta.",
+        "Se não houver outra pessoa, fale com a unidade responsável pelo processo."
+      ],
+      "ondeAparece": [
+        "Ao registrar a substituição na banca"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.banca.substituicao_sem_efeito",
       "requisitos": [],
       "oQueAconteceu": [

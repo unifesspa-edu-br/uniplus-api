@@ -15,6 +15,7 @@ public static class ComposicaoDaBancaErrorCodes
     public const string PeriodoSobreposto = "Banca.PeriodoSobreposto";
     public const string PeriodoForaDaVigencia = "Banca.PeriodoForaDaVigencia";
     public const string PeriodoDaSubstituicaoInvalido = "Banca.PeriodoDaSubstituicaoInvalido";
+    public const string SubstituicaoNaoPermitida = "Banca.SubstituicaoNaoPermitida";
     public const string SubstituidaNaoETitular = "Banca.SubstituidaNaoETitular";
     public const string FormaDaSubstitutaInvalida = "Banca.FormaDaSubstitutaInvalida";
     public const string SubstitutaNaoEVice = "Banca.SubstitutaNaoEVice";
