@@ -1,5 +1,9 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.PreAnalise;
 
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Time.Testing;
+
 using NSubstitute;
 
 using Unifesspa.UniPlus.Ingresso.Contracts;
@@ -75,6 +79,18 @@ internal sealed class CenarioDoAvisoDaPreAnalise
 
     internal static string EnderecoDe(string conta) => $"{conta}@unifesspa.edu.br";
 
+    internal LoggerCapturadoDeTeste<AvisoDePreAnaliseSemConclusao> LogDoAviso { get; } = new();
+
+    /// <summary>O aviso com as opções padrão, lido no instante dado, cada banca num escopo próprio como na aplicação.</summary>
+    internal AvisoDePreAnaliseSemConclusao Aviso(DateTimeOffset agora)
+    {
+        ServiceCollection servicos = new();
+        servicos.AddSingleton(Processos).AddSingleton(Avaliacoes);
+        servicos.AddScoped(_ => new AvisosDaPreAnaliseDaBanca(LeituraDasChamadas, PreAnalises, QuemAvisar, Processos));
+        return new(servicos.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(), new FakeTimeProvider(agora),
+            Options.Create(new AvisoDePreAnaliseSemConclusaoOptions()), LogDoAviso);
+    }
+
     /// <summary>A versão que a chamada fixou, com os formulários da fase, na pré-análise e na banca que decide.</summary>
     internal void Publicar(bool? permite, params FormularioPedidoDeTeste[] formularios)
     {
@@ -134,6 +150,10 @@ internal sealed class CenarioDoAvisoDaPreAnalise
             cadastro.ConvocacaoId, formulario, SituacaoDoPreenchimento.Enviado, Publicacao)));
     }
 
+    /// <summary>O cadastro passa a outra pessoa da banca.</summary>
+    internal static void Passar(CadastroNaBanca cadastro, DesignacaoNaBanca para) => cadastro.Avaliacao.Atribuir(
+        para, new PessoaDaBanca("emissor-de-teste", "presidencia"), TextoSensivelCifrado.Reidratar([1]), Publicacao);
+
     internal void ExcluirAConvocacao(CadastroNaBanca cadastro) =>
         _convocacoes.RemoveAll(convocacao => convocacao.Id == cadastro.ConvocacaoId);
 
@@ -183,6 +203,7 @@ internal sealed class CenarioDoAvisoDaPreAnalise
             .Returns(pedido => _convocacoes.Where(c => pedido.Arg<IReadOnlyCollection<Guid>>().Contains(c.InscricaoId)).ToList());
         Preenchimentos.ListarSituacoesDasConvocacoesAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(pedido => _situacoes.Where(s => pedido.Arg<IReadOnlyCollection<Guid>>().Contains(s.ConvocacaoId)).ToList());
+        Avaliacoes.ListarBancasEChamadasComCadastroEmAnaliseAsync(Arg.Any<CancellationToken>()).Returns([Banca]);
         Avaliacoes.ListarEmAnaliseNaChamadaAsync(Arg.Any<BancaNaChamada>(), Arg.Any<CancellationToken>())
             .Returns(pedido => pedido.Arg<BancaNaChamada>() == Banca ? _cadastros.ToList() : []);
         ResponderPelasInscricoesEBancas();
