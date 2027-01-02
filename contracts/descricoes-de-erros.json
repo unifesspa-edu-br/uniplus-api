@@ -29169,7 +29169,9 @@
     },
     {
       "codigo": "uniplus.selecao.parecer_da_inscricao.deferimento_sem_sugestao",
-      "requisitos": [],
+      "requisitos": [
+        "UNI-REQ-0338"
+      ],
       "oQueAconteceu": [
         "O sistema não tem sugestão favorável de deferimento para a inscrição. A banca não pode deferi-la sem essa sugestão. Nenhum parecer do pedido foi registrado."
       ],
@@ -29182,7 +29184,9 @@
     },
     {
       "codigo": "uniplus.selecao.parecer_da_inscricao.fase_anterior_nao_concluida",
-      "requisitos": [],
+      "requisitos": [
+        "UNI-REQ-0338"
+      ],
       "oQueAconteceu": [
         "A fase anterior do cronograma ainda não terminou. Nenhum parecer do pedido foi registrado."
       ],
@@ -29195,7 +29199,9 @@
     },
     {
       "codigo": "uniplus.selecao.parecer_da_inscricao.indeferimento_em_lote",
-      "requisitos": [],
+      "requisitos": [
+        "UNI-REQ-0338"
+      ],
       "oQueAconteceu": [
         "O pedido de indeferimento contém mais de uma inscrição. Cada pedido de indeferimento aceita apenas uma inscrição. Nenhum parecer do pedido foi registrado."
       ],
@@ -29208,7 +29214,9 @@
     },
     {
       "codigo": "uniplus.selecao.parecer_da_inscricao.inscricao_nao_disponivel",
-      "requisitos": [],
+      "requisitos": [
+        "UNI-REQ-0338"
+      ],
       "oQueAconteceu": [
         "Não foi possível usar a inscrição neste pedido. Nada do pedido foi registrado. No apontamento de erro, o motivo é o mesmo para a inscrição que a banca não alcança e para a que não participa do cálculo no curso informado."
       ],
@@ -29223,7 +29231,9 @@
     },
     {
       "codigo": "uniplus.selecao.parecer_da_inscricao.inscricoes_repetidas",
-      "requisitos": [],
+      "requisitos": [
+        "UNI-REQ-0338"
+      ],
       "oQueAconteceu": [
         "A mesma inscrição foi informada mais de uma vez na lista de inscrições. Nenhum parecer do pedido foi registrado."
       ],
@@ -29237,7 +29247,9 @@
     },
     {
       "codigo": "uniplus.selecao.parecer_da_inscricao.lote_acima_do_limite",
-      "requisitos": [],
+      "requisitos": [
+        "UNI-REQ-0338"
+      ],
       "oQueAconteceu": [
         "A lista contém mais de 1.000 inscrições, acima do limite por pedido. Nenhum parecer do pedido foi registrado."
       ],
@@ -29251,7 +29263,9 @@
     },
     {
       "codigo": "uniplus.selecao.parecer_da_inscricao.motivo_com_sentido_incompativel",
-      "requisitos": [],
+      "requisitos": [
+        "UNI-REQ-0338"
+      ],
       "oQueAconteceu": [
         "O motivo não corresponde ao resultado. O motivo favorável serve para o deferimento e para quem não foi eliminado na classificação; o desfavorável, para o indeferimento e para quem foi eliminado em todas as opções de curso. Nenhum parecer do pedido foi registrado."
       ],
@@ -29265,7 +29279,9 @@
     },
     {
       "codigo": "uniplus.selecao.parecer_da_inscricao.motivo_nao_aceito",
-      "requisitos": [],
+      "requisitos": [
+        "UNI-REQ-0338"
+      ],
       "oQueAconteceu": [
         "O motivo informado não está entre os que o edital escolheu para esta decisão na fase ou na etapa. Nenhum parecer do pedido foi registrado."
       ],
@@ -29279,7 +29295,9 @@
     },
     {
       "codigo": "uniplus.selecao.parecer_da_inscricao.motivo_nao_informado",
-      "requisitos": [],
+      "requisitos": [
+        "UNI-REQ-0338"
+      ],
       "oQueAconteceu": [
         "O pedido não informou o motivo do parecer. Nenhum parecer do pedido foi registrado."
       ],
@@ -29293,7 +29311,9 @@
     },
     {
       "codigo": "uniplus.selecao.parecer_da_inscricao.parecer_repetido",
-      "requisitos": [],
+      "requisitos": [
+        "UNI-REQ-0338"
+      ],
       "oQueAconteceu": [
         "A inscrição já tem este parecer, com o mesmo conteúdo: o resultado, o motivo, o texto complementar e, na classificação, os itens do edital. Nenhum parecer do pedido foi registrado."
       ],
@@ -29307,7 +29327,9 @@
     },
     {
       "codigo": "uniplus.selecao.parecer_da_inscricao.resultado_invalido",
-      "requisitos": [],
+      "requisitos": [
+        "UNI-REQ-0338"
+      ],
       "oQueAconteceu": [
         "O resultado informado não é válido. O pedido aceita DEFERIDA ou INDEFERIDA. Nenhum parecer do pedido foi registrado."
       ],
@@ -29320,7 +29342,9 @@
     },
     {
       "codigo": "uniplus.selecao.parecer_da_inscricao.resultado_ja_publicado",
-      "requisitos": [],
+      "requisitos": [
+        "UNI-REQ-0338"
+      ],
       "oQueAconteceu": [
         "A lista de resultado desta etapa já foi publicada e o parecer não pode mais ser registrado. Nenhum parecer do pedido foi registrado."
       ],
@@ -29335,7 +29359,9 @@
     },
     {
       "codigo": "uniplus.selecao.parecer_da_inscricao.sem_inscricoes",
-      "requisitos": [],
+      "requisitos": [
+        "UNI-REQ-0338"
+      ],
       "oQueAconteceu": [
         "O pedido não contém inscrições. É necessário informar ao menos uma inscrição. Nenhum parecer do pedido foi registrado."
       ],
@@ -29349,7 +29375,9 @@
     },
     {
       "codigo": "uniplus.selecao.parecer_da_inscricao.texto_invalido",
-      "requisitos": [],
+      "requisitos": [
+        "UNI-REQ-0338"
+      ],
       "oQueAconteceu": [
         "O texto complementar informado está vazio ou ultrapassa 500 caracteres. Nenhum parecer do pedido foi registrado."
       ],
@@ -29363,7 +29391,9 @@
     },
     {
       "codigo": "uniplus.selecao.parecer_da_inscricao.texto_nao_admitido_no_deferimento",
-      "requisitos": [],
+      "requisitos": [
+        "UNI-REQ-0338"
+      ],
       "oQueAconteceu": [
         "O pedido tem texto complementar, que só é permitido no parecer desfavorável. Nenhum parecer do pedido foi registrado."
       ],
