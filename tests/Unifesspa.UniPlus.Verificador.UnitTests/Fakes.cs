@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Verificador.UnitTests;
 
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
@@ -8,6 +9,7 @@ using Unifesspa.UniPlus.Verificador.Armazenamento;
 using Unifesspa.UniPlus.Verificador.Configuracao;
 using Unifesspa.UniPlus.Verificador.Contratos;
 using Unifesspa.UniPlus.Verificador.Observabilidade;
+using Unifesspa.UniPlus.Verificador.Pdf;
 using Unifesspa.UniPlus.Verificador.Verificacao;
 
 internal sealed class ArmazenamentoFalso : IArmazenamentoDeArquivos
@@ -106,6 +108,21 @@ internal sealed class ClamdFalso : IClamd
     public Task<DateTimeOffset> LerDataDaBaseAsync(CancellationToken cancellationToken) => Task.FromResult(DateTimeOffset.UnixEpoch);
 }
 
+/// <summary>Responde o que o teste definir; sem definição, lê o arquivo no próprio processo do teste.</summary>
+internal sealed class SenhaFalsa : IConferenciaDaSenhaDoPdf
+{
+    public RespostaSobreASenha? Resposta { get; set; }
+
+    public int Conferencias { get; private set; }
+
+    public Task<RespostaSobreASenha> ConferirAsync(FileStream pdf, CancellationToken cancellationToken)
+    {
+        Conferencias++;
+        pdf.Position = 0;
+        return Task.FromResult(Resposta ?? (LeituraDaSenhaDoPdf.ExigeSenhaParaAbrir(pdf) ? RespostaSobreASenha.PedeSenha : RespostaSobreASenha.AbreSemSenha));
+    }
+}
+
 internal static class Cenario
 {
     public const string ETag = "\"etag-confirmado\"";
@@ -123,15 +140,18 @@ internal static class Cenario
         Handler(armazenamento, clamd, new MetricasDoVerificador(TimeProvider.System), new VerificadorOptions());
 
     public static VerificarArquivoHandler Handler(IArmazenamentoPorDestino porDestino, ClamdFalso clamd) =>
-        new(porDestino, clamd, new MetricasDoVerificador(TimeProvider.System), Options.Create(new VerificadorOptions()),
+        new(porDestino, new SenhaFalsa(), clamd, new MetricasDoVerificador(TimeProvider.System), Options.Create(new VerificadorOptions()),
             NullLogger<VerificarArquivoHandler>.Instance);
 
     public static VerificarArquivoHandler Handler(
         IArmazenamentoDeArquivos armazenamento,
         ClamdFalso clamd,
         MetricasDoVerificador metricas,
-        VerificadorOptions opcoes) =>
-        new(new UmArmazenamentoParaTodos(armazenamento), clamd, metricas, Options.Create(opcoes), NullLogger<VerificarArquivoHandler>.Instance);
+        VerificadorOptions opcoes,
+        IConferenciaDaSenhaDoPdf? senha = null,
+        ILogger<VerificarArquivoHandler>? logger = null) =>
+        new(new UmArmazenamentoParaTodos(armazenamento), senha ?? new SenhaFalsa(), clamd, metricas, Options.Create(opcoes),
+            logger ?? NullLogger<VerificarArquivoHandler>.Instance);
 }
 
 /// <summary>Responde o mesmo armazenamento a todo destino e guarda os destinos pedidos.</summary>

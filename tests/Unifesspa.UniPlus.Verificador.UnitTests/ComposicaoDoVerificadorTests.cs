@@ -13,6 +13,8 @@ using Unifesspa.UniPlus.Verificador.Configuracao;
 using Unifesspa.UniPlus.Verificador.Contratos;
 using Unifesspa.UniPlus.Verificador.Hosting;
 using Unifesspa.UniPlus.Verificador.Observabilidade;
+using Unifesspa.UniPlus.Verificador.Pdf;
+using Unifesspa.UniPlus.Verificador.Verificacao;
 
 using Wolverine.Runtime;
 
@@ -67,9 +69,18 @@ public sealed class ComposicaoDoVerificadorTests
         IServiceProvider servicos = host.Services;
         servicos.GetRequiredService<IArmazenamentoPorDestino>().De(DestinoDoResultado.Selecao).Should().BeOfType<ArmazenamentoMinio>();
         servicos.GetRequiredService<IClamd>().Should().BeOfType<ClamdClient>();
+        servicos.GetRequiredService<IConferenciaDaSenhaDoPdf>().Should().BeOfType<ConferenciaDaSenhaEmProcessoSeparado>();
         servicos.GetRequiredService<MetricasDoVerificador>().Should().NotBeNull();
         servicos.GetRequiredService<TimeProvider>().Should().NotBeNull();
         servicos.GetRequiredService<IWolverineRuntime>().Should().NotBeNull();
+    }
+
+    [Fact(DisplayName = "O processo de leitura do PDF é um só no serviço inteiro, porque é ele que lê um arquivo por vez")]
+    public void Construir_ProcessoDeLeitura_EUmSoNoServico()
+    {
+        using IHost host = ConfiguracaoMinimaDoVerificador.Construir();
+
+        host.Services.GetRequiredService<ProcessoDeLeitura>().Should().BeSameAs(host.Services.GetRequiredService<ProcessoDeLeitura>());
     }
 
     [Fact(DisplayName = "Sem o endereço do armazenamento, a construção recusa as opções do verificador")]

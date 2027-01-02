@@ -29,6 +29,7 @@ using Unifesspa.UniPlus.Verificador.Armazenamento;
 using Unifesspa.UniPlus.Verificador.Configuracao;
 using Unifesspa.UniPlus.Verificador.Contratos;
 using Unifesspa.UniPlus.Verificador.Observabilidade;
+using Unifesspa.UniPlus.Verificador.Pdf;
 using Unifesspa.UniPlus.Verificador.Verificacao;
 
 using Wolverine;
@@ -193,18 +194,31 @@ public sealed class AcessoEIsolamentoDaInstalacaoTests : InstalacaoTestBase
     private static void RegistrarServicosDoVerificador(IServiceCollection services, VerificadorOptions opcoes)
     {
         services.AdicionarServicoDeTeste(ServiceDescriptor.Singleton(Options.Create(opcoes)));
+        RegistrarArmazenamentoDoVerificador(services, opcoes.Armazenamento);
+        RegistrarConferenciaDoArquivo(services);
+        services.AdicionarServicoDeTeste(ServiceDescriptor.Singleton(TimeProvider.System));
+        services.AdicionarServicoDeTeste(ServiceDescriptor.Singleton<MetricasDoVerificador, MetricasDoVerificador>());
+    }
+
+    private static void RegistrarArmazenamentoDoVerificador(IServiceCollection services, ArmazenamentoOptions armazenamento)
+    {
         services.AdicionarServicoDeTeste(ServiceDescriptor.Singleton<IMinioClient>(_ =>
         {
             var client = new MinioClient();
             return client
-                .WithEndpoint(opcoes.Armazenamento.Endpoint)
-                .WithCredentials(opcoes.Armazenamento.AccessKey, opcoes.Armazenamento.SecretKey)
+                .WithEndpoint(armazenamento.Endpoint)
+                .WithCredentials(armazenamento.AccessKey, armazenamento.SecretKey)
                 .Build();
         }));
         services.AdicionarServicoDeTeste(ServiceDescriptor.Singleton<IArmazenamentoPorDestino, ArmazenamentoMinioPorDestino>());
+    }
+
+    // A senha do PDF e o antivírus.
+    private static void RegistrarConferenciaDoArquivo(IServiceCollection services)
+    {
+        services.AdicionarServicoDeTeste(ServiceDescriptor.Singleton(_ => new ProcessoDeLeitura()));
+        services.AdicionarServicoDeTeste(ServiceDescriptor.Singleton<IConferenciaDaSenhaDoPdf, ConferenciaDaSenhaEmProcessoSeparado>());
         services.AdicionarServicoDeTeste(ServiceDescriptor.Singleton<IClamd, ClamdQueNadaAcusa>());
-        services.AdicionarServicoDeTeste(ServiceDescriptor.Singleton(TimeProvider.System));
-        services.AdicionarServicoDeTeste(ServiceDescriptor.Singleton<MetricasDoVerificador, MetricasDoVerificador>());
     }
 
     private sealed class ClamdQueNadaAcusa : IClamd

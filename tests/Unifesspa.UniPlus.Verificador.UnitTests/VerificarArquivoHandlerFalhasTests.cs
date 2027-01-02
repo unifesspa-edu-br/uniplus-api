@@ -5,6 +5,8 @@ using System.Security.Cryptography;
 
 using AwesomeAssertions;
 
+using Microsoft.Extensions.Logging;
+
 using Unifesspa.UniPlus.Verificador.Antivirus;
 using Unifesspa.UniPlus.Verificador.Armazenamento;
 using Unifesspa.UniPlus.Verificador.Configuracao;
@@ -99,16 +101,58 @@ public sealed class VerificarArquivoHandlerFalhasTests
         clamd.Verificacoes.Should().Be(0);
     }
 
+    [Theory(DisplayName = "Leitura do PDF que não termina é contada e avisada, e quem decide é o antivírus")]
+    [InlineData(false, VeredictoDaVerificacao.Verificado)]
+    [InlineData(true, VeredictoDaVerificacao.Recusado)]
+    public async Task Verificar_LeituraDoPdfNaoConcluida_DeixaADecisaoComOAntivirus(bool ameaca, VeredictoDaVerificacao esperado)
+    {
+        using CapturaDosErros erros = new();
+        AvisosDoHandler avisos = new();
+        ClamdFalso clamd = new() { Resposta = new ResultadoDoClamd(ameaca, null) };
+        PedidoDeVerificacaoDeArquivo pedido = Cenario.Pedido();
+        SenhaFalsa senha = new() { Resposta = RespostaSobreASenha.NaoConcluida };
+
+        ResultadoDaVerificacaoDeArquivo resultado = await Cenario.Handler(ArmazenamentoComPdfSemSenha(), clamd, erros.Metricas, new(), senha, avisos)
+            .Verificar(pedido, CancellationToken.None);
+
+        resultado.Veredicto.Should().Be(esperado);
+        clamd.Verificacoes.Should().Be(1);
+        erros.Origens.Should().Equal("pdf");
+        avisos.Mensagens.Should().ContainSingle(mensagem => mensagem.Contains("leitura do PDF não terminou", StringComparison.Ordinal))
+            .Which.Should().Contain(pedido.ArquivoId.ToString());
+    }
+
+    [Theory(DisplayName = "A conferência da senha só acontece no arquivo declarado como PDF")]
+    [InlineData(FormatoDoArquivo.Pdf, 1)]
+    [InlineData(FormatoDoArquivo.Png, 0)]
+    public async Task Verificar_ConferenciaDaSenha_SoParaPdf(FormatoDoArquivo formato, int conferencias)
+    {
+        byte[] png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
+        ArmazenamentoFalso armazenamento = new()
+        {
+            Envio = Cenario.EnvioComETag(Cenario.ETag),
+            Conteudo = formato == FormatoDoArquivo.Png ? png : Cenario.Fixture("sem-senha.pdf"),
+        };
+        SenhaFalsa senha = new();
+
+        await Cenario.Handler(armazenamento, new ClamdFalso(), new MetricasDoVerificador(TimeProvider.System), new(), senha)
+            .Verificar(Cenario.Pedido(formato), CancellationToken.None);
+
+        senha.Conferencias.Should().Be(conferencias);
+    }
+
     [Fact(DisplayName = "Formato diferente do declarado é recusado antes da conferência de senha e do antivírus")]
     public async Task Verificar_FormatoDiferenteComSenhaEAmeaca_RecusaPeloFormato()
     {
-        ArmazenamentoFalso armazenamento = new() { Envio = Cenario.EnvioComETag(Cenario.ETag), Conteudo = Cenario.Fixture("senha-de-abertura.pdf") };
+        ArmazenamentoFalso armazenamento = new() { Envio = Cenario.EnvioComETag(Cenario.ETag), Conteudo = [0xFF, 0xD8, 0xFF, 0xE0] };
         ClamdFalso clamd = new() { Resposta = new ResultadoDoClamd(true, "Eicar-Test-Signature") };
+        SenhaFalsa senha = new() { Resposta = RespostaSobreASenha.PedeSenha };
 
-        ResultadoDaVerificacaoDeArquivo resultado = await Cenario.Handler(armazenamento, clamd)
-            .Verificar(Cenario.Pedido(FormatoDoArquivo.Jpeg), CancellationToken.None);
+        ResultadoDaVerificacaoDeArquivo resultado = await Cenario.Handler(armazenamento, clamd, new MetricasDoVerificador(TimeProvider.System), new(), senha)
+            .Verificar(Cenario.Pedido(FormatoDoArquivo.Pdf), CancellationToken.None);
 
         resultado.Motivo.Should().Be(MotivoDaRecusa.FormatoNaoCorresponde);
+        senha.Conferencias.Should().Be(0);
         clamd.Verificacoes.Should().Be(0);
     }
 
@@ -147,6 +191,19 @@ public sealed class VerificarArquivoHandlerFalhasTests
 
         public Task RemoverEnvioAsync(string chave, string etag, CancellationToken cancellationToken) =>
             interno.RemoverEnvioAsync(chave, etag, cancellationToken);
+    }
+
+    private sealed class AvisosDoHandler : ILogger<VerificarArquivoHandler>
+    {
+        public List<string> Mensagens { get; } = [];
+
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => logLevel == LogLevel.Warning;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+            Mensagens.Add(formatter(state, exception));
     }
 
     private sealed class DiretorioDeTeste : IDisposable

@@ -19,6 +19,7 @@ using Unifesspa.UniPlus.Verificador.Armazenamento;
 using Unifesspa.UniPlus.Verificador.Configuracao;
 using Unifesspa.UniPlus.Verificador.Contratos;
 using Unifesspa.UniPlus.Verificador.Observabilidade;
+using Unifesspa.UniPlus.Verificador.Pdf;
 using Unifesspa.UniPlus.Verificador.Verificacao;
 
 /// <summary>
@@ -31,7 +32,7 @@ using Unifesspa.UniPlus.Verificador.Verificacao;
     "Performance",
     "CA1515:Consider making public types internal",
     Justification = "xUnit exige tipo de teste público.")]
-public sealed class PromocaoNoMinioTests : IAsyncLifetime
+public sealed class PromocaoNoMinioTests : IAsyncLifetime, IDisposable
 {
     private const string BucketDosEnvios = "envios";
     private const string BucketDosArquivos = "arquivos";
@@ -40,6 +41,7 @@ public sealed class PromocaoNoMinioTests : IAsyncLifetime
     private readonly MinioContainerFixture _minioDeTeste;
     private readonly string _enviosDosTermos = $"termos-envio-{Guid.NewGuid():N}";
     private readonly string _arquivosDosTermos = $"termos-definitivo-{Guid.NewGuid():N}";
+    private readonly ProcessoDeLeitura _leitura = new();
     private IMinioClient _minio = null!;
     private ArmazenamentoMinio _armazenamento = null!;
 
@@ -65,6 +67,8 @@ public sealed class PromocaoNoMinioTests : IAsyncLifetime
         _minio.Dispose();
         return Task.CompletedTask;
     }
+
+    public void Dispose() => _leitura.Dispose();
 
     [Fact(DisplayName = "Promover com a versão confirmada grava o definitivo com o conteúdo, o tipo e os metadados previstos")]
     public async Task Promover_ComAVersaoConfirmada_GravaODefinitivoComOsMetadadosPrevistos()
@@ -165,7 +169,7 @@ public sealed class PromocaoNoMinioTests : IAsyncLifetime
         {
             Armazenamento = { BucketEnvios = BucketDosEnvios, BucketArquivos = BucketDosArquivos,
                 BucketEnviosDosTermos = _enviosDosTermos, BucketArquivosDosTermos = _arquivosDosTermos },
-        })), new ClamdQueAprova(), metricas, Options.Create(new VerificadorOptions()), NullLogger<VerificarArquivoHandler>.Instance);
+        })), new ConferenciaDaSenhaEmProcessoSeparado(_leitura), new ClamdQueAprova(), metricas, Options.Create(new VerificadorOptions()), NullLogger<VerificarArquivoHandler>.Instance);
 
     private static string ChaveNova(string prefixo) => $"{prefixo}/{Guid.NewGuid():N}";
 

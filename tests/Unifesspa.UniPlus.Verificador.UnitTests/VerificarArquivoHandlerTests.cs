@@ -7,6 +7,9 @@ using NSubstitute;
 using Unifesspa.UniPlus.Verificador.Antivirus;
 using Unifesspa.UniPlus.Verificador.Armazenamento;
 using Unifesspa.UniPlus.Verificador.Contratos;
+using Unifesspa.UniPlus.Verificador.Observabilidade;
+using Unifesspa.UniPlus.Verificador.Pdf;
+using Unifesspa.UniPlus.Verificador.Verificacao;
 
 using Wolverine;
 
@@ -24,6 +27,21 @@ public sealed class VerificarArquivoHandlerTests
         resultado.Motivo.Should().Be(MotivoDaRecusa.PdfComSenha);
         clamd.Verificacoes.Should().Be(0);
         armazenamento.Promocoes.Should().Be(0);
+    }
+
+    [Theory(DisplayName = "O processo de leitura confere a senha do arquivo temporário que o serviço mantém aberto")]
+    [InlineData("senha-de-abertura.pdf", MotivoDaRecusa.PdfComSenha)]
+    [InlineData("sem-senha.pdf", MotivoDaRecusa.NaoSeAplica)]
+    public async Task Verificar_ComOProcessoDeLeitura_ConfereOArquivoTemporario(string fixture, MotivoDaRecusa esperado)
+    {
+        ArmazenamentoFalso armazenamento = new() { Envio = Cenario.EnvioComETag(Cenario.ETag), Conteudo = Cenario.Fixture(fixture) };
+        using ProcessoDeLeitura leitura = new();
+        using MetricasDoVerificador metricas = new(TimeProvider.System);
+        VerificarArquivoHandler handler = Cenario.Handler(armazenamento, new ClamdFalso(), metricas, new(), new ConferenciaDaSenhaEmProcessoSeparado(leitura));
+
+        ResultadoDaVerificacaoDeArquivo resultado = await handler.Verificar(Cenario.Pedido(), CancellationToken.None);
+
+        resultado.Motivo.Should().Be(esperado);
     }
 
     [Theory(DisplayName = "PDF sem senha ou só de proprietário é verificado e promovido")]

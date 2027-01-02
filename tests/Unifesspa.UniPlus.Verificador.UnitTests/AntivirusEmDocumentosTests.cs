@@ -38,7 +38,7 @@ public sealed class AntivirusEmDocumentosTests
     }
 
     private static VerificarArquivoHandler CriarHandler(ArmazenamentoFalso armazenamento, IClamd antivirus) =>
-        new(new UmArmazenamentoParaTodos(armazenamento), antivirus, new MetricasDoVerificador(Substitute.For<TimeProvider>()),
+        new(new UmArmazenamentoParaTodos(armazenamento), new SenhaFalsa(), antivirus, new MetricasDoVerificador(Substitute.For<TimeProvider>()),
             Options.Create(new VerificadorOptions()), NullLogger<VerificarArquivoHandler>.Instance);
 
     private sealed class AntivirusDeTeste : IClamd
