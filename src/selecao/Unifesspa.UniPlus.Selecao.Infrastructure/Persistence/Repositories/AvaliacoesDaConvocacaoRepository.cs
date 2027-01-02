@@ -204,6 +204,18 @@ internal sealed class AvaliacoesDaConvocacaoRepository(UniPlusDbContext contexto
             .OrderByDescending(static conclusao => conclusao.Numero)
             .FirstOrDefaultAsync(cancellationToken);
 
+    public Task<ReaberturaDaPreAnalise?> ObterReaberturaDaUltimaConclusaoAsync(Guid avaliacaoId, CancellationToken cancellationToken)
+    {
+        IQueryable<ReaberturaDaPreAnalise> reaberturas = contexto.ReaberturasDaPreAnalise.AsNoTracking();
+        return contexto.ConclusoesDaPreAnalise
+            .Where(conclusao => conclusao.AvaliacaoId == avaliacaoId)
+            .OrderByDescending(static conclusao => conclusao.Numero)
+            .Take(1)
+            .Join(reaberturas, static conclusao => conclusao.Id, static reabertura => reabertura.ConclusaoId,
+                static (_, reabertura) => reabertura)
+            .SingleOrDefaultAsync(cancellationToken);
+    }
+
     public void AdicionarReabertura(ReaberturaDaPreAnalise reabertura)
     {
         ArgumentNullException.ThrowIfNull(reabertura);

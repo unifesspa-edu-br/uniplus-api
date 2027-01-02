@@ -3,7 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.API.Controllers;
 using Microsoft.AspNetCore.Mvc;
 
 /// <summary>Os identificadores que endereçam um cadastro numa banca.</summary>
-public sealed class RotaDoCadastroDaBanca
+public class RotaDoCadastroDaBanca
 {
     [FromRoute(Name = "processoSeletivoId")]
     public Guid ProcessoSeletivoId { get; set; }

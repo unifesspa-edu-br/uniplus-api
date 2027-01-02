@@ -135,6 +135,12 @@ internal static class DisputaPelaRotaDeTeste
         FaseCronograma fase = await banco.Set<FaseCronograma>().Include(item => item.Produtos)
             .SingleAsync(item => item.ProcessoSeletivoId == processoId);
         IdentidadeDoItemDoEdital item = IdentidadeDoItemDoEdital.DaFase(fase, fase.Produtos.First(static produto => produto.Papel is not null));
+        await IncluirResultadoSemChamadaAsync(banco, processoId, item);
+    }
+
+    /// <summary>O resultado do item informado, publicado sem chamada.</summary>
+    internal static async Task IncluirResultadoSemChamadaAsync(UniPlusDbContext banco, Guid processoId, IdentidadeDoItemDoEdital item)
+    {
         Guid documento = IncluirDocumentoDoAto(banco, processoId);
         AtoDoProcesso ato = AtoDoProcesso.Registrar(
             new NovoAtoDoProcesso(Guid.CreateVersion7(), processoId, item.AtoCodigo, "Resultado", Numero: null,

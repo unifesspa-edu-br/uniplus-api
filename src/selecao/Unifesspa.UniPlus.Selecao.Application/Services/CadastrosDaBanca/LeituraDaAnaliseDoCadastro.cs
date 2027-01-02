@@ -73,8 +73,8 @@ internal sealed record CadastroAbertoParaLer(
 
 /// <summary>
 /// Lê o parecer que vale sobre o cadastro ou, quando nenhum vale, a última devolução, com os textos decifrados. Do parecer devolvido só
-/// saem as marcações, e só para quem está com o cadastro; da pré-análise concluída, as marcações dela. Quem pode abrir o cadastro já foi
-/// conferido.
+/// saem as marcações, e só para quem está com o cadastro; da pré-análise concluída, as marcações dela; da pré-análise devolvida, a
+/// justificativa, só para quem está com ela. Quem pode abrir o cadastro já foi conferido.
 /// </summary>
 public sealed class LeituraDaAnaliseDoCadastro(IAvaliacoesDaConvocacaoRepository avaliacoes, ICifradorDoParecer cifrador,
     IDesignacoesDeQuemAvaliaRepository designacoes, ItensDeConferenciaDoCadastro itens)
@@ -111,7 +111,8 @@ public sealed class LeituraDaAnaliseDoCadastro(IAvaliacoesDaConvocacaoRepository
             .ObterUltimaDevolucaoAsync(aberto.Avaliacao.Id, cancellationToken).ConfigureAwait(false);
         if (devolucao is null)
         {
-            return Result<AnaliseLida>.Success(new(Parecer: null, UltimaDevolucao: null, MarcacoesDaAtribuicaoAtual: []));
+            return Result<AnaliseLida>.Success(new(Parecer: null,
+                await DaPreAnaliseDevolvidaAsync(aberto, cancellationToken).ConfigureAwait(false), MarcacoesDaAtribuicaoAtual: []));
         }
 
         Result<IReadOnlyList<MarcacaoDoParecerDto>> marcacoes = await LerMarcacoesDoDevolvidoAsync(aberto, cancellationToken)
@@ -120,6 +121,21 @@ public sealed class LeituraDaAnaliseDoCadastro(IAvaliacoesDaConvocacaoRepository
             ? Result<AnaliseLida>.Failure(marcacoes.Error!)
             : Result<AnaliseLida>.Success(new(Parecer: null,
                 await AbrirAsync(aberto.Leitor, devolucao, cancellationToken).ConfigureAwait(false), marcacoes.Value!));
+    }
+
+    // Só quem vai refazer a pré-análise lê o motivo da devolução, e só até concluir de novo.
+    private async Task<UltimaDevolucaoDto?> DaPreAnaliseDevolvidaAsync(CadastroAbertoParaLer aberto, CancellationToken cancellationToken)
+    {
+        if (aberto.Conteudo.PreAnalise is null || !aberto.Leitor.EstaCom(aberto.Avaliacao)
+            || await avaliacoes.ObterReaberturaDaUltimaConclusaoAsync(aberto.Avaliacao.Id, cancellationToken).ConfigureAwait(false)
+                is not { Justificativa: { } cifrada } devolucao)
+        {
+            return null;
+        }
+
+        ConteudoDaDevolucao claro = await cifrador
+            .DecifrarDevolucaoAsync(devolucao.Id, cifrada, cancellationToken).ConfigureAwait(false);
+        return new(devolucao.ReabertaEm, claro.Justificativa.ParaTexto());
     }
 
     private async Task<Result<IReadOnlyList<MarcacaoDoParecerDto>>> LerMarcacoesDoDevolvidoAsync(

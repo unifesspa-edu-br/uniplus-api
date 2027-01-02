@@ -97,6 +97,12 @@ public interface IAvaliacoesDaConvocacaoRepository
     void AdicionarReabertura(ReaberturaDaPreAnalise reabertura);
 
     /// <summary>
+    /// A reabertura da última conclusão da pré-análise, sem a carregar para alterar, numa só consulta; nula quando a pré-análise nunca
+    /// foi concluída ou a última conclusão continua valendo. Só a devolução pela banca traz justificativa.
+    /// </summary>
+    Task<ReaberturaDaPreAnalise?> ObterReaberturaDaUltimaConclusaoAsync(Guid avaliacaoId, CancellationToken cancellationToken);
+
+    /// <summary>
     /// As bancas em que o cadastro de uma convocação está em análise: alguém o recebeu e ainda não o concluiu. Cadastro livre, só
     /// reservado ou concluído fica de fora.
     /// </summary>

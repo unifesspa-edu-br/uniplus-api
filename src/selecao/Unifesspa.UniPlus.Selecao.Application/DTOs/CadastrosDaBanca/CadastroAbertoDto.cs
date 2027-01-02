@@ -71,7 +71,10 @@ public sealed record CadastroAbertoDto(
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ParecerVigenteDto? ParecerVigente { get; init; }
 
-    /// <summary>A última devolução do cadastro para nova análise; ausente quando há parecer vigente e quando ele nunca foi devolvido.</summary>
+    /// <summary>
+    /// A devolução ainda sem resposta: na análise, a última, ausente quando há parecer vigente; na pré-análise, só para quem está com o
+    /// cadastro, até a nova conclusão. Ausente quando não há.
+    /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public UltimaDevolucaoDto? UltimaDevolucao { get; init; }
 
