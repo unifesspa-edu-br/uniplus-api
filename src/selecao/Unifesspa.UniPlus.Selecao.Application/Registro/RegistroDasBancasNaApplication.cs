@@ -230,6 +230,9 @@ internal static class RegistroDasBancasNaApplication
         services.AddScoped<CadastrosPendentesDaPreAnalise>();
         services.AddScoped<PreAnalisesSemConclusao>();
         services.AddScoped<QuemAvisarDaPreAnalise>();
+        services.AddScoped<AvisosDaPreAnaliseDaBanca>();
+        services.AddScoped<AvisoDePreAnaliseSemConclusao>();
+        services.AddOptions<AvisoDePreAnaliseSemConclusaoOptions>();
     }
 
     private static void AddLeiturasDaPreAnalise(IServiceCollection services)
