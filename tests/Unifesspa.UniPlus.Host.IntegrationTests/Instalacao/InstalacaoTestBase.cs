@@ -70,9 +70,11 @@ public abstract partial class InstalacaoTestBase
         return await AceitesNoHostDeTeste.PrepararAsync(Cliente(Isabella, papel: false));
     }
 
-    private protected HttpClient Cliente(Persona persona, bool papel = true, string? email = null, string emailVerificado = "true")
+    private protected HttpClient Cliente(Persona persona, bool papel = true, string? email = null, string emailVerificado = "true") =>
+        Autenticar(Fixture.Factory.CreateClient(), persona, papel, email, emailVerificado);
+
+    private protected static HttpClient Autenticar(HttpClient client, Persona persona, bool papel, string? email, string emailVerificado)
     {
-        HttpClient client = Fixture.Factory.CreateClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
             TestAuthHandler.AuthorizationScheme, TestAuthHandler.TokenValue);
         client.DefaultRequestHeaders.Add(TestAuthHandler.UserIdHeader, persona.ContaId.ToString());

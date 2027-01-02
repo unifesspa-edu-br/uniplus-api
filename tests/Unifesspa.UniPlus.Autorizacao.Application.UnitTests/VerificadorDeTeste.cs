@@ -45,6 +45,7 @@ internal sealed class VerificadorDeTeste(string contaId, string[] permitidas) : 
     public Task RegistrarDesfechoAsync(
         IReadOnlyCollection<DecisaoDeAcesso> decisoes, IntencaoDoRegistro intencao, CancellationToken cancellationToken = default)
     {
+        FalharSeORegistroEstiverIndisponivel();
         Gravados.Add(PoliticaDeRegistroDeAcesso.Desfecho(decisoes, intencao));
         return Task.CompletedTask;
     }
@@ -62,13 +63,17 @@ internal sealed class VerificadorDeTeste(string contaId, string[] permitidas) : 
     public Task RegistrarParaCadaAsync(
         DecisaoPermitida permitida, string resourceTipo, IReadOnlyCollection<Guid> resourceIds, bool resourceEhInscricao = false, CancellationToken cancellationToken = default)
     {
+        FalharSeORegistroEstiverIndisponivel();
+        Gravados.Add(PoliticaDeRegistroDeAcesso.PorResource(permitida, resourceTipo, resourceIds, resourceEhInscricao));
+        return Task.CompletedTask;
+    }
+
+    private void FalharSeORegistroEstiverIndisponivel()
+    {
         if (FalhaAoRegistrar is { } falha)
         {
             throw falha;
         }
-
-        Gravados.Add(PoliticaDeRegistroDeAcesso.PorResource(permitida, resourceTipo, resourceIds, resourceEhInscricao));
-        return Task.CompletedTask;
     }
 
     private static ResourceContext DaOperacao(PermissionRequirement requisito) =>

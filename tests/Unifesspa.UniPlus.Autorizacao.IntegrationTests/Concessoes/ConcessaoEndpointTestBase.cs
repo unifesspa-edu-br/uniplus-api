@@ -7,6 +7,7 @@ using System.Text.Json;
 
 using AwesomeAssertions;
 
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -16,6 +17,7 @@ using Unifesspa.UniPlus.Autorizacao.Domain.Enums;
 using Unifesspa.UniPlus.Autorizacao.Domain.Interfaces;
 using Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Autorizacao.IntegrationTests.Infrastructure;
+using Unifesspa.UniPlus.Host;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
@@ -162,9 +164,11 @@ public abstract class ConcessaoEndpointTestBase
         return Cliente(pessoa);
     }
 
-    private protected HttpClient Cliente(Identidade pessoa)
+    private protected HttpClient Cliente(Identidade pessoa) => ClienteEm(Fixture.Factory, pessoa);
+
+    private protected static HttpClient ClienteEm(WebApplicationFactory<HostAssemblyMarker> host, Identidade pessoa)
     {
-        HttpClient client = Fixture.Factory.CreateClient();
+        HttpClient client = host.CreateClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
             TestAuthHandler.AuthorizationScheme, TestAuthHandler.TokenValue);
         client.DefaultRequestHeaders.Add(TestAuthHandler.UserIdHeader, pessoa.ContaId);

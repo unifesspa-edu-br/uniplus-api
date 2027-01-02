@@ -8,6 +8,7 @@ using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Autorizacao.Apoio;
 using Unifesspa.UniPlus.Autorizacao.Application.DTOs;
 using Unifesspa.UniPlus.Autorizacao.Application.Queries.Concessoes;
+using Unifesspa.UniPlus.Autorizacao.Domain.Errors;
 using Unifesspa.UniPlus.Autorizacao.Domain.Interfaces;
 using Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Pagination;
@@ -68,12 +69,23 @@ public sealed class LeituraDaConcessaoTests
     }
 
     [Fact]
-    public async Task Obter_LeituraNegada_NaoExpoeNemRegistra()
+    public async Task Obter_LeituraNegada_NaoExpoeERegistraAsDuasRecusasDaConcessao()
     {
         VerificadorDeTeste verificador = new("pessoa.teste", []);
         Result<ConcessaoDto> resultado = await ObterConcessaoQueryHandler.Handle(new(_item.Id), _repository, verificador, _relogio, CancellationToken.None);
-        resultado.IsFailure.Should().BeTrue();
-        verificador.Gravados.Should().BeEmpty();
+
+        resultado.Error!.Code.Should().Be(ConcessaoErrorCodes.NaoEncontrada);
+        Recusas(verificador).Should().Equal((Administrar, false, _item.Id), (Consultar, false, _item.Id));
+    }
+
+    [Fact]
+    public async Task Obter_InexistenteSemPermissao_RegistraAsDuasRecusasSemId()
+    {
+        VerificadorDeTeste verificador = new("pessoa.teste", []);
+        Result<ConcessaoDto> resultado = await ObterConcessaoQueryHandler.Handle(new(Guid.NewGuid()), _repository, verificador, _relogio, CancellationToken.None);
+
+        resultado.Error!.Code.Should().Be(ConcessaoErrorCodes.NaoEncontrada);
+        Recusas(verificador).Should().Equal((Administrar, false, null), (Consultar, false, null));
     }
 
     [Fact]
@@ -85,17 +97,45 @@ public sealed class LeituraDaConcessaoTests
         verificador.Gravados.Should().BeEmpty();
     }
 
-    [Fact]
-    public async Task Listar_LeituraNegada_NaoExpõeItensNemCursores()
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public async Task Listar_LeituraNegada_NaoLeOBancoERegistraAsDuasRecusas(int itensNoBanco)
     {
         VerificadorDeTeste verificador = new("pessoa.teste", []);
         ListarConcessoesQuery query = new(null, null, null, null, null, null, null, 20, PaginationDirection.Next);
         _repository.ListarPaginadoAsync(default!, default, default, default, default, default)
-            .ReturnsForAnyArgs(([_item], ("anterior", Guid.NewGuid()), ("proximo", Guid.NewGuid())));
+            .ReturnsForAnyArgs(([.. Enumerable.Repeat(_item, itensNoBanco)], ("anterior", Guid.NewGuid()), ("proximo", Guid.NewGuid())));
+
         ListarConcessoesResult resultado = await ListarConcessoesQueryHandler.Handle(query, _repository, verificador, _relogio, CancellationToken.None);
-        resultado.Items.Should().BeEmpty();
-        resultado.Anterior.Should().BeNull();
-        resultado.Proximo.Should().BeNull();
+
+        (resultado.Items.Count, resultado.Anterior, resultado.Proximo).Should().Be((0, ((string, Guid)?)null, ((string, Guid)?)null));
+        _repository.ReceivedCalls().Should().BeEmpty();
+        Recusas(verificador).Should().Equal((Administrar, false, null), (Consultar, false, null));
+    }
+
+    [Fact]
+    public async Task Obter_InexistenteSoComAAlternativa_NaoGravaRecusa()
+    {
+        VerificadorDeTeste verificador = new("pessoa.teste", [Consultar]);
+        Result<ConcessaoDto> resultado = await ObterConcessaoQueryHandler.Handle(new(Guid.NewGuid()), _repository, verificador, _relogio, CancellationToken.None);
+
+        resultado.Error!.Code.Should().Be(ConcessaoErrorCodes.NaoEncontrada);
         verificador.Gravados.Should().BeEmpty();
     }
+
+    [Fact]
+    public async Task Listar_SoComAAlternativa_GravaUmRegistroPermitidoENenhumaRecusa()
+    {
+        VerificadorDeTeste verificador = new("pessoa.teste", [Consultar]);
+        ListarConcessoesQuery query = new(null, null, null, null, null, null, null, 20, PaginationDirection.Next);
+
+        await ListarConcessoesQueryHandler.Handle(query, _repository, verificador, _relogio, CancellationToken.None);
+
+        verificador.Gravados.Should().ContainSingle().Which.Select(static r => (r.Permissao, r.Permitido, r.ResourceId)).Should().Equal(
+            (Consultar, true, _item.Id));
+    }
+
+    private static IEnumerable<(string Permissao, bool Permitido, Guid? ResourceId)> Recusas(VerificadorDeTeste verificador) =>
+        verificador.Gravados.Should().ContainSingle().Subject.Select(static r => (r.Permissao, r.Permitido, r.ResourceId));
 }

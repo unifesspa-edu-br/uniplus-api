@@ -51,7 +51,8 @@ public sealed class RegistroDaLeituraDaConcessaoTests
         ListarConcessoesResult resultado = await ListarConcessoesQueryHandler.Handle(Query, _repository, verificador, _relogio, CancellationToken.None);
 
         resultado.Items.Should().BeEmpty();
-        verificador.Gravados.Should().BeEmpty();
+        verificador.Gravados.Should().ContainSingle().Which.Select(static r => (r.Permissao, r.Permitido, r.ResourceId)).Should().Equal(
+            (Administrar, false, null), (Consultar, false, null));
     }
 
     [Fact]
@@ -62,7 +63,8 @@ public sealed class RegistroDaLeituraDaConcessaoTests
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Value.Should().BeNull();
-        verificador.Gravados.Should().BeEmpty();
+        verificador.Gravados.Should().ContainSingle().Which.Select(static r => (r.Permissao, r.Permitido, r.ResourceId)).Should().Equal(
+            (Administrar, false, _itens[0].Id), (Consultar, false, _itens[0].Id));
     }
 
     [Fact]
@@ -85,6 +87,29 @@ public sealed class RegistroDaLeituraDaConcessaoTests
         Func<Task> acao = async () => await ObterConcessaoQueryHandler.Handle(new(_itens[0].Id), _repository, verificador, _relogio, CancellationToken.None);
         (await acao.Should().ThrowAsync<InvalidOperationException>()).Which.Should().BeSameAs(falha);
         verificador.Gravados.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Listar_FalhaAoGravarARecusa_PropagaExcecao()
+    {
+        InvalidOperationException falha = new("registro indisponível");
+        VerificadorDeTeste verificador = new("pessoa.teste", []) { FalhaAoRegistrar = falha };
+
+        Func<Task> acao = async () => await ListarConcessoesQueryHandler.Handle(Query, _repository, verificador, _relogio, CancellationToken.None);
+
+        (await acao.Should().ThrowAsync<InvalidOperationException>()).Which.Should().BeSameAs(falha);
+        _repository.ReceivedCalls().Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Obter_FalhaAoGravarARecusa_PropagaExcecao()
+    {
+        InvalidOperationException falha = new("registro indisponível");
+        VerificadorDeTeste verificador = new("pessoa.teste", []) { FalhaAoRegistrar = falha };
+
+        Func<Task> acao = async () => await ObterConcessaoQueryHandler.Handle(new(_itens[0].Id), _repository, verificador, _relogio, CancellationToken.None);
+
+        (await acao.Should().ThrowAsync<InvalidOperationException>()).Which.Should().BeSameAs(falha);
     }
 
     private static ConcessaoComPerfil CriarItem() =>
