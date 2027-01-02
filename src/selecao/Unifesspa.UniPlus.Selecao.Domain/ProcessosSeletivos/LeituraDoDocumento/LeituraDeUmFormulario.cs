@@ -28,6 +28,12 @@ internal sealed record FormularioLido(
 {
     /// <summary>O formulário que a leitura recusou ou cortou: o que o cita não ganha causa nova, e as partes dele não são declaradas.</summary>
     internal bool Recusado => Formulario is null;
+
+    /// <summary>
+    /// Se o que o formulário pede pode ser respondido na inscrição. Não pode quando o documento o declara facultativo ou o liga a uma fase
+    /// adotada que não coleta a inscrição; a fase recusada, ausente ou que o documento não tem não permite saber, e vale como possível.
+    /// </summary>
+    internal required bool PodeSerDaInscricao { get; init; }
 }
 
 /// <summary>
@@ -51,6 +57,13 @@ internal static class LeituraDeUmFormulario
         GrupoLido[] grupos = [.. formulario.Grupos.Select(grupo => LeituraDosGruposColetados.Ler(grupo, contexto.Cadastros, adotado, depois.Repeticoes, PartesRecusadasDaColeta.DoGrupo(caminho, grupo.PosicaoNoDocumento)))];
         TermoLido[] termos = [.. formulario.Termos.Select(termo => LeituraDosTermosExigidos.Ler(termo, contexto.Cadastros, adotado, depois.Repeticoes.Da(PartesRecusadasDaColeta.DoTermo(caminho, termo.PosicaoNoDocumento))))];
 
-        return (new(adotado, formulario.PosicaoNoDocumento, formulario.Codigo, dados.RecusasComAsPaginas(paginas), itens, grupos, termos, paginas), depois);
+        return (new(adotado, formulario.PosicaoNoDocumento, formulario.Codigo, dados.RecusasComAsPaginas(paginas), itens, grupos, termos, paginas)
+        { PodeSerDaInscricao = PodeSerDaInscricao(formulario, contexto.Fases) }, depois);
+    }
+
+    private static bool PodeSerDaInscricao(FormularioNoDocumento formulario, FasesLidas fases)
+    {
+        Guid? fase = formulario.FaseChave is { } chave ? ParteCitadaNoDocumento.De(chave, fases).Id : null;
+        return formulario.Obrigatorio != false && !fases.Fases.Any(adotada => adotada.Id == fase && !adotada.ColetaInscricao);
     }
 }

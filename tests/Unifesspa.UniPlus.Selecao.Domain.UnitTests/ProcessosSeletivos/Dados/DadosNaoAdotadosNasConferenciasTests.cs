@@ -5,6 +5,7 @@ using AwesomeAssertions;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
@@ -30,6 +31,8 @@ using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Leitu
 public sealed class DadosNaoAdotadosNasConferenciasTests
 {
     private const string Grupo = "FAMILIA";
+    private const string FaseDeInscricao = "inscricao";
+    private const string FaseRecusada = "recusada";
 
     private readonly FaseCronograma _inscricao = FaseDeTeste.Criar(1, "INSCRICAO", coletaInscricao: true);
     private readonly FaseCronograma _resultado = FaseDeTeste.Criar(2, "RESULTADO");
@@ -63,6 +66,44 @@ public sealed class DadosNaoAdotadosNasConferenciasTests
 
         new[] { Renda, Escolaridade, RendaDoMembro, BaixaRenda }.Select(dado => (lida.Origem.DadoEnviadoSemAdocao(dado), lida.Origem.GrupoDoDadoEnviadoSemAdocao(dado)))
             .Should().Equal((false, null), (true, null), (true, Grupo), (true, null));
+    }
+
+    [Theory(DisplayName = "O dado não adotado só deixa de contar para a inscrição quando o formulário é facultativo ou de fase adotada que não a coleta")]
+    [InlineData(FaseDeInscricao, true, true)]
+    [InlineData(FaseDeInscricao, null, true)]
+    [InlineData(FaseDeInscricao, false, false)]
+    [InlineData(FaseDeResultado, true, false)]
+    [InlineData(FaseRecusada, true, true)]
+    [InlineData(FaseRecusada, false, false)]
+    [InlineData("ausente", true, true)]
+    [InlineData(null, true, true)]
+    public void Leitura_MarcaODadoQuePodeSerDaInscricao(string? fase, bool? obrigatorio, bool podeSer)
+    {
+        FaseNoDocumento[] fases = [.. Fases(), DocumentoLidoDeTeste.Fase(2, FaseRecusada, "TIPO_FORA_DO_CATALOGO")];
+        ItemNoDocumento comErroProprio = Item(0, Renda, 1) with { Rotulo = null };
+        FormularioNoDocumento formulario = (DoFormulario(0, fase: fase) with { Obrigatorio = obrigatorio })
+            .ComItens(comErroProprio).ComGrupos(Grupo(0, Grupo, 2, Item(0, RendaDoMembro, 1)) with { Minimo = "3", Maximo = "2" });
+
+        ColetaLida lida = ColetaLida.Ler(
+            new DeclaracoesDoDocumento(DocumentoLidoDeTeste.Identificacao(), fases) { Formularios = [formulario] }, CadastrosDaColeta(),
+            LeituraDasFases.Ler(fases, CadastrosComInscricao()));
+
+        lida.Origem.ItemOuCalculoEnviadoSemAdocao(Renda).Should().BeTrue();
+        lida.Origem.ItemOuCalculoDaInscricaoEnviadoSemAdocao(Renda).Should().Be(podeSer);
+        lida.Origem.GrupoDoDadoEnviadoSemAdocao(RendaDoMembro).Should().Be(Grupo);
+        lida.Origem.GrupoDoDadoDaInscricaoEnviadoSemAdocao(RendaDoMembro).Should().Be(podeSer ? Grupo : null);
+    }
+
+    private static CadastrosCitadosNoDocumento CadastrosComInscricao()
+    {
+        CadastrosCitadosNoDocumento cadastros = DocumentoLidoDeTeste.Cadastros();
+        OrigemDoTipoDeFase inscricao = OrigensDoTipoDeFaseDeTeste.Da(Guid.CreateVersion7(), "INSCRICAO", OrigemDataFase.NaExecucao,
+            agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: true, coletaSolicitacaoIsencao: false);
+        return new(cadastros.LidoEm)
+        {
+            Unidades = cadastros.Unidades,
+            TiposFase = new Dictionary<string, OrigemDoTipoDeFase>(cadastros.TiposFase) { ["INSCRICAO"] = inscricao },
+        };
     }
 
     [Theory(DisplayName = "O campo do grupo recusado em formulário adotado pode ser comprovado por documento, mas não citado por cálculo")]
@@ -114,7 +155,7 @@ public sealed class DadosNaoAdotadosNasConferenciasTests
     [InlineData(Renda, false, DocumentoExigidoErrorCodes.DadoNaoColetadoPeloProcesso)]
     public void NaExigencia_DadoOuDependenciaNaoAdotada_RecusaSoOQueNinguemEnviou(string dado, bool enviada, string? codigo)
     {
-        ConhecimentoDosDados conhecimento = Conhecimento(enviada ? new(Renda, null) : null);
+        ConhecimentoDosDados conhecimento = Conhecimento(enviada ? new(Renda, null, true) : null);
 
         ConhecimentoNaExigencia conhecido = conhecimento.NaExigencia(dado, new PontoDeUso(_inscricao, null));
         string? recusa = conhecido.Recusa?.Code;
@@ -131,12 +172,11 @@ public sealed class DadosNaoAdotadosNasConferenciasTests
     [InlineData(BaixaRenda, false)]
     public void FaseDoCatalogoForaDoCronograma_DadoNaoLido_RecusaSoSemFaseRecusada(string dado, bool faseRecusada)
     {
-        ConhecimentoDosDados conhecimento = Conhecimento(new(Renda, null));
+        ConhecimentoDosDados conhecimento = Conhecimento(new(Renda, null, true));
         conhecimento = conhecimento with { Catalogo = conhecimento.Catalogo with { FaseDoCatalogoPorDado = new Dictionary<string, string> { [dado] = "HABILITACAO" } } };
         if (faseRecusada)
         {
-            ParteRecusada fase = new("fases", "habilitacao", 2, new FieldError("/cronograma/fases/2/tipoFaseCodigo", new DomainError("teste", "recusa")));
-            conhecimento = conhecimento with { Origem = OrigemNoDocumento.Reunir([conhecimento.Origem, new OrigemNoDocumento(new Dictionary<string, IReadOnlyList<int>>(), [fase])]) };
+            conhecimento = ComFaseRecusada(conhecimento);
         }
 
         PontoDeUso ponto = new(_inscricao, null);
@@ -147,10 +187,32 @@ public sealed class DadosNaoAdotadosNasConferenciasTests
         conhecimento.NoPonto(dado, ponto).Should().Be(faseRecusada ? ConhecimentoDoDadoNoPonto.Conhecido : ConhecimentoDoDadoNoPonto.FaseDoCatalogoForaDoCronograma);
     }
 
+    [Theory(DisplayName = "O dado lido que o catálogo situa em fase fora do cronograma continua recusado, mesmo com uma fase recusada")]
+    [InlineData(Renda, true)]
+    [InlineData(Renda, false)]
+    [InlineData(BaixaRenda, true)]
+    [InlineData(BaixaRenda, false)]
+    public void FaseDoCatalogoForaDoCronograma_DadoLido_ContinuaRecusado(string dado, bool faseRecusada)
+    {
+        ConhecimentoDosDados conhecimento = Conhecimento(null, ColetaDeTeste.Coleta(ColetaDeTeste.Obrigatorio("INSCRICAO", _inscricao), Renda));
+        conhecimento = conhecimento with { Catalogo = conhecimento.Catalogo with { FaseDoCatalogoPorDado = new Dictionary<string, string> { [dado] = "HABILITACAO" } } };
+        conhecimento = faseRecusada ? ComFaseRecusada(conhecimento) : conhecimento;
+        PontoDeUso ponto = new(_inscricao, null);
+
+        conhecimento.NaExigencia(dado, ponto).RecusaDaFase!.Code.Should().Be(ProcessoSeletivoErrorCodes.FaseDoDadoForaDoCronograma);
+        conhecimento.NaExigencia(dado, ponto).Conhecido.Should().BeFalse();
+    }
+
+    private static ConhecimentoDosDados ComFaseRecusada(ConhecimentoDosDados conhecimento)
+    {
+        ParteRecusada fase = new("fases", "habilitacao", 2, new FieldError("/cronograma/fases/2/tipoFaseCodigo", new DomainError("teste", "recusa")));
+        return conhecimento with { Origem = OrigemNoDocumento.Reunir([conhecimento.Origem, new OrigemNoDocumento(new Dictionary<string, IReadOnlyList<int>>(), [fase])]) };
+    }
+
     [Fact(DisplayName = "O dado que um formulário aceito de fase posterior também pede continua recusado e não deixa o painel sem conferência")]
     public void NaExigencia_DadoTambemEmFormularioAceitoDeFasePosterior_ContinuaRecusado()
     {
-        ConhecimentoDosDados conhecimento = Conhecimento(new(Renda, Grupo), ColetaDeTeste.Coleta(ColetaDeTeste.Obrigatorio("POSTERIOR", _resultado), Renda));
+        ConhecimentoDosDados conhecimento = Conhecimento(new(Renda, Grupo, true), ColetaDeTeste.Coleta(ColetaDeTeste.Obrigatorio("POSTERIOR", _resultado), Renda));
 
         conhecimento.RecusaDaFaseNaExigencia(Renda, new PontoDeUso(_inscricao, null))!.Code.Should().Be(ProcessoSeletivoErrorCodes.DadoConhecidoEmFasePosterior);
         conhecimento.NaExigencia(Renda, new PontoDeUso(_inscricao, null)).Recusa!.Code.Should().Be(DocumentoExigidoErrorCodes.DadoDeFormularioNaoAlcancado);
@@ -166,7 +228,7 @@ public sealed class DadosNaoAdotadosNasConferenciasTests
     {
         ColetaDoFormulario quemCita = (ColetaDeTeste.Coleta(ColetaDeTeste.Obrigatorio("COMPLEMENTO", _inscricao)) with
         { Itens = [new ItemDoGrafo(Escolaridade, 1, null, [Renda])] }).ComAsRegrasDoGrafo();
-        ConhecimentoDosDados conhecimento = Conhecimento(enviado ? new(Renda, grupo) : null, quemCita);
+        ConhecimentoDosDados conhecimento = Conhecimento(enviado ? new(Renda, grupo, true) : null, quemCita);
 
         ConferenciaDasRegrasDosFormularios.Conferir(conhecimento).Select(static recusa => recusa.Error.Code).Should().Equal(codigo is null ? [] : [codigo]);
         ConferenciaDasRegrasDosFormularios.AlgumaCitaDadoNaoLido(conhecimento).Should().Be(enviado);

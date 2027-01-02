@@ -219,6 +219,12 @@ public sealed record OrigemNoDocumento
     /// <summary>O dado enviado e não adotado que é item de formulário ou cálculo: o campo de grupo tem um valor por ocorrência e não conta.</summary>
     internal bool ItemOuCalculoEnviadoSemAdocao(string codigo) => _enviadasSemAdocao.Dados.GetValueOrDefault(codigo) is { Grupo: null };
 
+    /// <summary>O grupo do dado enviado e não adotado, só entre os formulários que podem ser da inscrição.</summary>
+    internal string? GrupoDoDadoDaInscricaoEnviadoSemAdocao(string codigo) => _enviadasSemAdocao.DadosQuePodemSerDaInscricao.GetValueOrDefault(codigo)?.Grupo;
+
+    /// <summary>O dado enviado e não adotado que é cálculo ou item de formulário que pode ser da inscrição.</summary>
+    internal bool ItemOuCalculoDaInscricaoEnviadoSemAdocao(string codigo) => _enviadasSemAdocao.DadosQuePodemSerDaInscricao.GetValueOrDefault(codigo) is { Grupo: null };
+
     /// <summary>A leitura não adotou o formulário deste código, ou recusou um sem código, que pode ser ele.</summary>
     internal bool FormularioPodeTerFicadoDeFora(string codigo) => _enviadasSemAdocao.Formularios.Contains(codigo)
         || PartesRecusadas.Any(static parte => parte.Caminho == PartesRecusadasDaColeta.ListaDosFormularios && string.IsNullOrWhiteSpace(parte.Chave));

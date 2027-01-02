@@ -78,7 +78,7 @@ public sealed class ConferenciaDoDadoDoDesempateTests
     public void Conferir_DadoAlimentadoPorParteNaoAdotada(string binding, string citado, string enviado, string? grupo, bool aceito)
     {
         ProcessoSeletivo processo = ProcessoComCriterios(CriterioSobre(1, citado));
-        OrigemNoDocumento origem = OrigemNoDocumento.DasPartesNaoAdotadas([], [], [new(enviado, grupo)]);
+        OrigemNoDocumento origem = OrigemNoDocumento.DasPartesNaoAdotadas([], [], [new(enviado, grupo, true)]);
 
         Dictionary<string, DadoCandidatoView> catalogo = Catalogo(
             DadoDoCatalogo(OrigemDado.Calculado, binding) with { Codigo = citado }, DadoDoCatalogo(OrigemDado.Declarado, $"CAMPO_FORMULARIO:{enviado}") with { Codigo = enviado });

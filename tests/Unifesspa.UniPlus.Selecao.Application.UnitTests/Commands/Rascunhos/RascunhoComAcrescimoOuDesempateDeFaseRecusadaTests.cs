@@ -4,8 +4,11 @@ using System.Text.Json.Nodes;
 
 using AwesomeAssertions;
 
+using NSubstitute;
+
 using Unifesspa.UniPlus.Configuracao.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Errors;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
@@ -49,6 +52,55 @@ public sealed class RascunhoComAcrescimoOuDesempateDeFaseRecusadaTests
 
         (await RecusasAsync(documento, pedido, DadoForaDosFormularios(pedido))).Should().Equal(
             ("/fada", ProcessoSeletivoErrorCodes.ConformidadeInsuficiente), DaFase(documento), (null, codigo));
+    }
+
+    [Theory(DisplayName = "O dado do acréscimo pedido só na habilitação, em item ou grupo recusado, não está na inscrição e é recusado junto com ele")]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Acrescimo_DadoPedidoSoNaHabilitacao_ContinuaRecusado(bool emGrupo)
+    {
+        JsonObject documento = Documento(UsoDoDado.AcrescimoDecide, Dado, faseRecusada: false, emGrupo);
+        PedirNaHabilitacaoSemRotulo(documento, emGrupo);
+        PublicacaoDoRascunhoDeTeste rascunho = new(emGrupo ? FotoERgReunidosDeTeste.DadoDeMembro() : DadoDoCandidato());
+        RascunhoDeProcessoSeletivo existente = rascunho.Existe(documento);
+        await CadastrarAHabilitacaoAsync(rascunho.Cenario.Rascunho.TiposFase);
+
+        (Result resposta, _) = await rascunho.PublicarAsync(existente);
+
+        resposta.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(
+            ("/fada", ProcessoSeletivoErrorCodes.ConformidadeInsuficiente),
+            (emGrupo ? "/formularios/2/grupos/0/subitens/0/rotulo" : "/formularios/2/itens/0/rotulo", ItemFormularioErrorCodes.RotuloObrigatorio),
+            (null, ProcessoSeletivoErrorCodes.DadoElegibilidadeForaDoProcesso));
+    }
+
+    private static async Task CadastrarAHabilitacaoAsync(ITipoFaseReader tiposDeFase)
+    {
+        IReadOnlyList<TipoFaseView> tipos = await tiposDeFase.ListarVivasPorCodigosAsync([], CancellationToken.None);
+        TipoFaseView habilitacao = tipos[0] with
+        {
+            Id = Guid.CreateVersion7(),
+            Codigo = "HABILITACAO",
+            Nome = "Habilitação",
+            AgrupaEtapas = false,
+            ColetaInscricao = false,
+        };
+        tiposDeFase.ListarVivasPorCodigosAsync(default!, default).ReturnsForAnyArgs([.. tipos, habilitacao]);
+    }
+
+    private static void PedirNaHabilitacaoSemRotulo(JsonObject documento, bool emGrupo)
+    {
+        documento["cronograma"]!["fases"]!.AsArray().Add(new JsonObject
+        {
+            ["chave"] = "habilitacao",
+            ["tipoFaseCodigo"] = "HABILITACAO",
+            ["unidadeResponsavelCodigo"] = "CEPS",
+            ["inicio"] = "2027-03-01T00:00:00-03:00",
+            ["fim"] = "2027-03-10T23:59:59-03:00",
+        });
+        JsonObject formulario = documento["formularios"]!.AsArray()[^1]!.AsObject();
+        formulario["faseChave"] = "habilitacao";
+        JsonNode pedido = emGrupo ? formulario["grupos"]![0]!["subitens"]![0]! : formulario["itens"]![0]!;
+        pedido.AsObject().Remove("rotulo");
     }
 
     [Theory(DisplayName = "O dado do desempate que nenhum formulário pede e o que é campo de grupo continuam recusados junto com a fase")]
