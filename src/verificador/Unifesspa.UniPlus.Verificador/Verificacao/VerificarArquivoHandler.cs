@@ -11,6 +11,7 @@ using Unifesspa.UniPlus.Verificador.Armazenamento;
 using Unifesspa.UniPlus.Verificador.Configuracao;
 using Unifesspa.UniPlus.Verificador.Contratos;
 using Unifesspa.UniPlus.Verificador.Observabilidade;
+using Unifesspa.UniPlus.Verificador.Pdf;
 
 using Wolverine;
 
@@ -215,7 +216,7 @@ public sealed partial class VerificarArquivoHandler
         }
 
         conteudo.Position = 0;
-        return ConferenciaDoArquivo.PdfExigeSenhaParaAbrir(conteudo);
+        return LeituraDaSenhaDoPdf.ExigeSenhaParaAbrir(conteudo);
     }
 
     private async Task<bool> PassouNoAntivirusAsync(PedidoDeVerificacaoDeArquivo pedido, FileStream conteudo, CancellationToken cancellationToken)
