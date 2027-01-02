@@ -10,8 +10,10 @@ using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Edicao;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Edicao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -25,6 +27,8 @@ using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Dados
 public sealed class RegrasDasModalidadesNaInscricaoTests
 {
     private const string ItemDoPainel = "modalidade_regra_cita_dado_nao_coletado";
+    private const string Agregado = "EXISTE_RENDA_NA_FAMILIA";
+    private const string CampoDeMembro = "RENDA_DO_MEMBRO";
 
     private static readonly DadosDeModalidade Catalogo = ComNomes(
         ("PCD", "Pessoa com deficiência"),
@@ -130,6 +134,56 @@ public sealed class RegrasDasModalidadesNaInscricaoTests
         ProcessoSeletivo processo = ProcessoOfertando(Ampla(), AcaoAfirmativa("AC_PCD", ExigeTodos("MODALIDADE_CONVOCACAO")));
 
         Recusas(processo).Should().ContainSingle().Which.Origem.Should().Be("MODALIDADE_CONVOCACAO");
+    }
+
+    private static ConfiguracaoDeclarada OfertandoRegraSobre(string citado, params DadoEnviadoSemAdocao[] naoAdotados) =>
+        ProcessoOfertando(Ampla(), CotaDaLei("LI_EP", ExigeTodos(citado))).Declaracao()
+            .ComOrigem(OrigemNoDocumento.DasPartesNaoAdotadas([], [], naoAdotados));
+
+    private static DadosDeModalidade CatalogoComAgregado() =>
+        new(DadosDeModalidadeDeTeste.DoCatalogo.Codigos, new Dictionary<string, string> { [Agregado] = CampoDeMembro });
+
+    private static bool PainelCumprido(ConfiguracaoDeclarada configuracao)
+    {
+        CadastrosDaConfiguracao cadastros = CadastrosDeTeste.Com(dadosDeModalidade: CatalogoComAgregado());
+        return ChecklistDeConformidade.AvaliarConformidade(configuracao, cadastros).Single(static item => item.Codigo == ItemDoPainel).Ok;
+    }
+
+    [Theory(DisplayName = "O dado que só está em parte não adotada que pode ser da inscrição não é recusado, e o item do painel fica pendente")]
+    [InlineData("PCD", null, "PCD")]
+    [InlineData("IDADE_MEMBRO_FAMILIA", null, "IDADE_MEMBRO_FAMILIA")]
+    [InlineData("OPTOU_PELAS_COTAS_DA_LEI", null, "CONCORRER_EP", "ONDE_CURSOU_EM", "FORMA_CONCLUSAO_EM")]
+    [InlineData(Agregado, "FAMILIA", CampoDeMembro)]
+    public void DadoNaoLido_NaoRecusaEDeixaOPainelPendente(string citado, string? grupo, params string[] enviados)
+    {
+        ConfiguracaoDeclarada configuracao = OfertandoRegraSobre(citado, [.. enviados.Select(enviado => new DadoEnviadoSemAdocao(enviado, grupo, PodeSerDaInscricao: true))]);
+
+        RegrasDasModalidadesNaInscricao.Recusas(configuracao, CatalogoComAgregado()).Should().BeEmpty();
+        PainelCumprido(configuracao).Should().BeFalse();
+    }
+
+    [Theory(DisplayName = "Continuam recusados o dado que ninguém pede, o campo de grupo citado direto e o dado pedido só fora da inscrição")]
+    [InlineData("PCD", "OUTRO_DADO", null, true, "PCD")]
+    [InlineData(CampoDeMembro, CampoDeMembro, "FAMILIA", true, CampoDeMembro)]
+    [InlineData("PCD", "PCD", null, false, "PCD")]
+    [InlineData(Agregado, CampoDeMembro, "FAMILIA", false, CampoDeMembro)]
+    [InlineData(Agregado, CampoDeMembro, null, true, CampoDeMembro)]
+    public void DadoNaoAdotadoQueNaoVale_ContinuaRecusado(string citado, string enviado, string? grupo, bool podeSerDaInscricao, string recusado)
+    {
+        ConfiguracaoDeclarada configuracao = OfertandoRegraSobre(citado, new DadoEnviadoSemAdocao(enviado, grupo, podeSerDaInscricao));
+
+        RegrasDasModalidadesNaInscricao.Recusas(configuracao, CatalogoComAgregado()).Should().ContainSingle().Which.Origem.Should().Be(recusado);
+        PainelCumprido(configuracao).Should().BeFalse();
+    }
+
+    [Fact(DisplayName = "O dado que ninguém pede é recusado mesmo ao lado de um que só está em parte não adotada")]
+    public void DadoNaoLidoEDadoAusente_RecusaSoOAusente()
+    {
+        ConfiguracaoDeclarada configuracao = ProcessoComReservaPcd().Declaracao()
+            .ComOrigem(OrigemNoDocumento.DasPartesNaoAdotadas([], [], [new("PCD", null, PodeSerDaInscricao: true)]));
+
+        RegrasDasModalidadesNaInscricao.Recusas(configuracao, Catalogo).Should().ContainSingle().Which.Origem.Should().Be("CONCORRER_PCD");
+        RegrasDasModalidadesNaInscricao.AlgumaCitaDadoNaoLido(configuracao, Catalogo).Should().BeTrue();
     }
 
     [Fact(DisplayName = "No processo que importa os candidatos, a modalidade vem com o candidato e nenhuma regra é recusada")]
