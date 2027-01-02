@@ -28,10 +28,14 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </remarks>
 internal static class NormalizadorDeIdsDoEnvelope
 {
+    // O limite conta também o tempo em que o processo espera a CPU: em máquina carregada, um
+    // limite curto derruba o teste sem defeito no código.
+    private static readonly TimeSpan LimiteDeTempoDasExpressoes = TimeSpan.FromSeconds(30);
+
     private static readonly Regex GuidPattern = new(
         "(?<![0-9a-fA-F])[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}(?![0-9a-fA-F])",
         RegexOptions.None,
-        TimeSpan.FromSeconds(1));
+        LimiteDeTempoDasExpressoes);
 
     /// <summary>
     /// Guid na forma "N" (32 hex, sem hífens) — como o nó de exigência do bloco
@@ -42,7 +46,7 @@ internal static class NormalizadorDeIdsDoEnvelope
     private static readonly Regex GuidFormaNPattern = new(
         "(?<![0-9a-fA-F])[0-9a-fA-F]{32}(?![0-9a-fA-F])",
         RegexOptions.None,
-        TimeSpan.FromSeconds(1));
+        LimiteDeTempoDasExpressoes);
 
     private static readonly HashSet<Guid> IdsDeConteudo =
     [
