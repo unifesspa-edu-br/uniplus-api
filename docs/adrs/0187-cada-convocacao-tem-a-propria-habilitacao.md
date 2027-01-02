@@ -77,7 +77,7 @@ Na mesma transação da publicação, o Wolverine registra no outbox `ChamadaPub
 
 ### Complemento (2026-12-15) — envio com o cadastro em análise
 
-Quando o formulário declara «Não» em `permiteEnviarComOCadastroEmAnalise` (ADR-0171, Emenda 10), a atribuição ativa do cadastro, a confirmação do envio e o encerramento do prazo decidem sobre o mesmo estado de gravação. A operação lê a opção na versão do edital fixada pela chamada da convocação, e não na versão vigente do processo. O pedido de reenvio vigente libera só os itens pedidos: o da pré-análise, até o fim efetivo do formulário; o da análise com prazo próprio, conforme o seu procedimento. A recepção de arquivo confirmada no prazo pode terminar a verificação depois, e só a substituição aceita produz efeito.
+Quando o formulário declara «Não» em `permiteEnviarComOCadastroEmAnalise` (ADR-0171, Emenda 10), a atribuição ativa do cadastro, a confirmação do envio e o encerramento do prazo decidem sobre o mesmo estado de gravação. A operação lê a opção na versão do edital fixada pela chamada da convocação, e não na versão vigente do processo. Com a opção em «Não», a pré-análise em andamento, reaberta ou devolvida impede o novo envio até a conclusão, sem exceção por proximidade do fim do prazo nem por saída ou substituição do avaliador. Concluída, a pessoa pode alterar e enviar tudo até o fim efetivo do formulário, enquanto nenhum avaliador da análise estiver com o cadastro. O pedido feito na análise libera só os itens pedidos, conforme o seu procedimento. A recepção de arquivo confirmada no prazo pode terminar a verificação depois, e só a substituição aceita produz efeito.
 
 ## Emenda 2 (2026-12-23) — Prorrogação da chamada
 
