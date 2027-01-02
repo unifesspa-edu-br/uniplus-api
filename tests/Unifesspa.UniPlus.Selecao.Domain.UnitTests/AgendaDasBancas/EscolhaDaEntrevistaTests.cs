@@ -137,8 +137,8 @@ public sealed class EscolhaDaEntrevistaTests
 
     [Theory]
     [InlineData(5)]
-    [InlineData(11)]
-    public void Escolher_ComposicaoTerminaDuranteOuNoTermino_Recusa(int minutos)
+    [InlineData(10)]
+    public void Escolher_ComposicaoTerminaDurante_Recusa(int minutos)
     {
         BancaParaEntrevista banca = Banca(fim: Agora.AddMinutes(minutos));
         EscolhaDaEntrevista resultado = Escolher([banca], Periodos(banca, Agora, Agora.AddHours(1)));
@@ -148,7 +148,8 @@ public sealed class EscolhaDaEntrevistaTests
 
     [Theory]
     [InlineData(5, false)]
-    [InlineData(10, false)]
+    [InlineData(9, false)]
+    [InlineData(10, true)]
     [InlineData(11, true)]
     public void CompletaDurante_DesignacaoTerminaNaEntrevista_ConfereTodoOIntervalo(int minutos, bool completa)
     {

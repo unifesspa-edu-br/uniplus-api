@@ -42,6 +42,15 @@ public sealed class BancaCompletaNoHorarioTests
             .Should().Contain(SessaoDaBancaErrorCodes.BancaIncompletaNoHorario);
 
     [Fact]
+    public void Agendar_DesignacaoTerminaComASessao_Aceita() =>
+        Agendar(Composicao(3, true, Termino)).IsSuccess.Should().BeTrue();
+
+    [Fact]
+    public void Agendar_DesignacaoTerminaUmMinutoAntes_Recusa() =>
+        Agendar(Composicao(3, true, Termino.AddMinutes(-1))).Errors.Select(static erro => erro.Error.Code)
+            .Should().Contain(SessaoDaBancaErrorCodes.BancaIncompletaNoHorario);
+
+    [Fact]
     public void Agendar_SucessoraComecaNoFimDaDesignacao_MantemCobertura()
     {
         DateTimeOffset troca = Inicio.AddMinutes(15);
