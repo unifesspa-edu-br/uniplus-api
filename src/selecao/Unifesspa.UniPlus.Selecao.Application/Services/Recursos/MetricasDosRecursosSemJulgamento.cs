@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.Services.Recursos;
 
 using System.Diagnostics.Metrics;
 
+using Unifesspa.UniPlus.Application.Abstractions.Monitoramento;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 
 /// <summary>
@@ -18,16 +19,16 @@ public sealed class MetricasDosRecursosSemJulgamento : IDisposable
 
     private readonly Meter _medidor = new(NomeDoMedidor);
     private readonly TimeProvider _relogio;
+    private readonly InstanteDaUltimaAmostra _instanteDaUltimaAmostra;
     private long _quantidade;
     private long _idadeDoMaisAntigoEmMs;
-    private long _ultimaAmostraEmTicks;
 
     public MetricasDosRecursosSemJulgamento(TimeProvider relogio)
     {
         ArgumentNullException.ThrowIfNull(relogio);
 
         _relogio = relogio;
-        _ultimaAmostraEmTicks = relogio.GetUtcNow().UtcTicks;
+        _instanteDaUltimaAmostra = new InstanteDaUltimaAmostra(relogio);
         CriarGauges();
     }
 
@@ -43,7 +44,7 @@ public sealed class MetricasDosRecursosSemJulgamento : IDisposable
         TimeSpan idade = semJulgamento is [RecursoSemJulgamento maisAntigo, ..] ? agora - maisAntigo.RecebidoEm : TimeSpan.Zero;
         Interlocked.Exchange(ref _quantidade, semJulgamento.Count);
         Interlocked.Exchange(ref _idadeDoMaisAntigoEmMs, (long)idade.TotalMilliseconds);
-        Interlocked.Exchange(ref _ultimaAmostraEmTicks, agora.UtcTicks);
+        _instanteDaUltimaAmostra.Registrar(agora);
     }
 
     public void Dispose() => _medidor.Dispose();
@@ -61,11 +62,8 @@ public sealed class MetricasDosRecursosSemJulgamento : IDisposable
             "Há quanto tempo o recurso sem julgamento mais antigo esperava na última procura; 0 sem nenhum");
         _medidor.CreateObservableGauge(
             "uniplus.selecao.recursos_sem_julgamento.amostra.idade",
-            ObservarIdadeDaAmostra,
+            _instanteDaUltimaAmostra.IdadeEmSegundos,
             UnidadeSegundos,
             "Tempo desde a última procura bem-sucedida");
     }
-
-    private double ObservarIdadeDaAmostra() =>
-        Math.Max(0, (_relogio.GetUtcNow() - new DateTimeOffset(Interlocked.Read(ref _ultimaAmostraEmTicks), TimeSpan.Zero)).TotalSeconds);
 }

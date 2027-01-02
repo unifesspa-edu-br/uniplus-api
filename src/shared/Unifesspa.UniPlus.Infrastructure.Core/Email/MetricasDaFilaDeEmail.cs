@@ -2,6 +2,8 @@ namespace Unifesspa.UniPlus.Infrastructure.Core.Email;
 
 using System.Diagnostics.Metrics;
 
+using Unifesspa.UniPlus.Application.Abstractions.Monitoramento;
+
 /// <summary>O que a amostragem leu da fila durável de e-mail e das mensagens mortas.</summary>
 /// <param name="Prontas">Linhas na tabela da fila de envio.</param>
 /// <param name="IdadeDaMaisAntiga">Há quanto tempo a pronta mais antiga foi inserida; zero com a fila vazia.</param>
@@ -26,21 +28,19 @@ public sealed class MetricasDaFilaDeEmail : IDisposable
     private readonly Counter<long> _falhas;
     private readonly Counter<long> _limpeza;
     private readonly Histogram<double> _atraso;
-    private readonly TimeProvider _relogio;
+    private readonly InstanteDaUltimaAmostra _instanteDaUltimaAmostra;
     private long _ultimoAceiteEmMs;
     private long _ultimaFalhaEmMs;
     private long _prontas;
     private long _idadeDaMaisAntigaEmMs;
     private long _atrasadas;
     private long _mortas;
-    private long _ultimaAmostraEmTicks;
 
     public MetricasDaFilaDeEmail(TimeProvider relogio)
     {
         ArgumentNullException.ThrowIfNull(relogio);
 
-        _relogio = relogio;
-        _ultimaAmostraEmTicks = relogio.GetUtcNow().UtcTicks;
+        _instanteDaUltimaAmostra = new InstanteDaUltimaAmostra(relogio);
         _aceitos = _medidor.CreateCounter<long>("uniplus.email.aceitos", description: "E-mails aceitos pelo servidor de e-mail da universidade");
         _limpeza = _medidor.CreateCounter<long>("uniplus.email.limpeza", description: "Pedidos tratados pela limpeza, por regra");
         _falhas = _medidor.CreateCounter<long>("uniplus.email.falhas", description: "Falhas de envio, por tipo (transitória ou permanente)");
@@ -62,7 +62,7 @@ public sealed class MetricasDaFilaDeEmail : IDisposable
             () => Interlocked.Read(ref _ultimaFalhaEmMs) / MilissegundosPorSegundo,
             UnidadeSegundos,
             "Instante da última falha de envio, em segundos desde a época Unix; 0 se nunca");
-        _medidor.CreateObservableGauge("uniplus.email.amostra.idade", ObservarIdadeDaAmostra, UnidadeSegundos, "Tempo desde a última amostragem da fila bem-sucedida");
+        _medidor.CreateObservableGauge("uniplus.email.amostra.idade", _instanteDaUltimaAmostra.IdadeEmSegundos, UnidadeSegundos, "Tempo desde a última amostragem da fila bem-sucedida");
     }
 
     private void CriarGaugesDaFila()
@@ -123,11 +123,8 @@ public sealed class MetricasDaFilaDeEmail : IDisposable
         Interlocked.Exchange(ref _idadeDaMaisAntigaEmMs, (long)amostra.IdadeDaMaisAntiga.TotalMilliseconds);
         Interlocked.Exchange(ref _atrasadas, amostra.Atrasadas);
         Interlocked.Exchange(ref _mortas, amostra.Mortas);
-        Interlocked.Exchange(ref _ultimaAmostraEmTicks, _relogio.GetUtcNow().UtcTicks);
+        _instanteDaUltimaAmostra.Registrar();
     }
 
     public void Dispose() => _medidor.Dispose();
-
-    private double ObservarIdadeDaAmostra() =>
-        Math.Max(0, (_relogio.GetUtcNow() - new DateTimeOffset(Interlocked.Read(ref _ultimaAmostraEmTicks), TimeSpan.Zero)).TotalSeconds);
 }

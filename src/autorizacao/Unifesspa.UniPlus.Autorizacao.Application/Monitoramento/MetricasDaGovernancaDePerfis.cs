@@ -2,6 +2,8 @@ namespace Unifesspa.UniPlus.Autorizacao.Application.Monitoramento;
 
 using System.Diagnostics.Metrics;
 
+using Unifesspa.UniPlus.Application.Abstractions.Monitoramento;
+
 /// <summary>O que a amostragem leu do estado da governança de perfis.</summary>
 /// <param name="VersoesVencendo">Versões pendentes que expiram nas próximas 48 horas.</param>
 /// <param name="RevisoesAbertas">Revisões das concessões efetivamente abertas.</param>
@@ -20,19 +22,17 @@ public sealed class MetricasDaGovernancaDePerfis : IDisposable
 
     private readonly Meter _medidor = new(NomeDoMedidor);
     private readonly Counter<long> _avisosSemDestinatario;
-    private readonly TimeProvider _relogio;
+    private readonly InstanteDaUltimaAmostra _instanteDaUltimaAmostra;
     private long _versoesVencendo;
     private long _revisoesAbertas;
     private long _reclassificacoesPendentes;
     private long _divergencias;
-    private long _ultimaAmostraEmTicks;
 
     public MetricasDaGovernancaDePerfis(TimeProvider relogio)
     {
         ArgumentNullException.ThrowIfNull(relogio);
 
-        _relogio = relogio;
-        _ultimaAmostraEmTicks = relogio.GetUtcNow().UtcTicks;
+        _instanteDaUltimaAmostra = new InstanteDaUltimaAmostra(relogio);
         _avisosSemDestinatario = _medidor.CreateCounter<long>(
             "uniplus.autorizacao.avisos_sem_destinatario", description: "Avisos da governança que ficaram sem destinatário, por tipo");
         CriarGauges();
@@ -56,7 +56,7 @@ public sealed class MetricasDaGovernancaDePerfis : IDisposable
         Interlocked.Exchange(ref _revisoesAbertas, amostra.RevisoesAbertas);
         Interlocked.Exchange(ref _reclassificacoesPendentes, amostra.ReclassificacoesPendentes);
         Interlocked.Exchange(ref _divergencias, amostra.Divergencias);
-        Interlocked.Exchange(ref _ultimaAmostraEmTicks, _relogio.GetUtcNow().UtcTicks);
+        _instanteDaUltimaAmostra.Registrar();
     }
 
     public void Dispose() => _medidor.Dispose();
@@ -71,9 +71,6 @@ public sealed class MetricasDaGovernancaDePerfis : IDisposable
             "uniplus.autorizacao.reclassificacoes_pendentes", () => Interlocked.Read(ref _reclassificacoesPendentes), description: "Reclassificações sem a liberação de todas as etapas exigidas");
         _medidor.CreateObservableGauge(
             "uniplus.autorizacao.divergencias_da_governanca", () => Interlocked.Read(ref _divergencias), description: "Divergências da conferência do catálogo em vigor");
-        _medidor.CreateObservableGauge("uniplus.autorizacao.amostra.idade", ObservarIdadeDaAmostra, "s", "Tempo desde a última amostragem bem-sucedida");
+        _medidor.CreateObservableGauge("uniplus.autorizacao.amostra.idade", _instanteDaUltimaAmostra.IdadeEmSegundos, "s", "Tempo desde a última amostragem bem-sucedida");
     }
-
-    private double ObservarIdadeDaAmostra() =>
-        Math.Max(0, (_relogio.GetUtcNow() - new DateTimeOffset(Interlocked.Read(ref _ultimaAmostraEmTicks), TimeSpan.Zero)).TotalSeconds);
 }
