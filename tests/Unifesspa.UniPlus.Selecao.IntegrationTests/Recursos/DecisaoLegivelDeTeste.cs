@@ -51,7 +51,8 @@ internal static class DecisaoLegivelDeTeste
         await decidir(banco, julgamento, colunas);
     }
 
-    private static async Task<string> ColunasDaDecisaoAsync(IServiceProvider servicos, Guid motivoId, SentidoDoMotivo sentido)
+    /// <summary>As colunas da decisão, com o resultado e a justificativa cifrados como a banca os grava.</summary>
+    internal static async Task<string> ColunasDaDecisaoAsync(IServiceProvider servicos, Guid motivoId, SentidoDoMotivo sentido)
     {
         await using AsyncServiceScope escopo = servicos.CreateAsyncScope();
         IServiceProvider provedor = escopo.ServiceProvider;

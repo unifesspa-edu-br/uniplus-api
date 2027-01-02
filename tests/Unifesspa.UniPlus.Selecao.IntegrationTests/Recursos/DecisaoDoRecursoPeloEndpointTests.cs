@@ -225,38 +225,10 @@ public sealed class DecisaoDoRecursoPeloEndpointTests(CascadingFixture fixture)
         .Where(static campo => campo.Name is not ("instance" or "traceId"))
         .ToDictionary(static campo => campo.Name, static campo => campo.Value.GetRawText(), StringComparer.Ordinal);
 
-    private static async Task<Dictionary<string, string>> RespostasDasRotasAsync(DocumentosDoRecursoPeloEndpoint documentos, Guid arquivo)
+    private static Task<Dictionary<string, string>> RespostasDasRotasAsync(DocumentosDoRecursoPeloEndpoint documentos, Guid arquivo)
     {
-        // Status e corpo de cada rota. O ETag é cabeçalho e não muda porque a versão do recurso não muda;
-        // a hora da leitura é fixada pelo relógio do cenário, então também não muda.
         CenarioDoRecursoPeloEndpoint cenario = documentos.Cenario;
-        return new(StringComparer.Ordinal)
-        {
-            ["lista"] = await CapturarAsync(cenario.ListarAsync()),
-            ["formulario"] = await CapturarAsync(cenario.ObterFormularioAsync()),
-            ["recurso"] = await CapturarAsync(cenario.ObterAsync()),
-            ["versoes"] = await CapturarAsync(cenario.ListarVersoesAsync()),
-            ["comprovante"] = await CapturarAsync(cenario.ObterComprovanteAsync(1)),
-            ["documento"] = await CapturarAcessoAsync(documentos.AbrirAsync(arquivo)),
-        };
-    }
-
-    private static async Task<string> CapturarAsync(Task<HttpResponseMessage> envio)
-    {
-        using HttpResponseMessage resposta = await envio;
-        string corpo = await resposta.Content.ReadAsStringAsync();
-        resposta.StatusCode.Should().Be(HttpStatusCode.OK, corpo);
-        return $"{(int)resposta.StatusCode}|{corpo}";
-    }
-
-    // A URL pré-assinada muda com o relógio do armazenamento; o caminho do arquivo e a validade não.
-    private static async Task<string> CapturarAcessoAsync(Task<HttpResponseMessage> envio)
-    {
-        using HttpResponseMessage resposta = await envio;
-        string corpo = await resposta.Content.ReadAsStringAsync();
-        resposta.StatusCode.Should().Be(HttpStatusCode.OK, corpo);
-        JsonElement acesso = JsonDocument.Parse(corpo).RootElement.Clone();
-        return $"{(int)resposta.StatusCode}|{new Uri(acesso.GetProperty("url").GetString()!).AbsolutePath}|"
-            + $"{acesso.GetProperty("expiraEm").GetDateTimeOffset():O}";
+        return RespostasDasRotasDoRecursoDeTeste.LerAsync(
+            (rota, tipo) => cenario.PedirAsync(HttpMethod.Get, rota, tipo), cenario.Recursos, cenario.PrazoId, arquivo);
     }
 }

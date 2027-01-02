@@ -101,14 +101,16 @@ internal sealed class ArquivosDoCadastroDeTeste : IAsyncDisposable
     /// A única etapa passa a ser a da análise documental, com o laudo pedido no formulário da habilitação, em um processo que o teste
     /// ainda completa antes de publicar.
     /// </summary>
+    /// <param name="regraDosRecursos">A regra da banca de recurso da fase; sem ela, vale a do processo de teste.</param>
     internal static Task<ArquivosDoCadastroDeTeste> CriarNaAnaliseDocumentalDaHabilitacaoAsync(
-        CascadingFixture fixture, Action<ProcessoSeletivo> completar) => CriarAsync(fixture, TipoDeBanca.AnaliseDocumental, processo =>
+        CascadingFixture fixture, Action<ProcessoSeletivo> completar, RegraDeDeliberacao? regraDosRecursos = null) =>
+        CriarAsync(fixture, TipoDeBanca.AnaliseDocumental, processo =>
         {
             PreAnaliseDeTeste.DeclararSoAAnaliseDocumental(processo);
             DocumentoExigido laudo = ExigirNaEtapa(processo, processo.Etapas.Single(), condicao: null, PapelDoFormularioDeTeste.Habilitacao);
             completar(processo);
             return laudo;
-        });
+        }, regraDosRecursos: regraDosRecursos);
 
     internal static async Task<ArquivosDoCadastroDeTeste> CriarNaAnaliseDocumentalComOutroDocumentoAsync(
         CascadingFixture fixture, Func<ProcessoSeletivo, DocumentoExigido, DocumentoExigido> completar)
@@ -169,7 +171,8 @@ internal sealed class ArquivosDoCadastroDeTeste : IAsyncDisposable
     }
 
     private static async Task<ArquivosDoCadastroDeTeste> CriarAsync(
-        CascadingFixture fixture, TipoDeBanca banca, Func<ProcessoSeletivo, DocumentoExigido> exigir, bool comVotacao = false)
+        CascadingFixture fixture, TipoDeBanca banca, Func<ProcessoSeletivo, DocumentoExigido> exigir, bool comVotacao = false,
+        RegraDeDeliberacao? regraDosRecursos = null)
     {
         DocumentoExigido exigencia = null!;
         Guid ofertaCursoId = Guid.Empty;
@@ -178,7 +181,7 @@ internal sealed class ArquivosDoCadastroDeTeste : IAsyncDisposable
             {
                 exigencia = exigir(processo);
                 ofertaCursoId = processo.DistribuicaoVagas.Single().OfertaCursoOrigemId;
-            }, regraDaVotacao: comVotacao ? BancasDeTeste.Regra() : null);
+            }, regraDaVotacao: comVotacao ? BancasDeTeste.Regra() : null, regrasDaFase: (regraDosRecursos, null));
         CenarioDeCadastrosDaBanca cenario = new(designacoes, await designacoes.BancaDaEtapaAsync(banca));
         return new(new(fixture, new AssuncaoPelaRotaDeTeste(fixture, cenario)), exigencia, ofertaCursoId);
     }

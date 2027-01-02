@@ -81,7 +81,7 @@ internal sealed class CenarioDoRecursoPeloEndpoint : IAsyncDisposable
 
     private string Inscricao => $"/api/selecao/processos-seletivos/{ProcessoId}/inscricao";
 
-    private string Recursos => $"{Inscricao}/recursos";
+    internal string Recursos => $"{Inscricao}/recursos";
 
     /// <summary>
     /// Prepara o cenário; <paramref name="ajustarOEdital"/> muda o edital antes de ele ser gravado.
