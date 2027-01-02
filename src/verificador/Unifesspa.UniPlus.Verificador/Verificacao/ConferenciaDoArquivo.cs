@@ -1,8 +1,5 @@
 namespace Unifesspa.UniPlus.Verificador.Verificacao;
 
-using UglyToad.PdfPig;
-using UglyToad.PdfPig.Exceptions;
-
 using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Verificador.Contratos;
 
@@ -26,24 +23,4 @@ public static class ConferenciaDoArquivo
             FormatoDoArquivo.Docx or FormatoDoArquivo.Xlsx or FormatoDoArquivo.Odt or FormatoDoArquivo.Ods => inicio.StartsWith(AssinaturaZip),
             _ => false,
         };
-
-    /// <summary>
-    /// O PDF exige senha para abrir. A senha vazia é tentada: o PDF protegido só contra edição ou
-    /// impressão abre com ela e segue. O PDF que a PdfPig não consegue ler por outro motivo não é
-    /// recusado aqui; quem decide sobre ele é o antivírus.
-    /// </summary>
-    public static bool PdfExigeSenhaParaAbrir(Stream pdf)
-    {
-        ArgumentNullException.ThrowIfNull(pdf);
-
-        try
-        {
-            using PdfDocument documento = PdfDocument.Open(pdf, new ParsingOptions { Passwords = [string.Empty] });
-            return false;
-        }
-        catch (Exception ex) when (ex is not (OperationCanceledException or OutOfMemoryException))
-        {
-            return ex is PdfDocumentEncryptedException;
-        }
-    }
 }

@@ -115,7 +115,9 @@ internal static class Cenario
 
     public static ObjetoArmazenado EnvioComETag(string etag, long tamanho = 1024) => new(etag, tamanho, null, null);
 
-    public static byte[] Fixture(string nome) => File.ReadAllBytes(Path.Join(AppContext.BaseDirectory, "Fixtures", nome));
+    public static byte[] Fixture(string nome) => File.ReadAllBytes(CaminhoDaFixture(nome));
+
+    public static string CaminhoDaFixture(string nome) => Path.Join(AppContext.BaseDirectory, "Fixtures", nome);
 
     public static VerificarArquivoHandler Handler(IArmazenamentoDeArquivos armazenamento, ClamdFalso clamd) =>
         Handler(armazenamento, clamd, new MetricasDoVerificador(TimeProvider.System), new VerificadorOptions());
