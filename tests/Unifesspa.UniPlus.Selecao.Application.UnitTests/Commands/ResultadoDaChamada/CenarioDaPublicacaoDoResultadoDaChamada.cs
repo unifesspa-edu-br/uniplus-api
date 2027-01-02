@@ -277,7 +277,8 @@ internal sealed class CenarioDaPublicacaoDoResultadoDaChamada
     private void ResponderPelosArquivosDasListas()
     {
         Chamadas.Gravados.ListarDoProcessoAsync(ProcessoId, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
-            .Returns(pedido => [.. ArquivosDasListas.Where(a => pedido.Arg<IReadOnlyCollection<Guid>>().Contains(a.Id))]);
+            .Returns(pedido => [.. ArquivosDasListas.Concat(Chamadas.TextosDosAtos)
+                .Where(a => pedido.Arg<IReadOnlyCollection<Guid>>().Contains(a.Id))]);
         Chamadas.Gravados.ListarAssinadosDosArquivosAsync(ProcessoId, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(pedido => [.. ArquivosDasListas.Where(a => a.ArquivoGeradoId is { } id && pedido.Arg<IReadOnlyCollection<Guid>>().Contains(id))]);
     }

@@ -44,6 +44,7 @@ internal static class RegistroDoResultadoDaChamadaNaApplication
         services.AddScoped<PrazoPrevistoDoRecurso>();
         services.AddScoped<ConferenciaDoResultadoPreliminar>();
         services.AddScoped<ComplementoDaConferenciaDaChamada>();
+        services.AddScoped<PublicacaoNaConferenciaDaChamada>();
         services.AddScoped<PessoasDoResultadoPreliminar>();
     }
 

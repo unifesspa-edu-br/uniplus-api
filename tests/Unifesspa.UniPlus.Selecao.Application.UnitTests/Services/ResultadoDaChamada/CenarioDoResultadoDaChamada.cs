@@ -72,6 +72,7 @@ internal sealed class CenarioDoResultadoDaChamada
         Dados = new(ProcessoId) { Situacao = SituacaoInscricao.Cancelada };
         ResponderPelosEnviosEEncaminhamentos();
         ResponderPeloFusoEPeloTipoDeAto();
+        ResponderPelosTextosDosAtos();
     }
 
     internal Guid ProcessoId { get; } = Guid.CreateVersion7();
@@ -98,7 +99,11 @@ internal sealed class CenarioDoResultadoDaChamada
     internal ITipoAtoPublicadoReader Tipos { get; } = Substitute.For<ITipoAtoPublicadoReader>();
     internal IDocumentosDoResultadoRepository Documentos { get; } = Substitute.For<IDocumentosDoResultadoRepository>();
     internal IDocumentoAPublicarRepository Gravados { get; } = Substitute.For<IDocumentoAPublicarRepository>();
+    /// <summary>Os textos dos atos de resultado que o cenário registra como publicados.</summary>
+    internal List<DocumentoAPublicar> TextosDosAtos { get; } = [];
+
     internal ILeitorDosCalculosDaClassificacao Calculos { get; } = Substitute.For<ILeitorDosCalculosDaClassificacao>();
+    internal IPrazoDeRecursoRepository PrazosDeRecurso { get; } = Substitute.For<IPrazoDeRecursoRepository>();
 
     /// <summary>A origem da lista: trocar o resumo dela é o mesmo que os dados terem mudado depois da geração.</summary>
     internal OrigemDeTeste Origem { get; } = new([]);
@@ -119,7 +124,8 @@ internal sealed class CenarioDoResultadoDaChamada
     internal ConferenciaDoResultadoPreliminar Conferencia() => new(
         Localizacao(), Ciclos, Contagens(), ConferenciaDosImpedimentos(), Verificador, new RelogioFixo(Agora),
         new ComplementoDaConferenciaDaChamada(Documentos, ConsultaLista(), new AcessoAosArquivosDoResultado(Verificador),
-            ListaAssinadaDeTeste.Conferencia(Documentos, Gravados, Origem)));
+            ListaAssinadaDeTeste.Conferencia(Documentos, Gravados, Origem),
+            new PublicacaoNaConferenciaDaChamada(Verificador, Gravados, Substitute.For<ICertameDivulgadoRepository>(), PrazosDeRecurso)));
 
     internal ConsultaDaListaDaChamada ConsultaLista() => new(
         new AcessoAPublicacaoDaChamada(new ItemDaChamada(Chamadas, Processos, Codecs, new RelogioFixo(Agora)),
@@ -262,7 +268,7 @@ internal sealed class CenarioDoResultadoDaChamada
     internal void PublicarResultado(FaseCronograma fase, ChamadaPublicadaView chamada) => _atos.Add(AtoDoProcesso.Registrar(
         new NovoAtoDoProcesso(
             Guid.CreateVersion7(), ProcessoId, Ato, NomeDoAto, "5/2026", new DateOnly(2026, 3, 10), "Diretor", "cga", "habilitacao-2026",
-            Guid.CreateVersion7(), [], PublicacaoDoItem: PublicacaoDoItemDoEdital.Original(
+            TextoDoAto(), [], PublicacaoDoItem: PublicacaoDoItemDoEdital.Original(
                 IdentidadeDoItemDoEdital.DaFase(fase, fase.Produtos.Single(produto => produto.Papel == PapelDaPublicacaoPrevista.Preliminar)), PublicacaoDoItemDoEdital.PrimeiroCiclo,
                 contexto: new ContextoDaPublicacao(chamada.ChamadaId, chamada.VersaoConfiguracaoId))),
         FimDoEnvio.AddDays(1)).Value!);
@@ -376,6 +382,17 @@ internal sealed class CenarioDoResultadoDaChamada
         Avaliacoes.ListarDasInscricoesAsync(Arg.Any<ChamadaAvaliada>(), Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(pedido => _avaliacoes.Where(feita => pedido.Arg<IReadOnlyCollection<Guid>>().Contains(feita.InscricaoId))
                 .Select(static feita => feita.Avaliacao).ToList());
+    }
+
+    private void ResponderPelosTextosDosAtos() =>
+        Gravados.ListarDoProcessoAsync(ProcessoId, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(pedido => [.. TextosDosAtos.Where(texto => pedido.Arg<IReadOnlyCollection<Guid>>().Contains(texto.Id))]);
+
+    private Guid TextoDoAto()
+    {
+        DocumentoAPublicar texto = DocumentoAPublicar.IniciarGerado(ProcessoId, "resultado.pdf", FormatoDeDocumento.Pdf, Agora.AddHours(1));
+        TextosDosAtos.Add(texto);
+        return texto.Id;
     }
 
     private void ResponderPeloFusoEPeloTipoDeAto()
