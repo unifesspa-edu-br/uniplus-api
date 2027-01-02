@@ -58,6 +58,8 @@ internal sealed class PublicacaoDoRascunhoDeTeste(params DadoCandidatoView[] dad
         CenarioDoRascunho cadastros = Cenario.Rascunho;
         CadastrosDasVagasDoRascunhoDeTeste.Cadastrar(cadastros);
         cadastros.GeoConhece("1504208", "Marabá");
+        cadastros.BasesLegaisDoFada.ObterPorCodigoAsync(DadoDeFaseRecusadaDeTeste.BaseLegalDoAcrescimo.Codigo, Arg.Any<CancellationToken>())
+            .Returns(DadoDeFaseRecusadaDeTeste.BaseLegalDoAcrescimo);
         cadastros.Regras.ListarPorReferenciasAsync(default!, default).ReturnsForAnyArgs(RegrasDoCatalogoDeTeste.Todas);
         IReadOnlyList<DadoCandidatoView> dados = CatalogoDoConjuntoBasico.Com(
             [.. dadosAcrescentados, .. CadastrosVivos.DadosDeModalidade()]);

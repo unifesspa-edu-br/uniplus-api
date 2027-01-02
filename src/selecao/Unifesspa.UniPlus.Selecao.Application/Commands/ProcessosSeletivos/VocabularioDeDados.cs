@@ -111,27 +111,34 @@ internal static class VocabularioDeDados
     /// etária nunca se resolve; e o que a classificação produz (o grupo em que o candidato foi
     /// convocado). Os dois últimos nunca aparecem nas regras de derivação do processo.
     /// </remarks>
-    public static HashSet<string> QueOProcessoResolve(ProcessoSeletivo processo, IEnumerable<DadoCandidatoView> catalogo)
+    public static HashSet<string> QueOProcessoResolve(ProcessoSeletivo processo, IEnumerable<DadoCandidatoView> catalogo) =>
+        QueOProcessoResolve(processo, catalogo, OrigemNoDocumento.Identidade);
+
+    /// <summary>Os dados que o processo resolve, somados aos que o documento enviou em parte que a leitura não adotou.</summary>
+    public static HashSet<string> QueOProcessoResolve(ProcessoSeletivo processo, IEnumerable<DadoCandidatoView> catalogo, OrigemNoDocumento origem)
     {
         ArgumentNullException.ThrowIfNull(processo);
         ArgumentNullException.ThrowIfNull(catalogo);
+        ArgumentNullException.ThrowIfNull(origem);
 
         List<DadoCandidatoView> dados = [.. catalogo];
-        HashSet<string> coletados = new(processo.DadosColetados.Select(static f => f.DadoCodigo), StringComparer.Ordinal);
+        HashSet<string> coletados = new(
+            processo.DadosColetados.Select(static f => f.DadoCodigo).Concat(dados.Select(static f => f.Codigo).Where(origem.ItemOuCalculoEnviadoSemAdocao)),
+            StringComparer.Ordinal);
         return new(
             coletados
                 .Concat(processo.Declaracao().DerivacoesEfetivas().Select(static r => r.CodigoDado))
-                .Concat(AgregadosSobreCamposDeGrupo(processo, dados))
+                .Concat(AgregadosSobreCamposDeGrupo(processo, dados, origem))
                 .Concat(CalculadosEProduzidosQueOSistemaResolve(processo, dados, coletados)),
             StringComparer.Ordinal);
     }
 
     /// <summary>Os agregados cujo dado de membro é campo de um grupo do processo.</summary>
-    private static IEnumerable<string> AgregadosSobreCamposDeGrupo(ProcessoSeletivo processo, IEnumerable<DadoCandidatoView> dados)
+    private static IEnumerable<string> AgregadosSobreCamposDeGrupo(ProcessoSeletivo processo, IEnumerable<DadoCandidatoView> dados, OrigemNoDocumento origem)
     {
         HashSet<string> camposDeGrupo = new(
             processo.GruposColetados.SelectMany(static g => g.Subitens).Select(static s => s.DadoCodigo), StringComparer.Ordinal);
-        return MembroPorAgregado(dados).Where(a => camposDeGrupo.Contains(a.Value)).Select(static a => a.Key);
+        return MembroPorAgregado(dados).Where(a => camposDeGrupo.Contains(a.Value) || origem.GrupoDoDadoEnviadoSemAdocao(a.Value) is not null).Select(static a => a.Key);
     }
 
     /// <summary>
