@@ -34,20 +34,6 @@ internal static class PartesDeclaradasDoFormulario
         return formulario.Itens.Concat(dosGrupos).Where(static item => item.Item is not null).SelectMany(static item => item.Opcoes.Adotadas);
     }
 
-    /// <summary>Os códigos do que o formulário não entrega, para quem cita um deles não ganhar causa nova: a causa é a da parte recusada.</summary>
-    internal static IEnumerable<string> CodigosNaoDeclarados(this FormularioLido formulario)
-    {
-        IEnumerable<string?> codigos =
-        [
-            .. formulario.Recusado ? new[] { formulario.Codigo } : Array.Empty<string?>(),
-            .. formulario.DadosNaoDeclarados().Select(static dado => dado.Codigo),
-            .. formulario.CodigosDosGruposNaoDeclarados(),
-            .. formulario.Termos.Where(termo => formulario.Recusado || termo.Termo is null).Select(static termo => termo.Codigo),
-        ];
-
-        return codigos.Where(static codigo => !string.IsNullOrWhiteSpace(codigo)).Select(static codigo => codigo!);
-    }
-
     /// <summary>
     /// Os dados que o formulário não entrega: os dos itens e, com o código do grupo, os dos campos de grupo, cada um com a marca de o
     /// formulário poder ser da inscrição.

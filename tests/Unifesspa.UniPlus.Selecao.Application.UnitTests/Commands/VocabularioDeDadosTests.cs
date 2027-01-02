@@ -17,6 +17,7 @@ using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -131,7 +132,7 @@ public sealed class VocabularioDeDadosTests
             .Construir();
         processo.DefinirItens([], grupos: [grupo], papel: PapelDoFormularioDeTeste.Habilitacao).IsSuccess.Should().BeTrue();
 
-        VocabularioDeDados.QueOProcessoResolve(processo, [Agregado("CATEGORIAS_RENDA_FAMILIA", "CATEGORIA_RENDA_MEMBRO_FAMILIA"), Agregado("SOB_GUARDA_NA_FAMILIA", "MENOR_SOB_GUARDA")])
+        VocabularioDeDados.QueOProcessoResolve(processo, [Agregado("CATEGORIAS_RENDA_FAMILIA", "CATEGORIA_RENDA_MEMBRO_FAMILIA"), Agregado("SOB_GUARDA_NA_FAMILIA", "MENOR_SOB_GUARDA")], OrigemNoDocumento.Identidade)
             .Should().BeEquivalentTo(["CATEGORIAS_RENDA_FAMILIA"], "o dado de membro do outro agregado não é campo de grupo do processo");
     }
 
@@ -141,7 +142,7 @@ public sealed class VocabularioDeDadosTests
         ProcessoSeletivo processo = ProcessosDeTeste.SemConfiguracao("PS Importado", OrigemCandidatos.ImportacaoExterna);
         processo.DefinirImportacaoDoResultado([new("RELATORIO_DE_TESTE", "v1")], null).IsSuccess.Should().BeTrue();
 
-        VocabularioDeDados.QueOProcessoResolve(processo, [Declarado("DADO_SO_DO_ARQUIVO")])
+        VocabularioDeDados.QueOProcessoResolve(processo, [Declarado("DADO_SO_DO_ARQUIVO")], OrigemNoDocumento.Identidade)
             .Should().NotContain("DADO_SO_DO_ARQUIVO");
     }
 

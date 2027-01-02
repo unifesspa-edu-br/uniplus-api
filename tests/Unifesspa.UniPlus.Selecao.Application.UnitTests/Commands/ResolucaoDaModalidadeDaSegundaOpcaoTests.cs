@@ -8,6 +8,7 @@ using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Vagas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
@@ -40,7 +41,7 @@ public sealed class ResolucaoDaModalidadeDaSegundaOpcaoTests
         }
         cenario.Catalogo.Add(cenario.Catalogo.Single(d => d.Codigo == "MODALIDADE") with
         { Codigo = "MODALIDADE_SEGUNDA_OPCAO", Binding = "ATRIBUTO_CANDIDATO:MODALIDADE_SEGUNDA_OPCAO" });
-        VocabularioDeDados.QueOProcessoResolve(cenario.Processo, cenario.Catalogo)
+        VocabularioDeDados.QueOProcessoResolve(cenario.Processo, cenario.Catalogo, OrigemNoDocumento.Identidade)
             .Contains("MODALIDADE_SEGUNDA_OPCAO").Should().Be(esperado);
     }
 

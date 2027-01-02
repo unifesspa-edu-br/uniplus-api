@@ -147,15 +147,16 @@ public sealed class LeituraDaColetaComLimitesEUnicidadeTests
         Ponteiros(lida).Should().Equal("/formularios/1/itens/0/codigoDoDado");
     }
 
-    [Fact(DisplayName = "O campo válido de um grupo recusado vai aos códigos recusados junto com o do campo recusado")]
-    public void CampoValidoDeGrupoRecusado_VaiAosCodigosRecusados()
+    [Fact(DisplayName = "O campo válido de um grupo recusado é registrado como não adotado, junto com o campo recusado e o grupo")]
+    public void CampoValidoDeGrupoRecusado_ERegistradoComoNaoAdotado()
     {
         FormularioNoDocumento formulario = DoFormulario(0).ComGrupos(Grupo(0, "FAMILIARES", 1, Item(0, "DADO_QUE_NAO_EXISTE", 1), Item(1, RendaDoMembro, 2)));
 
         ColetaLida lida = Ler(formulario);
 
         lida.Coleta.GruposColetados.Should().BeEmpty();
-        lida.CodigosRecusados.Should().Contain(["FAMILIARES", "DADO_QUE_NAO_EXISTE", RendaDoMembro]);
+        lida.Origem.GrupoEnviadoSemAdocao("FAMILIARES").Should().BeTrue();
+        new[] { "DADO_QUE_NAO_EXISTE", RendaDoMembro }.Should().OnlyContain(dado => lida.Origem.GrupoDoDadoEnviadoSemAdocao(dado) == "FAMILIARES");
     }
 
     [Fact(DisplayName = "O valor da taxa que não é número é recusado no campo do valor, sem esconder as outras causas")]

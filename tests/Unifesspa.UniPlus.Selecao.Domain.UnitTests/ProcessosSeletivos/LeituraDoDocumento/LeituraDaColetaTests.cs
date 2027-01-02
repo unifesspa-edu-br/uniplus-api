@@ -30,7 +30,9 @@ public sealed class LeituraDaColetaTests
         lida.Coleta.GruposColetados.Select(static grupo => grupo.Codigo).Should().Equal("FAMILIARES");
         lida.Coleta.TermosExigidos.Select(static termo => termo.Codigo).Should().Equal("VERACIDADE");
         lida.Coleta.OpcoesDeclaradas.Select(static opcao => opcao.Codigo).Should().Equal("MEDIO", "SUPERIOR");
-        lida.CodigosRecusados.Should().BeEmpty();
+        new[] { Renda, Escolaridade, RendaDoMembro }.Should().NotContain(dado => lida.Origem.DadoEnviadoSemAdocao(dado));
+        lida.Origem.GrupoEnviadoSemAdocao("FAMILIARES").Should().BeFalse();
+        lida.Origem.FormularioPodeTerFicadoDeFora(Formulario).Should().BeFalse();
         Causas(lida).Should().BeEmpty();
     }
 
@@ -102,7 +104,7 @@ public sealed class LeituraDaColetaTests
         lida.Coleta.RegrasDerivacao.Should().BeEmpty();
         Causas(lida).Should().Equal(("/coleta/calculosDosDados/0/regras/0/quando/0/0/codigoDoDado", PredicadoDnfErrorCodes.DadoDesconhecido));
         lida.Origem.PartesRecusadas.Select(static parte => parte.Causa.Error.Message).Should().NotContain(mensagem => mensagem.Contains("NAO_EXISTE", StringComparison.Ordinal));
-        lida.CodigosRecusados.Should().Contain(BaixaRenda);
+        lida.Origem.DadoEnviadoSemAdocao(BaixaRenda).Should().BeTrue();
     }
 
     [Fact(DisplayName = "A opção de código repetido no mesmo dado é recusada na segunda ocorrência, e a primeira vale")]

@@ -297,7 +297,7 @@ public sealed class InclusoesDaRetificacaoTests
         InclusoesLidas lidas = Ler(documento);
         lidas.FormulariosNovos!.Coleta.Formularios.Should().BeEmpty();
         lidas.Recusas.Should().ContainSingle().Which.Causa.Field.Should().Be("/cronograma/fases/1/tipoFaseCodigo");
-        lidas.FormulariosNovos.CodigosRecusados.Should().Contain("NOVO");
+        lidas.FormulariosNovos.Origem.FormularioPodeTerFicadoDeFora("NOVO").Should().BeTrue();
     }
 
     [Fact]
@@ -307,7 +307,7 @@ public sealed class InclusoesDaRetificacaoTests
         { Formularios = [DoFormulario(4, "NOVO", "existente").ComItens(Item(2, "AUSENTE_A", 1), Item(5, "AUSENTE_B", 2))] };
         InclusoesLidas lidas = Ler(documento);
         lidas.Recusas.Select(p => p.Causa.Field).Should().Contain(["/formularios/4/itens/2/codigoDoDado", "/formularios/4/itens/5/codigoDoDado"]);
-        lidas.FormulariosNovos!.CodigosRecusados.Should().Contain(["AUSENTE_A", "AUSENTE_B"]);
+        new[] { "AUSENTE_A", "AUSENTE_B" }.Should().OnlyContain(dado => lidas.FormulariosNovos!.Origem.DadoEnviadoSemAdocao(dado));
     }
 
     [Theory]

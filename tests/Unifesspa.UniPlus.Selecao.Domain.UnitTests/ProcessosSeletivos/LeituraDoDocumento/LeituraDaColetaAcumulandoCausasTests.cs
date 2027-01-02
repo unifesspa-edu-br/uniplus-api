@@ -33,7 +33,7 @@ public sealed class LeituraDaColetaAcumulandoCausasTests
 
         lida.Coleta.Formularios.Should().BeEmpty();
         Ponteiros(lida).Should().ContainSingle().Which.Should().StartWith("/formularios/0/paginas/0/exibicao/0/0");
-        lida.CodigosRecusados.Should().Contain(Formulario);
+        lida.Origem.FormularioPodeTerFicadoDeFora(Formulario).Should().BeTrue();
     }
 
     [Fact(DisplayName = "O dado inexistente e as opções de código repetido do mesmo item voltam juntos")]

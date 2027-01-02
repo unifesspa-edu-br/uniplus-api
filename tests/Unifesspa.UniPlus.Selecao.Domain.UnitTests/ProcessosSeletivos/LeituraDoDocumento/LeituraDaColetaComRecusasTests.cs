@@ -49,8 +49,8 @@ public sealed class LeituraDaColetaComRecusasTests
         Causas(lida).Should().Equal(("/formularios/0/itens/0/codigoDoDado", ProcessoSeletivoErrorCodes.DadoComProtecaoPendente));
     }
 
-    [Fact(DisplayName = "O formulário recusado vai para os códigos recusados e leva as causas das partes dele, sem a causa de formulário inexistente")]
-    public void FormularioRecusado_VaiParaOsCodigosRecusados()
+    [Fact(DisplayName = "O formulário recusado é registrado como não adotado e leva as causas das partes dele, sem a causa de formulário inexistente")]
+    public void FormularioRecusado_ERegistradoComoNaoAdotado()
     {
         FormularioNoDocumento defeituoso = DoFormulario(0, "com defeito");
 
@@ -58,7 +58,8 @@ public sealed class LeituraDaColetaComRecusasTests
 
         lida.Coleta.Formularios.Should().BeEmpty();
         lida.Coleta.Campos.Should().BeEmpty();
-        lida.CodigosRecusados.Should().Contain(["com defeito", Renda]);
+        lida.Origem.FormularioPodeTerFicadoDeFora("com defeito").Should().BeTrue();
+        lida.Origem.DadoEnviadoSemAdocao(Renda).Should().BeTrue();
         lida.Origem.PartesRecusadas.Select(static parte => parte.Caminho).Should().OnlyContain(caminho => caminho == "formularios");
         Causas(lida).Select(static causa => causa.Ponteiro).Should().Contain("/formularios/0/itens/0/rotulo");
     }
@@ -116,14 +117,15 @@ public sealed class LeituraDaColetaComRecusasTests
         Causas(lida).Should().Equal(("/coleta/calculosDosDados/1/codigoDoDado", ConfiguracaoDerivacaoDadoErrorCodes.CodigoDadoDuplicado));
     }
 
-    [Fact(DisplayName = "O campo recusado de um grupo recusa o grupo inteiro, no caminho do campo, e os códigos dele vão aos recusados")]
+    [Fact(DisplayName = "O campo recusado de um grupo recusa o grupo inteiro, no caminho do campo, e os dois são registrados como não adotados")]
     public void CampoRecusadoDoGrupo_RecusaOGrupo()
     {
         ColetaLida lida = Ler(DoFormulario(0).ComGrupos(Grupo(0, "FAMILIARES", 1, Item(0, "DADO_QUE_NAO_EXISTE", 1))));
 
         lida.Coleta.GruposColetados.Should().BeEmpty();
         Causas(lida).Should().Equal(("/formularios/0/grupos/0/subitens/0/codigoDoDado", "ItemFormulario.DadoDesconhecido"));
-        lida.CodigosRecusados.Should().Contain(["FAMILIARES", "DADO_QUE_NAO_EXISTE"]);
+        lida.Origem.GrupoEnviadoSemAdocao("FAMILIARES").Should().BeTrue();
+        lida.Origem.DadoEnviadoSemAdocao("DADO_QUE_NAO_EXISTE").Should().BeTrue();
     }
 
     private static CadastrosCitadosNoDocumento CadastrosComTermo() =>
