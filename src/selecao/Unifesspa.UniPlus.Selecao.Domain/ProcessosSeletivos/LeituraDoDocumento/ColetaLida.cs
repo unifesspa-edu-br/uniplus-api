@@ -5,11 +5,11 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
-/// A coleta que a leitura do documento entregou como declaração, a origem que liga cada formulário e cada cálculo adotado à posição em
-/// que veio e guarda as partes que a leitura recusou, e os códigos do que ela recusou ou deixou de fora (formulário, dado, grupo, termo
-/// e cálculo), para quem os cita não ganhar causa nova. O que o documento traz de errado não impede as outras partes: a leitura acumula.
+/// A coleta que a leitura do documento entregou como declaração e a origem que liga cada formulário e cada cálculo adotado à posição em
+/// que veio, guarda as partes que a leitura recusou e registra os códigos dos formulários, dos grupos e dos dados que ela não adotou, para
+/// quem os cita não ganhar causa nova. O que o documento traz de errado não impede as outras partes: a leitura acumula.
 /// </summary>
-public sealed record ColetaLida(ColetaDeclarada Coleta, OrigemNoDocumento Origem, IReadOnlySet<string> CodigosRecusados)
+public sealed record ColetaLida(ColetaDeclarada Coleta, OrigemNoDocumento Origem)
 {
     /// <summary>Lê o bloco contra os cadastros citados, lidos antes num instante único, e as fases que a leitura adotou ou recusou.</summary>
     internal static ColetaLida Ler(DeclaracoesDoDocumento declaracoes, CadastrosCitadosNoDocumento cadastros, FasesLidas fases, IReadOnlySet<string>? dadosDeOutrosFormularios = null)
@@ -26,8 +26,7 @@ public sealed record ColetaLida(ColetaDeclarada Coleta, OrigemNoDocumento Origem
 
         return new(
             Declarar(formularios, calculos, referencia.Valor, declaracoes.OpcoesDosDados),
-            OrigemDaColeta(formularios, calculos, referencia, declaracoes.OpcoesDosDados),
-            CodigosDoQueNaoFoiDeclarado(formularios, calculos));
+            OrigemDaColeta(formularios, calculos, referencia, declaracoes.OpcoesDosDados));
     }
 
     private static OrigemNoDocumento OrigemDaColeta(
@@ -79,18 +78,10 @@ public sealed record ColetaLida(ColetaDeclarada Coleta, OrigemNoDocumento Origem
         .. PartesRecusadasDaColeta.DosCalculos(calculos),
     ];
 
-    private static HashSet<string> CodigosDoQueNaoFoiDeclarado(FormularioLido[] formularios, CalculoLido[] calculos) =>
-    [
-        .. formularios.SelectMany(static formulario => formulario.CodigosNaoDeclarados()),
-        .. CalculosNaoDeclarados(calculos),
-    ];
-
     private static IEnumerable<DadoEnviadoSemAdocao> DadosNaoDeclarados(FormularioLido[] formularios, CalculoLido[] calculos) =>
     [
         .. formularios.SelectMany(static formulario => formulario.DadosNaoDeclarados()),
-        .. CalculosNaoDeclarados(calculos).Select(static codigo => new DadoEnviadoSemAdocao(codigo, null, PodeSerDaInscricao: true)),
+        .. calculos.Where(static calculo => calculo.Configuracao is null && !string.IsNullOrWhiteSpace(calculo.CodigoDoDado))
+            .Select(static calculo => new DadoEnviadoSemAdocao(calculo.CodigoDoDado!, null, PodeSerDaInscricao: true)),
     ];
-
-    private static IEnumerable<string> CalculosNaoDeclarados(CalculoLido[] calculos) =>
-        calculos.Where(static calculo => calculo.Configuracao is null && !string.IsNullOrWhiteSpace(calculo.CodigoDoDado)).Select(static calculo => calculo.CodigoDoDado!);
 }

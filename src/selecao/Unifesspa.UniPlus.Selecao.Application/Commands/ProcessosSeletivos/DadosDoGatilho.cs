@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 
 using Domain.Entities;
+using Domain.ProcessosSeletivos.FasesEEtapas;
 using Domain.Services;
 
 using Kernel.Results;
@@ -42,7 +43,7 @@ internal sealed record DadosDoGatilho(
     // sistema: ele não depende do que o processo coleta. O desempate segue só com o que o processo resolve.
     private static HashSet<string> QueAExigenciaPodeCitar(ProcessoSeletivo processo, IReadOnlyList<DadoCandidatoView> catalogo)
     {
-        HashSet<string> dados = VocabularioDeDados.QueOProcessoResolve(processo, catalogo);
+        HashSet<string> dados = VocabularioDeDados.QueOProcessoResolve(processo, catalogo, OrigemNoDocumento.Identidade);
         dados.UnionWith(catalogo.Where(static dado => dado.OrigemValor == OrigemDado.Integracao).Select(static dado => dado.Codigo));
         return dados;
     }

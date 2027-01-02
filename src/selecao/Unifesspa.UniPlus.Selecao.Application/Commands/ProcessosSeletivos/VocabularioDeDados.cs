@@ -100,7 +100,7 @@ internal static class VocabularioDeDados
 
     /// <summary>
     /// Os dados que o processo resolve para um candidato — o universo contra o qual um gatilho é
-    /// conferido.
+    /// conferido, somados aos que o documento enviou em parte que a leitura não adotou, conforme a origem.
     /// </summary>
     /// <remarks>
     /// São cinco conjuntos, e omitir qualquer um recusa configuração legítima: o que o processo
@@ -111,10 +111,6 @@ internal static class VocabularioDeDados
     /// etária nunca se resolve; e o que a classificação produz (o grupo em que o candidato foi
     /// convocado). Os dois últimos nunca aparecem nas regras de derivação do processo.
     /// </remarks>
-    public static HashSet<string> QueOProcessoResolve(ProcessoSeletivo processo, IEnumerable<DadoCandidatoView> catalogo) =>
-        QueOProcessoResolve(processo, catalogo, OrigemNoDocumento.Identidade);
-
-    /// <summary>Os dados que o processo resolve, somados aos que o documento enviou em parte que a leitura não adotou.</summary>
     public static HashSet<string> QueOProcessoResolve(ProcessoSeletivo processo, IEnumerable<DadoCandidatoView> catalogo, OrigemNoDocumento origem)
     {
         ArgumentNullException.ThrowIfNull(processo);
