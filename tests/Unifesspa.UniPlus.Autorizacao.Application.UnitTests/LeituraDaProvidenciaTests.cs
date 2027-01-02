@@ -121,6 +121,17 @@ public sealed class LeituraDaProvidenciaTests
         Recusas(semPermissao).Should().Equal((Administrar, false, null), (Solicitar, false, null));
     }
 
+    [Fact(DisplayName = "Com só a permissão de solicitar, a fila grava um registro permitido e nenhuma recusa")]
+    public async Task Listar_SoComAAlternativa_GravaUmRegistroPermitidoENenhumaRecusa()
+    {
+        VerificadorDeTeste verificador = new("cecilia.moura", [Solicitar]);
+
+        await ListarAsync(verificador);
+
+        verificador.Gravados.Should().ContainSingle().Which.Select(static r => (r.Permissao, r.Permitido, r.ResourceId)).Should().Equal(
+            (Solicitar, true, _item.Id));
+    }
+
     [Theory(DisplayName = "Com a permissão negada no instante da leitura, a fila não lê o banco, sai vazia e grava as duas recusas")]
     [InlineData(0)]
     [InlineData(1)]

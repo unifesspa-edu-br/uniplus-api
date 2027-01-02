@@ -114,6 +114,28 @@ public sealed class LeituraDaConcessaoTests
         Recusas(verificador).Should().Equal((Administrar, false, null), (Consultar, false, null));
     }
 
+    [Fact]
+    public async Task Obter_InexistenteSoComAAlternativa_NaoGravaRecusa()
+    {
+        VerificadorDeTeste verificador = new("pessoa.teste", [Consultar]);
+        Result<ConcessaoDto> resultado = await ObterConcessaoQueryHandler.Handle(new(Guid.NewGuid()), _repository, verificador, _relogio, CancellationToken.None);
+
+        resultado.Error!.Code.Should().Be(ConcessaoErrorCodes.NaoEncontrada);
+        verificador.Gravados.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Listar_SoComAAlternativa_GravaUmRegistroPermitidoENenhumaRecusa()
+    {
+        VerificadorDeTeste verificador = new("pessoa.teste", [Consultar]);
+        ListarConcessoesQuery query = new(null, null, null, null, null, null, null, 20, PaginationDirection.Next);
+
+        await ListarConcessoesQueryHandler.Handle(query, _repository, verificador, _relogio, CancellationToken.None);
+
+        verificador.Gravados.Should().ContainSingle().Which.Select(static r => (r.Permissao, r.Permitido, r.ResourceId)).Should().Equal(
+            (Consultar, true, _item.Id));
+    }
+
     private static IEnumerable<(string Permissao, bool Permitido, Guid? ResourceId)> Recusas(VerificadorDeTeste verificador) =>
         verificador.Gravados.Should().ContainSingle().Subject.Select(static r => (r.Permissao, r.Permitido, r.ResourceId));
 }
