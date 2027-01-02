@@ -428,6 +428,8 @@ internal sealed partial class CenarioDaConsultaDosCadastros
 
     internal TimeProvider Relogio => _relogio;
 
+    internal IAtoDoProcessoRepository AtosDoProcesso => _atos;
+
     internal ProjecaoDosCadastros Projecao() => new(Designacoes, Numeros, Identificacao, new(Reader, Designacoes), _relogio);
 
     internal QuemLeOsCadastros QuemLe() => new(Verificador, Designacoes, new AutoriaDoAto(_usuario, _relogio));
