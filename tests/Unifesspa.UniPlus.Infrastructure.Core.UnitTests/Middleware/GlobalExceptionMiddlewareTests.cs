@@ -1,7 +1,6 @@
 namespace Unifesspa.UniPlus.Infrastructure.Core.UnitTests.Middleware;
 
 using System.Text.Json;
-using System.Text.RegularExpressions;
 
 using AwesomeAssertions;
 
@@ -99,15 +98,8 @@ public sealed class GlobalExceptionMiddlewareTests
     public async Task InvokeAsync_ComValidationException_CodeDeCadaViolacaoVemDaTaxonomia(
         string campo, string valor, string codeEsperado)
     {
-        ComandoDeTeste comando = campo switch
-        {
-            nameof(ComandoDeTeste.Nome) => ComandoValido() with { Nome = valor },
-            nameof(ComandoDeTeste.Email) => ComandoValido() with { Email = valor },
-            nameof(ComandoDeTeste.Idade) => ComandoValido() with { Idade = int.Parse(valor, System.Globalization.CultureInfo.InvariantCulture) },
-            _ => ComandoValido() with { Apelido = valor },
-        };
         DefaultHttpContext context = MiddlewareDeErrosDeTeste.CriarContexto();
-        GlobalExceptionMiddleware middleware = MiddlewareDeErrosDeTeste.Criar(_ => throw ExcecaoDeValidacao(comando));
+        GlobalExceptionMiddleware middleware = MiddlewareDeErrosDeTeste.Criar(_ => throw ExcecaoDeValidacao(ComandoCom(campo, valor)));
 
         await middleware.InvokeAsync(context);
 
@@ -171,11 +163,7 @@ public sealed class GlobalExceptionMiddlewareTests
         using JsonDocument doc = await MiddlewareDeErrosDeTeste.LerBodyAsync(context);
         doc.RootElement.GetProperty("code").GetString().Should().Be("uniplus.validacao");
         doc.RootElement.GetProperty("instance").GetString().Should().StartWith("urn:uuid:");
-
-        string? traceId = doc.RootElement.GetProperty("traceId").GetString();
-        traceId.Should().NotBeNullOrEmpty();
-        traceId!.Length.Should().Be(32);
-        Regex.IsMatch(traceId, "^[0-9a-f]{32}$").Should().BeTrue("traceId deve ser 32 hex lowercase (W3C)");
+        ConferirTraceId(doc);
     }
 
     [Fact]
@@ -191,6 +179,23 @@ public sealed class GlobalExceptionMiddlewareTests
         string? instance = doc.RootElement.GetProperty("instance").GetString();
         instance.Should().StartWith("urn:uuid:");
         Guid.TryParse(instance!["urn:uuid:".Length..], out _).Should().BeTrue();
+    }
+
+    [Fact(DisplayName = "No 422 de validação, o type de cada item é a base do catálogo seguida do code do item")]
+    public async Task InvokeAsync_ComValidationException_TypeDeCadaItemEABaseMaisOCode()
+    {
+        DefaultHttpContext context = MiddlewareDeErrosDeTeste.CriarContexto();
+        GlobalExceptionMiddleware middleware = MiddlewareDeErrosDeTeste.Criar(_ => throw new ValidationException(
+        [
+            new ValidationFailure("Email", "E-mail inválido") { ErrorCode = ValidationErrorCodes.Formato },
+            new ValidationFailure("Nome", "Regra sem página própria") { ErrorCode = "Codigo.SemMapeamento" },
+        ]));
+
+        await middleware.InvokeAsync(context);
+
+        using JsonDocument doc = await MiddlewareDeErrosDeTeste.LerBodyAsync(context);
+        doc.RootElement.GetProperty("errors").EnumerateArray().Select(static item => item.GetProperty("type").GetString())
+            .Should().Equal(BaseUriDoCatalogo + ValidationErrorCodes.Formato, BaseUriDoCatalogo + "uniplus.erro_nao_mapeado");
     }
 
     // ─── DbUpdateConcurrencyException → 409 (ADR-0119) ────────────────────
@@ -233,10 +238,7 @@ public sealed class GlobalExceptionMiddlewareTests
         doc.RootElement.GetProperty("status").GetInt32().Should().Be(StatusCodes.Status409Conflict);
         doc.RootElement.GetProperty("detail").GetString().Should().NotBeNullOrWhiteSpace();
         doc.RootElement.GetProperty("instance").GetString().Should().StartWith("urn:uuid:");
-
-        string? traceId = doc.RootElement.GetProperty("traceId").GetString();
-        traceId.Should().HaveLength(32);
-        Regex.IsMatch(traceId!, "^[0-9a-f]{32}$").Should().BeTrue();
+        ConferirTraceId(doc);
     }
 
     // ─── Exception genérica → 500 ─────────────────────────────────────────
@@ -289,16 +291,13 @@ public sealed class GlobalExceptionMiddlewareTests
         using JsonDocument doc = await MiddlewareDeErrosDeTeste.LerBodyAsync(context);
         doc.RootElement.GetProperty("code").GetString().Should().Be("uniplus.internal.unexpected");
         doc.RootElement.GetProperty("instance").GetString().Should().StartWith("urn:uuid:");
-
-        string? traceId = doc.RootElement.GetProperty("traceId").GetString();
-        traceId.Should().HaveLength(32);
-        Regex.IsMatch(traceId!, "^[0-9a-f]{32}$").Should().BeTrue();
+        ConferirTraceId(doc);
     }
 
     // ─── type aponta para o catálogo público ──────────────────────────────
 
     /// <summary>
-    /// As três recusas que o boundary emite sozinho não passam pelo registro de erros de
+    /// As três recusas que o próprio middleware emite não passam pelo registro de erros de
     /// domínio, então o <c>type</c> delas só se liga ao catálogo aqui. Um caminho ficar
     /// para trás é um erro cujo consumidor não encontra a explicação.
     /// </summary>
@@ -329,6 +328,18 @@ public sealed class GlobalExceptionMiddlewareTests
 
     private static ComandoDeTeste ComandoValido() =>
         new("Nome", "pessoa@exemplo.com", 30, "apelido", "52998224725", [new ItemDeTeste(1)]);
+
+    private static ComandoDeTeste ComandoCom(string campo, string valor) => campo switch
+    {
+        nameof(ComandoDeTeste.Nome) => ComandoValido() with { Nome = valor },
+        nameof(ComandoDeTeste.Email) => ComandoValido() with { Email = valor },
+        nameof(ComandoDeTeste.Idade) => ComandoValido() with { Idade = int.Parse(valor, System.Globalization.CultureInfo.InvariantCulture) },
+        _ => ComandoValido() with { Apelido = valor },
+    };
+
+    private static void ConferirTraceId(JsonDocument corpo) =>
+        corpo.RootElement.GetProperty("traceId").GetString()
+            .Should().MatchRegex("^[0-9a-f]{32}$", "traceId deve ser 32 hex lowercase (W3C)");
 
     // Exceção montada pelo validator real, como o pipeline do Wolverine faz: o ErrorCode de
     // cada falha é o que o resolver global produz, e não um valor escrito à mão no teste.

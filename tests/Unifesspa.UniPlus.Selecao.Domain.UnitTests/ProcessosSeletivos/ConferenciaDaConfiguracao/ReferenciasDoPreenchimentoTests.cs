@@ -43,7 +43,7 @@ public sealed class ReferenciasDoPreenchimentoTests
         ponteiro.Should().Be("/" + Campos[indice].Replace('.', '/'));
         DimensaoConformidade.DoBlocoDoDocumento(ponteiro).Should().Be(DimensaoConformidade.PreenchimentoDasVagas);
         DimensaoConformidade.BlocoDoDocumento(DimensaoConformidade.PreenchimentoDasVagas).Should().Be("preenchimentoDasVagas");
-        DimensaoConformidade.Nome(DimensaoConformidade.PreenchimentoDasVagas).Should().Be("Preenchimento das vagas");
+        DimensaoConformidade.NomeDaParte(ponteiro).Should().Be("Preenchimento das vagas");
     }
 
     [Fact]

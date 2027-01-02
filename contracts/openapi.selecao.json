@@ -63708,7 +63708,8 @@
       "ItemDeErroDeCampo": {
         "required": [
           "code",
-          "message"
+          "message",
+          "type"
         ],
         "type": "object",
         "properties": {
@@ -63722,6 +63723,9 @@
             "type": "string"
           },
           "message": {
+            "type": "string"
+          },
+          "type": {
             "type": "string"
           },
           "identificadores": {
@@ -68679,13 +68683,16 @@
         "type": "object",
         "properties": {
           "codigo": {
-            "type": "string"
+            "type": "string",
+            "description": "Assunto da parte, com os mesmos c\u00F3digos da lista de pend\u00EAncias da publica\u00E7\u00E3o. Partes diferentes podem ter o mesmo c\u00F3digo."
           },
           "nome": {
-            "type": "string"
+            "type": "string",
+            "description": "Nome da parte alterada, para exibi\u00E7\u00E3o."
           },
           "ponteiro": {
-            "type": "string"
+            "type": "string",
+            "description": "Lugar da parte no documento (RFC 6901). A retirada da ordem de remanejamento aponta o preenchimento das vagas."
           }
         }
       },
@@ -71002,7 +71009,8 @@
             "items": {
               "required": [
                 "code",
-                "message"
+                "message",
+                "type"
               ],
               "type": "object",
               "properties": {
@@ -71017,6 +71025,10 @@
                 "message": {
                   "type": "string",
                   "description": "A mensagem do erro, que nunca repete o valor recusado."
+                },
+                "type": {
+                  "type": "string",
+                  "description": "O endere\u00E7o da p\u00E1gina que explica o erro de \u0060code\u0060."
                 },
                 "identificadores": {
                   "type": "array",

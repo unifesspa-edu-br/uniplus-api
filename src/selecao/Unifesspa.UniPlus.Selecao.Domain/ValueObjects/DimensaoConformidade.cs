@@ -72,88 +72,47 @@ public static class DimensaoConformidade
         [ManifestacaoDeInteresse] = "manifestacaoDeInteresse",
     };
 
-    private static readonly Dictionary<string, string> DimensoesDosBlocos = new(StringComparer.Ordinal)
+    private static readonly Dictionary<string, ParteDoDocumento> PartesDoDocumento = new(StringComparer.Ordinal)
     {
-        ["identificacao"] = Identificacao,
-        ["divulgacao"] = Divulgacao,
-        ["cadastroDeReserva"] = CadastroDeReserva,
-        ["manifestacaoDeInteresse"] = ManifestacaoDeInteresse,
-        ["importacao"] = ImportacaoDoResultado,
-        ["taxaDeInscricao"] = TaxaInscricao,
-        ["preenchimentoDasVagas"] = PreenchimentoDasVagas,
+        ["identificacao"] = new(Identificacao, "Identificação"),
+        ["divulgacao"] = new(Divulgacao, "Divulgação"),
+        ["cadastroDeReserva"] = new(CadastroDeReserva, "Cadastro de reserva"),
+        ["manifestacaoDeInteresse"] = new(ManifestacaoDeInteresse, "Manifestação de interesse"),
+        ["importacao"] = new(ImportacaoDoResultado, "Importação do resultado"),
+        ["taxaDeInscricao"] = new(TaxaInscricao, "Taxa de inscrição"),
+        ["preenchimentoDasVagas"] = new(PreenchimentoDasVagas, "Preenchimento das vagas"),
         // A retificação retira a ordem antiga, que trata do mesmo assunto do preenchimento.
-        ["ordemDeRemanejamento"] = PreenchimentoDasVagas,
-        ["atendimento"] = AtendimentoEspecializado,
-        ["fada"] = Fada,
-        ["provaPresencial"] = ProvaPresencial,
-        ["opcoesDeCurso"] = DistribuicaoVagas,
-        ["distribuicaoVagas"] = DistribuicaoVagas,
-        ["formularios"] = ColetaDeDados,
-        ["coleta"] = ColetaDeDados,
-        ["motivosDeDecisao"] = Cronograma,
-        ["classificacao"] = Classificacao,
-        ["cronograma"] = Cronograma,
-        ["etapas"] = Etapas,
-        ["documentosExigidos"] = ExigenciasDocumentais,
+        ["ordemDeRemanejamento"] = new(PreenchimentoDasVagas, "Preenchimento das vagas"),
+        ["atendimento"] = new(AtendimentoEspecializado, "Atendimento especializado"),
+        ["fada"] = new(Fada, "Fator de Atenuação das Desigualdades de Acesso"),
+        ["provaPresencial"] = new(ProvaPresencial, "Prova presencial"),
+        ["opcoesDeCurso"] = new(DistribuicaoVagas, "Opções de curso"),
+        ["distribuicaoVagas"] = new(DistribuicaoVagas, "Distribuição de vagas"),
+        ["formularios"] = new(ColetaDeDados, "Formulários"),
+        ["coleta"] = new(ColetaDeDados, "Coleta de dados"),
+        ["motivosDeDecisao"] = new(Cronograma, "Motivos de decisão"),
+        ["classificacao"] = new(Classificacao, "Classificação"),
+        ["cronograma"] = new(Cronograma, "Cronograma"),
+        ["etapas"] = new(Etapas, "Etapas"),
+        ["documentosExigidos"] = new(ExigenciasDocumentais, "Documentos exigidos"),
     };
 
-    private static readonly Dictionary<string, string> NomesDasDimensoes = new(StringComparer.Ordinal)
+    private static readonly Dictionary<string, ParteDoDocumento> DimensoesDosCampos = new(StringComparer.Ordinal)
     {
-        [Identificacao] = "Identificação",
-        [ContagemDePrazos] = "Contagem de prazos",
-        [AtendimentoEspecializado] = "Atendimento especializado",
-        [DistribuicaoVagas] = "Distribuição de vagas",
-        [Classificacao] = "Classificação",
-        [Desempate] = "Desempate",
-        [Cronograma] = "Cronograma",
-        [Etapas] = "Etapas",
-        [TaxaInscricao] = "Taxa de inscrição",
-        [ExigenciasDocumentais] = "Documentos exigidos",
-        [PreenchimentoDasVagas] = "Preenchimento das vagas",
-        [ColetaDeDados] = "Formulário de inscrição",
-        [Fada] = "Fator de Atenuação das Desigualdades de Acesso",
-        [ProvaPresencial] = "Prova presencial",
-        [ImportacaoDoResultado] = "Importação do resultado",
-        [Divulgacao] = "Divulgação",
-        [CadastroDeReserva] = "Cadastro de reserva",
-        [ManifestacaoDeInteresse] = "Manifestação de interesse",
+        ["/identificacao/localidadeCodigoIbge"] = new(ContagemDePrazos, "Contagem de prazos"),
+        ["/identificacao/algoritmoContagemPrazo"] = new(ContagemDePrazos, "Contagem de prazos"),
     };
-
-    /// <summary>O nome legível da dimensão de conformidade.</summary>
-    public static string Nome(string dimensao) =>
-        dimensao is not null && NomesDasDimensoes.TryGetValue(dimensao, out string? nome)
-            ? nome
-            : throw new ArgumentOutOfRangeException(nameof(dimensao), dimensao, "Dimensão de conformidade desconhecida.");
-
-    private static readonly Dictionary<string, string> DimensoesDosCampos = new(StringComparer.Ordinal)
-    {
-        ["/identificacao/localidadeCodigoIbge"] = ContagemDePrazos,
-        ["/identificacao/algoritmoContagemPrazo"] = ContagemDePrazos,
-    };
-
-    internal static IEnumerable<string> DimensoesDoDocumento => DimensoesDosBlocos.Values.Concat(DimensoesDosCampos.Values);
 
     /// <summary>
     /// A dimensão da parte que a leitura recusou, pelo bloco raiz do ponteiro do documento. Em <c>identificacao</c> decide
     /// o campo: a localidade e a convenção de contagem pertencem à contagem de prazos.
     /// </summary>
     /// <exception cref="ArgumentOutOfRangeException">O ponteiro não aponta um bloco conhecido do documento.</exception>
-    public static string DoBlocoDoDocumento(string? ponteiro)
-    {
-        string bloco = BlocoDoPonteiro(ponteiro);
+    public static string DoBlocoDoDocumento(string? ponteiro) => ParteDoPonteiro(ponteiro).Dimensao;
 
-        foreach ((string campo, string dimensaoDoCampo) in DimensoesDosCampos)
-        {
-            if (ponteiro is not null && ponteiro.StartsWith(campo, StringComparison.Ordinal))
-            {
-                return dimensaoDoCampo;
-            }
-        }
-
-        return DimensoesDosBlocos.TryGetValue(bloco, out string? dimensao)
-            ? dimensao
-            : throw new ArgumentOutOfRangeException(nameof(ponteiro), ponteiro, "Bloco do documento desconhecido.");
-    }
+    /// <summary>O nome legível da parte do documento que mudou, pelo ponteiro do bloco raiz.</summary>
+    /// <exception cref="ArgumentOutOfRangeException">O ponteiro não aponta um bloco conhecido do documento.</exception>
+    public static string NomeDaParte(string? ponteiro) => ParteDoPonteiro(ponteiro).Nome;
 
     internal static string BlocoDoPonteiro(string? ponteiro) =>
         (ponteiro ?? string.Empty).TrimStart('/').Split('/', 2)[0];
@@ -164,4 +123,23 @@ public static class DimensaoConformidade
         dimensao is not null && BlocosDoDocumento.TryGetValue(dimensao, out string? bloco)
             ? bloco
             : throw new ArgumentOutOfRangeException(nameof(dimensao), dimensao, "Dimensão de conformidade desconhecida.");
+
+    private static ParteDoDocumento ParteDoPonteiro(string? ponteiro)
+    {
+        string bloco = BlocoDoPonteiro(ponteiro);
+
+        foreach ((string campo, ParteDoDocumento parteDoCampo) in DimensoesDosCampos)
+        {
+            if (ponteiro is not null && ponteiro.StartsWith(campo, StringComparison.Ordinal))
+            {
+                return parteDoCampo;
+            }
+        }
+
+        return PartesDoDocumento.TryGetValue(bloco, out ParteDoDocumento? parte)
+            ? parte
+            : throw new ArgumentOutOfRangeException(nameof(ponteiro), ponteiro, "Bloco do documento desconhecido.");
+    }
+
+    private sealed record ParteDoDocumento(string Dimensao, string Nome);
 }

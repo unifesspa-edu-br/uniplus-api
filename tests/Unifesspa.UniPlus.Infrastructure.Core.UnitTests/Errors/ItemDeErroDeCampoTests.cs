@@ -18,20 +18,25 @@ public sealed class ItemDeErroDeCampoTests
 
     private static readonly FieldError Erro = new("/etapas/0/nome", new DomainError("Documento.TipoInvalido", "O valor deve ser um texto."));
 
-    [Fact(DisplayName = "O item carrega o campo, o código publicado pelo catálogo e a mensagem do erro")]
-    public void De_ErroMapeado_CarregaCampoCodigoPublicadoEMensagem()
+    [Fact(DisplayName = "O item carrega o campo, o código publicado pelo catálogo, a mensagem e o endereço da página do erro")]
+    public void De_ErroMapeado_CarregaCampoCodigoMensagemEEndereco()
     {
         ItemDeErroDeCampo item = ItemDeErroDeCampo.De(Erro, new MapeadorDeTeste(("Documento.TipoInvalido", Mapeamento)));
 
-        item.Should().Be(new ItemDeErroDeCampo("/etapas/0/nome", "uniplus.selecao.documento.tipo_invalido", "O valor deve ser um texto."));
+        item.Should().Be(new ItemDeErroDeCampo(
+            "/etapas/0/nome",
+            "uniplus.selecao.documento.tipo_invalido",
+            "O valor deve ser um texto.",
+            "https://catalogo.exemplo/uniplus.selecao.documento.tipo_invalido"));
     }
 
-    [Fact(DisplayName = "O código não mapeado cai no código de fallback do catálogo")]
-    public void De_ErroNaoMapeado_UsaOCodigoDeFallback()
+    [Fact(DisplayName = "O código não mapeado cai no código de reserva do catálogo, e o endereço é o da página dele")]
+    public void De_ErroNaoMapeado_UsaOCodigoDeReservaEAPaginaDele()
     {
         ItemDeErroDeCampo item = ItemDeErroDeCampo.De(Erro, new MapeadorDeTeste());
 
         item.Code.Should().Be("uniplus.erro_nao_mapeado");
+        item.Type.Should().Be("https://catalogo.exemplo/uniplus.erro_nao_mapeado");
     }
 
     [Fact(DisplayName = "O erro que não é de campo fica sem campo")]
@@ -49,14 +54,14 @@ public sealed class ItemDeErroDeCampoTests
         new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower },
     };
 
-    [Theory(DisplayName = "No fio o item usa field, code e message em qualquer política de nomes")]
+    [Theory(DisplayName = "Na resposta o item usa field, code, message e type em qualquer política de nomes")]
     [MemberData(nameof(PoliticasDeNomes))]
-    public void Serializar_QualquerPoliticaDeNomes_UsaOsNomesFixosDoFio(JsonSerializerOptions opcoes) =>
-        JsonSerializer.Serialize(new ItemDeErroDeCampo("/a", "c", "m"), opcoes).Should().Be("""{"field":"/a","code":"c","message":"m"}""");
+    public void Serializar_QualquerPoliticaDeNomes_UsaOsNomesFixosDaResposta(JsonSerializerOptions opcoes) =>
+        JsonSerializer.Serialize(new ItemDeErroDeCampo("/a", "c", "m", "t"), opcoes).Should().Be("""{"field":"/a","code":"c","message":"m","type":"t"}""");
 
-    [Fact(DisplayName = "No fio o item sem campo sai sem a chave field")]
+    [Fact(DisplayName = "Na resposta o item sem campo sai sem a chave field")]
     public void Serializar_ItemSemCampo_OmiteAChaveField() =>
-        JsonSerializer.Serialize(new ItemDeErroDeCampo(null, "c", "m")).Should().Be("""{"code":"c","message":"m"}""");
+        JsonSerializer.Serialize(new ItemDeErroDeCampo(null, "c", "m", "t")).Should().Be("""{"code":"c","message":"m","type":"t"}""");
 
     [Fact(DisplayName = "Os identificadores dos itens de lista vão para o item, na ordem do caminho")]
     public void De_ErroComIdentificadores_CarregaOsIdentificadoresNaOrdem()
@@ -78,12 +83,12 @@ public sealed class ItemDeErroDeCampoTests
         ItemDeErroDeCampo.De(Erro with { Identificadores = [] }, new MapeadorDeTeste()).Identificadores.Should().BeNull();
     }
 
-    [Theory(DisplayName = "No fio os identificadores usam identificadores, lista e identificador em qualquer política de nomes")]
+    [Theory(DisplayName = "Na resposta os identificadores usam identificadores, lista e identificador em qualquer política de nomes")]
     [MemberData(nameof(PoliticasDeNomes))]
-    public void Serializar_ItemComIdentificadores_UsaOsNomesFixosDoFio(JsonSerializerOptions opcoes) =>
+    public void Serializar_ItemComIdentificadores_UsaOsNomesFixosDaResposta(JsonSerializerOptions opcoes) =>
         JsonSerializer.Serialize(
-            new ItemDeErroDeCampo("/a", "c", "m", [new IdentificadorDoItemNoFio("fases", "INSCRICAO")]), opcoes)
-            .Should().Be("""{"field":"/a","code":"c","message":"m","identificadores":[{"lista":"fases","identificador":"INSCRICAO"}]}""");
+            new ItemDeErroDeCampo("/a", "c", "m", "t", [new IdentificadorDoItemNoFio("fases", "INSCRICAO")]), opcoes)
+            .Should().Be("""{"field":"/a","code":"c","message":"m","type":"t","identificadores":[{"lista":"fases","identificador":"INSCRICAO"}]}""");
 
     [Theory(DisplayName = "posição usa nomes fixos e omite coluna ausente")]
     [MemberData(nameof(PoliticasDeNomes))]

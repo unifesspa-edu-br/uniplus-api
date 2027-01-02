@@ -23,7 +23,7 @@ public sealed record AlteracoesDoDocumento(IReadOnlyList<AlteracoesDoDocumento.A
 
     /// <summary>Os blocos alterados, na ordem das diferenças do documento.</summary>
     public IReadOnlyList<ParteAlterada> PartesAlteradas() =>
-        [.. Itens.Select(static item => ParteDoDocumento(item.Ponteiro)).DistinctBy(static parte => parte.Codigo, StringComparer.Ordinal)];
+        [.. Itens.Select(static item => ParteDoDocumento(item.Ponteiro)).Distinct()];
 
     private static ParteAlterada ParteDoDocumento(string ponteiro)
     {
@@ -31,7 +31,7 @@ public sealed record AlteracoesDoDocumento(IReadOnlyList<AlteracoesDoDocumento.A
         string bloco = codigo == DimensaoConformidade.PreenchimentoDasVagas
             ? BlocoDoPreenchimento
             : "/" + DimensaoConformidade.BlocoDoPonteiro(ponteiro);
-        return new ParteAlterada(codigo, DimensaoConformidade.Nome(codigo), bloco);
+        return new ParteAlterada(codigo, DimensaoConformidade.NomeDaParte(ponteiro), bloco);
     }
 
     /// <summary>Indica se o bloco de exigências mudou.</summary>

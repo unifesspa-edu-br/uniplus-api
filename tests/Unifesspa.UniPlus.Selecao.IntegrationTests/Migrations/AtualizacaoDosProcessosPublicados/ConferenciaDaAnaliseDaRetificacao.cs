@@ -92,7 +92,7 @@ internal static class ConferenciaDaAnaliseDaRetificacao
         if (corpo["errors"]!.AsArray().Count != 0)
             throw new Xunit.Sdk.XunitException(diagnostico);
         string?[] partes = [.. corpo["partesAlteradas"]!.AsArray().Select(parte => parte!["ponteiro"]!.GetValue<string>())];
-        partes.Should().BeEquivalentTo(new[] { "/formularios", "/preenchimentoDasVagas", "/cronograma", "/etapas", "/documentosExigidos" }, diagnostico);
+        partes.Should().BeEquivalentTo(new[] { "/formularios", "/preenchimentoDasVagas", "/cronograma", "/motivosDeDecisao", "/etapas", "/documentosExigidos" }, diagnostico);
     }
 
     private static async Task EnviarAsync(ApoioDaAtualizacaoDosProcessos apoio, IServiceProvider servicos,

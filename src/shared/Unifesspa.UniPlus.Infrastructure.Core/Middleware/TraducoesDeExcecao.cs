@@ -115,15 +115,13 @@ internal static partial class TraducoesDeExcecao
     // Invariante: e.ErrorMessage não deve conter PII nem o valor rejeitado.
     // Usar {PropertyValue} em templates FluentValidation viola essa restrição.
     // O ErrorCode já chega na taxonomia (ValidationErrorCodes.Resolve, ou .WithErrorCode explícito);
-    // o mapper publica o código de wire dele.
-    private static object[] ErrosDeValidacao(ValidationException exception, IDomainErrorMapper domainErrorMapper) =>
-        [.. exception.Errors.Select(e => new
-        {
-            field = NomeDeCampoNoPayload.De(e.PropertyName),
-            code = DomainErrorProblemDetailsFactory.Resolve(
-                new DomainError(e.ErrorCode ?? ValidationErrorCodes.Regra, e.ErrorMessage), domainErrorMapper).Code,
-            message = e.ErrorMessage,
-        })];
+    // o mapper publica o código dele.
+    private static ItemDeErroDeCampo[] ErrosDeValidacao(ValidationException exception, IDomainErrorMapper domainErrorMapper) =>
+        [.. exception.Errors.Select(e => ItemDeErroDeCampo.De(
+            new FieldError(
+                NomeDeCampoNoPayload.De(e.PropertyName),
+                new DomainError(e.ErrorCode ?? ValidationErrorCodes.Regra, e.ErrorMessage)),
+            domainErrorMapper))];
 
     private static Task EscreverRespostaConflitoDeConcorrencia(HttpContext context, IProblemTypeUriFactory problemTypeUriFactory) =>
         ProblemaNaResposta.EscreverAsync(
