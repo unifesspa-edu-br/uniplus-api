@@ -29176,6 +29176,382 @@
         "x-uniplus-idempotent": true
       }
     },
+    "/api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/etapas/{etapaId}/bancas/{bancaId}/avaliacoes/{avaliacaoId}/pre-analises": {
+      "get": {
+        "tags": [
+          "PreAnalisesDoConvocado"
+        ],
+        "operationId": "ListarPreAnalisesDoConvocado",
+        "parameters": [
+          {
+            "name": "processoSeletivoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "faseId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "etapaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "bancaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "avaliacaoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/vnd.uniplus.pre-analise-do-convocado.v1\u002Bjson": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PreAnaliseDoConvocadoDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "Not Acceptable",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/etapas/{etapaId}/bancas/{bancaId}/avaliacoes/{avaliacaoId}/pre-analises/{preAnaliseId}/devolucoes": {
+      "post": {
+        "tags": [
+          "PreAnalisesDoConvocado"
+        ],
+        "operationId": "DevolverPreAnaliseDoConvocado",
+        "parameters": [
+          {
+            "name": "preAnaliseId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "processoSeletivoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "faseId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "etapaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "bancaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "avaliacaoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "Precondi\u00E7\u00E3o de concorr\u00EAncia (RFC 9110 \u00A713.1.1) \u2014 o ETag da revis\u00E3o lida. OBRIGAT\u00D3RIO nesta rota: sem a precondi\u00E7\u00E3o ela responde 428. Compara\u00E7\u00E3o FORTE: uma weak tag (W/\u0022...\u0022) nunca casa, e produz 412.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Chave opaca (1-255 ASCII printable, sem \u0027,\u0027 ou \u0027;\u0027) para retry seguro do comando. Replay com mesma key \u002B mesmo body retorna response cacheada (ADR-0027).",
+            "required": true,
+            "schema": {
+              "maxLength": 255,
+              "minLength": 1,
+              "pattern": "^[\\x21-\\x2B\\x2D-\\x3A\\x3C-\\x7E]\u002B$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DevolverPreAnaliseRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DevolverPreAnaliseRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/DevolverPreAnaliseRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "headers": {
+              "ETag": {
+                "description": "Vers\u00E3o nova da pr\u00E9-an\u00E1lise, depois da devolu\u00E7\u00E3o.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/vnd.uniplus.devolucao-da-pre-analise.v1\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreAnaliseDevolvidaDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Precondition Failed",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Precondition Required",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "O corpo da requisi\u00E7\u00E3o passa do limite de tamanho aceito pela opera\u00E7\u00E3o (uniplus.requisicao.corpo_acima_do_limite). Com o tamanho declarado acima do limite, a recusa vem antes de verificar o acesso e de ler o conte\u00FAdo. Sem tamanho declarado, com o conte\u00FAdo enviado em partes, a leitura \u00E9 interrompida ao passar do limite, e a verifica\u00E7\u00E3o de acesso pode recusar antes disso.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-uniplus-idempotent": true
+      }
+    },
     "/api/selecao/processos-seletivos": {
       "post": {
         "tags": [
@@ -52376,6 +52752,17 @@
           }
         }
       },
+      "DevolverPreAnaliseRequest": {
+        "required": [
+          "justificativa"
+        ],
+        "type": "object",
+        "properties": {
+          "justificativa": {
+            "type": "string"
+          }
+        }
+      },
       "DevolverPropostaDoJulgamentoRequest": {
         "required": [
           "justificativa"
@@ -60552,6 +60939,38 @@
           "itensAReenviar": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "FormularioDaDevolucaoDto": {
+        "required": [
+          "formularioCodigo",
+          "prazoEncerrado",
+          "novoEnvioBloqueadoSeDevolvida"
+        ],
+        "type": "object",
+        "properties": {
+          "formularioCodigo": {
+            "type": "string"
+          },
+          "titulo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "fimDoPrazo": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "prazoEncerrado": {
+            "type": "boolean"
+          },
+          "novoEnvioBloqueadoSeDevolvida": {
+            "type": "boolean"
           }
         }
       },
@@ -69812,6 +70231,23 @@
           }
         }
       },
+      "PreAnaliseDevolvidaDto": {
+        "required": [
+          "preAnaliseId",
+          "registradoEm"
+        ],
+        "type": "object",
+        "properties": {
+          "preAnaliseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "registradoEm": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "PreAnaliseDoCadastroDto": {
         "required": [
           "formularios",
@@ -69858,6 +70294,60 @@
           },
           "podeReabrir": {
             "type": "boolean"
+          }
+        }
+      },
+      "PreAnaliseDoConvocadoDto": {
+        "required": [
+          "preAnaliseId",
+          "bancaNome",
+          "eTag",
+          "impedimentosDaDevolucao",
+          "formularios"
+        ],
+        "type": "object",
+        "properties": {
+          "preAnaliseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "bancaNome": {
+            "type": "string"
+          },
+          "eTag": {
+            "type": "string"
+          },
+          "impedimentosDaDevolucao": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImpedimentoDoAtoDto"
+            }
+          },
+          "formularios": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FormularioDaDevolucaoDto"
+            }
+          },
+          "podeDevolver": {
+            "type": "boolean"
+          },
+          "situacao": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SituacaoDaPreAnaliseCodigo"
+              }
+            ]
+          },
+          "concluidaEm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },
@@ -75924,6 +76414,14 @@
         "type": "string",
         "description": "- \u0060CONCLUIDA\u0060: Conclu\u00EDda\n- \u0060INTERROMPIDA_POR_EMPATE\u0060: Interrompida por empate\n- \u0060DEPENDE_DE_OUTRA_OFERTA\u0060: Depende de outra oferta"
       },
+      "SituacaoDaPreAnaliseCodigo": {
+        "enum": [
+          "CONCLUIDA",
+          "REABERTA"
+        ],
+        "type": "string",
+        "description": "- \u0060CONCLUIDA\u0060: Conclu\u00EDda\n- \u0060REABERTA\u0060: Reaberta"
+      },
       "SituacaoDaPresenca": {
         "required": [
           "codigo",
@@ -78952,6 +79450,9 @@
     },
     {
       "name": "PreAnaliseDaBanca"
+    },
+    {
+      "name": "PreAnalisesDoConvocado"
     },
     {
       "name": "ProcessoSeletivo"

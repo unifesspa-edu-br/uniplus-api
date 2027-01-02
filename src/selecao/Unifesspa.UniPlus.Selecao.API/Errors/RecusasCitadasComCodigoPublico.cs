@@ -29,6 +29,12 @@ public static class RecusasCitadasComCodigoPublico
         };
     }
 
+    public static PreAnaliseDoConvocadoDto ComCodigosPublicos(this PreAnaliseDoConvocadoDto preAnalise, IDomainErrorMapper mapper)
+    {
+        ArgumentNullException.ThrowIfNull(preAnalise);
+        return preAnalise with { ImpedimentosDaDevolucao = Publicos(preAnalise.ImpedimentosDaDevolucao, mapper) };
+    }
+
     public static PreAnaliseDoCadastroDto ComCodigosPublicos(this PreAnaliseDoCadastroDto preAnalise, IDomainErrorMapper mapper)
     {
         ArgumentNullException.ThrowIfNull(preAnalise);

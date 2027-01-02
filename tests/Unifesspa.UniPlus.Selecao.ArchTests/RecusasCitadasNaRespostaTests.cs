@@ -42,6 +42,8 @@ public sealed class RecusasCitadasNaRespostaTests
             CadastroTraduzido().ImpedimentosDoParecer!.Select(static recusa => recusa.Codigo),
         [(typeof(CadastroAbertoDto).FullName!, nameof(CadastroAbertoDto.ImpedimentosDaDevolucao))] = static () =>
             CadastroTraduzido().ImpedimentosDaDevolucao!.Select(static recusa => recusa.Codigo),
+        [(typeof(PreAnaliseDoConvocadoDto).FullName!, nameof(PreAnaliseDoConvocadoDto.ImpedimentosDaDevolucao))] = static () =>
+            PreAnaliseDoConvocadoTraduzida().ImpedimentosDaDevolucao.Select(static recusa => recusa.Codigo),
         [(typeof(PreAnaliseDoCadastroDto).FullName!, nameof(PreAnaliseDoCadastroDto.ImpedimentosDaConclusao))] = static () =>
             CadastroTraduzido().PreAnalise!.ImpedimentosDaConclusao.Select(static recusa => recusa.Codigo),
         [(typeof(PreAnaliseDoCadastroDto).FullName!, nameof(PreAnaliseDoCadastroDto.ImpedimentosDaReabertura))] = static () =>
@@ -141,6 +143,10 @@ public sealed class RecusasCitadasNaRespostaTests
         ImpedimentosDaDevolucao = [new(CodigoDoDominio, string.Empty)],
         PreAnalise = new([], []) { ImpedimentosDaConclusao = [new(CodigoDoDominio, string.Empty)], ImpedimentosDaReabertura = [new(CodigoDoDominio, string.Empty)] },
     }.ComCodigosPublicos(new CatalogoQueMarca());
+
+    private static PreAnaliseDoConvocadoDto PreAnaliseDoConvocadoTraduzida() =>
+        new PreAnaliseDoConvocadoDto(Guid.Empty, string.Empty, string.Empty, [new(CodigoDoDominio, string.Empty)], [])
+            .ComCodigosPublicos(new CatalogoQueMarca());
 
     private static SituacaoDaClassificacaoDoItemDto SituacaoTraduzida() =>
         new SituacaoDaClassificacaoDoItemDto(default!, null, null, null, [new(CodigoDoDominio, string.Empty)], default)
