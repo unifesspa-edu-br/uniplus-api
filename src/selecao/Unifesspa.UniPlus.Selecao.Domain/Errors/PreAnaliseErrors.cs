@@ -6,7 +6,12 @@ using Unifesspa.UniPlus.Kernel.Results;
 public static class PreAnaliseErrors
 {
     public static DomainError PrazoEncerrado() =>
-        new(PreAnaliseErrorCodes.PrazoEncerrado, "O prazo do formulário terminou, e não é mais possível pedir ou rever reenvio.");
+        new(PreAnaliseErrorCodes.PrazoEncerrado,
+            "O prazo do formulário terminou, e não é mais possível pedir ou rever reenvio.");
+
+    // A devolução olha o prazo de todos os formulários conferidos, e não o de um só: o texto dela diz isso.
+    public static DomainError PrazoEncerradoParaDevolver() => new(PreAnaliseErrorCodes.PrazoEncerrado,
+        "O prazo de envio terminou em todos os formulários que a pré-análise confere, e ela não pode mais ser devolvida.");
 
     public static DomainError JaConcluida() =>
         new(PreAnaliseErrorCodes.JaConcluida, "A pré-análise deste cadastro já foi concluída.");
@@ -16,6 +21,9 @@ public static class PreAnaliseErrors
 
     public static DomainError SemReenvioParaRever() => new(PreAnaliseErrorCodes.SemReenvioParaRever,
         "A pessoa candidata não enviou nada depois da conclusão. Não há reenvio para rever.");
+
+    public static DomainError QuemConcluiuForaDeExercicio() => new(PreAnaliseErrorCodes.QuemConcluiuForaDeExercicio,
+        "Quem concluiu esta pré-análise não está mais em exercício na banca com a designação que tinha, e ela não pode ser devolvida.");
 
     public static DomainError MotivoNaoInformado() => new(PreAnaliseErrorCodes.MotivoNaoInformado, "Escolha o motivo.");
 

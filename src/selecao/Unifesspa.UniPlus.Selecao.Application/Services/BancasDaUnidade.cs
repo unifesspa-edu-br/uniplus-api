@@ -4,6 +4,7 @@ using Unifesspa.UniPlus.Kernel.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
@@ -24,6 +25,9 @@ internal sealed class BancasDaUnidade
 
     /// <summary>O nome que a unidade deu à banca; nulo quando não deu nenhum.</summary>
     internal string? NomeDa(Guid bancaId) => Buscar(bancaId)?.Nome;
+
+    /// <summary>O nome que a unidade deu à banca ou, sem ele, a citação dela na configuração.</summary>
+    internal string NomeOuCitacaoDe(BancaDeclarada banca) => NomeDa(banca.Id) ?? banca.Citacao;
 
     /// <summary>A banca que o edital declara: a origem da que a unidade cadastrou, ou a própria banca.</summary>
     internal Guid DeclaradaNoEdital(Guid bancaId) => Buscar(bancaId)?.BancaDeOrigemId ?? bancaId;

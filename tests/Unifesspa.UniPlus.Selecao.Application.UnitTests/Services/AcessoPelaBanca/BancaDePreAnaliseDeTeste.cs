@@ -1,10 +1,19 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.AcessoPelaBanca;
 
+using NSubstitute;
+
+using Unifesspa.UniPlus.Ingresso.Contracts;
 using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.AnaliseDosCadastros;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.AnaliseDosDocumentos;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.PreAnalise;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -37,6 +46,33 @@ internal static class BancaDePreAnaliseDeTeste
         ConfiguracaoPublicada modelo = ConfiguracaoComConsultaAoInepDeTeste.Configuracao([fase], Conferencia(banca, vinculos));
         ColetaDeclarada coleta = new([], [], [.. formularios.Select(formulario => Formulario(formulario, fase.Id))], [], [], [], null);
         return new(modelo.Cronograma, modelo.Avaliacao, modelo.Vagas, modelo.Exigencias, coleta, modelo.DivulgacaoETaxa, null);
+    }
+
+    /// <summary>Conclui, na véspera do instante informado, com o pedido de um dado de um formulário da habilitação.</summary>
+    internal static ConclusaoDaPreAnalise Concluir(
+        AvaliacaoDaConvocacao preAnalise, DesignacaoNaBanca designacao, DateTimeOffset instante)
+    {
+        ItemCifradoDoPedido item = new(
+            Guid.CreateVersion7(), new(null, "NOME_DA_MAE", null), ConteudoCifradoDoParecer.Reidratar([1]), [1]);
+        Guid comprovante = Guid.CreateVersion7();
+        ConclusaoCifrada cifrada = new(Guid.CreateVersion7(), ConteudoCifradoDasMarcacoes.Reidratar([2]), null,
+            [new("HABILITACAO", comprovante, [item])], []);
+        return preAnalise.ConcluirPreAnalise(designacao, cifrada, [comprovante], null, instante.AddDays(-1)).Value!;
+    }
+
+    /// <summary>A convocação do cadastro passa a pedir os formulários informados, na versão que a chamada segue.</summary>
+    internal static void PublicarNaConvocacao(
+        (IProcessoSeletivoRepository Processos, IRegistroCodecsEnvelope Codecs, IConvocacaoReader Convocacoes) leituras,
+        EncaminhamentoDaConvocacao encaminhamento, BancaDaEtapa banca, params FormularioPedidoDeTeste[] formularios)
+    {
+        Guid processoId = encaminhamento.ProcessoSeletivoId;
+        VersaoConfiguracao versao = DivulgacaoDeTeste.VersaoSemReferenciaTemporal(processoId);
+        DivulgacaoDeTeste.ConfigurarVersao(leituras.Processos, leituras.Codecs, versao, Configuracao(banca, DaFase, formularios));
+        leituras.Convocacoes.DaInscricaoAsync(encaminhamento.InscricaoId, Arg.Any<CancellationToken>()).Returns(
+            [new ConvocacaoView(encaminhamento.ConvocacaoId, encaminhamento.ChamadaId, encaminhamento.InscricaoId, 1,
+                processoId, FaseDaChamada, versao.Id,
+                new PeriodoDeEnvioView(CenarioDoParecerDeTeste.Instante.AddDays(-5), CenarioDoParecerDeTeste.Instante.AddDays(5)),
+                new GrupoDeVagasDeOrigemView(Guid.CreateVersion7(), "AC", "Ampla concorrência"))]);
     }
 
     private static EtapaProcesso Conferencia(BancaDaEtapa banca, VinculosDaPreAnalise vinculos)

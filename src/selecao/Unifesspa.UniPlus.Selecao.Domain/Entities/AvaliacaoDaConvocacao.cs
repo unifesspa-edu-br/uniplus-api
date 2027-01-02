@@ -187,6 +187,32 @@ public sealed class AvaliacaoDaConvocacao : IIdentificavel
         return Result<ReaberturaDaPreAnalise>.Success(reabertura);
     }
 
+    /// <summary>
+    /// Quem conduz a banca de análise devolve a pré-análise concluída a quem a fez: o cadastro volta a estar sob análise, e conta no
+    /// limite de quem está com ele, até a nova conclusão.
+    /// </summary>
+    /// <param name="ultima">A conclusão que deixa de valer, a mais recente da avaliação.</param>
+    /// <param name="quemDevolve">Quem conduz a banca de análise.</param>
+    /// <param name="devolucao">O identificador da devolução e a justificativa cifrada com ele.</param>
+    /// <param name="instante">Quando se devolve.</param>
+    public Result<ReaberturaDaPreAnalise> DevolverPreAnalise(ConclusaoDaPreAnalise ultima, PessoaDaBanca quemDevolve,
+        (Guid Id, TextoSensivelCifrado Justificativa) devolucao, DateTimeOffset instante)
+    {
+        ArgumentNullException.ThrowIfNull(ultima);
+        ArgumentNullException.ThrowIfNull(quemDevolve);
+        ArgumentNullException.ThrowIfNull(devolucao.Justificativa, nameof(devolucao));
+        ConferirUltimaConclusao(ultima);
+        if (RecusaPorPreAnaliseNaoConcluida() is { } recusa)
+        {
+            return Result<ReaberturaDaPreAnalise>.Failure(recusa);
+        }
+
+        ReaberturaDaPreAnalise reabertura = ReaberturaDaPreAnalise.Da(
+            devolucao.Id, ultima, quemDevolve, devolucao.Justificativa, instante);
+        SituacaoDaPreAnalise = null;
+        return Result<ReaberturaDaPreAnalise>.Success(reabertura);
+    }
+
     private void ConferirUltimaConclusao(ConclusaoDaPreAnalise? ultima)
     {
         bool deOutraAvaliacao = ultima is not null && ultima.AvaliacaoId != Id;

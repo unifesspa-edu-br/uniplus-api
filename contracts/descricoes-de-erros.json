@@ -30012,17 +30012,35 @@
     {
       "codigo": "uniplus.selecao.pre_analise.prazo_encerrado",
       "requisitos": [
-        "UNI-REQ-0643"
+        "UNI-REQ-0643",
+        "UNI-REQ-0647"
       ],
       "oQueAconteceu": [
-        "O prazo de envio do formulário em que os documentos foram pedidos terminou. A banca que confere e pede reenvio só trabalha enquanto a pessoa convocada ainda pode reenviar."
+        "O prazo de envio terminou. A banca que confere e pede reenvio só trabalha, pede e revê o reenvio enquanto a pessoa convocada ainda pode enviar o formulário.",
+        "Na devolução de uma pré-análise concluída, a recusa só acontece quando terminou o prazo de todos os formulários que ela confere."
       ],
       "comoResolver": [
-        "Não é mais possível assumir este cadastro para conferência. A análise segue com o que a pessoa enviou.",
+        "O que dependia do prazo encerrado não pode mais ser feito: assumir o cadastro para conferência, pedir ou rever o reenvio ou, com o prazo de todos os formulários encerrado, devolver a pré-análise. A análise segue com o que a pessoa enviou.",
         "Se o prazo do formulário foi prorrogado antes de terminar, atualize a lista e repita."
       ],
       "ondeAparece": [
-        "Assunção de um cadastro da banca por quem avalia"
+        "Assunção de um cadastro da banca por quem avalia",
+        "Devolução da pré-análise pela presidência da banca de análise"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.pre_analise.quem_concluiu_fora_de_exercicio",
+      "requisitos": [
+        "UNI-REQ-0647"
+      ],
+      "oQueAconteceu": [
+        "A pré-análise devolvida volta para quem a concluiu, e essa pessoa não está mais em exercício na banca de pré-análise com a designação que tinha: a designação terminou, foi substituída ou está suspensa por uma substituição, mesmo que a pessoa siga na banca com outra designação."
+      ],
+      "comoResolver": [
+        "A pré-análise não pode ser devolvida. A análise segue com o que a pessoa convocada enviou e com o que a pré-análise registrou."
+      ],
+      "ondeAparece": [
+        "Devolução da pré-análise pela presidência da banca de análise"
       ]
     },
     {

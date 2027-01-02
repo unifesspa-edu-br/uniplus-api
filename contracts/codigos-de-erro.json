@@ -9047,6 +9047,11 @@
       "titulo": "Prazo de envio encerrado"
     },
     {
+      "codigo": "uniplus.selecao.pre_analise.quem_concluiu_fora_de_exercicio",
+      "status": 409,
+      "titulo": "Quem pré-analisou não está em exercício"
+    },
+    {
       "codigo": "uniplus.selecao.pre_analise.sem_reenvio_para_rever",
       "status": 409,
       "titulo": "Não há reenvio para rever"
