@@ -56,7 +56,7 @@ Extensions obrigatórias em toda resposta de erro:
 
 Extensions condicionais:
 
-- **`errors`** (array) — presente, em qualquer status, quando há mais de uma causa ou quando alguma causa aponta um campo; uma única causa sem campo não leva `errors[]` (emenda de 2026-11-17, abaixo). Cada elemento contém `field` (o campo que a causa aponta: caminho em notação de pontos, ex.: `inscricao.candidato.cpf`, ou, nos endpoints do documento da configuração, o ponteiro JSON descrito na emenda abaixo; sai sem a chave quando a causa não aponta campo), `code` (próprio do nível de campo, mesma taxonomia do `code` raiz) e `message` (pt-BR genérica). **Nunca** carrega `value` ou qualquer reflexo do dado rejeitado.
+- **`errors`** (array) — presente, em qualquer status, quando há mais de uma causa ou quando alguma causa aponta um campo; uma única causa sem campo não leva `errors[]` (emenda de 2026-11-17, abaixo). Cada elemento contém `field` (o campo que a causa aponta: caminho em notação de pontos, ex.: `inscricao.candidato.cpf`, ou, nos endpoints do documento da configuração, o ponteiro JSON descrito na emenda abaixo; sai sem a chave quando a causa não aponta campo), `code` (próprio do nível de campo, mesma taxonomia do `code` raiz), `message` (pt-BR genérica) e `type` (a URI do catálogo público para o `code` do próprio item). **Nunca** carrega `value` ou qualquer reflexo do dado rejeitado.
 - **`legal_reference`** (objeto) — presente quando o erro decorre de regra normativa rastreável. Campos: `norma_id` (ex.: `lei-14.723-2023`), `artigo` (ex.: `art.5,§2`), `clausula_edital` (ex.: `edital-2026-1.cap-3.item-7`), `edital_snapshot_id` (referência ao snapshot congelado dos parâmetros do edital). Todos os subcampos são opcionais entre si — basta um para a extension fazer sentido.
 
 > **Emenda (2026-11-17) — a presença do `errors[]`, o item sem `field` e o `field` como ponteiro JSON nos endpoints do documento da configuração.**
@@ -69,7 +69,7 @@ Extensions condicionais:
 >
 > A causa que não corresponde a trecho do documento (o catálogo, a aprovação de proteção, o pedido da retificação) segue a regra do item sem `field`. A causa que aponta uma coleção da qual o item foi retirado aponta a coleção.
 >
-> **Decisão registrada, a implementar depois:** cada item de `errors[]` **pode** carregar `type`, a URI do catálogo montada por `problemTypeUriFactory.Build(code)` a partir do `code` do próprio item, para que o cliente chegue à página do erro sem montar a URI. Esta emenda só registra a decisão; a implementação e o contrato ficam para a entrega própria (uniplus-api#2523).
+> **Decisão registrada:** cada item de `errors[]` **traz** `type`, a URI do catálogo montada por `problemTypeUriFactory.Build(code)` a partir do `code` do próprio item, para que o cliente chegue à página do erro sem montar a URI. O membro é obrigatório no contrato OpenAPI e vale também para os itens que uma resposta de sucesso traz como diagnóstico (uniplus-api#4006).
 >
 > **Emenda (2026-11-17) — o código de catálogo e a chave que o documento da configuração cita sem existir.**
 >
