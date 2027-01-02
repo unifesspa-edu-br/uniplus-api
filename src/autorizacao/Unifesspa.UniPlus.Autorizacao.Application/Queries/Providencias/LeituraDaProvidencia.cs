@@ -13,7 +13,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// <summary>
 /// A leitura das providências por quem administra concessões ou solicita providências: o detalhe e a fila, com a situação
 /// derivada no instante da leitura e cada providência exibida registrada antes de a resposta sair (ADR-0153). Sem a
-/// permissão no instante da leitura, o detalhe responde 403 e a fila sai vazia.
+/// permissão no instante da leitura, o detalhe responde 403, a fila sai vazia, e a recusa é registrada.
 /// </summary>
 public sealed class LeituraDaProvidencia
 {
@@ -32,26 +32,22 @@ public sealed class LeituraDaProvidencia
     /// <param name="leitor">Quem lê, para dizer se está impedido de responder; nulo quando o token não o identifica.</param>
     internal async Task<Result<ProvidenciaDto>> ObterAsync(Guid id, IVerificadorDeAcesso verificador, Identidade? leitor, CancellationToken cancellationToken)
     {
-        if (await _providencias.ObterComConcessaoAsync(id, cancellationToken).ConfigureAwait(false) is not { } item)
+        ProvidenciaComConcessao? item = await _providencias.ObterComConcessaoAsync(id, cancellationToken).ConfigureAwait(false);
+        (DecisaoPermitida? Permitida, ResultadoDoAcesso Resultado) acesso =
+            await AcessoAProvidencia.DecidirLeituraAsync(verificador, item?.Id, cancellationToken).ConfigureAwait(false);
+        if (item is null || acesso.Permitida is null)
         {
-            (DecisaoPermitida? Permitida, ResultadoDoAcesso Resultado) acessoDoInexistente =
-                await AcessoAProvidencia.AvaliarLeituraAsync(verificador, cancellationToken).ConfigureAwait(false);
-            return Result<ProvidenciaDto>.Failure(acessoDoInexistente.Resultado == ResultadoDoAcesso.AceiteDoTermoDeConfidencialidadePendente
-                ? ErrosDoAcesso.AceiteDoTermoDeConfidencialidadePendente : ProvidenciaHandlerErros.NaoEncontrada());
+            return Result<ProvidenciaDto>.Failure(Recusa(item, acesso.Resultado));
         }
 
-        (IReadOnlyList<ProvidenciaComConcessao> itens, ResultadoDoAcesso resultado) =
-            await AcessoAProvidencia.LiberarComDesfechoAsync(verificador, [item], cancellationToken).ConfigureAwait(false);
-        return itens.Count > 0
-            ? Result<ProvidenciaDto>.Success(ProvidenciaMapping.ToDto(item, _clock.GetUtcNow(), leitor))
-            : Result<ProvidenciaDto>.Failure(resultado == ResultadoDoAcesso.AceiteDoTermoDeConfidencialidadePendente
-                ? ErrosDoAcesso.AceiteDoTermoDeConfidencialidadePendente : ProvidenciaHandlerErros.SemPermissao());
+        await AcessoAProvidencia.RegistrarLeituraAsync(verificador, acesso.Permitida, [item], cancellationToken).ConfigureAwait(false);
+        return Result<ProvidenciaDto>.Success(ProvidenciaMapping.ToDto(item, _clock.GetUtcNow(), leitor));
     }
 
     internal async Task<long?> ContarPendentesAsync(IVerificadorDeAcesso verificador, CancellationToken cancellationToken)
     {
         DecisaoPermitida? permitida = (await AcessoAProvidencia
-            .AvaliarLeituraAsync(verificador, cancellationToken).ConfigureAwait(false)).Permitida;
+            .AvaliarLeituraAsync(verificador, providenciaId: null, cancellationToken).ConfigureAwait(false)).Permitida;
         return permitida is null ? null : await _providencias.ContarPendentesAsync(_clock.GetUtcNow(), cancellationToken).ConfigureAwait(false);
     }
 
@@ -59,17 +55,36 @@ public sealed class LeituraDaProvidencia
     internal async Task<ListarProvidenciasResult> ListarAsync(
         ListarProvidenciasQuery query, IVerificadorDeAcesso verificador, Identidade? leitor, CancellationToken cancellationToken)
     {
+        (DecisaoPermitida? Permitida, ResultadoDoAcesso Resultado) acesso =
+            await AcessoAProvidencia.DecidirLeituraAsync(verificador, providenciaId: null, cancellationToken).ConfigureAwait(false);
+
+        // A leitura negada não consulta o banco: a página sai vazia, sem continuação.
+        return acesso.Permitida is null
+            ? new ListarProvidenciasResult([], null, null)
+            : await EntregarPaginaAsync(query, verificador, acesso.Permitida, leitor, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<ListarProvidenciasResult> EntregarPaginaAsync(
+        ListarProvidenciasQuery query, IVerificadorDeAcesso verificador, DecisaoPermitida permitida, Identidade? leitor,
+        CancellationToken cancellationToken)
+    {
         DateTimeOffset agora = _clock.GetUtcNow();
         FiltroDeProvidencias filtro = new(agora, query.Situacao, query.ConcessaoId);
         (IReadOnlyList<ProvidenciaComConcessao> itens, (string, Guid)? anterior, (string, Guid)? proximo) = await _providencias
             .ListarPaginadoAsync(filtro, query.AfterSortKey, query.AfterId, query.Limit, query.Direction, cancellationToken)
             .ConfigureAwait(false);
+        await AcessoAProvidencia.RegistrarLeituraAsync(verificador, permitida, itens, cancellationToken).ConfigureAwait(false);
 
-        // A leitura negada não entrega item nem âncora: a página sai vazia, sem continuação.
-        IReadOnlyList<ProvidenciaComConcessao> visiveis = await AcessoAProvidencia.LiberarAsync(verificador, itens, cancellationToken).ConfigureAwait(false);
-
-        return visiveis.Count == 0
+        return itens.Count == 0
             ? new ListarProvidenciasResult([], null, null)
-            : new ListarProvidenciasResult([.. visiveis.Select(i => ProvidenciaMapping.ToResumo(i, agora, leitor))], anterior, proximo);
+            : new ListarProvidenciasResult([.. itens.Select(i => ProvidenciaMapping.ToResumo(i, agora, leitor))], anterior, proximo);
     }
+
+    private static DomainError Recusa(ProvidenciaComConcessao? item, ResultadoDoAcesso resultado) =>
+        (resultado, item) switch
+        {
+            (ResultadoDoAcesso.AceiteDoTermoDeConfidencialidadePendente, _) => ErrosDoAcesso.AceiteDoTermoDeConfidencialidadePendente,
+            (_, null) => ProvidenciaHandlerErros.NaoEncontrada(),
+            _ => ProvidenciaHandlerErros.SemPermissao(),
+        };
 }

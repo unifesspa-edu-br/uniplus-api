@@ -100,29 +100,73 @@ public sealed class LeituraDaProvidenciaTests
         verificador.Gravados.Should().BeEmpty();
     }
 
-    [Fact(DisplayName = "Com a permissão negada no instante da leitura, o detalhe responde sem dado, como quem não tem a permissão, e nada é registrado")]
-    public async Task Obter_LeituraNegada_SemDado()
+    [Fact(DisplayName = "Com a permissão negada no instante da leitura, o detalhe responde sem dado, como quem não tem a permissão, e grava as duas recusas")]
+    public async Task Obter_LeituraNegada_SemDadoComAsDuasRecusas()
     {
         VerificadorDeTeste semPermissao = new("cecilia.moura", []);
 
         Result<ProvidenciaDto> resultado = await ObterAsync(semPermissao, _item.Id);
 
         (resultado.IsFailure, resultado.Value, resultado.Error!.Code).Should().Be((true, (ProvidenciaDto?)null, ProvidenciaErrorCodes.SemPermissao));
-        semPermissao.Gravados.Should().BeEmpty();
+        Recusas(semPermissao).Should().Equal((Administrar, false, _item.Id), (Solicitar, false, _item.Id));
     }
 
-    [Fact(DisplayName = "Com a permissão negada no instante da leitura, a fila sai sem o item e sem âncora de continuação, e nada é registrado")]
-    public async Task Listar_LeituraNegada_SemItem()
+    [Fact(DisplayName = "A providência inexistente pedida sem permissão grava as duas recusas sem id")]
+    public async Task Obter_InexistenteSemPermissao_RegistraAsDuasRecusasSemId()
     {
         VerificadorDeTeste semPermissao = new("cecilia.moura", []);
-        _cenario.Providencias.ListarPaginadoAsync(default!, default, default, default, default, default).ReturnsForAnyArgs(([_item], ("chave", _item.Id), ("chave", _item.Id)));
 
-        ListarProvidenciasResult resultado = await ProvidenciaQueryHandler.Handle(
-            new ListarProvidenciasQuery(null, null, null, null, 20, PaginationDirection.Next), Leitura(), semPermissao, Usuarios.De(ProvidenciaBuilder.Cecilia), CancellationToken.None);
+        (await ObterAsync(semPermissao, Guid.CreateVersion7())).Error!.Code.Should().Be(ProvidenciaErrorCodes.NaoEncontrada);
+
+        Recusas(semPermissao).Should().Equal((Administrar, false, null), (Solicitar, false, null));
+    }
+
+    [Theory(DisplayName = "Com a permissão negada no instante da leitura, a fila não lê o banco, sai vazia e grava as duas recusas")]
+    [InlineData(0)]
+    [InlineData(1)]
+    public async Task Listar_LeituraNegada_NaoLeOBancoERegistraAsDuasRecusas(int itensNoBanco)
+    {
+        VerificadorDeTeste semPermissao = new("cecilia.moura", []);
+        _cenario.Providencias.ListarPaginadoAsync(default!, default, default, default, default, default)
+            .ReturnsForAnyArgs(([.. Enumerable.Repeat(_item, itensNoBanco)], ("chave", _item.Id), ("chave", _item.Id)));
+
+        ListarProvidenciasResult resultado = await ListarAsync(semPermissao);
 
         (resultado.Items.Count, resultado.Anterior, resultado.Proximo).Should().Be((0, ((string, Guid)?)null, ((string, Guid)?)null));
-        semPermissao.Gravados.Should().BeEmpty();
+        _cenario.Providencias.ReceivedCalls().Should().BeEmpty();
+        Recusas(semPermissao).Should().Equal((Administrar, false, null), (Solicitar, false, null));
     }
+
+    [Fact(DisplayName = "Se a recusa do detalhe não pode ser gravada, a falha sobe")]
+    public async Task Obter_FalhaAoGravarARecusa_PropagaExcecao()
+    {
+        InvalidOperationException falha = new("registro indisponível");
+        VerificadorDeTeste semPermissao = new("cecilia.moura", []) { FalhaAoRegistrar = falha };
+
+        Func<Task> acao = () => ObterAsync(semPermissao, _item.Id);
+
+        (await acao.Should().ThrowAsync<InvalidOperationException>()).Which.Should().BeSameAs(falha);
+    }
+
+    [Fact(DisplayName = "Se a recusa da fila não pode ser gravada, a falha sobe, sem consultar o banco")]
+    public async Task Listar_FalhaAoGravarARecusa_PropagaExcecao()
+    {
+        InvalidOperationException falha = new("registro indisponível");
+        VerificadorDeTeste semPermissao = new("cecilia.moura", []) { FalhaAoRegistrar = falha };
+
+        Func<Task> acao = () => ListarAsync(semPermissao);
+
+        (await acao.Should().ThrowAsync<InvalidOperationException>()).Which.Should().BeSameAs(falha);
+        _cenario.Providencias.ReceivedCalls().Should().BeEmpty();
+    }
+
+    private static IEnumerable<(string Permissao, bool Permitido, Guid? ResourceId)> Recusas(VerificadorDeTeste verificador) =>
+        verificador.Gravados.Should().ContainSingle().Subject.Select(static r => (r.Permissao, r.Permitido, r.ResourceId));
+
+    private Task<ListarProvidenciasResult> ListarAsync(VerificadorDeTeste verificador) =>
+        ProvidenciaQueryHandler.Handle(
+            new ListarProvidenciasQuery(null, null, null, null, 20, PaginationDirection.Next), Leitura(), verificador,
+            Usuarios.De(ProvidenciaBuilder.Cecilia), CancellationToken.None);
 
     private Task<Result<ProvidenciaDto>> ObterAsync(VerificadorDeTeste verificador, Guid id) =>
         ProvidenciaQueryHandler.Handle(new ObterProvidenciaQuery(id), Leitura(), verificador, Usuarios.De(ProvidenciaBuilder.Cecilia), CancellationToken.None);

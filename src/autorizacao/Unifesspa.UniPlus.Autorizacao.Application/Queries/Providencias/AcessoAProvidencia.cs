@@ -7,9 +7,10 @@ using Unifesspa.UniPlus.Autorizacao.Application.Permissoes;
 using Unifesspa.UniPlus.Kernel.Domain.Interfaces;
 
 /// <summary>
-/// A leitura das providências decidida e registrada item a item antes de a resposta sair (ADR-0153), na leitura das
-/// providências e na trilha da concessão. A permissão que autorizou é a que nomeia cada registro: administrar, se a pessoa
-/// a tem, senão solicitar.
+/// A decisão da leitura das providências, no detalhe, na fila e na trilha da concessão (ADR-0153). A permissão que
+/// autorizou é a que nomeia cada registro: administrar, se a pessoa a tem, senão solicitar. A permissão pode ter deixado
+/// de valer depois do filtro da borda, e o dado não sai sem ela. A recusa é gravada quando a pessoa pediu a providência
+/// ou a fila; na trilha da concessão, a providência só é omitida.
 /// </summary>
 internal static class AcessoAProvidencia
 {
@@ -20,17 +21,11 @@ internal static class AcessoAProvidencia
         CatalogoDePermissoes<PermissaoAutorizacao>.Obter(PermissaoAutorizacao.ProvidenciasSolicitar).Requisito;
 
     /// <summary>
-    /// As providências que quem lê pode ver, cada uma registrada antes de a resposta sair: todas, se a decisão no instante
-    /// da leitura permite, senão nenhuma, sem registro. É o ponto único da leitura das providências, no detalhe, na fila e
-    /// na trilha da concessão: a permissão pode ter deixado de valer depois do filtro da borda, e o dado não sai sem ela. A
-    /// falha do registro lança, e a resposta é 503.
+    /// As providências que entram na trilha da concessão: todas, registradas antes de a resposta sair, ou nenhuma, sem
+    /// registro de recusa, porque a pessoa pediu a concessão, e não as providências. A falha do registro lança, e a
+    /// resposta é 503.
     /// </summary>
     public static async Task<IReadOnlyList<T>> LiberarAsync<T>(
-        IVerificadorDeAcesso verificador, IReadOnlyList<T> providencias, CancellationToken cancellationToken)
-        where T : IIdentificavel
-        => (await LiberarComDesfechoAsync(verificador, providencias, cancellationToken).ConfigureAwait(false)).Itens;
-
-    public static async Task<(IReadOnlyList<T> Itens, ResultadoDoAcesso Resultado)> LiberarComDesfechoAsync<T>(
         IVerificadorDeAcesso verificador, IReadOnlyList<T> providencias, CancellationToken cancellationToken)
         where T : IIdentificavel
     {
@@ -38,31 +33,56 @@ internal static class AcessoAProvidencia
 
         if (providencias.Count == 0)
         {
-            return ([], ResultadoDoAcesso.Negado);
+            return [];
         }
 
-        (DecisaoPermitida? permitida, ResultadoDoAcesso resultado) = await AvaliarLeituraAsync(verificador, cancellationToken).ConfigureAwait(false);
-        if (permitida is null) return ([], resultado);
+        DecisaoPermitida? permitida = (await AvaliarLeituraAsync(verificador, providenciaId: null, cancellationToken).ConfigureAwait(false)).Permitida;
+        if (permitida is null) return [];
 
-        await verificador.RegistrarParaCadaAsync(
-            permitida, ResourceTiposAutorizacao.Providencia, [.. providencias.Select(static p => p.Id)], cancellationToken: cancellationToken).ConfigureAwait(false);
-        return (providencias, resultado);
+        await RegistrarLeituraAsync(verificador, permitida, providencias, cancellationToken).ConfigureAwait(false);
+        return providencias;
     }
 
-    // Administrar, se a pessoa a tem, senão solicitar; nula quando nenhuma das duas autoriza.
-    internal static async Task<(DecisaoPermitida? Permitida, ResultadoDoAcesso Resultado)> AvaliarLeituraAsync(
-        IVerificadorDeAcesso verificador, CancellationToken cancellationToken)
+    /// <summary>A decisão de quem pediu a providência ou a fila: sem permissão, grava as duas recusas.</summary>
+    /// <param name="providenciaId">A providência lida; nulo na fila e na providência que não existe.</param>
+    public static async Task<(DecisaoPermitida? Permitida, ResultadoDoAcesso Resultado)> DecidirLeituraAsync(
+        IVerificadorDeAcesso verificador, Guid? providenciaId, CancellationToken cancellationToken)
     {
-        DecisaoDeAcesso leitura = await AvaliarAsync(verificador, Administrar, cancellationToken).ConfigureAwait(false);
+        (DecisaoPermitida? permitida, ResultadoDoAcesso resultado, IReadOnlyList<DecisaoDeAcesso> decisoes) =
+            await AvaliarLeituraAsync(verificador, providenciaId, cancellationToken).ConfigureAwait(false);
+        if (permitida is null)
+        {
+            await verificador.RegistrarDesfechoAsync(decisoes, IntencaoDoRegistro.Pedido, cancellationToken).ConfigureAwait(false);
+        }
+
+        return (permitida, resultado);
+    }
+
+    /// <summary>Um registro por providência exibida, pela permissão que autorizou; sem providência, nada se grava.</summary>
+    public static Task RegistrarLeituraAsync<T>(
+        IVerificadorDeAcesso verificador, DecisaoPermitida permitida, IReadOnlyList<T> providencias, CancellationToken cancellationToken)
+        where T : IIdentificavel =>
+        providencias.Count == 0
+            ? Task.CompletedTask
+            : verificador.RegistrarParaCadaAsync(
+                permitida, ResourceTiposAutorizacao.Providencia, [.. providencias.Select(static p => p.Id)], cancellationToken: cancellationToken);
+
+    // Administrar, se a pessoa a tem, senão solicitar, sem gravar: os totais das filas e a trilha só perguntam.
+    internal static async Task<(DecisaoPermitida? Permitida, ResultadoDoAcesso Resultado, IReadOnlyList<DecisaoDeAcesso> Decisoes)> AvaliarLeituraAsync(
+        IVerificadorDeAcesso verificador, Guid? providenciaId, CancellationToken cancellationToken)
+    {
+        DecisaoDeAcesso leitura = await AvaliarAsync(verificador, Administrar, providenciaId, cancellationToken).ConfigureAwait(false);
 
         DecisaoDeAcesso alternativa = leitura is DecisaoPermitida ? leitura
-            : await AvaliarAsync(verificador, Solicitar, cancellationToken).ConfigureAwait(false);
+            : await AvaliarAsync(verificador, Solicitar, providenciaId, cancellationToken).ConfigureAwait(false);
         return (leitura as DecisaoPermitida ?? alternativa as DecisaoPermitida,
-            DesfechoCombinadoDoAcesso.De([leitura, alternativa]));
+            DesfechoCombinadoDoAcesso.De([leitura, alternativa]), [leitura, alternativa]);
     }
 
     private static Task<DecisaoDeAcesso> AvaliarAsync(
-        IVerificadorDeAcesso verificador, PermissionRequirement permissao, CancellationToken cancellationToken) =>
+        IVerificadorDeAcesso verificador, PermissionRequirement permissao, Guid? providenciaId, CancellationToken cancellationToken) =>
         verificador.AvaliarAsync(
-            permissao, ResourceContext.From(ResourceTiposAutorizacao.Providencia, permissao.Sensibilidade).Value, cancellationToken);
+            permissao,
+            ResourceContext.From(ResourceTiposAutorizacao.Providencia, permissao.Sensibilidade, resourceId: providenciaId).Value,
+            cancellationToken);
 }
