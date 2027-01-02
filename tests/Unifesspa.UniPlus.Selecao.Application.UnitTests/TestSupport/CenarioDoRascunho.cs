@@ -158,7 +158,9 @@ internal sealed class CenarioDoRascunho
         Substitute.For<ICondicaoAtendimentoReader>(),
         Substitute.For<IRecursoAcessibilidadeReader>(),
         Substitute.For<ITipoDeficienciaReader>(),
-        Substitute.For<IBaseLegalDoFadaReader>());
+        BasesLegaisDoFada);
+
+    public IBaseLegalDoFadaReader BasesLegaisDoFada { get; } = Substitute.For<IBaseLegalDoFadaReader>();
 
     public IDadoCandidatoReader DadosDoCandidato { get; } = Substitute.For<IDadoCandidatoReader>();
 

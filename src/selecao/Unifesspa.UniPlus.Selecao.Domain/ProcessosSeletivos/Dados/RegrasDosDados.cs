@@ -29,7 +29,7 @@ public static class RegrasDosDados
         ArgumentNullException.ThrowIfNull(pontoResolucaoPorDado);
         ArgumentNullException.ThrowIfNull(membroPorAgregado);
 
-        if (configuracao.Vagas.Fada is not { } fada)
+        if (configuracao.Vagas.Fada is not { } fada || DadoDeElegibilidadeNaoLido(configuracao))
         {
             return null;
         }
@@ -46,12 +46,27 @@ public static class RegrasDosDados
                 "O processo com inscrição própria que aplica o acréscimo precisa citar o dado que decide quem o recebe.")
             : null;
 
-    private static DomainError? ConferirDadoCitado(ConfiguracaoDeclarada configuracao, string dado)
+    /// <summary>
+    /// Se o dado que decide o acréscimo só está em item ou cálculo que a leitura não adotou: ele não foi conferido, e o item do painel não
+    /// pode aparecer cumprido.
+    /// </summary>
+    internal static bool DadoDeElegibilidadeNaoLido(ConfiguracaoDeclarada configuracao) =>
+        configuracao.Vagas.Fada?.DadoElegibilidadeCodigo is { } dado
+        && configuracao.Origem.ItemOuCalculoEnviadoSemAdocao(dado)
+        && ProducaoNaInscricao(configuracao, dado) is (null, null);
+
+    private static (DadoColetado? Coletado, ConfiguracaoDerivacaoDado? Derivado) ProducaoNaInscricao(ConfiguracaoDeclarada configuracao, string dado)
     {
         IReadOnlySet<Guid> daInscricao = configuracao.IdsDaInscricao();
-        DadoColetado? coletado = configuracao.Coleta.Itens.FirstOrDefault(f =>
-            f.FormularioId is { } id && daInscricao.Contains(id) && string.Equals(f.DadoCodigo, dado, StringComparison.Ordinal));
-        ConfiguracaoDerivacaoDado? derivado = configuracao.DerivacoesEfetivas().FirstOrDefault(d => string.Equals(d.CodigoDado, dado, StringComparison.Ordinal));
+        return (
+            configuracao.Coleta.Itens.FirstOrDefault(f =>
+                f.FormularioId is { } id && daInscricao.Contains(id) && string.Equals(f.DadoCodigo, dado, StringComparison.Ordinal)),
+            configuracao.DerivacoesEfetivas().FirstOrDefault(d => string.Equals(d.CodigoDado, dado, StringComparison.Ordinal)));
+    }
+
+    private static DomainError? ConferirDadoCitado(ConfiguracaoDeclarada configuracao, string dado)
+    {
+        (DadoColetado? coletado, ConfiguracaoDerivacaoDado? derivado) = ProducaoNaInscricao(configuracao, dado);
         if (coletado is null && derivado is null)
         {
             return RecusaDoDadoForaDoProcesso(configuracao, dado);
@@ -69,7 +84,7 @@ public static class RegrasDosDados
     {
         IReadOnlySet<Guid> daInscricao = configuracao.IdsDaInscricao();
         return configuracao.Coleta.Campos.Any(f => f.GrupoColetadoId is not null && f.FormularioId is { } id && daInscricao.Contains(id)
-                && string.Equals(f.DadoCodigo, dado, StringComparison.Ordinal))
+                && string.Equals(f.DadoCodigo, dado, StringComparison.Ordinal)) || configuracao.Origem.GrupoDoDadoEnviadoSemAdocao(dado) is not null
             ? new DomainError(
                 ProcessoSeletivoErrorCodes.DadoElegibilidadeDeMembroDeGrupo,
                 "O dado que decide quem recebe o acréscimo é campo de membro de um grupo de formulário da inscrição; o acréscimo é decidido por um dado do candidato.")

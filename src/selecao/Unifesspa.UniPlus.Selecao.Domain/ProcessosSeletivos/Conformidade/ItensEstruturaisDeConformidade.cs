@@ -18,6 +18,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 internal static class ItensEstruturaisDeConformidade
 {
+    private const string CodigoDoDadoDeElegibilidade = "fada_dado_de_elegibilidade";
+
     /// <summary>A declaração do FADA existe e concorda com a configuração.</summary>
     internal static bool FadaDeclarado(ConfiguracaoDeclarada configuracao) =>
         configuracao.Vagas.AplicaFada is { } aplica && aplica == (configuracao.Vagas.Fada is not null);
@@ -46,6 +48,16 @@ internal static class ItensEstruturaisDeConformidade
         .. ItensDaFormulaDaClassificacao(configuracao),
         .. ItensDaClassificacaoBaseadaEmEnem(configuracao),
     ];
+
+    /// <summary>
+    /// Os itens como o painel os mostra: o dado do acréscimo que só está em parte do documento não adotada não foi conferido e fica
+    /// pendente, sem virar recusa — a causa é a da parte ou a da fase dela.
+    /// </summary>
+    internal static IEnumerable<ItemConformidade> ParaOPainel(ConfiguracaoDeclarada configuracao)
+    {
+        bool acrescimoSemConferencia = RegrasDosDados.DadoDeElegibilidadeNaoLido(configuracao);
+        return Avaliar(configuracao).Select(item => item with { Ok = item.Ok && !(acrescimoSemConferencia && item.Codigo == CodigoDoDadoDeElegibilidade) });
+    }
 
     // O atendimento especializado é oferecido para quem faz prova: só o processo que declara prova presencial precisa ter ao
     // menos um item ofertado. Com a prova por declarar, só a falta dessa declaração é apontada.
@@ -91,7 +103,7 @@ internal static class ItensEstruturaisDeConformidade
     private static List<ItemConformidade> ItensDoFada(ConfiguracaoDeclarada configuracao) =>
     [
         new ItemConformidade("fada_nao_declarado", DimensaoConformidade.Fada, "Fator de Atenuação das Desigualdades de Acesso (FADA): aplica ou não aplica", FadaDeclarado(configuracao)),
-        new ItemConformidade("fada_dado_de_elegibilidade", DimensaoConformidade.Fada, "Fator de Atenuação das Desigualdades de Acesso (FADA): com inscrição própria, cita o dado booleano que decide quem recebe o acréscimo, conhecido na inscrição", PendenciasDosDados.PendenciaDoDadoDeElegibilidade(configuracao) is null),
+        new ItemConformidade(CodigoDoDadoDeElegibilidade, DimensaoConformidade.Fada, "Fator de Atenuação das Desigualdades de Acesso (FADA): com inscrição própria, cita o dado booleano que decide quem recebe o acréscimo, conhecido na inscrição", PendenciasDosDados.PendenciaDoDadoDeElegibilidade(configuracao) is null),
     ];
 
     // Com inscrição própria o desempate é obrigatório; com resultado importado a lista já vem classificada e o desempate

@@ -35,6 +35,9 @@ internal static class RegrasDoCatalogoDeTeste
     public static RegraCatalogo MaiorIdade { get; } =
         Criar(RegraDeDesempate.MaiorIdade.Codigo(), TipoRegra.CriterioDesempate);
 
+    public static RegraCatalogo CondicaoSobreDado { get; } =
+        Criar(RegraDeDesempate.CondicaoSobreDado.Codigo(), TipoRegra.CriterioDesempate);
+
     public static RegraCatalogo AvancaDataUtil { get; } =
         Criar(ConvencaoDeContagemDoPrazo.AvancaDataUtil.Codigo(), TipoRegra.ConvencaoContagemPrazo);
 
@@ -51,7 +54,7 @@ internal static class RegrasDoCatalogoDeTeste
     [
         ClassificacaoImportada, MediaPonderada, Truncar, PrimeiraOpcaoPrioritaria, DistribuicaoInstitucional,
         Ocupacao, Quadro, RegrasDoPreenchimentoDeTeste.RegraDaSemente(TipoRegra.RegraMomentoRemanejamento, 0), .. Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.ProcessoSeletivoConformeBuilder.RegrasDeDuasModalidades,
-        MaiorIdade, AvancaDataUtil, PrazoContadoDaPublicacaoDoAto, Recorrecao, FadaMultiplicativo,
+        MaiorIdade, CondicaoSobreDado, AvancaDataUtil, PrazoContadoDaPublicacaoDoAto, Recorrecao, FadaMultiplicativo,
     ];
 
     private static RegraCatalogo Criar(string codigo, TipoRegra tipo)

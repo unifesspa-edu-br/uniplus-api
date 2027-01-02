@@ -1,6 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 
-using Domain.Entities;
+using Domain.ValueObjects;
 
 using Kernel.Results;
 
@@ -16,14 +16,14 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Edicao;
 internal static class ConferenciaDoDadoDeElegibilidade
 {
     public static DomainError? Conferir(
-        ProcessoSeletivo processo, IReadOnlyDictionary<string, DadoCandidatoView> catalogo, IReadOnlySet<string> semConferir)
+        ConfiguracaoDeclarada declaracao, IReadOnlyDictionary<string, DadoCandidatoView> catalogo, IReadOnlySet<string> semConferir)
     {
-        ArgumentNullException.ThrowIfNull(processo);
+        ArgumentNullException.ThrowIfNull(declaracao);
         ArgumentNullException.ThrowIfNull(catalogo);
 
-        if (processo.Fada?.DadoElegibilidadeCodigo is { } dado && semConferir.Contains(dado)) return null;
+        if (declaracao.Vagas.Fada?.DadoElegibilidadeCodigo is { } dado && semConferir.Contains(dado)) return null;
 
-        return RegrasDosDados.ConferirDadoDeElegibilidade(processo.Declaracao(),
+        return RegrasDosDados.ConferirDadoDeElegibilidade(declaracao,
             VocabularioDeDados.PontoResolucaoPorDado(catalogo.Values),
             VocabularioDeDados.MembroPorAgregado(catalogo.Values));
     }

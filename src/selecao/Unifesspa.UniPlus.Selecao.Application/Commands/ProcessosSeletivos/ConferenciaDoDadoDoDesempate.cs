@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 
 using Domain.Entities;
+using Domain.ProcessosSeletivos.FasesEEtapas;
 using Domain.ValueObjects;
 
 using Kernel.Results;
@@ -16,16 +17,21 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 /// </summary>
 internal static class ConferenciaDoDadoDoDesempate
 {
-    /// <summary>Uma recusa por critério que cita dado fora do processo, cada uma no campo do dado desse critério, na ordem dos critérios.</summary>
-    public static IReadOnlyList<FieldError> Conferir(ProcessoSeletivo processo, IReadOnlyDictionary<string, DadoCandidatoView> catalogo)
+    /// <summary>
+    /// Uma recusa por critério que cita dado fora do processo, cada uma no campo do dado desse critério, na ordem dos critérios. O dado
+    /// que o documento enviou numa parte que a leitura não adotou não é acusado: a causa é a da parte ou a da fase dela.
+    /// </summary>
+    public static IReadOnlyList<FieldError> Conferir(
+        ProcessoSeletivo processo, IReadOnlyDictionary<string, DadoCandidatoView> catalogo, OrigemNoDocumento origem)
     {
         ArgumentNullException.ThrowIfNull(processo);
         ArgumentNullException.ThrowIfNull(catalogo);
+        ArgumentNullException.ThrowIfNull(origem);
 
         CriterioDesempate[] criterios = [.. processo.CriteriosDesempate.OrderBy(static c => c.Ordem)];
 
         return criterios.Any(static c => c.Parametros is ParametrosDesempatePredicadoDado)
-            ? RecusasDosCriterios(criterios, VocabularioDeDados.QueOProcessoResolve(processo, catalogo.Values))
+            ? RecusasDosCriterios(criterios, VocabularioDeDados.QueOProcessoResolve(processo, catalogo.Values, origem))
             : [];
     }
 

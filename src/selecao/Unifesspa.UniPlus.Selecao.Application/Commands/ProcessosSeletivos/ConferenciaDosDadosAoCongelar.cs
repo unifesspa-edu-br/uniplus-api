@@ -37,13 +37,10 @@ internal static class ConferenciaDosDadosAoCongelar
         ProcessoSeletivo processo, ConfiguracaoDeclarada declaracao, IReadOnlyDictionary<string, DadoCandidatoView> catalogoPorCodigo, CadastrosDaConfiguracao cadastros, HashSet<string> semConferir) =>
         [
             .. ConferenciaDosDadosDosGatilhos.Conferir(declaracao, catalogoPorCodigo, cadastros, semConferir),
-            .. Desempate(processo, catalogoPorCodigo),
-            .. Elegibilidade(processo, catalogoPorCodigo, semConferir),
+            .. ConferenciaDoDadoDoDesempate.Conferir(processo, catalogoPorCodigo, declaracao.Origem),
+            .. Elegibilidade(declaracao, catalogoPorCodigo, semConferir),
         ];
 
-    private static IReadOnlyList<FieldError> Desempate(ProcessoSeletivo processo, IReadOnlyDictionary<string, DadoCandidatoView> catalogoPorCodigo) =>
-        ConferenciaDoDadoDoDesempate.Conferir(processo, catalogoPorCodigo);
-
-    private static IEnumerable<FieldError> Elegibilidade(ProcessoSeletivo processo, IReadOnlyDictionary<string, DadoCandidatoView> catalogoPorCodigo, IReadOnlySet<string> semConferir) =>
-        ConferenciaDoDadoDeElegibilidade.Conferir(processo, catalogoPorCodigo, semConferir) is { } recusa ? [new FieldError(null, recusa)] : [];
+    private static IEnumerable<FieldError> Elegibilidade(ConfiguracaoDeclarada declaracao, IReadOnlyDictionary<string, DadoCandidatoView> catalogoPorCodigo, IReadOnlySet<string> semConferir) =>
+        ConferenciaDoDadoDeElegibilidade.Conferir(declaracao, catalogoPorCodigo, semConferir) is { } recusa ? [new FieldError(null, recusa)] : [];
 }

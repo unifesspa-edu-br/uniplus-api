@@ -6,4 +6,6 @@ public enum UsoDoDado
     DocumentoComprova,
     CalculoCita,
     CondicaoCita,
+    AcrescimoDecide,
+    DesempateCita,
 }

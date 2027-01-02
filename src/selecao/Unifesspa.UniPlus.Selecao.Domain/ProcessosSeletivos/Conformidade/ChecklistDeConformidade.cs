@@ -112,7 +112,7 @@ public static class ChecklistDeConformidade
     [
         .. CompletudeDaIdentificacao.Itens(configuracao),
         .. ItensDaContagemDePrazos.Avaliar(configuracao, cadastros.ContagemDePrazos),
-        .. ItensEstruturaisDeConformidade.Avaliar(configuracao),
+        .. ItensEstruturaisDeConformidade.ParaOPainel(configuracao),
         .. ItensDasPartesRecusadas.Itens(configuracao),
             .. PonteiroNoDocumento.Converter(ConferenciaDasOpcoesAoCongelar.Conferir(configuracao, cadastros.DadosParaOpcoes), configuracao.Origem)
                 .Select(static causa => ItemConformidade.DaCausa(causa, DimensaoConformidade.ColetaDeDados)),
