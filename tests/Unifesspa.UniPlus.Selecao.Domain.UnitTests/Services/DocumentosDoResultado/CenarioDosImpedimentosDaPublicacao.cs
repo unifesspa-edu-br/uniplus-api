@@ -106,7 +106,7 @@ internal sealed class CenarioDosImpedimentosDaPublicacao(PapelDaPublicacaoPrevis
     {
         _arquivos.ListarDoProcessoAsync(Arg.Any<Guid>(), Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns(_gerados);
         ConferenciaDoDocumentoNaPublicacao conferencia = new(new(_transacao, new(Classificacao.Origem(), Classificacao.Origem())), _arquivos);
-        ConferenciaDaListaDoResultado lista = new(Classificacao.Documentos, conferencia, _arquivos);
+        ConferenciaDaListaDoResultado lista = new(Classificacao.Documentos, conferencia, new(_arquivos));
         PublicarProdutoDoEditalCommand comando = new(Processo, Publicacao.ProdutoId, null, null, null, null,
             DocumentoDoResultadoId: documento?.Id, ArquivosAssinados: [.. pares.Select(static par => new ArquivoAssinadoDoAto(par.ArquivoId, par.AssinadoId))]);
         EstadoDoPedidoConferido estado = new(null!, new InstanteDoComando(Publicacao.Instante, new DateOnly(2027, 1, 20)));

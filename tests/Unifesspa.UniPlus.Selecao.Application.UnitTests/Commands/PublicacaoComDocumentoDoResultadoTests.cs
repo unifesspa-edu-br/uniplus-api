@@ -122,7 +122,7 @@ public sealed class PublicacaoComDocumentoDoResultadoTests
     {
         PublicarProdutoDoEditalCommand comando = _cenario.Comando(_preliminar.Id) with { ArquivosAssinados = [] };
         PedidoDoAtoConferido pedido = new(comando, PedidoDoAtoDoProcesso.De(comando, []), null, [], ResultadoDosDocumentos.NaoLido);
-        ConferenciaDaListaDoResultado conferencia = new(_cenario.DocumentosDoResultado, null!, _cenario.Documentos);
+        ConferenciaDaListaDoResultado conferencia = new(_cenario.DocumentosDoResultado, null!, new(_cenario.Documentos));
         ListaDoResultadoConferida lista = await conferencia.ConferirAsync(comando, pedido, CalculoNaPublicacaoConferido.SemCalculo, CancellationToken.None);
         lista.Recusas.Select(static recusa => (recusa.Field, recusa.Error.Code)).Should().Equal(
             (Campo, PublicacaoDoResultadoErrorCodes.DocumentoNaoGerado));

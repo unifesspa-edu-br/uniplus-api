@@ -127,7 +127,7 @@ public sealed class ArquivosDoResultadoNaPublicacaoTests
         ResultadoDosDocumentos enviados = new([], null) { NomesDosAnexos = nome is null ? [] : [("anexos[0].nome", nome)] };
         PedidoDoAtoConferido pedido = new(comando, PedidoDoAtoDoProcesso.De(comando, []), estado, [], enviados);
         ConferenciaDosDadosDoDocumento dados = new(_geracao.Gravacao, new(_geracao.Origem, _geracao.Origem));
-        ConferenciaDaListaDoResultado conferencia = new(_publicacao.DocumentosDoResultado, new(dados, _publicacao.Documentos), _publicacao.Documentos);
+        ConferenciaDaListaDoResultado conferencia = new(_publicacao.DocumentosDoResultado, new(dados, _publicacao.Documentos), new(_publicacao.Documentos));
         return conferencia.ConferirAsync(comando, pedido, new([], new(((CalculoDeOrigem)documento.Origem).CalculoId, item)), CancellationToken.None);
     }
 }
