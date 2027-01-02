@@ -203,11 +203,21 @@ public sealed record OrigemNoDocumento
     public string? GrupoDeRepeticaoDaChaveEnviada(string chave) => _regrasEnviadas.GrupoDaChave(chave);
 
     /// <summary>A origem só com os códigos das partes que o documento enviou e a leitura não adotou, sem listas nem partes.</summary>
-    internal static OrigemNoDocumento DasPartesNaoAdotadas(IEnumerable<string> grupos, IEnumerable<string> formularios) =>
-        new(new Dictionary<string, IReadOnlyList<int>>(StringComparer.Ordinal), [], [], null, null, 0, PartesEnviadasSemAdocao.Das(grupos, formularios));
+    internal static OrigemNoDocumento DasPartesNaoAdotadas(
+        IEnumerable<string> grupos, IEnumerable<string> formularios, IEnumerable<DadoEnviadoSemAdocao> dados) =>
+        new(new Dictionary<string, IReadOnlyList<int>>(StringComparer.Ordinal), [], [], null, null, 0, PartesEnviadasSemAdocao.Das(grupos, formularios, dados));
 
     /// <summary>O grupo que o documento enviou e a leitura não adotou: a causa pode ser a do grupo ou a da fase que cortou o formulário.</summary>
     internal bool GrupoEnviadoSemAdocao(string codigo) => _enviadasSemAdocao.Grupos.Contains(codigo);
+
+    /// <summary>O dado que o documento enviou num item, num campo de grupo ou num cálculo que a leitura não adotou: a causa é a da parte ou a da fase.</summary>
+    internal bool DadoEnviadoSemAdocao(string codigo) => _enviadasSemAdocao.Dados.ContainsKey(codigo);
+
+    /// <summary>O grupo do dado enviado e não adotado; nulo quando ele é item ou cálculo, ou quando a leitura não deixou o dado de fora.</summary>
+    internal string? GrupoDoDadoEnviadoSemAdocao(string codigo) => _enviadasSemAdocao.Dados.GetValueOrDefault(codigo)?.Grupo;
+
+    /// <summary>O dado enviado e não adotado que é item de formulário ou cálculo: o campo de grupo tem um valor por ocorrência e não conta.</summary>
+    internal bool ItemOuCalculoEnviadoSemAdocao(string codigo) => _enviadasSemAdocao.Dados.GetValueOrDefault(codigo) is { Grupo: null };
 
     /// <summary>A leitura não adotou o formulário deste código, ou recusou um sem código, que pode ser ele.</summary>
     internal bool FormularioPodeTerFicadoDeFora(string codigo) => _enviadasSemAdocao.Formularios.Contains(codigo)

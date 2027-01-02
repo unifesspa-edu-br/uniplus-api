@@ -37,15 +37,6 @@ internal static class PartesRecusadasDaColeta
     private static string ListaDoFormulario(string formulario, string lista) =>
         string.IsNullOrEmpty(formulario) ? lista : $"{formulario}.{lista}";
 
-    private static bool EListaDeItensDoFormulario(string caminho) =>
-        caminho.StartsWith(ListaDosFormularios + "[", StringComparison.Ordinal)
-        && caminho.EndsWith("." + ListaDeItensDoFormulario(string.Empty), StringComparison.Ordinal);
-
-    internal static IEnumerable<string> DadosRecusados(OrigemNoDocumento origem) =>
-        origem.PartesRecusadas.SelectMany(static parte => parte.DadosDaParteRecusada.Concat(
-            parte.Chave is not null && (parte.Caminho == ListaDosCalculos
-                || EListaDeItensDoFormulario(parte.Caminho)) ? [parte.Chave] : []));
-
     internal static IEnumerable<ParteRecusada> DosFormularios(IReadOnlyList<FormularioLido> formularios)
     {
         ArgumentNullException.ThrowIfNull(formularios);
@@ -76,16 +67,8 @@ internal static class PartesRecusadasDaColeta
             .. formulario.Termos.SelectMany(static termo => termo.Recusas.Select(recusa => recusa.NoCaminhoDoItem(DoTermo(string.Empty, termo.PosicaoNoDocumento)))),
         ];
 
-        string[] dados = DadosDoFormulario(formulario);
-        return causas.Select(causa => Parte(ListaDosFormularios, formulario.Codigo, formulario.PosicaoNoDocumento,
-            causa.NoCaminhoDoItem(caminho)) with
-        { DadosDaParteRecusada = dados });
+        return causas.Select(causa => Parte(ListaDosFormularios, formulario.Codigo, formulario.PosicaoNoDocumento, causa.NoCaminhoDoItem(caminho)));
     }
-
-    private static string[] DadosDoFormulario(FormularioLido formulario) =>
-        [.. formulario.Itens.Select(static item => item.CodigoDoDado)
-            .Concat(formulario.Grupos.SelectMany(static grupo => grupo.Campos.Select(static campo => campo.CodigoDoDado)))
-            .Where(static codigo => !string.IsNullOrWhiteSpace(codigo)).Select(static codigo => codigo!)];
 
     private static IEnumerable<ParteRecusada> DasPartesDoFormularioAdotado(FormularioLido formulario, int canonica)
     {

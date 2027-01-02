@@ -162,7 +162,8 @@ public sealed class AvaliacaoDaConformidade(
             CodigoDoItemDosGatilhos,
             DimensaoConformidade.ExigenciasDocumentais,
             "Exigência documental: a condição de aplicação cita só dados conhecidos no formulário que entrega a exigência",
-            Ok: ConferenciaDosDadosDosGatilhos.Conferir(declaracao, catalogo.PorCodigo, conferidos, new HashSet<string>(StringComparer.Ordinal)).Count == 0);
+            Ok: ConferenciaDosDadosDosGatilhos.Conferir(declaracao, catalogo.PorCodigo, conferidos, new HashSet<string>(StringComparer.Ordinal)).Count == 0
+                && !ConferenciaDosDadosDosGatilhos.AlgumaCitaDadoNaoLido(declaracao, conferidos));
 
     private CadastrosDaConfiguracao CadastrosConferidos(
         ProcessoSeletivo processo, LeiturasDoPainel leituras, CatalogoVivo catalogo, VersaoPublicadaNoPainel publicada, DeclaracoesMantidasAusentes ausentes)

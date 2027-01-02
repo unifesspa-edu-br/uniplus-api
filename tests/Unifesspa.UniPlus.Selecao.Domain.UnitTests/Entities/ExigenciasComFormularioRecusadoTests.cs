@@ -26,7 +26,7 @@ public sealed class ExigenciasComFormularioRecusadoTests
         OrigemNoDocumento origem = OrigemNoDocumento.Reunir(
         [
             OrigemNoDocumento.SoComPartesRecusadas([new("formularios", codigo, 0, new FieldError("/formularios/0/faseChave", new DomainError("teste", "Recusado")))]),
-            OrigemNoDocumento.DasPartesNaoAdotadas([], [codigo]),
+            OrigemNoDocumento.DasPartesNaoAdotadas([], [codigo], []),
         ]);
         ConfiguracaoDeclarada configuracao = processo.Declaracao().ComOrigemDoDocumento(origem);
         CausasQueImpedemCongelar.De(configuracao, CadastrosDeTeste.Para(processo))
@@ -86,7 +86,7 @@ public sealed class ExigenciasComFormularioRecusadoTests
         OrigemNoDocumento origem = OrigemNoDocumento.Reunir(
         [
             OrigemNoDocumento.SoComPartesRecusadas([new("formularios", codigoRecusado, 0, recusa ?? RecusaDeTitulo)]),
-            OrigemNoDocumento.DasPartesNaoAdotadas([], string.IsNullOrWhiteSpace(codigoRecusado) ? [] : [codigoRecusado]),
+            OrigemNoDocumento.DasPartesNaoAdotadas([], string.IsNullOrWhiteSpace(codigoRecusado) ? [] : [codigoRecusado], []),
         ]);
         return (processo.Declaracao().ComOrigemDoDocumento(origem), processo);
     }

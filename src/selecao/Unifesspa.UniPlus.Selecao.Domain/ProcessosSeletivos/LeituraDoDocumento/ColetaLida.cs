@@ -38,7 +38,8 @@ public sealed record ColetaLida(ColetaDeclarada Coleta, OrigemNoDocumento Origem
             LeituraDasOpcoesDosDados.Origem(opcoes),
             OrigemNoDocumento.DasPartesNaoAdotadas(
                 formularios.SelectMany(static formulario => formulario.CodigosDosGruposNaoDeclarados()),
-                formularios.CodigosDosFormulariosNaoDeclarados()),
+                formularios.CodigosDosFormulariosNaoDeclarados(),
+                DadosNaoDeclarados(formularios, calculos)),
             .. ListasDaColeta.Origens(formularios, calculos),
         ]);
 
@@ -81,6 +82,15 @@ public sealed record ColetaLida(ColetaDeclarada Coleta, OrigemNoDocumento Origem
     private static HashSet<string> CodigosDoQueNaoFoiDeclarado(FormularioLido[] formularios, CalculoLido[] calculos) =>
     [
         .. formularios.SelectMany(static formulario => formulario.CodigosNaoDeclarados()),
-        .. calculos.Where(static calculo => calculo.Configuracao is null && !string.IsNullOrWhiteSpace(calculo.CodigoDoDado)).Select(static calculo => calculo.CodigoDoDado!),
+        .. CalculosNaoDeclarados(calculos),
     ];
+
+    private static IEnumerable<DadoEnviadoSemAdocao> DadosNaoDeclarados(FormularioLido[] formularios, CalculoLido[] calculos) =>
+    [
+        .. formularios.SelectMany(static formulario => formulario.DadosNaoDeclarados()),
+        .. CalculosNaoDeclarados(calculos).Select(static codigo => new DadoEnviadoSemAdocao(codigo, null)),
+    ];
+
+    private static IEnumerable<string> CalculosNaoDeclarados(CalculoLido[] calculos) =>
+        calculos.Where(static calculo => calculo.Configuracao is null && !string.IsNullOrWhiteSpace(calculo.CodigoDoDado)).Select(static calculo => calculo.CodigoDoDado!);
 }

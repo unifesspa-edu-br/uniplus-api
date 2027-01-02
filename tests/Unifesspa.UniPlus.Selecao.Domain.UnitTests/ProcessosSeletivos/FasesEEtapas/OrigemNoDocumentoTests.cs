@@ -133,8 +133,8 @@ public sealed class OrigemNoDocumentoTests
     [Fact(DisplayName = "As partes enviadas sem adoção sobrevivem às operações da origem, sem confundir grupo e formulário de mesmo código")]
     public void PartesEnviadasSemAdocao_OperacoesDaOrigem_Sobrevivem()
     {
-        OrigemNoDocumento origem = OrigemNoDocumento.DasPartesNaoAdotadas(["GRUPO_A"], ["FORMULARIO_A"]);
-        OrigemNoDocumento soGrupo = OrigemNoDocumento.DasPartesNaoAdotadas(["GRUPO_A"], []);
+        OrigemNoDocumento origem = OrigemNoDocumento.DasPartesNaoAdotadas(["GRUPO_A"], ["FORMULARIO_A"], []);
+        OrigemNoDocumento soGrupo = OrigemNoDocumento.DasPartesNaoAdotadas(["GRUPO_A"], [], []);
 
         origem.GrupoEnviadoSemAdocao("GRUPO_A").Should().BeTrue();
         origem.FormularioPodeTerFicadoDeFora("FORMULARIO_A").Should().BeTrue();
@@ -148,13 +148,49 @@ public sealed class OrigemNoDocumentoTests
         origem.ComAsListasDaColeta(new Dictionary<string, IReadOnlyList<int>> { ["formularios[0].grupos"] = [1] }).FormularioPodeTerFicadoDeFora("FORMULARIO_A").Should().BeTrue();
     }
 
+    [Fact(DisplayName = "Os dados enviados sem adoção sobrevivem às operações da origem, cada um com o grupo de que é campo")]
+    public void DadosEnviadosSemAdocao_OperacoesDaOrigem_Sobrevivem()
+    {
+        OrigemNoDocumento origem = OrigemNoDocumento.DasPartesNaoAdotadas([], [], [new("CAMPO", "GRUPO_A"), new("ITEM", null)]);
+        OrigemNoDocumento[] derivadas =
+        [
+            origem,
+            OrigemNoDocumento.Reunir([OrigemNoDocumento.Identidade, origem]),
+            origem.SoComPartesEPosicoes(),
+            origem.ComRecusasNaOrdemDeOrigem(),
+            origem.ComAsListasDaColeta(new Dictionary<string, IReadOnlyList<int>> { ["formularios[0].itens"] = [1] }),
+            origem.ComParteRecusadaNaIdentificacao("nome", new DomainError("teste", "recusa")),
+        ];
+
+        derivadas.Should().OnlyContain(static o => o.DadoEnviadoSemAdocao("CAMPO") && o.DadoEnviadoSemAdocao("ITEM") && !o.DadoEnviadoSemAdocao("GRUPO_A"));
+        derivadas.Select(static o => o.GrupoDoDadoEnviadoSemAdocao("CAMPO")).Should().AllBe("GRUPO_A");
+        derivadas.Select(static o => o.GrupoDoDadoEnviadoSemAdocao("ITEM")).Should().AllBeEquivalentTo((string?)null);
+    }
+
+    [Theory(DisplayName = "O dado enviado como item num formulário e como campo de grupo noutro, os dois sem adoção, vale como item")]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void DadosEnviadosSemAdocao_ItemECampoDeGrupo_ValeComoItem(bool itemPrimeiro)
+    {
+        DadoEnviadoSemAdocao item = new("DADO", null);
+        DadoEnviadoSemAdocao campo = new("DADO", "GRUPO_A");
+        OrigemNoDocumento origem = OrigemNoDocumento.Reunir(
+        [
+            OrigemNoDocumento.DasPartesNaoAdotadas([], [], [itemPrimeiro ? item : campo]),
+            OrigemNoDocumento.DasPartesNaoAdotadas([], [], [itemPrimeiro ? campo : item]),
+        ]);
+
+        origem.DadoEnviadoSemAdocao("DADO").Should().BeTrue();
+        origem.GrupoDoDadoEnviadoSemAdocao("DADO").Should().BeNull();
+    }
+
     [Fact(DisplayName = "A recusa de formulário sem código deixa o formulário citado de fora, porque ele pode ter sido o recusado")]
     public void PartesEnviadasSemAdocao_RecusaDeFormularioSemCodigo_PodeTerFicadoDeFora()
     {
         OrigemNoDocumento origem = OrigemNoDocumento.Reunir(
         [
             OrigemNoDocumento.SoComPartesRecusadas([new ParteRecusada("formularios", null, 0, new FieldError("/formularios/0/codigo", new DomainError("teste", "recusa")))]),
-            OrigemNoDocumento.DasPartesNaoAdotadas([], []),
+            OrigemNoDocumento.DasPartesNaoAdotadas([], [], []),
         ]);
 
         origem.FormularioPodeTerFicadoDeFora("FORMULARIO_B").Should().BeTrue();

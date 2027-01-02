@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 
 /// <summary>
 /// O que o formulário lido entrega à declaração e o que deixa de fora. O formulário recusado não entrega nada, nem as partes que a
@@ -36,19 +37,27 @@ internal static class PartesDeclaradasDoFormulario
     /// <summary>Os códigos do que o formulário não entrega, para quem cita um deles não ganhar causa nova: a causa é a da parte recusada.</summary>
     internal static IEnumerable<string> CodigosNaoDeclarados(this FormularioLido formulario)
     {
-        IEnumerable<string?> dosCampos = formulario.Grupos.SelectMany(grupo =>
-            grupo.Campos.Where(campo => formulario.Recusado || grupo.Grupo is null || campo.Recusado).Select(static campo => campo.CodigoDoDado));
         IEnumerable<string?> codigos =
         [
             .. formulario.Recusado ? new[] { formulario.Codigo } : Array.Empty<string?>(),
-            .. formulario.Itens.Where(item => formulario.Recusado || item.Recusado).Select(static item => item.CodigoDoDado),
-            .. dosCampos,
+            .. formulario.DadosNaoDeclarados().Select(static dado => dado.Codigo),
             .. formulario.CodigosDosGruposNaoDeclarados(),
             .. formulario.Termos.Where(termo => formulario.Recusado || termo.Termo is null).Select(static termo => termo.Codigo),
         ];
 
         return codigos.Where(static codigo => !string.IsNullOrWhiteSpace(codigo)).Select(static codigo => codigo!);
     }
+
+    /// <summary>Os dados que o formulário não entrega: os dos itens e, com o código do grupo, os dos campos de grupo.</summary>
+    internal static IEnumerable<DadoEnviadoSemAdocao> DadosNaoDeclarados(this FormularioLido formulario) =>
+    [
+        .. ComCodigo(formulario.Itens.Where(item => formulario.Recusado || item.Recusado), null),
+        .. formulario.Grupos.SelectMany(grupo => ComCodigo(
+            grupo.Campos.Where(campo => formulario.Recusado || grupo.Grupo is null || campo.Recusado), grupo.Codigo?.Trim() ?? string.Empty)),
+    ];
+
+    private static IEnumerable<DadoEnviadoSemAdocao> ComCodigo(IEnumerable<ItemLido> itens, string? grupo) =>
+        itens.Where(static item => !string.IsNullOrWhiteSpace(item.CodigoDoDado)).Select(item => new DadoEnviadoSemAdocao(item.CodigoDoDado!, grupo));
 
     /// <summary>Os códigos dos grupos que o formulário não entrega: o formulário recusado inteiro, ou o grupo que a leitura não adotou.</summary>
     internal static IEnumerable<string> CodigosDosGruposNaoDeclarados(this FormularioLido formulario) =>

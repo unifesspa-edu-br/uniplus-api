@@ -35,6 +35,14 @@ internal static class ConferenciaDosDadosDosGatilhos
         ];
     }
 
+    /// <summary>Se alguma condição de exigência, de banca ou de público de etapa cita dado que a leitura deixou de fora: ela não foi conferida.</summary>
+    public static bool AlgumaCitaDadoNaoLido(ConfiguracaoDeclarada declaracao, CadastrosDaConfiguracao cadastros)
+    {
+        ConhecimentoDosDados conhecimento = ConhecimentoDosDados.Da(declaracao, cadastros);
+        return ConferenciaDosGatilhosDasExigencias.AlgumaCitaDadoNaoLido(conhecimento, GatilhoDaExigencia.DaConfiguracao(declaracao))
+            || ConferenciaDasCondicoesDosItensDasBancas.AlgumaCitaDadoNaoLido(declaracao, conhecimento);
+    }
+
     private static IEnumerable<FieldError> PendenciaDoGrupo(ConfiguracaoDeclarada declaracao, IReadOnlyDictionary<string, DadoCandidatoView> catalogo) =>
         PendenciasDosDados.PendenciasDeGrupoQueAlimentaAgregado(declaracao, VocabularioDeDados.MembroPorAgregado(catalogo.Values))
             .Select(static pendencia => new FieldError(null, pendencia));
