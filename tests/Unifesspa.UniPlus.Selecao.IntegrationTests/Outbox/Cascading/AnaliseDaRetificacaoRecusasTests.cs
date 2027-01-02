@@ -7,6 +7,8 @@ using System.Text.Json.Nodes;
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.Selecao.IntegrationTests.Assertions;
+
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading.PedidoDeAnaliseDeTeste;
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading.RecusaLida;
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading.RetificacaoDeProcessoPublicadoDeTeste;
@@ -35,6 +37,7 @@ public sealed class AnaliseDaRetificacaoRecusasTests(CascadingFixture fixture)
     private static async Task<(string? Codigo, string? Campo)[]> RecusasAsync(HttpResponseMessage resposta)
     {
         JsonElement corpo = await resposta.Content.ReadFromJsonAsync<JsonElement>();
+        EnderecoDosErrosDeTeste.ConferirCadaItem(corpo.GetProperty("errors"));
         corpo.GetProperty("errors").EnumerateArray()
             .Where(erro => erro.TryGetProperty("field", out _))
             .Select(erro => erro.GetProperty("field").ValueKind)

@@ -12,6 +12,7 @@ using Unifesspa.UniPlus.Configuracao.Domain.Entities;
 using Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.Assertions;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Rascunhos.Publicacao;
 using Unifesspa.UniPlus.Testes.Compartilhado;
@@ -144,12 +145,27 @@ public sealed class ConformidadeDoRascunhoEndpointTests : IAsyncLifetime
     public async Task OpcoesInvalidas_DiagnosticoEPainelApontamMesmasCausas(string primeira, string segunda)
     {
         await _cliente.ConcederAsync(Leandro, UnidadesDeTeste.Ceps.OrigemId);
-        string documento = $$"""{ "formato": "uniplus.selecao.configuracao", "versaoFormato": 1, "identificacao": { "unidadeAdministradoraCodigo": "CEPS" }, "coleta": { "opcoesDosDados": [{ "dadoCodigo": "EDICOES_DO_ENEM", "opcoes": [{ "codigo": "{{primeira}}", "rotulo": "Edição" }, { "codigo": "{{segunda}}", "rotulo": "Edição" }], "quantidadeMaximaDeEscolhas": 3 }] } }""";
-        using HttpResponseMessage criado = await _cliente.EnviarAsync(Leandro, HttpMethod.Post, Rota, documento, chave: Guid.CreateVersion7().ToString());
+        using HttpResponseMessage criado = await _cliente.EnviarAsync(Leandro, HttpMethod.Post, Rota, DocumentoComOpcoes(primeira, segunda), chave: Guid.CreateVersion7().ToString());
         criado.StatusCode.Should().Be(HttpStatusCode.Created);
         JsonElement corpo = await Corpo(criado);
+        EnderecoDosErrosDeTeste.ConferirCadaItem(corpo.GetProperty("diagnosticos"));
         using HttpResponseMessage painel = await ObterAsync(Leandro, corpo.GetProperty("id").GetGuid(), "conformidade");
         ConferirCausasNoPainel(corpo, await Corpo(painel));
+    }
+
+    private static string DocumentoComOpcoes(string primeira, string segunda) =>
+        $$"""{ "formato": "uniplus.selecao.configuracao", "versaoFormato": 1, "identificacao": { "unidadeAdministradoraCodigo": "CEPS" }, "coleta": { "opcoesDosDados": [{ "dadoCodigo": "EDICOES_DO_ENEM", "opcoes": [{ "codigo": "{{primeira}}", "rotulo": "Edição" }, { "codigo": "{{segunda}}", "rotulo": "Edição" }], "quantidadeMaximaDeEscolhas": 3 }] } }""";
+
+    [Fact(DisplayName = "Na substituição do rascunho, cada diagnóstico traz o endereço da página do código dele")]
+    public async Task Substituicao_CadaDiagnosticoTrazOEnderecoDoErro()
+    {
+        await _cliente.ConcederAsync(Leandro, UnidadesDeTeste.Ceps.OrigemId);
+        Guid id = await _cliente.CriarAsync(Leandro, "CEPS");
+
+        using HttpResponseMessage substituido = await _cliente.EnviarAsync(Leandro, HttpMethod.Put, $"{Rota}/{id}", DocumentoComOpcoes("24", "24"), ifMatch: "\"1\"");
+
+        substituido.StatusCode.Should().Be(HttpStatusCode.OK, await substituido.Content.ReadAsStringAsync());
+        EnderecoDosErrosDeTeste.ConferirCadaItem((await Corpo(substituido)).GetProperty("diagnosticos"));
     }
 
     private static void ConferirCausasNoPainel(JsonElement corpo, JsonElement painel)
