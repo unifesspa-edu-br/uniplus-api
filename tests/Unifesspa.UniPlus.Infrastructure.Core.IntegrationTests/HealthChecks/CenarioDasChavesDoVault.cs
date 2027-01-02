@@ -4,13 +4,14 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 
+using AwesomeAssertions;
+
+using Microsoft.Extensions.DependencyInjection;
+
 using Unifesspa.UniPlus.Autorizacao.Infrastructure.Seguranca;
-using Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence.Cryptography;
-using Unifesspa.UniPlus.Discentes.Infrastructure.Persistence.Cryptography;
 using Unifesspa.UniPlus.Infrastructure.Core.Email;
-using Unifesspa.UniPlus.Infrastructure.Core.Idempotency;
+using Unifesspa.UniPlus.Infrastructure.Core.HealthChecks;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
-using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Cryptography;
 
 /// <summary>
 /// As chaves da API num Transit engine próprio de cada teste, para que a chave ausente de um não dependa das chaves que
@@ -20,21 +21,6 @@ internal sealed class CenarioDasChavesDoVault : IDisposable
 {
     internal const string ChaveDeCifra = PedidoDeEmail.NomeDaChaveDeCifra;
     internal const string ChaveDeHmac = ResumoDeCodigoDeConfirmacao.NomeDaChave;
-
-    private static readonly string[] ChavesDaApi =
-    [
-        PedidoDeEmail.NomeDaChaveDeCifra,
-        IdempotencyOptions.EncryptionKeyName,
-        SelecaoEncryptionKeys.IdentificadoresAesGcm,
-        SelecaoEncryptionKeys.IdentificadoresHmac,
-        SelecaoEncryptionKeys.SensiveisAesGcm,
-        SelecaoEncryptionKeys.SensiveisHmac,
-        ConfiguracaoEncryptionKeys.IdentificadoresAesGcm,
-        ConfiguracaoEncryptionKeys.IdentificadoresHmac,
-        ConfiguracaoEncryptionKeys.ContatosAesGcm,
-        DiscentesEncryptionKeys.IdentificadoresPessoais,
-        ResumoDeCodigoDeConfirmacao.NomeDaChave,
-    ];
 
     private readonly HttpClient _administracao;
 
@@ -61,7 +47,10 @@ internal sealed class CenarioDasChavesDoVault : IDisposable
         using HttpResponseMessage resposta = await cenario._administracao
             .PostAsJsonAsync($"/v1/sys/mounts/{cenario.Transit}", new { type = "transit" });
         resposta.EnsureSuccessStatusCode();
-        await Task.WhenAll(ChavesDaApi.Except(ausentes, StringComparer.Ordinal).Select(cenario.CriarChaveAsync));
+        string[] verificadas = await cenario.LerNomesDasChavesVerificadasAsync();
+        // Uma chave que a verificação não consulta não prova nada por estar ausente.
+        ausentes.Except(verificadas, StringComparer.Ordinal).Should().BeEmpty();
+        await Task.WhenAll(verificadas.Except(ausentes, StringComparer.Ordinal).Select(cenario.CriarChaveAsync));
         return cenario;
     }
 
@@ -80,4 +69,11 @@ internal sealed class CenarioDasChavesDoVault : IDisposable
     }
 
     public void Dispose() => _administracao.Dispose();
+
+    // A lista que a própria verificação consulta, montada como a API a registra.
+    private async Task<string[]> LerNomesDasChavesVerificadasAsync()
+    {
+        await using ServiceProvider provedor = this.CriarProvedor();
+        return [.. provedor.GetRequiredService<VerificacaoDasChavesDoVault>().Chaves.Select(static chave => chave.Nome)];
+    }
 }
