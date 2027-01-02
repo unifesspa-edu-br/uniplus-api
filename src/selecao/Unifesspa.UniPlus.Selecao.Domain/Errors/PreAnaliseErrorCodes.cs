@@ -12,4 +12,7 @@ public static class PreAnaliseErrorCodes
     public const string MotivoNaoInformado = "PreAnalise.MotivoNaoInformado";
 
     public const string MotivoNaoSeAplica = "PreAnalise.MotivoNaoSeAplica";
+
+    /// <summary>Quem concluiu a pré-análise não está mais em exercício na banca dela com a designação que tinha, e ela não pode ser devolvida.</summary>
+    public const string QuemConcluiuForaDeExercicio = "PreAnalise.QuemConcluiuForaDeExercicio";
 }

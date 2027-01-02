@@ -125,18 +125,8 @@ public abstract class CenarioDaPreAnaliseDoCadastro
     }
 
     // A convocação da pessoa pede um só formulário, com o prazo que o teste escolhe.
-    private protected void PublicarFormulario(DateTimeOffset fimDoPrazo)
-    {
-        Guid processoId = _cenario.Encaminhamento.ProcessoSeletivoId;
-        VersaoConfiguracao versao = DivulgacaoDeTeste.VersaoSemReferenciaTemporal(processoId);
-        DivulgacaoDeTeste.ConfigurarVersao(_processos, _codecs, versao, BancaDePreAnaliseDeTeste.Configuracao(
-            _banca, BancaDePreAnaliseDeTeste.DaFase, new FormularioPedidoDeTeste(Formulario, fimDoPrazo)));
-        _convocacoes.DaInscricaoAsync(_cenario.Encaminhamento.InscricaoId, Arg.Any<CancellationToken>()).Returns(
-            [new ConvocacaoView(_cenario.Encaminhamento.ConvocacaoId, _cenario.Encaminhamento.ChamadaId, _cenario.Encaminhamento.InscricaoId, 1,
-                processoId, BancaDePreAnaliseDeTeste.FaseDaChamada, versao.Id,
-                new PeriodoDeEnvioView(CenarioDoParecerDeTeste.Instante.AddDays(-5), CenarioDoParecerDeTeste.Instante.AddDays(5)),
-                new GrupoDeVagasDeOrigemView(Guid.CreateVersion7(), "AC", "Ampla concorrência"))]);
-    }
+    private protected void PublicarFormulario(DateTimeOffset fimDoPrazo) => BancaDePreAnaliseDeTeste.PublicarNaConvocacao(
+        (_processos, _codecs, _convocacoes), _cenario.Encaminhamento, _banca, new FormularioPedidoDeTeste(Formulario, fimDoPrazo));
 
     // O cadastro lido antes dos bloqueios, da banca de pré-análise, com um dado declarado e sem lista de conferência.
     private protected CadastroLidoAntesDasTravas Lido()

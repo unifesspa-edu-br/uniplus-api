@@ -24,6 +24,10 @@ public interface ICadastrosDaBancaReader
     /// </summary>
     Task<CadastroRecebido?> ObterAsync(CadastrosVisiveis visiveis, Guid avaliacaoId, CancellationToken cancellationToken);
 
+    /// <summary>Os cadastros que essas bancas receberam na convocação, cada um com a versão da linha da avaliação.</summary>
+    Task<IReadOnlyList<CadastroRecebido>> ListarDaConvocacaoAsync(
+        Guid convocacaoId, IReadOnlyCollection<Guid> bancaIds, CancellationToken cancellationToken);
+
     /// <summary>Cada chamada e cada modalidade dos cadastros da banca, sem repetição.</summary>
     Task<IReadOnlyList<OrigemDosCadastros>> ListarOrigensAsync(CadastrosVisiveis visiveis, CancellationToken cancellationToken);
 
@@ -66,7 +70,7 @@ public sealed record CadastroRecebido(AvaliacaoDaConvocacao Avaliacao, Encaminha
 {
     /// <summary>
     /// A versão da linha da avaliação no banco, a do controle de concorrência, lida junto com ela. Só
-    /// <see cref="ICadastrosDaBancaReader.ObterAsync"/> a preenche.
+    /// <see cref="ICadastrosDaBancaReader.ObterAsync"/> e <see cref="ICadastrosDaBancaReader.ListarDaConvocacaoAsync"/> a preenchem.
     /// </summary>
     public uint VersaoDaAvaliacao { get; init; }
 }

@@ -27,6 +27,24 @@ public sealed class TravasDoCadastro(IProcessoSeletivoRepository processos, ICom
         await avaliacoes.TravarAsync(avaliacaoId, bancaId, cancellationToken).ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// Os bloqueios para devolver uma pré-análise: o processo, as duas bancas na ordem dos identificadores, a designação de quem devolve,
+    /// na banca de análise, e a pré-análise.
+    /// </summary>
+    public async Task TomarDaPreAnaliseAsync(AtoAutorizadoDaBanca ato,
+        (Guid ProcessoSeletivoId, Guid BancaId, Guid AvaliacaoId) preAnalise, PessoaDaBanca pessoa, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(ato);
+        await processos.TravarParaLeituraAsync(preAnalise.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false);
+        foreach (Guid bancaId in new[] { ato.Vinculos.BancaId, preAnalise.BancaId }.Order())
+        {
+            await composicoes.TravarParaDecidirAsync(preAnalise.ProcessoSeletivoId, bancaId, cancellationToken).ConfigureAwait(false);
+        }
+
+        await designacoes.TravarDaPessoaAsync(ato.Vinculos.BancaId, pessoa, cancellationToken).ConfigureAwait(false);
+        await avaliacoes.TravarAsync(preAnalise.AvaliacaoId, preAnalise.BancaId, cancellationToken).ConfigureAwait(false);
+    }
+
     /// <summary>Os bloqueios de quem faz o pedido na banca, antes de se saber sobre qual cadastro ele decide.</summary>
     public async Task TomarDaPessoaAsync(Guid processoSeletivoId, Guid bancaId, PessoaDaBanca pessoa, CancellationToken cancellationToken)
     {

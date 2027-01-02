@@ -101,6 +101,38 @@ public sealed class ConclusaoDaPreAnaliseTests
         Concluir(outra, [Guid.CreateVersion7()], conclusao).Value!.Numero.Should().Be(2);
     }
 
+    [Fact]
+    public void DevolverPreAnalise_Concluida_VoltaAEstarSobAnaliseENumeraASeguinte()
+    {
+        ConclusaoDaPreAnalise conclusao = Concluir(_designacao, [Guid.CreateVersion7()]).Value!;
+        Guid devolucaoId = Guid.CreateVersion7();
+        TextoSensivelCifrado justificativa = TextoSensivelCifrado.Reidratar(new byte[64]);
+
+        ReaberturaDaPreAnalise devolucao = _avaliacao.DevolverPreAnalise(
+            conclusao, new("emissor-de-teste", "presidencia"), (devolucaoId, justificativa), Instante).Value!;
+
+        (devolucao.Id, devolucao.ConclusaoId, devolucao.RegistradaPorContaId, devolucao.Justificativa)
+            .Should().Be((devolucaoId, conclusao.Id, "presidencia", justificativa));
+        (_avaliacao.SituacaoDaPreAnalise, _avaliacao.DesignacaoId).Should().Be(((SituacaoDaPreAnalise?)null, _designacao.Id));
+        Enum.GetValues<SituacaoDoCadastroNaBanca>().Where(situacao => AvaliacaoDaConvocacao.NaSituacao(situacao).Compile()(_avaliacao))
+            .Should().Equal(SituacaoDoCadastroNaBanca.EmAnalise);
+        Concluir(_designacao, [Guid.CreateVersion7()], conclusao).Value!.Numero.Should().Be(2);
+    }
+
+    [Fact]
+    public void DevolverPreAnalise_EmAndamentoOuReaberta_Recusa()
+    {
+        _avaliacao.RecusaPorPreAnaliseNaoConcluida()!.Code.Should().Be(PreAnaliseErrorCodes.NaoConcluida);
+        ConclusaoDaPreAnalise conclusao = Concluir(_designacao, [Guid.CreateVersion7()]).Value!;
+        _avaliacao.Reabrir(_designacao, conclusao, Instante);
+
+        Result<ReaberturaDaPreAnalise> recusada = _avaliacao.DevolverPreAnalise(conclusao, new("emissor-de-teste", "presidencia"),
+            (Guid.CreateVersion7(), TextoSensivelCifrado.Reidratar(new byte[64])), Instante);
+
+        recusada.Error!.Code.Should().Be(PreAnaliseErrorCodes.NaoConcluida);
+        _avaliacao.SituacaoDaPreAnalise.Should().Be(SituacaoDaPreAnalise.Reaberta);
+    }
+
     private static DesignacaoNaBanca Designacao(string conta) => DesignacaoNaBanca.Criar(Guid.CreateVersion7(),
         new PessoaDaBanca("emissor-de-teste", conta), TitularidadeNaBanca.Titular, FuncaoNaBanca.Integrante, Instante);
 

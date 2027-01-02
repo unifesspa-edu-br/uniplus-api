@@ -61,6 +61,18 @@ public sealed class CadastrosDaBancaReader(UniPlusDbContext contexto) : ICadastr
         return recebido with { VersaoDaAvaliacao = encontrada.Versao };
     }
 
+    public async Task<IReadOnlyList<CadastroRecebido>> ListarDaConvocacaoAsync(
+        Guid convocacaoId, IReadOnlyCollection<Guid> bancaIds, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(bancaIds);
+        var encontradas = await DaConvocacao(convocacaoId, bancaIds).OrderBy(static avaliacao => avaliacao.Id)
+            .Select(static avaliacao => new { Avaliacao = avaliacao, Versao = EF.Property<uint>(avaliacao, "Version") })
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        IReadOnlyList<CadastroRecebido> recebidos = await ComEncaminhamentoAsync(
+            [.. encontradas.Select(static encontrada => encontrada.Avaliacao)], cancellationToken).ConfigureAwait(false);
+        return [.. recebidos.Zip(encontradas, static (recebido, encontrada) => recebido with { VersaoDaAvaliacao = encontrada.Versao })];
+    }
+
     public async Task<IReadOnlyList<OrigemDosCadastros>> ListarOrigensAsync(CadastrosVisiveis visiveis, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(visiveis);
@@ -82,6 +94,14 @@ public sealed class CadastrosDaBancaReader(UniPlusDbContext contexto) : ICadastr
                       select new QuemConcluiuAPreAnalise(encaminhamento.ConvocacaoId, encaminhamento.BancaId,
                           conclusao.RegistradaPorEmissor, conclusao.RegistradaPorContaId))
             .ToListAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    private IQueryable<AvaliacaoDaConvocacao> DaConvocacao(Guid convocacaoId, IReadOnlyCollection<Guid> bancaIds)
+    {
+        IQueryable<EncaminhamentoDaConvocacao> encaminhamentos = contexto.EncaminhamentosDaConvocacao
+            .Where(encaminhamento => encaminhamento.ConvocacaoId == convocacaoId && bancaIds.Contains(encaminhamento.BancaId));
+        return contexto.AvaliacoesDaConvocacao.AsNoTracking()
+            .Where(avaliacao => encaminhamentos.Any(encaminhamento => encaminhamento.Id == avaliacao.EncaminhamentoId));
     }
 
     private static IQueryable<OrigemDosCadastros> OrigensSemRepeticao(IQueryable<EncaminhamentoDaConvocacao> encaminhamentos) =>

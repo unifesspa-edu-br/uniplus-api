@@ -41,6 +41,6 @@ internal sealed record ContextoDaBanca(AtoAutorizadoDaBanca Ato, int OrdemDaFase
             ? configuracao.Avaliacao.Etapas.First(etapa => etapa.Id == etapaId).Declaracao().Bancas.Declaradas
             : fase.Declaracao().Bancas.Declaradas;
         BancaDeclarada banca = doLugar.First(banca => banca.Id == ato.Vinculos.BancaId);
-        return new(ato, fase.Ordem, banca, vigente.BancasDaUnidade.NomeDa(banca.Id) ?? banca.Citacao);
+        return new(ato, fase.Ordem, banca, vigente.BancasDaUnidade.NomeOuCitacaoDe(banca));
     }
 }
