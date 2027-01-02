@@ -10,19 +10,15 @@ using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Monolito.Persistencia;
 
 /// <summary>Um servidor PostgreSQL com um banco já preparado, copiado para cada teste.</summary>
-public abstract class BancoPreparado(string imagem) : IAsyncLifetime, IAsyncDisposable
+public sealed class BancoPreparado : IAsyncLifetime, IAsyncDisposable
 {
-    private readonly ServidorDeBancosDeTeste _servidor = new(PrepararAsync, imagem);
+    private readonly ServidorDeBancosDeTeste _servidor = new(PrepararAsync);
 
     public Task InitializeAsync() => Task.CompletedTask;
 
     Task IAsyncLifetime.DisposeAsync() => DisposeAsync().AsTask();
 
-    public async ValueTask DisposeAsync()
-    {
-        await _servidor.DisposeAsync();
-        GC.SuppressFinalize(this);
-    }
+    public ValueTask DisposeAsync() => _servidor.DisposeAsync();
 
     public async Task<string> CopiarAsync() => SemReaproveitarConexoes(await _servidor.CriarBancoAsync());
 
@@ -49,7 +45,3 @@ public abstract class BancoPreparado(string imagem) : IAsyncLifetime, IAsyncDisp
     private static string SemReaproveitarConexoes(string cadeia) =>
         new NpgsqlConnectionStringBuilder(cadeia) { Pooling = false }.ConnectionString;
 }
-
-public sealed class BancoPreparadoNoPostgres16() : BancoPreparado("postgres:16-alpine");
-
-public sealed class BancoPreparadoNoPostgres18() : BancoPreparado("postgres:18-alpine");
