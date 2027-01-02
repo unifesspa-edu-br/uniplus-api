@@ -28,6 +28,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="../Shared/ArquivosDeModeloDeTeste.cs" Link="ArquivosDeModeloDeTeste.cs" />
+    <Compile Include="../Shared/PersonasDeTeste.cs" Link="PersonasDeTeste.cs" />
     <Compile Include="../Shared/EnumsDeCodigoDeContratoDeTeste.cs" Link="EnumsDeCodigoDeContratoDeTeste.cs" />
     <Compile Include="../Shared/CasosDaSerializacaoDosCodigosNasMensagens.cs" Link="CasosDaSerializacaoDosCodigosNasMensagens.cs" />
     <Compile Include="../Shared/SondaDeInicioDoHost.cs" Link="SondaDeInicioDoHost.cs" />

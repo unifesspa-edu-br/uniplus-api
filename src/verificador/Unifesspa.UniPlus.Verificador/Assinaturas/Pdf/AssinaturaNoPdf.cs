@@ -2,7 +2,9 @@ namespace Unifesspa.UniPlus.Verificador.Assinaturas.Pdf;
 
 using UglyToad.PdfPig.Core;
 
-using static Unifesspa.UniPlus.Verificador.Assinaturas.Pdf.LeitorDeValoresDoPdf;
+using Unifesspa.UniPlus.Verificador.Pdf;
+
+using static Unifesspa.UniPlus.Verificador.Pdf.LeitorDeValoresDoPdf;
 
 /// <summary>
 /// Uma assinatura acrescentada ao PDF: o campo, o bloco assinado e o carimbo, que é um desenho com uma só imagem. Só a forma

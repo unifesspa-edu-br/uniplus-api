@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Verificador.UnitTests.Cenarios;
 using System.Text;
 
 using Unifesspa.UniPlus.Verificador.Assinaturas.Pdf;
+using Unifesspa.UniPlus.Verificador.Pdf;
 
 /// <summary>Um PDF gerado e as revisões acrescentadas a ele. Cada revisão parte do fim da anterior.</summary>
 internal sealed class PdfAssinadoBuilder

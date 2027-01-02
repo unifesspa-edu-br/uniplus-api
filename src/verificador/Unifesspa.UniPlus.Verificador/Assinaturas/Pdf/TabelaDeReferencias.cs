@@ -4,7 +4,9 @@ using System.Collections.Frozen;
 using System.Globalization;
 using System.IO.Compression;
 
-using static Unifesspa.UniPlus.Verificador.Assinaturas.Pdf.LeitorDeValoresDoPdf;
+using Unifesspa.UniPlus.Verificador.Pdf;
+
+using static Unifesspa.UniPlus.Verificador.Pdf.LeitorDeValoresDoPdf;
 
 /// <summary>
 /// A tabela de uma revisão, que diz onde cada objeto dela começa. O PDF a escreve de duas formas, a clássica e a de

@@ -1,4 +1,4 @@
-namespace Unifesspa.UniPlus.Verificador.Assinaturas.Pdf;
+namespace Unifesspa.UniPlus.Verificador.Pdf;
 
 using System.Buffers;
 using System.Diagnostics.CodeAnalysis;

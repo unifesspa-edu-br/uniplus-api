@@ -7,6 +7,7 @@ using System.Text;
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Verificador.Assinaturas.Pdf;
+using Unifesspa.UniPlus.Verificador.Pdf;
 using Unifesspa.UniPlus.Verificador.UnitTests.Cenarios;
 
 public sealed class DocumentoGeradoTests

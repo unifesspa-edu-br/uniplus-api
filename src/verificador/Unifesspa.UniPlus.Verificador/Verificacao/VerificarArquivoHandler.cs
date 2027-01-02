@@ -22,8 +22,7 @@ using Wolverine;
 public sealed partial class VerificarArquivoHandler
 {
     private readonly IArmazenamentoPorDestino _armazenamentos;
-    private readonly IConferenciaDaSenhaDoPdf _senha;
-    private readonly IClamd _clamd;
+    private readonly ConferenciaDoConteudo _conferencia;
     private readonly MetricasDoVerificador _metricas;
     private readonly VerificadorOptions _options;
     private readonly ILogger<VerificarArquivoHandler> _logger;
@@ -44,8 +43,7 @@ public sealed partial class VerificarArquivoHandler
         ArgumentNullException.ThrowIfNull(logger);
 
         _armazenamentos = armazenamentos;
-        _senha = senha;
-        _clamd = clamd;
+        _conferencia = new ConferenciaDoConteudo(senha, clamd, metricas, logger);
         _metricas = metricas;
         _options = options.Value;
         _logger = logger;
@@ -174,71 +172,10 @@ public sealed partial class VerificarArquivoHandler
         FileStream conteudo,
         CancellationToken cancellationToken)
     {
-        MotivoDaRecusa? motivo = await MotivoDeRecusaDoConteudoAsync(pedido, conteudo, cancellationToken).ConfigureAwait(false);
+        MotivoDaRecusa? motivo = await _conferencia.MotivoDeRecusaAsync(pedido, conteudo, cancellationToken).ConfigureAwait(false);
         return motivo is { } recusa
             ? Recusa(pedido, recusa)
             : await PromoverAsync(pedido, conteudo, cancellationToken).ConfigureAwait(false);
-    }
-
-    private async Task<MotivoDaRecusa?> MotivoDeRecusaDoConteudoAsync(PedidoDeVerificacaoDeArquivo pedido, FileStream conteudo, CancellationToken cancellationToken)
-    {
-        MotivoDaRecusa? motivo = await MotivoDeRecusaDoFormatoAsync(pedido, conteudo, cancellationToken).ConfigureAwait(false)
-            ?? await ComparacaoComOOriginal.MotivoDeRecusaAsync(conteudo, pedido.InicioEsperado, cancellationToken).ConfigureAwait(false);
-        if (motivo is not null)
-        {
-            return motivo;
-        }
-
-        return await PassouNoAntivirusAsync(pedido, conteudo, cancellationToken).ConfigureAwait(false)
-            ? null
-            : MotivoDaRecusa.NaoPassouNaVerificacaoDeSeguranca;
-    }
-
-    private async Task<MotivoDaRecusa?> MotivoDeRecusaDoFormatoAsync(PedidoDeVerificacaoDeArquivo pedido, FileStream conteudo, CancellationToken cancellationToken)
-    {
-        if (!await FormatoCorrespondeAsync(pedido, conteudo, cancellationToken).ConfigureAwait(false))
-        {
-            return MotivoDaRecusa.FormatoNaoCorresponde;
-        }
-
-        return await ExigeSenhaParaAbrirAsync(pedido, conteudo, cancellationToken).ConfigureAwait(false) ? MotivoDaRecusa.PdfComSenha : null;
-    }
-
-    private static async Task<bool> FormatoCorrespondeAsync(PedidoDeVerificacaoDeArquivo pedido, FileStream conteudo, CancellationToken cancellationToken)
-    {
-        conteudo.Position = 0;
-        byte[] inicio = new byte[ConferenciaDoArquivo.BytesDeAssinatura];
-        int lidos = await conteudo.ReadAtLeastAsync(inicio, inicio.Length, throwOnEndOfStream: false, cancellationToken).ConfigureAwait(false);
-        return ConferenciaDoArquivo.FormatoCorresponde(pedido.FormatoDeclarado, inicio.AsSpan(0, lidos));
-    }
-
-    private async Task<bool> ExigeSenhaParaAbrirAsync(PedidoDeVerificacaoDeArquivo pedido, FileStream conteudo, CancellationToken cancellationToken)
-    {
-        if (pedido.FormatoDeclarado != FormatoDoArquivo.Pdf)
-        {
-            return false;
-        }
-
-        RespostaSobreASenha resposta = await _senha.ConferirAsync(conteudo, cancellationToken).ConfigureAwait(false);
-        if (resposta == RespostaSobreASenha.NaoConcluida)
-        {
-            _metricas.RegistrarErro(OrigemDoErro.Pdf);
-            LogLeituraDoPdfNaoConcluida(_logger, pedido.ArquivoId);
-        }
-
-        return resposta == RespostaSobreASenha.PedeSenha;
-    }
-
-    private async Task<bool> PassouNoAntivirusAsync(PedidoDeVerificacaoDeArquivo pedido, FileStream conteudo, CancellationToken cancellationToken)
-    {
-        conteudo.Position = 0;
-        ResultadoDoClamd analise = await _clamd.VerificarAsync(conteudo, cancellationToken).ConfigureAwait(false);
-        if (analise.Infectado)
-        {
-            LogAmeaca(_logger, pedido.ArquivoId, analise.Assinatura);
-        }
-
-        return !analise.Infectado;
     }
 
     private async Task<ResultadoDaVerificacaoDeArquivo> PromoverAsync(PedidoDeVerificacaoDeArquivo pedido, FileStream conteudo, CancellationToken cancellationToken)
@@ -329,12 +266,6 @@ public sealed partial class VerificarArquivoHandler
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Arquivo {ArquivoId} verificado: {Veredicto} ({Motivo})")]
     private static partial void LogVeredicto(ILogger logger, Guid arquivoId, VeredictoDaVerificacao veredicto, MotivoDaRecusa motivo);
-
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Arquivo {ArquivoId}: a leitura do PDF não terminou, e a senha não foi conferida; o antivírus decide")]
-    private static partial void LogLeituraDoPdfNaoConcluida(ILogger logger, Guid arquivoId);
-
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Arquivo {ArquivoId} recusado pelo antivírus: assinatura {Assinatura}")]
-    private static partial void LogAmeaca(ILogger logger, Guid arquivoId, string? assinatura);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Arquivo {ArquivoId} não verificado: falha transitória ({Origem}), destino {Destino}, tipo {TipoDaFalha}")]
     private static partial void LogFalhaTransitoria(ILogger logger, Guid arquivoId, OrigemDoErro origem, string destino, string tipoDaFalha);

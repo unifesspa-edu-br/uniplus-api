@@ -89,6 +89,14 @@ public static class ArquivosDeModeloDeTeste
     /// <summary>Um PDF mínimo: assinatura <c>%PDF-</c>.</summary>
     public static byte[] Pdf() => "%PDF-1.7\n%%EOF"u8.ToArray();
 
+    /// <summary>
+    /// Um pacote com as partes dadas, na ordem dada, sem conferir se formam um documento. O <c>mimetype</c> vai sem
+    /// compressão, como o ODF pede.
+    /// </summary>
+    public static byte[] ComPartes(IEnumerable<(string Nome, string Conteudo)> partes) =>
+        Pacote([.. partes.Select(static parte =>
+            (parte.Nome, parte.Conteudo, parte.Nome == "mimetype" ? CompressionLevel.NoCompression : CompressionLevel.Optimal))]);
+
     private static byte[] Pacote(params (string Nome, string Conteudo, CompressionLevel Compressao)[] entradas)
     {
         using MemoryStream saida = new();

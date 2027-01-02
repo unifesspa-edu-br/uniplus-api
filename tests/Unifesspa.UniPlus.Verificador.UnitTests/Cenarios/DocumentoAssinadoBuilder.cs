@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Text;
 
 using Unifesspa.UniPlus.Verificador.Assinaturas.Pdf;
+using Unifesspa.UniPlus.Verificador.Pdf;
 
 /// <summary>Um PDF gerado e as assinaturas acrescentadas a ele, cada uma em uma revisão que parte da anterior.</summary>
 internal sealed class DocumentoAssinadoBuilder

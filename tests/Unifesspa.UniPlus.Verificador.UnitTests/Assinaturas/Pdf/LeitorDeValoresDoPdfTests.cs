@@ -5,7 +5,7 @@ using System.Text;
 
 using AwesomeAssertions;
 
-using Unifesspa.UniPlus.Verificador.Assinaturas.Pdf;
+using Unifesspa.UniPlus.Verificador.Pdf;
 
 public sealed class LeitorDeValoresDoPdfTests
 {

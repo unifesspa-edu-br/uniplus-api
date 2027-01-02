@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Verificador.Assinaturas.Pdf;
 
+using Unifesspa.UniPlus.Verificador.Pdf;
+
 /// <summary>O que uma assinatura cobre: o arquivo do começo até o bloco dela e, depois dele, até o fim.</summary>
 /// <param name="Comeco">Onde começa a primeira parte; o único valor permitido é zero.</param>
 /// <param name="FimDaPrimeiraParte">A posição seguinte ao último byte da primeira parte.</param>
