@@ -17,6 +17,9 @@ internal sealed class CifraLigadaAoVaultSimulado : IAsyncDisposable
 {
     public const string Jwt = "jwt-de-teste.sem-valor.real";
 
+    /// <summary>O maior tempo limite que as opções aceitam, para o cliente não desistir de uma operação retida.</summary>
+    public static readonly TimeSpan MaiorTempoLimiteAceito = TimeSpan.FromSeconds(30);
+
     private readonly string _arquivoDoJwt = Path.Join(Path.GetTempPath(), $"uniplus-jwt-{Guid.NewGuid():N}");
     private readonly ServiceProvider _provedor;
 
