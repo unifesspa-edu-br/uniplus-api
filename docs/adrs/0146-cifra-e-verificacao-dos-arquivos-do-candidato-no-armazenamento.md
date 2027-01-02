@@ -257,3 +257,11 @@ O PDF assinado é recebido no cadastro da pessoa na portaria e é sempre exigido
 Com a limpeza dos documentos prontos, em entrega posterior: ela apaga o PDF gerado de documento já publicado e os arquivos do documento que passou de 30 dias sem publicação, e nunca os de documento pronto dentro do prazo nem a planilha publicada.
 
 Com a planilha, em entrega posterior: a publicada é igual à gerada, e a correção do resultado consegue publicá-la de novo.
+
+## Emenda 3 (2027-01-02) — leitura da estrutura do PDF em processo separado
+
+**Contexto.** O verificador abre o PDF enviado para saber se ele exige senha. Essa leitura não precisa das credenciais nem dos recursos do serviço, e o tempo dela depende de cada arquivo.
+
+**Decisão.** A leitura da estrutura do PDF enviado roda em processo separado, do mesmo executável, com limites e prazo próprios, um por vez em cada réplica. Esse processo não recebe credenciais e devolve só o código do resultado. Se a leitura não terminar, a resposta é a do PDF ilegível: a conferência da senha não recusa, e o antivírus decide. Falha de instalação não conta como resposta: o pedido vai para a fila de erro. Outra leitura de PDF enviado por pessoa segue a mesma regra.
+
+**Consequências.** Cada PDF custa a partida de um processo. A conferência da senha passa a limitar a vazão de PDFs de cada réplica. Leituras não concluídas aparecem no log, sem conteúdo do documento, e na métrica de erros.
