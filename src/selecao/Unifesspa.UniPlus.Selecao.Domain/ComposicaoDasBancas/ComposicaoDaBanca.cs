@@ -97,6 +97,21 @@ public sealed class ComposicaoDaBanca
         return atendidos == 0 ? new(Math.Max(1, falta?.Titulares ?? 0), falta?.Presidencia ?? false) : falta;
     }
 
+    public IReadOnlyList<TrechoComFaltaNaBanca> FaltasDurante(ComposicaoDeclarada? declarada, DateTimeOffset inicio, DateTimeOffset fim)
+    {
+        List<TrechoComFaltaNaBanca> faltas = [];
+        DateTimeOffset[] limites = LimitesApos(inicio).Where(ponto => ponto < fim).Prepend(inicio).Append(fim).ToArray();
+        for (int indice = 0; indice < limites.Length - 1 && limites[indice] < fim; indice++)
+        {
+            FaltaNaBanca? falta = OQueFaltaParaReceber(declarada, limites[indice]);
+            if (falta is null) { continue; }
+            if (faltas.Count > 0 && faltas[^1].Fim == limites[indice] && faltas[^1].Falta == falta)
+                faltas[^1] = faltas[^1] with { Fim = limites[indice + 1] };
+            else { faltas.Add(new(limites[indice], limites[indice + 1], falta)); }
+        }
+        return faltas;
+    }
+
     /// <summary>
     /// As designações em exercício no instante, com a função que cada uma exerce: a presidência, a vice-presidência e os demais, em ordem
     /// alfabética; quem não tem nome gravado vem por último na função. Quem está em exercício é decidido por quem chama.

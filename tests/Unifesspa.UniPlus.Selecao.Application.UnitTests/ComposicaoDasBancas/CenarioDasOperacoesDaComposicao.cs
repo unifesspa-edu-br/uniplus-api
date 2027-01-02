@@ -7,8 +7,10 @@ using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ComposicaoDasBancas;
+using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Portarias;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
@@ -129,7 +131,8 @@ internal sealed class CenarioDasOperacoesDaComposicao(Guid? banca = null)
             TitularidadeNaBanca.Titular, FuncaoNaBanca.Integrante, _agora, null), CancellationToken.None);
 
     private Task<Result<ComposicaoDaBancaDto>> Obter(Guid? etapa) => ObterComposicaoDaBancaQueryHandler.Handle(
-        new(Processo, Fase, etapa, Banca), Acesso, Fases, Repositorio, Portarias.Portarias, TimeProvider.System, CancellationToken.None);
+        new(Processo, Fase, etapa, Banca), Acesso, Fases, Repositorio, Portarias.Portarias,
+        new(Cadastros, new(Substitute.For<IProcessoSeletivoRepository>(), Substitute.For<IRegistroCodecsEnvelope>()), TimeProvider.System), CancellationToken.None);
 
     private async Task<Result> Revogar(Guid? etapa) =>
         (await new RevogacaoDaDesignacaoNaBancaHandler(SobTrava, Usuario(), TimeProvider.System, UnidadeDeTrabalho)
