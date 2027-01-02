@@ -8,6 +8,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.VotacaoNasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries.CadastrosDaBanca;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
@@ -29,6 +30,34 @@ public sealed class RegistroDoParecerDaVotacaoTests
         parecer.ETag.Should().NotBeNullOrEmpty();
         caso.Cenario.Avaliacoes.Received(1).AdicionarParecer(Arg.Is<ParecerDaBanca>(gravado => gravado.Id == parecer.ParecerId));
     }
+
+    [Fact(DisplayName = "O parecer da votação trava o processo antes de conferir se o resultado da chamada já saiu e antes de gravar")]
+    public async Task Registrar_TravaOProcessoAntesDeConferirAPublicacaoEDeGravar()
+    {
+        (CenarioDeVotacaoDeTeste caso, Guid motivo) = await DecididoAsync();
+        EsquecerAsChamadasAnteriores(caso.Cenario);
+
+        (await caso.Cenario.Atos.RegistrarParecerAsync(caso.Cadastro, motivo)).IsSuccess.Should().BeTrue();
+
+        ConferirATravaAntesDaPublicacaoEDaGravacao(caso.Cenario);
+    }
+
+    private static void EsquecerAsChamadasAnteriores(CenarioDaConsultaDosCadastros cenario)
+    {
+        cenario.Processo.Processos.ClearReceivedCalls();
+        cenario.AtosDoProcesso.ClearReceivedCalls();
+        cenario.Avaliacoes.ClearReceivedCalls();
+        cenario.Atos.Unidade.ClearReceivedCalls();
+    }
+
+    private static void ConferirATravaAntesDaPublicacaoEDaGravacao(CenarioDaConsultaDosCadastros cenario) => Received.InOrder(() =>
+    {
+        Guid processo = cenario.Processo.ProcessoId;
+        _ = cenario.Processo.Processos.TravarParaLeituraAsync(processo, Arg.Any<CancellationToken>());
+        _ = cenario.AtosDoProcesso.ListarDoProcessoAsync(processo, Arg.Any<CancellationToken>());
+        cenario.Avaliacoes.AdicionarParecer(Arg.Any<ParecerDaBanca>());
+        _ = cenario.Atos.Unidade.SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
+    });
 
     [Fact]
     public async Task Registrar_OMesmoParecerDeNovo_RecusaARepeticao()

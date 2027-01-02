@@ -30,6 +30,23 @@ public sealed class ConclusaoDoParecerTests
         ordem.Should().Equal("decifra", "cifra", "trava");
     }
 
+    [Fact(DisplayName = "O parecer trava o processo antes de conferir se o resultado da chamada já saiu e antes de gravar")]
+    public async Task Concluir_TravaOProcessoAntesDeConferirAPublicacaoEDeGravar()
+    {
+        CenarioDoParecerDeTeste cenario = new();
+        Guid processo = cenario.Encaminhamento.ProcessoSeletivoId;
+
+        (await cenario.ConcluirAsync()).IsSuccess.Should().BeTrue();
+
+        Received.InOrder(() =>
+        {
+            _ = cenario.Processos.TravarParaLeituraAsync(processo, Arg.Any<CancellationToken>());
+            _ = cenario.Atos.ListarDoProcessoAsync(processo, Arg.Any<CancellationToken>());
+            cenario.Avaliacoes.AdicionarParecer(Arg.Any<ParecerDaBanca>());
+            _ = cenario.Unidade.SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
+        });
+    }
+
     [Fact]
     public async Task Concluir_EnvioLidoSemDocumentoADecidir_TambemFicaNoParecer()
     {
