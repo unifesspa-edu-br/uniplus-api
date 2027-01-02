@@ -35320,6 +35320,192 @@
         "x-uniplus-idempotent": true
       }
     },
+    "/api/selecao/processos-seletivos/{processoSeletivoId}/produtos-previstos/{produtoId}/chamadas/{chamadaId}/publicacoes": {
+      "post": {
+        "tags": [
+          "ProdutosPrevistosDoProcesso"
+        ],
+        "description": "Publica o resultado preliminar de uma chamada, com a lista gerada e assinada. Os nomes de quem assina v\u00EAm da lista. A lista precisa ser a da chamada, estar atual e ter o PDF assinado de cada parte. As recusas independentes v\u00EAm juntas; com envio, encaminhamento ou an\u00E1lise por concluir, a lista n\u00E3o \u00E9 conferida.",
+        "operationId": "PublicarResultadoDaChamada",
+        "parameters": [
+          {
+            "name": "processoSeletivoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "produtoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "chamadaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Chave opaca (1-255 ASCII printable, sem \u0027,\u0027 ou \u0027;\u0027) para retry seguro do comando. Replay com mesma key \u002B mesmo body retorna response cacheada (ADR-0027).",
+            "required": true,
+            "schema": {
+              "maxLength": 255,
+              "minLength": 1,
+              "pattern": "^[\\x21-\\x2B\\x2D-\\x3A\\x3C-\\x7E]\u002B$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublicarResultadoDaChamadaRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublicarResultadoDaChamadaRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/PublicarResultadoDaChamadaRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "headers": {
+              "Location": {
+                "description": "Endere\u00E7o do ato publicado.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/AtoPublicadoDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AtoPublicadoDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AtoPublicadoDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A conta publica os documentos da fase, mas est\u00E1 inscrita no processo.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "O processo, a chamada ou o resultado n\u00E3o existe, ou a conta n\u00E3o pode publicar os documentos da fase (uniplus.selecao.resultado_da_chamada.nao_encontrado).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "O objeto j\u00E1 tem ato vivo do tipo (uniplus.publicacoes.ato_normativo.objeto_ja_tem_ato_vivo_do_tipo) ou outra requisi\u00E7\u00E3o com a mesma Idempotency-Key ainda est\u00E1 em processamento.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entre as recusas: o envio ainda est\u00E1 aberto, h\u00E1 convocado sem banca ou falta avalia\u00E7\u00E3o (uniplus.selecao.resultado_da_chamada.envio_em_aberto, uniplus.selecao.resultado_da_chamada.encaminhamento_pendente, uniplus.selecao.resultado_da_chamada.avaliacao_pendente); o resultado da chamada j\u00E1 foi publicado (uniplus.selecao.ato_do_processo.produto_ja_publicado); a lista n\u00E3o foi gerada ou est\u00E1 desatualizada (uniplus.selecao.documento_do_resultado.documento_nao_gerado, uniplus.selecao.documento_do_resultado.documento_desatualizado); falta o PDF assinado, o assinado foi substitu\u00EDdo, o arquivo informado n\u00E3o \u00E9 uma parte da lista ou um arquivo n\u00E3o est\u00E1 mais dispon\u00EDvel (uniplus.selecao.documento_do_resultado.sem_arquivo_assinado, uniplus.selecao.documento_do_resultado.arquivo_assinado_substituido, uniplus.selecao.documento_do_resultado.arquivo_informado_invalido, uniplus.selecao.documento_do_resultado.arquivo_apagado); e a pol\u00EDtica de divulga\u00E7\u00E3o n\u00E3o foi confirmada (uniplus.selecao.ato_do_processo.politica_de_divulgacao_nao_confirmada).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Outra opera\u00E7\u00E3o ret\u00E9m o processo al\u00E9m do limite de espera (uniplus.concorrencia.espera_esgotada). Nada foi gravado, mas a recusa fica guardada pela Idempotency-Key: releia o estado do processo e envie com uma nova chave.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Requisi\u00E7\u00E3o n\u00E3o autenticada \u2014 token ausente ou inv\u00E1lido (a rota exige autentica\u00E7\u00E3o). Tamb\u00E9m emitido quando o principal \u00E9 exigido e n\u00E3o est\u00E1 presente (uniplus.idempotency.principal_requerido).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "O corpo da requisi\u00E7\u00E3o passa do limite de tamanho aceito pela opera\u00E7\u00E3o (uniplus.requisicao.corpo_acima_do_limite). Com o tamanho declarado acima do limite, a recusa vem antes de verificar o acesso e de ler o conte\u00FAdo. Sem tamanho declarado, com o conte\u00FAdo enviado em partes, a leitura \u00E9 interrompida ao passar do limite, e a verifica\u00E7\u00E3o de acesso pode recusar antes disso.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-uniplus-idempotent": true
+      }
+    },
     "/api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/etapas/{etapaId}/bancas/{bancaId}/avaliacoes/{avaliacaoId}/rascunho-da-conferencia": {
       "patch": {
         "tags": [
@@ -48978,6 +49164,32 @@
               "$ref": "#/components/schemas/ImpedimentoDoResultadoDto"
             },
             "description": "O que impede publicar o resultado agora, na ordem em que se resolve; vazia quando nada impede."
+          },
+          "podePublicar": {
+            "type": "boolean",
+            "description": "Se a conta pode publicar o resultado agora: tem a permiss\u00E3o de publicar os documentos da fase na unidade que a conduz, o resultado da chamada ainda n\u00E3o foi publicado e nada o impede."
+          },
+          "ato": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "O ato que publicou o resultado da chamada, ou a \u00FAltima corre\u00E7\u00E3o dele; nulo enquanto o resultado n\u00E3o \u00E9 publicado.",
+                "$ref": "#/components/schemas/AtoDoProcessoDto"
+              }
+            ]
+          },
+          "recurso": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "O prazo de recurso que a publica\u00E7\u00E3o abriu, como foi gravado; nulo enquanto o resultado n\u00E3o \u00E9 publicado e quando n\u00E3o cabe recurso.",
+                "$ref": "#/components/schemas/PrazoDeRecursoAbertoDto"
+              }
+            ]
           }
         }
       },
@@ -72025,6 +72237,49 @@
             "items": {
               "$ref": "#/components/schemas/ArquivoAssinadoDoAto"
             }
+          }
+        }
+      },
+      "PublicarResultadoDaChamadaRequest": {
+        "required": [
+          "dataDoAto",
+          "documentoPrincipalId",
+          "documentoDoResultadoId",
+          "arquivosAssinados"
+        ],
+        "type": "object",
+        "properties": {
+          "dataDoAto": {
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
+            "format": "date"
+          },
+          "documentoPrincipalId": {
+            "type": "string",
+            "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422).",
+            "format": "uuid"
+          },
+          "documentoDoResultadoId": {
+            "type": "string",
+            "description": "Lista do resultado gerada para a chamada. Obrigat\u00F3ria; ausente ou nula \u00E9 recusada (422).",
+            "format": "uuid"
+          },
+          "arquivosAssinados": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ArquivoAssinadoDoAto"
+            },
+            "description": "O PDF assinado de cada parte da lista. Obrigat\u00F3rio; parte sem assinado \u00E9 recusada (422)."
+          },
+          "numero": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "politicaDeDivulgacaoConfirmada": {
+            "type": "boolean",
+            "default": false
           }
         }
       },

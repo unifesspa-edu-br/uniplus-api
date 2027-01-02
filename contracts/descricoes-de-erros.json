@@ -15478,7 +15478,8 @@
       ],
       "ondeAparece": [
         "Publicação de item do edital",
-        "Conferência do resultado preliminar de uma chamada"
+        "Conferência do resultado preliminar de uma chamada",
+        "Publicação do resultado preliminar de uma chamada"
       ]
     },
     {
@@ -22347,13 +22348,17 @@
       "codigo": "uniplus.selecao.documento_do_resultado.arquivo_apagado",
       "requisitos": [],
       "oQueAconteceu": [
-        "O arquivo não está mais disponível. O PDF gerado deixa de estar disponível quando o documento é publicado."
+        "O arquivo não está mais disponível. O PDF gerado deixa de estar disponível quando o documento é publicado.",
+        "Na publicação, a recusa indica que um arquivo do documento do resultado foi apagado."
       ],
       "comoResolver": [
-        "Consulte o ato publicado."
+        "Se o resultado já foi publicado, consulte o ato publicado. Se ainda não foi, peça o documento de novo, colha novas assinaturas e publique com o documento devolvido."
       ],
       "ondeAparece": [
-        "Abertura de um arquivo do documento do resultado"
+        "Abertura de um arquivo do documento do resultado",
+        "Publicação de item do edital",
+        "Publicação do resultado preliminar de uma chamada",
+        "Conferência do resultado preliminar de uma chamada"
       ]
     },
     {
@@ -22421,7 +22426,9 @@
       ],
       "ondeAparece": [
         "Consulta do que impede publicar o resultado",
-        "Publicação de item do edital"
+        "Publicação de item do edital",
+        "Publicação do resultado preliminar de uma chamada",
+        "Conferência do resultado preliminar de uma chamada"
       ]
     },
     {
@@ -22436,7 +22443,9 @@
       "ondeAparece": [
         "Abertura de um arquivo do documento do resultado",
         "Consulta do que impede publicar o resultado",
-        "Publicação de item do edital"
+        "Publicação de item do edital",
+        "Publicação do resultado preliminar de uma chamada",
+        "Conferência do resultado preliminar de uma chamada"
       ]
     },
     {
@@ -22477,7 +22486,8 @@
       ],
       "ondeAparece": [
         "Publicação do resultado",
-        "Consulta do que impede publicar o resultado"
+        "Consulta do que impede publicar o resultado",
+        "Conferência do resultado preliminar de uma chamada"
       ]
     },
     {
@@ -35565,7 +35575,8 @@
         "Conclua os pareceres nas bancas e confira o resultado de novo."
       ],
       "ondeAparece": [
-        "Conferência do resultado preliminar de uma chamada"
+        "Conferência do resultado preliminar de uma chamada",
+        "Publicação do resultado preliminar de uma chamada"
       ]
     },
     {
@@ -35597,7 +35608,8 @@
         "Se o sistema não determinou a banca de alguém, confira no edital as modalidades que cada banca atende."
       ],
       "ondeAparece": [
-        "Conferência do resultado preliminar de uma chamada"
+        "Conferência do resultado preliminar de uma chamada",
+        "Publicação do resultado preliminar de uma chamada"
       ]
     },
     {
@@ -35613,7 +35625,8 @@
         "Espere o fim do prazo de envio e confira o resultado de novo."
       ],
       "ondeAparece": [
-        "Conferência do resultado preliminar de uma chamada"
+        "Conferência do resultado preliminar de uma chamada",
+        "Publicação do resultado preliminar de uma chamada"
       ]
     },
     {
@@ -35632,7 +35645,8 @@
       "ondeAparece": [
         "Lista dos resultados preliminares por chamada do processo",
         "Conferência do resultado preliminar de uma chamada",
-        "Lista das pessoas do resultado preliminar de uma chamada"
+        "Lista das pessoas do resultado preliminar de uma chamada",
+        "Publicação do resultado preliminar de uma chamada"
       ]
     },
     {

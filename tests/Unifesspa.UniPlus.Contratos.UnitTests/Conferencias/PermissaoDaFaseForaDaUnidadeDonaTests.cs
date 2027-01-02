@@ -44,6 +44,18 @@ public sealed class PermissaoDaFaseForaDaUnidadeDonaTests
         metadados.OfType<ExigePermissaoNoProcessoAttribute>().Should().BeEmpty();
     }
 
+    [Fact(DisplayName = "A publicação do resultado de uma chamada é decidida só pelo filtro do resultado da chamada")]
+    public void PublicacaoDaChamada_UsaSoOFiltroDaChamada()
+    {
+        IList<object> metadados = Acoes().Where(static a => a.ControllerTypeInfo.AsType() == typeof(ProdutosPrevistosDoProcessoController)
+                && a.ActionName == nameof(ProdutosPrevistosDoProcessoController.PublicarResultadoDaChamada))
+            .Should().ContainSingle().Which.EndpointMetadata;
+
+        metadados.OfType<ExigePublicarResultadoDaChamadaAttribute>().Should().ContainSingle();
+        metadados.OfType<ExigePublicarItemDaFaseAttribute>().Should().BeEmpty();
+        metadados.OfType<ExigePermissaoNoProcessoAttribute>().Should().BeEmpty();
+    }
+
     [Fact(DisplayName = "Todo o envio do arquivo da fase é decidido só pelo filtro da fase")]
     public void DocumentosDaFase_UsamSoOFiltroDaFase()
     {

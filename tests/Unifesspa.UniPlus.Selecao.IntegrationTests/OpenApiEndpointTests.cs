@@ -68,6 +68,7 @@ public sealed class OpenApiEndpointTests
     [Theory(DisplayName = "Os POST de publicação declaram o header Location no 201")]
     [InlineData("/api/selecao/processos-seletivos/{processoSeletivoId}/atos")]
     [InlineData("/api/selecao/processos-seletivos/{processoSeletivoId}/produtos-previstos/{produtoId}/publicacoes")]
+    [InlineData("/api/selecao/processos-seletivos/{processoSeletivoId}/produtos-previstos/{produtoId}/chamadas/{chamadaId}/publicacoes")]
     public async Task PublicacaoDeAto_DeclaraLocationNoCreated(string rota)
     {
         using JsonDocument spec = await LerSpecAsync();
@@ -84,6 +85,7 @@ public sealed class OpenApiEndpointTests
     [InlineData("/api/selecao/processos-seletivos/{id}/retificacoes", "post")]
     [InlineData("/api/selecao/admin/processos-seletivos/{id}/formularios/aplicacoes-de-modelo", "post")]
     [InlineData("/api/selecao/processos-seletivos/{processoSeletivoId}/produtos-previstos/{produtoId}/publicacoes", "post")]
+    [InlineData("/api/selecao/processos-seletivos/{processoSeletivoId}/produtos-previstos/{produtoId}/chamadas/{chamadaId}/publicacoes", "post")]
     [InlineData("/api/selecao/processos-seletivos/{id}/fases/{tipoFaseOrigemId}/motivos-de-decisao/{motivoDeDecisaoId}", "put")]
     [InlineData("/api/selecao/processos-seletivos/{id}/fases/{tipoFaseOrigemId}/motivos-de-decisao/{motivoDeDecisaoId}", "delete")]
     [InlineData("/api/selecao/processos-seletivos/{id}/etapas/{etapaId}/motivos-de-decisao/{motivoDeDecisaoId}", "put")]
