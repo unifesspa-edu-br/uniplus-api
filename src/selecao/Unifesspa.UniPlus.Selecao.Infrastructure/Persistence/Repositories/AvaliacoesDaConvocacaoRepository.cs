@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Selecao.Domain.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -51,6 +52,30 @@ internal sealed class AvaliacoesDaConvocacaoRepository(UniPlusDbContext contexto
                where encaminhamento.InscricaoId == inscricaoId && encaminhamento.ConvocacaoId == convocacaoId
                select encaminhamento.BancaId)
             .Distinct().ToListAsync(cancellationToken).ConfigureAwait(false);
+
+    public async Task<IReadOnlyList<BancaNaChamada>> ListarBancasEChamadasComCadastroEmAnaliseAsync(CancellationToken cancellationToken)
+    {
+        var linhas = await (from avaliacao in contexto.AvaliacoesDaConvocacao
+                                .Where(AvaliacaoDaConvocacao.NaSituacao(SituacaoDoCadastroNaBanca.EmAnalise))
+                            join encaminhamento in contexto.EncaminhamentosDaConvocacao on avaliacao.EncaminhamentoId equals encaminhamento.Id
+                            select new { encaminhamento.ProcessoSeletivoId, encaminhamento.BancaId, encaminhamento.ChamadaId })
+            .Distinct().ToListAsync(cancellationToken).ConfigureAwait(false);
+        return [.. linhas.Select(static linha => new BancaNaChamada(linha.ProcessoSeletivoId, linha.BancaId, linha.ChamadaId))];
+    }
+
+    public async Task<IReadOnlyList<CadastroNaBanca>> ListarEmAnaliseNaChamadaAsync(
+        BancaNaChamada banca, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(banca);
+        return await (from avaliacao in contexto.AvaliacoesDaConvocacao.AsNoTracking()
+                          .Where(AvaliacaoDaConvocacao.NaSituacao(SituacaoDoCadastroNaBanca.EmAnalise))
+                      join encaminhamento in contexto.EncaminhamentosDaConvocacao on avaliacao.EncaminhamentoId equals encaminhamento.Id
+                      where encaminhamento.ProcessoSeletivoId == banca.ProcessoSeletivoId && encaminhamento.BancaId == banca.BancaId
+                          && encaminhamento.ChamadaId == banca.ChamadaId
+                      select new CadastroNaBanca(avaliacao, encaminhamento.VersaoConfiguracaoId, encaminhamento.ChamadaId,
+                          encaminhamento.ConvocacaoId, encaminhamento.InscricaoId))
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+    }
 
     public async Task<IReadOnlyList<ConclusaoDaConvocacao>> ListarConclusoesDaConvocacaoAsync(
         Guid inscricaoId, Guid convocacaoId, CancellationToken cancellationToken)
