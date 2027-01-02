@@ -30,6 +30,7 @@ using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Services.DocumentosDoResultado;
 using Unifesspa.UniPlus.Selecao.Application.Services.EncaminhamentoAsBancas;
+using Unifesspa.UniPlus.Selecao.Application.Services.PreAnalise;
 using Unifesspa.UniPlus.Selecao.Application.Services.Recursos;
 using Unifesspa.UniPlus.Selecao.Infrastructure;
 using Unifesspa.UniPlus.Selecao.Infrastructure.DocumentoDaConfiguracao;
@@ -196,6 +197,20 @@ public static class SelecaoModuleRegistration
         RegistrarPrazoDaGeracaoDoDocumentoDoResultado(services, configuration);
         RegistrarRemocaoDosLimitesDeConsultaVencidos(services, configuration);
         RegistrarRepublicacaoDosRecursosSemJulgamento(services, configuration);
+        RegistrarAvisoDaPreAnalise(services, configuration);
+    }
+
+    private static void RegistrarAvisoDaPreAnalise(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddOptions<AvisoDePreAnaliseSemConclusaoOptions>()
+            .Bind(configuration.GetSection(AvisoDePreAnaliseSemConclusaoOptions.SectionName))
+            .Validate(
+                static options => options.Intervalo >= AvisoDePreAnaliseSemConclusaoOptions.IntervaloMinimo
+                    && options.SegundaAntecedencia > TimeSpan.Zero
+                    && options.PrimeiraAntecedencia > options.SegundaAntecedencia,
+                $"{AvisoDePreAnaliseSemConclusaoOptions.SectionName}: intervalo mínimo de {AvisoDePreAnaliseSemConclusaoOptions.IntervaloMinimo}, antecedências positivas e a primeira maior que a segunda.")
+            .ValidateOnStart();
+        services.AddHostedService<AvisoDePreAnaliseSemConclusaoHostedService>();
     }
 
     private static void RegistrarPrazoDaGeracaoDoDocumentoDoResultado(IServiceCollection services, IConfiguration configuration) =>

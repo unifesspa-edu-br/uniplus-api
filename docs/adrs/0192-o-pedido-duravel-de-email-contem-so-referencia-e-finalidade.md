@@ -141,3 +141,9 @@ A entrega do e-mail roda fora da transação automática do Wolverine, com `[Non
 O cálculo da referência, antes interno aos avisos de Autorização, passa a ser um só, `IdentificadorDoPedidoDeEmail`, usado também pelo aviso por e-mail da sessão da banca, do módulo de Seleção. A referência dos avisos de Autorização não muda.
 
 No aviso da sessão, a referência é o resumo calculado do tipo do aviso, da participação da pessoa na sessão e do número do aviso. O endereço e a identidade de quem recebe não entram no cálculo, mas a participação é de uma pessoa: quem a conhece recalcula a referência. Vale, para quem calcular a referência, a mesma proteção da Emenda 1: ela circula só dentro do ambiente da plataforma, como número opaco, e o endereço, o assunto e o texto não vão à fila, às mensagens mortas, ao log nem a métrica.
+
+## Emenda 5 (2027-01-01) — a referência do aviso de pré-análise sem conclusão
+
+O aviso de pré-análise sem conclusão, do módulo de Seleção, tem a referência calculada com o tipo do aviso, a banca, a chamada, o fim do prazo, o momento (48 ou 24 horas) e a designação de quem recebe. A mesma situação não gera dois avisos, e a prorrogação gera novos. A quantidade de cadastros fica fora do cálculo. O texto não traz dado da pessoa candidata.
+
+A designação é de uma pessoa, e a referência tem a mesma proteção descrita na Emenda 4. Como a rotina volta a montar o mesmo aviso a cada execução, o pedido que já existe, em qualquer situação, não é gravado de novo: o que falhou ou venceu sem entrega não se refaz.

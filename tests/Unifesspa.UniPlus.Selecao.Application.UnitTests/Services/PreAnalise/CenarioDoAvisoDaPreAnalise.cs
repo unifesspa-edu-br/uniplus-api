@@ -81,14 +81,16 @@ internal sealed class CenarioDoAvisoDaPreAnalise
 
     internal LoggerCapturadoDeTeste<AvisoDePreAnaliseSemConclusao> LogDoAviso { get; } = new();
 
-    /// <summary>O aviso com as opções padrão, lido no instante dado, cada banca num escopo próprio como na aplicação.</summary>
+    internal AvisoDePreAnaliseSemConclusaoOptions Opcoes { get; } = new();
+
+    /// <summary>O aviso lido no instante dado, cada banca num escopo próprio como na aplicação.</summary>
     internal AvisoDePreAnaliseSemConclusao Aviso(DateTimeOffset agora)
     {
         ServiceCollection servicos = new();
         servicos.AddSingleton(Processos).AddSingleton(Avaliacoes);
         servicos.AddScoped(_ => new AvisosDaPreAnaliseDaBanca(LeituraDasChamadas, PreAnalises, QuemAvisar, Processos));
         return new(servicos.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(), new FakeTimeProvider(agora),
-            Options.Create(new AvisoDePreAnaliseSemConclusaoOptions()), LogDoAviso);
+            Options.Create(Opcoes), LogDoAviso);
     }
 
     /// <summary>A versão que a chamada fixou, com os formulários da fase, na pré-análise e na banca que decide.</summary>
