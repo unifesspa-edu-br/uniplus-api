@@ -1,16 +1,22 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.Portarias;
 
 using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
 using System.Text.Json.Nodes;
 
 using AwesomeAssertions;
 
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Authorization.Enums;
+using Unifesspa.UniPlus.Host;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -61,6 +67,94 @@ public sealed class RegistroDasRecusasNasPortariasEndpointTests(CascadingFixture
         resposta.StatusCode.Should().Be(HttpStatusCode.OK);
         RegistrosDaConta(registros, processo.ProcessoId, conta, PermissaoSelecao.BancasConsultar)
             .Should().NotContain(registro => !registro.Permitido);
+    }
+
+    [Fact]
+    public async Task Cadastrar_ComPermissaoEmUmaDasAnalises_RecusaSemGravar()
+    {
+        await using CenarioDeDesignacaoParaAutorizacao processo = await CriarProcessoAsync();
+        PortariaDeDesignacao original = await PortariasNoBancoDeTeste.CadastrarAsync(processo.Contexto, processo.ProcessoId, "31/2026", processo.Banca.BancaId);
+        RegistroDeDecisoesDeTeste registros = new();
+        await using PortariaNoHost host = ComRegistros(registros);
+        string conta = await host.ContaNaUnidadeAsync(UnidadesDeTeste.Ceps.OrigemId);
+        int antes = await ContarPortariasAsync(processo);
+        using HttpResponseMessage resposta = await host.EnviarAsync(HttpMethod.Post, processo.ProcessoId, "portarias", conta, await PedidoAsync(processo));
+
+        await ConferirProcessoNaoEncontradoAsync(resposta);
+        (await ContarPortariasAsync(processo)).Should().Be(antes);
+        await ConferirPortariaInalteradaAsync(processo, original);
+        ConferirRecusaDaEtapa(registros, processo.ProcessoId, conta);
+    }
+
+    [Fact]
+    public async Task Alterar_ComPermissaoEmUmaDasAnalises_RecusaSemGravar()
+    {
+        await using CenarioDeDesignacaoParaAutorizacao processo = await CriarProcessoAsync();
+        PortariaDeDesignacao original = await PortariasNoBancoDeTeste.CadastrarAsync(processo.Contexto, processo.ProcessoId, "31/2026", processo.Banca.BancaId);
+        RegistroDeDecisoesDeTeste registros = new();
+        WebApplicationFactory<HostAssemblyMarker> api = fixture.Factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(
+            servicos => servicos.TrocarServicoDeTeste(ServiceDescriptor.Singleton<IRegistroOperacionalRestrito>(registros))));
+        await using PortariaNoHost host = new(fixture, api);
+        string conta = await host.ContaNaUnidadeAsync(UnidadesDeTeste.Ceps.OrigemId);
+        int antes = await ContarPortariasAsync(processo);
+        using HttpResponseMessage resposta = await AlterarAsync(api, host, processo, original.Id, conta);
+
+        await ConferirProcessoNaoEncontradoAsync(resposta);
+        (await ContarPortariasAsync(processo)).Should().Be(antes);
+        await ConferirPortariaInalteradaAsync(processo, original);
+        ConferirRecusaDaEtapa(registros, processo.ProcessoId, conta);
+    }
+
+    [Theory]
+    [InlineData("GET")]
+    [InlineData("POST")]
+    public async Task ListarOuCadastrar_ProcessoInexistente_NaoRegistraAcesso(string metodo)
+    {
+        await using CenarioDeDesignacaoParaAutorizacao processo = await CriarProcessoAsync();
+        RegistroDeDecisoesDeTeste registros = new();
+        await using PortariaNoHost host = ComRegistros(registros);
+        string conta = await host.ContaNaUnidadeAsync(UnidadesDeTeste.Ceps.OrigemId);
+        Guid inexistente = Guid.NewGuid();
+        object? corpo = metodo == "POST" ? await PedidoAsync(processo) : null;
+        using HttpResponseMessage resposta = await host.EnviarAsync(new HttpMethod(metodo), inexistente, "portarias", conta, corpo);
+
+        await ConferirProcessoNaoEncontradoAsync(resposta);
+        registros.Registrados.Should().BeEmpty();
+    }
+
+    private static void ConferirRecusaDaEtapa(RegistroDeDecisoesDeTeste registros, Guid processo, string conta) =>
+        RegistrosDaConta(registros, processo, conta, PermissaoSelecao.BancasDesignar)
+            .Should().Contain(registro => !registro.Permitido && registro.UnidadeProprietariaId == UnidadesDeTeste.Cga.OrigemId);
+
+    private static async Task<HttpResponseMessage> AlterarAsync(WebApplicationFactory<HostAssemblyMarker> api, PortariaNoHost host,
+        CenarioDeDesignacaoParaAutorizacao processo, Guid portaria, string conta)
+    {
+        string caminho = $"portarias/{portaria}";
+        using HttpResponseMessage leitura = await host.EnviarAsync(HttpMethod.Get, processo.ProcessoId, caminho, conta);
+        leitura.StatusCode.Should().Be(HttpStatusCode.OK);
+        using HttpClient cliente = api.CreateClient();
+        using HttpRequestMessage pedido = new(HttpMethod.Put, $"/api/selecao/processos-seletivos/{processo.ProcessoId}/{caminho}");
+        pedido.Headers.Authorization = new AuthenticationHeaderValue(TestAuthHandler.AuthorizationScheme, TestAuthHandler.TokenValue);
+        pedido.Headers.TryAddWithoutValidation(TestAuthHandler.UserIdHeader, conta);
+        pedido.Headers.TryAddWithoutValidation("Idempotency-Key", Guid.NewGuid().ToString());
+        pedido.Headers.TryAddWithoutValidation("If-Match", leitura.Headers.ETag!.ToString());
+        pedido.Content = JsonContent.Create(await PedidoAsync(processo));
+        return await cliente.SendAsync(pedido);
+    }
+
+    private static async Task ConferirPortariaInalteradaAsync(CenarioDeDesignacaoParaAutorizacao processo, PortariaDeDesignacao original)
+    {
+        PortariaDeDesignacao lida = await ApoioDaPortariaConcorrente.LerAsync(processo.Contexto, original.Id);
+        lida.Numero.Should().Be(original.Numero);
+        lida.Data.Should().Be(original.Data);
+        lida.Analises.Select(analise => analise.AnaliseId).Should().BeEquivalentTo(original.Analises.Select(analise => analise.AnaliseId));
+        lida.Pessoas.Should().BeEmpty();
+    }
+
+    private static async Task ConferirProcessoNaoEncontradoAsync(HttpResponseMessage resposta)
+    {
+        resposta.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await ProblemaAsync(resposta))["code"]!.GetValue<string>().Should().Be("uniplus.selecao.processo_seletivo.nao_encontrado");
     }
 
     [Theory]
