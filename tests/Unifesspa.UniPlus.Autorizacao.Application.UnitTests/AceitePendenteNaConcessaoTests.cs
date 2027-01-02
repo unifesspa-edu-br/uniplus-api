@@ -25,7 +25,7 @@ public sealed class AceitePendenteNaConcessaoTests
     [InlineData(ResultadoDoAcesso.Permitido, ResultadoDoAcesso.Permitido)]
     [InlineData(ResultadoDoAcesso.Impedido, ResultadoDoAcesso.Impedido)]
     [InlineData(ResultadoDoAcesso.IdentidadeIncompleta, ResultadoDoAcesso.IdentidadeIncompleta)]
-    public async Task Liberar_PermissoesAlternativas_RespeitaPrioridade(ResultadoDoAcesso alternativa, ResultadoDoAcesso esperado)
+    public async Task Decidir_PermissoesAlternativas_RespeitaPrioridade(ResultadoDoAcesso alternativa, ResultadoDoAcesso esperado)
     {
         IVerificadorDeAcesso verificador = Substitute.For<IVerificadorDeAcesso>();
         int chamadas = 0;
@@ -34,12 +34,21 @@ public sealed class AceitePendenteNaConcessaoTests
                 chamada.ArgAt<PermissionRequirement>(0))));
 
         (DecisaoPermitida? Permitida, bool ComEmail, ResultadoDoAcesso Resultado) acesso =
-            await AcessoAConcessao.LiberarAsync(verificador, [Guid.Empty], CancellationToken.None);
+            await AcessoAConcessao.DecidirAsync(verificador, concessaoId: null, CancellationToken.None);
 
         acesso.Resultado.Should().Be(esperado);
         (acesso.Permitida is not null).Should().Be(esperado == ResultadoDoAcesso.Permitido);
         acesso.ComEmail.Should().BeFalse();
+        await ConferirRecusasGravadasAsync(verificador, esperado == ResultadoDoAcesso.Permitido ? 0 : 1);
     }
+
+    private static async Task ConferirRecusasGravadasAsync(IVerificadorDeAcesso verificador, int gravacoes)
+    {
+        await verificador.ReceivedWithAnyArgs(gravacoes).RegistrarDesfechoAsync(default!, default, default);
+        await verificador.Received(gravacoes).RegistrarDesfechoAsync(
+            Arg.Is<IReadOnlyCollection<DecisaoDeAcesso>>(static d => d.Count == 2), IntencaoDoRegistro.Pedido, Arg.Any<CancellationToken>());
+    }
+
     [Fact]
     public async Task Obter_AceitePendente_DevolveErroCompartilhado()
     {
