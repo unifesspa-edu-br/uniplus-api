@@ -8,6 +8,7 @@ using Microsoft.Extensions.Options;
 using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
 using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.PreAnalise;
@@ -68,6 +69,37 @@ public sealed class CadastrosEmAnaliseDaConvocacaoTests(CascadingFixture fixture
         (await ListarAsync(pessoa.Cenario, encaminhamento)).Should().Equal(encaminhamento.BancaId);
     }
 
+    [Fact(DisplayName = "O aviso lê a banca na chamada e o cadastro só enquanto alguém está com ele e não o concluiu")]
+    public async Task ListarNaChamada_LivreAssumidoEConcluido_SoDevolveOAssumido()
+    {
+        await using AssuncaoPelaRotaDeTeste pessoa = await AssuncaoPelaRotaDeTeste.CriarAsync(fixture, comPreAnalise: true);
+        DesignacaoNaBanca designacao = await DesignarNaPreAnaliseAsync(pessoa);
+        (_, Guid daPreAnalise) = await pessoa.Cenario.NovaConvocacaoNasDuasBancasAsync();
+        EncaminhamentoDaConvocacao encaminhamento = await EncaminhamentoDeAsync(pessoa.Cenario, daPreAnalise);
+        BancaNaChamada banca = new(encaminhamento.ProcessoSeletivoId, encaminhamento.BancaId, encaminhamento.ChamadaId);
+
+        await ConferirLeituraDoAvisoAsync(pessoa.Cenario, banca);
+        AvaliacaoDaConvocacao avaliacao = await AssumirAsync(pessoa.Cenario, daPreAnalise, designacao);
+        await ConferirLeituraDoAvisoAsync(pessoa.Cenario, banca, (daPreAnalise, encaminhamento.ConvocacaoId, designacao.Id));
+        await ConcluirAsync(pessoa.Cenario, avaliacao, designacao);
+        await ConferirLeituraDoAvisoAsync(pessoa.Cenario, banca);
+    }
+
+    // A banca aparece na lista se, e só se, há cadastro para ler nela.
+    private static async Task ConferirLeituraDoAvisoAsync(
+        CenarioDeCadastrosDaBanca cenario, BancaNaChamada banca, params (Guid Cadastro, Guid Convocacao, Guid Designacao)[] esperados)
+    {
+        AvaliacoesDaConvocacaoRepository repositorio = Repositorio(cenario);
+        (await repositorio.ListarBancasEChamadasComCadastroEmAnaliseAsync(CancellationToken.None))
+            .Count(lida => lida == banca).Should().Be(esperados.Length == 0 ? 0 : 1);
+        (await repositorio.ListarEmAnaliseNaChamadaAsync(banca, CancellationToken.None))
+            .Select(static cadastro => (cadastro.Avaliacao.Id, cadastro.ConvocacaoId, cadastro.Avaliacao.DesignacaoId!.Value))
+            .Should().Equal(esperados);
+    }
+
+    private static AvaliacoesDaConvocacaoRepository Repositorio(CenarioDeCadastrosDaBanca cenario) =>
+        new(cenario.Designacoes.Contexto, Options.Create(new TravaDoProcessoOptions()));
+
     private static async Task<DesignacaoNaBanca> DesignarNaPreAnaliseAsync(AssuncaoPelaRotaDeTeste pessoa)
     {
         VinculosDaBanca preAnalise = await pessoa.Cenario.Designacoes.BancaDaEtapaAsync(TipoDeBanca.PreAnaliseDocumental);
@@ -100,6 +132,6 @@ public sealed class CadastrosEmAnaliseDaConvocacaoTests(CascadingFixture fixture
     }
 
     private static Task<IReadOnlyList<Guid>> ListarAsync(CenarioDeCadastrosDaBanca cenario, EncaminhamentoDaConvocacao encaminhamento) =>
-        new AvaliacoesDaConvocacaoRepository(cenario.Designacoes.Contexto, Options.Create(new TravaDoProcessoOptions()))
+        Repositorio(cenario)
             .ListarBancasComCadastroEmAnaliseAsync(encaminhamento.InscricaoId, encaminhamento.ConvocacaoId, CancellationToken.None);
 }

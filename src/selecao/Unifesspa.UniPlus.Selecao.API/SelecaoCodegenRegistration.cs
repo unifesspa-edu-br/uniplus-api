@@ -8,6 +8,7 @@ using Unifesspa.UniPlus.Ingresso.Contracts;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.IndicacaoDaBanca;
+using Unifesspa.UniPlus.Selecao.Application.Services.PreAnalise;
 using Unifesspa.UniPlus.Selecao.Application.Services.Recursos;
 using Unifesspa.UniPlus.Selecao.Contracts;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -156,6 +157,7 @@ public static class SelecaoCodegenRegistration
         opts.CodeGeneration.AlwaysUseServiceLocationFor<INumerosDasInscricoes>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IIdentificacaoDasInscricoes>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IVotacoesDaAvaliacaoRepository>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<AvisoDePreAnaliseSemConclusao>();
         OptInDaListaDeConferenciaDaAnalise(opts);
     }
 

@@ -53,6 +53,28 @@ public sealed class DesignacoesDeQuemAvaliaRepositoryTests(ProcessoSeletivoDbFix
         (await ListadasAsync(cenario, Inicio.AddDays(4), daEtapa.BancaId)).Should().Equal(titular.Id);
     }
 
+    [Fact(DisplayName = "Conduzem a presidência, o vice e quem substitui um deles; o substituído e o integrante, não")]
+    public async Task ListarNaConducaoDoTrabalho_ComSubstituicao_DevolveSoQuemConduz()
+    {
+        await using CenarioDeDesignacaoParaAutorizacao cenario = await CriarAsync(fixture);
+        VinculosDaBanca daEtapa = await cenario.BancaDaEtapaAsync();
+        DesignacaoNaBanca titular = await cenario.DesignarAsync(daEtapa, new("emissor", "titular"), FuncaoNaBanca.Presidencia);
+        DesignacaoNaBanca vice = await cenario.DesignarAsync(daEtapa, new("emissor", "vice-titular"), FuncaoNaBanca.VicePresidencia);
+        await cenario.DesignarAsync(daEtapa, new("emissor", "integrante"), FuncaoNaBanca.Integrante);
+        DesignacaoNaBanca suplente = await cenario.DesignarAsync(
+            daEtapa, new("emissor", "suplente"), FuncaoNaBanca.Integrante, TitularidadeNaBanca.Suplente);
+        cenario.Contexto.Add(SubstituicaoNaBanca.Criar(daEtapa.BancaId, titular.Id, suplente.Id,
+            PeriodoDaSubstituicao.Criar(Inicio.AddDays(2), Inicio.AddDays(4)), Presidente, TextoSensivelCifrado.Reidratar([1, 2, 3]), Inicio));
+        await cenario.Contexto.SaveChangesAsync();
+
+        (await ConduzemAsync(cenario, daEtapa.BancaId, Inicio.AddDays(3))).Should().BeEquivalentTo([vice.Id, suplente.Id]);
+        (await ConduzemAsync(cenario, daEtapa.BancaId, Inicio.AddDays(4))).Should().BeEquivalentTo([titular.Id, vice.Id]);
+    }
+
+    private static async Task<IEnumerable<Guid>> ConduzemAsync(CenarioDeDesignacaoParaAutorizacao cenario, Guid banca, DateTimeOffset instante) =>
+        (await new DesignacoesDeQuemAvaliaRepository(cenario.Contexto, Options.Create(new TravaDoProcessoOptions()))
+            .ListarNaConducaoDoTrabalhoAsync(banca, instante, CancellationToken.None)).Select(static designacao => designacao.Id);
+
     private static async Task<IEnumerable<Guid>> ListadasAsync(CenarioDeDesignacaoParaAutorizacao cenario, DateTimeOffset instante, params Guid[] bancas) =>
         (await new DesignacoesDeQuemAvaliaRepository(cenario.Contexto, Options.Create(new TravaDoProcessoOptions()))
             .ListarEmExercicioAsync(bancas, instante, CancellationToken.None)).Select(static designacao => designacao.Id);

@@ -8,6 +8,8 @@ using AwesomeAssertions;
 using NSubstitute;
 
 using Unifesspa.UniPlus.Application.Abstractions.Email;
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Application.Commands.PreAnalise;
 using Unifesspa.UniPlus.Selecao.Application.Services.PreAnalise;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
@@ -69,6 +71,18 @@ public sealed class AvisoDePreAnaliseSemConclusaoTests
         (await MontarAsync(horasAteOFim: 47)).Should().BeEmpty();
     }
 
+    [Fact(DisplayName = "O cadastro de quem saiu da banca conta no texto, e essa pessoa não recebe")]
+    public async Task Montar_CadastroDeQuemSaiu_ContaEQuemSaiuNaoRecebe()
+    {
+        _cenario.NovoCadastro(_maria);
+        _cenario.NovoCadastro(_cenario.Designacao("saiu"));
+
+        EnviarEmail email = (await MontarAsync(horasAteOFim: 47)).Should().ContainSingle().Which;
+
+        email.Destinatario.Should().Be(EnderecoDe("maria"));
+        email.CorpoTexto.Should().StartWith("Há 2 cadastro(s) ");
+    }
+
     [Theory(DisplayName = "Acima de 24 e até 48 horas sai o aviso de 48; até 24 horas, só o de 24; depois do fim, nenhum")]
     [InlineData((48 * 3600) + 1, null)]
     [InlineData(48 * 3600, "48")]
@@ -86,6 +100,44 @@ public sealed class AvisoDePreAnaliseSemConclusaoTests
 
         emails.Select(static email => email.MensagemId).Should()
             .Equal(momento is null ? [] : [Identificador(momento, _maria)]);
+    }
+
+    [Fact(DisplayName = "As antecedências são as das opções, e não 48 e 24 horas fixas")]
+    public async Task Montar_OutrasAntecedencias_ValemAsDasOpcoes()
+    {
+        _cenario.NovoCadastro(_maria);
+        (_cenario.Opcoes.PrimeiraAntecedencia, _cenario.Opcoes.SegundaAntecedencia) = (TimeSpan.FromHours(72), TimeSpan.FromHours(12));
+
+        (await MontarAsync(horasAteOFim: 60)).Select(static email => email.MensagemId).Should().Equal(Identificador("72", _maria));
+        (await MontarAsync(horasAteOFim: 20)).Select(static email => email.MensagemId).Should().Equal(Identificador("72", _maria));
+        (await MontarAsync(horasAteOFim: 12)).Select(static email => email.MensagemId).Should().Equal(Identificador("12", _maria));
+    }
+
+    [Fact(DisplayName = "A rotina registra os pedidos montados e devolve as entregas dos que são novos")]
+    public async Task Handle_ComAviso_RegistraOsPedidos()
+    {
+        _cenario.NovoCadastro(_maria);
+        IRegistroDePedidosDeEmail registro = Substitute.For<IRegistroDePedidosDeEmail>();
+        EntregarEmail entrega = new(Identificador("24", _maria), Finalidade);
+        registro.RegistrarAsync(Arg.Any<IReadOnlyList<EnviarEmail>>(), Arg.Any<CancellationToken>()).Returns([entrega]);
+
+        (Result<int> resposta, IEnumerable<object> mensagens) = await AvisarAsync(registro, horasAteOFim: 10);
+
+        (resposta.Value, mensagens.Single()).Should().Be((1, entrega));
+        await registro.Received(1).RegistrarAsync(
+            Arg.Is<IReadOnlyList<EnviarEmail>>(emails => emails.Single().MensagemId == entrega.Referencia), Arg.Any<CancellationToken>());
+    }
+
+    [Fact(DisplayName = "Sem aviso a dar, a rotina não pede registro")]
+    public async Task Handle_SemAviso_NaoRegistra()
+    {
+        IRegistroDePedidosDeEmail registro = Substitute.For<IRegistroDePedidosDeEmail>();
+
+        (Result<int> resposta, IEnumerable<object> mensagens) = await AvisarAsync(registro, horasAteOFim: 10);
+
+        resposta.Value.Should().Be(0);
+        mensagens.Should().BeEmpty();
+        await registro.DidNotReceiveWithAnyArgs().RegistrarAsync(default!, default);
     }
 
     [Fact(DisplayName = "Outra execução no mesmo momento, mesmo com outra quantidade, repete o identificador")]
@@ -182,6 +234,10 @@ public sealed class AvisoDePreAnaliseSemConclusaoTests
         registro.Propriedades["ChamadaId"].Should().Be(banca.ChamadaId);
         registro.Mensagem.Should().NotContain("detalhe").And.NotContain("@");
     }
+
+    private Task<(Result<int> Resposta, IEnumerable<object> Mensagens)> AvisarAsync(IRegistroDePedidosDeEmail registro, int horasAteOFim) =>
+        AvisarPreAnalisesSemConclusaoCommandHandler.Handle(
+            new(), _cenario.Aviso(Fim.AddHours(-horasAteOFim)), registro, CancellationToken.None);
 
     private Task<IReadOnlyList<EnviarEmail>> MontarAsync(int horasAteOFim) =>
         _cenario.Aviso(Fim.AddHours(-horasAteOFim)).MontarAsync(CancellationToken.None);
