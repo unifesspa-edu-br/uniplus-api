@@ -9,10 +9,10 @@ using Unifesspa.UniPlus.Autorizacao.Application.Permissoes;
 using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>
-/// Decide a leitura e a exposição do e-mail conforme a permissão vigente. É o ponto único da decisão de leitura de
-/// concessões: sem decisão permitida, nenhum dado sai, e a recusa das duas permissões é registrada (ADR-0153). Quem lê
-/// registra cada concessão exibida, identificada somente pelo Id, nunca pelo e-mail. A falha de qualquer registro
-/// impede a resposta.
+/// Decide, conforme a permissão vigente, a leitura que as permissões de administrar e de consultar concessões dão, e a
+/// exposição do e-mail. É o ponto único dessa decisão, nas concessões e nas instalações: sem decisão permitida, nenhum
+/// dado sai, e a recusa das duas permissões é registrada (ADR-0153). Quem lê registra cada item exibido, identificado
+/// somente pelo Id, nunca pelo e-mail. A falha de qualquer registro impede a resposta.
 /// </summary>
 internal static class AcessoAConcessao
 {
@@ -22,13 +22,15 @@ internal static class AcessoAConcessao
     private static readonly PermissionRequirement Consultar =
         CatalogoDePermissoes<PermissaoAutorizacao>.Obter(PermissaoAutorizacao.ConcessoesConsultar).Requisito;
 
-    /// <param name="concessaoId">A concessão lida; nulo na lista e na concessão que não existe.</param>
+    /// <param name="resourceId">O item lido; nulo na lista e no item que não existe.</param>
+    /// <param name="resourceTipo">O tipo que a borda da rota decide: uma concessão pode ser restrita por tipo.</param>
     public static async Task<(DecisaoPermitida? Permitida, bool ComEmail, ResultadoDoAcesso Resultado)> DecidirAsync(
-        IVerificadorDeAcesso verificador, Guid? concessaoId, CancellationToken cancellationToken)
+        IVerificadorDeAcesso verificador, Guid? resourceId, CancellationToken cancellationToken,
+        string resourceTipo = ResourceTiposAutorizacao.Concessao)
     {
-        DecisaoDeAcesso administracao = await AvaliarAsync(verificador, Administrar, concessaoId, cancellationToken).ConfigureAwait(false);
+        DecisaoDeAcesso administracao = await AvaliarAsync(verificador, Administrar, resourceTipo, resourceId, cancellationToken).ConfigureAwait(false);
         DecisaoDeAcesso consulta = administracao is DecisaoPermitida ? administracao
-            : await AvaliarAsync(verificador, Consultar, concessaoId, cancellationToken).ConfigureAwait(false);
+            : await AvaliarAsync(verificador, Consultar, resourceTipo, resourceId, cancellationToken).ConfigureAwait(false);
         DecisaoPermitida? permitida = administracao as DecisaoPermitida ?? consulta as DecisaoPermitida;
         if (permitida is null)
         {
@@ -44,9 +46,8 @@ internal static class AcessoAConcessao
             ? ErrosDoAcesso.AceiteDoTermoDeConfidencialidadePendente : ConcessaoHandlerErros.NaoEncontrada(concessaoId);
 
     private static Task<DecisaoDeAcesso> AvaliarAsync(
-        IVerificadorDeAcesso verificador, PermissionRequirement permissao, Guid? concessaoId, CancellationToken cancellationToken) =>
+        IVerificadorDeAcesso verificador, PermissionRequirement permissao, string resourceTipo, Guid? resourceId,
+        CancellationToken cancellationToken) =>
         verificador.AvaliarAsync(
-            permissao,
-            ResourceContext.From(ResourceTiposAutorizacao.Concessao, permissao.Sensibilidade, resourceId: concessaoId).Value,
-            cancellationToken);
+            permissao, ResourceContext.From(resourceTipo, permissao.Sensibilidade, resourceId: resourceId).Value, cancellationToken);
 }

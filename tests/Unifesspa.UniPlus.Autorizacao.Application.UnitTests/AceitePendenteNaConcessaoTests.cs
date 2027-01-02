@@ -34,7 +34,7 @@ public sealed class AceitePendenteNaConcessaoTests
                 chamada.ArgAt<PermissionRequirement>(0))));
 
         (DecisaoPermitida? Permitida, bool ComEmail, ResultadoDoAcesso Resultado) acesso =
-            await AcessoAConcessao.DecidirAsync(verificador, concessaoId: null, CancellationToken.None);
+            await AcessoAConcessao.DecidirAsync(verificador, resourceId: null, CancellationToken.None);
 
         acesso.Resultado.Should().Be(esperado);
         (acesso.Permitida is not null).Should().Be(esperado == ResultadoDoAcesso.Permitido);

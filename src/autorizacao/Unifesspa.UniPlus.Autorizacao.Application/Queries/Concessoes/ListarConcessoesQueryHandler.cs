@@ -20,7 +20,7 @@ public static class ListarConcessoesQueryHandler
     {
         Validar(query, repository, verificador, timeProvider);
         (DecisaoPermitida? Permitida, bool ComEmail, ResultadoDoAcesso Resultado) acesso =
-            await AcessoAConcessao.DecidirAsync(verificador, concessaoId: null, cancellationToken).ConfigureAwait(false);
+            await AcessoAConcessao.DecidirAsync(verificador, resourceId: null, cancellationToken).ConfigureAwait(false);
         if (acesso.Permitida is null)
         {
             return new ListarConcessoesResult([], null, null);
