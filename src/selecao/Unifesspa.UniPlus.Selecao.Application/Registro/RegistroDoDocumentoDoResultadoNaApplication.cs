@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Registro;
 
+using Commands.AtosDoProcesso;
+
 using Microsoft.Extensions.DependencyInjection;
 
 using Services;
@@ -32,6 +34,7 @@ internal static class RegistroDoDocumentoDoResultadoNaApplication
         services.AddScoped<ConsultaDaListaDaChamada>();
         services.AddScoped<AberturaDoArquivoDaListaDaChamada>();
         services.AddScoped<ConferenciaDoDocumentoNaPublicacao>();
+        services.AddScoped<ConferenciaDosArquivosDoResultado>();
         services.AddScoped<ConsultaDosImpedimentosDaPublicacao>();
     }
 

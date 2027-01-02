@@ -1,10 +1,8 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Commands.AtosDoProcesso;
 
 using Domain.Entities;
-using Domain.Enums;
 using Domain.Errors;
 using Domain.Interfaces;
-using Domain.ProcessosSeletivos.Assinantes;
 using Domain.ValueObjects;
 
 using Services.DocumentosDoResultado;
@@ -24,7 +22,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 public sealed class ConferenciaDaListaDoResultado(
     IDocumentosDoResultadoRepository documentosDoResultado,
     ConferenciaDoDocumentoNaPublicacao naPublicacao,
-    IDocumentoAPublicarRepository arquivos)
+    ConferenciaDosArquivosDoResultado arquivos)
 {
     internal const string Campo = "documentoDoResultadoId";
     private const string CampoDosAssinados = "arquivosAssinados";
@@ -87,33 +85,8 @@ public sealed class ConferenciaDaListaDoResultado(
         DocumentoDoResultado? documento = lido?.CicloDoItem == item.CicloDoItem ? lido : null;
         DomainError? recusa = await naPublicacao.RecusaAsync(documento, instante, cancellationToken).ConfigureAwait(false);
         return recusa is null
-            ? await ComOsArquivosAsync(documento!, pares, cancellationToken).ConfigureAwait(false)
+            ? await arquivos.ComOsArquivosAsync(documento!, pares, cancellationToken).ConfigureAwait(false)
             : ListaDoResultadoConferida.Recusada(new FieldError(Campo, recusa));
-    }
-
-    private async Task<ListaDoResultadoConferida> ComOsArquivosAsync(
-        DocumentoDoResultado documento, IReadOnlyList<ArquivoAssinadoDoAto>? pares, CancellationToken cancellationToken)
-    {
-        Guid[] ids = [.. documento.Arquivos.Select(static a => a.DocumentoAPublicarId)];
-        IReadOnlyList<DocumentoAPublicar> registros = await arquivos
-            .ListarDoProcessoAsync(documento.ProcessoSeletivoId, ids, cancellationToken).ConfigureAwait(false);
-        IReadOnlyList<DocumentoAPublicar> assinados = await arquivos
-            .ListarAssinadosDosArquivosAsync(documento.ProcessoSeletivoId, ids, cancellationToken).ConfigureAwait(false);
-        (IReadOnlyList<FieldError> recusas, IReadOnlyDictionary<Guid, DocumentoAPublicar> aceitos) =
-            ConferenciaDosArquivosAssinados.Conferir(documento, pares, assinados);
-        return MontarLista(documento, registros, recusas, aceitos);
-    }
-
-    private static ListaDoResultadoConferida MontarLista(DocumentoDoResultado documento, IReadOnlyList<DocumentoAPublicar> registros,
-        IReadOnlyList<FieldError> recusas, IReadOnlyDictionary<Guid, DocumentoAPublicar> aceitos)
-    {
-        ArquivoDoResultado[] partes = [.. documento.Arquivos.Where(static a => a.Formato == FormatoDeDocumento.Pdf)];
-        AnexoConferido[] anexos = [.. partes.Where(a => aceitos.ContainsKey(a.Id))
-            .Select(a => new AnexoConferido(aceitos[a.Id], registros.Single(r => r.Id == a.DocumentoAPublicarId).NomeArquivo)),
-            .. documento.Arquivos.Where(static a => a.Formato == FormatoDeDocumento.Ods)
-                .Select(a => registros.Single(r => r.Id == a.DocumentoAPublicarId)).Select(static r => new AnexoConferido(r, r.NomeArquivo))];
-        string[] nomes = [.. documento.Arquivos.Select(a => registros.Single(r => r.Id == a.DocumentoAPublicarId).NomeArquivo)];
-        return new(recusas, anexos, AssinantesDaEmissao.NomesNoAto(documento.AssinantesAptos())) { NomesGerados = nomes };
     }
 
     // Os anexos enviados que sozinhos passam do limite já foram recusados pela forma do pedido.

@@ -172,7 +172,7 @@ public sealed class CenarioDaPublicacaoDoProdutoDoEdital
             new ConferenciaDoCalculoNaPublicacao(new(UltimosCalculos, comparacao: null!, pareceres: null!, alcance: null!)),
             new ConferenciaDosRecursosAntesDoDefinitivo(Recursos.RecursoDosItens()),
             PublicacoesDoCalculo,
-            new ConferenciaDaListaDoResultado(DocumentosDoResultado, new ConferenciaDoDocumentoNaPublicacao(null!, Documentos), Documentos),
+            new ConferenciaDaListaDoResultado(DocumentosDoResultado, new ConferenciaDoDocumentoNaPublicacao(null!, Documentos), new(Documentos)),
             new JulgamentosDosRecursosDosPreliminares(Prazos, JulgamentosDoDefinitivo));
 
     internal PublicacaoDoAtoDoProcesso Publicacao() => new(Atos, Prazos, PublicacoesDoCalculo, Resultados,
