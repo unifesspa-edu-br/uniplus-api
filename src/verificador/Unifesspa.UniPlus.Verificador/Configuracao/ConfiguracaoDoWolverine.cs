@@ -26,6 +26,12 @@ public static class ConfiguracaoDoWolverine
     /// </summary>
     public static readonly TimeSpan PrazoDoPedidoDeVerificacao = TimeSpan.FromMinutes(3);
 
+    // A parte do prazo do pedido que o antivírus não pode ocupar.
+    private static readonly TimeSpan ReservaDaLeituraEDoArmazenamento = TimeSpan.FromMinutes(1);
+
+    /// <summary>O maior prazo do antivírus que ainda cabe no prazo do pedido.</summary>
+    public static readonly TimeSpan PrazoMaximoDoAntivirus = PrazoDoPedidoDeVerificacao - ReservaDaLeituraEDoArmazenamento;
+
     public static void Configurar(WolverineOptions opcoes, VerificadorOptions verificador)
     {
         ArgumentNullException.ThrowIfNull(opcoes);

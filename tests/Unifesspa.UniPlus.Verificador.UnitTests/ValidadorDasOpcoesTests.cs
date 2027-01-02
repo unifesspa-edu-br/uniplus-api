@@ -66,6 +66,25 @@ public sealed class ValidadorDasOpcoesTests
         new ValidadorDasOpcoes().Validate(null, opcoes).Failed.Should().BeTrue();
     }
 
+    [Fact(DisplayName = "O prazo do clamd de dois minutos ainda cabe no prazo do pedido")]
+    public void Validate_PrazoDoClamdNoMaximo_Sobe()
+    {
+        VerificadorOptions opcoes = Valida();
+        opcoes.Clamd.TimeoutSegundos = 120;
+
+        new ValidadorDasOpcoes().Validate(null, opcoes).Succeeded.Should().BeTrue();
+    }
+
+    [Fact(DisplayName = "O prazo do clamd acima de dois minutos falha a subida, porque não cabe no prazo do pedido")]
+    public void Validate_PrazoDoClamdAcimaDoMaximo_FalhaASubida()
+    {
+        VerificadorOptions opcoes = Valida();
+        opcoes.Clamd.TimeoutSegundos = 121;
+
+        new ValidadorDasOpcoes().Validate(null, opcoes).Failures.Should().Equal(
+            "O prazo do clamd deve ser de no máximo 120 segundos, para caber no prazo do pedido de verificação.");
+    }
+
     [Fact(DisplayName = "A configuração com todas as seções inválidas devolve todas as mensagens, na ordem das seções")]
     public void Validate_TodasAsSecoesInvalidas_DevolveAsMensagensNaOrdemDasSecoes()
     {
