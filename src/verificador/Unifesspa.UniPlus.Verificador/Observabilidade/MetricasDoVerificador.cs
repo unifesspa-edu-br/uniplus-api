@@ -4,11 +4,12 @@ using System.Diagnostics.Metrics;
 
 using Unifesspa.UniPlus.Verificador.Contratos;
 
-/// <summary>De onde veio a falha, para separar o armazenamento do antivírus.</summary>
+/// <summary>De onde veio a falha, para separar o armazenamento, o antivírus e a leitura do PDF.</summary>
 public enum OrigemDoErro
 {
     Minio,
     Clamd,
+    Pdf,
 }
 
 /// <summary>Os veredictos por tipo, os erros por origem e a idade da base de assinaturas.</summary>
@@ -40,7 +41,16 @@ public sealed class MetricasDoVerificador : IDisposable
         _veredictos.Add(1, new KeyValuePair<string, object?>("veredicto", veredicto.ToString()), new KeyValuePair<string, object?>("motivo", motivo.ToString()));
 
     public void RegistrarErro(OrigemDoErro origem) =>
-        _erros.Add(1, new KeyValuePair<string, object?>("origem", origem == OrigemDoErro.Minio ? "minio" : "clamd"));
+        _erros.Add(1, new KeyValuePair<string, object?>("origem", EtiquetaDe(origem)));
+
+    private static string EtiquetaDe(OrigemDoErro origem) =>
+        origem switch
+        {
+            OrigemDoErro.Minio => "minio",
+            OrigemDoErro.Clamd => "clamd",
+            OrigemDoErro.Pdf => "pdf",
+            _ => throw new ArgumentOutOfRangeException(nameof(origem), origem, "Origem de erro desconhecida."),
+        };
 
     public void AtualizarDataDaBase(DateTimeOffset dataDaBase) =>
         Interlocked.Exchange(ref _dataDaBaseEmTicks, dataDaBase.UtcTicks);

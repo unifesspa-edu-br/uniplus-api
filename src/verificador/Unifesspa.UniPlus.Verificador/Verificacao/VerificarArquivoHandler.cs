@@ -11,7 +11,6 @@ using Unifesspa.UniPlus.Verificador.Armazenamento;
 using Unifesspa.UniPlus.Verificador.Configuracao;
 using Unifesspa.UniPlus.Verificador.Contratos;
 using Unifesspa.UniPlus.Verificador.Observabilidade;
-using Unifesspa.UniPlus.Verificador.Pdf;
 
 using Wolverine;
 
@@ -23,6 +22,7 @@ using Wolverine;
 public sealed partial class VerificarArquivoHandler
 {
     private readonly IArmazenamentoPorDestino _armazenamentos;
+    private readonly IConferenciaDaSenhaDoPdf _senha;
     private readonly IClamd _clamd;
     private readonly MetricasDoVerificador _metricas;
     private readonly VerificadorOptions _options;
@@ -30,18 +30,21 @@ public sealed partial class VerificarArquivoHandler
 
     public VerificarArquivoHandler(
         IArmazenamentoPorDestino armazenamentos,
+        IConferenciaDaSenhaDoPdf senha,
         IClamd clamd,
         MetricasDoVerificador metricas,
         IOptions<VerificadorOptions> options,
         ILogger<VerificarArquivoHandler> logger)
     {
         ArgumentNullException.ThrowIfNull(armazenamentos);
+        ArgumentNullException.ThrowIfNull(senha);
         ArgumentNullException.ThrowIfNull(clamd);
         ArgumentNullException.ThrowIfNull(metricas);
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(logger);
 
         _armazenamentos = armazenamentos;
+        _senha = senha;
         _clamd = clamd;
         _metricas = metricas;
         _options = options.Value;
@@ -152,7 +155,8 @@ public sealed partial class VerificarArquivoHandler
 
     private IArmazenamentoDeArquivos Armazenamento(PedidoDeVerificacaoDeArquivo pedido) => _armazenamentos.De(pedido.Destino);
 
-    // O arquivo temporário vive só durante esta verificação: DeleteOnClose o apaga ao fim, mesmo na falha.
+    // O arquivo temporário vive só durante esta verificação: DeleteOnClose o apaga ao fim, mesmo na falha. O processo que
+    // confere a senha o lê enquanto ele está aberto aqui.
     private FileStream AbrirTemporario()
     {
         string diretorio = string.IsNullOrWhiteSpace(_options.DiretorioTemporario) ? Path.GetTempPath() : _options.DiretorioTemporario;
@@ -160,7 +164,7 @@ public sealed partial class VerificarArquivoHandler
             Path.Join(diretorio, $"verificacao-{Guid.NewGuid():N}.tmp"),
             FileMode.CreateNew,
             FileAccess.ReadWrite,
-            FileShare.None,
+            FileShare.Read,
             bufferSize: 81920,
             FileOptions.Asynchronous | FileOptions.DeleteOnClose);
     }
@@ -190,14 +194,14 @@ public sealed partial class VerificarArquivoHandler
             : MotivoDaRecusa.NaoPassouNaVerificacaoDeSeguranca;
     }
 
-    private static async Task<MotivoDaRecusa?> MotivoDeRecusaDoFormatoAsync(PedidoDeVerificacaoDeArquivo pedido, FileStream conteudo, CancellationToken cancellationToken)
+    private async Task<MotivoDaRecusa?> MotivoDeRecusaDoFormatoAsync(PedidoDeVerificacaoDeArquivo pedido, FileStream conteudo, CancellationToken cancellationToken)
     {
         if (!await FormatoCorrespondeAsync(pedido, conteudo, cancellationToken).ConfigureAwait(false))
         {
             return MotivoDaRecusa.FormatoNaoCorresponde;
         }
 
-        return ExigeSenhaParaAbrir(pedido, conteudo) ? MotivoDaRecusa.PdfComSenha : null;
+        return await ExigeSenhaParaAbrirAsync(pedido, conteudo, cancellationToken).ConfigureAwait(false) ? MotivoDaRecusa.PdfComSenha : null;
     }
 
     private static async Task<bool> FormatoCorrespondeAsync(PedidoDeVerificacaoDeArquivo pedido, FileStream conteudo, CancellationToken cancellationToken)
@@ -208,15 +212,21 @@ public sealed partial class VerificarArquivoHandler
         return ConferenciaDoArquivo.FormatoCorresponde(pedido.FormatoDeclarado, inicio.AsSpan(0, lidos));
     }
 
-    private static bool ExigeSenhaParaAbrir(PedidoDeVerificacaoDeArquivo pedido, FileStream conteudo)
+    private async Task<bool> ExigeSenhaParaAbrirAsync(PedidoDeVerificacaoDeArquivo pedido, FileStream conteudo, CancellationToken cancellationToken)
     {
         if (pedido.FormatoDeclarado != FormatoDoArquivo.Pdf)
         {
             return false;
         }
 
-        conteudo.Position = 0;
-        return LeituraDaSenhaDoPdf.ExigeSenhaParaAbrir(conteudo);
+        RespostaSobreASenha resposta = await _senha.ConferirAsync(conteudo, cancellationToken).ConfigureAwait(false);
+        if (resposta == RespostaSobreASenha.NaoConcluida)
+        {
+            _metricas.RegistrarErro(OrigemDoErro.Pdf);
+            LogLeituraDoPdfNaoConcluida(_logger, pedido.ArquivoId);
+        }
+
+        return resposta == RespostaSobreASenha.PedeSenha;
     }
 
     private async Task<bool> PassouNoAntivirusAsync(PedidoDeVerificacaoDeArquivo pedido, FileStream conteudo, CancellationToken cancellationToken)
@@ -319,6 +329,9 @@ public sealed partial class VerificarArquivoHandler
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Arquivo {ArquivoId} verificado: {Veredicto} ({Motivo})")]
     private static partial void LogVeredicto(ILogger logger, Guid arquivoId, VeredictoDaVerificacao veredicto, MotivoDaRecusa motivo);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Arquivo {ArquivoId}: a leitura do PDF não terminou, e a senha não foi conferida; o antivírus decide")]
+    private static partial void LogLeituraDoPdfNaoConcluida(ILogger logger, Guid arquivoId);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Arquivo {ArquivoId} recusado pelo antivírus: assinatura {Assinatura}")]
     private static partial void LogAmeaca(ILogger logger, Guid arquivoId, string? assinatura);

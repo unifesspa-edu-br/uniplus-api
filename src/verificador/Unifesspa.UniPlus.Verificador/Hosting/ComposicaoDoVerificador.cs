@@ -17,6 +17,8 @@ using Unifesspa.UniPlus.Verificador.Antivirus;
 using Unifesspa.UniPlus.Verificador.Armazenamento;
 using Unifesspa.UniPlus.Verificador.Configuracao;
 using Unifesspa.UniPlus.Verificador.Observabilidade;
+using Unifesspa.UniPlus.Verificador.Pdf;
+using Unifesspa.UniPlus.Verificador.Verificacao;
 
 using Wolverine;
 
@@ -60,6 +62,7 @@ public static partial class ComposicaoDoVerificador
         builder.Services.AddHostedService(_ => new ConferenciaDosEnumsDeContratoNaSubida(typeof(ComposicaoDoVerificador).Assembly));
         builder.Services.AddSingleton(Options.Create(opcoes));
         RegistrarArmazenamentoEAntivirus(builder.Services);
+        RegistrarLeituraDoPdf(builder.Services);
         RegistrarObservabilidade(builder);
         builder.Services.AddWolverine(wolverine => ConfiguracaoDoWolverine.Configurar(wolverine, opcoes));
     }
@@ -86,6 +89,13 @@ public static partial class ComposicaoDoVerificador
         servicos.AddSingleton<IMinioClient>(ClienteDoMinio);
         servicos.AddSingleton<IArmazenamentoPorDestino, ArmazenamentoMinioPorDestino>();
         servicos.AddSingleton<IClamd, ClamdClient>();
+    }
+
+    // Uma só instância no serviço: é ela que mantém um processo de leitura por vez.
+    private static void RegistrarLeituraDoPdf(IServiceCollection servicos)
+    {
+        servicos.AddSingleton<ProcessoDeLeitura>();
+        servicos.AddSingleton<IConferenciaDaSenhaDoPdf, ConferenciaDaSenhaEmProcessoSeparado>();
     }
 
     // Registrado por fábrica: o contêiner descarta o cliente do MinIO ao encerrar.
