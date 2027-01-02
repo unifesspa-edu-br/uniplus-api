@@ -370,7 +370,7 @@ internal sealed partial class CenarioDaConsultaDosCadastros
     internal LeituraDoCadastroParaADevolucao LeituraDaDevolucao()
     {
         (LeituraDosCadastros leitura, ApuracaoDosCadastros apuracao) = LeituraDosEnvios();
-        return new(QuemLe(), Reader, Cadastros(), new(new(Conteudo(), leitura, apuracao)), ItensDeConferencia(), new(Comprovantes));
+        return new(new(QuemLe(), Reader, Cadastros()), new(new(Conteudo(), leitura, apuracao)), ItensDeConferencia(), new(Comprovantes));
     }
 
     /// <summary>As listas de conferência que a unidade escolheu para as análises.</summary>
