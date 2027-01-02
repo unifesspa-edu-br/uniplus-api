@@ -4,6 +4,7 @@ using Unifesspa.UniPlus.Ingresso.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
 /// <summary>Os formulários que a banca de pré-análise confere numa convocação, cada um com o prazo de envio.</summary>
@@ -58,6 +59,10 @@ public sealed class FormulariosDaBancaNaConvocacao(
             ? lida.Value!
             : throw new InvalidOperationException($"O prazo dos formulários da convocação não pôde ser lido ({lida.Error!.Code}).");
     }
+
+    /// <summary>Se o prazo de cada um já terminou. Falso sem formulário nenhum: não há prazo que tenha terminado.</summary>
+    internal static bool PrazoEncerradoEmTodos(IReadOnlyList<FormularioDaChamada> formularios, DateTimeOffset instante) =>
+        formularios.Count > 0 && formularios.All(formulario => formulario.Prazo.PosicaoDe(instante) == PosicaoNaJanela.Depois);
 
     /// <summary>Os formulários da convocação que alimentam a etapa da banca.</summary>
     internal static FormularioDaChamada[] DaProdutora(ConvocacaoDaPessoa convocacao, BancaDaEtapa banca) => DaProdutora(
