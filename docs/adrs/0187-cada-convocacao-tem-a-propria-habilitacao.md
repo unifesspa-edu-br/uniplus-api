@@ -156,3 +156,17 @@ A mudança do modo vale para o recurso que ainda não tem banca. Quando o modo p
 **Consequências.** Quem escolhe o modo manual assume também a indicação da banca de cada recurso.
 
 **Referências.** UNI-REQ-0474 e 0651. [api#4205](https://github.com/unifesspa-edu-br/uniplus-api/issues/4205).
+
+## Emenda 8 (2027-01-01) — Devolução da pré-análise concluída
+
+**Contexto.** A Emenda 1 trata da reabertura da pré-análise pelo próprio avaliador, para rever o reenvio. Ela não diz até quando a pré-análise concluída pode ser devolvida nem se o cadastro devolvido conta no limite. A banca de pré-análise não exige presidência.
+
+**Decisão.** A presidência ou o vice-presidente da banca de análise que usa a pré-análise, com designação vigente, pode devolvê-la depois de concluída, com justificativa. A devolução exige prazo de envio ainda aberto. Se a pré-análise confere mais de um formulário, vale o fim efetivo mais tardio entre eles. Esse fim serve só para aceitar a devolução: o reenvio de cada item continua a seguir o prazo do próprio formulário. Depois de publicado o resultado da banca de análise, a devolução é recusada, mesmo com o prazo aberto.
+
+O cadastro devolvido volta a estar sob análise e conta no limite de quem fica com ele. A reabertura que não ocupa espaço no limite, prevista na Emenda 1, é só a do avaliador que revê o reenvio.
+
+A banca de análise ou a de pré-análise encerrada pela unidade impede a devolução. O limite de cadastros de quem fica com a pré-análise, mesmo cheio, não a impede.
+
+**Consequências.** Encerrado o prazo de todos os formulários conferidos, a pré-análise não volta a ser aberta, nem por reabertura nem por devolução. A conclusão anterior continua guardada. A prova cobre dois formulários com fins diferentes, a devolução depois do prazo, a devolução depois do resultado publicado e a contagem do cadastro devolvido no limite.
+
+**Referências e alcance.** [api#3715](https://github.com/unifesspa-edu-br/uniplus-api/issues/3715), UNI-REQ-0642, 0643, 0645, 0646 e 0647. A autoridade do vice-presidente segue a [ADR-0158](0158-recurso-quem-recorre-ciclo-banca-e-decisoes.md).
