@@ -20,7 +20,9 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// formulário de inscrição coleta, diretamente ou pelos derivados que ela cita: a modalidade é decidida
 /// na inscrição, e o dado que ela não pergunta deixaria a modalidade sem candidato que se saiba se
 /// concorre a ela. Cada dado que falta é uma causa, na ocorrência da modalidade em cada oferta. No
-/// processo de resultado importado, a modalidade vem com o candidato, e as regras não são avaliadas.
+/// processo de resultado importado, a modalidade vem com o candidato, e as regras não são avaliadas. O dado
+/// que só está em parte do documento não adotada, e que pode ser da inscrição, não é causa: a causa é a da
+/// parte ou a da fase dela, e o item do painel fica pendente.
 /// </summary>
 /// <remarks>
 /// É também a conferência das citações das derivações da oferta: a modalidade do candidato cita o
@@ -34,13 +36,33 @@ internal static class RegrasDasModalidadesNaInscricao
         ArgumentNullException.ThrowIfNull(configuracao);
         ArgumentNullException.ThrowIfNull(dados);
 
+        return
+        [
+            .. ForaDaInscricao(configuracao, dados)
+                .Where(static citado => !citado.Dado.NaoLido)
+                .Select(citado => Recusa(citado.Modalidade, citado.Dado.Codigo, dados)),
+        ];
+    }
+
+    /// <summary>Se a regra de alguma modalidade ofertada depende de dado que só está em parte do documento que a leitura não adotou.</summary>
+    internal static bool AlgumaCitaDadoNaoLido(ConfiguracaoDeclarada configuracao, DadosDeModalidade dados)
+    {
+        ArgumentNullException.ThrowIfNull(configuracao);
+        ArgumentNullException.ThrowIfNull(dados);
+
+        return ForaDaInscricao(configuracao, dados).Any(static citado => citado.Dado.NaoLido);
+    }
+
+    private static IEnumerable<(ModalidadeNaOferta Modalidade, DadoForaDaInscricao Dado)> ForaDaInscricao(ConfiguracaoDeclarada configuracao, DadosDeModalidade dados)
+    {
         if (configuracao.Identidade.OrigemCandidatos != OrigemCandidatos.InscricaoPropria)
         {
             return [];
         }
 
         DadosDaInscricao inscricao = DadosDaInscricao.De(configuracao, dados.MembroPorAgregado);
-        return [.. Ocorrencias(configuracao).SelectMany(ocorrencia => RecusasDaOcorrencia(inscricao, dados, ocorrencia.Modalidade, ocorrencia.Regra))];
+        return Ocorrencias(configuracao)
+            .SelectMany(ocorrencia => DadosForaDaInscricao(inscricao, ocorrencia.Regra).Select(dado => (ocorrencia.Modalidade, dado)));
     }
 
     // A oferta se percorre na ordem em que o documento a trouxe; dentro dela, as modalidades seguem a posição que cada uma tem.
@@ -53,12 +75,10 @@ internal static class RegrasDasModalidadesNaInscricao
             .Select(static par => (par.Modalidade, par.Regra!));
     }
 
-    private static IEnumerable<FieldError> RecusasDaOcorrencia(DadosDaInscricao inscricao, DadosDeModalidade dados, ModalidadeNaOferta ocorrencia, PredicadoDnf regra) =>
-        DadosForaDaInscricao(inscricao, regra)
-            .Select(dado => new FieldError(
-                ocorrencia.Campo,
-                new DomainError(ProcessoSeletivoErrorCodes.RegraDeModalidadeCitaDadoNaoColetado, Mensagem(ocorrencia.Modalidade, dados.NomeDoDado(dado))),
-                Origem: dado));
+    private static FieldError Recusa(ModalidadeNaOferta ocorrencia, string dado, DadosDeModalidade dados) =>
+        new(ocorrencia.Campo,
+            new DomainError(ProcessoSeletivoErrorCodes.RegraDeModalidadeCitaDadoNaoColetado, Mensagem(ocorrencia.Modalidade, dados.NomeDoDado(dado))),
+            Origem: dado);
 
     private static string Mensagem(ModalidadeSelecionada modalidade, string? nomeDoDado) =>
         nomeDoDado is null
@@ -66,17 +86,18 @@ internal static class RegrasDasModalidadesNaInscricao
             : $"A regra da modalidade {modalidade.CodigoENome} depende do dado '{nomeDoDado}', que o formulário de inscrição não pergunta.";
 
     /// <summary>Todos os dados citados pela regra que o formulário de inscrição não coleta, sem repetição, na ordem da citação.</summary>
-    private static IEnumerable<string> DadosForaDaInscricao(DadosDaInscricao inscricao, PredicadoDnf regra) =>
+    private static IEnumerable<DadoForaDaInscricao> DadosForaDaInscricao(DadosDaInscricao inscricao, PredicadoDnf regra) =>
         regra.DadosCitados
             .SelectMany(citado => DadosForaDaInscricao(inscricao, citado, new HashSet<string>(StringComparer.Ordinal)))
-            .Distinct(StringComparer.Ordinal);
+            .Distinct();
 
     /// <summary>
     /// Os dados de que o dado depende e que o formulário de inscrição não coleta: o próprio, quando nem a
     /// inscrição o pergunta nem o processo o deriva; as dependências do derivado; ou, no agregado sobre
-    /// grupo repetível, o campo de membro que nenhum grupo da inscrição pergunta.
+    /// grupo repetível, o campo de membro que nenhum grupo da inscrição pergunta. O dado enviado em parte não
+    /// adotada é conferido antes das dependências: o cálculo recusado não acusa os dados de que dependeria.
     /// </summary>
-    private static IEnumerable<string> DadosForaDaInscricao(DadosDaInscricao inscricao, string dado, HashSet<string> emAvaliacao)
+    private static IEnumerable<DadoForaDaInscricao> DadosForaDaInscricao(DadosDaInscricao inscricao, string dado, HashSet<string> emAvaliacao)
     {
         if (inscricao.Coletados.Contains(dado) || !emAvaliacao.Add(dado))
         {
@@ -86,15 +107,18 @@ internal static class RegrasDasModalidadesNaInscricao
         // O agregado se calcula sobre as ocorrências do grupo: basta que um grupo da inscrição
         // pergunte o campo de membro. Citado sozinho, o campo de grupo não decide a modalidade.
         return inscricao.MembroPorAgregado.TryGetValue(dado, out string? membro)
-            ? (inscricao.CamposDosGrupos.Contains(membro) ? [] : [membro])
-            : DependenciasForaDaInscricao(inscricao, dado, emAvaliacao);
+            ? (inscricao.CamposDosGrupos.Contains(membro) ? [] : [new(membro, inscricao.MembroNaoLido(membro))])
+            : inscricao.DadoNaoLido(dado) ? [new(dado, NaoLido: true)] : DependenciasForaDaInscricao(inscricao, dado, emAvaliacao);
     }
 
-    private static IEnumerable<string> DependenciasForaDaInscricao(DadosDaInscricao inscricao, string dado, HashSet<string> emAvaliacao) =>
+    private static IEnumerable<DadoForaDaInscricao> DependenciasForaDaInscricao(DadosDaInscricao inscricao, string dado, HashSet<string> emAvaliacao) =>
         inscricao.EhDerivado(dado)
             ? FaseEfetivaDoDado.DependenciasDoDado(inscricao.Configuracao, dado, inscricao.MembroPorAgregado)
                 .SelectMany(dependencia => DadosForaDaInscricao(inscricao, dependencia, emAvaliacao))
-            : [dado];
+            : [new(dado, NaoLido: false)];
+
+    /// <summary>O dado que a inscrição não coleta, e se ele só está em parte do documento que a leitura não adotou e que pode ser da inscrição.</summary>
+    private readonly record struct DadoForaDaInscricao(string Codigo, bool NaoLido);
 
     private sealed record DadosDaInscricao(
         ConfiguracaoDeclarada Configuracao,
@@ -105,9 +129,14 @@ internal static class RegrasDasModalidadesNaInscricao
         internal static DadosDaInscricao De(ConfiguracaoDeclarada configuracao, IReadOnlyDictionary<string, string> membroPorAgregado) =>
             new(configuracao, configuracao.DadosDaInscricao(), CamposDosGruposDaInscricao(configuracao), membroPorAgregado);
 
-        internal bool EhDerivado(string dado) =>
-            Configuracao.DerivacoesEfetivas().Any(d => string.Equals(d.CodigoDado, dado, StringComparison.Ordinal))
-            || DerivadosDoSistema.Dependencias.ContainsKey(dado);
+        internal bool EhDerivado(string dado) => TemCalculoAdotado(dado) || DerivadosDoSistema.Dependencias.ContainsKey(dado);
+
+        internal bool DadoNaoLido(string dado) => !TemCalculoAdotado(dado) && Configuracao.Origem.ItemOuCalculoDaInscricaoEnviadoSemAdocao(dado);
+
+        internal bool MembroNaoLido(string membro) => Configuracao.Origem.GrupoDoDadoDaInscricaoEnviadoSemAdocao(membro) is not null;
+
+        private bool TemCalculoAdotado(string dado) =>
+            Configuracao.DerivacoesEfetivas().Any(d => string.Equals(d.CodigoDado, dado, StringComparison.Ordinal));
 
         private static HashSet<string> CamposDosGruposDaInscricao(ConfiguracaoDeclarada configuracao)
         {
