@@ -19,7 +19,7 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>
 /// O documento em que um dado é pedido só num formulário acrescentado, ligado a uma fase recusada ou correta, e é usado por um documento
-/// exigido, por um cálculo, por uma condição, pelo acréscimo na nota ou pelo desempate. Serve à retificação e ao rascunho de processo novo.
+/// exigido, por um cálculo, por uma condição, pelo acréscimo na nota, pelo desempate ou pelo público de uma etapa. Serve à retificação e ao rascunho de processo novo.
 /// </summary>
 internal static class DadoDeFaseRecusadaDeTeste
 {
@@ -81,18 +81,15 @@ internal static class DadoDeFaseRecusadaDeTeste
     // O cálculo já vem da versão publicada.
     private static void UsarODado(JsonObject enviado, UsoDoDado uso, string dado, bool faseRecusada)
     {
-        switch (uso)
+        Action? usar = uso switch
         {
-            case UsoDoDado.AcrescimoDecide:
-                enviado["fada"] = Acrescimo(dado);
-                break;
-            case UsoDoDado.DesempateCita:
-                enviado["classificacao"]!["criteriosDeDesempate"] = new JsonArray(Desempate(dado));
-                break;
-            case UsoDoDado.DocumentoComprova or UsoDoDado.CondicaoCita:
-                IncluirExigencia(enviado, uso, dado, faseRecusada);
-                break;
-        }
+            UsoDoDado.AcrescimoDecide => () => enviado["fada"] = Acrescimo(dado),
+            UsoDoDado.DesempateCita => () => enviado["classificacao"]!["criteriosDeDesempate"] = new JsonArray(Desempate(dado)),
+            UsoDoDado.PublicoDaEtapaCita => () => enviado["etapas"]![0]!["condicaoDoPublico"] = new JsonArray(new JsonArray(Comparacao(dado, true))),
+            UsoDoDado.DocumentoComprova or UsoDoDado.CondicaoCita => () => IncluirExigencia(enviado, uso, dado, faseRecusada),
+            _ => null,
+        };
+        usar?.Invoke();
     }
 
     private static void IncluirExigencia(JsonObject enviado, UsoDoDado uso, string dado, bool faseRecusada)
@@ -100,6 +97,8 @@ internal static class DadoDeFaseRecusadaDeTeste
         CenarioDasExigenciasNaRetificacao.IncluirSemArquivoDeclarado(enviado, 1, "comprovante_da_familia", "LAUDO_MEDICO");
         UsarNaExigencia(enviado["documentosExigidos"]!["exigencias"]![1]!.AsObject(), uso, dado, noFormularioAcrescentado: !faseRecusada);
     }
+
+    public static JsonObject Comparacao(string dado, JsonNode valor) => new() { ["codigoDoDado"] = dado, ["operador"] = "IGUAL", ["valor"] = valor };
 
     private static JsonObject Acrescimo(string dado) => new()
     {
@@ -113,7 +112,7 @@ internal static class DadoDeFaseRecusadaDeTeste
     private static JsonObject Desempate(string dado) => new()
     {
         ["regra"] = Regra(RegrasDoCatalogoDeTeste.CondicaoSobreDado),
-        ["parametros"] = new JsonObject { ["codigoDoDado"] = dado, ["operador"] = "IGUAL", ["valor"] = true },
+        ["parametros"] = Comparacao(dado, true),
     };
 
     private static JsonObject Regra(RegraCatalogo regra) => new() { ["codigo"] = regra.Codigo, ["versao"] = regra.Versao };

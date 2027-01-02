@@ -162,7 +162,7 @@ public sealed class ConferenciaDaConfiguracaoAoCongelar(
         Result<RecopiadoAoCongelar> recopiado = await recopia.RecopiarAsync(processo, catalogo, origem, conferidos.Value!, cancellationToken).ConfigureAwait(false);
 
         Result<CatalogoERecopia> resultado = recopiado.IsFailure
-            ? Result<CatalogoERecopia>.ValidationFailure([.. daAprovacao, .. recopiado.Errors, .. DisponibilidadeDasBancasAoCongelar.Conferir(processo, catalogo)])
+            ? Result<CatalogoERecopia>.ValidationFailure([.. daAprovacao, .. recopiado.Errors, .. DisponibilidadeDasBancasAoCongelar.Conferir(origem.DeclaracaoConferida(processo), catalogo)])
             : Result<CatalogoERecopia>.Success(new CatalogoERecopia(catalogo, recopiado.Value!, daAprovacao, conferidos.Value!));
         return Result<Result<CatalogoERecopia>>.Success(resultado);
     }
