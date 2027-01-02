@@ -27,6 +27,10 @@ public static class ConferenciaDasRegrasDosFormularios
                 (regra, citacao) => $"formularios[{posicao}].{regra.Caminho}.{citacao.Posicao}", $"formularios[{posicao}]"))];
     }
 
+    /// <summary>Se alguma regra cita dado que só está em parte do documento que a leitura não adotou: o item do painel não pode aparecer cumprido.</summary>
+    internal static bool AlgumaCitaDadoNaoLido(ConhecimentoDosDados conhecimento) =>
+        conhecimento.Coletas.SelectMany(static coleta => coleta.Regras).SelectMany(static regra => regra.DadosCitados).Any(conhecimento.DependeDeDadoNaoLido);
+
     internal static IReadOnlyList<FieldError> DoFormulario(
         ConhecimentoDosDados conhecimento, FormularioProcesso formulario, MomentoDaConferencia momento)
     {

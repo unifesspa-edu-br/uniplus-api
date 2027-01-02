@@ -4,7 +4,6 @@ using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 internal static class ProtecaoDasExigencias
@@ -30,28 +29,27 @@ internal static class ProtecaoDasExigencias
             .Where(item => protecao is null || !protecao.ExigenciasRecusadasPelaAprovacao.Contains(item.Exigencia.Id));
 
     internal static IReadOnlyList<FieldError> RecusasDoDadoComprovadoForaDoProcesso(
-        ConfiguracaoDeclarada configuracao, ProtecaoVigenteDasExigencias? protecao)
-    {
-        if (protecao is null)
-        {
-            return [];
-        }
+        ConfiguracaoDeclarada configuracao, ProtecaoVigenteDasExigencias? protecao) =>
+        [.. ComprovadosSemColetaNemCalculo(configuracao, protecao)
+            .Where(dado => !configuracao.Origem.DadoEnviadoSemAdocao(dado.Codigo)).Select(RecusaDoDadoForaDoProcesso)];
 
-        HashSet<string> dadosRecusados = new(PartesRecusadasDaColeta.DadosRecusados(configuracao.Origem), StringComparer.Ordinal);
-        return [.. ComProtecaoDecidida(configuracao, protecao)
-            .SelectMany(item => DadosForaDoProcesso(configuracao, protecao, item.Exigencia, item.Posicao, dadosRecusados))];
-    }
+    /// <summary>Se alguma exigência comprova dado que só está em parte do documento que a leitura não adotou: o dado não foi conferido.</summary>
+    internal static bool AlgumaComprovaDadoNaoLido(ConfiguracaoDeclarada configuracao, ProtecaoVigenteDasExigencias? protecao) =>
+        ComprovadosSemColetaNemCalculo(configuracao, protecao).Any(dado => configuracao.Origem.DadoEnviadoSemAdocao(dado.Codigo));
 
-    private static IEnumerable<FieldError> DadosForaDoProcesso(
-        ConfiguracaoDeclarada configuracao, ProtecaoVigenteDasExigencias protecao, DocumentoExigido exigencia, int posicao, HashSet<string> dadosRecusados) =>
-        exigencia.DadosComprovados.Select(static (codigo, indice) => (Codigo: codigo, Indice: indice))
+    private static IEnumerable<DadoComprovado> ComprovadosSemColetaNemCalculo(ConfiguracaoDeclarada configuracao, ProtecaoVigenteDasExigencias? protecao) =>
+        protecao is null ? [] : ComProtecaoDecidida(configuracao, protecao)
+            .SelectMany(static item => item.Exigencia.DadosComprovados.Select((codigo, indice) => new DadoComprovado(item.Exigencia, item.Posicao, codigo, indice)))
             .Where(dado => !protecao.ClassificacaoDosDadosDerivados.ContainsKey(dado.Codigo)
                 && !protecao.DerivadosSemProtecaoAprovada.Contains(dado.Codigo)
-                && !dadosRecusados.Contains(dado.Codigo)
-                && !configuracao.Coleta.Campos.Any(campo => string.Equals(campo.DadoCodigo, dado.Codigo, StringComparison.Ordinal)))
-            .Select(dado => new FieldError(CaminhosDasExigencias.DoDadoComprovado(posicao, dado.Indice),
-                new DomainError(DocumentoExigido.DadoComprovadoForaDoProcesso,
-                    $"A exigência do documento {TextoCodigoENome.Descrever(exigencia.TipoDocumentoCodigo, exigencia.TipoDocumentoNome)} comprova um dado que o processo não coleta nem calcula. Inclua o dado num formulário, cadastre o cálculo dele ou retire-o dos dados comprovados da exigência."), dado.Codigo));
+                && !configuracao.Coleta.Campos.Any(campo => string.Equals(campo.DadoCodigo, dado.Codigo, StringComparison.Ordinal)));
+
+    private static FieldError RecusaDoDadoForaDoProcesso(DadoComprovado dado) =>
+        new(CaminhosDasExigencias.DoDadoComprovado(dado.PosicaoDaExigencia, dado.Indice),
+            new DomainError(DocumentoExigido.DadoComprovadoForaDoProcesso,
+                $"A exigência do documento {TextoCodigoENome.Descrever(dado.Exigencia.TipoDocumentoCodigo, dado.Exigencia.TipoDocumentoNome)} comprova um dado que o processo não coleta nem calcula. Inclua o dado num formulário, cadastre o cálculo dele ou retire-o dos dados comprovados da exigência."), dado.Codigo);
+
+    private sealed record DadoComprovado(DocumentoExigido Exigencia, int PosicaoDaExigencia, string Codigo, int Indice);
 
     internal static IReadOnlyList<FieldError> RecusasDaProtecaoDasExigencias(
         ConfiguracaoDeclarada configuracao, ProtecaoVigenteDasExigencias? protecao) =>

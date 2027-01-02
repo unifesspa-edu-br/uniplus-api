@@ -26,6 +26,10 @@ public static class ConferenciaDosGatilhosDasExigencias
         return [.. NaOrdemDoDocumento(conhecimento, gatilhos).SelectMany(gatilho => RecusasDoGatilho(conhecimento, gatilho, semConferir))];
     }
 
+    /// <summary>Se alguma condição cita dado que só está em parte do documento que a leitura não adotou: o item do painel não pode aparecer cumprido.</summary>
+    internal static bool AlgumaCitaDadoNaoLido(ConhecimentoDosDados conhecimento, IReadOnlyList<GatilhoDaExigencia> gatilhos) =>
+        gatilhos.SelectMany(static gatilho => gatilho.Condicoes).Any(condicao => conhecimento.DependeDeDadoNaoLido(condicao.Dado));
+
     private static IOrderedEnumerable<GatilhoDaExigencia> NaOrdemDoDocumento(ConhecimentoDosDados conhecimento, IReadOnlyList<GatilhoDaExigencia> gatilhos) =>
         gatilhos.OrderBy(gatilho => conhecimento.Origem.PosicaoDeOrigem(PartesRecusadasDasExigencias.ListaDasExigencias, gatilho.PosicaoDaExigencia));
 

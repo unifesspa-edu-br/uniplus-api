@@ -20,9 +20,10 @@ internal static class FotoERgReunidosDeTeste
 {
     public const string FaseDaFoto = "/documentosExigidos/exigencias/0/faseChave";
     public const string CondicaoDoRg = "/documentosExigidos/exigencias/1/condicoes/0/0/codigoDoDado";
-    private const string Membro = "NOME_DA_PESSOA";
-    private const string Grupo = "PESSOAS_DA_FAMILIA";
-    private const string FormularioDaFamilia = "ZZZ_FAMILIA";
+    public const string Membro = "NOME_DA_PESSOA";
+    public const string Grupo = "PESSOAS_DA_FAMILIA";
+    public const string FormularioDaFamilia = "ZZZ_FAMILIA";
+    public const string TipoDaFaseRecusada = "TIPO_FORA_DO_CATALOGO";
     private const string FaseRecusada = "fase_recusada";
 
     public enum DefeitoDoFormulario
@@ -107,16 +108,16 @@ internal static class FotoERgReunidosDeTeste
     }
 
     // A fase acrescentada tem tipo fora do catálogo: a leitura recusa a fase, e o formulário ligado a ela é cortado sem causa própria.
-    private static void IncluirFaseRecusada(JsonObject enviado) =>
+    public static void IncluirFaseRecusada(JsonObject enviado) =>
         enviado["cronograma"]!["fases"]!.AsArray().Add(new JsonObject
         {
             ["chave"] = FaseRecusada,
-            ["tipoFaseCodigo"] = "TIPO_FORA_DO_CATALOGO",
+            ["tipoFaseCodigo"] = TipoDaFaseRecusada,
             ["unidadeResponsavelCodigo"] = "CEPS",
         });
 
     // O formulário leva sempre o grupo padrão, para a regra poder declarar outro grupo — o que não existe no processo.
-    private static void IncluirFormularioComGrupo(JsonObject enviado, DefeitoDoFormulario defeito, SituacaoDaFoto situacaoDaFoto)
+    public static void IncluirFormularioComGrupo(JsonObject enviado, DefeitoDoFormulario defeito, SituacaoDaFoto situacaoDaFoto)
     {
         JsonObject obrigatoriedadeSempre = new() { ["tipo"] = "SEMPRE" };
         JsonObject subitem = new() { ["codigoDoDado"] = Membro, ["ordem"] = 0, ["rotulo"] = "Nome", ["obrigatoriedade"] = obrigatoriedadeSempre };

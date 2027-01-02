@@ -8,6 +8,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Referencias;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>Confere a disponibilidade dos dados das condições no ponto em que a banca atua.</summary>
@@ -20,6 +21,12 @@ public static class ConferenciaDasCondicoesDosItensDasBancas
         ArgumentNullException.ThrowIfNull(dadosDoCatalogo);
         return [.. DasFases(configuracao, conhecimento, dadosDoCatalogo), .. DasEtapas(configuracao, conhecimento, dadosDoCatalogo)];
     }
+
+    /// <summary>Se alguma condição de banca ou de público de etapa cita dado que só está em parte do documento que a leitura não adotou.</summary>
+    internal static bool AlgumaCitaDadoNaoLido(ConfiguracaoDeclarada configuracao, ConhecimentoDosDados conhecimento) =>
+        ReferenciasVivas.CondicoesDasBancas(configuracao).Select(static condicao => condicao.Dado)
+            .Concat(configuracao.Avaliacao.Etapas.SelectMany(static etapa => etapa.CondicaoDoPublico?.NasPosicoes ?? []).Select(static posicao => posicao.Condicao.Dado))
+            .Any(conhecimento.DependeDeDadoNaoLido);
 
     private static IEnumerable<FieldError> DasFases(ConfiguracaoDeclarada configuracao, ConhecimentoDosDados conhecimento, IReadOnlySet<string> catalogo) =>
         configuracao.Cronograma.CronogramaFases.SelectMany((fase, indice) => fase.BancasRequeridas.SelectMany((banca, posicao) =>

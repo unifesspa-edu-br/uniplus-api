@@ -37,8 +37,6 @@ public sealed record ParteRecusada
 
     internal string? NomeInformado { get; init; }
 
-    internal IReadOnlyList<string> DadosDaParteRecusada { get; init; } = [];
-
     public string Caminho { get; }
 
     public string? Chave { get; }

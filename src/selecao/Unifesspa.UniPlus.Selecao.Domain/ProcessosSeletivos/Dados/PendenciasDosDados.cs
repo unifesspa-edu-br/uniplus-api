@@ -43,19 +43,28 @@ public static class PendenciasDosDados
     /// </remarks>
     internal static IReadOnlyList<FieldError> RecusasDeDadosCitados(ConfiguracaoDeclarada configuracao, DadosDeModalidade? dados)
     {
-        HashSet<string> universo = new(
-            configuracao.Coleta.Itens.Select(static campo => campo.DadoCodigo)
-                .Concat(configuracao.DerivacoesEfetivas().Select(static derivacao => derivacao.CodigoDado)), StringComparer.Ordinal);
-        universo.UnionWith(PartesRecusadasDaColeta.DadosRecusados(configuracao.Origem));
+        HashSet<string> doProcesso = ItensECalculosDoProcesso(configuracao);
         return [.. configuracao.Coleta.RegrasDerivacao.SelectMany((derivacao, posicao) =>
-            RecusasDaDerivacao(derivacao, posicao, universo, dados))];
+            RecusasDaDerivacao(derivacao, posicao, dado => !doProcesso.Contains(dado) && !configuracao.Origem.ItemOuCalculoEnviadoSemAdocao(dado), dados))];
     }
+
+    /// <summary>Se alguma regra de cálculo cita dado que só está em item ou cálculo que a leitura não adotou: a citação não foi conferida.</summary>
+    internal static bool AlgumCalculoCitaDadoNaoLido(ConfiguracaoDeclarada configuracao)
+    {
+        HashSet<string> doProcesso = ItensECalculosDoProcesso(configuracao);
+        return configuracao.Coleta.RegrasDerivacao.SelectMany(static derivacao => derivacao.DadosCitados)
+            .Any(dado => !doProcesso.Contains(dado) && configuracao.Origem.ItemOuCalculoEnviadoSemAdocao(dado));
+    }
+
+    private static HashSet<string> ItensECalculosDoProcesso(ConfiguracaoDeclarada configuracao) =>
+        new(configuracao.Coleta.Itens.Select(static campo => campo.DadoCodigo)
+            .Concat(configuracao.DerivacoesEfetivas().Select(static derivacao => derivacao.CodigoDado)), StringComparer.Ordinal);
 
     // A cláusula conserva a posição enviada; a posição da condição dentro dela não é guardada.
     private static IEnumerable<FieldError> RecusasDaDerivacao(
-        ConfiguracaoDerivacaoDado derivacao, int posicao, HashSet<string> universo, DadosDeModalidade? dados) =>
+        ConfiguracaoDerivacaoDado derivacao, int posicao, Func<string, bool> foraDoProcesso, DadosDeModalidade? dados) =>
         derivacao.Regras.SelectMany((regra, indice) => regra.Condicoes.OrderBy(static condicao => condicao.Clausula)
-            .Where(condicao => !universo.Contains(condicao.Dado)).DistinctBy(static condicao => (condicao.Dado, condicao.Clausula))
+            .Where(condicao => foraDoProcesso(condicao.Dado)).DistinctBy(static condicao => (condicao.Dado, condicao.Clausula))
             .Select(condicao => new FieldError(PartesRecusadasDaColeta.DaClausulaDoCalculo(posicao, indice, condicao.Clausula),
                 new DomainError(DadoColetadoErrorCodes.PrecondicaoCitaDadoNaoColetado,
                     $"A regra de cálculo do dado {NomeDoDado(derivacao.CodigoDado, dados)} cita um dado que o processo não coleta nem calcula. Inclua o dado citado na coleta ou retire a condição."), condicao.Dado)));

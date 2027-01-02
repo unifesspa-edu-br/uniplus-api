@@ -212,7 +212,7 @@ public sealed class FormulariosDosRecursosTests
         configuracao.ComOrigemDoDocumento(OrigemNoDocumento.Reunir(
         [
             OrigemNoDocumento.SoComPartesRecusadas([new ParteRecusada("formularios", codigoRecusado, 0, recusa)]),
-            OrigemNoDocumento.DasPartesNaoAdotadas([], string.IsNullOrWhiteSpace(codigoRecusado) ? [] : [codigoRecusado]),
+            OrigemNoDocumento.DasPartesNaoAdotadas([], string.IsNullOrWhiteSpace(codigoRecusado) ? [] : [codigoRecusado], []),
         ]));
 
     private static readonly FieldError TituloRecusado = new("/formularios/0/titulo",
@@ -229,12 +229,12 @@ public sealed class FormulariosDosRecursosTests
         configuracao.ComOrigemDoDocumento(OrigemNoDocumento.Reunir(
         [
             OrigemNoDocumento.SoComPartesRecusadas([FaseRecusadaNoDocumento]),
-            OrigemNoDocumento.DasPartesNaoAdotadas([], formulariosNaoAdotados),
+            OrigemNoDocumento.DasPartesNaoAdotadas([], formulariosNaoAdotados, []),
         ]));
 
     // A origem só com o código não adotado, sem recusa nem fase recusada: o que deixa o item pendente é a citação não conferida.
     private static ConfiguracaoDeclarada ComSoCodigoNaoAdotado(ConfiguracaoDeclarada configuracao, string codigo) =>
-        configuracao.ComOrigemDoDocumento(OrigemNoDocumento.DasPartesNaoAdotadas([], [codigo]));
+        configuracao.ComOrigemDoDocumento(OrigemNoDocumento.DasPartesNaoAdotadas([], [codigo], []));
 
     private static string[] Codigos(ConfiguracaoDeclarada configuracao) =>
         [.. FormulariosDosRecursos.Causas(configuracao, CronogramaDoProcesso.Do(configuracao.Cronograma.CronogramaFases, configuracao.Origem))

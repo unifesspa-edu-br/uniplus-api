@@ -4,6 +4,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Coleta;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ImportacaoDoResultado;
@@ -120,7 +121,7 @@ public sealed record ConhecimentoDosDados(
 
     IReadOnlyCollection<FaseCronograma> IOrigensDoDado.Cronograma => Cronograma;
 
-    string? IOrigensDoDado.CodigoDaFaseDoCatalogo(string dado) => Catalogo.FaseDoCatalogoPorDado.GetValueOrDefault(dado);
+    string? IOrigensDoDado.CodigoDaFaseDoCatalogo(string dado) => CodigoDaFaseDoCatalogo(dado);
 
     IEnumerable<FaseCronograma> IOrigensDoDado.FasesDosFormulariosQueColetam(string dado) =>
         Coletas.Where(coleta => coleta.Produz(dado))
@@ -129,9 +130,27 @@ public sealed record ConhecimentoDosDados(
     IEnumerable<string> IOrigensDoDado.Dependencias(string dado) =>
         Catalogo.DependenciasDosDerivados.GetValueOrDefault(dado) ?? [];
 
-    /// <summary>O código do grupo repetível de que o dado é campo, em qualquer formulário, ou nulo.</summary>
+    /// <summary>
+    /// O código do grupo repetível de que o dado é campo, em qualquer formulário, ou nulo. Sem formulário que o produza, vale o grupo em
+    /// que o documento o enviou, mesmo que a leitura não o tenha adotado.
+    /// </summary>
     public string? GrupoDoCampo(string dado) =>
-        Coletas.Select(coleta => coleta.GrupoDoCampo(dado)).FirstOrDefault(static grupo => grupo is not null);
+        AlgumFormularioProduz(dado)
+            ? Coletas.Select(coleta => coleta.GrupoDoCampo(dado)).FirstOrDefault(static grupo => grupo is not null)
+            : Origem.GrupoDoDadoEnviadoSemAdocao(dado);
+
+    /// <summary>
+    /// Se o dado, ou algum de que o cálculo dele depende, só está em parte do documento que a leitura não adotou: a regra que o cita não
+    /// foi conferida, e o item do painel não pode aparecer cumprido.
+    /// </summary>
+    internal bool DependeDeDadoNaoLido(string dado) => DependeDeDadoNaoLido(dado, []);
+
+    private bool DependeDeDadoNaoLido(string dado, HashSet<string> vistos) =>
+        vistos.Add(dado) && !AlgumFormularioProduz(dado)
+        && (Origem.DadoEnviadoSemAdocao(dado)
+            || (Catalogo.DependenciasDosDerivados.GetValueOrDefault(dado) ?? []).Any(dependencia => DependeDeDadoNaoLido(dependencia, vistos)));
+
+    private bool AlgumFormularioProduz(string dado) => Coletas.Any(coleta => coleta.Produz(dado));
 
     /// <summary>
     /// O ponto de uso da exigência de documento: o formulário que a entrega, na fase dela. Nulo quando o
@@ -228,9 +247,18 @@ public sealed record ConhecimentoDosDados(
     private ConhecimentoDoDadoNoPonto DaOrigem(string dado, Func<FormularioDeclarado, bool> alcanca)
     {
         ColetaDoFormulario[] produtores = [.. Coletas.Where(coleta => coleta.Produz(dado))];
-        if (produtores.Length == 0) return DaImportacao(dado) ?? DoCatalogo(dado);
+        if (produtores.Length == 0) return SemFormularioProdutor(dado);
         return produtores.Any(produtor => alcanca(produtor.Formulario))
             ? ConhecimentoDoDadoNoPonto.Conhecido : ConhecimentoDoDadoNoPonto.RespostaNaoAlcancada;
+    }
+
+    // O dado enviado em parte que a leitura não adotou não é acusado de faltar no processo: a causa é a da parte ou a da fase.
+    private ConhecimentoDoDadoNoPonto SemFormularioProdutor(string dado)
+    {
+        ConhecimentoDoDadoNoPonto situacao = DaImportacao(dado) ?? DoCatalogo(dado);
+        return situacao == ConhecimentoDoDadoNoPonto.ForaDoProcesso && Origem.DadoEnviadoSemAdocao(dado)
+            ? ConhecimentoDoDadoNoPonto.Conhecido
+            : situacao;
     }
 
     private (string Dado, CodigoDoFormulario Produtor)? NaoGarantido(
@@ -270,9 +298,18 @@ public sealed record ConhecimentoDosDados(
             : ConhecimentoDoDadoNoPonto.ForaDoProcesso;
     }
 
+    private string? CodigoDaFaseDoCatalogo(string dado) =>
+        Catalogo.FaseDoCatalogoPorDado.GetValueOrDefault(dado) is { } codigo && !FaseDoCatalogoPodeSerARecusada(dado, codigo) ? codigo : null;
+
+    // A fase que falta no cronograma pode ser a que a leitura recusou: o dado não lido não é acusado de estar fora do cronograma.
+    private bool FaseDoCatalogoPodeSerARecusada(string dado, string codigo) =>
+        Origem.TemParteRecusadaEm(CronogramaDoProcesso.ListaDasFases)
+        && FaseEmQueODadoFicaConhecido.FaseDoPontoDeResolucao(codigo, Cronograma) is null
+        && DependeDeDadoNaoLido(dado);
+
     private ConhecimentoDoDadoNoPonto FaseDoCatalogoNoEnvio(string dado, PontoDeUso ponto)
     {
-        if (!Catalogo.FaseDoCatalogoPorDado.TryGetValue(dado, out string? codigoDaFase))
+        if (CodigoDaFaseDoCatalogo(dado) is not { } codigoDaFase)
         {
             return ConhecimentoDoDadoNoPonto.Conhecido;
         }

@@ -80,6 +80,20 @@ public sealed class ConferenciaDasCondicoesDosItensDasBancasTests
             .Should().ContainSingle().Which.Error.Code.Should().Be(codigo);
     }
 
+    [Theory(DisplayName = "A condição de banca que cita dado enviado em parte não adotada não é recusada, mas fica sem conferência")]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void DadoEnviadoSemAdocao_NaoRecusaEFicaSemConferencia(bool etapa)
+    {
+        ConfiguracaoDeclarada configuracao = Configuracao(etapa, Item("item", "dado"));
+        ConhecimentoDosDados conhecimento = new([], CatalogoDosDadosCitados.Vazio with { DadosDeclarados = ["dado"] }, configuracao.Cronograma.CronogramaFases)
+        { Origem = OrigemNoDocumento.DasPartesNaoAdotadas([], [], [new("dado", null)]) };
+
+        ConferenciaDasCondicoesDosItensDasBancas.Conferir(configuracao, conhecimento, new HashSet<string> { "dado" }).Should().BeEmpty();
+        ConferenciaDasCondicoesDosItensDasBancas.AlgumaCitaDadoNaoLido(configuracao, conhecimento).Should().BeTrue();
+        ConferenciaDasCondicoesDosItensDasBancas.AlgumaCitaDadoNaoLido(configuracao, conhecimento with { Origem = OrigemNoDocumento.Identidade }).Should().BeFalse();
+    }
+
     [Fact]
     public void CondicaoDoSegundoItem_EntidadeForaDeOrdem_RecusaNaPosicaoDeclarada()
     {
