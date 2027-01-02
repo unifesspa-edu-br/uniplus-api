@@ -74,6 +74,15 @@ public static class SessaoDaBancaErrors
         new(SessaoDaBancaErrorCodes.AntesDoDiaPermitido,
             $"A sessão só pode começar a partir de {primeiroDia.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}, o dia seguinte ao fim do envio. Marque o início nesse dia ou depois.");
 
+    public static DomainError BancaIncompletaNoHorario(int titulares, bool presidencia)
+    {
+        string faltaTitulares = titulares == 1 ? "falta 1 titular" : $"faltam {titulares} titulares";
+        string falta = titulares == 0 ? "falta quem exerça a presidência" : faltaTitulares;
+        if (titulares > 0 && presidencia) { falta += " e falta quem exerça a presidência"; }
+        return new(SessaoDaBancaErrorCodes.BancaIncompletaNoHorario,
+            $"Nesse horário, a banca fica incompleta: {falta}. Complete a composição da banca ou escolha outro horário.");
+    }
+
     public static DomainError RegistroAntesDoDiaPermitido(DateOnly primeiroDia) =>
         new(SessaoDaBancaErrorCodes.AntesDoDiaPermitido,
             $"Esta sessão ficou antes de {primeiroDia.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}, o primeiro dia permitido, e precisa ser remarcada. Não se registra presença nem falta nova nela.");

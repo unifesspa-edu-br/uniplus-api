@@ -105,8 +105,7 @@ public sealed class PresencaConcorrenteTests(ProcessoSeletivoDbFixture fixture) 
     public async Task Registrar_DesignacaoRevogadaDuranteAEspera_Recusa()
     {
         await using AgendaDasBancasNoBancoDeTeste cenario = await CriarAsync(fixture);
-        DesignacaoNaBanca designacao = await cenario.Designacoes.DesignarAsync(
-            cenario.Vinculos, ComandosDaAgendaNaTransacao.Autora, FuncaoNaBanca.Presidencia);
+        DesignacaoNaBanca designacao = await DesignarPresidenciaAsync(cenario.Designacoes, cenario.Vinculos, ComandosDaAgendaNaTransacao.Autora);
         (Guid sessao, ParticipantePedido pessoa) = await SessaoIniciadaAsync(cenario);
 
         Result<SessaoDaBancaGravadaDto> registro = await DisputarAsync(fixture,
@@ -152,7 +151,7 @@ public sealed class PresencaConcorrenteTests(ProcessoSeletivoDbFixture fixture) 
     private async Task<AgendaDasBancasNoBancoDeTeste> ComAPresidenciaAsync()
     {
         AgendaDasBancasNoBancoDeTeste cenario = await CriarAsync(fixture);
-        await cenario.Designacoes.DesignarAsync(cenario.Vinculos, ComandosDaAgendaNaTransacao.Autora, FuncaoNaBanca.Presidencia);
+        await DesignarPresidenciaAsync(cenario.Designacoes, cenario.Vinculos, ComandosDaAgendaNaTransacao.Autora);
         return cenario;
     }
 

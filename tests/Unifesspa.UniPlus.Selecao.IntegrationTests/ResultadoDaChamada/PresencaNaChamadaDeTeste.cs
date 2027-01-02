@@ -49,7 +49,8 @@ internal static class PresencaNaChamadaDeTeste
         DateTimeOffset agora = DateTimeOffset.UtcNow;
         BancaNaChamada banca = new(chamada.Chamada.ProcessoSeletivoId, bancaId, chamada.Chamada.Id);
         SessaoPedida pedida = new(new(agora.AddDays(10), agora.AddDays(10).AddHours(1)), "Sala de teste");
-        RegrasDaChamada regras = new(chamada.Chamada.VersaoConfiguracaoId, FormaDaSessao.Presencial, PrimeiroDiaPermitido.DepoisDoEnvio(agora, TimeZoneInfo.Utc));
+        RegrasDaChamada regras = new(chamada.Chamada.VersaoConfiguracaoId, FormaDaSessao.Presencial, PrimeiroDiaPermitido.DepoisDoEnvio(agora, TimeZoneInfo.Utc),
+            AgendaDasBancasNoBancoDeTeste.BancaCompletaParaConferencia(bancaId, agora));
         AgendamentoConferido conferido = SessaoAgendada.ConferirAgendamento(banca, pedida, new([new(pessoa.ConvocacaoId, null)], false),
             [new(avaliacao.Id, pessoa.ConvocacaoId, bancaId, chamada.Chamada.Id, null)], regras, [], agora).ValorEsperado();
         (SessaoAgendada sessao, IReadOnlyList<ParticipanteDaSessao> participantes) = SessaoAgendada.Agendar(conferido, null, Autora);

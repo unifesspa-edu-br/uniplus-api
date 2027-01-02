@@ -61,7 +61,7 @@ public sealed class PresencaNaSessaoTests
         _presencas.Registrar(_presencas.Presente());
         SessaoPedida pedida = new SessaoAgendadaBuilder().Presencial().Das(Inicio.AddDays(1), Termino.AddDays(1)).Pedida();
         RemarcacaoDaSessao comMotivo = new(SituacaoParaRemarcar.ExigeMotivo, true);
-        _presencas.Sessao.Alterar(_presencas.Sessao.ConferirAlteracao(pedida, PrimeiroDia, comMotivo, [], Agora).Value!, PresencasDeTeste.Justificativa, Autor, []);
+        _presencas.Sessao.Alterar(_presencas.Sessao.ConferirAlteracao(pedida, RegrasCompletas, comMotivo, [], Agora).Value!, PresencasDeTeste.Justificativa, Autor, []);
         _presencas.Vigentes().Should().BeEmpty();
         PresencasConferidas conferidas = _presencas.Conferir([_presencas.Presente()], agora: Inicio.AddDays(1)).Value!;
         PresencaNaSessao nova = _presencas.Sessao.RegistrarPresencas(conferidas, justificativa: null, Autor).Single();
@@ -73,7 +73,7 @@ public sealed class PresencaNaSessaoTests
     {
         PresencaNaSessao registro = _presencas.Registrar(_presencas.Presente()).Single();
         AvaliacaoNaAgenda pessoa = Avaliacao();
-        InclusaoConferida conferida = _presencas.Sessao.ConferirInclusao(SemMotivo([Pedido(pessoa)]), [pessoa], PrimeiroDia, [], [], Agora).Value!;
+        InclusaoConferida conferida = _presencas.Sessao.ConferirInclusao(SemMotivo([Pedido(pessoa)]), [pessoa], RegrasCompletas, [], [], Agora).Value!;
         _presencas.Sessao.Incluir(conferida, null, Autor);
         _presencas.Vigentes().Should().ContainSingle().Which.Should().BeSameAs(registro);
     }
@@ -85,7 +85,7 @@ public sealed class PresencaNaSessaoTests
         ParticipanteDaSessao outra = _presencas.Participantes[1];
         AvaliacaoNaAgenda pessoa = Avaliacao() with { AvaliacaoId = outra.AvaliacaoId, ParticipacaoVigente = new(outra.Id, _presencas.Sessao) };
         SessaoAgendada destino = new SessaoAgendadaBuilder().Presencial().Das(Inicio.AddDays(1), Termino.AddDays(1)).Build();
-        InclusaoConferida conferida = destino.ConferirInclusao(SemMotivo([Pedido(pessoa)]), [pessoa], PrimeiroDia, [], [], Termino.AddMinutes(1)).Value!;
+        InclusaoConferida conferida = destino.ConferirInclusao(SemMotivo([Pedido(pessoa)]), [pessoa], RegrasCompletas, [], [], Termino.AddMinutes(1)).Value!;
         destino.Incluir(conferida, null, Autor);
         _presencas.Vigentes().Should().ContainSingle().Which.Should().BeSameAs(registro);
     }

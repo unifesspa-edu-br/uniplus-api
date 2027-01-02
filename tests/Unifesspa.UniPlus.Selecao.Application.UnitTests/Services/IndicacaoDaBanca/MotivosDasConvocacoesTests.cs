@@ -9,6 +9,7 @@ using Unifesspa.UniPlus.Kernel.Tempo;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Queries.IndicacaoDaBanca;
 using Unifesspa.UniPlus.Selecao.Application.Services.IndicacaoDaBanca;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -147,7 +148,8 @@ public sealed class MotivosDasConvocacoesTests
         AvaliacaoNaAgenda avaliacao = new(Guid.NewGuid(), pessoa.Id, banca.Id, pessoa.ChamadaId, null);
         AgendamentoConferido conferido = SessaoAgendada.ConferirAgendamento(new(pessoa.ProcessoSeletivoId, banca.Id, pessoa.ChamadaId),
             new(new(inicio, inicio.AddMinutes(30)), null), new([new(pessoa.Id, null)], false), [avaliacao],
-            new(pessoa.VersaoConfiguracaoId, FormaDaSessao.Videoconferencia, dia), [], CenarioDaIndicacao.Agora).Value!;
+            new(pessoa.VersaoConfiguracaoId, FormaDaSessao.Videoconferencia, dia,
+                new(new(banca.Id, TitularesDeTeste.Tres(banca.Id, CenarioDaIndicacao.Agora), []), null)), [], CenarioDaIndicacao.Agora).Value!;
         return SessaoAgendada.Agendar(conferido, null, new PessoaDaBanca("emissor", "conta")).Sessao;
     }
 

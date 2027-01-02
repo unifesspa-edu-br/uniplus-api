@@ -292,7 +292,7 @@ public sealed class RegistrarPresencasDaChamadaCommandHandlerTests
         DateTimeOffset inicio = dados.Inicio!.Value;
         SessaoPedida pedida = new(new(inicio, dados.Termino), dados.Local);
         RegrasDaChamada regras = new(agenda.VersaoDaChamada.Id, FormaDaSessao.Presencial,
-            PrimeiroDiaPermitido.DepoisDoEnvio(inicio.AddDays(-1), TimeZoneInfo.Utc));
+            PrimeiroDiaPermitido.DepoisDoEnvio(inicio.AddDays(-1), TimeZoneInfo.Utc), new(agenda.ComposicaoCompleta(), null));
         Result<AgendamentoConferido> conferida = SessaoAgendada.ConferirAgendamento(banca, pedida, new([pessoa], false), [avaliacao], regras, [], inicio.AddDays(-2));
         return SessaoAgendada.Agendar(conferida.Value!, null, CenarioDaAgendaDeTeste.Presidencia).Sessao;
     }

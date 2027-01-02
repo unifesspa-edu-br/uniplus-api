@@ -73,7 +73,8 @@ internal sealed class ComandosDaAgendaNaTransacao
         (_, _, _, IUnitOfWork unidade) = ApoioDoBloqueioDaBanca.Colaboradores(transacao, cenario.Vinculos);
         _gravacao = new(unidade);
         _chamadas = new(_agenda, _configuracoes, new InicioDaAnaliseDaConvocacao(
-            Chamadas(cenario, _agenda), _processos, ExemploDeProcessoSeletivo.Registro, CenarioDeInscricaoPublicada.Fuso()));
+            Chamadas(cenario, _agenda), _processos, ExemploDeProcessoSeletivo.Registro, CenarioDeInscricaoPublicada.Fuso()),
+            new ComposicaoDaBancaRepository(transacao.Contexto, Espera));
         _locais = new(new CadastroDaBancaRepository(transacao.Contexto), _configuracoes);
     }
 

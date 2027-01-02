@@ -173,7 +173,8 @@ internal sealed class CenarioDoRecursoDeQuemFaltou(CascadingFixture fixture, Cen
         DateTimeOffset agora = DateTimeOffset.UtcNow;
         BancaNaChamada banca = new(processo.ProcessoId, avaliadoras[0], _chamada);
         SessaoPedida pedida = new(new(agora.AddDays(10), agora.AddDays(10).AddHours(1)), "Sala de teste");
-        RegrasDaChamada regras = new(processo.VersaoId, FormaDaSessao.Presencial, PrimeiroDiaPermitido.DepoisDoEnvio(agora, TimeZoneInfo.Utc));
+        RegrasDaChamada regras = new(processo.VersaoId, FormaDaSessao.Presencial, PrimeiroDiaPermitido.DepoisDoEnvio(agora, TimeZoneInfo.Utc),
+            AgendaDasBancasNoBancoDeTeste.BancaCompletaParaConferencia(banca.BancaId, agora));
         AgendamentoConferido conferido = SessaoAgendada.ConferirAgendamento(banca, pedida, new([new(_convocacao, null)], false),
             [new(_avaliacao, _convocacao, avaliadoras[0], _chamada, null)], regras, [], agora).ValorEsperado();
         (SessaoAgendada sessao, IReadOnlyList<ParticipanteDaSessao> participantes) = SessaoAgendada.Agendar(conferido, null, Autora);

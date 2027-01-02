@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.AgendaDasBancas;
 
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
@@ -30,6 +31,13 @@ internal static class ConferenciaDosDadosDaSessao
         periodo.Inicio is { } inicio && EhFuturo(inicio, agora) && !primeiroDia.Admite(inicio)
             ? [new(Inicio, SessaoDaBancaErrors.AntesDoDiaPermitido(primeiroDia.Dia))]
             : [];
+
+    internal static IEnumerable<FieldError> DaBanca(BancaNoHorario banca, JanelaDeTempo periodo, string? campo, DateTimeOffset? agora = null)
+    {
+        if (periodo.Inicio is not { } inicio || periodo.Fim is not { } fim || fim <= inicio || (agora.HasValue && !EhFuturo(inicio, agora.Value))) { return []; }
+        FaltaNaBanca? falta = banca.FaltaEntre(inicio, fim);
+        return falta is null ? [] : [new(campo, SessaoDaBancaErrors.BancaIncompletaNoHorario(falta.Titulares, falta.Presidencia))];
+    }
 
     /// <summary>A sessão presencial exige o local, e a videoconferência não o tem.</summary>
     internal static IEnumerable<FieldError> DoLocal(string? local, FormaDaSessao forma) =>

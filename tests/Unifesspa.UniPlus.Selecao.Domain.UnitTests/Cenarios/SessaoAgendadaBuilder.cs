@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Kernel.Tempo;
 using Unifesspa.UniPlus.Selecao.Domain.AgendaDasBancas;
+using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
@@ -20,6 +21,8 @@ internal sealed class SessaoAgendadaBuilder
     internal static readonly DateTimeOffset Inicio = InstanteEmBelem.Em(2027, 2, 3, 9);
     internal static readonly DateTimeOffset Termino = InstanteEmBelem.Em(2027, 2, 3, 9, 30);
     internal static readonly PrimeiroDiaPermitido PrimeiroDia = PrimeiroDiaDepoisDe(InstanteEmBelem.Em(2027, 2, 2, 23, 59));
+    internal static readonly BancaNoHorario BancaCompleta = CriarBancaCompleta();
+    internal static readonly RegrasDaChamada RegrasCompletas = new(Guid.NewGuid(), FormaDaSessao.Presencial, PrimeiroDia, BancaCompleta);
 
     private FormaDaSessao? _forma = FormaDaSessao.Videoconferencia;
     private JanelaDeTempo _periodo = new(Inicio, Termino);
@@ -73,7 +76,15 @@ internal sealed class SessaoAgendadaBuilder
 
     internal SessaoPedida Pedida() => new(_periodo, _local);
 
-    internal RegrasDaChamada Regras() => new(Guid.NewGuid(), _forma, PrimeiroDia);
+    internal RegrasDaChamada Regras() => new(Guid.NewGuid(), _forma, PrimeiroDia, BancaCompleta);
+
+    private static BancaNoHorario CriarBancaCompleta()
+    {
+        DesignacaoNaBanca designacao = DesignacaoNaBanca.Criar(Banca.BancaId, Autor, TitularidadeNaBanca.Titular,
+            FuncaoNaBanca.Presidencia, Agora.AddYears(-1), null);
+        designacao.Designar(Guid.NewGuid(), Guid.NewGuid(), Autor, Agora.AddYears(-1));
+        return new(new(Banca.BancaId, [designacao], []), null);
+    }
 
     internal Result<AgendamentoConferido> Conferir() => Conferir([.. _avaliacoes.Select(Pedido)]);
 

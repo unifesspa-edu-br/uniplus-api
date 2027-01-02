@@ -32,7 +32,7 @@ public sealed class AvisosDaSessaoTests
         Alterar(sessao, []);
         sessao.DequeueDomainEvents();
         AvaliacaoNaAgenda nova = Avaliacao();
-        InclusaoConferida conferida = sessao.ConferirInclusao(new([Pedido(nova)], MotivoInformado: false), [nova], PrimeiroDia, [], [], Agora).Value!;
+        InclusaoConferida conferida = sessao.ConferirInclusao(new([Pedido(nova)], MotivoInformado: false), [nova], RegrasCompletas, [], [], Agora).Value!;
 
         ParticipanteDaSessao incluida = sessao.Incluir(conferida, null, Autor).Single();
 
@@ -94,6 +94,6 @@ public sealed class AvisosDaSessaoTests
     private static void Alterar(SessaoAgendada sessao, IReadOnlyCollection<Guid> vigentes)
     {
         SessaoPedida pedida = new SessaoAgendadaBuilder().ComLocal("Sala 9").Pedida();
-        sessao.Alterar(sessao.ConferirAlteracao(pedida, PrimeiroDia, new(SituacaoParaRemarcar.Livre, MotivoInformado: false), [], Agora).Value!, null, Autor, vigentes);
+        sessao.Alterar(sessao.ConferirAlteracao(pedida, RegrasCompletas, new(SituacaoParaRemarcar.Livre, MotivoInformado: false), [], Agora).Value!, null, Autor, vigentes);
     }
 }

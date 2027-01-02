@@ -34,7 +34,7 @@ public sealed class SessaoAgendadaTests
         AgendamentoConferido conferido = new SessaoAgendadaBuilder().Conferir().Value!;
         SessaoAgendada sessao = SessaoAgendada.Agendar(conferido, null, null).Sessao;
         SessaoPedida pedida = new SessaoAgendadaBuilder().Das(Inicio.AddHours(1), Termino.AddHours(1)).Pedida();
-        AlteracaoConferida alteracao = sessao.ConferirAlteracao(pedida, PrimeiroDia, SemRegistro, [], Agora).Value!;
+        AlteracaoConferida alteracao = sessao.ConferirAlteracao(pedida, RegrasCompletas, SemRegistro, [], Agora).Value!;
         sessao.Alterar(alteracao, null, Autor, []);
         sessao.MarcadaPeloSistema.Should().BeFalse();
         (sessao.AgendadaPorEmissor, sessao.AgendadaPorContaId).Should().Be((null, null));
@@ -46,7 +46,7 @@ public sealed class SessaoAgendadaTests
         AgendamentoConferido conferido = new SessaoAgendadaBuilder().Presencial().Conferir().Value!;
         SessaoAgendada sessao = SessaoAgendada.Agendar(conferido, null, null).Sessao;
         SessaoPedida pedida = new SessaoAgendadaBuilder().ComLocal("Sala 9").Pedida();
-        AlteracaoConferida alteracao = sessao.ConferirAlteracao(pedida, PrimeiroDia, SemRegistro, [], Agora).Value!;
+        AlteracaoConferida alteracao = sessao.ConferirAlteracao(pedida, RegrasCompletas, SemRegistro, [], Agora).Value!;
         sessao.Alterar(alteracao, null, Autor, []);
         sessao.MarcadaPeloSistema.Should().BeTrue();
     }
@@ -138,7 +138,7 @@ public sealed class SessaoAgendadaTests
         (SessaoAgendada origem, IReadOnlyList<ParticipanteDaSessao> saem) = new SessaoAgendadaBuilder().Presencial().Com(avaliacoes).Agendar();
         AvaliacaoNaAgenda[] comSessao = [.. avaliacoes.Select((avaliacao, i) => avaliacao with { ParticipacaoVigente = new(saem[i].Id, origem) })];
         SessaoAgendada destino = new SessaoAgendadaBuilder().Presencial().Build();
-        InclusaoConferida conferida = destino.ConferirInclusao(SemMotivo([.. comSessao.Select(Pedido)]), comSessao, PrimeiroDia, [], [], Agora).Value!;
+        InclusaoConferida conferida = destino.ConferirInclusao(SemMotivo([.. comSessao.Select(Pedido)]), comSessao, RegrasCompletas, [], [], Agora).Value!;
         destino.Incluir(conferida, null, Autor).Select(entra => entra.ParticipacaoAnteriorId).Should().Equal(saem.Select(sai => (Guid?)sai.Id));
         (origem.VersaoDaSessao, destino.VersaoDaSessao, destino.NumeroDoAviso, destino.NumeroDaUltimaAlteracao).Should().Be((2, 2, 1, 0));
     }
@@ -148,7 +148,7 @@ public sealed class SessaoAgendadaTests
     {
         SessaoAgendada sessao = new SessaoAgendadaBuilder().Presencial().Build();
         AvaliacaoNaAgenda avaliacao = Avaliacao();
-        InclusaoConferida conferida = sessao.ConferirInclusao(SemMotivo([Pedido(avaliacao)]), [avaliacao], PrimeiroDia, [], [], Agora).Value!;
+        InclusaoConferida conferida = sessao.ConferirInclusao(SemMotivo([Pedido(avaliacao)]), [avaliacao], RegrasCompletas, [], [], Agora).Value!;
         sessao.Incluir(conferida, null, Autor);
         FluentActions.Invoking(() => sessao.Incluir(conferida, null, Autor)).Should().Throw<InvalidOperationException>();
     }

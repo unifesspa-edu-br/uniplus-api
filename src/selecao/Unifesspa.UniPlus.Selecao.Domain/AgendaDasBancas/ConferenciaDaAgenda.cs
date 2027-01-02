@@ -4,7 +4,6 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 
 /// <summary>
 /// A ordem das conferências de agendar, alterar e incluir. As que não dependem de dado recusado somam as recusas; o pedido que não
@@ -20,6 +19,7 @@ internal static class ConferenciaDaAgenda
         .. DaFormaEDoLocal(pedida, regras),
         .. participantes.ForaDaChamada(),
         .. regras is null ? [] : ConferenciaDosDadosDaSessao.DoPrimeiroDia(pedida.Periodo, regras.PrimeiroDia, agora),
+        .. regras is null ? [] : ConferenciaDosDadosDaSessao.DaBanca(regras.Banca, pedida.Periodo, "inicio", agora),
         .. DaQuantidadeDePessoas(regras?.Forma, participantes.PessoasDaSessao([]), SessaoDaBancaErrors.UmaPessoaPorVideoconferencia()),
         .. participantes.ComParticipacaoQueMudou(),
         .. participantes.Indisponiveis(destino: null, agora),
@@ -29,7 +29,7 @@ internal static class ConferenciaDaAgenda
     /// <summary>
     /// Quando falta um extremo do período, não se sabe se há remarcação.
     /// </summary>
-    internal static IEnumerable<FieldError> DaAlteracao(SessaoAgendada sessao, SessaoPedida pedida, PrimeiroDiaPermitido primeiroDia,
+    internal static IEnumerable<FieldError> DaAlteracao(SessaoAgendada sessao, SessaoPedida pedida, RegrasDaChamada regras,
         RemarcacaoDaSessao remarcacao, IReadOnlyList<FieldError> recusasDoPedido, DateTimeOffset agora)
     {
         IEnumerable<FieldError> doLocal = ConferenciaDosDadosDaSessao.DoLocal(pedida.Local, sessao.Forma);
@@ -38,7 +38,8 @@ internal static class ConferenciaDaAgenda
         FieldError[] campos = [.. recusasDoPedido,
             .. conferirPeriodo ? ConferenciaDosDadosDaSessao.DoPeriodo(pedida.Periodo, agora) : [], .. doLocal];
         return [.. CamposNaOrdemDaTela(campos),
-            .. conferirPeriodo ? ConferenciaDosDadosDaSessao.DoPrimeiroDia(pedida.Periodo, primeiroDia, agora) : [],
+            .. conferirPeriodo ? ConferenciaDosDadosDaSessao.DoPrimeiroDia(pedida.Periodo, regras.PrimeiroDia, agora) : [],
+            .. mudouPeriodo ? ConferenciaDosDadosDaSessao.DaBanca(regras.Banca, pedida.Periodo, "inicio", agora) : [],
             .. SemCampo(sessao.RecusaParaAlterarDados(agora)),
             .. pedida.Periodo.Completa && sessao.JaEstaComo(pedida) ? new[] { new FieldError(null, SessaoDaBancaErrors.SemAlteracao()) } : Array.Empty<FieldError>(),
             .. mudouPeriodo ? SemCampo(SessaoAgendada.RecusaParaRemarcarASessao(remarcacao.Situacao)) : [],
@@ -55,11 +56,12 @@ internal static class ConferenciaDaAgenda
     ];
 
     internal static IEnumerable<FieldError> DaInclusao(SessaoAgendada sessao, ConferenciaDosParticipantes participantes,
-        PrimeiroDiaPermitido primeiroDia, IReadOnlyCollection<Guid> convocacoesQueJaParticiparam, bool motivoInformado, DateTimeOffset agora) =>
+        RegrasDaChamada regras, IReadOnlyCollection<Guid> convocacoesQueJaParticiparam, bool motivoInformado, DateTimeOffset agora) =>
     [
         .. participantes.Repetidas(),
         .. participantes.ForaDaChamada(),
-        .. SemCampo(sessao.RecusaPeloPrimeiroDia(primeiroDia)),
+        .. SemCampo(sessao.RecusaPeloPrimeiroDia(regras.PrimeiroDia)),
+        .. ConferenciaDosDadosDaSessao.DaBanca(regras.Banca, new(sessao.IniciaEm, sessao.TerminaEm), null),
         .. DaQuantidadeDePessoas(sessao.Forma, participantes.PessoasDaSessao(convocacoesQueJaParticiparam), SessaoDaBancaErrors.SalaDeOutraPessoa()),
         .. participantes.ComParticipacaoQueMudou(),
         .. participantes.Indisponiveis(sessao, agora),

@@ -21,6 +21,20 @@ using static Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.Atrib
 public sealed class AgendaConcorrenteTests(ProcessoSeletivoDbFixture fixture) : IClassFixture<ProcessoSeletivoDbFixture>
 {
     [Fact]
+    public async Task Agendar_UnicaTitularRevogadaDuranteAEspera_RecusaSemGravar()
+    {
+        await using AgendaDasBancasNoBancoDeTeste cenario = await CriarAsync(fixture);
+        Guid designacao = (await cenario.Designacoes.DesignacoesDaBancaAsync(cenario.Banca.BancaId)).Single().Id;
+        ParticipantePedido pessoa = await cenario.NovaPessoaAsync();
+        Result<SessaoDaBancaGravadaDto> resultado = await DisputarAsync(fixture,
+            async transacao => (await ApoioDoBloqueioDaBanca.RevogarAsync(transacao, cenario.Designacoes, cenario.Vinculos, designacao, TimeProvider.System))
+                .IsSuccess.Should().BeTrue(),
+            transacao => new ComandosDaAgendaNaTransacao(transacao, cenario).AgendarAsync(Presencial, pessoa));
+        ConferirRecusas(resultado, ("inicio", SessaoDaBancaErrorCodes.BancaIncompletaNoHorario));
+        (await cenario.Contexto.SessoesDaBanca.AsNoTracking().CountAsync(s => s.BancaId == cenario.Banca.BancaId)).Should().Be(0);
+    }
+
+    [Fact]
     public async Task Agendar_PermissaoRetiradaDuranteAEspera_RecusaSemGravar()
     {
         await using AgendaDasBancasNoBancoDeTeste cenario = await CriarAsync(fixture);
@@ -125,7 +139,7 @@ public sealed class AgendaConcorrenteTests(ProcessoSeletivoDbFixture fixture) : 
     {
         await using AgendaDasBancasNoBancoDeTeste cenario = await CriarAsync(fixture);
         PessoaDaBanca presidencia = new("emissor", "presidencia-da-etapa");
-        DesignacaoNaBanca designacao = await cenario.Designacoes.DesignarAsync(cenario.Vinculos, presidencia, FuncaoNaBanca.Presidencia);
+        DesignacaoNaBanca designacao = await DesignarPresidenciaAsync(cenario.Designacoes, cenario.Vinculos, presidencia);
         (Guid sessao, _) = await cenario.AgendarAsync(Presencial, await cenario.NovaPessoaAsync());
 
         Result<SessaoDaBancaGravadaDto> gravacao = await DisputarAsync(fixture,
@@ -143,7 +157,7 @@ public sealed class AgendaConcorrenteTests(ProcessoSeletivoDbFixture fixture) : 
     {
         await using AgendaDasBancasNoBancoDeTeste cenario = await CriarAsync(fixture);
         PessoaDaBanca presidencia = new("emissor", "presidencia-da-etapa");
-        DesignacaoNaBanca designacao = await cenario.Designacoes.DesignarAsync(cenario.Vinculos, presidencia, FuncaoNaBanca.Presidencia);
+        DesignacaoNaBanca designacao = await cenario.Designacoes.DesignarAsync(cenario.Vinculos, presidencia, FuncaoNaBanca.Integrante);
         (Guid sessao, _) = await cenario.AgendarAsync(Presencial, await cenario.NovaPessoaAsync());
         await using TransacaoQueRetemBloqueios transacao = await TransacaoQueRetemBloqueios.IniciarAsync(fixture);
         (await ApoioDoBloqueioDaBanca.RevogarAsync(transacao, cenario.Designacoes, cenario.Vinculos, designacao.Id, TimeProvider.System))

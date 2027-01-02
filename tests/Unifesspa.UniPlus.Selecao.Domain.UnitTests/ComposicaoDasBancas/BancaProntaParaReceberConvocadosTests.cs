@@ -27,6 +27,16 @@ public sealed class BancaProntaParaReceberConvocadosTests
         _banca.Suplente("c");
 
         Pronta(TresComPresidencia).Should().BeFalse();
+        _banca.Composicao.OQueFaltaParaReceber(TresComPresidencia, BancaDeTeste.Dia(Hoje))
+            .Should().Be(new FaltaNaBanca(1, false));
+    }
+
+    [Fact]
+    public void OQueFalta_SemPessoas_InformaQuantidadeEPresidencia()
+    {
+        _banca.Composicao.OQueFaltaParaReceber(TresComPresidencia, BancaDeTeste.Dia(Hoje))
+            .Should().Be(new FaltaNaBanca(3, true));
+        TresComPresidencia.OQueFalta(1, false).Should().Be(new FaltaNaBanca(2, true));
     }
 
     [Fact(DisplayName = "A presidência só é exigida da banca de que o edital a exige")]

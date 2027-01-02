@@ -47,7 +47,7 @@ public sealed class AgendamentoAutomaticoDaSessaoTests
         AgendamentoDaSessao servico = new(cenario.SobTrava(), cenario.Agenda, cenario.Chamadas(),
             new(cenario.Cadastros, cenario.Configuracoes()), new(cenario.Unidade));
         PrimeiroDiaPermitido dia = PrimeiroDiaPermitido.DepoisDoEnvio(Inicio.AddDays(-1), TimeZoneInfo.Utc);
-        RegrasDaChamada regras = new(cenario.VersaoDaChamada.Id, FormaDaSessao.Videoconferencia, dia);
+        RegrasDaChamada regras = new(cenario.VersaoDaChamada.Id, FormaDaSessao.Videoconferencia, dia, new(cenario.ComposicaoCompleta(), null));
         AvaliacaoNaAgenda avaliacao = new(cenario.AvaliacaoDe(pessoa), pessoa.ConvocacaoId, cenario.Banca.BancaId, cenario.Banca.ChamadaId, null);
         return servico.AgendarAutomaticamente(cenario.Banca, new(new(inicio, inicio.AddHours(1)), null), avaliacao, regras, Instante);
     }

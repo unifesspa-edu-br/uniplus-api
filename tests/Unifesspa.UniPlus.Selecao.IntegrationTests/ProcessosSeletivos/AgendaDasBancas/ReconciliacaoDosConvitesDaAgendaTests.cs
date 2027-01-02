@@ -4,6 +4,7 @@ using AwesomeAssertions;
 
 using Microsoft.Extensions.Options;
 
+using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Commands.AgendaDasBancas;
@@ -74,19 +75,25 @@ public sealed class ReconciliacaoDosConvitesDaAgendaTests(ProcessoSeletivoDbFixt
     public async Task Listar_IdExplicitoDeOutraBancaOuProcesso_RespeitaOEscopo()
     {
         CenarioDeDesignacaoParaAutorizacao designacoes = await PublicarAsync(fixture.CreateDbContext, porVideoconferencia: true, comSegundaBanca: true);
-        await using AgendaDasBancasNoBancoDeTeste cenario = new(fixture, designacoes, await designacoes.BancaDaEtapaAsync());
+        VinculosDaBanca banca = await designacoes.BancaDaEtapaAsync();
+        await CompletarBancaAsync(designacoes, banca);
+        await using AgendaDasBancasNoBancoDeTeste cenario = new(fixture, designacoes, banca);
         (Guid id, _) = await cenario.AgendarAsync(Videoconferencia, await cenario.NovaPessoaAsync());
         SessaoParaReconciliarConvites sessao = (await ListarAsync(cenario.Banca)).Should().ContainSingle().Which;
         (await RevisarAsync(cenario.Banca, new(sessao, Entrevista, 0, 1))).Should().Be(1);
 
         BancaNaChamada outra = cenario.Banca with { BancaId = (await designacoes.BancaDaEtapaAsync(TipoDeBanca.Heteroidentificacao)).BancaId };
         BancaNaChamada outroProcesso = cenario.Banca with { ProcessoSeletivoId = Guid.CreateVersion7() };
-        (await ListarAsync(outra, id)).Should().BeEmpty();
-        (await ListarAsync(outroProcesso, id)).Should().BeEmpty();
-        (await RevisarAsync(outra, new(sessao, Entrevista, 1, 2))).Should().BeNull();
-        (await RevisarAsync(outroProcesso, new(sessao, Entrevista, 1, 2))).Should().BeNull();
+        await ConferirOutroEscopoAsync(outra, id, sessao);
+        await ConferirOutroEscopoAsync(outroProcesso, id, sessao);
         (await ObterRevisaoAsync(outra, id, Entrevista)).Should().Be(0);
         (await ObterRevisaoAsync(cenario.Banca, id, Entrevista)).Should().Be(1);
+    }
+
+    private async Task ConferirOutroEscopoAsync(BancaNaChamada banca, Guid id, SessaoParaReconciliarConvites sessao)
+    {
+        (await ListarAsync(banca, id)).Should().BeEmpty();
+        (await RevisarAsync(banca, new(sessao, Entrevista, 1, 2))).Should().BeNull();
     }
 
     [Fact]

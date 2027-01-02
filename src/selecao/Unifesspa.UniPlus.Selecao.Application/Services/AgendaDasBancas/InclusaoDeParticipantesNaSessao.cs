@@ -7,7 +7,6 @@ using Unifesspa.UniPlus.Selecao.Domain.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
@@ -41,9 +40,9 @@ public sealed class InclusaoDeParticipantesNaSessao(
         BancaNaChamada banca = new(sessao.ProcessoSeletivoId, sessao.BancaId, sessao.ChamadaId);
         IReadOnlyList<AvaliacaoNaAgenda>? avaliacoes = participantes.QuantidadeAceita
             ? await agenda.ListarAvaliacoesNaAgendaAsync(banca, participantes.ConvocacaoIds, cancellationToken).ConfigureAwait(false) : null;
-        PrimeiroDiaPermitido primeiroDia = await chamadas.PrimeiroDiaAsync(sessao, cancellationToken).ConfigureAwait(false);
+        RegrasDaChamada regras = await chamadas.LerDaSessaoAsync(sessao, cancellationToken).ConfigureAwait(false);
         IReadOnlyList<Guid> jaParticiparam = await agenda.ListarConvocacoesQueJaParticiparamAsync(sessao.Id, cancellationToken).ConfigureAwait(false);
-        return (sessao.ConferirInclusao(new(participantes.Todos, motivoInformado), avaliacoes, primeiroDia, jaParticiparam, pedido.Recusas, instante), avaliacoes ?? []);
+        return (sessao.ConferirInclusao(new(participantes.Todos, motivoInformado), avaliacoes, regras, jaParticiparam, pedido.Recusas, instante), avaliacoes ?? []);
     }
 
     private async Task<(Result<SessaoDaBancaGravadaDto> Resposta, IEnumerable<object> Mensagens)> GravarAsync(

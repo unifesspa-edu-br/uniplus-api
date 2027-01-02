@@ -33,7 +33,7 @@ public sealed class MarcacaoDasEntrevistasDaAnalise(LeituraDaMarcacaoDasEntrevis
         {
             EntrevistaEscolhida? escolha = EscolhaDaEntrevista.Escolher(instante, dia, dados.Trabalho, dados.Bancas, horarios).Entrevista;
             if (escolha is null) break;
-            Marcar(pessoa, analise, escolha, dia, instante, mensagens);
+            Marcar(pessoa, analise, escolha, dados.Bancas.First(b => b.Id == escolha.BancaId), dia, instante, mensagens);
             Ocupar(dados.Bancas, escolha);
             horarios.Remove(escolha.BancaId);
             quantidade++;
@@ -42,12 +42,12 @@ public sealed class MarcacaoDasEntrevistasDaAnalise(LeituraDaMarcacaoDasEntrevis
     }
 
     private void Marcar(ConvocacaoEmEspera pessoa, AnaliseDevida analise, EntrevistaEscolhida escolha,
-        PrimeiroDiaPermitido dia, DateTimeOffset instante, List<object> mensagens)
+        BancaParaEntrevista escolhida, PrimeiroDiaPermitido dia, DateTimeOffset instante, List<object> mensagens)
     {
         AvaliacaoDaConvocacao avaliacao = encaminhamentos.Adicionar(pessoa.Convocacao, analise, escolha.BancaId, instante);
         BancaDaAnalise banca = analise.Bancas.First(b => b.Id == escolha.BancaId);
         FormaDaSessao? forma = banca.Sessao is { } sessao ? CatalogoDe<FormaDaSessao>.Obter(sessao.Forma) : null;
-        RegrasDaChamada regras = new(pessoa.Convocacao.VersaoConfiguracaoId, forma, dia);
+        RegrasDaChamada regras = new(pessoa.Convocacao.VersaoConfiguracaoId, forma, dia, new(escolhida.Composicao, escolhida.Declarada));
         BancaNaChamada naChamada = new(pessoa.Convocacao.ProcessoSeletivoId, escolha.BancaId, pessoa.Convocacao.ChamadaId);
         AvaliacaoNaAgenda naAgenda = new(avaliacao.Id, pessoa.Convocacao.Id, escolha.BancaId, pessoa.Convocacao.ChamadaId, null);
         mensagens.AddRange(agenda.AgendarAutomaticamente(naChamada, new(new(escolha.Inicio, escolha.Fim), null), naAgenda, regras, instante));
