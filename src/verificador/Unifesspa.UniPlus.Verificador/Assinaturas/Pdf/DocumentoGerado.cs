@@ -7,7 +7,9 @@ using UglyToad.PdfPig.Core;
 using UglyToad.PdfPig.CrossReference;
 using UglyToad.PdfPig.Tokens;
 
-using static Unifesspa.UniPlus.Verificador.Assinaturas.Pdf.LeitorDeValoresDoPdf;
+using Unifesspa.UniPlus.Verificador.Pdf;
+
+using static Unifesspa.UniPlus.Verificador.Pdf.LeitorDeValoresDoPdf;
 
 /// <summary>
 /// O catálogo e as páginas do PDF que o sistema gerou, na mesma representação das revisões, para serem comparados com elas.

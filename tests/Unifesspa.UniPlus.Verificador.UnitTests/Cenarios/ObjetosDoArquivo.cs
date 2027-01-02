@@ -2,7 +2,7 @@ namespace Unifesspa.UniPlus.Verificador.UnitTests.Cenarios;
 
 using System.IO.Compression;
 
-using Unifesspa.UniPlus.Verificador.Assinaturas.Pdf;
+using Unifesspa.UniPlus.Verificador.Pdf;
 
 /// <summary>
 /// Os objetos de um PDF com a tabela de referências em stream, lidos do próprio arquivo sem a PdfPig, estejam gravados

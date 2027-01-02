@@ -1,6 +1,8 @@
 namespace Unifesspa.UniPlus.Verificador.Assinaturas.Pdf;
 
-using static Unifesspa.UniPlus.Verificador.Assinaturas.Pdf.LeitorDeValoresDoPdf;
+using Unifesspa.UniPlus.Verificador.Pdf;
+
+using static Unifesspa.UniPlus.Verificador.Pdf.LeitorDeValoresDoPdf;
 
 /// <summary>
 /// Separa as revisões acrescentadas ao PDF gerado e confere a forma de cada uma. Todo byte acrescentado precisa pertencer a

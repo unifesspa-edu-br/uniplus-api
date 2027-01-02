@@ -4,6 +4,8 @@ using System.Collections.Frozen;
 using System.Text;
 using System.Text.RegularExpressions;
 
+using Unifesspa.UniPlus.Verificador.Pdf;
+
 /// <summary>O formulário do PDF, que existe só para listar os campos das assinaturas.</summary>
 /// <param name="Dados">O dicionário como está escrito, com as referências.</param>
 /// <param name="Campos">As referências dos campos, na ordem das assinaturas.</param>

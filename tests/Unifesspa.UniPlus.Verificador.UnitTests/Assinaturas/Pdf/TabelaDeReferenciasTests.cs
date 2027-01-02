@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Verificador.UnitTests.Assinaturas.Pdf;
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Verificador.Assinaturas.Pdf;
+using Unifesspa.UniPlus.Verificador.Pdf;
 using Unifesspa.UniPlus.Verificador.UnitTests.Cenarios;
 
 using static Unifesspa.UniPlus.Verificador.UnitTests.Assinaturas.Pdf.ConferenciaDaLeitura;

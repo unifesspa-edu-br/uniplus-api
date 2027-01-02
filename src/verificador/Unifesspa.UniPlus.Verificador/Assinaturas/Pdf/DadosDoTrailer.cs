@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Verificador.Assinaturas.Pdf;
 
+using Unifesspa.UniPlus.Verificador.Pdf;
+
 /// <summary>O que o fim de um PDF, ou de uma revisão dele, declara sobre o documento inteiro.</summary>
 /// <param name="Size">Quantos números de objeto o documento já usou, contando o zero.</param>
 /// <param name="PrimeiroId">O identificador que o PDF recebeu ao ser criado; o segundo muda a cada gravação e não entra aqui.</param>

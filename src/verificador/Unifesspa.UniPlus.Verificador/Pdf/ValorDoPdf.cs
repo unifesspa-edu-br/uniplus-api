@@ -1,4 +1,4 @@
-namespace Unifesspa.UniPlus.Verificador.Assinaturas.Pdf;
+namespace Unifesspa.UniPlus.Verificador.Pdf;
 
 /// <summary>Um valor do PDF. Dois valores são iguais quando significam o mesmo, ainda que escritos de modo diferente.</summary>
 public abstract record ValorDoPdf

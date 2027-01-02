@@ -1,6 +1,8 @@
 namespace Unifesspa.UniPlus.Verificador.Assinaturas.Pdf;
 
-using static Unifesspa.UniPlus.Verificador.Assinaturas.Pdf.LeitorDeValoresDoPdf;
+using Unifesspa.UniPlus.Verificador.Pdf;
+
+using static Unifesspa.UniPlus.Verificador.Pdf.LeitorDeValoresDoPdf;
 
 /// <summary>
 /// O que as revisões mudam no PDF gerado. Cada uma precisa acrescentar exatamente uma assinatura e nada mais, em comparação
