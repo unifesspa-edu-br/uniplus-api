@@ -168,6 +168,7 @@ internal static class RegistroDasBancasNaApplication
 
     private static void AddDevolucaoDoCadastro(IServiceCollection services)
     {
+        services.AddScoped<LeituraDoCadastroDeQuemConduz>();
         services.AddScoped<LeituraDoCadastroParaADevolucao>();
         services.AddScoped<PreparoDaDevolucao>();
         services.AddScoped<ConferenciaDaDevolucao>();
