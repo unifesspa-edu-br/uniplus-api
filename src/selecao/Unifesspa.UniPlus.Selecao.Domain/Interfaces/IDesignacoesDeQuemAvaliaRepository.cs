@@ -29,6 +29,13 @@ public interface IDesignacoesDeQuemAvaliaRepository
         IReadOnlyCollection<Guid> bancas, DateTimeOffset instante, CancellationToken cancellationToken);
 
     /// <summary>
+    /// A presidência e a vice-presidência em exercício na banca no instante e quem substitui uma delas, as que podem passar um cadastro a
+    /// outra pessoa, cada uma só uma vez.
+    /// </summary>
+    Task<IReadOnlyList<DesignacaoNaBanca>> ListarNaConducaoDoTrabalhoAsync(
+        Guid bancaId, DateTimeOffset instante, CancellationToken cancellationToken);
+
+    /// <summary>
     /// O nome da pessoa de cada designação informada que é da banca, em exercício ou não; nulo quando a unidade não o informou.
     /// </summary>
     Task<IReadOnlyDictionary<Guid, string?>> ObterNomesAsync(

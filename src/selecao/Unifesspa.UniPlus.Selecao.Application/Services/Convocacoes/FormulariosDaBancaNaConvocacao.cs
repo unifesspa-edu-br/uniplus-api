@@ -60,10 +60,14 @@ public sealed class FormulariosDaBancaNaConvocacao(
     }
 
     /// <summary>Os formulários da convocação que alimentam a etapa da banca.</summary>
-    internal static FormularioDaChamada[] DaProdutora(ConvocacaoDaPessoa convocacao, BancaDaEtapa banca)
+    internal static FormularioDaChamada[] DaProdutora(ConvocacaoDaPessoa convocacao, BancaDaEtapa banca) => DaProdutora(
+        new FormulariosDaChamada(PedidoDaChamada.De(convocacao.Convocacao), convocacao.Versao, convocacao.Formularios), banca);
+
+    /// <summary>Os formulários da chamada que alimentam a etapa da banca.</summary>
+    internal static FormularioDaChamada[] DaProdutora(FormulariosDaChamada daChamada, BancaDaEtapa banca)
     {
-        EtapaProcesso etapa = convocacao.Versao.Lida.Configuracao.Avaliacao.Etapas.Single(etapa => etapa.Bancas.Any(daEtapa => daEtapa.Id == banca.Id));
-        return [.. convocacao.Formularios.Where(formulario =>
-            etapa.Vinculos.LigamAoFormulario(convocacao.Convocacao.FaseChave, formulario.Formulario.EtapaProdutoraChave))];
+        EtapaProcesso etapa = daChamada.Versao.Lida.Configuracao.Avaliacao.Etapas.Single(etapa => etapa.Bancas.Any(daEtapa => daEtapa.Id == banca.Id));
+        return [.. daChamada.Formularios.Where(formulario =>
+            etapa.Vinculos.LigamAoFormulario(daChamada.Chamada.FaseChave, formulario.Formulario.EtapaProdutoraChave))];
     }
 }

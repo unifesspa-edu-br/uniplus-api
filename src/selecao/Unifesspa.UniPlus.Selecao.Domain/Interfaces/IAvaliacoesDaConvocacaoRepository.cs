@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
+using Unifesspa.UniPlus.Selecao.Domain.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -101,6 +102,14 @@ public interface IAvaliacoesDaConvocacaoRepository
     /// </summary>
     Task<IReadOnlyList<Guid>> ListarBancasComCadastroEmAnaliseAsync(
         Guid inscricaoId, Guid convocacaoId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// As bancas, em cada chamada, com algum cadastro em análise, na mesma medida de <see cref="ListarBancasComCadastroEmAnaliseAsync"/>.
+    /// </summary>
+    Task<IReadOnlyList<BancaNaChamada>> ListarBancasEChamadasComCadastroEmAnaliseAsync(CancellationToken cancellationToken);
+
+    /// <summary>Os cadastros em análise que a banca recebeu na chamada, sem os carregar para alterar.</summary>
+    Task<IReadOnlyList<CadastroNaBanca>> ListarEmAnaliseNaChamadaAsync(BancaNaChamada banca, CancellationToken cancellationToken);
 
     /// <summary>As conclusões da pré-análise dos cadastros de uma convocação, com os pedidos, da mais antiga à mais recente.</summary>
     Task<IReadOnlyList<ConclusaoDaConvocacao>> ListarConclusoesDaConvocacaoAsync(

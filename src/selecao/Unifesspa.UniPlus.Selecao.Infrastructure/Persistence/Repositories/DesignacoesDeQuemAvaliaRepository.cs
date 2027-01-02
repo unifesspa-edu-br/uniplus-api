@@ -37,6 +37,15 @@ internal sealed class DesignacoesDeQuemAvaliaRepository(UniPlusDbContext context
         await EmExercicio(contexto.Set<DesignacaoNaBanca>().AsNoTracking().Where(designacao => bancas.Contains(designacao.BancaId)), instante)
             .ToListAsync(cancellationToken).ConfigureAwait(false);
 
+    public async Task<IReadOnlyList<DesignacaoNaBanca>> ListarNaConducaoDoTrabalhoAsync(
+        Guid bancaId, DateTimeOffset instante, CancellationToken cancellationToken)
+    {
+        IQueryable<Guid> conduzem = DesignacoesEmExercicio.ConsultarNaConducaoDoTrabalho(contexto, DaBanca(bancaId), instante)
+            .Select(designacao => designacao.Id);
+        return await DaBanca(bancaId).Where(designacao => conduzem.Contains(designacao.Id))
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+    }
+
     public async Task<IReadOnlyDictionary<Guid, string?>> ObterNomesAsync(
         IReadOnlyCollection<Guid> designacaoIds, Guid bancaId, CancellationToken cancellationToken) =>
         await DaBanca(bancaId).Where(designacao => designacaoIds.Contains(designacao.Id))

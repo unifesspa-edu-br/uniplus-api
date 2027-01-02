@@ -15,19 +15,29 @@ public sealed class CadastroEmAnaliseNaConvocacao(IAvaliacoesDaConvocacaoReposit
     internal async Task<IReadOnlySet<string>> FechadosAsync(Guid inscricaoId, ConvocacaoDaPessoa convocacao,
         IEnumerable<FormularioDaChamada> enviados, CancellationToken cancellationToken)
     {
-        string[] declarados = [.. enviados
-            .Where(static pedido => pedido.Formulario.PermiteEnviarComOCadastroEmAnalise == false)
-            .Select(static pedido => pedido.Formulario.Codigo.Valor)];
-        if (declarados.Length == 0)
+        FormularioDaChamada[] jaEnviados = [.. enviados];
+        if (Declarados(jaEnviados).Length == 0)
         {
             return new HashSet<string>(StringComparer.Ordinal);
         }
 
         IReadOnlyList<Guid> bancas = await avaliacoes
             .ListarBancasComCadastroEmAnaliseAsync(inscricaoId, convocacao.Convocacao.Id, cancellationToken).ConfigureAwait(false);
-        HashSet<string> lidos = [.. bancas.SelectMany(banca => LidosPela(convocacao, banca))];
-        return declarados.Where(lidos.Contains).ToHashSet(StringComparer.Ordinal);
+        return Fechados(convocacao, jaEnviados, bancas);
     }
+
+    /// <param name="enviados">Os formulários que a convocação já enviou.</param>
+    /// <param name="bancasComCadastroEmAnalise">As bancas em que alguém está com o cadastro e ainda não o concluiu.</param>
+    internal static IReadOnlySet<string> Fechados(ConvocacaoDaPessoa convocacao,
+        IEnumerable<FormularioDaChamada> enviados, IEnumerable<Guid> bancasComCadastroEmAnalise)
+    {
+        HashSet<string> lidos = [.. bancasComCadastroEmAnalise.SelectMany(banca => LidosPela(convocacao, banca))];
+        return Declarados(enviados).Where(lidos.Contains).ToHashSet(StringComparer.Ordinal);
+    }
+
+    private static string[] Declarados(IEnumerable<FormularioDaChamada> enviados) => [.. enviados
+        .Where(static pedido => pedido.Formulario.PermiteEnviarComOCadastroEmAnalise == false)
+        .Select(static pedido => pedido.Formulario.Codigo.Valor)];
 
     // A pré-análise confere só o que a produtora dela recebeu; a banca que decide lê o que a etapa alcança.
     private static IEnumerable<string> LidosPela(ConvocacaoDaPessoa convocacao, Guid bancaId)
