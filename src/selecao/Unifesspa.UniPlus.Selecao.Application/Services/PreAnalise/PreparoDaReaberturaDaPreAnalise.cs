@@ -6,16 +6,13 @@ using Unifesspa.UniPlus.Selecao.Application.Services.CadastroDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Services.Convocacoes;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.AnaliseDosDocumentos;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.PreAnalise;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
-/// <summary>O que se decifra e se cifra antes das travas para reabrir: a conclusão e o rascunho que nasce dela.</summary>
-internal sealed record ReaberturaPreparada(ConclusaoDaPreAnalise Ultima, Guid RascunhoId, ConteudoCifradoDaConferencia Rascunho);
-
-public sealed class PreparoDaReaberturaDaPreAnalise(IAvaliacoesDaConvocacaoRepository avaliacoes, ICifradorDoParecer cifrador,
-    FormulariosDaBancaNaConvocacao formularios, IComprovanteDaInscricaoRepository comprovantes,
-    ICadastroDaBancaRepository cadastros)
+/// <summary>Prepara a reabertura pelo próprio avaliador e lê o que as travas precisam conferir.</summary>
+public sealed class PreparoDaReaberturaDaPreAnalise(IAvaliacoesDaConvocacaoRepository avaliacoes,
+    RascunhoDaPreAnaliseConcluida rascunhos, FormulariosDaBancaNaConvocacao formularios,
+    IComprovanteDaInscricaoRepository comprovantes, ICadastroDaBancaRepository cadastros)
 {
     /// <returns>Nulo quando não há o que reabrir: o cadastro não foi lido, ou não tem conclusão.</returns>
     internal async Task<ReaberturaPreparada?> PrepararAsync(CadastroLidoAntesDasTravas lido, CancellationToken cancellationToken)
@@ -26,8 +23,7 @@ public sealed class PreparoDaReaberturaDaPreAnalise(IAvaliacoesDaConvocacaoRepos
             return null;
         }
 
-        ConteudoDoRascunho rascunho = await DaConclusaoAsync(ultima, cancellationToken).ConfigureAwait(false);
-        return new(ultima, rascunho.RascunhoId, await cifrador.CifrarAsync(rascunho, cancellationToken).ConfigureAwait(false));
+        return await rascunhos.PrepararAsync(ultima, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>A recusa quando a banca está encerrada; chamado já com as travas tomadas, para valer o encerramento feito durante a espera.</summary>
@@ -54,29 +50,5 @@ public sealed class PreparoDaReaberturaDaPreAnalise(IAvaliacoesDaConvocacaoRepos
         IReadOnlyList<ComprovanteInscricao> emitidos = await comprovantes
             .ListarDaInscricaoAsync(encaminhamento.InscricaoId, cancellationToken).ConfigureAwait(false);
         return FormulariosParaRever.De(daBanca, emitidos, (encaminhamento.ConvocacaoId, preparada.Ultima.ConcluidaEm), instante);
-    }
-
-    // Os pedidos já entregues continuam entregues: o rascunho parte só das marcações e do parecer preliminar.
-    private async Task<ConteudoDoRascunho> DaConclusaoAsync(ConclusaoDaPreAnalise ultima, CancellationToken cancellationToken)
-    {
-        ConteudoDasMarcacoes registrado = await cifrador
-            .DecifrarMarcacoesAsync(ultima.Id, ultima.Marcacoes, cancellationToken).ConfigureAwait(false);
-        return new(Guid.CreateVersion7(), registrado.EscolhaDaListaId, [.. registrado.Marcacoes.Select(marcacao =>
-            new MarcacaoDoRascunho(marcacao.Chave, marcacao.Resposta, ultima.ConcluidaEm, ultima.ComprovantesConferidos))])
-        {
-            ParecerPreliminar = await ParecerAsync(ultima, cancellationToken).ConfigureAwait(false),
-        };
-    }
-
-    private async Task<ParecerPreliminarDoRascunho?> ParecerAsync(ConclusaoDaPreAnalise ultima, CancellationToken cancellationToken)
-    {
-        if (ultima.ParecerPreliminar is not { } cifrado)
-        {
-            return null;
-        }
-
-        ConteudoDoParecerPreliminar preliminar = await cifrador
-            .DecifrarParecerPreliminarAsync(ultima.Id, cifrado, cancellationToken).ConfigureAwait(false);
-        return new(preliminar.MotivoId, preliminar.Texto);
     }
 }

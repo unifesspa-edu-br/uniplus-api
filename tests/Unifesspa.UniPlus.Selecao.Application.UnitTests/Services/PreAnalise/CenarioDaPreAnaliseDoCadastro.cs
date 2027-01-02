@@ -189,7 +189,7 @@ public abstract class CenarioDaPreAnaliseDoCadastro
         new(_cenario.Encaminhamento.ConvocacaoId, Formulario, Guid.CreateVersion7(), new("AC", "Ampla concorrência"), null));
 
     private protected ReaberturaDaPreAnaliseDoCadastro Reabertura(IComprovanteDaInscricaoRepository comprovantes) => new(
-        new PreparoDaReaberturaDaPreAnalise(_cenario.Avaliacoes, _cenario.Cifrador, Formularios(), comprovantes, _cenario.Cadastros),
+        new PreparoDaReaberturaDaPreAnalise(_cenario.Avaliacoes, new(_cenario.Cifrador), Formularios(), comprovantes, _cenario.Cadastros),
         _cenario.ConferenciaDeMarcacao(),
         new GravacaoDaReaberturaDaPreAnalise(_cenario.Avaliacoes, _cenario.Rascunhos, _cenario.Unidade),
         new EnviosDaInscricao(_enviosDepoisDaLeitura),
