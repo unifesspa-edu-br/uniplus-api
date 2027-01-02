@@ -48,16 +48,20 @@ internal static class PartesDeclaradasDoFormulario
         return codigos.Where(static codigo => !string.IsNullOrWhiteSpace(codigo)).Select(static codigo => codigo!);
     }
 
-    /// <summary>Os dados que o formulário não entrega: os dos itens e, com o código do grupo, os dos campos de grupo.</summary>
+    /// <summary>
+    /// Os dados que o formulário não entrega: os dos itens e, com o código do grupo, os dos campos de grupo, cada um com a marca de o
+    /// formulário poder ser da inscrição.
+    /// </summary>
     internal static IEnumerable<DadoEnviadoSemAdocao> DadosNaoDeclarados(this FormularioLido formulario) =>
     [
-        .. ComCodigo(formulario.Itens.Where(item => formulario.Recusado || item.Recusado), null),
-        .. formulario.Grupos.SelectMany(grupo => ComCodigo(
+        .. formulario.ComCodigo(formulario.Itens.Where(item => formulario.Recusado || item.Recusado), null),
+        .. formulario.Grupos.SelectMany(grupo => formulario.ComCodigo(
             grupo.Campos.Where(campo => formulario.Recusado || grupo.Grupo is null || campo.Recusado), grupo.Codigo?.Trim() ?? string.Empty)),
     ];
 
-    private static IEnumerable<DadoEnviadoSemAdocao> ComCodigo(IEnumerable<ItemLido> itens, string? grupo) =>
-        itens.Where(static item => !string.IsNullOrWhiteSpace(item.CodigoDoDado)).Select(item => new DadoEnviadoSemAdocao(item.CodigoDoDado!, grupo));
+    private static IEnumerable<DadoEnviadoSemAdocao> ComCodigo(this FormularioLido formulario, IEnumerable<ItemLido> itens, string? grupo) =>
+        itens.Where(static item => !string.IsNullOrWhiteSpace(item.CodigoDoDado))
+            .Select(item => new DadoEnviadoSemAdocao(item.CodigoDoDado!, grupo, formulario.PodeSerDaInscricao));
 
     /// <summary>Os códigos dos grupos que o formulário não entrega: o formulário recusado inteiro, ou o grupo que a leitura não adotou.</summary>
     internal static IEnumerable<string> CodigosDosGruposNaoDeclarados(this FormularioLido formulario) =>

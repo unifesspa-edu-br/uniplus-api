@@ -151,7 +151,7 @@ public sealed class OrigemNoDocumentoTests
     [Fact(DisplayName = "Os dados enviados sem adoção sobrevivem às operações da origem, cada um com o grupo de que é campo")]
     public void DadosEnviadosSemAdocao_OperacoesDaOrigem_Sobrevivem()
     {
-        OrigemNoDocumento origem = OrigemNoDocumento.DasPartesNaoAdotadas([], [], [new("CAMPO", "GRUPO_A"), new("ITEM", null)]);
+        OrigemNoDocumento origem = OrigemNoDocumento.DasPartesNaoAdotadas([], [], [new("CAMPO", "GRUPO_A", true), new("ITEM", null, true)]);
         OrigemNoDocumento[] derivadas =
         [
             origem,
@@ -172,8 +172,8 @@ public sealed class OrigemNoDocumentoTests
     [InlineData(false)]
     public void DadosEnviadosSemAdocao_ItemECampoDeGrupo_ValeComoItem(bool itemPrimeiro)
     {
-        DadoEnviadoSemAdocao item = new("DADO", null);
-        DadoEnviadoSemAdocao campo = new("DADO", "GRUPO_A");
+        DadoEnviadoSemAdocao item = new("DADO", null, true);
+        DadoEnviadoSemAdocao campo = new("DADO", "GRUPO_A", true);
         OrigemNoDocumento origem = OrigemNoDocumento.Reunir(
         [
             OrigemNoDocumento.DasPartesNaoAdotadas([], [], [itemPrimeiro ? item : campo]),
@@ -182,6 +182,25 @@ public sealed class OrigemNoDocumentoTests
 
         origem.DadoEnviadoSemAdocao("DADO").Should().BeTrue();
         origem.GrupoDoDadoEnviadoSemAdocao("DADO").Should().BeNull();
+    }
+
+    [Theory(DisplayName = "O dado enviado num formulário da inscrição e noutro que não é dela só conta para a inscrição pelo primeiro")]
+    [InlineData(null, "GRUPO_A", true, null)]
+    [InlineData("GRUPO_A", null, false, "GRUPO_A")]
+    public void DadosEnviadosSemAdocao_ForaDaInscricao_NaoContamParaEla(string? grupoNaInscricao, string? grupoForaDela, bool itemDaInscricao, string? grupoDaInscricao)
+    {
+        OrigemNoDocumento origem = OrigemNoDocumento.Reunir(
+        [
+            OrigemNoDocumento.DasPartesNaoAdotadas([], [], [new("DADO", grupoForaDela, false), new("SO_FORA", grupoForaDela, false)]),
+            OrigemNoDocumento.DasPartesNaoAdotadas([], [], [new("DADO", grupoNaInscricao, true)]),
+        ]);
+
+        origem.ItemOuCalculoEnviadoSemAdocao("DADO").Should().BeTrue();
+        origem.ItemOuCalculoDaInscricaoEnviadoSemAdocao("DADO").Should().Be(itemDaInscricao);
+        origem.GrupoDoDadoDaInscricaoEnviadoSemAdocao("DADO").Should().Be(grupoDaInscricao);
+        origem.DadoEnviadoSemAdocao("SO_FORA").Should().BeTrue();
+        origem.ItemOuCalculoDaInscricaoEnviadoSemAdocao("SO_FORA").Should().BeFalse();
+        origem.GrupoDoDadoDaInscricaoEnviadoSemAdocao("SO_FORA").Should().BeNull();
     }
 
     [Fact(DisplayName = "A recusa de formulário sem código deixa o formulário citado de fora, porque ele pode ter sido o recusado")]

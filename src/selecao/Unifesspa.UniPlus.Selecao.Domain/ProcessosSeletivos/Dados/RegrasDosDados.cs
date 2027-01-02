@@ -47,12 +47,12 @@ public static class RegrasDosDados
             : null;
 
     /// <summary>
-    /// Se o dado que decide o acréscimo só está em item ou cálculo que a leitura não adotou: ele não foi conferido, e o item do painel não
-    /// pode aparecer cumprido.
+    /// Se o dado que decide o acréscimo só está em cálculo ou em item de formulário que pode ser da inscrição e que a leitura não adotou:
+    /// ele não foi conferido, e o item do painel não pode aparecer cumprido.
     /// </summary>
     internal static bool DadoDeElegibilidadeNaoLido(ConfiguracaoDeclarada configuracao) =>
         configuracao.Vagas.Fada?.DadoElegibilidadeCodigo is { } dado
-        && configuracao.Origem.ItemOuCalculoEnviadoSemAdocao(dado)
+        && configuracao.Origem.ItemOuCalculoDaInscricaoEnviadoSemAdocao(dado)
         && ProducaoNaInscricao(configuracao, dado) is (null, null);
 
     private static (DadoColetado? Coletado, ConfiguracaoDerivacaoDado? Derivado) ProducaoNaInscricao(ConfiguracaoDeclarada configuracao, string dado)
@@ -84,7 +84,7 @@ public static class RegrasDosDados
     {
         IReadOnlySet<Guid> daInscricao = configuracao.IdsDaInscricao();
         return configuracao.Coleta.Campos.Any(f => f.GrupoColetadoId is not null && f.FormularioId is { } id && daInscricao.Contains(id)
-                && string.Equals(f.DadoCodigo, dado, StringComparison.Ordinal)) || configuracao.Origem.GrupoDoDadoEnviadoSemAdocao(dado) is not null
+                && string.Equals(f.DadoCodigo, dado, StringComparison.Ordinal)) || configuracao.Origem.GrupoDoDadoDaInscricaoEnviadoSemAdocao(dado) is not null
             ? new DomainError(
                 ProcessoSeletivoErrorCodes.DadoElegibilidadeDeMembroDeGrupo,
                 "O dado que decide quem recebe o acréscimo é campo de membro de um grupo de formulário da inscrição; o acréscimo é decidido por um dado do candidato.")

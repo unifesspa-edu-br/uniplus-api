@@ -88,7 +88,7 @@ public sealed record ColetaLida(ColetaDeclarada Coleta, OrigemNoDocumento Origem
     private static IEnumerable<DadoEnviadoSemAdocao> DadosNaoDeclarados(FormularioLido[] formularios, CalculoLido[] calculos) =>
     [
         .. formularios.SelectMany(static formulario => formulario.DadosNaoDeclarados()),
-        .. CalculosNaoDeclarados(calculos).Select(static codigo => new DadoEnviadoSemAdocao(codigo, null)),
+        .. CalculosNaoDeclarados(calculos).Select(static codigo => new DadoEnviadoSemAdocao(codigo, null, PodeSerDaInscricao: true)),
     ];
 
     private static IEnumerable<string> CalculosNaoDeclarados(CalculoLido[] calculos) =>

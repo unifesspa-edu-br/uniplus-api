@@ -87,7 +87,7 @@ public sealed class ConferenciaDasCondicoesDosItensDasBancasTests
     {
         ConfiguracaoDeclarada configuracao = Configuracao(etapa, Item("item", "dado"));
         ConhecimentoDosDados conhecimento = new([], CatalogoDosDadosCitados.Vazio with { DadosDeclarados = ["dado"] }, configuracao.Cronograma.CronogramaFases)
-        { Origem = OrigemNoDocumento.DasPartesNaoAdotadas([], [], [new("dado", null)]) };
+        { Origem = OrigemNoDocumento.DasPartesNaoAdotadas([], [], [new("dado", null, true)]) };
 
         ConferenciaDasCondicoesDosItensDasBancas.Conferir(configuracao, conhecimento, new HashSet<string> { "dado" }).Should().BeEmpty();
         ConferenciaDasCondicoesDosItensDasBancas.AlgumaCitaDadoNaoLido(configuracao, conhecimento).Should().BeTrue();
